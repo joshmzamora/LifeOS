@@ -12,6 +12,8 @@ export interface RouteDependencies {
   resolveStub(name: string): StubLike;
 }
 
+export type AIRoutePath = "/ai/context" | "/ai/tool" | "/ai/proposals";
+
 export function canonicalLifeOSUserName(userId: string): string {
   return `lifeos:user:v1:${userId}`;
 }
@@ -54,6 +56,30 @@ export async function handleExecutionRequest(request: Request, deps: RouteDepend
 
   const stub = deps.resolveStub(canonicalLifeOSUserName(userId));
   return stub.fetch("https://lifeos.internal/execution", {
+    method: request.method,
+    headers: internalHeaders(userId),
+    body: request.method === "GET" ? undefined : await request.text(),
+  });
+}
+
+export async function handleAIRequest(
+  request: Request,
+  deps: RouteDependencies,
+  path: AIRoutePath,
+): Promise<Response> {
+  const userId = await deps.getAuthenticatedUserId(request);
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const stub = deps.resolveStub(canonicalLifeOSUserName(userId));
+  const source = new URL(request.url);
+  const internal = new URL(`https://lifeos.internal${path}`);
+  if (path === "/ai/proposals" && request.method === "GET") {
+    const proposalId = source.searchParams.get("proposalId");
+    const limit = source.searchParams.get("limit");
+    if (proposalId) internal.searchParams.set("proposalId", proposalId);
+    if (limit) internal.searchParams.set("limit", limit);
+  }
+  return stub.fetch(internal, {
     method: request.method,
     headers: internalHeaders(userId),
     body: request.method === "GET" ? undefined : await request.text(),
