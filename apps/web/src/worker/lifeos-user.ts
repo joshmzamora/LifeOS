@@ -21,6 +21,12 @@ import {
   OWNER_SCHEME_HEADER,
   OWNER_SUBJECT_HEADER,
 } from "../server/lifeos-routing";
+import {
+  applyExecutionAction,
+  ExecutionTransitionError,
+  readActivePlanExecution,
+  type ExecutionActionInput,
+} from "./execution-orchestration";
 import { ensureLifeOSSchema, type SqlExecutorLike } from "./schema";
 import {
   readActivePlan,
@@ -174,6 +180,16 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       if (request.method === "POST") return this.regeneratePlan(request);
     }
 
+    if (url.pathname === "/execution") {
+      const ownerError = this.ensureOwner(request);
+      if (ownerError) return ownerError;
+
+      if (request.method === "GET") {
+        return json({ records: readActivePlanExecution(this.ctx.storage.sql as unknown as SqlExecutorLike) });
+      }
+      if (request.method === "POST") return this.executeBlock(request);
+    }
+
     if (url.pathname === "/data") {
       const ownerError = this.ensureOwner(request);
       if (ownerError) return ownerError;
@@ -226,6 +242,32 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     });
 
     return outcome === "mismatch" ? json({ error: "LifeOS owner mismatch" }, 403) : null;
+  }
+
+  private async executeBlock(request: Request): Promise<Response> {
+    let input: ExecutionActionInput;
+    try {
+      input = (await request.json()) as ExecutionActionInput;
+    } catch {
+      return json({ error: "Invalid execution request JSON" }, 400);
+    }
+
+    try {
+      const result = applyExecutionAction(
+        {
+          sql: this.ctx.storage.sql as unknown as SqlExecutorLike,
+          transaction: <T>(callback: () => T) => this.ctx.storage.transactionSync(callback),
+        },
+        input,
+      );
+      return json(result);
+    } catch (error) {
+      if (error instanceof ExecutionTransitionError) {
+        return json({ error: error.message, code: error.code }, error.status);
+      }
+      console.error("LifeOS execution update failed", error);
+      return json({ error: "Execution update failed" }, 500);
+    }
   }
 
   private async regeneratePlan(request: Request): Promise<Response> {
