@@ -4,8 +4,8 @@ import type {
   SchedulerWindow,
   UnscheduledReason,
 } from "@lifeos/scheduler";
-import { startOfLocalDay } from "@/lib/dates/calendar";
-import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/worker-repository";
+import { startOfLocalDay } from "../dates/calendar";
+import { getWorkspaceId, WORKSPACE_HEADER } from "../storage/workspace";
 
 export interface PlanPreviewBlock {
   id: string;
