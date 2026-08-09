@@ -12,6 +12,8 @@ import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-d
 const LEGACY_WORKSPACE_KEY = "lifeos.workspace";
 const LEGACY_WORKSPACE_PATTERN = /^[a-zA-Z0-9_-]{20,64}$/;
 
+type CachedSchedulableType = "event" | "task" | "routine";
+
 export class WorkerLifeOSRepository implements LifeOSRepository {
   private readonly cacheKey: string;
   private migrationPromise: Promise<void> | null = null;
@@ -105,10 +107,12 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
       method: "DELETE",
       body: JSON.stringify({ entityType, id }),
     });
-    await this.updateCache(entityType, id);
+    if (entityType === "event" || entityType === "task" || entityType === "routine") {
+      await this.updateCache(entityType, id);
+    }
   }
 
-  private async save(entityType: "event" | "task" | "routine", entity: Event | Task | Routine): Promise<void> {
+  private async save(entityType: CachedSchedulableType, entity: Event | Task | Routine): Promise<void> {
     await this.request({
       method: "PUT",
       body: JSON.stringify({ entityType, entity }),
@@ -117,7 +121,7 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
   }
 
   private async updateCache(
-    entityType: "event" | "task" | "routine",
+    entityType: CachedSchedulableType,
     id: string,
     entity?: Event | Task | Routine,
   ): Promise<void> {
