@@ -13,6 +13,7 @@ export interface RouteDependencies {
 }
 
 export type AIRoutePath = "/ai/context" | "/ai/tool" | "/ai/proposals" | "/ai/generate";
+export type AttentionRoutePath = "/attention" | "/attention/preferences" | "/attention/push-subscriptions";
 
 export function canonicalLifeOSUserName(userId: string): string {
   return `lifeos:user:v1:${userId}`;
@@ -86,6 +87,22 @@ export async function handleAIRequest(
   });
 }
 
+export async function handleAttentionRequest(
+  request: Request,
+  deps: RouteDependencies,
+  path: AttentionRoutePath,
+): Promise<Response> {
+  const userId = await deps.getAuthenticatedUserId(request);
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const stub = deps.resolveStub(canonicalLifeOSUserName(userId));
+  return stub.fetch(`https://lifeos.internal${path}`, {
+    method: request.method,
+    headers: internalHeaders(userId),
+    body: request.method === "GET" ? undefined : await request.text(),
+  });
+}
+
 interface MigrationClaimResponse {
   status: "claimed" | "migrated";
   payload?: unknown;
@@ -122,12 +139,8 @@ export async function handleLegacyMigrationRequest(
   if (!claimResponse.ok) return claimResponse;
 
   const claim = (await claimResponse.json()) as MigrationClaimResponse;
-  if (claim.status === "migrated") {
-    return Response.json({ status: "already_migrated" });
-  }
-  if (claim.payload === undefined) {
-    return Response.json({ error: "Legacy migration payload is missing" }, { status: 500 });
-  }
+  if (claim.status === "migrated") return Response.json({ status: "already_migrated" });
+  if (claim.payload === undefined) return Response.json({ error: "Legacy migration payload is missing" }, { status: 500 });
 
   const importResponse = await target.fetch("https://lifeos.internal/migration/import", {
     method: "POST",
