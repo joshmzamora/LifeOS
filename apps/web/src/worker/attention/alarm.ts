@@ -1,7 +1,13 @@
-import { planningStatusView, processPendingPlanning, type PlanningProcessResult } from "../automatic-replanning";
+import {
+  hasInProgressActiveBlock,
+  planningStatusView,
+  processPendingPlanning,
+  type PlanningProcessResult,
+} from "../automatic-replanning";
 import type { SchedulerStorage } from "../plan-orchestration";
 import {
   enqueueAttentionEvaluation,
+  nextAttentionWakeAt,
   nextUnifiedWakeAt,
   processPendingAttention,
   type AttentionProcessResult,
@@ -31,10 +37,8 @@ export async function processUnifiedAlarm(
 
   const attention = processPendingAttention(storage, now);
   const push = await deliverDuePushes(storage, env, now, sender);
-  return {
-    planning,
-    attention,
-    push,
-    nextAlarmAt: nextUnifiedWakeAt(storage.sql),
-  };
+  const nextAlarmAt = hasInProgressActiveBlock(storage.sql)
+    ? nextAttentionWakeAt(storage.sql, now)
+    : nextUnifiedWakeAt(storage.sql, now);
+  return { planning, attention, push, nextAlarmAt };
 }
