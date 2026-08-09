@@ -1,6 +1,6 @@
 import { AlertTriangle, Clock3 } from "lucide-react";
-import { formatTime } from "@/lib/dates/calendar";
-import type { PlanPreviewViewModel } from "@/lib/planning/plan-preview-client";
+import { formatTime } from "../lib/dates/calendar";
+import type { PlanPreviewViewModel } from "../lib/planning/plan-preview-client";
 
 export type PlanPreviewState =
   | { status: "idle" }
