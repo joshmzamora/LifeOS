@@ -1,10 +1,10 @@
 name: Auth lockfile export
 
 on:
-  workflow_dispatch:
-  push:
+  pull_request:
     branches:
-      - agent/better-auth-ownership
+      - main
+  workflow_dispatch:
 
 jobs:
   lockfile:
