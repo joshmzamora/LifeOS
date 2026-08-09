@@ -754,7 +754,6 @@ private async deletePushSubscription(request: Request): Promise<Response> {
           changedFields: [`${body.entityType}.scheduler_projection`],
         }, at);
         enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);
-        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);
         enqueued = true;
       }
     });
@@ -802,6 +801,7 @@ private async deletePushSubscription(request: Request): Promise<Response> {
           affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
           changedFields: [`${body.entityType}.deleted`],
         }, at);
+        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);
         enqueued = true;
       }
     });
