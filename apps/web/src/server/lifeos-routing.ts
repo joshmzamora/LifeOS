@@ -1,5 +1,5 @@
 export const LEGACY_WORKSPACE_PATTERN = /^[a-zA-Z0-9_-]{20,64}$/;
-export const OWNER_PROVIDER = "clerk";
+export const OWNER_PROVIDER = "better-auth";
 export const OWNER_PROVIDER_HEADER = "x-lifeos-owner-provider";
 export const OWNER_SUBJECT_HEADER = "x-lifeos-owner-subject";
 
