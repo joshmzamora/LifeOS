@@ -6,6 +6,7 @@ import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
 import { Navigation, type AppView } from "@/components/navigation";
 import { SettingsView } from "@/components/settings-view";
+import { SignOutButton } from "@/components/sign-out-button";
 import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -52,6 +53,7 @@ export function LifeOSApp({ userId }: LifeOSAppProps) {
         <button className="sidebar-add" type="button" onClick={() => openAdd()}>
           <Plus aria-hidden="true" size={18} /> New item
         </button>
+        <SignOutButton />
         <p className="local-note"><span />Saved to your LifeOS Worker</p>
       </aside>
 
