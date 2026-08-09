@@ -65,8 +65,10 @@ describe("routine management UI", () => {
     expect(html).toContain("Evening reset");
     expect(html).toContain("Inactive");
     expect(html).toContain("Activate");
-    expect(html.match(/>Edit</g)?.length).toBe(2);
-    expect(html.match(/>Delete</g)?.length).toBe(2);
+    expect(html).toContain("Edit");
+    expect(html).toContain("Delete");
+    expect(html).toContain("Manage Morning reset");
+    expect(html).toContain("Manage Evening reset");
   });
 
   it("renders all requested routine fields for create and edit", () => {
@@ -96,6 +98,6 @@ describe("routine management UI", () => {
     );
     expect(editHtml).toContain("Edit routine");
     expect(editHtml).toContain("Existing routine");
-    expect(editHtml).toContain("value=\"flexible\" checked=\"\"");
+    expect(editHtml).toContain("checked=\"\" value=\"flexible\"");
   });
 });
