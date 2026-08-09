@@ -1,9 +1,6 @@
 import { EMPTY_SNAPSHOT, type LifeOSSnapshot, type PlannedBlock, type Task } from "@lifeos/core";
 import type { UnscheduledItem } from "@lifeos/scheduler";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TodayView } from "@/components/today-view";
 import {
   attentionItems,
   executionBlocksForDate,
@@ -148,25 +145,18 @@ describe("Today execution model", () => {
     });
   });
 
-  it("renders an explicit empty-plan state", () => {
+  it("derives an explicit empty-plan state", () => {
     const data = snapshot([task("open")]);
-    const html = renderToStaticMarkup(
-      createElement(TodayView, {
-        data,
-        plan: null,
-        planLoading: false,
-        planError: null,
-        replanning: false,
-        selectedDate: new Date(2026, 7, 9),
-        onSelectDate: () => undefined,
-        onAdd: () => undefined,
-        onToggleTask: () => undefined,
-        onReplan: () => undefined,
-      }),
-    );
+    const date = new Date(2026, 7, 9);
+    const blocks = executionBlocksForDate(data, null, date);
 
-    expect(html).toContain("No active plan yet");
-    expect(html).toContain("Replan");
-    expect(html).toContain("What should I do now?");
+    expect(blocks).toEqual([]);
+    expect(selectCurrentBlock(blocks, new Date(2026, 7, 9, 10))).toBeNull();
+    expect(selectNextBlocks(blocks, new Date(2026, 7, 9, 10), date)).toEqual([]);
+    expect(progressSummary(data, blocks, new Date(2026, 7, 9, 10))).toMatchObject({
+      plannedBlocks: 0,
+      completedBlocks: 0,
+      status: "empty",
+    });
   });
 });
