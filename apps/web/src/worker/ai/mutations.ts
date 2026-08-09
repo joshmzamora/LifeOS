@@ -2,7 +2,6 @@ import type {
   EntityRelationship,
   EntityType,
   LifeOSEntity,
-  PlanningPreferences,
 } from "@lifeos/core";
 import { canonicalStringify } from "@lifeos/scheduler";
 import {
