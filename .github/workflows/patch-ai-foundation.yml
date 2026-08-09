@@ -1,9 +1,9 @@
 name: Patch AI foundation adapter
 
 on:
-  push:
+  pull_request:
     branches:
-      - agent/ai-orchestration-foundation
+      - agent/automatic-replanning
 
 permissions:
   contents: write
@@ -15,13 +15,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: agent/ai-orchestration-foundation
-      - name: Patch LifeOSUser
+      - name: Patch integration points
         run: |
           python - <<'PY'
           from pathlib import Path
+
           path = Path('apps/web/src/worker/lifeos-user.ts')
           text = path.read_text()
-
           import_anchor = '''import {
             enqueuePlanningChange,
             PLANNING_CONTROL_NAMESPACE,
@@ -50,7 +50,7 @@ jobs:
           import { assembleAIContext, invokeAITool } from "./ai/tools";
           '''
           if import_anchor not in text:
-              raise SystemExit('import anchor missing')
+              raise SystemExit('lifeos-user import anchor missing')
           text = text.replace(import_anchor, import_insert, 1)
 
           fetch_anchor = '''    if (url.pathname === "/data") {
@@ -75,7 +75,7 @@ jobs:
 
           ''' + fetch_anchor
           if fetch_anchor not in text:
-              raise SystemExit('fetch anchor missing')
+              raise SystemExit('lifeos-user fetch anchor missing')
           text = text.replace(fetch_anchor, fetch_insert, 1)
 
           method_anchor = '''  private getSnapshot(): LifeOSSnapshot {
@@ -145,12 +145,8 @@ jobs:
               if (typeof body.proposalId !== "string" || !body.proposalId) {
                 return json({ error: "proposalId is required", code: "invalid_schema" }, 400);
               }
-              if (action === "approve") {
-                return json(approveAIProposal(this.schedulerStorage(), body.proposalId, at));
-              }
-              if (action === "reject") {
-                return json(rejectAIProposal(this.schedulerStorage(), body.proposalId, at));
-              }
+              if (action === "approve") return json(approveAIProposal(this.schedulerStorage(), body.proposalId, at));
+              if (action === "reject") return json(rejectAIProposal(this.schedulerStorage(), body.proposalId, at));
               if (action === "apply") {
                 const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
                 if (result.replanEnqueued) await this.schedulePlanningAlarm();
@@ -175,15 +171,46 @@ jobs:
 
           ''' + method_anchor
           if method_anchor not in text:
-              raise SystemExit('method anchor missing')
+              raise SystemExit('lifeos-user method anchor missing')
           text = text.replace(method_anchor, methods, 1)
           path.write_text(text)
+
+          tools = Path('apps/web/src/worker/ai/tools.ts')
+          text = tools.read_text()
+          text = text.replace(
+              '  isAICapabilityId,\n  type AICapabilityId,',
+              '  isAICapabilityId,\n  validateAIProposalDraft,\n  type AICapabilityId,',
+              1,
+          )
+          old = '''    if (!Array.isArray(value.mutations)) throw new AIContractError("preview mutations are required", "invalid_tool_input");
+            return previewScheduleImpact(storage, value.mutations as ProposedMutation[], at);
+          '''
+          new = '''    if (!Array.isArray(value.mutations)) throw new AIContractError("preview mutations are required", "invalid_tool_input");
+            const mutations = validateAIProposalDraft({
+              schemaVersion: 1,
+              title: "Schedule impact preview",
+              rationale: "Validate a non-persisting deterministic scheduler preview.",
+              mutations: value.mutations,
+              assumptions: [],
+            }).mutations;
+            return previewScheduleImpact(storage, mutations, at);
+          '''
+          if old not in text:
+              raise SystemExit('tools preview anchor missing')
+          tools.write_text(text.replace(old, new, 1))
+
+          schema_test = Path('apps/web/src/worker/schema.test.ts')
+          text = schema_test.read_text()
+          text = text.replace(').toEqual({ value: "3" });', ').toEqual({ value: String(CURRENT_STORAGE_SCHEMA_VERSION) });', 1)
+          text = text.replace('        "health_measurements",\n', '        "health_measurements",\n        "ai_proposals",\n', 1)
+          text = text.replace('        "health_measurements_metric_time_idx",\n', '        "health_measurements_metric_time_idx",\n        "ai_proposals_status_created_idx",\n', 1)
+          schema_test.write_text(text)
           PY
-      - name: Commit adapter and self-clean
+      - name: Commit integration and self-clean
         run: |
           rm .github/workflows/patch-ai-foundation.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/src/worker/lifeos-user.ts .github/workflows/patch-ai-foundation.yml
+          git add apps/web/src/worker/lifeos-user.ts apps/web/src/worker/ai/tools.ts apps/web/src/worker/schema.test.ts .github/workflows/patch-ai-foundation.yml
           git commit -m "feat(ai): wire authenticated AI foundation"
           git push origin HEAD:agent/ai-orchestration-foundation
