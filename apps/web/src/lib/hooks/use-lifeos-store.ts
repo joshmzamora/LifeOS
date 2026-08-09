@@ -4,6 +4,14 @@ import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  editEventEntity,
+  editTaskEntity,
+  removeEventFromSnapshot,
+  removeTaskFromSnapshot,
+  type EventInput,
+  type TaskInput,
+} from "@/lib/items/item-operations";
+import {
   createRoutineEntity,
   editRoutineEntity,
   setRoutineActiveEntity,
@@ -17,7 +25,11 @@ interface LifeOSStore {
   error: string | null;
   refresh(): Promise<void>;
   addEvent(input: NewEventInput): Promise<void>;
+  updateEvent(id: string, input: NewEventInput): Promise<void>;
+  deleteEvent(id: string): Promise<void>;
   addTask(input: NewTaskInput): Promise<void>;
+  updateTask(id: string, input: NewTaskInput): Promise<void>;
+  deleteTask(id: string): Promise<void>;
   toggleTask(id: string): Promise<void>;
   addRoutine(input: NewRoutineInput): Promise<void>;
   updateRoutine(id: string, input: NewRoutineInput): Promise<void>;
@@ -25,16 +37,8 @@ interface LifeOSStore {
   deleteRoutine(id: string): Promise<void>;
 }
 
-export type NewEventInput = Pick<
-  Event,
-  "title" | "start" | "end" | "category" | "schedulingType" | "notes" | "recurrence"
->;
-
-export type NewTaskInput = Pick<
-  Task,
-  "title" | "due" | "estimatedMinutes" | "priority" | "schedulingType" | "notes"
->;
-
+export type NewEventInput = EventInput;
+export type NewTaskInput = TaskInput;
 export type NewRoutineInput = RoutineInput;
 
 export function useLifeOSStore(): LifeOSStore {
@@ -73,6 +77,24 @@ export function useLifeOSStore(): LifeOSStore {
     setData((current) => ({ ...current, events: [...current.events, event] }));
   }, []);
 
+  const updateEvent = useCallback(async (id: string, input: NewEventInput) => {
+    if (!repository.current) return;
+    const event = data.events.find((item) => item.id === id);
+    if (!event) return;
+    const updated = editEventEntity(event, input, new Date().toISOString());
+    await repository.current.saveEvent(updated);
+    setData((current) => ({
+      ...current,
+      events: current.events.map((item) => (item.id === id ? updated : item)),
+    }));
+  }, [data.events]);
+
+  const deleteEvent = useCallback(async (id: string) => {
+    if (!repository.current) return;
+    await repository.current.delete("event", id);
+    setData((current) => removeEventFromSnapshot(current, id));
+  }, []);
+
   const addTask = useCallback(async (input: NewTaskInput) => {
     if (!repository.current) return;
     const now = new Date().toISOString();
@@ -86,6 +108,24 @@ export function useLifeOSStore(): LifeOSStore {
     };
     await repository.current.saveTask(task);
     setData((current) => ({ ...current, tasks: [...current.tasks, task] }));
+  }, []);
+
+  const updateTask = useCallback(async (id: string, input: NewTaskInput) => {
+    if (!repository.current) return;
+    const task = data.tasks.find((item) => item.id === id);
+    if (!task) return;
+    const updated = editTaskEntity(task, input, new Date().toISOString());
+    await repository.current.saveTask(updated);
+    setData((current) => ({
+      ...current,
+      tasks: current.tasks.map((item) => (item.id === id ? updated : item)),
+    }));
+  }, [data.tasks]);
+
+  const deleteTask = useCallback(async (id: string) => {
+    if (!repository.current) return;
+    await repository.current.delete("task", id);
+    setData((current) => removeTaskFromSnapshot(current, id));
   }, []);
 
   const toggleTask = useCallback(async (id: string) => {
@@ -147,14 +187,12 @@ export function useLifeOSStore(): LifeOSStore {
 
   const deleteRoutine = useCallback(async (id: string) => {
     if (!repository.current) return;
-    const routine = data.routines.find((item) => item.id === id);
-    if (!routine) return;
     await repository.current.delete("routine", id);
     setData((current) => ({
       ...current,
       routines: current.routines.filter((item) => item.id !== id),
     }));
-  }, [data.routines]);
+  }, []);
 
   return {
     data,
@@ -162,7 +200,11 @@ export function useLifeOSStore(): LifeOSStore {
     error,
     refresh,
     addEvent,
+    updateEvent,
+    deleteEvent,
     addTask,
+    updateTask,
+    deleteTask,
     toggleTask,
     addRoutine,
     updateRoutine,
