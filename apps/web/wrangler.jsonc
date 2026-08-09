@@ -17,7 +17,8 @@
     "AI_PER_USER_RPM": "6",
     "AI_PER_USER_DAILY_BUDGET_USD": "2",
     "AI_DEPLOYMENT_DAILY_BUDGET_USD": "20",
-    "AI_PER_GENERATION_BUDGET_USD": "0.25"
+    "AI_PER_GENERATION_BUDGET_USD": "0.25",
+    "VAPID_SUBJECT": "https://lifeos.joshmzamora27.workers.dev"
   },
   "assets": {
     "directory": ".open-next/assets",
