@@ -46,14 +46,6 @@ export const AI_PROVIDER_PROPOSAL_SCHEMA: Record<string, unknown> = {
   required: ["schemaVersion", "title", "rationale", "mutations", "assumptions"],
 };
 
-interface ProviderProposalEnvelope {
-  schemaVersion: number;
-  title: string;
-  rationale: string;
-  mutations: Array<{ type: ProposedMutation["type"]; json: string }>;
-  assumptions: string[];
-}
-
 function asObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new AIProviderError(
