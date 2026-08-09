@@ -113,6 +113,11 @@ export interface RegeneratePlanOptions {
   };
 }
 
+export interface PersistedPlanEvaluation {
+  previous: PersistedPlan | null;
+  result: SchedulePlan;
+}
+
 interface SchedulerDomainState {
   events: Event[];
   tasks: Task[];
@@ -195,7 +200,7 @@ function fallbackPlanningPreferences(): PlanningPreferences {
   };
 }
 
-function readPlanningPreferences(sql: SqlExecutorLike): PlanningPreferences {
+export function readPlanningPreferences(sql: SqlExecutorLike): PlanningPreferences {
   const row = sql
     .exec<SystemStateRow>(
       "SELECT payload FROM system_state WHERE namespace = 'planning_preferences'",
@@ -320,16 +325,51 @@ function resolveRegenerationWindow(
   return { asOf: new Date(parsedAsOf).toISOString(), window };
 }
 
-function persistNewPlan(
+export function evaluatePersistedPlan(
   storage: SchedulerStorage,
-  previous: PersistedPlan | null,
-  result: SchedulePlan,
+  options: RegeneratePlanOptions = {},
+  scheduler: DeterministicScheduler = createDeterministicScheduler(),
+): PersistedPlanEvaluation {
+  const previous = readActivePlan(storage.sql);
+  const { asOf, window } = resolveRegenerationWindow(options, previous);
+  const state = loadDomainState(storage.sql);
+
+  const result = scheduler.createPlan({
+    window,
+    asOf,
+    schedulerVersion: options.schedulerVersion,
+    timezone: state.planningPreferences.timezone,
+    events: state.events,
+    tasks: state.tasks,
+    routines: state.routines,
+    goals: state.goals,
+    projects: state.projects,
+    courses: state.courses,
+    habits: state.habits,
+    healthMetrics: state.healthMetrics,
+    constraints: state.constraints,
+    relationships: state.relationships,
+    planningPreferences: state.planningPreferences,
+    executionHistory: state.executionHistory,
+    previousActivePlan: previous ?? undefined,
+    rules: options.rules,
+  });
+
+  return { previous, result };
+}
+
+export function persistEvaluatedPlan(
+  storage: SchedulerStorage,
+  evaluation: PersistedPlanEvaluation,
+  assertCanPersist?: () => void,
 ): void {
+  const { previous, result } = evaluation;
   storage.transaction(() => {
     const current = readActivePlan(storage.sql);
     if ((current?.plan.id ?? null) !== (previous?.plan.id ?? null)) {
       throw new Error("Active plan changed during regeneration");
     }
+    assertCanPersist?.();
 
     if (previous) {
       storage.sql.exec(
@@ -377,32 +417,8 @@ export function regeneratePersistedPlan(
   options: RegeneratePlanOptions = {},
   scheduler: DeterministicScheduler = createDeterministicScheduler(),
 ): SchedulePlan {
-  const previous = readActivePlan(storage.sql);
-  const { asOf, window } = resolveRegenerationWindow(options, previous);
-  const state = loadDomainState(storage.sql);
-
-  const result = scheduler.createPlan({
-    window,
-    asOf,
-    schedulerVersion: options.schedulerVersion,
-    timezone: state.planningPreferences.timezone,
-    events: state.events,
-    tasks: state.tasks,
-    routines: state.routines,
-    goals: state.goals,
-    projects: state.projects,
-    courses: state.courses,
-    habits: state.habits,
-    healthMetrics: state.healthMetrics,
-    constraints: state.constraints,
-    relationships: state.relationships,
-    planningPreferences: state.planningPreferences,
-    executionHistory: state.executionHistory,
-    previousActivePlan: previous ?? undefined,
-    rules: options.rules,
-  });
-
-  if (result.reusedPreviousPlan && previous) return result;
-  persistNewPlan(storage, previous, result);
-  return result;
+  const evaluation = evaluatePersistedPlan(storage, options, scheduler);
+  if (evaluation.result.reusedPreviousPlan && evaluation.previous) return evaluation.result;
+  persistEvaluatedPlan(storage, evaluation);
+  return evaluation.result;
 }
