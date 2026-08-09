@@ -27,6 +27,7 @@ import {
   requestApplyPlan,
   requestPlanPreview,
 } from "@/lib/planning/plan-preview-client";
+import { planningRulesForPreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
 
 interface TodayViewProps {
   data: LifeOSSnapshot;
@@ -39,6 +40,7 @@ interface TodayViewProps {
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
   onReload(): Promise<void>;
+  preferences: LifeOSPreferences;
 }
 
 function statusLabel(occurrence: EventOccurrence, selectedDate: Date): string {
@@ -60,6 +62,7 @@ export function TodayView({
   onEditTask,
   onDeleteTask,
   onReload,
+  preferences,
 }: TodayViewProps) {
   const occurrences = expandEvents(
     data.events,
@@ -92,7 +95,9 @@ export function TodayView({
     setPlanPreviewState({ status: "loading" });
 
     try {
-      const plan = await requestPlanPreview(selectedDate);
+      const plan = await requestPlanPreview(selectedDate, {
+        schedulerRules: planningRulesForPreferences(preferences),
+      });
       if (requestId !== requestSequence.current) return;
       setPreviewPlan(plan);
       setPlanPreviewState({
@@ -115,7 +120,9 @@ export function TodayView({
     setPlanPreviewState({ status: "applying", preview });
 
     try {
-      const result = await requestApplyPlan(selectedDate, previewPlan);
+      const result = await requestApplyPlan(selectedDate, previewPlan, undefined, {
+        schedulerRules: planningRulesForPreferences(preferences),
+      });
       if (requestId !== requestSequence.current) return;
       await onReload();
       if (requestId !== requestSequence.current) return;
@@ -167,8 +174,8 @@ export function TodayView({
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
 
-      <CommittedPlan blocks={committedBlocks} />
-      <PlanPreview state={planPreviewState} onApply={() => void applyCurrentPlan()} />
+      <CommittedPlan blocks={committedBlocks} timeFormat={preferences.timeFormat} />
+      <PlanPreview state={planPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
 
       {isCompletelyEmpty ? (
         <Onboarding onManualEntry={onAdd} />
@@ -183,7 +190,7 @@ export function TodayView({
               <div className="focus-copy">
                 <h2>{focusOccurrence.title}</h2>
                 <p>
-                  {formatTime(focusOccurrence.start)} to {formatTime(focusOccurrence.end)}
+                  {formatTime(focusOccurrence.start, preferences.timeFormat)} to {formatTime(focusOccurrence.end, preferences.timeFormat)}
                   <span aria-hidden="true"> · </span>
                   <span>{focusOccurrence.category}</span>
                 </p>
@@ -205,13 +212,13 @@ export function TodayView({
               <ol className="timeline">
                 {occurrences.map((occurrence) => (
                   <li key={occurrence.occurrenceId} className="timeline-item">
-                    <time dateTime={occurrence.start.toISOString()}>{formatTime(occurrence.start)}</time>
+                    <time dateTime={occurrence.start.toISOString()}>{formatTime(occurrence.start, preferences.timeFormat)}</time>
                     <div className="timeline-marker" data-type={occurrence.schedulingType} />
                     <div className="timeline-content">
                       <div>
                         <h3>{occurrence.title}</h3>
                         <p>
-                          {formatTime(occurrence.end)} · {occurrence.category}
+                          {formatTime(occurrence.end, preferences.timeFormat)} · {occurrence.category}
                           {occurrence.recurrence ? " · Weekly" : ""}
                         </p>
                       </div>
