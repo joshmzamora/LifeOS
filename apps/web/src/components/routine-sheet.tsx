@@ -1,7 +1,8 @@
 "use client";
 
+import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Routine, SchedulingType } from "@lifeos/core";
-import { Repeat2, X } from "lucide-react";
+import { ArrowLeft, Repeat2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { NewRoutineInput } from "@/lib/hooks/use-lifeos-store";
 import styles from "./routine-management.module.css";
@@ -10,7 +11,9 @@ interface RoutineSheetProps {
   open: boolean;
   routine?: Routine | null;
   onClose(): void;
-  onSave(input: NewRoutineInput): Promise<void>;
+  onPropose(input: NewRoutineInput): Promise<LifeChangeProposal>;
+  onApplyProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
+  onProposalApplied(result: ApplyLifeChangeProposalResponse): void;
 }
 
 const DAYS = [
@@ -23,9 +26,18 @@ const DAYS = [
   { value: 6, short: "Sat", long: "Saturday" },
 ];
 
-export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetProps) {
+export function RoutineSheet({
+  open,
+  routine,
+  onClose,
+  onPropose,
+  onApplyProposal,
+  onProposalApplied,
+}: RoutineSheetProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +74,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
     setSubmitting(true);
     setFormError(null);
     try {
-      await onSave({
+       const nextProposal = await onPropose({
         title: String(form.get("title")).trim(),
         active: form.get("active") === "on",
         daysOfWeek,
@@ -70,16 +82,78 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
         estimatedMinutes,
         schedulingType: String(form.get("schedulingType")) as SchedulingType,
         notes: String(form.get("notes") ?? "").trim() || undefined,
-      });
-      onClose();
-    } catch {
-      setFormError("This routine could not be saved. Try again.");
+       });
+       setProposal(nextProposal);
+     } catch (error) {
+       setFormError(error instanceof Error ? error.message : "This routine could not be saved. Try again.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  async function handleApply() {
+    if (!proposal || proposal.status !== "ready_for_review") return;
+    setApplying(true);
+    setFormError(null);
+    try {
+      const result = await onApplyProposal(proposal.id);
+      onProposalApplied(result);
+      onClose();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "This proposal could not be applied. Try again.");
+    } finally {
+      setApplying(false);
+    }
+  }
+
   const selectedDays = new Set(routine?.daysOfWeek ?? [1, 2, 3, 4, 5]);
+
+  if (proposal) {
+    return (
+      <div className="sheet-backdrop">
+        <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="routine-proposal-title">
+          <header className="sheet-header">
+            <div>
+              <p className="eyebrow">Life change proposal</p>
+              <h2 id="routine-proposal-title">Review routine changes</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" disabled={applying}>
+              <X aria-hidden="true" size={21} />
+            </button>
+          </header>
+          <div className={styles.proposalReview}>
+            <div className={styles.proposalSafety}>
+              <ShieldCheck aria-hidden="true" size={18} />
+              <span>Nothing has changed yet. LifeOS will apply this proposal atomically.</span>
+            </div>
+            {proposal.mutations.map((change) => (
+              <div className={styles.proposalChange} key={`${change.entityType}:${change.entityId}`}>
+                <Repeat2 aria-hidden="true" size={18} />
+                <div>
+                  <small>{change.before ? "Update routine" : "New routine"}</small>
+                  <strong>{(change.after ?? change.before)?.title}</strong>
+                  <p>{change.reason}</p>
+                </div>
+              </div>
+            ))}
+            {formError && <p className={styles.formError} role="alert">{formError}</p>}
+            <div className="form-actions">
+              <button type="button" className="button-secondary" onClick={() => setProposal(null)} disabled={applying}>
+                <ArrowLeft aria-hidden="true" size={15} /> Edit details
+              </button>
+              <span className={styles.spacer} />
+              <button type="button" className="button-secondary" onClick={onClose} disabled={applying}>Cancel</button>
+              {proposal.status === "ready_for_review" && (
+                <button type="button" className="button-primary" onClick={() => void handleApply()} disabled={applying}>
+                  {applying ? "Applying…" : "Apply changes"}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>

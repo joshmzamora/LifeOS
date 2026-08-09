@@ -1,5 +1,6 @@
 "use client";
 
+import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { LifeOSSnapshot, Task } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
 import { CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
@@ -23,11 +24,9 @@ import {
 import {
   createCommittedPlanViewModel,
   createPlanPreviewViewModel,
-  PlanApplyRequestError,
-  requestApplyPlan,
-  requestPlanPreview,
 } from "@/lib/planning/plan-preview-client";
-import { planningRulesForPreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
+import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
+import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 
 interface TodayViewProps {
   data: LifeOSSnapshot;
@@ -40,7 +39,9 @@ interface TodayViewProps {
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
   onStartTask(id: string): void;
-  onReload(): Promise<void>;
+  onProposeReplan(date: Date, preferences: LifeOSPreferences): Promise<LifeChangeProposal>;
+  onApplyProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
+  onProposalApplied(result: ApplyLifeChangeProposalResponse): void;
   preferences: LifeOSPreferences;
 }
 
@@ -63,7 +64,9 @@ export function TodayView({
   onEditTask,
   onDeleteTask,
   onStartTask,
-  onReload,
+  onProposeReplan,
+  onApplyProposal,
+  onProposalApplied,
   preferences,
 }: TodayViewProps) {
   const occurrences = expandEvents(
@@ -84,6 +87,7 @@ export function TodayView({
   const requestSequence = useRef(0);
   const [planPreviewState, setPlanPreviewState] = useState<PlanPreviewState>({ status: "idle" });
   const [previewPlan, setPreviewPlan] = useState<SchedulePlan | null>(null);
+  const [lifeChangeProposal, setLifeChangeProposal] = useState<LifeChangeProposal | null>(null);
   const [previewDayKey, setPreviewDayKey] = useState(selectedDayKey);
 
   useEffect(() => {
@@ -99,13 +103,22 @@ export function TodayView({
     const requestId = ++requestSequence.current;
     setPreviewDayKey(selectedDayKey);
     setPreviewPlan(null);
+    setLifeChangeProposal(null);
     setPlanPreviewState({ status: "loading" });
 
     try {
-      const plan = await requestPlanPreview(selectedDate, {
-        schedulerRules: planningRulesForPreferences(preferences),
-      });
+      const proposal = await onProposeReplan(selectedDate, preferences);
       if (requestId !== requestSequence.current) return;
+      const schedule = proposal.preview?.schedule;
+      if (!schedule) throw new Error("LifeOS did not return a replan preview.");
+      const plan: SchedulePlan = {
+        generatedAt: selectedDayKey,
+        inputFingerprint: schedule.inputFingerprint,
+        blocks: schedule.blocks,
+        unscheduled: schedule.unscheduled,
+        unscheduledEntityIds: [...new Set(schedule.unscheduled.map((item) => item.entityId))],
+      };
+      setLifeChangeProposal(proposal);
       setPreviewPlan(plan);
       setPlanPreviewState({
         status: "ready",
@@ -121,27 +134,25 @@ export function TodayView({
   }
 
   async function applyCurrentPlan() {
-    if (!activePreviewPlan || activePlanPreviewState.status !== "ready") return;
+    if (!activePreviewPlan || !lifeChangeProposal || activePlanPreviewState.status !== "ready") return;
     const preview = activePlanPreviewState.preview;
     const requestId = ++requestSequence.current;
     setPlanPreviewState({ status: "applying", preview });
 
     try {
-      const result = await requestApplyPlan(selectedDate, activePreviewPlan, undefined, {
-        schedulerRules: planningRulesForPreferences(preferences),
-      });
+      const result = await onApplyProposal(lifeChangeProposal.id);
       if (requestId !== requestSequence.current) return;
-      await onReload();
-      if (requestId !== requestSequence.current) return;
+      onProposalApplied(result);
       setPreviewPlan(null);
+      setLifeChangeProposal(null);
       setPlanPreviewState({
         status: "applied",
-        count: result.blocks.length,
+        count: activePreviewPlan.blocks.length,
         duplicate: result.status === "already_applied",
       });
     } catch (error) {
       if (requestId !== requestSequence.current) return;
-      const stale = error instanceof PlanApplyRequestError && error.code === "stale_plan";
+      const stale = error instanceof LifeChangeRequestError && error.code === "stale_proposal";
       setPlanPreviewState({
         status: "error",
         message: stale

@@ -85,7 +85,9 @@ describe("routine management UI", () => {
       createElement(RoutineSheet, {
         open: true,
         onClose: () => undefined,
-        onSave: async () => undefined,
+        onPropose: async () => { throw new Error("not submitted"); },
+        onApplyProposal: async () => { throw new Error("not applied"); },
+        onProposalApplied: () => undefined,
       }),
     );
     expect(createHtml).toContain("New routine");
@@ -102,7 +104,9 @@ describe("routine management UI", () => {
         open: true,
         routine: routine({ title: "Existing routine", schedulingType: "flexible" }),
         onClose: () => undefined,
-        onSave: async () => undefined,
+        onPropose: async () => { throw new Error("not submitted"); },
+        onApplyProposal: async () => { throw new Error("not applied"); },
+        onProposalApplied: () => undefined,
       }),
     );
     expect(editHtml).toContain("Edit routine");

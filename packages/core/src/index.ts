@@ -93,10 +93,6 @@ export interface LifeOSSnapshot {
 
 export interface LifeOSRepository {
   getSnapshot(): Promise<LifeOSSnapshot>;
-  saveEvent(event: Event): Promise<void>;
-  saveTask(task: Task): Promise<void>;
-  saveRoutine(routine: Routine): Promise<void>;
-  delete(entityType: EntityType, id: string): Promise<void>;
 }
 
 export const EMPTY_SNAPSHOT: LifeOSSnapshot = {

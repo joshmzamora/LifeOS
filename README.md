@@ -20,9 +20,11 @@ This repository begins with one complete personal loop: add real events, tasks, 
 - Manual tasks with optional due dates, estimates, and priorities
 - Fixed, Flexible, and Optional scheduling types
 - Unscheduled task inbox
-- Reviewable deterministic Plan My Day previews and explicit plan application
-- Provider-independent typed task intake with reviewable life-change proposals
-- Stale-proposal rejection, atomic application, audit change sets, and exact Undo for proposed task creation
+- Reviewable bounded replanning that preserves fixed events, completed work, and unrelated days
+- Universal provider-independent commands for task, event, routine, deletion, status, and replan intents
+- Exact before/after life-change proposals with multi-entity atomic application
+- Workspace-wide stale-proposal rejection, audit change sets, and conflict-safe exact Undo
+- Manual forms and low-friction completion controls using the same proposal protocol as future clients
 - Committed task start and completion timing
 - Editable routines, planning hours, week start, and time format
 - Downloadable workspace backup and recovery-key restore across browsers
@@ -89,14 +91,14 @@ For Cloudflare Workers Builds, keep the repository root as the root directory, s
 
 Scheduler changes belong in `packages/scheduler`. The scheduler runs through the Worker against the workspace Durable Object, accepts LifeOS data plus explicit user rules, and returns the same plan for the same input. AI integrations may explain, collect, or propose, but they should not become the scheduling engine.
 
-Command and life-change proposal contracts belong in `packages/commands`. Input clients may interpret fuzzy intent, but only LifeOS resolves entities, validates constraints, produces canonical mutations, requests deterministic schedule evaluation, and commits approved changes. Provider clients never write directly to storage.
+Command and life-change proposal contracts belong in `packages/commands`. Commands describe intent; proposals contain the exact validated before/after transition. Input clients may interpret fuzzy intent, but only LifeOS resolves entities, validates constraints, produces canonical mutations, requests deterministic schedule evaluation, and commits approved changes atomically. Provider clients never write directly to storage.
 
 Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers should become specialized command interpreters that feed the same LifeOS proposal and confirmation path.
 
 ## Roadmap
 
-- Expand conversational command proposals from task creation to updates, moves, and scoped replanning
-- Skip and defer controls, plan-versus-actual history, and explicit drift replanning
+- Add skip and defer semantics plus plan-versus-actual history on the universal proposal protocol
+- Add explicit schedule-drift detection that can request bounded replan proposals
 - Attachment-backed screenshot, PDF, and ICS interpretation plus ICS export
 - MCP server over the same command/proposal contracts
 - Interchangeable local Hermes/Ollama and external AI clients

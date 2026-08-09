@@ -1,4 +1,12 @@
-import type { Event, Routine, SchedulingType, Task, TaskPriority } from "@lifeos/core";
+import type {
+  EntityType,
+  Event,
+  RecurrenceRule,
+  Routine,
+  SchedulingType,
+  Task,
+  TaskPriority,
+} from "@lifeos/core";
 import type {
   ProposedTimeBlock,
   SchedulerRules,
@@ -24,33 +32,6 @@ export interface CommandSource {
   implementation?: string;
 }
 
-export interface CommandEnvelope {
-  schemaVersion: 1;
-  id: string;
-  conversationId?: string;
-  receivedAt: string;
-  input: {
-    modality: InputModality;
-    text?: string;
-    attachments?: AttachmentRef[];
-  };
-  source: CommandSource;
-}
-
-export interface TaskDraft {
-  title: string;
-  due?: string;
-  estimatedMinutes?: number;
-  priority?: TaskPriority;
-  schedulingType?: SchedulingType;
-  notes?: string;
-}
-
-export interface CanonicalTaskDraft extends TaskDraft {
-  priority: TaskPriority;
-  schedulingType: SchedulingType;
-}
-
 export interface ExtractedValue {
   path: string;
   value: unknown;
@@ -72,48 +53,83 @@ export interface ClarificationQuestion {
   options?: Array<{ value: string; label: string }>;
 }
 
-export interface CreateTaskInterpretation {
-  schemaVersion: 1;
-  commandId: string;
-  summary: string;
-  intent: {
-    kind: "create_task";
-    values: Partial<TaskDraft>;
-    requestedOutcome: "capture" | "capture_and_schedule";
-  };
-  extracted: ExtractedValue[];
-  missing: MissingInformation[];
-  clarifications: ClarificationQuestion[];
+export interface TaskDraft {
+  title?: string;
+  due?: string;
+  estimatedMinutes?: number;
+  priority?: TaskPriority;
+  schedulingType?: SchedulingType;
+  notes?: string;
 }
 
-export interface TaskPlanningRequest {
+export interface EventDraft {
+  title?: string;
+  start?: string;
+  end?: string;
+  recurrence?: RecurrenceRule;
+  category?: string;
+  schedulingType?: SchedulingType;
+  notes?: string;
+}
+
+export interface RoutineDraft {
+  title?: string;
+  preferredWindow?: { start: string; end: string };
+  daysOfWeek?: number[];
+  estimatedMinutes?: number;
+  schedulingType?: SchedulingType;
+  active?: boolean;
+  notes?: string;
+}
+
+export type TaskPatch = Partial<Omit<TaskDraft, never>>;
+export type EventPatch = Partial<Omit<EventDraft, never>>;
+export type RoutinePatch = Partial<Omit<RoutineDraft, never>>;
+
+export interface ScheduleRequest {
   window: SchedulerWindow;
   rules?: Partial<SchedulerRules>;
 }
 
-export interface CreateTaskProposalRequest {
-  command: CommandEnvelope;
-  interpretation: CreateTaskInterpretation;
-  planning?: TaskPlanningRequest;
+export type AtomicLifeOSIntent =
+  | { kind: "create_task"; task: TaskDraft; schedule?: ScheduleRequest }
+  | { kind: "update_task"; taskId: string; patch: TaskPatch }
+  | { kind: "create_event"; event: EventDraft }
+  | { kind: "update_event"; eventId: string; patch: EventPatch }
+  | { kind: "create_routine"; routine: RoutineDraft }
+  | { kind: "update_routine"; routineId: string; patch: RoutinePatch }
+  | { kind: "delete_entity"; entityType: EntityType; entityId: string }
+  | {
+      kind: "set_task_status";
+      taskId: string;
+      status: "open" | "started" | "completed";
+    }
+  | { kind: "set_routine_active"; routineId: string; active: boolean }
+  | ({ kind: "replan_schedule" } & ScheduleRequest)
+  | ({ kind: "make_room"; task: TaskDraft } & ScheduleRequest);
+
+export interface LifeOSCommand {
+  schemaVersion: 1;
+  id: string;
+  conversationId?: string;
+  receivedAt: string;
+  input: {
+    modality: InputModality;
+    text?: string;
+    attachments?: AttachmentRef[];
+  };
+  source: CommandSource;
+  intent: AtomicLifeOSIntent;
+  interpretation: {
+    summary: string;
+    extracted: ExtractedValue[];
+    missing: MissingInformation[];
+    clarifications: ClarificationQuestion[];
+  };
 }
 
-export interface CreateTaskMutation {
-  kind: "create_task";
-  taskId: string;
-  ref: string;
-  value: CanonicalTaskDraft;
-}
-
-export interface EvaluateSchedulerAction {
-  kind: "evaluate";
-  window: SchedulerWindow;
-  includeProposedEntities: string[];
-}
-
-export interface TaskSchedulePreview {
-  inputFingerprint: string;
-  blocks: ProposedTimeBlock[];
-  unscheduled: UnscheduledEntity[];
+export interface CreateLifeChangeProposalRequest {
+  command: LifeOSCommand;
 }
 
 export type LifeChangeProposalStatus =
@@ -124,32 +140,61 @@ export type LifeChangeProposalStatus =
   | "stale"
   | "undone";
 
-export interface TaskLifeChangeProposal {
+export interface ProposedEntityChange {
+  kind: "entity_change";
+  entityType: EntityType;
+  entityId: string;
+  before: Event | Task | Routine | null;
+  after: Event | Task | Routine | null;
+  reason: string;
+}
+
+export interface ProposedSchedulerAction {
+  kind: "evaluate" | "replan";
+  window: SchedulerWindow;
+  bounded: true;
+  inputFingerprint: string;
+  proposedBlockIds: string[];
+}
+
+export interface ScheduleProposalPreview {
+  inputFingerprint: string;
+  blocks: ProposedTimeBlock[];
+  unscheduled: UnscheduledEntity[];
+}
+
+export type ProposalRiskLevel =
+  | "routine_reversible"
+  | "schedule_impacting"
+  | "destructive";
+
+export interface LifeChangeProposal {
   schemaVersion: 1;
   id: string;
   commandId: string;
   createdAt: string;
   status: LifeChangeProposalStatus;
   understoodIntent: {
-    kind: "create_task";
+    kind: AtomicLifeOSIntent["kind"];
     summary: string;
   };
-  baseRevision: number;
-  stateFingerprint: string;
+  baseline: {
+    workspaceRevision: number;
+    stateFingerprint: string;
+  };
   missing: MissingInformation[];
   clarifications: ClarificationQuestion[];
-  mutations: [CreateTaskMutation];
-  schedulerActions: EvaluateSchedulerAction[];
-  preview?: { schedule: TaskSchedulePreview };
+  mutations: ProposedEntityChange[];
+  schedulerActions: ProposedSchedulerAction[];
+  preview?: { schedule: ScheduleProposalPreview };
   risk: {
-    level: "low" | "moderate";
-    confirmation: "required";
+    level: ProposalRiskLevel;
+    confirmation: "required" | "not_required";
     reasons: string[];
     reversible: true;
   };
   provenance: {
     commandSource: CommandSource;
-    interpretationId: string;
     defaultedFields: string[];
   };
   audit: { correlationId: string };
@@ -161,7 +206,7 @@ export interface TaskLifeChangeProposal {
 }
 
 export interface AppliedEntityChange {
-  entityType: "event" | "task" | "routine";
+  entityType: EntityType;
   entityId: string;
   before: Event | Task | Routine | null;
   after: Event | Task | Routine | null;
@@ -177,13 +222,13 @@ export interface AppliedChangeSet {
   undoneAt?: string;
 }
 
-export interface ApplyTaskProposalResponse {
+export interface ApplyLifeChangeProposalResponse {
   status: "applied" | "already_applied";
   proposalId: string;
   changeSetId: string;
-  taskId: string;
   appliedAt: string;
   revision: number;
+  entityIds: string[];
   summary: string;
 }
 

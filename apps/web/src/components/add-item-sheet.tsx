@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApplyTaskProposalResponse, TaskLifeChangeProposal } from "@lifeos/commands";
+import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event, SchedulingType, Task, TaskPriority } from "@lifeos/core";
 import { ArrowLeft, CalendarClock, CalendarPlus, CheckSquare2, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
@@ -14,14 +14,14 @@ interface AddItemSheetProps {
   editingEvent?: Event | null;
   editingTask?: Task | null;
   onClose(): void;
-  onSaveEvent(input: NewEventInput): Promise<void>;
-  onSaveTask(input: NewTaskInput): Promise<void>;
+  onProposeEvent(input: NewEventInput, eventId?: string): Promise<LifeChangeProposal>;
   onProposeTask(
     input: NewTaskInput,
     requestedOutcome: "capture" | "capture_and_schedule",
-  ): Promise<TaskLifeChangeProposal>;
-  onApplyTaskProposal(proposalId: string): Promise<ApplyTaskProposalResponse>;
-  onTaskProposalApplied(result: ApplyTaskProposalResponse): void;
+  ): Promise<LifeChangeProposal>;
+  onProposeTaskUpdate(id: string, input: NewTaskInput): Promise<LifeChangeProposal>;
+  onApplyProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
+  onProposalApplied(result: ApplyLifeChangeProposalResponse): void;
   onDeleteEvent?(): Promise<void>;
   onDeleteTask?(): Promise<void>;
 }
@@ -50,11 +50,11 @@ export function AddItemSheet({
   editingEvent,
   editingTask,
   onClose,
-  onSaveEvent,
-  onSaveTask,
+  onProposeEvent,
   onProposeTask,
-  onApplyTaskProposal,
-  onTaskProposalApplied,
+  onProposeTaskUpdate,
+  onApplyProposal,
+  onProposalApplied,
   onDeleteEvent,
   onDeleteTask,
 }: AddItemSheetProps) {
@@ -65,7 +65,7 @@ export function AddItemSheet({
   const [deleting, setDeleting] = useState(false);
   const [applying, setApplying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [taskProposal, setTaskProposal] = useState<TaskLifeChangeProposal | null>(null);
+  const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
 
   const defaults = useMemo(() => {
     if (editingEvent) {
@@ -112,7 +112,7 @@ export function AddItemSheet({
           endIso = nextDay.toISOString();
         }
         const repeats = form.get("repeats") === "weekly";
-        await onSaveEvent({
+        const nextProposal = await onProposeEvent({
           title: String(form.get("title")).trim(),
           start: startIso,
           end: endIso,
@@ -126,7 +126,9 @@ export function AddItemSheet({
               }
             : undefined,
           notes: String(form.get("notes") ?? "").trim() || undefined,
-        });
+        }, editingEvent?.id);
+        setProposal(nextProposal);
+        return;
       } else {
         const due = String(form.get("due") ?? "");
         const estimate = String(form.get("estimatedMinutes") ?? "");
@@ -139,13 +141,15 @@ export function AddItemSheet({
           notes: String(form.get("notes") ?? "").trim() || undefined,
         };
         if (editingTask) {
-          await onSaveTask(taskInput);
+          const nextProposal = await onProposeTaskUpdate(editingTask.id, taskInput);
+          setProposal(nextProposal);
+          return;
         } else {
           const proposal = await onProposeTask(
             taskInput,
             form.get("planNow") === "on" ? "capture_and_schedule" : "capture",
           );
-          setTaskProposal(proposal);
+          setProposal(proposal);
           return;
         }
       }
@@ -158,12 +162,12 @@ export function AddItemSheet({
   }
 
   async function handleApplyProposal() {
-    if (!taskProposal || taskProposal.status !== "ready_for_review") return;
+    if (!proposal || proposal.status !== "ready_for_review") return;
     setApplying(true);
     setFormError(null);
     try {
-      const result = await onApplyTaskProposal(taskProposal.id);
-      onTaskProposalApplied(result);
+      const result = await onApplyProposal(proposal.id);
+      onProposalApplied(result);
       onClose();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "This proposal could not be applied. Try again.");
@@ -198,10 +202,9 @@ export function AddItemSheet({
     : ESTIMATES;
   const busy = submitting || deleting || applying;
 
-  if (taskProposal) {
-    const task = taskProposal.mutations[0].value;
-    const block = taskProposal.preview?.schedule.blocks[0];
-    const warning = taskProposal.preview?.schedule.unscheduled[0];
+  if (proposal) {
+    const block = proposal.preview?.schedule.blocks[0];
+    const warning = proposal.preview?.schedule.unscheduled[0];
     const formatTime = (value: string) => new Intl.DateTimeFormat(undefined, {
       weekday: "short",
       hour: "numeric",
@@ -227,18 +230,24 @@ export function AddItemSheet({
               <span>Nothing has changed yet. LifeOS will only apply what is shown here.</span>
             </div>
 
-            <div className={styles.proposalTask}>
-              <span className={styles.proposalIcon}><CheckSquare2 aria-hidden="true" size={19} /></span>
-              <div>
-                <small>New task</small>
-                <strong>{task.title || "Untitled task"}</strong>
-                <p>
-                  {task.estimatedMinutes ? `${task.estimatedMinutes} minutes` : "No estimate"}
-                  {task.due ? ` · due ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(task.due))}` : ""}
-                  {` · ${task.priority} priority`}
-                </p>
-              </div>
-            </div>
+            {proposal.mutations.map((change) => {
+              const item = change.after ?? change.before;
+              const action = change.before === null ? "New" : change.after === null ? "Delete" : "Update";
+              return (
+                <div className={styles.proposalTask} key={`${change.entityType}:${change.entityId}`}>
+                  <span className={styles.proposalIcon}>
+                    {change.entityType === "event"
+                      ? <CalendarPlus aria-hidden="true" size={19} />
+                      : <CheckSquare2 aria-hidden="true" size={19} />}
+                  </span>
+                  <div>
+                    <small>{action} {change.entityType}</small>
+                    <strong>{item?.title ?? "LifeOS item"}</strong>
+                    <p>{change.reason}</p>
+                  </div>
+                </div>
+              );
+            })}
 
             {block && (
               <div className={styles.proposalSchedule}>
@@ -257,10 +266,10 @@ export function AddItemSheet({
               </div>
             )}
 
-            {taskProposal.status === "needs_clarification" && (
+            {proposal.status === "needs_clarification" && (
               <div className={styles.proposalQuestions} role="status">
                 <strong>One detail is still needed</strong>
-                {taskProposal.clarifications.map((item) => <p key={item.id}>{item.question}</p>)}
+                {proposal.clarifications.map((item) => <p key={item.id}>{item.question}</p>)}
               </div>
             )}
 
@@ -270,16 +279,16 @@ export function AddItemSheet({
               <button
                 type="button"
                 className="button-secondary"
-                onClick={() => { setTaskProposal(null); setFormError(null); }}
+                onClick={() => { setProposal(null); setFormError(null); }}
                 disabled={busy}
               >
                 <ArrowLeft aria-hidden="true" size={15} /> Edit details
               </button>
               <span className={styles.spacer} />
               <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>Cancel</button>
-              {taskProposal.status === "ready_for_review" && (
+              {proposal.status === "ready_for_review" && (
                 <button type="button" className="button-primary" onClick={() => void handleApplyProposal()} disabled={busy}>
-                  {applying ? "Applying…" : block ? "Add and schedule" : "Add task"}
+                  {applying ? "Applying…" : "Apply changes"}
                 </button>
               )}
             </div>

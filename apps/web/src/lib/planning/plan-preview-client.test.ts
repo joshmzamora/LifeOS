@@ -5,8 +5,6 @@ import {
   createCommittedPlanViewModel,
   createPlanPreviewViewModel,
   planningWindowForDate,
-  PlanApplyRequestError,
-  requestApplyPlan,
   requestPlanPreview,
 } from "./plan-preview-client";
 
@@ -177,104 +175,6 @@ describe("plan preview client", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0][0]).toBe("/api/plan");
     expect(fetcher.mock.calls[0][1]?.method).toBe("POST");
-  });
-
-  it("applies exactly the accepted proposed blocks using the preview fingerprint", async () => {
-    const selectedDate = new Date(2026, 7, 10, 14, 30);
-    const responsePlan = plan({ blocks: [taskBlock, routineBlock] });
-    const fetcher = mockJsonResponse({
-      status: "applied",
-      inputFingerprint: responsePlan.inputFingerprint,
-      acceptedBlockIds: [taskBlock.id],
-      appliedAt: "2026-08-09T18:40:00.000Z",
-      blocks: [taskBlock],
-    });
-
-    const result = await requestApplyPlan(selectedDate, responsePlan, [taskBlock.id], {
-      fetcher: fetcher as typeof fetch,
-      workspaceId: WORKSPACE_ID,
-      signal: new AbortController().signal,
-    });
-
-    expect(result.status).toBe("applied");
-    const [url, init] = fetcher.mock.calls[0];
-    expect(url).toBe("/api/plan/apply");
-    expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({
-      window: planningWindowForDate(selectedDate),
-      inputFingerprint: responsePlan.inputFingerprint,
-      acceptedBlockIds: [taskBlock.id],
-    });
-  });
-
-  it("treats an already-applied response as a successful idempotent apply", async () => {
-    const responsePlan = plan({ blocks: [taskBlock] });
-    const fetcher = mockJsonResponse({
-      status: "already_applied",
-      inputFingerprint: responsePlan.inputFingerprint,
-      acceptedBlockIds: [taskBlock.id],
-      appliedAt: "2026-08-09T18:40:00.000Z",
-      blocks: [taskBlock],
-    });
-
-    const result = await requestApplyPlan(new Date(2026, 7, 10), responsePlan, undefined, {
-      fetcher: fetcher as typeof fetch,
-      workspaceId: WORKSPACE_ID,
-      signal: new AbortController().signal,
-    });
-
-    expect(result.status).toBe("already_applied");
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
-
-  it("preserves stale-plan error codes for Today to request a rebuild", async () => {
-    const responsePlan = plan({ blocks: [taskBlock] });
-    const fetcher = mockJsonResponse(
-      {
-        code: "stale_plan",
-        error: "The workspace changed after this preview was generated.",
-      },
-      { status: 409 },
-    );
-
-    let caught: unknown;
-    try {
-      await requestApplyPlan(new Date(2026, 7, 10), responsePlan, undefined, {
-        fetcher: fetcher as typeof fetch,
-        workspaceId: WORKSPACE_ID,
-        signal: new AbortController().signal,
-      });
-    } catch (error) {
-      caught = error;
-    }
-
-    expect(caught).toBeInstanceOf(PlanApplyRequestError);
-    expect(caught).toMatchObject({ code: "stale_plan", status: 409 });
-  });
-
-  it("preserves invalid-selection errors for partial apply failures", async () => {
-    const responsePlan = plan({ blocks: [taskBlock, routineBlock] });
-    const fetcher = mockJsonResponse(
-      {
-        code: "invalid_plan_selection",
-        error: "One or more accepted blocks are not part of the current canonical plan.",
-      },
-      { status: 400 },
-    );
-
-    let caught: unknown;
-    try {
-      await requestApplyPlan(new Date(2026, 7, 10), responsePlan, ["block-invalid"], {
-        fetcher: fetcher as typeof fetch,
-        workspaceId: WORKSPACE_ID,
-        signal: new AbortController().signal,
-      });
-    } catch (error) {
-      caught = error;
-    }
-
-    expect(caught).toBeInstanceOf(PlanApplyRequestError);
-    expect(caught).toMatchObject({ code: "invalid_plan_selection", status: 400 });
   });
 
   it("renders reloaded planned timing as committed blocks instead of preview blocks", () => {

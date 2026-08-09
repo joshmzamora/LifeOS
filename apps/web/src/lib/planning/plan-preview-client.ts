@@ -1,6 +1,5 @@
 import type { LifeOSSnapshot, PlannedTiming, SchedulingType } from "@lifeos/core";
 import type {
-  ProposedTimeBlock,
   SchedulePlan,
   SchedulerRules,
   SchedulerWindow,
@@ -48,25 +47,6 @@ export interface PlanPreviewClientOptions {
   workspaceId?: string;
   signal?: AbortSignal;
   schedulerRules?: Pick<SchedulerRules, "dayStartsAt" | "dayEndsAt">;
-}
-
-export interface ApplyPlanClientResponse {
-  status: "applied" | "already_applied";
-  inputFingerprint: string;
-  acceptedBlockIds: string[];
-  appliedAt: string;
-  blocks: ProposedTimeBlock[];
-}
-
-export class PlanApplyRequestError extends Error {
-  constructor(
-    message: string,
-    readonly code?: string,
-    readonly status?: number,
-  ) {
-    super(message);
-    this.name = "PlanApplyRequestError";
-  }
 }
 
 function nextLocalDayStart(date: Date): Date {
@@ -119,39 +99,6 @@ export async function requestPlanPreview(
   }
 
   return (await response.json()) as SchedulePlan;
-}
-
-export async function requestApplyPlan(
-  selectedDate: Date,
-  plan: SchedulePlan,
-  acceptedBlockIds: string[] = plan.blocks.map((block) => block.id),
-  options: PlanPreviewClientOptions = {},
-): Promise<ApplyPlanClientResponse> {
-  const response = await (options.fetcher ?? fetch)("/api/plan/apply", {
-    ...requestOptions(options),
-    method: "POST",
-    body: JSON.stringify({
-      window: planningWindowForDate(selectedDate),
-      ...(options.schedulerRules ? { rules: options.schedulerRules } : {}),
-      inputFingerprint: plan.inputFingerprint,
-      acceptedBlockIds,
-    }),
-  });
-
-  if (!response.ok) {
-    let detail = `Apply plan request failed with ${response.status}`;
-    let code: string | undefined;
-    try {
-      const body = (await response.json()) as { code?: unknown; error?: unknown };
-      if (typeof body.code === "string") code = body.code;
-      if (typeof body.error === "string" && body.error.trim()) detail = body.error;
-    } catch {
-      // Keep the stable status-based fallback when the server body is unavailable.
-    }
-    throw new PlanApplyRequestError(detail, code, response.status);
-  }
-
-  return (await response.json()) as ApplyPlanClientResponse;
 }
 
 function titleFor(

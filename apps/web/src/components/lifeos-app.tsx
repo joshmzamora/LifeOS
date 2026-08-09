@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApplyTaskProposalResponse } from "@lifeos/commands";
+import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Event, Routine, Task } from "@lifeos/core";
 import { Plus, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -42,7 +42,7 @@ export function LifeOSApp() {
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
-  const [lastChange, setLastChange] = useState<ApplyTaskProposalResponse | null>(null);
+  const [lastChange, setLastChange] = useState<ApplyLifeChangeProposalResponse | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
   const store = useLifeOSStore();
@@ -193,7 +193,12 @@ export function LifeOSApp() {
             onEditTask={openEditTask}
             onDeleteTask={(id) => store.deleteTask(id)}
             onStartTask={(id) => void store.startTask(id)}
-            onReload={store.refresh}
+            onProposeReplan={store.proposeReplan}
+            onApplyProposal={store.applyLifeChangeProposal}
+            onProposalApplied={(result) => {
+              setLastChange(result);
+              setChangeError(null);
+            }}
             preferences={preferences}
           />
         )}
@@ -247,16 +252,12 @@ export function LifeOSApp() {
           editingEvent={editingEvent}
           editingTask={editingTask}
           onClose={closeItemSheet}
-          onSaveEvent={(input) => editingEvent
-            ? store.updateEvent(editingEvent.id, input)
-            : store.addEvent(input)}
-          onSaveTask={(input) => editingTask
-            ? store.updateTask(editingTask.id, input)
-            : Promise.resolve()}
+          onProposeEvent={store.proposeEvent}
           onProposeTask={(input, requestedOutcome) =>
             store.proposeTask(input, requestedOutcome, selectedDate, preferences)}
-          onApplyTaskProposal={store.applyTaskProposal}
-          onTaskProposalApplied={(result) => {
+          onProposeTaskUpdate={store.proposeTaskUpdate}
+          onApplyProposal={store.applyLifeChangeProposal}
+          onProposalApplied={(result) => {
             setLastChange(result);
             setChangeError(null);
           }}
@@ -270,11 +271,12 @@ export function LifeOSApp() {
           open
           routine={editingRoutine}
           onClose={closeRoutineSheet}
-          onSave={(input) =>
-            editingRoutine
-              ? store.updateRoutine(editingRoutine.id, input)
-              : store.addRoutine(input)
-          }
+          onPropose={(input) => store.proposeRoutine(input, editingRoutine?.id)}
+          onApplyProposal={store.applyLifeChangeProposal}
+          onProposalApplied={(result) => {
+            setLastChange(result);
+            setChangeError(null);
+          }}
         />
       )}
     </main>
