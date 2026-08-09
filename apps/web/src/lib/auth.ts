@@ -1,6 +1,26 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { betterAuth } from "better-auth";
 
+export interface AuthRuntimeStatus {
+  coreConfigured: boolean;
+  googleConfigured: boolean;
+  missing: string[];
+}
+
+export function getAuthRuntimeStatus(): AuthRuntimeStatus {
+  const { env } = getCloudflareContext();
+  const missing: string[] = [];
+  if (!env.BETTER_AUTH_SECRET) missing.push("BETTER_AUTH_SECRET");
+  if (!env.GOOGLE_CLIENT_ID) missing.push("GOOGLE_CLIENT_ID");
+  if (!env.GOOGLE_CLIENT_SECRET) missing.push("GOOGLE_CLIENT_SECRET");
+
+  return {
+    coreConfigured: Boolean(env.BETTER_AUTH_SECRET),
+    googleConfigured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    missing,
+  };
+}
+
 function required(env: CloudflareEnv, name: "BETTER_AUTH_SECRET"): string {
   const value = env[name];
   if (!value) throw new Error(`${name} is required`);
