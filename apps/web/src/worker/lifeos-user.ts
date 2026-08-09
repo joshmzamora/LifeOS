@@ -32,6 +32,20 @@ import {
   type PlanningTriggerCode,
 } from "./automatic-replanning";
 import {
+  ATTENTION_CONTROL_NAMESPACE,
+  enqueueAttentionEvaluation,
+  evaluateAttention,
+  listPushSubscriptions,
+  mutateAttentionItem,
+  readAttentionControl,
+  readAttentionItems,
+  readAttentionPreferences,
+  removePushSubscription,
+  updateAttentionPreferences,
+  upsertPushSubscription,
+} from "./attention";
+import { createWebPushSender, nextUnifiedAlarmAt, processUnifiedAlarm } from "./alarm-coordinator";
+import {
   AIContractError,
   assertNoOwnershipSelectors,
   isAICapabilityId,
@@ -185,17 +199,17 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
   }
 
   async alarm(): Promise<void> {
-    const now = new Date().toISOString();
-    try {
-      const outcome = processPendingPlanning(this.schedulerStorage(), now);
-      if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
-    } catch (error) {
-      console.error("LifeOS automatic replanning alarm failed", error);
-      await this.schedulePlanningAlarm();
-    }
+  const now = new Date().toISOString();
+  try {
+    const outcome = await processUnifiedAlarm(this.schedulerStorage(), now, this.pushSender());
+    if (outcome.nextAlarmAt) await this.ctx.storage.setAlarm(Date.parse(outcome.nextAlarmAt));
+  } catch (error) {
+    console.error("LifeOS unified alarm failed", error);
+    await this.schedulePlanningAlarm();
   }
+}
 
-  async fetch(request: Request): Promise<Response> {
+async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "POST" && url.pathname === "/migration/claim") {
@@ -231,6 +245,20 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       }
       if (request.method === "POST") return this.executeBlock(request);
     }
+
+    if (url.pathname === "/attention" || url.pathname === "/attention/preferences" || url.pathname === "/attention/subscriptions") {
+    const ownerError = this.ensureOwner(request);
+    if (ownerError) return ownerError;
+
+    if (url.pathname === "/attention" && request.method === "GET") return this.getAttention(url);
+    if (url.pathname === "/attention" && request.method === "POST") return this.mutateAttention(request);
+    if (url.pathname === "/attention/preferences" && request.method === "GET") return json({ preferences: readAttentionPreferences(this.sql()), control: readAttentionControl(this.sql()) });
+    if (url.pathname === "/attention/preferences" && request.method === "PUT") return this.setAttentionPreferences(request);
+    if (url.pathname === "/attention/subscriptions" && request.method === "GET") return json({ subscriptions: listPushSubscriptions(this.sql()).map(({ p256dh: _p256dh, auth: _auth, ...subscription }) => subscription) });
+    if (url.pathname === "/attention/subscriptions" && request.method === "POST") return this.savePushSubscription(request);
+    if (url.pathname === "/attention/subscriptions" && request.method === "DELETE") return this.deletePushSubscription(request);
+    return json({ error: "Method not allowed" }, 405);
+  }
 
     if (url.pathname === "/ai/context" || url.pathname === "/ai/tool" || url.pathname === "/ai/proposals" || url.pathname === "/ai/generate") {
     const ownerError = this.ensureOwner(request);
@@ -268,10 +296,27 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
   }
 
   private async schedulePlanningAlarm(): Promise<void> {
-    const planning = planningStatusView(this.sql());
-    if (planning.status !== "queued" || !planning.pending) return;
-    await this.ctx.storage.setAlarm(Date.parse(planning.pending.notBefore));
+  const next = nextUnifiedAlarmAt(this.schedulerStorage(), new Date().toISOString());
+  if (!next) return;
+  await this.ctx.storage.setAlarm(Date.parse(next));
+}
+
+  private pushSender() {
+  const privateJwk = this.lifeOSEnv.VAPID_PRIVATE_JWK;
+  const publicKey = this.lifeOSEnv.VAPID_PUBLIC_KEY;
+  const subject = this.lifeOSEnv.VAPID_SUBJECT;
+  if (!privateJwk || !publicKey || !subject) return null;
+  try {
+    return createWebPushSender(this.schedulerStorage(), {
+      vapidPrivateJwk: JSON.parse(privateJwk) as JsonWebKey,
+      vapidPublicKey: publicKey,
+      vapidSubject: subject,
+      ttlSeconds: Number(this.lifeOSEnv.PUSH_TTL_SECONDS ?? "3600"),
+    });
+  } catch {
+    return null;
   }
+}
 
   private ownerFromRequest(request: Request): OwnerIdentity | null {
     const scheme = request.headers.get(OWNER_SCHEME_HEADER);
@@ -325,6 +370,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
 
     const at = new Date().toISOString();
     let enqueued = false;
+    let attentionEnqueued = false;
     try {
       const result = applyExecutionAction(
         this.schedulerStorage(),
@@ -332,6 +378,8 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
         at,
         {
           onApplied: (applied, action) => {
+            enqueueAttentionEvaluation(this.sql(), `execution_${action.action}`, at, true);
+            attentionEnqueued = true;
             if (action.action === "start") return;
             const triggerCode: PlanningTriggerCode = action.action === "complete"
               ? "execution_completed"
@@ -351,7 +399,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
           },
         },
       );
-      if (enqueued) await this.schedulePlanningAlarm();
+      if (enqueued || attentionEnqueued) await this.schedulePlanningAlarm();
       return json(result);
     } catch (error) {
       if (error instanceof ExecutionTransitionError) {
@@ -382,7 +430,10 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       const { asOf: _asOf, ...automaticOptions } = options;
       void _asOf;
       const outcome = processPendingPlanning(this.schedulerStorage(), at, automaticOptions);
-      if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+  if (outcome.status === "published") {
+    this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "plan_published", at, true));
+  }
+  await this.schedulePlanningAlarm();
 
       if (outcome.status === "blocked") {
         return json({ error: outcome.planning.lastError?.message ?? "Plan regeneration blocked", planning: outcome.planning }, 400);
@@ -519,6 +570,88 @@ private aiErrorResponse(error: unknown, fallback: string): Response {
   return json({ error: fallback }, 500);
 }
 
+  private getAttention(url: URL): Response {
+  const includeResolved = url.searchParams.get("includeResolved") === "true";
+  const limit = Number(url.searchParams.get("limit") ?? "100");
+  return json({
+    items: readAttentionItems(this.sql(), includeResolved, Number.isFinite(limit) ? limit : 100),
+    preferences: readAttentionPreferences(this.sql()),
+    control: readAttentionControl(this.sql()),
+  });
+}
+
+private async mutateAttention(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as { action?: unknown; itemId?: unknown; snoozeMinutes?: unknown };
+    const at = new Date().toISOString();
+    if (body.action === "reevaluate") {
+      this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "manual_attention_refresh", at, true));
+      const result = evaluateAttention(this.schedulerStorage(), at);
+      await this.schedulePlanningAlarm();
+      return json(result);
+    }
+    if ((body.action !== "acknowledge" && body.action !== "snooze") || typeof body.itemId !== "string") {
+      return json({ error: "Invalid attention action", code: "invalid_attention_action" }, 400);
+    }
+    const item = this.ctx.storage.transactionSync(() => mutateAttentionItem(
+      this.sql(), body.itemId as string, body.action as "acknowledge" | "snooze", at,
+      typeof body.snoozeMinutes === "number" ? body.snoozeMinutes : undefined,
+    ));
+    await this.schedulePlanningAlarm();
+    return json({ item });
+  } catch (error) {
+    if (error instanceof Error && error.message === "attention_not_found") return json({ error: "Attention item not found", code: "attention_not_found" }, 404);
+    return json({ error: "Attention update failed" }, 400);
+  }
+}
+
+private async setAttentionPreferences(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const at = new Date().toISOString();
+    const preferences = this.ctx.storage.transactionSync(() => {
+      const updated = updateAttentionPreferences(this.sql(), body, at);
+      enqueueAttentionEvaluation(this.sql(), "attention_preferences_changed", at, true);
+      return updated;
+    });
+    await this.schedulePlanningAlarm();
+    return json({ preferences, control: readAttentionControl(this.sql()) });
+  } catch {
+    return json({ error: "Invalid attention preferences", code: "invalid_attention_preferences" }, 400);
+  }
+}
+
+private async savePushSubscription(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown }; userAgent?: unknown };
+    if (typeof body.endpoint !== "string" || typeof body.keys?.p256dh !== "string" || typeof body.keys?.auth !== "string") {
+      return json({ error: "Invalid push subscription", code: "invalid_push_subscription" }, 400);
+    }
+    const subscription = this.ctx.storage.transactionSync(() => upsertPushSubscription(this.sql(), {
+      endpoint: body.endpoint as string,
+      p256dh: body.keys!.p256dh as string,
+      auth: body.keys!.auth as string,
+      userAgent: typeof body.userAgent === "string" ? body.userAgent : undefined,
+    }, new Date().toISOString()));
+    const { p256dh: _p256dh, auth: _auth, ...safe } = subscription;
+    void _p256dh; void _auth;
+    return json({ subscription: safe }, 201);
+  } catch {
+    return json({ error: "Invalid push subscription", code: "invalid_push_subscription" }, 400);
+  }
+}
+
+private async deletePushSubscription(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as { endpoint?: unknown };
+    if (typeof body.endpoint !== "string") return json({ error: "endpoint is required", code: "invalid_push_subscription" }, 400);
+    this.ctx.storage.transactionSync(() => removePushSubscription(this.sql(), body.endpoint as string, new Date().toISOString()));
+    return new Response(null, { status: 204 });
+  } catch {
+    return json({ error: "Push subscription removal failed" }, 400);
+  }
+}
+
   private getSnapshot(): LifeOSSnapshot {
     const snapshot: LifeOSSnapshot = {
       ...EMPTY_SNAPSHOT,
@@ -617,6 +750,8 @@ private aiErrorResponse(error: unknown, fallback: string): Response {
           affectedEntities: [{ entityType: body.entityType, entityId: body.entity.id }],
           changedFields: [`${body.entityType}.scheduler_projection`],
         }, at);
+        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);
+        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);
         enqueued = true;
       }
     });
@@ -689,7 +824,7 @@ private aiErrorResponse(error: unknown, fallback: string): Response {
       systemState: this.ctx.storage.sql
         .exec<SystemStateRow>("SELECT namespace, payload, updated_at FROM system_state ORDER BY namespace ASC")
         .toArray()
-        .filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE),
+        .filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE && row.namespace !== ATTENTION_CONTROL_NAMESPACE),
       auditHistory: this.ctx.storage.sql
         .exec<AuditHistoryRow>(
           "SELECT id, occurred_at, actor, action, entity_type, entity_id, payload FROM audit_history ORDER BY occurred_at ASC",
@@ -802,7 +937,7 @@ private aiErrorResponse(error: unknown, fallback: string): Response {
       }
       let hasPlanningPreferences = false;
       for (const row of body.payload!.systemState) {
-        if (row.namespace === PLANNING_CONTROL_NAMESPACE) continue;
+        if (row.namespace === PLANNING_CONTROL_NAMESPACE || row.namespace === ATTENTION_CONTROL_NAMESPACE) continue;
         this.ctx.storage.sql.exec(
           "INSERT INTO system_state (namespace, payload, updated_at) VALUES (?, ?, ?)",
           row.namespace,
@@ -842,6 +977,7 @@ private aiErrorResponse(error: unknown, fallback: string): Response {
           affectedEntities: affected,
           changedFields: hasPlanningPreferences ? ["legacy_import", "planning_preferences"] : ["legacy_import"],
         }, at);
+        enqueueAttentionEvaluation(this.sql(), "legacy_import", at);
         enqueued = true;
       }
     });
