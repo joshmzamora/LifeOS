@@ -2,7 +2,7 @@
 // @ts-expect-error Generated module is not present before the Cloudflare build.
 import handler from "./.open-next/worker.js";
 
-export { LifeOSUser } from "./src/worker/lifeos-user";
+export { LifeOSUser } from "./src/worker/attention-lifeos-user";
 
 export default {
   fetch: handler.fetch,
