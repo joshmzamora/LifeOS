@@ -2,7 +2,7 @@
 
 import type { LifeOSSnapshot, Task } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
-import { CalendarClock, Check, Clock3, Plus } from "lucide-react";
+import { CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DayStrip } from "@/components/day-strip";
 import { Onboarding } from "@/components/onboarding";
@@ -33,6 +33,10 @@ interface TodayViewProps {
   onSelectDate(date: Date): void;
   onAdd(): void;
   onToggleTask(id: string): void;
+  onEditTask(id: string): void;
+  onDeleteTask(id: string): void;
+  onEditEvent(id: string): void;
+  onDeleteEvent(id: string): void;
   onReload(): Promise<void>;
 }
 
@@ -50,6 +54,10 @@ export function TodayView({
   onSelectDate,
   onAdd,
   onToggleTask,
+  onEditTask,
+  onDeleteTask,
+  onEditEvent,
+  onDeleteEvent,
   onReload,
 }: TodayViewProps) {
   const occurrences = expandEvents(
@@ -206,9 +214,32 @@ export function TodayView({
                           {occurrence.recurrence ? " · Weekly" : ""}
                         </p>
                       </div>
-                      <span className="type-label" data-type={occurrence.schedulingType}>
-                        {occurrence.schedulingType}
-                      </span>
+                      <div className="item-actions">
+                        <span className="type-label" data-type={occurrence.schedulingType}>
+                          {occurrence.schedulingType}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onEditEvent(occurrence.eventId)}
+                          aria-label={`Edit event: ${occurrence.title}`}
+                          title="Edit event"
+                        >
+                          <Pencil aria-hidden="true" size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => {
+                            if (window.confirm(`Delete “${occurrence.title}”? This deletes the full event${occurrence.recurrence ? " series" : ""}.`)) {
+                              onDeleteEvent(occurrence.eventId);
+                            }
+                          }}
+                          aria-label={`Delete event: ${occurrence.title}`}
+                          title="Delete event"
+                        >
+                          <Trash2 aria-hidden="true" size={14} />
+                        </button>
+                      </div>
                     </div>
                   </li>
                 ))}
@@ -222,7 +253,12 @@ export function TodayView({
           </section>
 
           {dueTasks.length > 0 && (
-            <TaskList tasks={dueTasks} onToggleTask={onToggleTask} />
+            <TaskList
+              tasks={dueTasks}
+              onToggleTask={onToggleTask}
+              onEditTask={onEditTask}
+              onDeleteTask={onDeleteTask}
+            />
           )}
         </>
       )}
@@ -230,7 +266,17 @@ export function TodayView({
   );
 }
 
-function TaskList({ tasks, onToggleTask }: { tasks: Task[]; onToggleTask(id: string): void }) {
+function TaskList({
+  tasks,
+  onToggleTask,
+  onEditTask,
+  onDeleteTask,
+}: {
+  tasks: Task[];
+  onToggleTask(id: string): void;
+  onEditTask(id: string): void;
+  onDeleteTask(id: string): void;
+}) {
   return (
     <section className="task-section" aria-labelledby="due-today-title">
       <div className="section-heading">
@@ -255,7 +301,28 @@ function TaskList({ tasks, onToggleTask }: { tasks: Task[]; onToggleTask(id: str
                 {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}
               </small>
             </div>
-            <span className="type-dot" data-type={task.schedulingType} aria-label={task.schedulingType} />
+            <div className="item-actions">
+              <span className="type-dot" data-type={task.schedulingType} aria-label={task.schedulingType} />
+              <button
+                type="button"
+                onClick={() => onEditTask(task.id)}
+                aria-label={`Edit task: ${task.title}`}
+                title="Edit task"
+              >
+                <Pencil aria-hidden="true" size={14} />
+              </button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => {
+                  if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) onDeleteTask(task.id);
+                }}
+                aria-label={`Delete task: ${task.title}`}
+                title="Delete task"
+              >
+                <Trash2 aria-hidden="true" size={14} />
+              </button>
+            </div>
           </li>
         ))}
       </ul>
