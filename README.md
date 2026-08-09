@@ -71,8 +71,10 @@ Before the first deployment, sign in with Wrangler. The declarative `exports` en
 
 ```bash
 npx wrangler login
-npm run deploy --workspace @lifeos/web
+npm run deploy
 ```
+
+For Cloudflare Workers Builds, keep the repository root as the root directory, set the build command to `npm run build:worker`, set the deploy command to `npm run deploy`, and use Node.js 22. The scripts separate OpenNext bundling from publishing so the Worker is built exactly once.
 
 ## Architecture ahead
 
