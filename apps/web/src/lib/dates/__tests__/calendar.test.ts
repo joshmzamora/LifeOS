@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import type { Event } from "@lifeos/core";
+import { expandEvents, getWeekDays, startOfWeek } from "../calendar";
+
+const baseEvent: Event = {
+  id: "class-1",
+  title: "Chemistry",
+  start: "2026-08-03T09:00:00.000Z",
+  end: "2026-08-03T10:00:00.000Z",
+  category: "Class",
+  schedulingType: "fixed",
+  createdAt: "2026-08-01T00:00:00.000Z",
+  updatedAt: "2026-08-01T00:00:00.000Z",
+};
+
+describe("calendar helpers", () => {
+  it("starts a week on Monday", () => {
+    const monday = startOfWeek(new Date(2026, 7, 9));
+    expect(monday.getDay()).toBe(1);
+    expect(monday.getDate()).toBe(3);
+    expect(getWeekDays(monday)).toHaveLength(7);
+  });
+
+  it("expands weekly events inside the requested range", () => {
+    const event: Event = {
+      ...baseEvent,
+      start: new Date(2026, 7, 3, 9).toISOString(),
+      end: new Date(2026, 7, 3, 10).toISOString(),
+      recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [1, 3] },
+    };
+    const occurrences = expandEvents(
+      [event],
+      new Date(2026, 7, 3),
+      new Date(2026, 7, 9, 23, 59),
+    );
+
+    expect(occurrences).toHaveLength(2);
+    expect(occurrences.map((item) => item.start.getDay())).toEqual([1, 3]);
+  });
+});

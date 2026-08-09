@@ -1,0 +1,21 @@
+{
+  "name": "lifeos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An AI-independent personal scheduling system.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @lifeos/web",
+    "build": "npm run build --workspace @lifeos/web",
+    "build:worker": "npm run build:worker --workspace @lifeos/web",
+    "lint": "npm run lint --workspace @lifeos/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace @lifeos/web"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

@@ -1,0 +1,98 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import { useCallback, useState } from "react";
+import { AddItemSheet } from "@/components/add-item-sheet";
+import { InboxView } from "@/components/inbox-view";
+import { Navigation, type AppView } from "@/components/navigation";
+import { SettingsView } from "@/components/settings-view";
+import { TodayView } from "@/components/today-view";
+import { WeekView } from "@/components/week-view";
+import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
+
+export function LifeOSApp() {
+  const [activeView, setActiveView] = useState<AppView>("today");
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [initialKind, setInitialKind] = useState<"event" | "task">("event");
+  const store = useLifeOSStore();
+
+  const openAdd = useCallback((kind: "event" | "task" = "event") => {
+    setInitialKind(kind);
+    setSheetOpen(true);
+  }, []);
+
+  function selectFromWeek(date: Date) {
+    setSelectedDate(date);
+    setActiveView("today");
+  }
+
+  if (store.loading) {
+    return (
+      <main className="app-loading">
+        <span className="brand-mark" aria-hidden="true">L</span>
+        <p>Opening your day</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="brand-lockup">
+          <span className="brand-mark" aria-hidden="true">L</span>
+          <strong>LifeOS</strong>
+        </div>
+        <Navigation activeView={activeView} onChange={setActiveView} />
+        <button className="sidebar-add" type="button" onClick={() => openAdd()}>
+          <Plus aria-hidden="true" size={18} /> New item
+        </button>
+        <p className="local-note"><span />Saved to your LifeOS Worker</p>
+      </aside>
+
+      <section className="workspace">
+        {store.error && <div className="error-banner" role="alert">{store.error}</div>}
+        {activeView === "today" && (
+          <TodayView
+            data={store.data}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            onAdd={() => openAdd("event")}
+            onToggleTask={(id) => void store.toggleTask(id)}
+          />
+        )}
+        {activeView === "week" && (
+          <WeekView
+            events={store.data.events}
+            anchorDate={weekAnchor}
+            onChangeAnchor={setWeekAnchor}
+            onSelectDate={selectFromWeek}
+          />
+        )}
+        {activeView === "inbox" && (
+          <InboxView
+            tasks={store.data.tasks}
+            onAdd={() => openAdd("task")}
+            onToggleTask={(id) => void store.toggleTask(id)}
+          />
+        )}
+        {activeView === "settings" && <SettingsView />}
+      </section>
+
+      <div className="mobile-nav-wrap">
+        <Navigation activeView={activeView} onChange={setActiveView} />
+      </div>
+
+      {sheetOpen && (
+        <AddItemSheet
+          open
+          initialKind={initialKind}
+          onClose={() => setSheetOpen(false)}
+          onAddEvent={store.addEvent}
+          onAddTask={store.addTask}
+        />
+      )}
+    </main>
+  );
+}
