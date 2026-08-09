@@ -1,8 +1,14 @@
 "use client";
 
-import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createRoutineEntity,
+  editRoutineEntity,
+  setRoutineActiveEntity,
+  type RoutineInput,
+} from "@/lib/routines/routine-operations";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
 interface LifeOSStore {
@@ -13,6 +19,10 @@ interface LifeOSStore {
   addEvent(input: NewEventInput): Promise<void>;
   addTask(input: NewTaskInput): Promise<void>;
   toggleTask(id: string): Promise<void>;
+  addRoutine(input: NewRoutineInput): Promise<void>;
+  updateRoutine(id: string, input: NewRoutineInput): Promise<void>;
+  setRoutineActive(id: string, active: boolean): Promise<void>;
+  deleteRoutine(id: string): Promise<void>;
 }
 
 export type NewEventInput = Pick<
@@ -24,6 +34,8 @@ export type NewTaskInput = Pick<
   Task,
   "title" | "due" | "estimatedMinutes" | "priority" | "schedulingType" | "notes"
 >;
+
+export type NewRoutineInput = RoutineInput;
 
 export function useLifeOSStore(): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
@@ -98,5 +110,63 @@ export function useLifeOSStore(): LifeOSStore {
     }));
   }, [data.tasks]);
 
-  return { data, loading, error, refresh, addEvent, addTask, toggleTask };
+  const addRoutine = useCallback(async (input: NewRoutineInput) => {
+    if (!repository.current) return;
+    const routine = createRoutineEntity(input, {
+      id: crypto.randomUUID(),
+      now: new Date().toISOString(),
+    });
+    await repository.current.saveRoutine(routine);
+    setData((current) => ({ ...current, routines: [...current.routines, routine] }));
+  }, []);
+
+  const updateRoutine = useCallback(async (id: string, input: NewRoutineInput) => {
+    if (!repository.current) return;
+    const routine = data.routines.find((item) => item.id === id);
+    if (!routine) return;
+    const updated = editRoutineEntity(routine, input, new Date().toISOString());
+    await repository.current.saveRoutine(updated);
+    setData((current) => ({
+      ...current,
+      routines: current.routines.map((item) => (item.id === id ? updated : item)),
+    }));
+  }, [data.routines]);
+
+  const setRoutineActive = useCallback(async (id: string, active: boolean) => {
+    if (!repository.current) return;
+    const routine = data.routines.find((item) => item.id === id);
+    if (!routine) return;
+    const updated = setRoutineActiveEntity(routine, active, new Date().toISOString());
+    if (updated === routine) return;
+    await repository.current.saveRoutine(updated);
+    setData((current) => ({
+      ...current,
+      routines: current.routines.map((item) => (item.id === id ? updated : item)),
+    }));
+  }, [data.routines]);
+
+  const deleteRoutine = useCallback(async (id: string) => {
+    if (!repository.current) return;
+    const routine = data.routines.find((item) => item.id === id);
+    if (!routine) return;
+    await repository.current.delete("routine", id);
+    setData((current) => ({
+      ...current,
+      routines: current.routines.filter((item) => item.id !== id),
+    }));
+  }, [data.routines]);
+
+  return {
+    data,
+    loading,
+    error,
+    refresh,
+    addEvent,
+    addTask,
+    toggleTask,
+    addRoutine,
+    updateRoutine,
+    setRoutineActive,
+    deleteRoutine,
+  };
 }

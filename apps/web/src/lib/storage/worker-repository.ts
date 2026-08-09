@@ -7,7 +7,7 @@ import type {
   Task,
 } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
-import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-db-snapshot-cache";
+import { readCachedSnapshot, writeCachedSnapshot } from "./indexed-db-snapshot-cache";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 
 export class WorkerLifeOSRepository implements LifeOSRepository {
