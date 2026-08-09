@@ -3,6 +3,7 @@ import {
   canonicalLifeOSUserName,
   handleDataRequest,
   handleLegacyMigrationRequest,
+  handlePlanRequest,
   OWNER_SUBJECT_HEADER,
   type RouteDependencies,
   type StubLike,
@@ -84,6 +85,49 @@ describe("authenticated LifeOS routing", () => {
 
     expect(first.calls).toHaveLength(1);
     expect(second.calls).toHaveLength(1);
+  });
+
+  it("rejects unauthenticated plan access", async () => {
+    const response = await handlePlanRequest(
+      new Request("https://lifeos.test/api/plan"),
+      deps(null, new Map()),
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("strictly isolates plan retrieval and regeneration by authenticated user", async () => {
+    const first = new FakeStub((url, init) => {
+      expect(url).toBe("https://lifeos.internal/plan");
+      expect(new Headers(init?.headers).get(OWNER_SUBJECT_HEADER)).toBe("user_a");
+      return Response.json({ owner: "user_a" });
+    });
+    const second = new FakeStub((url, init) => {
+      expect(url).toBe("https://lifeos.internal/plan");
+      expect(new Headers(init?.headers).get(OWNER_SUBJECT_HEADER)).toBe("user_b");
+      return Response.json({ owner: "user_b" });
+    });
+    const stubs = new Map([
+      [canonicalLifeOSUserName("user_a"), first],
+      [canonicalLifeOSUserName("user_b"), second],
+    ]);
+
+    await handlePlanRequest(
+      new Request("https://lifeos.test/api/plan", {
+        method: "POST",
+        headers: { [OWNER_SUBJECT_HEADER]: "user_b" },
+        body: JSON.stringify({ asOf: "2026-08-10T06:00:00.000Z" }),
+      }),
+      deps("user_a", stubs),
+    );
+    await handlePlanRequest(
+      new Request("https://lifeos.test/api/plan"),
+      deps("user_b", stubs),
+    );
+
+    expect(first.calls).toHaveLength(1);
+    expect(first.calls[0]?.init?.method).toBe("POST");
+    expect(second.calls).toHaveLength(1);
+    expect(second.calls[0]?.init?.method).toBe("GET");
   });
 });
 
