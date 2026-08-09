@@ -13,6 +13,10 @@ export interface RouteDependencies {
 }
 
 export type AIRoutePath = "/ai/context" | "/ai/tool" | "/ai/proposals" | "/ai/generate";
+export type AttentionRoutePath =
+  | "/attention"
+  | "/attention/preferences"
+  | "/attention/push-subscriptions";
 
 export function canonicalLifeOSUserName(userId: string): string {
   return `lifeos:user:v1:${userId}`;
@@ -77,6 +81,30 @@ export async function handleAIRequest(
     const proposalId = source.searchParams.get("proposalId");
     const limit = source.searchParams.get("limit");
     if (proposalId) internal.searchParams.set("proposalId", proposalId);
+    if (limit) internal.searchParams.set("limit", limit);
+  }
+  return stub.fetch(internal, {
+    method: request.method,
+    headers: internalHeaders(userId),
+    body: request.method === "GET" ? undefined : await request.text(),
+  });
+}
+
+export async function handleAttentionRequest(
+  request: Request,
+  deps: RouteDependencies,
+  path: AttentionRoutePath,
+): Promise<Response> {
+  const userId = await deps.getAuthenticatedUserId(request);
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const stub = deps.resolveStub(canonicalLifeOSUserName(userId));
+  const source = new URL(request.url);
+  const internal = new URL(`https://lifeos.internal${path}`);
+  if (path === "/attention" && request.method === "GET") {
+    const includeResolved = source.searchParams.get("includeResolved");
+    const limit = source.searchParams.get("limit");
+    if (includeResolved) internal.searchParams.set("includeResolved", includeResolved);
     if (limit) internal.searchParams.set("limit", limit);
   }
   return stub.fetch(internal, {
