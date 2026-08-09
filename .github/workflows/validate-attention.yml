@@ -6,6 +6,7 @@ on:
       - agent/ai-assistant-ui
   workflow_dispatch:
 
+# Final validation after deterministic-ordering test correction.
 jobs:
   validate:
     runs-on: ubuntu-latest
