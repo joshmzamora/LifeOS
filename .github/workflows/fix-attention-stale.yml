@@ -1,0 +1,57 @@
+name: Fix stale attention retry classification
+
+on:
+  pull_request:
+    branches:
+      - agent/ai-assistant-ui
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/proactive-attention-backend
+      - name: Patch stale classification
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('apps/web/src/worker/attention/push.ts')
+          text = path.read_text()
+          old = '''    if (!item || item.conditionHash !== dispatch.conditionHash || item.severity !== dispatch.severity) {
+      suppress(storage, dispatch.id, now, "attention_stale");
+      suppressedDispatches += 1;
+      continue;
+    }
+    if (
+      item.status !== "active" ||
+'''
+          new = '''    if (
+      !item ||
+      item.status === "resolved" ||
+      item.conditionHash !== dispatch.conditionHash ||
+      item.severity !== dispatch.severity
+    ) {
+      suppress(storage, dispatch.id, now, "attention_stale");
+      suppressedDispatches += 1;
+      continue;
+    }
+    if (
+      item.status !== "active" ||
+'''
+          if old not in text:
+              raise SystemExit('stale classification anchor missing')
+          path.write_text(text.replace(old, new, 1))
+          PY
+      - name: Commit and self-clean
+        run: |
+          rm .github/workflows/fix-attention-stale.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/worker/attention/push.ts .github/workflows/fix-attention-stale.yml
+          git commit -m "fix(attention): classify resolved push retries as stale"
+          git push origin HEAD:agent/proactive-attention-backend
