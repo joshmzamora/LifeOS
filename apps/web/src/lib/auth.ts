@@ -1,25 +1,33 @@
 import { betterAuth } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-function requireBinding(value: string | undefined, name: string): string {
-  if (!value) throw new Error(`${name} is required`);
-  return value;
+let migrationPromise: Promise<void> | null = null;
+
+function requireValue(value: string | undefined, fallback: string | undefined, name: string): string {
+  const resolved = value || fallback;
+  if (!resolved) throw new Error(`${name} is required`);
+  return resolved;
 }
 
 export function createAuth() {
   const { env } = getCloudflareContext();
-  const baseURL = requireBinding(env.BETTER_AUTH_URL, "BETTER_AUTH_URL");
+  const baseURL = requireValue(env.BETTER_AUTH_URL, process.env.BETTER_AUTH_URL, "BETTER_AUTH_URL");
 
   return betterAuth({
     appName: "LifeOS",
     database: env.AUTH_DB,
     baseURL,
-    secret: requireBinding(env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET"),
+    secret: requireValue(env.BETTER_AUTH_SECRET, process.env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET"),
     trustedOrigins: [baseURL],
     socialProviders: {
       google: {
-        clientId: requireBinding(env.GOOGLE_CLIENT_ID, "GOOGLE_CLIENT_ID"),
-        clientSecret: requireBinding(env.GOOGLE_CLIENT_SECRET, "GOOGLE_CLIENT_SECRET"),
+        clientId: requireValue(env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_ID, "GOOGLE_CLIENT_ID"),
+        clientSecret: requireValue(
+          env.GOOGLE_CLIENT_SECRET,
+          process.env.GOOGLE_CLIENT_SECRET,
+          "GOOGLE_CLIENT_SECRET",
+        ),
       },
     },
     session: {
@@ -33,7 +41,19 @@ export function createAuth() {
   });
 }
 
+export async function getAuth() {
+  const auth = createAuth();
+  if (!migrationPromise) {
+    migrationPromise = getMigrations(auth.options).then(async ({ runMigrations }) => {
+      await runMigrations();
+    });
+  }
+  await migrationPromise;
+  return auth;
+}
+
 export async function authenticatedUserId(requestHeaders: Headers): Promise<string | null> {
-  const session = await createAuth().api.getSession({ headers: requestHeaders });
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: requestHeaders });
   return session?.user.id ?? null;
 }
