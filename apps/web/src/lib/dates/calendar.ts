@@ -1,4 +1,5 @@
 import type { Event } from "@lifeos/core";
+import type { TimeFormat, WeekStartsOn } from "../preferences/preferences";
 
 export interface EventOccurrence extends Omit<Event, "start" | "end"> {
   eventId: string;
@@ -15,11 +16,10 @@ export function endOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
 }
 
-export function startOfWeek(date: Date): Date {
-  const day = date.getDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
+export function startOfWeek(date: Date, weekStartsOn: WeekStartsOn = 1): Date {
+  const offset = (date.getDay() - weekStartsOn + 7) % 7;
   const result = startOfLocalDay(date);
-  result.setDate(result.getDate() + mondayOffset);
+  result.setDate(result.getDate() - offset);
   return result;
 }
 
@@ -29,9 +29,9 @@ export function addDays(date: Date, days: number): Date {
   return result;
 }
 
-export function getWeekDays(anchor: Date): Date[] {
-  const monday = startOfWeek(anchor);
-  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+export function getWeekDays(anchor: Date, weekStartsOn: WeekStartsOn = 1): Date[] {
+  const weekStart = startOfWeek(anchor, weekStartsOn);
+  return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 }
 
 export function toDateInputValue(date: Date): string {
@@ -104,8 +104,19 @@ export function expandEvents(events: Event[], rangeStart: Date, rangeEnd: Date):
   return occurrences.sort((first, second) => first.start.getTime() - second.start.getTime());
 }
 
-export function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(date);
+export function formatTime(date: Date, timeFormat: TimeFormat = "12-hour"): string {
+  return new Intl.DateTimeFormat(
+    "en",
+    timeFormat === "24-hour"
+      ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+      : { hour: "numeric", minute: "2-digit", hour12: true },
+  ).format(date);
+}
+
+export function formatClockTime(value: string, timeFormat: TimeFormat = "12-hour"): string {
+  const [hours, minutes] = value.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value;
+  return formatTime(new Date(2000, 0, 1, hours, minutes), timeFormat);
 }
 
 export function minutesScheduled(occurrences: EventOccurrence[]): number {
