@@ -1,10 +1,39 @@
 import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
+import {
+  LEGACY_WORKSPACE_PATTERN,
+  OWNER_SCHEME,
+  OWNER_SCHEME_HEADER,
+  OWNER_SUBJECT_HEADER,
+} from "../server/lifeos-routing";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
+  id: string;
   payload: string;
+  updated_at: string;
+}
+
+interface SystemStateRow extends Record<string, SqlStorageValue> {
+  namespace: string;
+  payload: string;
+  updated_at: string;
+}
+
+interface AuditHistoryRow extends Record<string, SqlStorageValue> {
+  id: string;
+  occurred_at: string;
+  actor: string;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  payload: string | null;
+}
+
+interface MetadataRow extends Record<string, SqlStorageValue> {
+  key: string;
+  value: string;
 }
 
 interface SaveRequest {
@@ -17,7 +46,25 @@ interface DeleteRequest {
   id: string;
 }
 
+interface MigrationPayload {
+  entities: EntityRow[];
+  systemState: SystemStateRow[];
+  auditHistory: AuditHistoryRow[];
+  metadata: MetadataRow[];
+}
+
+interface MigrationRequest {
+  workspaceId: string;
+  payload?: MigrationPayload;
+}
+
+interface OwnerIdentity {
+  scheme: string;
+  subject: string;
+}
+
 const ENTITY_TYPES: EntityType[] = ["event", "task", "routine"];
+const RESERVED_METADATA_PREFIXES = ["owner_", "legacy_"];
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
@@ -39,6 +86,17 @@ function isEntity(value: unknown): value is Event | Task | Routine {
     typeof entity.createdAt === "string" &&
     typeof entity.updatedAt === "string" &&
     typeof entity.schedulingType === "string"
+  );
+}
+
+function isMigrationPayload(value: unknown): value is MigrationPayload {
+  if (!value || typeof value !== "object") return false;
+  const payload = value as Record<string, unknown>;
+  return (
+    Array.isArray(payload.entities) &&
+    Array.isArray(payload.systemState) &&
+    Array.isArray(payload.auditHistory) &&
+    Array.isArray(payload.metadata)
   );
 }
 
@@ -83,19 +141,70 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
-    if (request.method === "GET" && url.pathname === "/snapshot") {
-      return json(this.getSnapshot());
+    if (request.method === "POST" && url.pathname === "/migration/claim") {
+      return this.claimLegacyMigration(request);
+    }
+    if (request.method === "POST" && url.pathname === "/migration/finalize") {
+      return this.finalizeLegacyMigration(request);
+    }
+    if (request.method === "POST" && url.pathname === "/migration/import") {
+      const ownerError = this.ensureOwner(request);
+      if (ownerError) return ownerError;
+      return this.importLegacyMigration(request);
     }
 
-    if (request.method === "PUT" && url.pathname === "/entity") {
-      return this.saveEntity((await request.json()) as SaveRequest);
-    }
+    if (url.pathname === "/data") {
+      const ownerError = this.ensureOwner(request);
+      if (ownerError) return ownerError;
 
-    if (request.method === "DELETE" && url.pathname === "/entity") {
-      return this.deleteEntity((await request.json()) as DeleteRequest);
+      if (request.method === "GET") return json(this.getSnapshot());
+      if (request.method === "PUT") return this.saveEntity((await request.json()) as SaveRequest);
+      if (request.method === "DELETE") return this.deleteEntity((await request.json()) as DeleteRequest);
     }
 
     return json({ error: "Not found" }, 404);
+  }
+
+  private ownerFromRequest(request: Request): OwnerIdentity | null {
+    const scheme = request.headers.get(OWNER_SCHEME_HEADER);
+    const subject = request.headers.get(OWNER_SUBJECT_HEADER);
+    return scheme === OWNER_SCHEME && subject ? { scheme, subject } : null;
+  }
+
+  private metadataValue(key: string): string | null {
+    const row = this.ctx.storage.sql
+      .exec<MetadataRow>("SELECT key, value FROM metadata WHERE key = ?", key)
+      .toArray()[0];
+    return row?.value ?? null;
+  }
+
+  private putMetadata(key: string, value: string): void {
+    this.ctx.storage.sql.exec(
+      "INSERT INTO metadata (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+      key,
+      value,
+    );
+  }
+
+  private ensureOwner(request: Request): Response | null {
+    const owner = this.ownerFromRequest(request);
+    if (!owner) return json({ error: "Authenticated owner context is required" }, 401);
+
+    const outcome = this.ctx.storage.transactionSync(() => {
+      const scheme = this.metadataValue("owner_scheme");
+      const subject = this.metadataValue("owner_subject");
+
+      if (scheme || subject) {
+        return scheme === owner.scheme && subject === owner.subject ? "ok" : "mismatch";
+      }
+
+      this.putMetadata("owner_scheme", owner.scheme);
+      this.putMetadata("owner_subject", owner.subject);
+      this.putMetadata("owner_claimed_at", new Date().toISOString());
+      return "claimed";
+    });
+
+    return outcome === "mismatch" ? json({ error: "LifeOS owner mismatch" }, 403) : null;
   }
 
   private getSnapshot(): LifeOSSnapshot {
@@ -106,7 +215,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       routines: [],
     };
     const rows = this.ctx.storage.sql.exec<EntityRow>(
-      "SELECT entity_type, payload FROM entities ORDER BY updated_at ASC",
+      "SELECT entity_type, id, payload, updated_at FROM entities ORDER BY updated_at ASC",
     );
 
     for (const row of rows) {
@@ -172,5 +281,165 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     );
 
     return new Response(null, { status: 204 });
+  }
+
+  private exportMigrationPayload(): MigrationPayload {
+    const metadata = this.ctx.storage.sql
+      .exec<MetadataRow>("SELECT key, value FROM metadata ORDER BY key ASC")
+      .toArray()
+      .filter(
+        (row) =>
+          row.key !== "schema_version" &&
+          !RESERVED_METADATA_PREFIXES.some((prefix) => row.key.startsWith(prefix)),
+      );
+
+    return {
+      entities: this.ctx.storage.sql
+        .exec<EntityRow>("SELECT entity_type, id, payload, updated_at FROM entities ORDER BY updated_at ASC")
+        .toArray(),
+      systemState: this.ctx.storage.sql
+        .exec<SystemStateRow>("SELECT namespace, payload, updated_at FROM system_state ORDER BY namespace ASC")
+        .toArray(),
+      auditHistory: this.ctx.storage.sql
+        .exec<AuditHistoryRow>(
+          "SELECT id, occurred_at, actor, action, entity_type, entity_id, payload FROM audit_history ORDER BY occurred_at ASC",
+        )
+        .toArray(),
+      metadata,
+    };
+  }
+
+  private async claimLegacyMigration(request: Request): Promise<Response> {
+    const owner = this.ownerFromRequest(request);
+    if (!owner) return json({ error: "Authenticated owner context is required" }, 401);
+
+    const body = (await request.json()) as MigrationRequest;
+    if (typeof body.workspaceId !== "string" || !LEGACY_WORKSPACE_PATTERN.test(body.workspaceId)) {
+      return json({ error: "Invalid legacy workspace" }, 400);
+    }
+
+    const outcome = this.ctx.storage.transactionSync(() => {
+      const claimedScheme = this.metadataValue("legacy_claim_owner_scheme");
+      const claimedSubject = this.metadataValue("legacy_claim_owner_subject");
+      const claimedWorkspace = this.metadataValue("legacy_workspace_id");
+      const status = this.metadataValue("legacy_migration_status");
+
+      if (
+        (claimedScheme && claimedScheme !== owner.scheme) ||
+        (claimedSubject && claimedSubject !== owner.subject) ||
+        (claimedWorkspace && claimedWorkspace !== body.workspaceId)
+      ) {
+        return "conflict";
+      }
+
+      if (!claimedSubject) {
+        this.putMetadata("legacy_claim_owner_scheme", owner.scheme);
+        this.putMetadata("legacy_claim_owner_subject", owner.subject);
+        this.putMetadata("legacy_workspace_id", body.workspaceId);
+        this.putMetadata("legacy_claimed_at", new Date().toISOString());
+        this.putMetadata("legacy_migration_status", "claimed");
+      }
+
+      return status === "migrated" ? "migrated" : "claimed";
+    });
+
+    if (outcome === "conflict") {
+      return json({ error: "Legacy workspace is already claimed" }, 409);
+    }
+    if (outcome === "migrated") return json({ status: "migrated" });
+
+    return json({ status: "claimed", payload: this.exportMigrationPayload() });
+  }
+
+  private async finalizeLegacyMigration(request: Request): Promise<Response> {
+    const owner = this.ownerFromRequest(request);
+    if (!owner) return json({ error: "Authenticated owner context is required" }, 401);
+    const body = (await request.json()) as MigrationRequest;
+
+    const outcome = this.ctx.storage.transactionSync(() => {
+      const scheme = this.metadataValue("legacy_claim_owner_scheme");
+      const subject = this.metadataValue("legacy_claim_owner_subject");
+      const workspaceId = this.metadataValue("legacy_workspace_id");
+
+      if (scheme !== owner.scheme || subject !== owner.subject || workspaceId !== body.workspaceId) {
+        return "conflict";
+      }
+
+      this.putMetadata("legacy_migration_status", "migrated");
+      this.putMetadata("legacy_migrated_at", new Date().toISOString());
+      return "ok";
+    });
+
+    return outcome === "conflict"
+      ? json({ error: "Legacy workspace claim mismatch" }, 409)
+      : json({ status: "migrated" });
+  }
+
+  private async importLegacyMigration(request: Request): Promise<Response> {
+    const body = (await request.json()) as MigrationRequest;
+    if (
+      typeof body.workspaceId !== "string" ||
+      !LEGACY_WORKSPACE_PATTERN.test(body.workspaceId) ||
+      !isMigrationPayload(body.payload)
+    ) {
+      return json({ error: "Invalid migration payload" }, 400);
+    }
+
+    const existingSource = this.metadataValue("legacy_migration_source");
+    if (existingSource === body.workspaceId) return json({ status: "already_migrated" });
+    if (existingSource) return json({ error: "Authenticated LifeOS already migrated from another workspace" }, 409);
+
+    const entityCount = this.ctx.storage.sql.exec<{ count: number }>("SELECT COUNT(*) AS count FROM entities").one().count;
+    const systemCount = this.ctx.storage.sql.exec<{ count: number }>("SELECT COUNT(*) AS count FROM system_state").one().count;
+    const auditCount = this.ctx.storage.sql.exec<{ count: number }>("SELECT COUNT(*) AS count FROM audit_history").one().count;
+    if (entityCount > 0 || systemCount > 0 || auditCount > 0) {
+      return json({ error: "Authenticated LifeOS already contains data" }, 409);
+    }
+
+    this.ctx.storage.transactionSync(() => {
+      for (const row of body.payload!.entities) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO entities (entity_type, id, payload, updated_at) VALUES (?, ?, ?, ?)",
+          row.entity_type,
+          row.id,
+          row.payload,
+          row.updated_at,
+        );
+      }
+      for (const row of body.payload!.systemState) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO system_state (namespace, payload, updated_at) VALUES (?, ?, ?)",
+          row.namespace,
+          row.payload,
+          row.updated_at,
+        );
+      }
+      for (const row of body.payload!.auditHistory) {
+        this.ctx.storage.sql.exec(
+          `INSERT INTO audit_history
+           (id, occurred_at, actor, action, entity_type, entity_id, payload)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          row.id,
+          row.occurred_at,
+          row.actor,
+          row.action,
+          row.entity_type,
+          row.entity_id,
+          row.payload,
+        );
+      }
+      for (const row of body.payload!.metadata) {
+        if (
+          row.key !== "schema_version" &&
+          !RESERVED_METADATA_PREFIXES.some((prefix) => row.key.startsWith(prefix))
+        ) {
+          this.putMetadata(row.key, row.value);
+        }
+      }
+      this.putMetadata("legacy_migration_source", body.workspaceId);
+      this.putMetadata("legacy_migrated_at", new Date().toISOString());
+    });
+
+    return json({ status: "migrated" });
   }
 }
