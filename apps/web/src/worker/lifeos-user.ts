@@ -1,4 +1,18 @@
-import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
+import type {
+  Constraint,
+  Course,
+  EntityRelationship,
+  EntityType,
+  Event,
+  Goal,
+  Habit,
+  HealthMetric,
+  LifeOSEntity,
+  LifeOSSnapshot,
+  Project,
+  Routine,
+  Task,
+} from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
 import {
@@ -7,12 +21,24 @@ import {
   OWNER_SCHEME_HEADER,
   OWNER_SUBJECT_HEADER,
 } from "../server/lifeos-routing";
+import { ensureLifeOSSchema, type SqlExecutorLike } from "./schema";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
   id: string;
   payload: string;
   updated_at: string;
+}
+
+interface RelationshipRow extends Record<string, SqlStorageValue> {
+  id: string;
+  relationship_type: EntityRelationship["type"];
+  from_type: EntityType;
+  from_id: string;
+  to_type: EntityType;
+  to_id: string;
+  role: string | null;
+  created_at: string;
 }
 
 interface SystemStateRow extends Record<string, SqlStorageValue> {
@@ -38,7 +64,7 @@ interface MetadataRow extends Record<string, SqlStorageValue> {
 
 interface SaveRequest {
   entityType: EntityType;
-  entity: Event | Task | Routine;
+  entity: LifeOSEntity;
 }
 
 interface DeleteRequest {
@@ -63,7 +89,17 @@ interface OwnerIdentity {
   subject: string;
 }
 
-const ENTITY_TYPES: EntityType[] = ["event", "task", "routine"];
+const ENTITY_TYPES: EntityType[] = [
+  "event",
+  "task",
+  "routine",
+  "goal",
+  "project",
+  "course",
+  "habit",
+  "health_metric",
+  "constraint",
+];
 const RESERVED_METADATA_PREFIXES = ["owner_", "legacy_"];
 
 function json(data: unknown, status = 200): Response {
@@ -77,15 +113,13 @@ function isEntityType(value: unknown): value is EntityType {
   return typeof value === "string" && ENTITY_TYPES.includes(value as EntityType);
 }
 
-function isEntity(value: unknown): value is Event | Task | Routine {
+function isEntity(value: unknown): value is LifeOSEntity {
   if (!value || typeof value !== "object") return false;
   const entity = value as Record<string, unknown>;
   return (
     typeof entity.id === "string" &&
-    typeof entity.title === "string" &&
     typeof entity.createdAt === "string" &&
-    typeof entity.updatedAt === "string" &&
-    typeof entity.schedulingType === "string"
+    typeof entity.updatedAt === "string"
   );
 }
 
@@ -104,38 +138,9 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
 
-    state.storage.sql.exec(`
-      CREATE TABLE IF NOT EXISTS entities (
-        entity_type TEXT NOT NULL CHECK (entity_type IN ('event', 'task', 'routine')),
-        id TEXT NOT NULL,
-        payload TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        PRIMARY KEY (entity_type, id)
-      );
-
-      CREATE TABLE IF NOT EXISTS system_state (
-        namespace TEXT PRIMARY KEY CHECK (namespace IN ('scheduler', 'reminders', 'realtime')),
-        payload TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS audit_history (
-        id TEXT PRIMARY KEY,
-        occurred_at TEXT NOT NULL,
-        actor TEXT NOT NULL,
-        action TEXT NOT NULL,
-        entity_type TEXT,
-        entity_id TEXT,
-        payload TEXT
-      );
-
-      CREATE TABLE IF NOT EXISTS metadata (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      );
-
-      INSERT OR IGNORE INTO metadata (key, value) VALUES ('schema_version', '1');
-    `);
+    state.storage.transactionSync(() => {
+      ensureLifeOSSchema(state.storage.sql as unknown as SqlExecutorLike);
+    });
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -213,15 +218,44 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       events: [],
       tasks: [],
       routines: [],
+      goals: [],
+      projects: [],
+      courses: [],
+      habits: [],
+      healthMetrics: [],
+      constraints: [],
+      relationships: [],
     };
     const rows = this.ctx.storage.sql.exec<EntityRow>(
       "SELECT entity_type, id, payload, updated_at FROM entities ORDER BY updated_at ASC",
     );
 
     for (const row of rows) {
-      if (row.entity_type === "event") snapshot.events.push(JSON.parse(row.payload) as Event);
-      if (row.entity_type === "task") snapshot.tasks.push(JSON.parse(row.payload) as Task);
-      if (row.entity_type === "routine") snapshot.routines.push(JSON.parse(row.payload) as Routine);
+      const payload = JSON.parse(row.payload);
+      if (row.entity_type === "event") snapshot.events.push(payload as Event);
+      if (row.entity_type === "task") snapshot.tasks.push(payload as Task);
+      if (row.entity_type === "routine") snapshot.routines.push(payload as Routine);
+      if (row.entity_type === "goal") snapshot.goals.push(payload as Goal);
+      if (row.entity_type === "project") snapshot.projects.push(payload as Project);
+      if (row.entity_type === "course") snapshot.courses.push(payload as Course);
+      if (row.entity_type === "habit") snapshot.habits.push(payload as Habit);
+      if (row.entity_type === "health_metric") snapshot.healthMetrics.push(payload as HealthMetric);
+      if (row.entity_type === "constraint") snapshot.constraints.push(payload as Constraint);
+    }
+
+    const relationships = this.ctx.storage.sql.exec<RelationshipRow>(
+      `SELECT id, relationship_type, from_type, from_id, to_type, to_id, role, created_at
+       FROM relationships ORDER BY created_at ASC`,
+    );
+    for (const row of relationships) {
+      snapshot.relationships.push({
+        id: row.id,
+        type: row.relationship_type,
+        from: { entityType: row.from_type, entityId: row.from_id },
+        to: { entityType: row.to_type, entityId: row.to_id },
+        role: row.role ?? undefined,
+        createdAt: row.created_at,
+      });
     }
 
     return snapshot;
