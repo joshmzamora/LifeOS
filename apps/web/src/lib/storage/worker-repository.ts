@@ -17,7 +17,7 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
   private migrationPromise: Promise<void> | null = null;
 
   constructor(userId: string) {
-    this.cacheKey = `clerk:${userId}`;
+    this.cacheKey = `user:${userId}`;
   }
 
   private async request(init?: RequestInit): Promise<Response> {
