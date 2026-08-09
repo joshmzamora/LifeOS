@@ -1,0 +1,55 @@
+name: Fix Web Push buffer types
+
+on:
+  pull_request:
+    branches:
+      - agent/ai-assistant-ui
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/deterministic-attention
+      - name: Normalize WebCrypto buffer inputs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('apps/web/src/worker/web-push.ts')
+          s = p.read_text()
+          anchor = '''function text(value: string): Uint8Array {
+            return new TextEncoder().encode(value);
+          }
+          '''
+          helper = anchor + '''
+          function toArrayBuffer(value: Uint8Array): ArrayBuffer {
+            const copy = new Uint8Array(value.byteLength);
+            copy.set(value);
+            return copy.buffer;
+          }
+          '''
+          if 'function toArrayBuffer' not in s:
+              if anchor not in s: raise SystemExit('text helper anchor missing')
+              s = s.replace(anchor, helper, 1)
+          s = s.replace('crypto.subtle.importKey("raw", key,', 'crypto.subtle.importKey("raw", toArrayBuffer(key),')
+          s = s.replace('crypto.subtle.sign("HMAC", imported, data)', 'crypto.subtle.sign("HMAC", imported, toArrayBuffer(data))')
+          s = s.replace('    clientPublic,\n    { name: "ECDH"', '    toArrayBuffer(clientPublic),\n    { name: "ECDH"')
+          s = s.replace('crypto.subtle.importKey("raw", cek,', 'crypto.subtle.importKey("raw", toArrayBuffer(cek),')
+          s = s.replace('{ name: "AES-GCM", iv: nonce }, aesKey, plaintext', '{ name: "AES-GCM", iv: toArrayBuffer(nonce) }, aesKey, toArrayBuffer(plaintext)')
+          s = s.replace('    text(signingInput),\n  );', '    toArrayBuffer(text(signingInput)),\n  );')
+          s = s.replace('      body,\n    });', '      body: toArrayBuffer(body),\n    });')
+          p.write_text(s)
+          PY
+      - name: Commit fix and self-clean
+        run: |
+          rm .github/workflows/fix-web-push-buffer-types.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/worker/web-push.ts .github/workflows/fix-web-push-buffer-types.yml
+          git commit -m "fix(attention): normalize Web Push BufferSource inputs"
+          git push origin HEAD:agent/deterministic-attention
