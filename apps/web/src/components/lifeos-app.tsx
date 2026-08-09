@@ -8,6 +8,7 @@ import { Navigation, type AppView } from "@/components/navigation";
 import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
+import { useLifeOSPlan } from "@/lib/hooks/use-lifeos-plan";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 
 interface LifeOSAppProps {
@@ -21,6 +22,7 @@ export function LifeOSApp({ userId }: LifeOSAppProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const store = useLifeOSStore(userId);
+  const plan = useLifeOSPlan(userId);
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setInitialKind(kind);
@@ -60,10 +62,15 @@ export function LifeOSApp({ userId }: LifeOSAppProps) {
         {activeView === "today" && (
           <TodayView
             data={store.data}
+            plan={plan.plan}
+            planLoading={plan.loading}
+            planError={plan.error}
+            replanning={plan.replanning}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
             onToggleTask={(id) => void store.toggleTask(id)}
+            onReplan={() => void plan.replan()}
           />
         )}
         {activeView === "week" && (
