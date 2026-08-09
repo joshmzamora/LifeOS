@@ -8,21 +8,17 @@ import type {
 } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-db-snapshot-cache";
+import { LEGACY_WORKSPACE_PATTERN } from "@/server/lifeos-routing";
 
-const WORKSPACE_KEY = "lifeos.workspace";
-const WORKSPACE_HEADER = "x-lifeos-workspace";
-
-function getWorkspaceId(): string {
-  const existing = window.localStorage.getItem(WORKSPACE_KEY);
-  if (existing) return existing;
-
-  const created = crypto.randomUUID();
-  window.localStorage.setItem(WORKSPACE_KEY, created);
-  return created;
-}
+const LEGACY_WORKSPACE_KEY = "lifeos.workspace";
 
 export class WorkerLifeOSRepository implements LifeOSRepository {
-  private workspaceId = getWorkspaceId();
+  private readonly cacheKey: string;
+  private migrationPromise: Promise<void> | null = null;
+
+  constructor(userId: string) {
+    this.cacheKey = `clerk:${userId}`;
+  }
 
   private async request(init?: RequestInit): Promise<Response> {
     const response = await fetch("/api/data", {
@@ -31,7 +27,6 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
       signal: init?.signal ?? AbortSignal.timeout(4000),
       headers: {
         "content-type": "application/json",
-        [WORKSPACE_HEADER]: this.workspaceId,
         ...init?.headers,
       },
     });
@@ -42,14 +37,50 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
     return response;
   }
 
+  private ensureLegacyMigrated(): Promise<void> {
+    if (!this.migrationPromise) {
+      this.migrationPromise = this.migrateLegacyWorkspace();
+    }
+    return this.migrationPromise;
+  }
+
+  private async migrateLegacyWorkspace(): Promise<void> {
+    const workspaceId = window.localStorage.getItem(LEGACY_WORKSPACE_KEY);
+    if (!workspaceId) return;
+
+    if (!LEGACY_WORKSPACE_PATTERN.test(workspaceId)) {
+      window.localStorage.removeItem(LEGACY_WORKSPACE_KEY);
+      return;
+    }
+
+    const response = await fetch("/api/migrate/legacy-workspace", {
+      method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ workspaceId }),
+    });
+
+    if (response.status === 409) {
+      throw new Error("Your previous LifeOS workspace needs manual migration review before it can be attached to this account.");
+    }
+    if (!response.ok) {
+      throw new Error(`LifeOS workspace migration failed with ${response.status}`);
+    }
+
+    window.localStorage.removeItem(LEGACY_WORKSPACE_KEY);
+  }
+
   async getSnapshot(): Promise<LifeOSSnapshot> {
+    await this.ensureLegacyMigrated();
+
     try {
       const response = await this.request();
       const snapshot = (await response.json()) as LifeOSSnapshot;
-      await writeCachedSnapshot(this.workspaceId, snapshot);
+      await writeCachedSnapshot(this.cacheKey, snapshot);
       return snapshot;
     } catch (error) {
-      const cached = await readCachedSnapshot(this.workspaceId);
+      const cached = await readCachedSnapshot(this.cacheKey);
       if (cached) return cached;
       throw error;
     }
@@ -88,13 +119,13 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
     id: string,
     entity?: Event | Task | Routine,
   ): Promise<void> {
-    const snapshot = (await readCachedSnapshot(this.workspaceId)) ?? EMPTY_SNAPSHOT;
+    const snapshot = (await readCachedSnapshot(this.cacheKey)) ?? EMPTY_SNAPSHOT;
     const key = `${entityType}s` as "events" | "tasks" | "routines";
     const current = snapshot[key] as Array<Event | Task | Routine>;
     const next = entity
       ? [...current.filter((item) => item.id !== id), entity]
       : current.filter((item) => item.id !== id);
 
-    await writeCachedSnapshot(this.workspaceId, { ...snapshot, [key]: next });
+    await writeCachedSnapshot(this.cacheKey, { ...snapshot, [key]: next });
   }
 }
