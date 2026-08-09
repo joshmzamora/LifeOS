@@ -1,0 +1,105 @@
+.rowEnd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.actions button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.actions button:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.actions .danger:hover,
+.deleteButton:hover {
+  border-color: var(--fixed);
+  color: #8d432c;
+}
+
+.formError {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #d4a28e;
+  border-radius: 7px;
+  background: var(--fixed-soft);
+  color: #773e2b;
+  font-size: 11px;
+}
+
+.deleteButton {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  border: 1px solid var(--line-dark);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.deleteButton:disabled,
+.actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.weekEventRow {
+  position: relative;
+  margin-bottom: 7px;
+}
+
+.weekEventRow :global(.week-event) {
+  margin-bottom: 0;
+  padding-right: 68px;
+}
+
+.weekActions {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+}
+
+.weekActions button {
+  width: 26px;
+  height: 26px;
+  background: var(--surface);
+}
+
+@media (max-width: 640px) {
+  .rowEnd {
+    gap: 6px;
+  }
+
+  .actions button {
+    width: 34px;
+    height: 34px;
+  }
+}
