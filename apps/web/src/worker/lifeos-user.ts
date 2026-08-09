@@ -8,6 +8,14 @@ import {
   type SchedulerWindow,
 } from "@lifeos/scheduler";
 import { DurableObject } from "cloudflare:workers";
+import {
+  completeEntityExecution,
+  completedOnLocalDate,
+  isExecutionActive,
+  startEntityExecution,
+  type ExecutableEntity,
+  type ExecutableEntityType,
+} from "@/lib/execution";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
@@ -36,7 +44,15 @@ interface PlanRequest {
   rules?: Partial<SchedulerRules>;
 }
 
+interface ExecutionRequest {
+  action: "start" | "complete";
+  entityType: ExecutableEntityType;
+  id: string;
+  occurredAt: string;
+}
+
 const ENTITY_TYPES: EntityType[] = ["event", "task", "routine"];
+const EXECUTABLE_ENTITY_TYPES: ExecutableEntityType[] = ["task", "routine"];
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
@@ -47,6 +63,10 @@ function json(data: unknown, status = 200): Response {
 
 function isEntityType(value: unknown): value is EntityType {
   return typeof value === "string" && ENTITY_TYPES.includes(value as EntityType);
+}
+
+function isExecutableEntityType(value: unknown): value is ExecutableEntityType {
+  return typeof value === "string" && EXECUTABLE_ENTITY_TYPES.includes(value as ExecutableEntityType);
 }
 
 function isEntity(value: unknown): value is Event | Task | Routine {
@@ -72,6 +92,17 @@ function isPlanRequest(value: unknown): value is PlanRequest {
     typeof body.localDate === "string" &&
     typeof body.timeZone === "string" &&
     typeof body.planningInstant === "string"
+  );
+}
+
+function isExecutionRequest(value: unknown): value is ExecutionRequest {
+  if (!value || typeof value !== "object") return false;
+  const body = value as Record<string, unknown>;
+  return (
+    (body.action === "start" || body.action === "complete") &&
+    isExecutableEntityType(body.entityType) &&
+    typeof body.id === "string" &&
+    typeof body.occurredAt === "string"
   );
 }
 
@@ -128,6 +159,10 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return this.createPlan(await request.json());
     }
 
+    if (request.method === "POST" && url.pathname === "/execution") {
+      return this.updateExecution(await request.json());
+    }
+
     if (request.method === "PUT" && url.pathname === "/entity") {
       return this.saveEntity((await request.json()) as SaveRequest);
     }
@@ -167,6 +202,29 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     return null;
   }
 
+  private getExecutableEntity(entityType: ExecutableEntityType, id: string): ExecutableEntity | null {
+    const rows = this.ctx.storage.sql.exec<EntityRow>(
+      "SELECT entity_type, payload FROM entities WHERE entity_type = ? AND id = ? LIMIT 1",
+      entityType,
+      id,
+    );
+    for (const row of rows) return JSON.parse(row.payload) as ExecutableEntity;
+    return null;
+  }
+
+  private getActiveExecution(): { entityType: ExecutableEntityType; entity: ExecutableEntity } | null {
+    const rows = this.ctx.storage.sql.exec<EntityRow>(
+      "SELECT entity_type, payload FROM entities WHERE entity_type IN ('task', 'routine') ORDER BY updated_at ASC",
+    );
+    for (const row of rows) {
+      const entity = JSON.parse(row.payload) as ExecutableEntity;
+      if (isExecutionActive(entity)) {
+        return { entityType: row.entity_type as ExecutableEntityType, entity };
+      }
+    }
+    return null;
+  }
+
   private createPlan(body: unknown): Response {
     if (!isPlanRequest(body)) {
       return json({ error: "Invalid daily planning request" }, 400);
@@ -186,7 +244,9 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
         planningInstant: body.planningInstant,
         events: snapshot.events,
         tasks: snapshot.tasks,
-        routines: snapshot.routines,
+        routines: snapshot.routines.filter(
+          (routine) => !completedOnLocalDate(routine, body.localDate, body.timeZone),
+        ),
         rules,
       });
       const payload = JSON.stringify(plan);
@@ -212,6 +272,56 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return json(
         { error: error instanceof Error ? error.message : "Daily plan could not be generated" },
         400,
+      );
+    }
+  }
+
+  private updateExecution(body: unknown): Response {
+    if (!isExecutionRequest(body)) {
+      return json({ error: "Invalid execution request" }, 400);
+    }
+
+    try {
+      const entity = this.getExecutableEntity(body.entityType, body.id);
+      if (!entity) return json({ error: "Executable item not found" }, 404);
+
+      if (body.action === "start") {
+        const active = this.getActiveExecution();
+        if (active && active.entity.id !== body.id) {
+          return json(
+            { error: `Finish ${active.entity.title} before starting another item` },
+            409,
+          );
+        }
+      }
+
+      const updated = body.action === "start"
+        ? startEntityExecution(entity, body.occurredAt)
+        : completeEntityExecution(entity, body.occurredAt);
+      const payload = JSON.stringify(updated);
+      this.ctx.storage.sql.exec(
+        `UPDATE entities SET payload = ?, updated_at = ? WHERE entity_type = ? AND id = ?`,
+        payload,
+        updated.updatedAt,
+        body.entityType,
+        body.id,
+      );
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, 'user', ?, ?, ?, ?)`,
+        crypto.randomUUID(),
+        body.occurredAt,
+        body.action === "start" ? "execution_start" : "execution_complete",
+        body.entityType,
+        body.id,
+        payload,
+      );
+      return json(updated);
+    } catch (error) {
+      return json(
+        { error: error instanceof Error ? error.message : "Execution state could not be updated" },
+        409,
       );
     }
   }
