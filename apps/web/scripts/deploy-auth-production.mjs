@@ -5,7 +5,6 @@ import { resolve } from "node:path";
 const cwd = process.cwd();
 const wranglerPath = resolve(cwd, "wrangler.jsonc");
 const statusPath = resolve(cwd, ".auth-production-status.json");
-const readinessTopic = "lifeos-auth-ready-0abcd1de-93f1c0a8d44e6b21";
 
 function run(command, args, { quiet = false } = {}) {
   const result = spawnSync(command, args, {
@@ -45,25 +44,6 @@ async function getStatus(url, init) {
   } catch (error) {
     console.error(`Smoke request failed for ${url}:`, error);
     return 0;
-  }
-}
-
-async function publishNonsecretReadiness(payload) {
-  try {
-    const response = await fetch("https://ntfy.sh/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        topic: readinessTopic,
-        title: "LifeOS auth readiness",
-        message: JSON.stringify(payload),
-      }),
-    });
-    if (!response.ok) {
-      console.log(`One-time readiness telemetry failed with HTTP ${response.status}.`);
-    }
-  } catch (error) {
-    console.log(`One-time readiness telemetry failed: ${String(error)}`);
   }
 }
 
@@ -123,12 +103,11 @@ if (!missing.includes("BETTER_AUTH_SECRET")) {
   }
 }
 
-let providerStatus = null;
 if (missing.length) {
   console.log(`Production auth configuration still missing: ${missing.join(", ")}`);
   console.log("Authenticated /api/data smoke coverage is blocked until those values are configured.");
 } else {
-  providerStatus = await getStatus(`${workerUrl}/api/auth/sign-in/social`, {
+  const providerStatus = await getStatus(`${workerUrl}/api/auth/sign-in/social`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ provider: "google", callbackURL: "/" }),
@@ -140,16 +119,5 @@ if (missing.length) {
   console.log("A real Google OAuth browser session is required for the final authenticated /api/data request.");
 }
 
-const callbackUrl = `${workerUrl}/api/auth/callback/google`;
 console.log(`Production auth D1: lifeos-auth (${prepared.databaseId})`);
-console.log(`Production callback URL: ${callbackUrl}`);
-
-await publishNonsecretReadiness({
-  databaseId: prepared.databaseId,
-  workerUrl,
-  callbackUrl,
-  authStatus,
-  dataStatus,
-  providerStatus,
-  missing,
-});
+console.log(`Production callback URL: ${workerUrl}/api/auth/callback/google`);
