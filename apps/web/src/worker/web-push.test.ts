@@ -62,7 +62,8 @@ describe("Web Push transport", () => {
     expect(headers.get("Authorization")).toMatch(/^vapid t=.+, k=.+$/);
     expect(headers.get("Content-Encoding")).toBe("aes128gcm");
     expect(headers.get("TTL")).toBe("3600");
-    expect(captured?.body).toBeInstanceOf(Uint8Array);
+    expect(captured?.body).toBeInstanceOf(ArrayBuffer);
+    expect((captured?.body as ArrayBuffer).byteLength).toBeGreaterThan(0);
   });
 
   it("normalizes expired subscriptions as permanent and server failures as retryable", async () => {
