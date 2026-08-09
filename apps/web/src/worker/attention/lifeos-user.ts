@@ -97,14 +97,14 @@ export class AttentionLifeOSUser extends BaseLifeOSUser {
     };
   }
 
-  private metadataValue(key: string): string | null {
+  private attentionMetadataValue(key: string): string | null {
     return this.attentionSql().exec<MetadataRow>(
       "SELECT key, value FROM metadata WHERE key = ? LIMIT 1",
       key,
     ).toArray()[0]?.value ?? null;
   }
 
-  private putMetadata(key: string, value: string): void {
+  private putAttentionMetadata(key: string, value: string): void {
     this.attentionSql().exec(
       "INSERT INTO metadata (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
       key,
@@ -118,12 +118,12 @@ export class AttentionLifeOSUser extends BaseLifeOSUser {
     if (scheme !== OWNER_SCHEME || !subject) return json({ error: "Authenticated owner context is required" }, 401);
 
     const outcome = this.attentionState.storage.transactionSync(() => {
-      const storedScheme = this.metadataValue("owner_scheme");
-      const storedSubject = this.metadataValue("owner_subject");
+      const storedScheme = this.attentionMetadataValue("owner_scheme");
+      const storedSubject = this.attentionMetadataValue("owner_subject");
       if (storedScheme || storedSubject) return storedScheme === scheme && storedSubject === subject ? "ok" : "mismatch";
-      this.putMetadata("owner_scheme", scheme);
-      this.putMetadata("owner_subject", subject);
-      this.putMetadata("owner_claimed_at", new Date().toISOString());
+      this.putAttentionMetadata("owner_scheme", scheme);
+      this.putAttentionMetadata("owner_subject", subject);
+      this.putAttentionMetadata("owner_claimed_at", new Date().toISOString());
       return "claimed";
     });
     return outcome === "mismatch" ? json({ error: "LifeOS owner mismatch" }, 403) : null;
