@@ -2,6 +2,11 @@ import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/c
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
 import {
+  prepareEntityDelete,
+  prepareEntitySave,
+  type InvalidatedEntityUpdate,
+} from "../server/entity-mutation-invalidation";
+import {
   handleApplyPlanRequest,
   type AppliedEntityUpdate,
   type AppliedPlanRecord,
@@ -157,18 +162,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements PlanAppl
       };
 
       for (const update of entityUpdates) {
-        const payload = JSON.stringify(update.entity);
-        this.ctx.storage.sql.exec(
-          `INSERT INTO entities (entity_type, id, payload, updated_at)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT (entity_type, id) DO UPDATE SET
-             payload = excluded.payload,
-             updated_at = excluded.updated_at`,
-          update.entityType,
-          update.entity.id,
-          payload,
-          update.entity.updatedAt,
-        );
+        this.upsertEntity(update.entityType, update.entity);
       }
 
       this.ctx.storage.sql.exec(
@@ -207,35 +201,59 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements PlanAppl
     return { appliedPlans: {} };
   }
 
-  private saveEntity(body: SaveRequest): Response {
-    if (!isEntityType(body.entityType) || !isEntity(body.entity)) {
-      return json({ error: "Invalid LifeOS entity" }, 400);
-    }
-
-    const payload = JSON.stringify(body.entity);
+  private upsertEntity(
+    entityType: EntityType,
+    entity: Event | Task | Routine,
+  ): void {
     this.ctx.storage.sql.exec(
       `INSERT INTO entities (entity_type, id, payload, updated_at)
        VALUES (?, ?, ?, ?)
        ON CONFLICT (entity_type, id) DO UPDATE SET
          payload = excluded.payload,
          updated_at = excluded.updated_at`,
-      body.entityType,
-      body.entity.id,
-      payload,
-      body.entity.updatedAt,
+      entityType,
+      entity.id,
+      JSON.stringify(entity),
+      entity.updatedAt,
     );
-    this.ctx.storage.sql.exec(
-      `INSERT INTO audit_history
-       (id, occurred_at, actor, action, entity_type, entity_id, payload)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      crypto.randomUUID(),
-      new Date().toISOString(),
-      body.entity.source?.kind ?? "user",
-      "save",
+  }
+
+  private writeInvalidatedEntities(updates: InvalidatedEntityUpdate[]): void {
+    for (const update of updates) {
+      this.upsertEntity(update.entityType, update.entity);
+    }
+  }
+
+  private saveEntity(body: SaveRequest): Response {
+    if (!isEntityType(body.entityType) || !isEntity(body.entity)) {
+      return json({ error: "Invalid LifeOS entity" }, 400);
+    }
+
+    const occurredAt = new Date().toISOString();
+    const prepared = prepareEntitySave(
+      this.getSnapshot(),
       body.entityType,
-      body.entity.id,
-      payload,
+      body.entity,
+      occurredAt,
     );
+    const payload = JSON.stringify(prepared.entity);
+
+    this.ctx.storage.transactionSync(() => {
+      this.writeInvalidatedEntities(prepared.invalidated);
+      this.upsertEntity(body.entityType, prepared.entity);
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        crypto.randomUUID(),
+        occurredAt,
+        prepared.entity.source?.kind ?? "user",
+        "save",
+        body.entityType,
+        prepared.entity.id,
+        payload,
+      );
+    });
 
     return new Response(null, { status: 204 });
   }
@@ -245,20 +263,31 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements PlanAppl
       return json({ error: "Invalid entity reference" }, 400);
     }
 
-    this.ctx.storage.sql.exec(
-      "DELETE FROM entities WHERE entity_type = ? AND id = ?",
+    const occurredAt = new Date().toISOString();
+    const invalidated = prepareEntityDelete(
+      this.getSnapshot(),
       body.entityType,
       body.id,
+      occurredAt,
     );
-    this.ctx.storage.sql.exec(
-      `INSERT INTO audit_history
-       (id, occurred_at, actor, action, entity_type, entity_id, payload)
-       VALUES (?, ?, 'user', 'delete', ?, ?, NULL)`,
-      crypto.randomUUID(),
-      new Date().toISOString(),
-      body.entityType,
-      body.id,
-    );
+
+    this.ctx.storage.transactionSync(() => {
+      this.writeInvalidatedEntities(invalidated);
+      this.ctx.storage.sql.exec(
+        "DELETE FROM entities WHERE entity_type = ? AND id = ?",
+        body.entityType,
+        body.id,
+      );
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, 'user', 'delete', ?, ?, NULL)`,
+        crypto.randomUUID(),
+        occurredAt,
+        body.entityType,
+        body.id,
+      );
+    });
 
     return new Response(null, { status: 204 });
   }
