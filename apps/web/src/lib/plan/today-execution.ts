@@ -1,4 +1,4 @@
-import type { LifeOSSnapshot, PlannedBlock, Task } from "@lifeos/core";
+import type { ExecutionRecord, LifeOSSnapshot, PlannedBlock, Task } from "@lifeos/core";
 import type { SchedulePlan, UnscheduledItem } from "@lifeos/scheduler";
 
 export interface PersistedPlanView {
@@ -8,11 +8,14 @@ export interface PersistedPlanView {
   reusedPreviousPlan?: boolean;
 }
 
+export type BlockExecutionState = "pending" | "started" | "completed" | "partial" | "skipped";
+
 export interface ExecutionBlock {
   block: PlannedBlock;
   title: string;
   start: Date;
   end: Date;
+  executionState: BlockExecutionState;
   completed: boolean;
   actualMinutes: number;
 }
@@ -29,6 +32,8 @@ export interface AttentionItem {
 export interface ProgressSummary {
   plannedBlocks: number;
   completedBlocks: number;
+  partialBlocks: number;
+  skippedBlocks: number;
   plannedMinutes: number;
   actualMinutes: number;
   missedBlocks: number;
@@ -54,33 +59,49 @@ function entityForBlock(data: LifeOSSnapshot, block: PlannedBlock) {
     : data.routines.find((routine) => routine.id === block.entityId);
 }
 
-function blockCompleted(data: LifeOSSnapshot, block: PlannedBlock): boolean {
-  if (block.entityType === "task") {
-    const task = data.tasks.find((item) => item.id === block.entityId);
-    return Boolean(task?.completed || task?.actual?.completedAt);
-  }
-  const routine = data.routines.find((item) => item.id === block.entityId);
-  return Boolean(routine?.actual?.completedAt);
+function recordsForBlock(records: ExecutionRecord[], blockId: string): ExecutionRecord[] {
+  return records
+    .filter((record) => record.plannedBlockId === blockId)
+    .sort((left, right) => Date.parse(left.recordedAt) - Date.parse(right.recordedAt) || left.id.localeCompare(right.id));
+}
+
+function stateFromRecords(records: ExecutionRecord[]): BlockExecutionState {
+  const terminal = [...records]
+    .reverse()
+    .find((record) => record.status === "completed" || record.status === "partial" || record.status === "skipped");
+  if (terminal) return terminal.status;
+  return records.some((record) => record.status === "started") ? "started" : "pending";
+}
+
+function actualMinutesFromRecords(records: ExecutionRecord[]): number {
+  const terminal = [...records]
+    .reverse()
+    .find((record) => record.status === "completed" || record.status === "partial");
+  return terminal?.actualMinutes ?? 0;
 }
 
 export function executionBlocksForDate(
   data: LifeOSSnapshot,
   plan: PersistedPlanView | null,
   selectedDate: Date,
+  executionRecords: ExecutionRecord[] = [],
 ): ExecutionBlock[] {
   if (!plan) return [];
   return plan.blocks
     .filter((block) => block.state === "planned" && sameLocalDay(new Date(block.start), selectedDate))
     .map((block) => {
       const entity = entityForBlock(data, block);
-      const duration = blockDurationMinutes(block);
+      const blockRecords = recordsForBlock(executionRecords, block.id);
+      const executionState = stateFromRecords(blockRecords);
+      const taskCompleted = block.entityType === "task" && Boolean(data.tasks.find((task) => task.id === block.entityId)?.completed);
       return {
         block,
         title: entity && "title" in entity ? entity.title : "Planned block",
         start: new Date(block.start),
         end: new Date(block.end),
-        completed: blockCompleted(data, block),
-        actualMinutes: entity?.actual?.actualMinutes ?? (blockCompleted(data, block) ? duration : 0),
+        executionState: taskCompleted && executionState === "pending" ? "completed" : executionState,
+        completed: taskCompleted || executionState === "completed",
+        actualMinutes: actualMinutesFromRecords(blockRecords),
       };
     })
     .sort(
@@ -91,8 +112,12 @@ export function executionBlocksForDate(
     );
 }
 
+function actionable(item: ExecutionBlock): boolean {
+  return item.executionState === "pending" || item.executionState === "started";
+}
+
 export function selectCurrentBlock(blocks: ExecutionBlock[], now: Date): ExecutionBlock | null {
-  return blocks.find((item) => !item.completed && item.start <= now && item.end > now) ?? null;
+  return blocks.find((item) => actionable(item) && item.start <= now && item.end > now) ?? null;
 }
 
 export function selectNextBlocks(
@@ -102,7 +127,7 @@ export function selectNextBlocks(
 ): ExecutionBlock[] {
   const today = sameLocalDay(now, selectedDate);
   return blocks
-    .filter((item) => !item.completed && (!today || item.start > now))
+    .filter((item) => actionable(item) && (!today || item.start > now))
     .sort(
       (left, right) =>
         left.start.getTime() - right.start.getTime() ||
@@ -200,9 +225,11 @@ export function progressSummary(
   now: Date,
 ): ProgressSummary {
   const plannedMinutes = blocks.reduce((total, item) => total + blockDurationMinutes(item.block), 0);
-  const completedBlocks = blocks.filter((item) => item.completed).length;
+  const completedBlocks = blocks.filter((item) => item.executionState === "completed" || item.completed).length;
+  const partialBlocks = blocks.filter((item) => item.executionState === "partial").length;
+  const skippedBlocks = blocks.filter((item) => item.executionState === "skipped").length;
   const actualMinutes = blocks.reduce((total, item) => total + item.actualMinutes, 0);
-  const missedBlocks = blocks.filter((item) => !item.completed && item.end <= now).length;
+  const missedBlocks = blocks.filter((item) => actionable(item) && item.end <= now).length;
   const overdueTasks = data.tasks.filter(
     (task) => !task.completed && task.due && Date.parse(task.due) < now.getTime(),
   ).length;
@@ -210,11 +237,13 @@ export function progressSummary(
   let status: ProgressSummary["status"] = "on_track";
   if (blocks.length === 0) status = "empty";
   else if (completedBlocks === blocks.length) status = "complete";
-  else if (missedBlocks > 0 || overdueTasks > 0) status = "attention";
+  else if (missedBlocks > 0 || overdueTasks > 0 || partialBlocks > 0 || skippedBlocks > 0) status = "attention";
 
   return {
     plannedBlocks: blocks.length,
     completedBlocks,
+    partialBlocks,
+    skippedBlocks,
     plannedMinutes,
     actualMinutes,
     missedBlocks,
