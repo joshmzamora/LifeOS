@@ -254,7 +254,7 @@ async fetch(request: Request): Promise<Response> {
     if (url.pathname === "/attention" && request.method === "POST") return this.mutateAttention(request);
     if (url.pathname === "/attention/preferences" && request.method === "GET") return json({ preferences: readAttentionPreferences(this.sql()), control: readAttentionControl(this.sql()) });
     if (url.pathname === "/attention/preferences" && request.method === "PUT") return this.setAttentionPreferences(request);
-    if (url.pathname === "/attention/subscriptions" && request.method === "GET") return json({ subscriptions: listPushSubscriptions(this.sql()).map(({ p256dh: _p256dh, auth: _auth, ...subscription }) => subscription) });
+    if (url.pathname === "/attention/subscriptions" && request.method === "GET") return json({ subscriptions: listPushSubscriptions(this.sql()).map(({ p256dh, auth, ...subscription }) => { void p256dh; void auth; return subscription; }) });
     if (url.pathname === "/attention/subscriptions" && request.method === "POST") return this.savePushSubscription(request);
     if (url.pathname === "/attention/subscriptions" && request.method === "DELETE") return this.deletePushSubscription(request);
     return json({ error: "Method not allowed" }, 405);
