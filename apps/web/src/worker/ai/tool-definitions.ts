@@ -99,6 +99,12 @@ export function providerToolDefinitions(names: AIToolName[]): AIProviderToolDefi
   return names.map((name) => AI_PROVIDER_TOOL_DEFINITIONS[name]);
 }
 
+export function assertProviderToolAuthorized(tool: string, allowed: AIToolName[]): asserts tool is AIToolName {
+  if (!allowed.includes(tool as AIToolName)) {
+    throw new AIProviderError(`Provider requested unauthorized tool: ${tool}`, "ai_tool_unauthorized", undefined, 403, false);
+  }
+}
+
 export function translateProviderToolInput(name: AIToolName, input: unknown): unknown {
   if (name !== "preview_schedule_impact") return compactNullableToolInput(input);
   if (!input || typeof input !== "object" || Array.isArray(input)) return input;
