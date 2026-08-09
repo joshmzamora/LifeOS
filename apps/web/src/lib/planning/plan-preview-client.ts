@@ -2,6 +2,7 @@ import type { LifeOSSnapshot, PlannedTiming, SchedulingType } from "@lifeos/core
 import type {
   ProposedTimeBlock,
   SchedulePlan,
+  SchedulerRules,
   SchedulerWindow,
   UnscheduledReason,
 } from "@lifeos/scheduler";
@@ -45,6 +46,7 @@ export interface PlanPreviewClientOptions {
   fetcher?: typeof fetch;
   workspaceId?: string;
   signal?: AbortSignal;
+  schedulerRules?: Pick<SchedulerRules, "dayStartsAt" | "dayEndsAt">;
 }
 
 export interface ApplyPlanClientResponse {
@@ -98,7 +100,10 @@ export async function requestPlanPreview(
   const response = await (options.fetcher ?? fetch)("/api/plan", {
     ...requestOptions(options),
     method: "POST",
-    body: JSON.stringify({ window: planningWindowForDate(selectedDate) }),
+    body: JSON.stringify({
+      window: planningWindowForDate(selectedDate),
+      ...(options.schedulerRules ? { rules: options.schedulerRules } : {}),
+    }),
   });
 
   if (!response.ok) {
@@ -126,6 +131,7 @@ export async function requestApplyPlan(
     method: "POST",
     body: JSON.stringify({
       window: planningWindowForDate(selectedDate),
+      ...(options.schedulerRules ? { rules: options.schedulerRules } : {}),
       inputFingerprint: plan.inputFingerprint,
       acceptedBlockIds,
     }),
