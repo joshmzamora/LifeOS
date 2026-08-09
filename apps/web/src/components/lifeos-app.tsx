@@ -1,7 +1,8 @@
 "use client";
 
+import type { SchedulePlan } from "@lifeos/scheduler";
 import { Plus } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
 import { Navigation, type AppView } from "@/components/navigation";
@@ -16,19 +17,48 @@ export function LifeOSApp() {
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
-  const store = useLifeOSStore();
+  const [plan, setPlan] = useState<SchedulePlan | null>(null);
+  const [planning, setPlanning] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const { data, loading, error, addEvent, addTask, toggleTask, planDay } = useLifeOSStore();
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setInitialKind(kind);
     setSheetOpen(true);
   }, []);
 
+  useEffect(() => {
+    if (loading || activeView !== "today") return;
+    let active = true;
+    setPlanning(true);
+    setPlanError(null);
+
+    void planDay(selectedDate)
+      .then((nextPlan) => {
+        if (active) setPlan(nextPlan);
+      })
+      .catch((planningError: unknown) => {
+        if (!active) return;
+        setPlan(null);
+        setPlanError(
+          planningError instanceof Error ? planningError.message : "LifeOS could not plan this day.",
+        );
+      })
+      .finally(() => {
+        if (active) setPlanning(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeView, data, loading, planDay, selectedDate]);
+
   function selectFromWeek(date: Date) {
     setSelectedDate(date);
     setActiveView("today");
   }
 
-  if (store.loading) {
+  if (loading) {
     return (
       <main className="app-loading">
         <span className="brand-mark" aria-hidden="true">L</span>
@@ -52,19 +82,22 @@ export function LifeOSApp() {
       </aside>
 
       <section className="workspace">
-        {store.error && <div className="error-banner" role="alert">{store.error}</div>}
+        {error && <div className="error-banner" role="alert">{error}</div>}
         {activeView === "today" && (
           <TodayView
-            data={store.data}
+            data={data}
             selectedDate={selectedDate}
+            plan={plan}
+            planning={planning}
+            planError={planError}
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
-            onToggleTask={(id) => void store.toggleTask(id)}
+            onToggleTask={(id) => void toggleTask(id)}
           />
         )}
         {activeView === "week" && (
           <WeekView
-            events={store.data.events}
+            events={data.events}
             anchorDate={weekAnchor}
             onChangeAnchor={setWeekAnchor}
             onSelectDate={selectFromWeek}
@@ -72,9 +105,9 @@ export function LifeOSApp() {
         )}
         {activeView === "inbox" && (
           <InboxView
-            tasks={store.data.tasks}
+            tasks={data.tasks}
             onAdd={() => openAdd("task")}
-            onToggleTask={(id) => void store.toggleTask(id)}
+            onToggleTask={(id) => void toggleTask(id)}
           />
         )}
         {activeView === "settings" && <SettingsView />}
@@ -89,8 +122,8 @@ export function LifeOSApp() {
           open
           initialKind={initialKind}
           onClose={() => setSheetOpen(false)}
-          onAddEvent={store.addEvent}
-          onAddTask={store.addTask}
+          onAddEvent={addEvent}
+          onAddTask={addTask}
         />
       )}
     </main>
