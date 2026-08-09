@@ -8,8 +8,10 @@ import { Navigation, type AppView } from "@/components/navigation";
 import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
+import { useLifeOSExecution } from "@/lib/hooks/use-lifeos-execution";
 import { useLifeOSPlan } from "@/lib/hooks/use-lifeos-plan";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
+import type { ExecutionAction } from "@/worker/execution-orchestration";
 
 interface LifeOSAppProps {
   userId: string;
@@ -23,11 +25,25 @@ export function LifeOSApp({ userId }: LifeOSAppProps) {
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const store = useLifeOSStore(userId);
   const plan = useLifeOSPlan(userId);
+  const execution = useLifeOSExecution(userId);
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setInitialKind(kind);
     setSheetOpen(true);
   }, []);
+
+  const executeBlock = useCallback(async (
+    plannedBlockId: string,
+    action: ExecutionAction,
+    actualMinutes?: number,
+  ) => {
+    try {
+      const task = await execution.execute(plannedBlockId, action, actualMinutes);
+      if (task) store.replaceTask(task);
+    } catch {
+      // The execution hook exposes the actionable error in Today.
+    }
+  }, [execution, store]);
 
   function selectFromWeek(date: Date) {
     setSelectedDate(date);
@@ -66,11 +82,16 @@ export function LifeOSApp({ userId }: LifeOSAppProps) {
             planLoading={plan.loading}
             planError={plan.error}
             replanning={plan.replanning}
+            executionRecords={execution.records}
+            executionLoading={execution.loading}
+            executionError={execution.error}
+            actingBlockId={execution.actingBlockId}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
             onToggleTask={(id) => void store.toggleTask(id)}
             onReplan={() => void plan.replan()}
+            onExecute={(blockId, action, actualMinutes) => void executeBlock(blockId, action, actualMinutes)}
           />
         )}
         {activeView === "week" && (
