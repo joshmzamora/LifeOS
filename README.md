@@ -13,7 +13,7 @@ This repository begins with one complete personal loop: add real events, tasks, 
 
 ## Current capabilities
 
-- Mobile-first installable PWA shell
+- Install-required mobile and tablet PWA with native-feeling standalone layouts
 - Today agenda with a current or next item
 - Readable seven-day overview with open-time estimates
 - Manual event creation, including weekly recurrence
@@ -64,6 +64,8 @@ npm run build:worker
 ```
 
 Until authentication exists, the browser stores a randomly generated workspace key plus an IndexedDB last-known-good snapshot for offline reading. The Durable Object remains authoritative and writes are never accepted by the cache. Use **Settings → Download backup** before clearing site data or moving browsers. That private backup contains the recovery key needed to reconnect to the same Durable Object.
+
+Desktop browsers open LifeOS normally. Phones and tablets use the browser only as an installation screen, then open the scheduler from the installed Home Screen app. iPhone and iPad follow **Share -> Add to Home Screen -> Open as Web App**; supported Android browsers offer a native **Install LifeOS** action with browser-menu instructions as a fallback. A short-lived, same-site handoff cookie carries the private workspace key into the installed app because mobile operating systems do not copy local storage during installation.
 
 To exercise the exact production Worker bundle locally:
 

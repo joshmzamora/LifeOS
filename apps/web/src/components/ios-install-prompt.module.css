@@ -1,0 +1,200 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(circle at 78% 10%, rgba(209, 111, 74, 0.2), transparent 28%),
+    radial-gradient(circle at 12% 34%, rgba(244, 241, 232, 0.08), transparent 34%),
+    #173f38;
+  color: #f4f1e8;
+}
+
+:global(html[data-lifeos-mobile-browser="true"]) .backdrop {
+  display: block;
+}
+
+.stage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: max(28px, calc(env(safe-area-inset-top) + 16px));
+}
+
+.brand {
+  min-height: 31dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 24px 34px;
+}
+
+.brand p {
+  margin: 0;
+  color: rgba(244, 241, 232, 0.68);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+}
+
+.appIcon {
+  width: 86px;
+  height: 86px;
+  position: relative;
+  display: block;
+  border: 1px solid rgba(244, 241, 232, 0.22);
+  border-radius: 22px;
+  background: #173f38;
+  box-shadow: 0 24px 55px rgba(5, 22, 19, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.appIcon::before {
+  content: "";
+  position: absolute;
+  inset: 22px 20px 20px 25px;
+  border-left: 7px solid #f4f1e8;
+  border-bottom: 7px solid #f4f1e8;
+  border-radius: 0 0 0 5px;
+}
+
+.appIcon i {
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  top: 25px;
+  right: 23px;
+  border-radius: 50%;
+  background: #d16f4a;
+}
+
+.sheet {
+  flex: 1;
+  position: relative;
+  padding: 22px 22px max(24px, calc(env(safe-area-inset-bottom) + 18px));
+  border-radius: 28px 28px 0 0;
+  background: #f4f1e8;
+  color: #19201e;
+  box-shadow: 0 -24px 70px rgba(5, 22, 19, 0.22);
+}
+
+.handle {
+  width: 38px;
+  height: 4px;
+  display: block;
+  margin: -10px auto 20px;
+  border-radius: 999px;
+  background: #cbc5b8;
+}
+
+.eyebrow {
+  margin: 0 0 7px;
+  color: #59615d;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.sheet h1 {
+  max-width: 350px;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(36px, 10vw, 47px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.intro {
+  max-width: 390px;
+  margin: 15px 0 22px;
+  color: #59615d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #d9d4c7;
+  list-style: none;
+}
+
+.steps li {
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #d9d4c7;
+}
+
+.steps li > span {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #dce7e1;
+  color: #173f38;
+}
+
+.steps p,
+.steps strong,
+.steps small {
+  display: block;
+  margin: 0;
+}
+
+.steps strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.steps small {
+  margin-top: 3px;
+  color: #59615d;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.recoveryNote {
+  margin: 18px 0 14px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: #ebe6d9;
+  color: #59615d;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.installButton {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  border: 1px solid #173f38;
+  border-radius: 14px;
+  background: #173f38;
+  color: #f4f1e8;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.installButton:active {
+  background: #20534a;
+  transform: scale(0.99);
+}
+
+@media (min-width: 540px) {
+  .stage {
+    width: min(100%, 520px);
+    margin: 0 auto;
+  }
+}
