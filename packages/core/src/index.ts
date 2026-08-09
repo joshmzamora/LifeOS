@@ -236,7 +236,7 @@ export interface ExecutionRecord {
   occurrenceKey?: string;
   startedAt?: string;
   endedAt?: string;
-  status: "completed" | "partial" | "skipped" | "cancelled";
+  status: "started" | "completed" | "partial" | "skipped" | "cancelled";
   actualMinutes?: number;
   metrics?: Record<string, number>;
   recordedAt: string;
