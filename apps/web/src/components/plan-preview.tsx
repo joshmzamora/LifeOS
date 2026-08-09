@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 import { formatTime } from "../lib/dates/calendar";
+import type { TimeFormat } from "../lib/preferences/preferences";
 import type {
   CommittedPlanBlock,
   PlanPreviewViewModel,
@@ -15,10 +16,11 @@ export type PlanPreviewState =
 
 interface PlanPreviewProps {
   state: PlanPreviewState;
+  timeFormat?: TimeFormat;
   onApply?(): void;
 }
 
-export function PlanPreview({ state, onApply }: PlanPreviewProps) {
+export function PlanPreview({ state, timeFormat = "12-hour", onApply }: PlanPreviewProps) {
   if (state.status === "idle") return null;
 
   if (state.status === "error") {
@@ -86,13 +88,13 @@ export function PlanPreview({ state, onApply }: PlanPreviewProps) {
         <ol className="timeline" aria-label="Proposed task and routine blocks">
           {preview.blocks.map((block) => (
             <li key={block.id} className="timeline-item">
-              <time dateTime={block.start}>{formatTime(new Date(block.start))}</time>
+              <time dateTime={block.start}>{formatTime(new Date(block.start), timeFormat)}</time>
               <div className="timeline-marker" data-type={block.schedulingType} />
               <div className="timeline-content">
                 <div>
                   <h3>{block.title}</h3>
                   <p>
-                    {formatTime(new Date(block.end))} · {block.entityType === "task" ? "Task" : "Routine"} preview
+                    {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "task" ? "Task" : "Routine"} preview
                   </p>
                 </div>
                 <span className="type-label" data-type={block.schedulingType}>Preview</span>
@@ -138,7 +140,13 @@ export function PlanPreview({ state, onApply }: PlanPreviewProps) {
   );
 }
 
-export function CommittedPlan({ blocks }: { blocks: CommittedPlanBlock[] }) {
+export function CommittedPlan({
+  blocks,
+  timeFormat = "12-hour",
+}: {
+  blocks: CommittedPlanBlock[];
+  timeFormat?: TimeFormat;
+}) {
   if (blocks.length === 0) return null;
 
   return (
@@ -150,13 +158,13 @@ export function CommittedPlan({ blocks }: { blocks: CommittedPlanBlock[] }) {
       <ol className="timeline" aria-label="Committed task and routine blocks">
         {blocks.map((block) => (
           <li key={block.id} className="timeline-item">
-            <time dateTime={block.start}>{formatTime(new Date(block.start))}</time>
+            <time dateTime={block.start}>{formatTime(new Date(block.start), timeFormat)}</time>
             <div className="timeline-marker" data-type={block.schedulingType} />
             <div className="timeline-content">
               <div>
                 <h3>{block.title}</h3>
                 <p>
-                  {formatTime(new Date(block.end))} · {block.entityType === "task" ? "Task" : "Routine"}
+                  {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "task" ? "Task" : "Routine"}
                 </p>
               </div>
               <span className="type-label" data-type={block.schedulingType}>Committed</span>
