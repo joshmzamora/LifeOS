@@ -1,5 +1,5 @@
 import type { Event } from "@lifeos/core";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
   addDays,
   expandEvents,
@@ -8,15 +8,25 @@ import {
   isSameLocalDay,
   minutesScheduled,
 } from "@/lib/dates/calendar";
+import styles from "./item-management.module.css";
 
 interface WeekViewProps {
   events: Event[];
   anchorDate: Date;
   onChangeAnchor(date: Date): void;
   onSelectDate(date: Date): void;
+  onEditEvent(id: string): void;
+  onDeleteEvent(id: string): Promise<void>;
 }
 
-export function WeekView({ events, anchorDate, onChangeAnchor, onSelectDate }: WeekViewProps) {
+export function WeekView({
+  events,
+  anchorDate,
+  onChangeAnchor,
+  onSelectDate,
+  onEditEvent,
+  onDeleteEvent,
+}: WeekViewProps) {
   const days = getWeekDays(anchorDate);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(events, days[0], weekEnd);
@@ -66,16 +76,35 @@ export function WeekView({ events, anchorDate, onChangeAnchor, onSelectDate }: W
               <div className="week-day-items">
                 {dayOccurrences.length > 0 ? (
                   dayOccurrences.map((item) => (
-                    <button
-                      className="week-event"
-                      data-type={item.schedulingType}
-                      key={item.occurrenceId}
-                      type="button"
-                      onClick={() => onSelectDate(day)}
-                    >
-                      <time>{formatTime(item.start)}</time>
-                      <span>{item.title}</span>
-                    </button>
+                    <div className={styles.weekEventRow} key={item.occurrenceId}>
+                      <button
+                        className="week-event"
+                        data-type={item.schedulingType}
+                        type="button"
+                        onClick={() => onSelectDate(day)}
+                      >
+                        <time>{formatTime(item.start)}</time>
+                        <span>{item.title}</span>
+                      </button>
+                      <div className={`${styles.actions} ${styles.weekActions}`} aria-label={`Manage ${item.title}`}>
+                        <button type="button" onClick={() => onEditEvent(item.eventId)} aria-label={`Edit ${item.title}`}>
+                          <Pencil aria-hidden="true" size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.danger}
+                          onClick={() => {
+                            const suffix = item.recurrence ? " and all of its occurrences" : "";
+                            if (window.confirm(`Delete “${item.title}”${suffix}? This cannot be undone.`)) {
+                              void onDeleteEvent(item.eventId);
+                            }
+                          }}
+                          aria-label={`Delete ${item.title}`}
+                        >
+                          <Trash2 aria-hidden="true" size={12} />
+                        </button>
+                      </div>
+                    </div>
                   ))
                 ) : (
                   <p className="week-empty">Open day</p>
