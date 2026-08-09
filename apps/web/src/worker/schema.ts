@@ -218,23 +218,42 @@ function createV5AttentionTables(sql: SqlExecutorLike): void {
     );
     CREATE INDEX IF NOT EXISTS push_subscriptions_active_idx ON push_subscriptions (disabled_at, created_at);
 
-    CREATE TABLE IF NOT EXISTS push_deliveries (
+    CREATE TABLE IF NOT EXISTS push_dispatches (
       id TEXT PRIMARY KEY,
       notification_key TEXT NOT NULL UNIQUE,
       attention_id TEXT NOT NULL,
-      subscription_id TEXT NOT NULL,
       condition_hash TEXT NOT NULL,
+      severity TEXT NOT NULL,
       status TEXT NOT NULL,
       attempt INTEGER NOT NULL DEFAULT 0,
       not_before TEXT NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
+      sent_at TEXT,
+      error_code TEXT,
+      local_day_key TEXT
+    );
+    CREATE INDEX IF NOT EXISTS push_dispatches_due_idx ON push_dispatches (status, not_before);
+    CREATE INDEX IF NOT EXISTS push_dispatches_attention_idx ON push_dispatches (attention_id, status);
+    CREATE INDEX IF NOT EXISTS push_dispatches_day_idx ON push_dispatches (local_day_key, status);
+
+    CREATE TABLE IF NOT EXISTS push_deliveries (
+      id TEXT PRIMARY KEY,
+      dispatch_id TEXT NOT NULL,
+      attention_id TEXT NOT NULL,
+      subscription_id TEXT NOT NULL,
+      condition_hash TEXT NOT NULL,
+      status TEXT NOT NULL,
+      attempt INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
       last_attempt_at TEXT,
       sent_at TEXT,
       response_status INTEGER,
-      error_code TEXT
+      error_code TEXT,
+      UNIQUE (dispatch_id, subscription_id, attempt)
     );
-    CREATE INDEX IF NOT EXISTS push_deliveries_due_idx ON push_deliveries (status, not_before);
+    CREATE INDEX IF NOT EXISTS push_deliveries_dispatch_idx ON push_deliveries (dispatch_id, subscription_id, status);
     CREATE INDEX IF NOT EXISTS push_deliveries_attention_idx ON push_deliveries (attention_id, status);
     CREATE INDEX IF NOT EXISTS push_deliveries_subscription_idx ON push_deliveries (subscription_id, status);
   `);
