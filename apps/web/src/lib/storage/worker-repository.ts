@@ -8,6 +8,7 @@ import type {
 } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
+import type { ExecutableEntityType } from "@/lib/execution";
 import { addDays, startOfLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-db-snapshot-cache";
 
@@ -26,8 +27,9 @@ function getWorkspaceId(): string {
 export class WorkerLifeOSRepository implements LifeOSRepository {
   private workspaceId = getWorkspaceId();
 
-  private async request(init?: RequestInit): Promise<Response> {
-    const response = await fetch("/api/data", {
+  private async request(init?: RequestInit, operation?: string): Promise<Response> {
+    const endpoint = operation ? `/api/data?operation=${encodeURIComponent(operation)}` : "/api/data";
+    const response = await fetch(endpoint, {
       ...init,
       cache: "no-store",
       signal: init?.signal ?? AbortSignal.timeout(4000),
@@ -71,6 +73,28 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
       }),
     });
     return (await response.json()) as SchedulePlan;
+  }
+
+  async updateExecution(
+    entityType: ExecutableEntityType,
+    id: string,
+    action: "start" | "complete",
+  ): Promise<Task | Routine> {
+    const response = await this.request(
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action,
+          entityType,
+          id,
+          occurredAt: new Date().toISOString(),
+        }),
+      },
+      "execution",
+    );
+    const entity = (await response.json()) as Task | Routine;
+    await this.updateCache(entityType, id, entity);
+    return entity;
   }
 
   async saveEvent(event: Event): Promise<void> {
