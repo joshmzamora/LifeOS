@@ -39,6 +39,7 @@ interface TodayViewProps {
   onDeleteEvent(id: string): Promise<void>;
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
+  onStartTask(id: string): void;
   onReload(): Promise<void>;
   preferences: LifeOSPreferences;
 }
@@ -61,6 +62,7 @@ export function TodayView({
   onDeleteEvent,
   onEditTask,
   onDeleteTask,
+  onStartTask,
   onReload,
   preferences,
 }: TodayViewProps) {
@@ -179,7 +181,12 @@ export function TodayView({
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
 
-      <CommittedPlan blocks={committedBlocks} timeFormat={preferences.timeFormat} />
+      <CommittedPlan
+        blocks={committedBlocks}
+        timeFormat={preferences.timeFormat}
+        onStartTask={onStartTask}
+        onCompleteTask={onToggleTask}
+      />
       <PlanPreview state={activePlanPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
 
       {isCompletelyEmpty ? (

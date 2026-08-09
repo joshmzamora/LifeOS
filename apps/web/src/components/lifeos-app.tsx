@@ -18,6 +18,12 @@ import {
   savePreferences,
   type LifeOSPreferences,
 } from "@/lib/preferences/preferences";
+import {
+  createWorkspaceBackup,
+  downloadWorkspaceBackup,
+  parseWorkspaceBackup,
+} from "@/lib/storage/workspace-backup";
+import { getWorkspaceId, setWorkspaceId } from "@/lib/storage/workspace";
 
 type EditingItem =
   | { kind: "event"; item: Event }
@@ -49,6 +55,22 @@ export function LifeOSApp() {
       savePreferences(window.localStorage, next);
       return next;
     });
+  }, []);
+
+  const downloadBackup = useCallback(() => {
+    downloadWorkspaceBackup(createWorkspaceBackup(store.data, getWorkspaceId()));
+  }, [store.data]);
+
+  const restoreBackup = useCallback(async (file: File): Promise<boolean> => {
+    const backup = parseWorkspaceBackup(await file.text());
+    const itemCount = backup.snapshot.events.length + backup.snapshot.tasks.length + backup.snapshot.routines.length;
+    const confirmed = window.confirm(
+      `Reconnect this browser to the backed-up LifeOS workspace with ${itemCount} saved item${itemCount === 1 ? "" : "s"}?`,
+    );
+    if (!confirmed) return false;
+    setWorkspaceId(backup.workspaceId);
+    window.location.reload();
+    return true;
   }, []);
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
@@ -137,6 +159,7 @@ export function LifeOSApp() {
             onDeleteEvent={(id) => store.deleteEvent(id)}
             onEditTask={openEditTask}
             onDeleteTask={(id) => store.deleteTask(id)}
+            onStartTask={(id) => void store.startTask(id)}
             onReload={store.refresh}
             preferences={preferences}
           />
@@ -170,6 +193,8 @@ export function LifeOSApp() {
             onEditRoutine={openEditRoutine}
             onSetRoutineActive={(id, active) => void store.setRoutineActive(id, active)}
             onDeleteRoutine={(id) => void store.deleteRoutine(id)}
+            onDownloadBackup={downloadBackup}
+            onRestoreBackup={restoreBackup}
           />
         )}
       </section>

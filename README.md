@@ -2,7 +2,7 @@
 
 LifeOS is an AI-independent personal scheduling system. It keeps the schedule and its history under the user's control, while leaving room for any compatible assistant to become a client later.
 
-This repository begins with one complete loop: add real events and tasks, label how movable they are, see what is happening today, review the week, and keep everything in a user-scoped Cloudflare Durable Object between visits.
+This repository begins with one complete personal loop: add real events, tasks, and routines; build and apply a deterministic day plan; start and complete planned work; review the week; and keep everything in one Cloudflare Durable Object between visits.
 
 ## Principles
 
@@ -20,9 +20,13 @@ This repository begins with one complete loop: add real events and tasks, label 
 - Manual tasks with optional due dates, estimates, and priorities
 - Fixed, Flexible, and Optional scheduling types
 - Unscheduled task inbox
-- Task completion
-- Cloudflare Worker API with one SQLite-backed Durable Object per user
+- Reviewable deterministic Plan My Day previews and explicit plan application
+- Committed task start and completion timing
+- Editable routines, planning hours, week start, and time format
+- Downloadable workspace backup and recovery-key restore across browsers
+- Cloudflare Worker API with one SQLite-backed Durable Object per workspace
 - IndexedDB last-known-good snapshot cache for offline reads
+- Permanent CI covering install, lint, typecheck, tests, and production builds
 - Typed routine, scheduler, and import-proposal foundations
 
 No demo schedule is inserted. A fresh install starts with the real onboarding flow.
@@ -59,7 +63,7 @@ npm run build
 npm run build:worker
 ```
 
-Until authentication exists, the browser stores a randomly generated workspace key plus an IndexedDB last-known-good snapshot for offline reading. The Durable Object remains authoritative and writes are never accepted by the cache. Clearing site data loses the workspace key, so this first version cannot reconnect to the same Durable Object afterward.
+Until authentication exists, the browser stores a randomly generated workspace key plus an IndexedDB last-known-good snapshot for offline reading. The Durable Object remains authoritative and writes are never accepted by the cache. Use **Settings → Download backup** before clearing site data or moving browsers. That private backup contains the recovery key needed to reconnect to the same Durable Object.
 
 To exercise the exact production Worker bundle locally:
 
@@ -78,15 +82,17 @@ For Cloudflare Workers Builds, keep the repository root as the root directory, s
 
 ## Architecture ahead
 
-The next scheduler implementation belongs in `packages/scheduler`. It should run through the Worker against the user's Durable Object, accept LifeOS data plus explicit user rules, and return the same plan for the same input. AI integrations may explain, collect, or propose, but they should not become the scheduling engine.
+Scheduler changes belong in `packages/scheduler`. The scheduler runs through the Worker against the workspace Durable Object, accepts LifeOS data plus explicit user rules, and returns the same plan for the same input. AI integrations may explain, collect, or propose, but they should not become the scheduling engine.
 
 Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers should produce a `ScheduleImportProposal`; only a separate user-confirmation step may commit accepted items to the repository.
 
 ## Roadmap
 
-- Deterministic automatic scheduling and time blocking
-- Screenshot and PDF schedule import
+- Skip and defer controls for committed blocks
+- Plan-versus-actual history and explicit drift replanning
+- Workspace authentication after the personal workflow is proven
 - ICS import and export
+- Screenshot and PDF schedule import
 - MCP server
 - Local Hermes and Ollama clients
 - ChatGPT, Claude, Gemini, Grok, and other external AI clients

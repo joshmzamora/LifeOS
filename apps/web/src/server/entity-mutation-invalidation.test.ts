@@ -129,4 +129,32 @@ describe("entity mutation committed-plan invalidation", () => {
     expect(renamed.invalidated).toEqual([]);
     expect(prepareEntityDelete(snapshot(), "event", "missing", UPDATED_AT)).toEqual([]);
   });
+
+  it("completes only the current task while preserving the rest of the committed day", () => {
+    const completed = prepareEntitySave(
+      snapshot(),
+      "task",
+      task({ completed: true, updatedAt: UPDATED_AT }),
+      UPDATED_AT,
+    );
+
+    expect((completed.entity as Task).planned).toBeUndefined();
+    expect(completed.invalidated).toEqual([]);
+  });
+
+  it("invalidates the committed day when a completed task is reopened", () => {
+    const current = snapshot();
+    current.tasks = [task({ completed: true })];
+    const reopened = prepareEntitySave(
+      current,
+      "task",
+      task({ completed: false, updatedAt: UPDATED_AT }),
+      UPDATED_AT,
+    );
+
+    expect((reopened.entity as Task).planned).toBeUndefined();
+    expect(reopened.invalidated).toEqual([
+      expect.objectContaining({ entityType: "routine", entity: expect.objectContaining({ planned: undefined }) }),
+    ]);
+  });
 });

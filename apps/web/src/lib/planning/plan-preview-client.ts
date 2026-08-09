@@ -24,6 +24,7 @@ export interface PlanPreviewBlock {
 export interface CommittedPlanBlock extends PlanPreviewBlock {
   appliedAt: string;
   planFingerprint: string;
+  startedAt?: string;
 }
 
 export interface PlanPreviewWarning {
@@ -230,6 +231,7 @@ export function createCommittedPlanViewModel(
         reason: "Committed from an applied LifeOS plan.",
         appliedAt: timing.appliedAt,
         planFingerprint: timing.planFingerprint,
+        startedAt: task.actual?.startedAt,
       });
     }
   }

@@ -283,6 +283,7 @@ describe("plan preview client", () => {
       tasks: [
         {
           ...snapshot.tasks[0],
+          actual: { startedAt: "2026-08-10T09:02:00.000Z" },
           planned: [
             {
               blockId: taskBlock.id,
@@ -302,6 +303,7 @@ describe("plan preview client", () => {
         title: "Write project brief",
         entityType: "task",
         planFingerprint: "1234567890abcdef",
+        startedAt: "2026-08-10T09:02:00.000Z",
       }),
     ]);
   });
