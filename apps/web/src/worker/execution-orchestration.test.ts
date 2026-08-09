@@ -141,7 +141,7 @@ describe("planned block execution lifecycle", () => {
     storage.database.close();
   });
 
-  it("makes duplicate start and terminal actions idempotent without duplicate records", () => {
+  it("makes semantically identical duplicate actions idempotent without duplicate records", () => {
     const storage = new NodeExecutionStorage();
     saveEntity(storage, "task", task("task-a"));
     savePlan(storage, [{ id: "block-a", entityType: "task", entityId: "task-a", start: "2026-08-09T15:00:00.000Z", end: "2026-08-09T16:00:00.000Z" }]);
@@ -149,17 +149,18 @@ describe("planned block execution lifecycle", () => {
     const firstStart = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "start" }, "2026-08-09T15:05:00.000Z");
     const duplicateStart = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "start" }, "2026-08-09T15:06:00.000Z");
     const firstComplete = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "complete" }, "2026-08-09T15:45:00.000Z");
-    const duplicateComplete = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "complete" }, "2026-08-09T15:46:00.000Z");
+    const duplicateComplete = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "complete", actualMinutes: 60 }, "2026-08-09T15:46:00.000Z");
 
     expect(duplicateStart.idempotent).toBe(true);
     expect(duplicateStart.record.id).toBe(firstStart.record.id);
     expect(duplicateComplete.idempotent).toBe(true);
     expect(duplicateComplete.record.id).toBe(firstComplete.record.id);
+    expect(errorCode(() => applyExecutionAction(storage, { plannedBlockId: "block-a", action: "complete", actualMinutes: 42 }, "2026-08-09T15:47:00.000Z"))).toBe("terminal_transition");
     expect(storage.database.prepare("SELECT COUNT(*) AS count FROM execution_history").get()).toEqual({ count: 2 });
     storage.database.close();
   });
 
-  it("validates partial duration and persists a bounded partial terminal record", () => {
+  it("validates partial duration and only idempotently accepts the same terminal duration", () => {
     const storage = new NodeExecutionStorage();
     saveEntity(storage, "task", task("task-a"));
     savePlan(storage, [{ id: "block-a", entityType: "task", entityId: "task-a", start: "2026-08-09T15:00:00.000Z", end: "2026-08-09T16:00:00.000Z" }]);
@@ -168,7 +169,10 @@ describe("planned block execution lifecycle", () => {
     expect(errorCode(() => applyExecutionAction(storage, { plannedBlockId: "block-a", action: "partial", actualMinutes: 0 }, "2026-08-09T15:20:00.000Z"))).toBe("invalid_partial_duration");
     expect(errorCode(() => applyExecutionAction(storage, { plannedBlockId: "block-a", action: "partial", actualMinutes: 60 }, "2026-08-09T15:20:00.000Z"))).toBe("invalid_partial_duration");
     const result = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "partial", actualMinutes: 25 }, "2026-08-09T15:30:00.000Z");
+    const duplicate = applyExecutionAction(storage, { plannedBlockId: "block-a", action: "partial", actualMinutes: 25 }, "2026-08-09T15:31:00.000Z");
     expect(result.record).toMatchObject({ status: "partial", actualMinutes: 25, plannedBlockId: "block-a" });
+    expect(duplicate).toMatchObject({ idempotent: true, record: { id: result.record.id } });
+    expect(errorCode(() => applyExecutionAction(storage, { plannedBlockId: "block-a", action: "partial", actualMinutes: 20 }, "2026-08-09T15:32:00.000Z"))).toBe("terminal_transition");
     storage.database.close();
   });
 
@@ -201,6 +205,24 @@ describe("planned block execution lifecycle", () => {
     expect(records.every((record) => record.occurrenceKey === "routine:routine-a:2026-08-09")).toBe(true);
     const persisted = storage.database.prepare("SELECT payload FROM entities WHERE entity_type = 'routine' AND id = 'routine-a'").get() as { payload: string };
     expect(JSON.parse(persisted.payload).actual).toBeUndefined();
+    storage.database.close();
+  });
+
+  it("treats an existing cancelled execution record as terminal", () => {
+    const storage = new NodeExecutionStorage();
+    saveEntity(storage, "task", task("task-a"));
+    savePlan(storage, [{ id: "block-a", entityType: "task", entityId: "task-a", start: "2026-08-09T15:00:00.000Z", end: "2026-08-09T16:00:00.000Z" }]);
+    storage.sql.exec(
+      `INSERT INTO execution_history
+       (id, entity_type, entity_id, planned_block_id, occurrence_key, started_at, ended_at,
+        status, actual_minutes, metrics, recorded_at, source)
+       VALUES ('cancelled-a', 'task', 'task-a', 'block-a', 'task:task-a', NULL,
+               '2026-08-09T15:10:00.000Z', 'cancelled', NULL, NULL,
+               '2026-08-09T15:10:00.000Z', 'system')`,
+    );
+
+    expect(errorCode(() => applyExecutionAction(storage, { plannedBlockId: "block-a", action: "start" }, "2026-08-09T15:20:00.000Z"))).toBe("terminal_transition");
+    expect(storage.database.prepare("SELECT COUNT(*) AS count FROM execution_history").get()).toEqual({ count: 1 });
     storage.database.close();
   });
 
