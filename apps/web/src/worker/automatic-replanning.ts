@@ -1,8 +1,15 @@
 import type {
+  Constraint,
   EntityType,
+  Event,
+  Goal,
+  Habit,
   LifeOSEntity,
   PlannedBlock,
   PlanningPreferences,
+  Project,
+  Routine,
+  Task,
 } from "@lifeos/core";
 import {
   canonicalStringify,
@@ -264,7 +271,7 @@ export function planningStatusView(sql: SqlExecutorLike): PlanningStatusView {
 
 function schedulingProjectionObject(entityType: EntityType, entity: LifeOSEntity): unknown | null {
   if (entityType === "event") {
-    const value = entity as Extract<LifeOSEntity, { start: string; end: string }>;
+    const value = entity as Event;
     return {
       id: value.id,
       start: value.start,
@@ -275,7 +282,7 @@ function schedulingProjectionObject(entityType: EntityType, entity: LifeOSEntity
     };
   }
   if (entityType === "task") {
-    const value = entity as Extract<LifeOSEntity, { completed: boolean }>;
+    const value = entity as Task;
     return {
       id: value.id,
       due: value.due,
@@ -286,7 +293,7 @@ function schedulingProjectionObject(entityType: EntityType, entity: LifeOSEntity
     };
   }
   if (entityType === "routine") {
-    const value = entity as Extract<LifeOSEntity, { daysOfWeek: number[] }>;
+    const value = entity as Routine;
     return {
       id: value.id,
       preferredWindow: value.preferredWindow,
@@ -297,15 +304,15 @@ function schedulingProjectionObject(entityType: EntityType, entity: LifeOSEntity
     };
   }
   if (entityType === "goal") {
-    const value = entity as Extract<LifeOSEntity, { horizon: string }>;
+    const value = entity as Goal;
     return { id: value.id, status: value.status, priority: value.priority, targetDate: value.targetDate };
   }
   if (entityType === "project") {
-    const value = entity as Extract<LifeOSEntity, { description?: string; status: string }>;
+    const value = entity as Project;
     return { id: value.id, status: value.status, priority: value.priority, targetDate: value.targetDate };
   }
   if (entityType === "habit") {
-    const value = entity as Extract<LifeOSEntity, { cadence: { period: string; targetCount: number } }>;
+    const value = entity as Habit;
     return {
       id: value.id,
       status: value.status,
@@ -314,7 +321,7 @@ function schedulingProjectionObject(entityType: EntityType, entity: LifeOSEntity
     };
   }
   if (entityType === "constraint") {
-    const value = entity as Extract<LifeOSEntity, { enabled: boolean; rule: Record<string, unknown> }>;
+    const value = entity as Constraint;
     return {
       id: value.id,
       enabled: value.enabled,
