@@ -30,7 +30,8 @@ export function GET(request: Request) {
 }
 
 export function POST(request: Request) {
-  return forward(request, "/plan");
+  const operation = new URL(request.url).searchParams.get("operation");
+  return forward(request, operation === "execution" ? "/execution" : "/plan");
 }
 
 export function PUT(request: Request) {
