@@ -151,7 +151,7 @@ export function normalizeAnthropicResponse(payload: AnthropicResponse, model: st
       model,
       providerRequestId: payload.id,
       finishReason: "refusal",
-      content: payload.stop_details?.explanation ?? text.join("\n") || "Anthropic refused the request.",
+      content: payload.stop_details?.explanation ?? (text.join("\n") || "Anthropic refused the request."),
       usage: { inputTokens, outputTokens },
       rawUsage: { inputTokens, outputTokens },
     };

@@ -112,7 +112,7 @@ const schemaResult = run(
   { quiet: true },
 );
 const schemaText = JSON.stringify(parseJsonOutput(schemaResult.stdout));
-for (const table of ["user", "session", "account", "verification", "d1_migrations"]) {
+for (const table of ["user", "session", "account", "verification", "d1_migrations", "ai_provider_budget_reservations"]) {
   if (!schemaText.includes(`\"${table}\"`)) {
     throw new Error(`Production auth schema is missing ${table}`);
   }

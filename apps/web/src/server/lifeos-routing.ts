@@ -12,7 +12,7 @@ export interface RouteDependencies {
   resolveStub(name: string): StubLike;
 }
 
-export type AIRoutePath = "/ai/context" | "/ai/tool" | "/ai/proposals";
+export type AIRoutePath = "/ai/context" | "/ai/tool" | "/ai/proposals" | "/ai/generate";
 
 export function canonicalLifeOSUserName(userId: string): string {
   return `lifeos:user:v1:${userId}`;

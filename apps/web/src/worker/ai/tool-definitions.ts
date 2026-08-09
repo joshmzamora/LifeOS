@@ -1,4 +1,5 @@
-import type { AIToolName } from "./contracts";
+import { validateAIProposalDraft, type AIToolName } from "./contracts";
+import { AIProviderError } from "./provider-errors";
 
 export interface AIProviderToolDefinition {
   name: AIToolName;
@@ -107,11 +108,15 @@ export function translateProviderToolInput(name: AIToolName, input: unknown): un
   try {
     parsed = JSON.parse(value.proposalJson);
   } catch {
-    return { mutations: [] };
+    throw new AIProviderError("Provider returned invalid schedule-preview proposal JSON", "provider_malformed_response", undefined, 502, false);
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { mutations: [] };
-  const draft = parsed as Record<string, unknown>;
-  return { mutations: draft.mutations };
+  try {
+    const draft = validateAIProposalDraft(parsed);
+    return { mutations: draft.mutations };
+  } catch (error) {
+    if (error instanceof AIProviderError) throw error;
+    throw new AIProviderError("Provider returned invalid schedule-preview proposal", "provider_malformed_response", undefined, 502, false);
+  }
 }
 
 function compactNullableToolInput(input: unknown): unknown {

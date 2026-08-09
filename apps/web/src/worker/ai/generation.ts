@@ -70,6 +70,9 @@ export async function generateLifeOSAI(
   assertNoOwnershipSelectors(rawInput);
   const input = validateGenerationInput(rawInput);
   const config = loadAIProviderRuntimeConfig(deps.env);
+  if (input.message.length > config.maxUserPromptChars) {
+    throw new AIContractError(`AI generation message exceeds ${config.maxUserPromptChars} characters`, "tool_bound_exceeded");
+  }
   const requestId = crypto.randomUUID();
   const capability = AI_CAPABILITY_REGISTRY[input.capabilityId];
   const policy = AI_CONTEXT_POLICY_REGISTRY[capability.contextPolicyId];

@@ -46,6 +46,8 @@ import {
   rejectAIProposal,
 } from "./ai/proposals";
 import { assembleAIContext, invokeAITool } from "./ai/tools";
+import { generateLifeOSAI } from "./ai/generation";
+import { AIProviderError } from "./ai/provider-errors";
 import {
   applyExecutionAction,
   ExecutionTransitionError,
@@ -171,8 +173,11 @@ function isMigrationPayload(value: unknown): value is MigrationPayload {
 }
 
 export class LifeOSUser extends DurableObject<CloudflareEnv> {
+  private readonly lifeOSEnv: CloudflareEnv;
+
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
+    this.lifeOSEnv = env;
 
     state.storage.transactionSync(() => {
       ensureLifeOSSchema(state.storage.sql as unknown as SqlExecutorLike);
@@ -227,11 +232,12 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       if (request.method === "POST") return this.executeBlock(request);
     }
 
-    if (url.pathname === "/ai/context" || url.pathname === "/ai/tool" || url.pathname === "/ai/proposals") {
+    if (url.pathname === "/ai/context" || url.pathname === "/ai/tool" || url.pathname === "/ai/proposals" || url.pathname === "/ai/generate") {
     const ownerError = this.ensureOwner(request);
     if (ownerError) return ownerError;
 
     if (url.pathname === "/ai/context" && request.method === "POST") return this.aiContext(request);
+    if (url.pathname === "/ai/generate" && request.method === "POST") return this.aiGenerate(request);
     if (url.pathname === "/ai/tool" && request.method === "POST") return this.aiTool(request);
     if (url.pathname === "/ai/proposals" && request.method === "GET") return this.getAIProposals(url);
     if (url.pathname === "/ai/proposals" && request.method === "POST") return this.mutateAIProposal(request);
@@ -406,6 +412,21 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     }
   }
 
+  private async aiGenerate(request: Request): Promise<Response> {
+    try {
+      const body = (await request.json()) as unknown;
+      assertNoOwnershipSelectors(body);
+      const result = await generateLifeOSAI(
+        { storage: this.schedulerStorage(), env: this.lifeOSEnv },
+        body,
+        new Date().toISOString(),
+      );
+      return json(result);
+    } catch (error) {
+      return this.aiErrorResponse(error, "AI generation failed");
+    }
+  }
+
   private async aiContext(request: Request): Promise<Response> {
   try {
     const body = (await request.json()) as Record<string, unknown>;
@@ -485,6 +506,9 @@ private async mutateAIProposal(request: Request): Promise<Response> {
 }
 
 private aiErrorResponse(error: unknown, fallback: string): Response {
+  if (error instanceof AIProviderError) {
+    return json({ error: error.message, code: error.code }, error.status);
+  }
   if (error instanceof AIContractError) {
     return json({ error: error.message, code: error.code }, error.status);
   }
