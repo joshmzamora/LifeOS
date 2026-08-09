@@ -93,5 +93,5 @@ export const EMPTY_SNAPSHOT: LifeOSSnapshot = {
   events: [],
   tasks: [],
   routines: [],
-  schemaVersion: 1,
+  schemaVersion: 2,
 };
