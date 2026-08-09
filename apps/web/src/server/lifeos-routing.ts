@@ -36,6 +36,18 @@ export async function handleDataRequest(request: Request, deps: RouteDependencie
   });
 }
 
+export async function handlePlanRequest(request: Request, deps: RouteDependencies): Promise<Response> {
+  const userId = await deps.getAuthenticatedUserId(request);
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const stub = deps.resolveStub(canonicalLifeOSUserName(userId));
+  return stub.fetch("https://lifeos.internal/plan", {
+    method: request.method,
+    headers: internalHeaders(userId),
+    body: request.method === "GET" ? undefined : await request.text(),
+  });
+}
+
 interface MigrationClaimResponse {
   status: "claimed" | "migrated";
   payload?: unknown;
