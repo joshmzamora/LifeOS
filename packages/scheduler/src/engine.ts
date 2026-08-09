@@ -699,7 +699,7 @@ function buildWorkItems(
       schedulingType: task.schedulingType,
       durationMinutes: resolved.minutes!,
       due: due ?? undefined,
-      overdue: due !== undefined && due <= asOf,
+      overdue: due !== null && due !== undefined && due <= asOf,
       contextKeys: context,
       strategicWeight: strategicWeight(context, goals, projects),
       habitPressure: 0,
