@@ -1,6 +1,6 @@
-import type { LifeOSSnapshot, SchedulingType, Task } from "@lifeos/core";
+import type { LifeOSSnapshot, Routine, SchedulingType, Task } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
-import { Check, Clock3, Plus } from "lucide-react";
+import { Check, CheckCircle2, Clock3, Play, Plus } from "lucide-react";
 import { DayStrip } from "@/components/day-strip";
 import { Onboarding } from "@/components/onboarding";
 import {
@@ -10,6 +10,7 @@ import {
   isSameLocalDay,
   startOfLocalDay,
 } from "@/lib/dates/calendar";
+import { isExecutionActive, type ExecutableEntityType } from "@/lib/execution";
 
 interface TodayViewProps {
   data: LifeOSSnapshot;
@@ -17,13 +18,18 @@ interface TodayViewProps {
   plan: SchedulePlan | null;
   planning: boolean;
   planError: string | null;
+  executionError: string | null;
+  executionPendingId: string | null;
   onSelectDate(date: Date): void;
   onAdd(): void;
   onToggleTask(id: string): void;
+  onStartExecution(entityType: ExecutableEntityType, id: string): void;
+  onCompleteExecution(entityType: ExecutableEntityType, id: string): void;
 }
 
 interface AgendaItem {
   id: string;
+  entityId?: string;
   title: string;
   start: Date;
   end: Date;
@@ -32,12 +38,49 @@ interface AgendaItem {
   detail: string;
 }
 
-function statusLabel(item: AgendaItem, selectedDate: Date): string {
+interface ActiveExecution {
+  entityType: ExecutableEntityType;
+  entity: Task | Routine;
+}
+
+function statusLabel(item: AgendaItem, selectedDate: Date, isRunning: boolean): string {
+  if (isRunning) return "In progress";
   if (!isSameLocalDay(selectedDate, new Date())) return "First up";
   const now = new Date();
   if (item.start <= now && item.end > now) return "Now";
   if (item.start > now) return "Next";
   return "Earlier";
+}
+
+function getActiveExecution(data: LifeOSSnapshot): ActiveExecution | null {
+  const active = [
+    ...data.tasks.map((entity) => ({ entityType: "task" as const, entity })),
+    ...data.routines.map((entity) => ({ entityType: "routine" as const, entity })),
+  ]
+    .filter(({ entity }) => isExecutionActive(entity))
+    .sort(
+      (first, second) =>
+        Date.parse(first.entity.actual!.startedAt!) - Date.parse(second.entity.actual!.startedAt!),
+    );
+  return active[0] ?? null;
+}
+
+function activeFallbackItem(active: ActiveExecution, now: Date): AgendaItem {
+  const startedAt = new Date(active.entity.actual!.startedAt!);
+  const estimatedMinutes = "estimatedMinutes" in active.entity
+    ? active.entity.estimatedMinutes ?? 30
+    : 30;
+  const estimatedEnd = startedAt.getTime() + estimatedMinutes * 60_000;
+  return {
+    id: `active:${active.entityType}:${active.entity.id}`,
+    entityId: active.entity.id,
+    title: active.entity.title,
+    start: startedAt,
+    end: new Date(Math.max(estimatedEnd, now.getTime() + 5 * 60_000)),
+    schedulingType: active.entity.schedulingType,
+    kind: active.entityType,
+    detail: `Started at ${formatTime(startedAt)}`,
+  };
 }
 
 export function TodayView({
@@ -46,9 +89,13 @@ export function TodayView({
   plan,
   planning,
   planError,
+  executionError,
+  executionPendingId,
   onSelectDate,
   onAdd,
   onToggleTask,
+  onStartExecution,
+  onCompleteExecution,
 }: TodayViewProps) {
   const occurrences = expandEvents(
     data.events,
@@ -71,6 +118,7 @@ export function TodayView({
     if (!entity) return [];
     return [{
       id: block.id,
+      entityId: block.entityId,
       title: entity.title,
       start: new Date(block.start),
       end: new Date(block.end),
@@ -83,13 +131,27 @@ export function TodayView({
     (first, second) => first.start.getTime() - second.start.getTime() || first.id.localeCompare(second.id),
   );
   const now = new Date();
-  const focusItem = isSameLocalDay(selectedDate, now)
-    ? agenda.find((item) => item.end > now)
-    : agenda[0];
+  const activeExecution = isSameLocalDay(selectedDate, now) ? getActiveExecution(data) : null;
+  const activePlannedItem = activeExecution
+    ? plannedItems.find((item) => item.entityId === activeExecution.entity.id)
+    : undefined;
+  const focusItem = activeExecution
+    ? activePlannedItem ?? activeFallbackItem(activeExecution, now)
+    : isSameLocalDay(selectedDate, now)
+      ? agenda.find((item) => item.end > now)
+      : agenda[0];
+  const isFocusRunning = Boolean(
+    activeExecution && focusItem?.entityId === activeExecution.entity.id,
+  );
   const dueTasks = data.tasks.filter(
     (task) => task.due && isSameLocalDay(new Date(task.due), selectedDate),
   );
   const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0 && data.routines.length === 0;
+  const canExecuteFocus = Boolean(
+    isSameLocalDay(selectedDate, now) &&
+    focusItem?.entityId &&
+    (focusItem.kind === "task" || focusItem.kind === "routine"),
+  );
 
   return (
     <div className="view today-view">
@@ -115,19 +177,43 @@ export function TodayView({
           {planError && (
             <p className="view-intro" role="alert">Daily planning unavailable: {planError}</p>
           )}
+          {executionError && (
+            <p className="view-intro" role="alert">Execution update failed: {executionError}</p>
+          )}
           <section className="focus-strip" aria-label="Current or next planned item">
             <div className="focus-time">
               <Clock3 aria-hidden="true" size={18} />
-              <span>{focusItem ? statusLabel(focusItem, selectedDate) : planning ? "Planning" : "Open"}</span>
+              <span>{focusItem ? statusLabel(focusItem, selectedDate, isFocusRunning) : planning ? "Planning" : "Open"}</span>
             </div>
             {focusItem ? (
               <div className="focus-copy">
                 <h2>{focusItem.title}</h2>
                 <p>
-                  {formatTime(focusItem.start)} to {formatTime(focusItem.end)}
+                  {isFocusRunning
+                    ? focusItem.detail
+                    : `${formatTime(focusItem.start)} to ${formatTime(focusItem.end)}`}
                   <span aria-hidden="true"> · </span>
                   <span>{focusItem.kind === "event" ? focusItem.detail : `Planned ${focusItem.kind} · ${focusItem.detail}`}</span>
                 </p>
+                {canExecuteFocus && focusItem.entityId && (
+                  <button
+                    className="add-button"
+                    type="button"
+                    disabled={executionPendingId === focusItem.entityId}
+                    onClick={() => {
+                      if (focusItem.kind !== "task" && focusItem.kind !== "routine") return;
+                      if (isFocusRunning) onCompleteExecution(focusItem.kind, focusItem.entityId!);
+                      else onStartExecution(focusItem.kind, focusItem.entityId!);
+                    }}
+                  >
+                    {isFocusRunning ? <CheckCircle2 aria-hidden="true" size={17} /> : <Play aria-hidden="true" size={17} />}
+                    <span>
+                      {executionPendingId === focusItem.entityId
+                        ? isFocusRunning ? "Completing…" : "Starting…"
+                        : isFocusRunning ? "Complete" : "Start now"}
+                    </span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="focus-copy">
