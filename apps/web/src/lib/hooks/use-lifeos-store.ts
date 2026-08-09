@@ -9,6 +9,7 @@ interface LifeOSStore {
   data: LifeOSSnapshot;
   loading: boolean;
   error: string | null;
+  refresh(): Promise<void>;
   addEvent(input: NewEventInput): Promise<void>;
   addTask(input: NewTaskInput): Promise<void>;
   toggleTask(id: string): Promise<void>;
@@ -30,14 +31,21 @@ export function useLifeOSStore(): LifeOSStore {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const refresh = useCallback(async () => {
+    if (!repository.current) return;
+    try {
+      const snapshot = await repository.current.getSnapshot();
+      setData(snapshot);
+      setError(null);
+    } catch {
+      setError("Your schedule could not be opened. Check the Worker connection.");
+    }
+  }, []);
+
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
-    repository.current
-      .getSnapshot()
-      .then(setData)
-      .catch(() => setError("Your schedule could not be opened. Check the Worker connection."))
-      .finally(() => setLoading(false));
-  }, []);
+    refresh().finally(() => setLoading(false));
+  }, [refresh]);
 
   const addEvent = useCallback(async (input: NewEventInput) => {
     if (!repository.current) return;
@@ -90,5 +98,5 @@ export function useLifeOSStore(): LifeOSStore {
     }));
   }, [data.tasks]);
 
-  return { data, loading, error, addEvent, addTask, toggleTask };
+  return { data, loading, error, refresh, addEvent, addTask, toggleTask };
 }

@@ -1,11 +1,25 @@
 import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
+import {
+  handleApplyPlanRequest,
+  type AppliedEntityUpdate,
+  type AppliedPlanRecord,
+  type PlanApplicationStore,
+} from "../server/plan-application";
 import { handlePlanningRequest } from "../server/planning";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
   payload: string;
+}
+
+interface SystemStateRow extends Record<string, SqlStorageValue> {
+  payload: string;
+}
+
+interface SchedulerSystemState {
+  appliedPlans: Record<string, AppliedPlanRecord>;
 }
 
 interface SaveRequest {
@@ -43,7 +57,7 @@ function isEntity(value: unknown): value is Event | Task | Routine {
   );
 }
 
-export class LifeOSUser extends DurableObject<CloudflareEnv> {
+export class LifeOSUser extends DurableObject<CloudflareEnv> implements PlanApplicationStore {
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
 
@@ -92,6 +106,10 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return handlePlanningRequest(request, () => this.getSnapshot());
     }
 
+    if (request.method === "POST" && url.pathname === "/plan/apply") {
+      return handleApplyPlanRequest(request, this);
+    }
+
     if (request.method === "PUT" && url.pathname === "/entity") {
       return this.saveEntity((await request.json()) as SaveRequest);
     }
@@ -103,7 +121,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     return json({ error: "Not found" }, 404);
   }
 
-  private getSnapshot(): LifeOSSnapshot {
+  getSnapshot(): LifeOSSnapshot {
     const snapshot: LifeOSSnapshot = {
       ...EMPTY_SNAPSHOT,
       events: [],
@@ -121,6 +139,72 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     }
 
     return snapshot;
+  }
+
+  getAppliedPlan(inputFingerprint: string): AppliedPlanRecord | undefined {
+    return this.getSchedulerState().appliedPlans[inputFingerprint];
+  }
+
+  commitAppliedPlan(record: AppliedPlanRecord, entityUpdates: AppliedEntityUpdate[]): void {
+    this.ctx.storage.transactionSync(() => {
+      const currentState = this.getSchedulerState();
+      const nextState: SchedulerSystemState = {
+        ...currentState,
+        appliedPlans: {
+          ...currentState.appliedPlans,
+          [record.inputFingerprint]: record,
+        },
+      };
+
+      for (const update of entityUpdates) {
+        const payload = JSON.stringify(update.entity);
+        this.ctx.storage.sql.exec(
+          `INSERT INTO entities (entity_type, id, payload, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT (entity_type, id) DO UPDATE SET
+             payload = excluded.payload,
+             updated_at = excluded.updated_at`,
+          update.entityType,
+          update.entity.id,
+          payload,
+          update.entity.updatedAt,
+        );
+      }
+
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, 'user', 'apply_plan', NULL, NULL, ?)`,
+        crypto.randomUUID(),
+        record.appliedAt,
+        JSON.stringify(record),
+      );
+
+      this.ctx.storage.sql.exec(
+        `INSERT INTO system_state (namespace, payload, updated_at)
+         VALUES ('scheduler', ?, ?)
+         ON CONFLICT (namespace) DO UPDATE SET
+           payload = excluded.payload,
+           updated_at = excluded.updated_at`,
+        JSON.stringify(nextState),
+        record.appliedAt,
+      );
+    });
+  }
+
+  private getSchedulerState(): SchedulerSystemState {
+    const rows = this.ctx.storage.sql.exec<SystemStateRow>(
+      "SELECT payload FROM system_state WHERE namespace = 'scheduler' LIMIT 1",
+    );
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.payload) as Partial<SchedulerSystemState>;
+        return { appliedPlans: parsed.appliedPlans ?? {} };
+      } catch {
+        return { appliedPlans: {} };
+      }
+    }
+    return { appliedPlans: {} };
   }
 
   private saveEntity(body: SaveRequest): Response {

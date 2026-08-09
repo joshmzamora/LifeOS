@@ -1,18 +1,24 @@
-import { AlertTriangle, Clock3 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 import { formatTime } from "../lib/dates/calendar";
-import type { PlanPreviewViewModel } from "../lib/planning/plan-preview-client";
+import type {
+  CommittedPlanBlock,
+  PlanPreviewViewModel,
+} from "../lib/planning/plan-preview-client";
 
 export type PlanPreviewState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; preview: PlanPreviewViewModel }
+  | { status: "applying"; preview: PlanPreviewViewModel }
+  | { status: "applied"; count: number; duplicate: boolean }
   | { status: "error"; message: string };
 
 interface PlanPreviewProps {
   state: PlanPreviewState;
+  onApply?(): void;
 }
 
-export function PlanPreview({ state }: PlanPreviewProps) {
+export function PlanPreview({ state, onApply }: PlanPreviewProps) {
   if (state.status === "idle") return null;
 
   if (state.status === "error") {
@@ -42,10 +48,30 @@ export function PlanPreview({ state }: PlanPreviewProps) {
     );
   }
 
+  if (state.status === "applied") {
+    return (
+      <section className="task-section" aria-labelledby="plan-preview-title">
+        <div className="section-heading">
+          <h2 id="plan-preview-title">Plan applied</h2>
+          <span>{state.count} committed</span>
+        </div>
+        <div className="empty-line" role="status">
+          <CheckCircle2 aria-hidden="true" size={17} />
+          <p>
+            {state.duplicate
+              ? "This exact plan was already applied. No duplicate blocks were created."
+              : "Accepted blocks are now committed to their tasks and routines."}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   const { preview } = state;
+  const applying = state.status === "applying";
 
   return (
-    <section className="task-section" aria-labelledby="plan-preview-title">
+    <section className="task-section" aria-labelledby="plan-preview-title" aria-busy={applying}>
       <div className="section-heading">
         <h2 id="plan-preview-title">Plan preview</h2>
         <span>{preview.blocks.length} proposed · Not applied</span>
@@ -98,9 +124,46 @@ export function PlanPreview({ state }: PlanPreviewProps) {
       {!preview.isEmpty && (
         <div className="empty-line" aria-label="Preview only notice">
           <Clock3 aria-hidden="true" size={17} />
-          <p>This is a preview only. Nothing has been added to your schedule or changed.</p>
+          <p>This is a preview only until you explicitly apply it.</p>
         </div>
       )}
+
+      {preview.blocks.length > 0 && onApply && (
+        <button className="add-button" type="button" onClick={onApply} disabled={applying}>
+          <CheckCircle2 aria-hidden="true" size={17} />
+          <span>{applying ? "Applying…" : "Apply Plan"}</span>
+        </button>
+      )}
+    </section>
+  );
+}
+
+export function CommittedPlan({ blocks }: { blocks: CommittedPlanBlock[] }) {
+  if (blocks.length === 0) return null;
+
+  return (
+    <section className="task-section" aria-labelledby="committed-plan-title">
+      <div className="section-heading">
+        <h2 id="committed-plan-title">Committed plan</h2>
+        <span>{blocks.length} applied</span>
+      </div>
+      <ol className="timeline" aria-label="Committed task and routine blocks">
+        {blocks.map((block) => (
+          <li key={block.id} className="timeline-item">
+            <time dateTime={block.start}>{formatTime(new Date(block.start))}</time>
+            <div className="timeline-marker" data-type={block.schedulingType} />
+            <div className="timeline-content">
+              <div>
+                <h3>{block.title}</h3>
+                <p>
+                  {formatTime(new Date(block.end))} · {block.entityType === "task" ? "Task" : "Routine"}
+                </p>
+              </div>
+              <span className="type-label" data-type={block.schedulingType}>Committed</span>
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

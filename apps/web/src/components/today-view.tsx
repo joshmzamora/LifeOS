@@ -1,11 +1,16 @@
 "use client";
 
 import type { LifeOSSnapshot, Task } from "@lifeos/core";
+import type { SchedulePlan } from "@lifeos/scheduler";
 import { CalendarClock, Check, Clock3, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DayStrip } from "@/components/day-strip";
 import { Onboarding } from "@/components/onboarding";
-import { PlanPreview, type PlanPreviewState } from "@/components/plan-preview";
+import {
+  CommittedPlan,
+  PlanPreview,
+  type PlanPreviewState,
+} from "@/components/plan-preview";
 import {
   endOfLocalDay,
   expandEvents,
@@ -15,7 +20,10 @@ import {
   type EventOccurrence,
 } from "@/lib/dates/calendar";
 import {
+  createCommittedPlanViewModel,
   createPlanPreviewViewModel,
+  PlanApplyRequestError,
+  requestApplyPlan,
   requestPlanPreview,
 } from "@/lib/planning/plan-preview-client";
 
@@ -25,6 +33,7 @@ interface TodayViewProps {
   onSelectDate(date: Date): void;
   onAdd(): void;
   onToggleTask(id: string): void;
+  onReload(): Promise<void>;
 }
 
 function statusLabel(occurrence: EventOccurrence, selectedDate: Date): string {
@@ -41,6 +50,7 @@ export function TodayView({
   onSelectDate,
   onAdd,
   onToggleTask,
+  onReload,
 }: TodayViewProps) {
   const occurrences = expandEvents(
     data.events,
@@ -56,21 +66,26 @@ export function TodayView({
   );
   const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0;
   const selectedDayKey = startOfLocalDay(selectedDate).toISOString();
+  const committedBlocks = createCommittedPlanViewModel(data, selectedDate);
   const requestSequence = useRef(0);
   const [planPreviewState, setPlanPreviewState] = useState<PlanPreviewState>({ status: "idle" });
+  const [previewPlan, setPreviewPlan] = useState<SchedulePlan | null>(null);
 
   useEffect(() => {
     requestSequence.current += 1;
+    setPreviewPlan(null);
     setPlanPreviewState({ status: "idle" });
   }, [selectedDayKey]);
 
   async function planMyDay() {
     const requestId = ++requestSequence.current;
+    setPreviewPlan(null);
     setPlanPreviewState({ status: "loading" });
 
     try {
       const plan = await requestPlanPreview(selectedDate);
       if (requestId !== requestSequence.current) return;
+      setPreviewPlan(plan);
       setPlanPreviewState({
         status: "ready",
         preview: createPlanPreviewViewModel(plan, data),
@@ -83,6 +98,37 @@ export function TodayView({
       });
     }
   }
+
+  async function applyCurrentPlan() {
+    if (!previewPlan || planPreviewState.status !== "ready") return;
+    const preview = planPreviewState.preview;
+    const requestId = ++requestSequence.current;
+    setPlanPreviewState({ status: "applying", preview });
+
+    try {
+      const result = await requestApplyPlan(selectedDate, previewPlan);
+      if (requestId !== requestSequence.current) return;
+      await onReload();
+      if (requestId !== requestSequence.current) return;
+      setPreviewPlan(null);
+      setPlanPreviewState({
+        status: "applied",
+        count: result.blocks.length,
+        duplicate: result.status === "already_applied",
+      });
+    } catch (error) {
+      if (requestId !== requestSequence.current) return;
+      const stale = error instanceof PlanApplyRequestError && error.code === "stale_plan";
+      setPlanPreviewState({
+        status: "error",
+        message: stale
+          ? "This preview is stale because your workspace changed. Build a new plan before applying it."
+          : "We couldn’t apply this plan. Nothing was committed; try again after checking the Worker connection.",
+      });
+    }
+  }
+
+  const busy = planPreviewState.status === "loading" || planPreviewState.status === "applying";
 
   return (
     <div className="view today-view">
@@ -98,12 +144,12 @@ export function TodayView({
             className="add-button"
             type="button"
             onClick={() => void planMyDay()}
-            disabled={planPreviewState.status === "loading"}
+            disabled={busy}
           >
             <CalendarClock aria-hidden="true" size={18} />
             <span>{planPreviewState.status === "loading" ? "Planning…" : "Plan My Day"}</span>
           </button>
-          <button className="add-button" type="button" onClick={onAdd}>
+          <button className="add-button" type="button" onClick={onAdd} disabled={busy}>
             <Plus aria-hidden="true" size={18} />
             <span>Add</span>
           </button>
@@ -112,7 +158,8 @@ export function TodayView({
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
 
-      <PlanPreview state={planPreviewState} />
+      <CommittedPlan blocks={committedBlocks} />
+      <PlanPreview state={planPreviewState} onApply={() => void applyCurrentPlan()} />
 
       {isCompletelyEmpty ? (
         <Onboarding onManualEntry={onAdd} />
