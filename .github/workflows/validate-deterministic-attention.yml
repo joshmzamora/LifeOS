@@ -8,7 +8,6 @@ on:
 permissions:
   contents: write
 
-# Final validation pass for recovered Directive 27 backend.
 jobs:
   validate:
     if: github.actor != 'github-actions[bot]'
@@ -17,51 +16,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: agent/deterministic-attention
-      - name: Persist final recovered trigger repair
+      - name: Persist final lint cleanup
         run: |
           python - <<'PY'
           from pathlib import Path
-          p = Path('apps/web/src/worker/lifeos-user.ts')
-          s = p.read_text()
-          s = s.replace(
-            '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);\n        enqueued = true;',
-            '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueued = true;',
-            1,
-          )
-          delete_anchor = '''        enqueuePlanningChange(this.sql(), {
-          triggerCode,
-          affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
-          changedFields: [`${body.entityType}.deleted`],
-        }, at);
-        enqueued = true;'''
-          delete_replacement = delete_anchor.replace('        enqueued = true;', '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);\n        enqueued = true;')
-          if delete_replacement not in s:
-              if delete_anchor not in s: raise SystemExit('delete trigger anchor missing')
-              s = s.replace(delete_anchor, delete_replacement, 1)
-          ai_old = '''    if (action === "apply") {
-      const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
-      if (result.replanEnqueued) await this.schedulePlanningAlarm();
-      return json(result);
-    }'''
-          if '"ai_proposal_applied"' not in s:
-              if ai_old not in s: raise SystemExit('AI apply anchor missing')
-              s = s.replace(ai_old, '''    if (action === "apply") {
-      const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
-      if (!result.idempotent) {
-        this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "ai_proposal_applied", at));
-      }
-      if (result.replanEnqueued || !result.idempotent) await this.schedulePlanningAlarm();
-      return json(result);
-    }''', 1)
-          s = s.replace('const updated = updateAttentionPreferences(this.sql(), body, at);', 'const updated = updateAttentionPreferences(this.sql(), body as never, at);')
+          p = Path('apps/web/src/worker/attention.test.ts')
+          s = p.read_text().replace('  readAttentionPreferences,\n', '', 1)
           p.write_text(s)
           PY
-          rm -f .github/workflows/finalize-attention-wiring.yml .github/workflows/execute-finalize-attention.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/src/worker/lifeos-user.ts .github/workflows
+          git add apps/web/src/worker/attention.test.ts
           if ! git diff --cached --quiet; then
-            git commit -m "fix(attention): finalize domain mutation triggers"
+            git commit -m "chore(attention): clean final lint warning"
             git push origin HEAD:agent/deterministic-attention
           fi
       - uses: actions/setup-node@v4
