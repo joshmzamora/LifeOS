@@ -6,7 +6,7 @@ import type {
   Routine,
   Task,
 } from "@lifeos/core";
-import { EMPTY_SNAPSHOT } from "@lifeos/core";
+import { EMPTY_SNAPSHOT, normalizeLifeOSSnapshot } from "@lifeos/core";
 import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-db-snapshot-cache";
 
 const LEGACY_WORKSPACE_KEY = "lifeos.workspace";
@@ -78,12 +78,12 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
 
     try {
       const response = await this.request();
-      const snapshot = (await response.json()) as LifeOSSnapshot;
+      const snapshot = normalizeLifeOSSnapshot((await response.json()) as Partial<LifeOSSnapshot>);
       await writeCachedSnapshot(this.cacheKey, snapshot);
       return snapshot;
     } catch (error) {
       const cached = await readCachedSnapshot(this.cacheKey);
-      if (cached) return cached;
+      if (cached) return normalizeLifeOSSnapshot(cached);
       throw error;
     }
   }
@@ -108,7 +108,7 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
     await this.updateCache(entityType, id);
   }
 
-  private async save(entityType: EntityType, entity: Event | Task | Routine): Promise<void> {
+  private async save(entityType: "event" | "task" | "routine", entity: Event | Task | Routine): Promise<void> {
     await this.request({
       method: "PUT",
       body: JSON.stringify({ entityType, entity }),
@@ -117,11 +117,11 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
   }
 
   private async updateCache(
-    entityType: EntityType,
+    entityType: "event" | "task" | "routine",
     id: string,
     entity?: Event | Task | Routine,
   ): Promise<void> {
-    const snapshot = (await readCachedSnapshot(this.cacheKey)) ?? EMPTY_SNAPSHOT;
+    const snapshot = normalizeLifeOSSnapshot((await readCachedSnapshot(this.cacheKey)) ?? EMPTY_SNAPSHOT);
     const key = `${entityType}s` as "events" | "tasks" | "routines";
     const current = snapshot[key] as Array<Event | Task | Routine>;
     const next = entity
