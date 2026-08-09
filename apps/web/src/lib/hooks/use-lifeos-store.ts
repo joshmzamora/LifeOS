@@ -12,6 +12,7 @@ interface LifeOSStore {
   addEvent(input: NewEventInput): Promise<void>;
   addTask(input: NewTaskInput): Promise<void>;
   toggleTask(id: string): Promise<void>;
+  replaceTask(task: Task): void;
 }
 
 export type NewEventInput = Pick<
@@ -106,5 +107,12 @@ export function useLifeOSStore(userId: string): LifeOSStore {
     }));
   }, [data.tasks]);
 
-  return { data, loading, error, addEvent, addTask, toggleTask };
+  const replaceTask = useCallback((task: Task) => {
+    setData((current) => ({
+      ...current,
+      tasks: current.tasks.map((item) => (item.id === task.id ? task : item)),
+    }));
+  }, []);
+
+  return { data, loading, error, addEvent, addTask, toggleTask, replaceTask };
 }
