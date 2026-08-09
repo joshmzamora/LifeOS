@@ -54,7 +54,9 @@ describe("plan preview client", () => {
   it("requests the selected local day without mutating anything", async () => {
     const selectedDate = new Date(2026, 7, 10, 14, 30);
     const responsePlan = plan();
-    const fetcher = vi.fn(async () => Response.json(responsePlan));
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json(responsePlan),
+    );
 
     const result = await requestPlanPreview(selectedDate, {
       fetcher: fetcher as typeof fetch,
@@ -154,7 +156,7 @@ describe("plan preview client", () => {
   });
 
   it("surfaces request failure without falling back to a write path", async () => {
-    const fetcher = vi.fn(async () =>
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       Response.json({ error: "Planning service unavailable" }, { status: 503 }),
     );
 
