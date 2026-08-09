@@ -1,5 +1,6 @@
 import { EMPTY_SNAPSHOT, type LifeOSSnapshot, type PlannedBlock, type Task } from "@lifeos/core";
 import type { UnscheduledItem } from "@lifeos/scheduler";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TodayView } from "@/components/today-view";
@@ -150,18 +151,18 @@ describe("Today execution model", () => {
   it("renders an explicit empty-plan state", () => {
     const data = snapshot([task("open")]);
     const html = renderToStaticMarkup(
-      <TodayView
-        data={data}
-        plan={null}
-        planLoading={false}
-        planError={null}
-        replanning={false}
-        selectedDate={new Date(2026, 7, 9)}
-        onSelectDate={() => undefined}
-        onAdd={() => undefined}
-        onToggleTask={() => undefined}
-        onReplan={() => undefined}
-      />,
+      createElement(TodayView, {
+        data,
+        plan: null,
+        planLoading: false,
+        planError: null,
+        replanning: false,
+        selectedDate: new Date(2026, 7, 9),
+        onSelectDate: () => undefined,
+        onAdd: () => undefined,
+        onToggleTask: () => undefined,
+        onReplan: () => undefined,
+      }),
     );
 
     expect(html).toContain("No active plan yet");
