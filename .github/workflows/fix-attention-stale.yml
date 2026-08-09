@@ -1,9 +1,9 @@
 name: Fix stale attention retry classification
 
 on:
-  pull_request:
+  push:
     branches:
-      - agent/ai-assistant-ui
+      - agent/proactive-attention-backend
 
 permissions:
   contents: write
