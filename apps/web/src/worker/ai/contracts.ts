@@ -337,7 +337,7 @@ const UPDATE_FIELDS: Record<EntityType, readonly string[]> = {
   course: ["title", "code", "term", "instructor", "status", "metadata"],
   habit: ["title", "status", "cadence", "minimumDurationMinutes"],
   health_metric: ["name", "unit", "category", "direction", "target"],
-  constraint: ["title", "enabled", "strength", "kind", "scope", "rule", "constraintSource"],
+  constraint: ["title", "enabled", "strength", "kind", "scope", "rule"],
 };
 
 const PLANNING_PREFERENCE_FIELDS = [
