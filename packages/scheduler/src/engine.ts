@@ -1403,6 +1403,26 @@ export class LifeOSDeterministicScheduler implements DeterministicScheduler {
       scheduledKeys.add(item.key);
     }
 
+    // Reserve still-valid future blocks from the previous active plan before placing new work.
+    // They remain movable: higher-ranked work may displace them through bounded repair, while
+    // unchanged plans stay stable without making previous blocks hard commitments.
+    const asOf = parseInstant(input.asOf)!;
+    for (const item of items) {
+      if (scheduledKeys.has(item.key)) continue;
+      const previous = previousBlockFor(item, state);
+      if (!previous) continue;
+      const start = parseInstant(previous.start);
+      const end = parseInstant(previous.end);
+      if (start === null || end === null || end <= start || start < asOf) continue;
+      if (end - start !== item.durationMinutes * MINUTE) continue;
+      const exact = generateCandidates(item, placements, state).candidates.find(
+        (candidate) => candidate.start === start && candidate.end === end,
+      );
+      if (!exact) continue;
+      placements.push({ ...exact, item });
+      scheduledKeys.add(item.key);
+    }
+
     const unscheduled = [...built.unscheduled];
     for (const item of items) {
       if (scheduledKeys.has(item.key)) continue;
