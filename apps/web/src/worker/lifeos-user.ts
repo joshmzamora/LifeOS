@@ -146,15 +146,16 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements PlanAppl
   }
 
   commitAppliedPlan(record: AppliedPlanRecord, entityUpdates: AppliedEntityUpdate[]): void {
-    const nextState: SchedulerSystemState = {
-      ...this.getSchedulerState(),
-      appliedPlans: {
-        ...this.getSchedulerState().appliedPlans,
-        [record.inputFingerprint]: record,
-      },
-    };
-
     this.ctx.storage.transactionSync(() => {
+      const currentState = this.getSchedulerState();
+      const nextState: SchedulerSystemState = {
+        ...currentState,
+        appliedPlans: {
+          ...currentState.appliedPlans,
+          [record.inputFingerprint]: record,
+        },
+      };
+
       for (const update of entityUpdates) {
         const payload = JSON.stringify(update.entity);
         this.ctx.storage.sql.exec(
