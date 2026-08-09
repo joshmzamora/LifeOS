@@ -1,4 +1,4 @@
-import type { LifeOSSnapshot, PlannedBlock } from "@lifeos/core";
+import type { LifeOSSnapshot, PlannedBlock, Task } from "@lifeos/core";
 import type { SchedulePlan, UnscheduledItem } from "@lifeos/scheduler";
 
 export interface PersistedPlanView {
@@ -117,6 +117,19 @@ function attentionTitle(data: LifeOSSnapshot, item: UnscheduledItem): string {
   return data.routines.find((routine) => routine.id === item.entityId)?.title ?? "Routine";
 }
 
+function fallbackUnscheduledReason(task: Task): string {
+  if (!task.estimatedMinutes || task.estimatedMinutes <= 0) {
+    return "Not scheduled: no duration estimate is available.";
+  }
+  if (task.schedulingType === "fixed") {
+    return "Not scheduled: fixed tasks need an explicit time.";
+  }
+  if (task.due) {
+    return "Not scheduled in the active plan before its deadline.";
+  }
+  return "Not scheduled in the active plan.";
+}
+
 export function attentionItems(
   data: LifeOSSnapshot,
   plan: PersistedPlanView | null,
@@ -145,21 +158,33 @@ export function attentionItems(
       .filter((block) => block.entityType === "task" && block.state === "planned")
       .map((block) => block.entityId),
   );
+  const planEnd = plan ? Date.parse(plan.plan.windowEnd) : null;
 
   for (const task of data.tasks) {
-    if (task.completed || !task.due || Date.parse(task.due) >= now.getTime()) continue;
+    if (task.completed) continue;
     const key = `task:${task.id}:`;
     if (seen.has(key)) continue;
+
+    const dueAt = task.due ? Date.parse(task.due) : null;
+    const overdue = dueAt !== null && dueAt < now.getTime();
+    const scheduled = scheduledTaskIds.has(task.id);
+
+    if (scheduled && !overdue) continue;
+    if (!plan && !overdue) continue;
+    if (!scheduled && !overdue && dueAt !== null && planEnd !== null && dueAt > planEnd) continue;
+
     seen.add(key);
     result.push({
       key,
       entityType: "task",
       entityId: task.id,
       title: task.title,
-      reason: scheduledTaskIds.has(task.id)
-        ? "Overdue; the active plan still contains a recovery block."
-        : "Overdue and not scheduled in the active plan.",
-      overdue: true,
+      reason: overdue
+        ? scheduled
+          ? "Overdue; the active plan still contains a recovery block."
+          : "Overdue and not scheduled in the active plan."
+        : fallbackUnscheduledReason(task),
+      overdue,
     });
   }
 
