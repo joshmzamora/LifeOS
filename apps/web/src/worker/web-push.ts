@@ -43,9 +43,15 @@ function text(value: string): Uint8Array {
   return new TextEncoder().encode(value);
 }
 
+function toArrayBuffer(value: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(value.byteLength);
+  copy.set(value);
+  return copy.buffer;
+}
+
 async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
-  const imported = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, data));
+  const imported = await crypto.subtle.importKey("raw", toArrayBuffer(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, toArrayBuffer(data)));
 }
 
 async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
@@ -58,7 +64,7 @@ async function encryptPayload(subscription: PushSubscriptionRecord, payload: str
   const auth = decodeBase64Url(subscription.auth);
   const clientKey = await crypto.subtle.importKey(
     "raw",
-    clientPublic,
+    toArrayBuffer(clientPublic),
     { name: "ECDH", namedCurve: "P-256" },
     false,
     [],
@@ -81,9 +87,9 @@ async function encryptPayload(subscription: PushSubscriptionRecord, payload: str
   const cek = await hkdfExpand(prk, text("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdfExpand(prk, text("Content-Encoding: nonce\0"), 12);
 
-  const aesKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
+  const aesKey = await crypto.subtle.importKey("raw", toArrayBuffer(cek), { name: "AES-GCM" }, false, ["encrypt"]);
   const plaintext = concat(text(payload), new Uint8Array([2]));
-  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plaintext));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: toArrayBuffer(nonce) }, aesKey, toArrayBuffer(plaintext)));
   const recordSize = new Uint8Array(4);
   new DataView(recordSize.buffer).setUint32(0, 4096, false);
   return concat(salt, recordSize, new Uint8Array([serverPublic.length]), serverPublic, ciphertext);
@@ -106,7 +112,7 @@ async function vapidToken(endpoint: string, config: WebPushConfig, now: string):
   const signature = await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     key,
-    text(signingInput),
+    toArrayBuffer(text(signingInput)),
   );
   return `${signingInput}.${encodeBase64Url(signature)}`;
 }
@@ -141,7 +147,7 @@ export async function sendWebPush(
         "Content-Type": "application/octet-stream",
         TTL: String(Math.max(60, Math.min(86_400, config.ttlSeconds ?? 3_600))),
       },
-      body,
+      body: toArrayBuffer(body),
     });
     if (response.ok) return { ok: true, status: response.status };
     if (response.status === 404 || response.status === 410) {
