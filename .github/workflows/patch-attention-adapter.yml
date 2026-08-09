@@ -13,27 +13,28 @@ jobs:
           from pathlib import Path
           p = Path('apps/web/src/worker/lifeos-user.ts')
           s = p.read_text()
+
           duplicate = '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);\n        enqueued = true;'
-          if duplicate in s:
-              s = s.replace(duplicate, '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueued = true;', 1)
-          delete_anchor = '''        enqueuePlanningChange(this.sql(), {
-          triggerCode,
-          affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
-          changedFields: [`${body.entityType}.deleted`],
-        }, at);
-        enqueued = true;'''
-          delete_replacement = delete_anchor.replace('        enqueued = true;', '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);\n        enqueued = true;')
-          if delete_replacement not in s:
-              if delete_anchor not in s: raise SystemExit('delete trigger anchor missing')
-              s = s.replace(delete_anchor, delete_replacement, 1)
-          ai_old = '''    if (action === "apply") {
+          s = s.replace(duplicate, '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueued = true;', 1)
+
+          start = s.index('  private async deleteEntity(body: DeleteRequest): Promise<Response> {')
+          end = s.index('  private exportMigrationPayload(): MigrationPayload {', start)
+          delete_part = s[start:end]
+          deleted_call = '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);'
+          if deleted_call not in delete_part:
+              marker = '          changedFields: [`${body.entityType}.deleted`],\n        }, at);\n        enqueued = true;'
+              if marker not in delete_part: raise SystemExit('delete trigger marker missing')
+              delete_part = delete_part.replace(marker, marker.replace('        enqueued = true;', deleted_call + '\n        enqueued = true;'), 1)
+              s = s[:start] + delete_part + s[end:]
+
+          if '"ai_proposal_applied"' not in s:
+              old = '''    if (action === "apply") {
       const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
       if (result.replanEnqueued) await this.schedulePlanningAlarm();
       return json(result);
     }'''
-          if '"ai_proposal_applied"' not in s:
-              if ai_old not in s: raise SystemExit('AI apply anchor missing')
-              s = s.replace(ai_old, '''    if (action === "apply") {
+              if old not in s: raise SystemExit('AI apply anchor missing')
+              s = s.replace(old, '''    if (action === "apply") {
       const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
       if (!result.idempotent) {
         this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "ai_proposal_applied", at));
@@ -41,6 +42,7 @@ jobs:
       if (result.replanEnqueued || !result.idempotent) await this.schedulePlanningAlarm();
       return json(result);
     }''', 1)
+
           s = s.replace('const updated = updateAttentionPreferences(this.sql(), body, at);', 'const updated = updateAttentionPreferences(this.sql(), body as never, at);')
           p.write_text(s)
           PY
