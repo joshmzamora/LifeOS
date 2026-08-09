@@ -212,7 +212,6 @@ jobs:
             idx = text.index(method_anchor)
             text = text[:idx] + methods + text[idx:]
 
-          # Execution transitions: every non-idempotent action reevaluates attention; terminal actions also replan.
           start = text.index('  private async executeBlock')
           end = text.index('  private async regeneratePlan', start)
           seg = text[start:end]
@@ -227,7 +226,6 @@ jobs:
           seg = seg.replace('    if (enqueued) await this.scheduleUnifiedAlarm();\n', '    if (enqueued || attentionEnqueued) await this.scheduleUnifiedAlarm();\n', 1)
           text = text[:start] + seg + text[end:]
 
-          # Manual/published replans create deterministic plan-change attention.
           start = text.index('  private async regeneratePlan')
           end = text.index('  private async aiGenerate', start)
           seg = text[start:end]
@@ -241,7 +239,6 @@ jobs:
           ''', 1)
           text = text[:start] + seg + text[end:]
 
-          # Applied AI proposals are normal domain mutations; reevaluate attention once after application.
           start = text.index('private async mutateAIProposal')
           end = text.index('private aiErrorResponse', start)
           seg = text[start:end]
@@ -257,7 +254,6 @@ jobs:
           ''', 1)
           text = text[:start] + seg + text[end:]
 
-          # Entity saves/deletes enqueue only when the attention projection changes.
           start = text.index('  private async saveEntity')
           end = text.index('  private async deleteEntity', start)
           seg = text[start:end]
@@ -265,7 +261,6 @@ jobs:
           needle = '''      const triggerCode = triggerForEntity(body.entityType);
       if (triggerCode && schedulerProjectionChanged(body.entityType, previous, body.entity)) {
           '''
-          # Add attention check immediately before planning trigger classification.
           insert = '''      if (attentionProjectionChanged(body.entityType, previous, body.entity)) {
         enqueueAttentionEvaluation(this.sql(), `${body.entityType}_attention_changed`, at);
         attentionEnqueued = true;
@@ -295,7 +290,6 @@ jobs:
           seg = seg.replace('    if (enqueued) await this.scheduleUnifiedAlarm();\n', '    if (enqueued || attentionEnqueued) await this.scheduleUnifiedAlarm();\n', 1)
           text = text[:start] + seg + text[end:]
 
-          # Legacy import skips volatile attention control and schedules one attention evaluation.
           start = text.index('  private async importLegacyMigration')
           seg = text[start:]
           seg = seg.replace('    let enqueued = false;\n', '    let enqueued = false;\n    let attentionEnqueued = false;\n', 1)
