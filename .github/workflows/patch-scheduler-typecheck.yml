@@ -1,0 +1,38 @@
+name: Patch scheduler typecheck
+
+on:
+  pull_request:
+    branches:
+      - agent/lifeos-v3-domain
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.head_ref == 'agent/deterministic-v3-scheduler'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/deterministic-v3-scheduler
+      - name: Fix due-date narrowing
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('packages/scheduler/src/engine.ts')
+          text = path.read_text()
+          old = 'overdue: due !== undefined && due <= asOf,'
+          new = 'overdue: due !== null && due !== undefined && due <= asOf,'
+          if old not in text:
+              raise SystemExit('typecheck patch marker not found')
+          path.write_text(text.replace(old, new, 1))
+          PY
+      - name: Commit patch
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name 'lifeos-scheduler-bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git add packages/scheduler/src/engine.ts
+          git commit -m 'scheduler: narrow parsed due dates'
+          git push origin HEAD:agent/deterministic-v3-scheduler
