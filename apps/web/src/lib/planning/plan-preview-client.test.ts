@@ -255,6 +255,33 @@ describe("plan preview client", () => {
     expect(caught).toMatchObject({ code: "stale_plan", status: 409 });
   });
 
+  it("preserves invalid-selection errors for partial apply failures", async () => {
+    const responsePlan = plan({ blocks: [taskBlock, routineBlock] });
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json(
+        {
+          code: "invalid_plan_selection",
+          error: "One or more accepted blocks are not part of the current canonical plan.",
+        },
+        { status: 400 },
+      ),
+    );
+
+    let caught: unknown;
+    try {
+      await requestApplyPlan(new Date(2026, 7, 10), responsePlan, ["block-invalid"], {
+        fetcher: fetcher as typeof fetch,
+        workspaceId: WORKSPACE_ID,
+        signal: new AbortController().signal,
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(PlanApplyRequestError);
+    expect(caught).toMatchObject({ code: "invalid_plan_selection", status: 400 });
+  });
+
   it("renders reloaded planned timing as committed blocks instead of preview blocks", () => {
     const reloaded: LifeOSSnapshot = {
       ...snapshot,
