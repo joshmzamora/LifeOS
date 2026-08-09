@@ -4,7 +4,6 @@
 /sw.js
   Content-Type: application/javascript; charset=utf-8
   Cache-Control: no-cache, no-store, must-revalidate
-  X-Content-Type-Options: nosniff
 
 /*
   X-Content-Type-Options: nosniff
