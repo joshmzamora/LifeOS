@@ -1,4 +1,4 @@
-import { EMPTY_SNAPSHOT, type LifeOSSnapshot, type PlannedBlock, type Task } from "@lifeos/core";
+import { EMPTY_SNAPSHOT, type ExecutionRecord, type LifeOSSnapshot, type PlannedBlock, type Task } from "@lifeos/core";
 import type { UnscheduledItem } from "@lifeos/scheduler";
 import { describe, expect, it } from "vitest";
 import {
@@ -38,6 +38,26 @@ function block(id: string, entityId: string, start: Date, end: Date): PlannedBlo
   };
 }
 
+function record(
+  id: string,
+  blockId: string,
+  entityId: string,
+  status: ExecutionRecord["status"],
+  overrides: Partial<ExecutionRecord> = {},
+): ExecutionRecord {
+  return {
+    id,
+    entityType: "task",
+    entityId,
+    plannedBlockId: blockId,
+    occurrenceKey: `task:${entityId}`,
+    status,
+    recordedAt: "2026-08-09T16:00:00.000Z",
+    source: "user",
+    ...overrides,
+  };
+}
+
 function plan(blocks: PlannedBlock[], unscheduled: UnscheduledItem[] = []): PersistedPlanView {
   return {
     plan: {
@@ -74,6 +94,26 @@ describe("Today execution model", () => {
     );
 
     expect(selectCurrentBlock(blocks, new Date(2026, 7, 9, 10, 30))?.block.id).toBe("b");
+  });
+
+  it("keeps a started block actionable and ahead of later work", () => {
+    const date = new Date(2026, 7, 9);
+    const data = snapshot([task("active"), task("later")]);
+    const planned = plan([
+      block("active-block", "active", new Date(2026, 7, 9, 10), new Date(2026, 7, 9, 11)),
+      block("later-block", "later", new Date(2026, 7, 9, 11), new Date(2026, 7, 9, 12)),
+    ]);
+    const blocks = executionBlocksForDate(
+      data,
+      planned,
+      date,
+      [record("start", "active-block", "active", "started", { startedAt: "2026-08-09T15:05:00.000Z" })],
+    );
+
+    expect(selectCurrentBlock(blocks, new Date(2026, 7, 9, 10, 30))).toMatchObject({
+      block: { id: "active-block" },
+      executionState: "started",
+    });
   });
 
   it("orders upcoming incomplete blocks by start time then stable id", () => {
@@ -133,29 +173,33 @@ describe("Today execution model", () => {
     ]);
   });
 
-  it("calculates plan-vs-actual progress and detects missed work", () => {
+  it("updates plan-vs-actual progress from append-only execution records", () => {
     const date = new Date(2026, 7, 9);
-    const data = snapshot([
-      task("done", { completed: true, actual: { completedAt: new Date(2026, 7, 9, 10).toISOString(), actualMinutes: 45 } }),
-      task("missed"),
+    const data = snapshot([task("done", { completed: true }), task("partial"), task("skipped"), task("missed")]);
+    const planned = plan([
+      block("done-block", "done", new Date(2026, 7, 9, 9), new Date(2026, 7, 9, 10)),
+      block("partial-block", "partial", new Date(2026, 7, 9, 10), new Date(2026, 7, 9, 11)),
+      block("skipped-block", "skipped", new Date(2026, 7, 9, 11), new Date(2026, 7, 9, 12)),
+      block("missed-block", "missed", new Date(2026, 7, 9, 12), new Date(2026, 7, 9, 13)),
     ]);
-    const blocks = executionBlocksForDate(
-      data,
-      plan([
-        block("done-block", "done", new Date(2026, 7, 9, 9), new Date(2026, 7, 9, 10)),
-        block("missed-block", "missed", new Date(2026, 7, 9, 10), new Date(2026, 7, 9, 11)),
-      ]),
-      date,
-    );
+    const records = [
+      record("done", "done-block", "done", "completed", { actualMinutes: 45, startedAt: "2026-08-09T14:00:00.000Z", endedAt: "2026-08-09T14:45:00.000Z" }),
+      record("partial", "partial-block", "partial", "partial", { actualMinutes: 25, startedAt: "2026-08-09T15:00:00.000Z", endedAt: "2026-08-09T15:25:00.000Z" }),
+      record("skipped", "skipped-block", "skipped", "skipped", { endedAt: "2026-08-09T16:00:00.000Z" }),
+    ];
+    const blocks = executionBlocksForDate(data, planned, date, records);
 
-    expect(progressSummary(data, blocks, new Date(2026, 7, 9, 12))).toMatchObject({
-      plannedBlocks: 2,
+    expect(progressSummary(data, blocks, new Date(2026, 7, 9, 14))).toMatchObject({
+      plannedBlocks: 4,
       completedBlocks: 1,
-      plannedMinutes: 120,
-      actualMinutes: 45,
+      partialBlocks: 1,
+      skippedBlocks: 1,
+      plannedMinutes: 240,
+      actualMinutes: 70,
       missedBlocks: 1,
       status: "attention",
     });
+    expect(selectNextBlocks(blocks, new Date(2026, 7, 9, 14), date)).toEqual([]);
   });
 
   it("derives an explicit empty-plan state", () => {
