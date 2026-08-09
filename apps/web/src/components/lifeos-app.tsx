@@ -10,13 +10,17 @@ import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 
-export function LifeOSApp() {
+interface LifeOSAppProps {
+  userId: string;
+}
+
+export function LifeOSApp({ userId }: LifeOSAppProps) {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
-  const store = useLifeOSStore();
+  const store = useLifeOSStore(userId);
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setInitialKind(kind);
