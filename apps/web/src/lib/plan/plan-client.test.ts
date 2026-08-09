@@ -28,14 +28,20 @@ type FetchInit = Parameters<typeof fetch>[1];
 
 describe("plan client", () => {
   it("returns null when no active plan exists", async () => {
-    const fetchImpl = vi.fn(async (_input: FetchInput, _init?: FetchInit) =>
-      new Response(JSON.stringify({ error: "No active plan" }), { status: 404 }),
-    );
+    const fetchImpl = vi.fn(async (input: FetchInput, init?: FetchInit) => {
+      void input;
+      void init;
+      return new Response(JSON.stringify({ error: "No active plan" }), { status: 404 });
+    });
     await expect(fetchCurrentPlan(fetchImpl as typeof fetch)).resolves.toBeNull();
   });
 
   it("replaces the client plan after a successful manual replan", async () => {
-    const fetchImpl = vi.fn(async (_input: FetchInput, _init?: FetchInit) => Response.json(payload));
+    const fetchImpl = vi.fn(async (input: FetchInput, init?: FetchInit) => {
+      void input;
+      void init;
+      return Response.json(payload);
+    });
     const result = await requestReplan(fetchImpl as typeof fetch, "2026-08-09T12:00:00.000Z");
 
     expect(fetchImpl).toHaveBeenCalledWith(
@@ -49,9 +55,11 @@ describe("plan client", () => {
   });
 
   it("surfaces the backend error when manual replanning fails", async () => {
-    const fetchImpl = vi.fn(async (_input: FetchInput, _init?: FetchInit) =>
-      Response.json({ error: "Plan regeneration failed" }, { status: 500 }),
-    );
+    const fetchImpl = vi.fn(async (input: FetchInput, init?: FetchInit) => {
+      void input;
+      void init;
+      return Response.json({ error: "Plan regeneration failed" }, { status: 500 });
+    });
     await expect(requestReplan(fetchImpl as typeof fetch)).rejects.toThrow("Plan regeneration failed");
   });
 });
