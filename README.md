@@ -1,42 +1,45 @@
 # LifeOS
 
-LifeOS is an AI-independent personal scheduling system. It keeps the schedule and its history under the user's control, while leaving room for any compatible assistant to become a client later.
+LifeOS is an AI-independent personal scheduling system. It keeps the schedule and its history under the user's control, while leaving room for compatible assistants to become clients later.
 
-This repository begins with one complete loop: add real events and tasks, label how movable they are, see what is happening today, review the week, and keep everything in a user-scoped Cloudflare Durable Object between visits.
+The current product loop supports real events and tasks, scheduling flexibility, Today and Week views, an unscheduled inbox, authenticated ownership, and one authoritative SQLite-backed Cloudflare Durable Object per LifeOS user.
 
 ## Principles
 
 - **LifeOS data is the source of truth.** Models and integrations do not own the schedule.
 - **The scheduler is deterministic.** Rules and optimization decide where work fits.
-- **AI is an optional interface.** It can interpret intent or prepare proposals, but it is never required to use the app.
+- **AI is an optional interface.** It may interpret intent or prepare proposals, but it is not required to use LifeOS.
 - **Imports require review.** Parsed schedules become proposals before they can change saved data.
+- **Ownership is server-derived.** Browser-supplied workspace or owner IDs never select authenticated LifeOS data.
 
 ## Current capabilities
 
 - Mobile-first installable PWA shell
-- Today agenda with a current or next item
-- Readable seven-day overview with open-time estimates
+- Better Auth sessions with Google OAuth
+- Cloudflare D1-backed identity/session records
+- Deterministic authenticated user-to-Durable-Object routing
+- One SQLite-backed `LifeOSUser` Durable Object per authenticated user
+- Today agenda and seven-day overview
 - Manual event creation, including weekly recurrence
 - Manual tasks with optional due dates, estimates, and priorities
 - Fixed, Flexible, and Optional scheduling types
-- Unscheduled task inbox
-- Task completion
-- Cloudflare Worker API with one SQLite-backed Durable Object per user
-- IndexedDB last-known-good snapshot cache for offline reads
+- Unscheduled task inbox and task completion
+- IndexedDB last-known-good snapshot cache isolated by authenticated user ID
+- One-time migration from the pre-authentication `lifeos.workspace` browser key
 - Typed routine, scheduler, and import-proposal foundations
-
-No demo schedule is inserted. A fresh install starts with the real onboarding flow.
 
 ## Repository layout
 
 ```text
-apps/web/           Next.js App Router PWA and Cloudflare Worker entry point
+apps/web/           Next.js App Router PWA, auth/API routes, and Cloudflare Worker entry point
 packages/core/      Domain models and persistence contract
 packages/scheduler/ Deterministic scheduler contract
 packages/import/    Review-first import proposal schema
 ```
 
-The packages are intentionally small. The Worker serves the app and API, while each user Durable Object is the authoritative home for that user's events, tasks, routines, scheduler state, reminder state, realtime state, and audit history. MCP, AI clients, and additional services should enter through the Worker and adapt to the same core contracts instead of leaking into the product model.
+The Worker serves the application and API. Better Auth stores identity and revocable session records in the `AUTH_DB` D1 database. The authenticated Better Auth user ID is converted server-side to `lifeos:user:v1:<user-id>` and passed to `LIFEOS_USERS.idFromName(...)`; the browser never supplies that ownership selector. Each resulting Durable Object is the authoritative home for that user's LifeOS data.
+
+The old `lifeos.workspace` localStorage value is no longer accepted by `/api/data`. It is read only by the one-time authenticated `/api/migrate/legacy-workspace` flow, which claims a legacy object for one user, transfers its persisted state into the authenticated object, and then removes the browser key after success.
 
 ## Local development
 
@@ -44,41 +47,92 @@ Requirements: Node.js 22 and npm.
 
 ```bash
 npm install
+cp apps/web/.dev.vars.example apps/web/.dev.vars
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The OpenNext development adapter supplies a local Cloudflare runtime and local SQLite Durable Object storage.
+Configure these values in `apps/web/.dev.vars` (and `.env.local` if your local Next/OpenNext mode needs process-environment fallbacks):
+
+```text
+BETTER_AUTH_SECRET=<at least 32 random bytes>
+BETTER_AUTH_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=<Google OAuth client ID>
+GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
+```
+
+For the local Google OAuth client, authorize this redirect URI:
+
+```text
+http://localhost:3000/api/auth/callback/google
+```
+
+The OpenNext development adapter supplies the Cloudflare runtime, local D1 storage, and local SQLite Durable Object storage. Better Auth runs its built-in database migrations against `AUTH_DB` before the first auth/session request in a Worker isolate.
 
 Before sending a change:
 
 ```bash
-npm run lint
-npm run typecheck
 npm test
+npm run typecheck
+npm run lint
 npm run build
 npm run build:worker
 ```
 
-Until authentication exists, the browser stores a randomly generated workspace key plus an IndexedDB last-known-good snapshot for offline reading. The Durable Object remains authoritative and writes are never accepted by the cache. Clearing site data loses the workspace key, so this first version cannot reconnect to the same Durable Object afterward.
-
-To exercise the exact production Worker bundle locally:
+To exercise the production Worker bundle locally:
 
 ```bash
 npm run preview --workspace @lifeos/web
 ```
 
-Before the first deployment, sign in with Wrangler. The declarative `exports` entry in `wrangler.jsonc` provisions the SQLite Durable Object namespace on deploy.
+## Production deployment
 
-```bash
-npx wrangler login
-npm run deploy --workspace @lifeos/web
-```
+A real Cloudflare D1 database and Google OAuth application are external deployment prerequisites.
 
-For Cloudflare Workers Builds, keep the repository root as the root directory, set the build command to `npm run build:worker`, and set the deploy command to `npm run deploy --workspace @lifeos/web`. Node.js 22 is pinned in `.node-version`; the scripts separate OpenNext bundling from publishing so the Worker is built exactly once.
+1. Authenticate Wrangler:
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. Create the production auth database:
+
+   ```bash
+   npx wrangler d1 create lifeos-auth
+   ```
+
+3. Replace the placeholder `database_id` for `AUTH_DB` in `apps/web/wrangler.jsonc` with the ID returned by Wrangler.
+
+4. Configure the Worker values/secrets:
+
+   ```bash
+   npx wrangler secret put BETTER_AUTH_SECRET --config apps/web/wrangler.jsonc
+   npx wrangler secret put GOOGLE_CLIENT_ID --config apps/web/wrangler.jsonc
+   npx wrangler secret put GOOGLE_CLIENT_SECRET --config apps/web/wrangler.jsonc
+   npx wrangler secret put BETTER_AUTH_URL --config apps/web/wrangler.jsonc
+   ```
+
+   `BETTER_AUTH_URL` must be the final HTTPS origin of the deployed LifeOS Worker.
+
+5. Configure the Google OAuth application's production redirect URI:
+
+   ```text
+   https://<lifeos-domain>/api/auth/callback/google
+   ```
+
+6. Build and deploy:
+
+   ```bash
+   npm run build:worker
+   npm run deploy --workspace @lifeos/web
+   ```
+
+For Cloudflare Workers Builds, keep the repository root as the root directory, use `npm run build:worker` as the build command, and `npm run deploy --workspace @lifeos/web` as the deploy command. Node.js 22 is pinned for the repository.
+
+No OAuth secret, Better Auth secret, D1 database ID, or authenticated user ID should be placed in client code or used as a browser-controlled ownership selector.
 
 ## Architecture ahead
 
-The next scheduler implementation belongs in `packages/scheduler`. It should run through the Worker against the user's Durable Object, accept LifeOS data plus explicit user rules, and return the same plan for the same input. AI integrations may explain, collect, or propose, but they should not become the scheduling engine.
+The scheduler implementation belongs in `packages/scheduler`. It should run through the Worker against the authenticated user's Durable Object, accept LifeOS data plus explicit user rules, and return the same plan for the same input. AI integrations may explain, collect, or propose, but they should not become the scheduling engine.
 
 Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers should produce a `ScheduleImportProposal`; only a separate user-confirmation step may commit accepted items to the repository.
 
@@ -88,17 +142,11 @@ Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers sh
 - Screenshot and PDF schedule import
 - ICS import and export
 - MCP server
-- Local Hermes and Ollama clients
-- ChatGPT, Claude, Gemini, Grok, and other external AI clients
+- Local and external AI clients
 - Reminders and phone notifications
 - Plan versus actual history
 - Realtime cloud sync
-- Canvas integration
 - Native and mobile integrations
-
-## Contributing
-
-LifeOS is early and the model boundaries matter. Keep product data independent from individual AI providers, keep scheduling deterministic, and keep imported changes reviewable.
 
 ## License
 
