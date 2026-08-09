@@ -17,6 +17,17 @@ export interface LifeOSExecutionState {
   refresh(): Promise<void>;
 }
 
+export function mergeBlockExecutionRecords(
+  current: ExecutionRecord[],
+  plannedBlockId: string,
+  replacement: ExecutionRecord[],
+): ExecutionRecord[] {
+  return [
+    ...current.filter((record) => record.plannedBlockId !== plannedBlockId),
+    ...replacement,
+  ].sort((left, right) => Date.parse(left.recordedAt) - Date.parse(right.recordedAt) || left.id.localeCompare(right.id));
+}
+
 export function useLifeOSExecution(userId: string): LifeOSExecutionState {
   const [records, setRecords] = useState<ExecutionRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +59,7 @@ export function useLifeOSExecution(userId: string): LifeOSExecutionState {
     setError(null);
     try {
       const result = await requestExecutionAction(plannedBlockId, action, actualMinutes);
-      setRecords(result.records);
+      setRecords((current) => mergeBlockExecutionRecords(current, plannedBlockId, result.records));
       return result.task;
     } catch (caught: unknown) {
       const message = caught instanceof Error ? caught.message : "Execution update failed.";
