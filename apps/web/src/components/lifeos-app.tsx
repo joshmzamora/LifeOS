@@ -60,6 +60,7 @@ export function LifeOSApp() {
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
             onToggleTask={(id) => void store.toggleTask(id)}
+            onReload={store.refresh}
           />
         )}
         {activeView === "week" && (
