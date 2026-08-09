@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
+import { AssistantView } from "@/components/assistant-view";
 import { InboxView } from "@/components/inbox-view";
 import { Navigation, type AppView } from "@/components/navigation";
 import { SettingsView } from "@/components/settings-view";
@@ -107,6 +108,13 @@ export function LifeOSApp({ userId }: LifeOSAppProps) {
             tasks={store.data.tasks}
             onAdd={() => openAdd("task")}
             onToggleTask={(id) => void store.toggleTask(id)}
+          />
+        )}
+        {activeView === "assistant" && (
+          <AssistantView
+            onApplied={async () => {
+              await Promise.all([store.refresh(), plan.refresh()]);
+            }}
           />
         )}
         {activeView === "settings" && <SettingsView />}
