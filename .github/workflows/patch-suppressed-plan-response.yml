@@ -1,0 +1,37 @@
+name: Patch suppressed plan response
+
+on:
+  push:
+    branches:
+      - agent/automatic-replanning
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/automatic-replanning
+      - name: Patch persisted response
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('apps/web/src/worker/automatic-replanning.ts')
+          text = path.read_text()
+          old = '''      suppressCandidate(storage, targetVersion, evaluation.result, now);\n      return {\n        status: "suppressed",\n        result: evaluation.result,\n        planning: planningStatusView(storage.sql),\n      };'''
+          new = '''      suppressCandidate(storage, targetVersion, evaluation.result, now);\n      const active = readActivePlan(storage.sql);\n      const visibleResult = active\n        ? {\n            ...evaluation.result,\n            plan: active.plan,\n            blocks: active.blocks,\n            reusedPreviousPlan: true,\n          }\n        : evaluation.result;\n      return {\n        status: "suppressed",\n        result: visibleResult,\n        planning: planningStatusView(storage.sql),\n      };'''
+          if old not in text:
+              raise SystemExit('target block not found')
+          path.write_text(text.replace(old, new, 1))
+          PY
+      - name: Commit patch and remove helper
+        run: |
+          git config user.name "LifeOS automation"
+          git config user.email "actions@users.noreply.github.com"
+          git rm .github/workflows/patch-suppressed-plan-response.yml
+          git add apps/web/src/worker/automatic-replanning.ts
+          git commit -m "fix: return persisted plan after suppressed replan"
+          git push origin HEAD:agent/automatic-replanning
