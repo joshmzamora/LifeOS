@@ -31,8 +31,6 @@ export function useLifeOSStore(userId: string): LifeOSStore {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
     const nextRepository = new WorkerLifeOSRepository(userId);
     repository.current = nextRepository;
     let cancelled = false;
