@@ -1,7 +1,7 @@
 import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
 import { describe, expect, it } from "vitest";
-import { handlePlanningRequest } from "./planning";
+import { buildSchedulerInput, handlePlanningRequest, parsePlanningRequestBody } from "./planning";
 
 const CREATED_AT = "2026-08-01T00:00:00.000Z";
 const WINDOW = {
@@ -175,6 +175,99 @@ describe("read-only backend planning", () => {
         }),
       ]),
     );
+  });
+
+  it("evaluates Chicago planning hours and routine preferred windows in local DST time", async () => {
+    const response = await handlePlanningRequest(
+      planningRequest({
+        window: {
+          start: "2026-08-10T05:00:00.000Z",
+          end: "2026-08-11T05:00:00.000Z",
+        },
+        rules: {
+          dayStartsAt: "07:00",
+          dayEndsAt: "22:00",
+          minimumBreakMinutes: 0,
+          timeZone: "America/Chicago",
+        },
+      }),
+      () =>
+        snapshot({
+          tasks: [task()],
+          routines: [
+            routine({
+              preferredWindow: { start: "18:00", end: "19:00" },
+              schedulingType: "fixed",
+            }),
+          ],
+        }),
+    );
+
+    expect(response.status).toBe(200);
+    const plan = await planFrom(response);
+    expect(plan.blocks).toEqual([
+      expect.objectContaining({
+        entityId: "task-1",
+        start: "2026-08-10T12:00:00.000Z",
+        end: "2026-08-10T13:00:00.000Z",
+      }),
+      expect.objectContaining({
+        entityId: "routine-1",
+        start: "2026-08-10T23:00:00.000Z",
+        end: "2026-08-10T23:30:00.000Z",
+      }),
+    ]);
+  });
+
+  it("uses the local weekday when excluding an already-planned routine", () => {
+    const body = parsePlanningRequestBody({
+      window: {
+        start: "2026-08-10T05:00:00.000Z",
+        end: "2026-08-11T05:00:00.000Z",
+      },
+      rules: { timeZone: "America/Chicago" },
+    });
+    const input = buildSchedulerInput(
+      snapshot({
+        routines: [
+          routine({
+            planned: [
+              {
+                blockId: "planned-routine",
+                start: "2026-08-10T23:00:00.000Z",
+                end: "2026-08-10T23:30:00.000Z",
+                planFingerprint: "1234567890abcdef",
+                appliedAt: CREATED_AT,
+              },
+            ],
+          }),
+        ],
+      }),
+      body,
+    );
+
+    expect(input.routines).toEqual([]);
+  });
+
+  it("rejects an invalid IANA time zone before loading workspace data", async () => {
+    let loaded = false;
+    const response = await handlePlanningRequest(
+      planningRequest({
+        window: WINDOW,
+        rules: { timeZone: "Mars/Olympus" },
+      }),
+      () => {
+        loaded = true;
+        return snapshot();
+      },
+    );
+
+    expect(response.status).toBe(400);
+    expect(loaded).toBe(false);
+    expect(await response.json()).toEqual({
+      code: "invalid_scheduler_rules",
+      error: "timeZone must be a valid IANA time zone.",
+    });
   });
 
   it("rejects an invalid planning window before loading workspace data", async () => {
