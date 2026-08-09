@@ -1,0 +1,446 @@
+name: Patch attention integration
+
+on:
+  push:
+    branches:
+      - agent/proactive-attention
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/proactive-attention
+      - name: Patch LifeOSUser integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('apps/web/src/worker/lifeos-user.ts')
+          s = p.read_text()
+
+          anchor = '''import {
+            AIContractError,
+            assertNoOwnershipSelectors,
+            isAICapabilityId,
+            isAIToolName,
+          } from "./ai/contracts";
+          '''
+          insert = '''import {
+            ATTENTION_CONTROL_NAMESPACE,
+            enqueueAttentionEvaluation,
+            listPushSubscriptions,
+            mutateAttentionItem,
+            readAttentionControl,
+            readAttentionItems,
+            readAttentionPreferences,
+            removePushSubscription,
+            updateAttentionPreferences,
+            upsertPushSubscription,
+          } from "./attention";
+          import {
+            createWebPushSender,
+            nextUnifiedAlarmAt,
+            processUnifiedAlarm,
+          } from "./alarm-coordinator";
+          ''' + anchor
+          if anchor not in s: raise SystemExit('AI import anchor missing')
+          s = s.replace(anchor, insert, 1)
+
+          old_alarm = '''  async alarm(): Promise<void> {
+            const now = new Date().toISOString();
+            try {
+              const outcome = processPendingPlanning(this.schedulerStorage(), now);
+              if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+            } catch (error) {
+              console.error("LifeOS automatic replanning alarm failed", error);
+              await this.schedulePlanningAlarm();
+            }
+          }
+          '''
+          new_alarm = '''  async alarm(): Promise<void> {
+            const now = new Date().toISOString();
+            try {
+              const cycle = await processUnifiedAlarm(this.schedulerStorage(), now, this.pushSender());
+              if (cycle.nextAlarmAt) await this.ctx.storage.setAlarm(Date.parse(cycle.nextAlarmAt));
+              else await this.ctx.storage.deleteAlarm();
+            } catch (error) {
+              console.error("LifeOS unified alarm failed", error);
+              await this.schedulePlanningAlarm();
+            }
+          }
+          '''
+          if old_alarm not in s: raise SystemExit('alarm anchor missing')
+          s = s.replace(old_alarm, new_alarm, 1)
+
+          data_anchor = '''    if (url.pathname === "/data") {
+          '''
+          attention_fetch = '''    if (
+              url.pathname === "/attention" ||
+              url.pathname === "/attention/preferences" ||
+              url.pathname === "/attention/push-subscriptions"
+            ) {
+              const ownerError = this.ensureOwner(request);
+              if (ownerError) return ownerError;
+
+              if (url.pathname === "/attention" && request.method === "GET") return this.getAttention(url);
+              if (url.pathname === "/attention" && request.method === "POST") return this.mutateAttention(request);
+              if (url.pathname === "/attention/preferences" && request.method === "GET") {
+                return json({ preferences: readAttentionPreferences(this.sql()), control: readAttentionControl(this.sql()) });
+              }
+              if (url.pathname === "/attention/preferences" && request.method === "PUT") return this.putAttentionPreferences(request);
+              if (url.pathname === "/attention/push-subscriptions" && request.method === "GET") {
+                return json({ subscriptions: listPushSubscriptions(this.sql()) });
+              }
+              if (url.pathname === "/attention/push-subscriptions" && (request.method === "POST" || request.method === "DELETE")) {
+                return this.mutatePushSubscription(request);
+              }
+              return json({ error: "Method not allowed" }, 405);
+            }
+
+          ''' + data_anchor
+          if data_anchor not in s: raise SystemExit('data route anchor missing')
+          s = s.replace(data_anchor, attention_fetch, 1)
+
+          old_schedule = '''  private async schedulePlanningAlarm(): Promise<void> {
+            const planning = planningStatusView(this.sql());
+            if (planning.status !== "queued" || !planning.pending) return;
+            await this.ctx.storage.setAlarm(Date.parse(planning.pending.notBefore));
+          }
+          '''
+          new_schedule = '''  private pushSender() {
+            const subject = this.lifeOSEnv.WEB_PUSH_VAPID_SUBJECT;
+            const publicKey = this.lifeOSEnv.WEB_PUSH_VAPID_PUBLIC_KEY;
+            const privateJwk = this.lifeOSEnv.WEB_PUSH_VAPID_PRIVATE_JWK;
+            if (!subject || !publicKey || !privateJwk) return null;
+            try {
+              const parsed = JSON.parse(privateJwk) as JsonWebKey;
+              const ttl = Number(this.lifeOSEnv.WEB_PUSH_TTL_SECONDS ?? "3600");
+              return createWebPushSender(this.schedulerStorage(), {
+                vapidSubject: subject,
+                vapidPublicKey: publicKey,
+                vapidPrivateJwk: parsed,
+                ttlSeconds: Number.isFinite(ttl) ? ttl : 3600,
+              });
+            } catch {
+              return null;
+            }
+          }
+
+          private async schedulePlanningAlarm(): Promise<void> {
+            const now = new Date().toISOString();
+            const next = nextUnifiedAlarmAt(this.schedulerStorage(), now);
+            if (next) await this.ctx.storage.setAlarm(Date.parse(next));
+            else await this.ctx.storage.deleteAlarm();
+          }
+          '''
+          if old_schedule not in s: raise SystemExit('schedule anchor missing')
+          s = s.replace(old_schedule, new_schedule, 1)
+
+          old_exec_vars = '''    const at = new Date().toISOString();
+            let enqueued = false;
+            try {
+          '''
+          new_exec_vars = '''    const at = new Date().toISOString();
+            let enqueued = false;
+            let attentionEnqueued = false;
+            try {
+          '''
+          if old_exec_vars not in s: raise SystemExit('execution vars anchor missing')
+          s = s.replace(old_exec_vars, new_exec_vars, 1)
+
+          old_hook = '''          onApplied: (applied, action) => {
+                    if (action.action === "start") return;
+                    const triggerCode: PlanningTriggerCode = action.action === "complete"
+          '''
+          new_hook = '''          onApplied: (applied, action) => {
+                    enqueueAttentionEvaluation(this.sql(), `execution_${action.action}`, at, true);
+                    attentionEnqueued = true;
+                    if (action.action === "start") return;
+                    const triggerCode: PlanningTriggerCode = action.action === "complete"
+          '''
+          if old_hook not in s: raise SystemExit('execution hook anchor missing')
+          s = s.replace(old_hook, new_hook, 1)
+          s = s.replace('''      if (enqueued) await this.schedulePlanningAlarm();
+              return json(result);
+          ''','''      if (enqueued || attentionEnqueued) await this.schedulePlanningAlarm();
+              return json(result);
+          ''',1)
+
+          process_anchor = '''      const outcome = processPendingPlanning(this.schedulerStorage(), at, automaticOptions);
+              if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+          '''
+          process_insert = '''      const outcome = processPendingPlanning(this.schedulerStorage(), at, automaticOptions);
+              if (outcome.status === "published") {
+                this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "plan_published", at, true));
+              }
+              await this.schedulePlanningAlarm();
+          '''
+          if process_anchor not in s: raise SystemExit('manual replan anchor missing')
+          s = s.replace(process_anchor, process_insert, 1)
+
+          apply_anchor = '''    if (action === "apply") {
+                const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
+                if (result.replanEnqueued) await this.schedulePlanningAlarm();
+                return json(result);
+              }
+          '''
+          apply_insert = '''    if (action === "apply") {
+                const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
+                if (!result.idempotent) {
+                  this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "ai_proposal_applied", at));
+                }
+                if (result.replanEnqueued || !result.idempotent) await this.schedulePlanningAlarm();
+                return json(result);
+              }
+          '''
+          if apply_anchor not in s: raise SystemExit('AI apply anchor missing')
+          s = s.replace(apply_anchor, apply_insert, 1)
+
+          snapshot_anchor = '''  private getSnapshot(): LifeOSSnapshot {
+          '''
+          attention_methods = '''  private getAttention(url: URL): Response {
+            const includeResolved = url.searchParams.get("includeResolved") === "true";
+            const rawLimit = Number(url.searchParams.get("limit") ?? "100");
+            const limit = Number.isFinite(rawLimit) ? rawLimit : 100;
+            return json({
+              items: readAttentionItems(this.sql(), includeResolved, limit),
+              preferences: readAttentionPreferences(this.sql()),
+              control: readAttentionControl(this.sql()),
+            });
+          }
+
+          private async mutateAttention(request: Request): Promise<Response> {
+            try {
+              const body = (await request.json()) as Record<string, unknown>;
+              if (typeof body.attentionId !== "string" || !body.attentionId) {
+                return json({ error: "attentionId is required", code: "invalid_attention_reference" }, 400);
+              }
+              if (body.action !== "acknowledge" && body.action !== "snooze") {
+                return json({ error: "Unsupported attention action", code: "invalid_action" }, 400);
+              }
+              const at = new Date().toISOString();
+              const item = this.ctx.storage.transactionSync(() => mutateAttentionItem(
+                this.sql(),
+                body.attentionId as string,
+                body.action as "acknowledge" | "snooze",
+                at,
+                typeof body.snoozeMinutes === "number" ? body.snoozeMinutes : undefined,
+              ));
+              await this.schedulePlanningAlarm();
+              return json({ item, control: readAttentionControl(this.sql()) });
+            } catch (error) {
+              if (error instanceof SyntaxError) return json({ error: "Invalid JSON", code: "invalid_json" }, 400);
+              if (error instanceof Error && error.message === "attention_not_found") {
+                return json({ error: "Attention item was not found", code: "attention_not_found" }, 404);
+              }
+              return json({ error: "Attention update failed" }, 500);
+            }
+          }
+
+          private async putAttentionPreferences(request: Request): Promise<Response> {
+            try {
+              const body = (await request.json()) as Record<string, unknown>;
+              const at = new Date().toISOString();
+              const preferences = this.ctx.storage.transactionSync(() => {
+                const next = updateAttentionPreferences(this.sql(), body, at);
+                enqueueAttentionEvaluation(this.sql(), "attention_preferences_changed", at, true);
+                return next;
+              });
+              await this.schedulePlanningAlarm();
+              return json({ preferences, control: readAttentionControl(this.sql()) });
+            } catch (error) {
+              if (error instanceof SyntaxError) return json({ error: "Invalid JSON", code: "invalid_json" }, 400);
+              return json({ error: "Attention preferences update failed" }, 400);
+            }
+          }
+
+          private async mutatePushSubscription(request: Request): Promise<Response> {
+            try {
+              const body = (await request.json()) as Record<string, unknown>;
+              const at = new Date().toISOString();
+              if (request.method === "DELETE") {
+                if (typeof body.endpoint !== "string" || !body.endpoint) {
+                  return json({ error: "endpoint is required", code: "invalid_push_subscription" }, 400);
+                }
+                this.ctx.storage.transactionSync(() => removePushSubscription(this.sql(), body.endpoint as string, at));
+                return new Response(null, { status: 204 });
+              }
+              const source = body.subscription && typeof body.subscription === "object"
+                ? body.subscription as Record<string, unknown>
+                : body;
+              const keys = source.keys && typeof source.keys === "object"
+                ? source.keys as Record<string, unknown>
+                : source;
+              if (
+                typeof source.endpoint !== "string" ||
+                typeof keys.p256dh !== "string" ||
+                typeof keys.auth !== "string"
+              ) {
+                return json({ error: "Invalid push subscription", code: "invalid_push_subscription" }, 400);
+              }
+              const subscription = this.ctx.storage.transactionSync(() => upsertPushSubscription(this.sql(), {
+                endpoint: source.endpoint as string,
+                p256dh: keys.p256dh as string,
+                auth: keys.auth as string,
+                userAgent: typeof body.userAgent === "string" ? body.userAgent : undefined,
+              }, at));
+              return json({ subscription }, 201);
+            } catch (error) {
+              if (error instanceof SyntaxError) return json({ error: "Invalid JSON", code: "invalid_json" }, 400);
+              if (error instanceof Error && error.message === "invalid_push_subscription") {
+                return json({ error: "Invalid push subscription", code: "invalid_push_subscription" }, 400);
+              }
+              return json({ error: "Push subscription update failed" }, 500);
+            }
+          }
+
+          ''' + snapshot_anchor
+          if snapshot_anchor not in s: raise SystemExit('snapshot anchor missing')
+          s = s.replace(snapshot_anchor, attention_methods, 1)
+
+          # Save path: track task/event attention changes in the same transaction.
+          save_vars = '''    let enqueued = false;
+            const payload = JSON.stringify(body.entity);
+          '''
+          save_vars_new = '''    let enqueued = false;
+            let attentionEnqueued = false;
+            const payload = JSON.stringify(body.entity);
+          '''
+          if save_vars not in s: raise SystemExit('save vars anchor missing')
+          s = s.replace(save_vars, save_vars_new, 1)
+          save_close = '''      if (triggerCode && schedulerProjectionChanged(body.entityType, previous, body.entity)) {
+                enqueuePlanningChange(this.sql(), {
+                  triggerCode,
+                  affectedEntities: [{ entityType: body.entityType, entityId: body.entity.id }],
+                  changedFields: [`${body.entityType}.scheduler_projection`],
+                }, at);
+                enqueued = true;
+              }
+            });
+
+            if (enqueued) await this.schedulePlanningAlarm();
+          '''
+          save_close_new = '''      if (triggerCode && schedulerProjectionChanged(body.entityType, previous, body.entity)) {
+                enqueuePlanningChange(this.sql(), {
+                  triggerCode,
+                  affectedEntities: [{ entityType: body.entityType, entityId: body.entity.id }],
+                  changedFields: [`${body.entityType}.scheduler_projection`],
+                }, at);
+                enqueued = true;
+              }
+              if ((body.entityType === "task" || body.entityType === "event") && (!previous || JSON.stringify(previous) !== payload)) {
+                enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);
+                attentionEnqueued = true;
+              }
+            });
+
+            if (enqueued || attentionEnqueued) await this.schedulePlanningAlarm();
+          '''
+          if save_close not in s: raise SystemExit('save close anchor missing')
+          s = s.replace(save_close, save_close_new, 1)
+
+          delete_vars = '''    const at = new Date().toISOString();
+            let enqueued = false;
+            this.ctx.storage.transactionSync(() => {
+          '''
+          delete_vars_new = '''    const at = new Date().toISOString();
+            let enqueued = false;
+            let attentionEnqueued = false;
+            this.ctx.storage.transactionSync(() => {
+          '''
+          # second occurrence after execution vars has already changed; use rfind-ish replace once from delete method region.
+          idx = s.find('  private async deleteEntity')
+          if idx < 0: raise SystemExit('delete method missing')
+          tail = s[idx:]
+          if delete_vars not in tail: raise SystemExit('delete vars anchor missing')
+          tail = tail.replace(delete_vars, delete_vars_new, 1)
+          s = s[:idx] + tail
+          delete_close = '''      if (triggerCode && previous && schedulerProjectionChanged(body.entityType, previous, null)) {
+                enqueuePlanningChange(this.sql(), {
+                  triggerCode,
+                  affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
+                  changedFields: [`${body.entityType}.deleted`],
+                }, at);
+                enqueued = true;
+              }
+            });
+
+            if (enqueued) await this.schedulePlanningAlarm();
+          '''
+          delete_close_new = '''      if (triggerCode && previous && schedulerProjectionChanged(body.entityType, previous, null)) {
+                enqueuePlanningChange(this.sql(), {
+                  triggerCode,
+                  affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
+                  changedFields: [`${body.entityType}.deleted`],
+                }, at);
+                enqueued = true;
+              }
+              if (previous && (body.entityType === "task" || body.entityType === "event")) {
+                enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);
+                attentionEnqueued = true;
+              }
+            });
+
+            if (enqueued || attentionEnqueued) await this.schedulePlanningAlarm();
+          '''
+          if delete_close not in s: raise SystemExit('delete close anchor missing')
+          s = s.replace(delete_close, delete_close_new, 1)
+
+          # Do not migrate ephemeral attention control; preferences may migrate.
+          s = s.replace(
+            '.filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE),',
+            '.filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE && row.namespace !== ATTENTION_CONTROL_NAMESPACE),',
+            1,
+          )
+          s = s.replace(
+            'if (row.namespace === PLANNING_CONTROL_NAMESPACE) continue;',
+            'if (row.namespace === PLANNING_CONTROL_NAMESPACE || row.namespace === ATTENTION_CONTROL_NAMESPACE) continue;',
+            1,
+          )
+
+          import_tail = '''      if (affected.length > 0 || hasPlanningPreferences) {
+                enqueuePlanningChange(this.sql(), {
+                  triggerCode: "legacy_import",
+                  affectedEntities: affected,
+                  changedFields: hasPlanningPreferences ? ["legacy_import", "planning_preferences"] : ["legacy_import"],
+                }, at);
+                enqueued = true;
+              }
+            });
+
+            if (enqueued) await this.schedulePlanningAlarm();
+          '''
+          import_tail_new = '''      if (affected.length > 0 || hasPlanningPreferences) {
+                enqueuePlanningChange(this.sql(), {
+                  triggerCode: "legacy_import",
+                  affectedEntities: affected,
+                  changedFields: hasPlanningPreferences ? ["legacy_import", "planning_preferences"] : ["legacy_import"],
+                }, at);
+                enqueued = true;
+              }
+              if (body.payload!.entities.length > 0 || body.payload!.systemState.length > 0) {
+                enqueueAttentionEvaluation(this.sql(), "legacy_import", at, true);
+                enqueued = true;
+              }
+            });
+
+            if (enqueued) await this.schedulePlanningAlarm();
+          '''
+          if import_tail not in s: raise SystemExit('import tail anchor missing')
+          s = s.replace(import_tail, import_tail_new, 1)
+
+          p.write_text(s)
+          PY
+      - name: Commit patch and self-clean
+        run: |
+          rm .github/workflows/patch-attention-lifeos-user.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/worker/lifeos-user.ts .github/workflows/patch-attention-lifeos-user.yml
+          git commit -m "feat(attention): integrate Durable Object attention lifecycle"
+          git push origin HEAD:agent/proactive-attention
