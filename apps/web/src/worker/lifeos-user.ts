@@ -22,6 +22,11 @@ import {
   OWNER_SUBJECT_HEADER,
 } from "../server/lifeos-routing";
 import { ensureLifeOSSchema, type SqlExecutorLike } from "./schema";
+import {
+  readActivePlan,
+  regeneratePersistedPlan,
+  type RegeneratePlanOptions,
+} from "./plan-orchestration";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
@@ -158,6 +163,17 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return this.importLegacyMigration(request);
     }
 
+    if (url.pathname === "/plan") {
+      const ownerError = this.ensureOwner(request);
+      if (ownerError) return ownerError;
+
+      if (request.method === "GET") {
+        const active = readActivePlan(this.ctx.storage.sql as unknown as SqlExecutorLike);
+        return active ? json(active) : json({ error: "No active plan" }, 404);
+      }
+      if (request.method === "POST") return this.regeneratePlan(request);
+    }
+
     if (url.pathname === "/data") {
       const ownerError = this.ensureOwner(request);
       if (ownerError) return ownerError;
@@ -210,6 +226,31 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     });
 
     return outcome === "mismatch" ? json({ error: "LifeOS owner mismatch" }, 403) : null;
+  }
+
+  private async regeneratePlan(request: Request): Promise<Response> {
+    let options: RegeneratePlanOptions = {};
+    try {
+      const raw = await request.text();
+      if (raw.trim()) options = JSON.parse(raw) as RegeneratePlanOptions;
+    } catch {
+      return json({ error: "Invalid plan request JSON" }, 400);
+    }
+
+    try {
+      const result = regeneratePersistedPlan(
+        {
+          sql: this.ctx.storage.sql as unknown as SqlExecutorLike,
+          transaction: <T>(callback: () => T) => this.ctx.storage.transactionSync(callback),
+        },
+        options,
+      );
+      return json(result);
+    } catch (error) {
+      if (error instanceof RangeError) return json({ error: error.message }, 400);
+      console.error("LifeOS plan regeneration failed", error);
+      return json({ error: "Plan regeneration failed" }, 500);
+    }
   }
 
   private getSnapshot(): LifeOSSnapshot {
