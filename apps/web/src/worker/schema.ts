@@ -1,4 +1,4 @@
-export const CURRENT_STORAGE_SCHEMA_VERSION = 3;
+export const CURRENT_STORAGE_SCHEMA_VERSION = 4;
 
 type SqlValue = string | number | null | ArrayBuffer | ArrayBufferView;
 
@@ -182,6 +182,33 @@ function createV3DomainTables(sql: SqlExecutorLike): void {
   `);
 }
 
+function createV4AITables(sql: SqlExecutorLike): void {
+  sql.exec(`
+    CREATE TABLE IF NOT EXISTS ai_proposals (
+      id TEXT PRIMARY KEY,
+      request_id TEXT NOT NULL,
+      capability_id TEXT NOT NULL,
+      prompt_version TEXT NOT NULL,
+      context_version TEXT NOT NULL,
+      structured_output_version TEXT NOT NULL,
+      status TEXT NOT NULL,
+      source_planning_state_version INTEGER NOT NULL,
+      source_published_revision INTEGER NOT NULL,
+      payload TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      approved_at TEXT,
+      rejected_at TEXT,
+      applied_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS ai_proposals_status_created_idx
+      ON ai_proposals (status, created_at);
+    CREATE INDEX IF NOT EXISTS ai_proposals_request_idx
+      ON ai_proposals (request_id);
+  `);
+}
+
 function migrateLegacyEntities(sql: SqlExecutorLike): void {
   sql.exec(`
     DROP TABLE IF EXISTS entities_v3;
@@ -235,6 +262,7 @@ export function ensureLifeOSSchema(sql: SqlExecutorLike): void {
   if (!hasEntities) {
     createBaseTablesV3(sql);
     createV3DomainTables(sql);
+    createV4AITables(sql);
     setSchemaVersion(sql, CURRENT_STORAGE_SCHEMA_VERSION);
     return;
   }
@@ -242,12 +270,13 @@ export function ensureLifeOSSchema(sql: SqlExecutorLike): void {
   ensureMetadataTable(sql);
   const currentVersion = readSchemaVersion(sql);
 
-  if (currentVersion < CURRENT_STORAGE_SCHEMA_VERSION) {
+  if (currentVersion < 3) {
     migrateLegacyEntities(sql);
     migrateLegacySystemState(sql);
   }
 
   createBaseTablesV3(sql);
   createV3DomainTables(sql);
+  createV4AITables(sql);
   setSchemaVersion(sql, CURRENT_STORAGE_SCHEMA_VERSION);
 }
