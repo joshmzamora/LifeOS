@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getAuthRuntimeStatus } from "@/lib/auth";
 import { getAuthenticatedUserId } from "@/server/auth-session";
 import { handleDataRequest } from "@/server/lifeos-routing";
 
@@ -12,14 +13,22 @@ function dependencies() {
   };
 }
 
+function unavailable(): Response | null {
+  if (getAuthRuntimeStatus().coreConfigured) return null;
+  return Response.json(
+    { error: "Authentication is not configured" },
+    { status: 503, headers: { "cache-control": "no-store" } },
+  );
+}
+
 export function GET(request: Request) {
-  return handleDataRequest(request, dependencies());
+  return unavailable() ?? handleDataRequest(request, dependencies());
 }
 
 export function PUT(request: Request) {
-  return handleDataRequest(request, dependencies());
+  return unavailable() ?? handleDataRequest(request, dependencies());
 }
 
 export function DELETE(request: Request) {
-  return handleDataRequest(request, dependencies());
+  return unavailable() ?? handleDataRequest(request, dependencies());
 }
