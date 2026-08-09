@@ -30,6 +30,7 @@ export function LifeOSApp() {
   useEffect(() => {
     if (loading || activeView !== "today") return;
     let active = true;
+    setPlan(null);
     setPlanning(true);
     setPlanError(null);
 
