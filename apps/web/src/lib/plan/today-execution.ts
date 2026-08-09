@@ -92,7 +92,7 @@ export function executionBlocksForDate(
 }
 
 export function selectCurrentBlock(blocks: ExecutionBlock[], now: Date): ExecutionBlock | null {
-  return blocks.find((item) => item.start <= now && item.end > now) ?? null;
+  return blocks.find((item) => !item.completed && item.start <= now && item.end > now) ?? null;
 }
 
 export function selectNextBlocks(
@@ -102,7 +102,7 @@ export function selectNextBlocks(
 ): ExecutionBlock[] {
   const today = sameLocalDay(now, selectedDate);
   return blocks
-    .filter((item) => !today || item.start > now)
+    .filter((item) => !item.completed && (!today || item.start > now))
     .sort(
       (left, right) =>
         left.start.getTime() - right.start.getTime() ||
