@@ -1,0 +1,52 @@
+name: Scheduler validation
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Regenerate lockfile metadata
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Commit generated lockfile if needed
+        shell: bash
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: sync scheduler test lockfile"
+          git push origin HEAD:${GITHUB_HEAD_REF}
+
+      - name: Install cleanly from lockfile
+        run: npm ci
+
+      - name: Run all workspace tests
+        run: npm test
+
+      - name: Run all workspace typechecks
+        run: npm run typecheck
