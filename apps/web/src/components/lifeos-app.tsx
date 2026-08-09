@@ -1,6 +1,6 @@
 "use client";
 
-import type { Routine } from "@lifeos/core";
+import type { Event, Routine, Task } from "@lifeos/core";
 import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
@@ -18,14 +18,42 @@ export function LifeOSApp() {
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
+  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const store = useLifeOSStore();
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
+    setEditingEvent(null);
+    setEditingTask(null);
     setInitialKind(kind);
     setSheetOpen(true);
   }, []);
+
+  function openEditEvent(id: string) {
+    const event = store.data.events.find((item) => item.id === id);
+    if (!event) return;
+    setEditingTask(null);
+    setEditingEvent(event);
+    setInitialKind("event");
+    setSheetOpen(true);
+  }
+
+  function openEditTask(id: string) {
+    const task = store.data.tasks.find((item) => item.id === id);
+    if (!task) return;
+    setEditingEvent(null);
+    setEditingTask(task);
+    setInitialKind("task");
+    setSheetOpen(true);
+  }
+
+  function closeItemSheet() {
+    setSheetOpen(false);
+    setEditingEvent(null);
+    setEditingTask(null);
+  }
 
   function openNewRoutine() {
     setEditingRoutine(null);
@@ -79,6 +107,10 @@ export function LifeOSApp() {
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
             onToggleTask={(id) => void store.toggleTask(id)}
+            onEditTask={openEditTask}
+            onDeleteTask={(id) => void store.deleteTask(id)}
+            onEditEvent={openEditEvent}
+            onDeleteEvent={(id) => void store.deleteEvent(id)}
             onReload={store.refresh}
           />
         )}
@@ -95,6 +127,8 @@ export function LifeOSApp() {
             tasks={store.data.tasks}
             onAdd={() => openAdd("task")}
             onToggleTask={(id) => void store.toggleTask(id)}
+            onEditTask={openEditTask}
+            onDeleteTask={(id) => void store.deleteTask(id)}
           />
         )}
         {activeView === "settings" && (
@@ -116,9 +150,13 @@ export function LifeOSApp() {
         <AddItemSheet
           open
           initialKind={initialKind}
-          onClose={() => setSheetOpen(false)}
+          event={editingEvent}
+          task={editingTask}
+          onClose={closeItemSheet}
           onAddEvent={store.addEvent}
+          onUpdateEvent={store.updateEvent}
           onAddTask={store.addTask}
+          onUpdateTask={store.updateTask}
         />
       )}
 
