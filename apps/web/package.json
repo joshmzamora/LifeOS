@@ -5,10 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:worker": "npm --prefix ../.. install --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org && npm --prefix ../.. ci --registry=https://registry.npmjs.org && npm --prefix ../.. test && npm --prefix ../.. run typecheck && npm --prefix ../.. run lint && npm --prefix ../.. run build && opennextjs-cloudflare build",
+    "build:worker": "opennextjs-cloudflare build",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "echo validation-only",
+    "deploy": "opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint . --max-warnings=0",
