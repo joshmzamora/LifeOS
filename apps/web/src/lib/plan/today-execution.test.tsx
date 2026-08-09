@@ -202,6 +202,25 @@ describe("Today execution model", () => {
     expect(selectNextBlocks(blocks, new Date(2026, 7, 9, 14), date)).toEqual([]);
   });
 
+  it("keeps a historical cancellation terminal and non-actionable", () => {
+    const date = new Date(2026, 7, 9);
+    const data = snapshot([task("cancelled")]);
+    const blocks = executionBlocksForDate(
+      data,
+      plan([block("cancelled-block", "cancelled", new Date(2026, 7, 9, 10), new Date(2026, 7, 9, 11))]),
+      date,
+      [record("cancelled", "cancelled-block", "cancelled", "cancelled")],
+    );
+
+    expect(blocks[0]?.executionState).toBe("skipped");
+    expect(selectCurrentBlock(blocks, new Date(2026, 7, 9, 10, 30))).toBeNull();
+    expect(selectNextBlocks(blocks, new Date(2026, 7, 9, 9), date)).toEqual([]);
+    expect(progressSummary(data, blocks, new Date(2026, 7, 9, 10, 30))).toMatchObject({
+      skippedBlocks: 1,
+      status: "attention",
+    });
+  });
+
   it("derives an explicit empty-plan state", () => {
     const data = snapshot([task("open")]);
     const date = new Date(2026, 7, 9);
