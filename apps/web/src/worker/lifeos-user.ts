@@ -1,9 +1,20 @@
 import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
+import {
+  DEFAULT_SCHEDULER_RULES,
+  deterministicScheduler,
+  type SchedulePlan,
+  type SchedulerRules,
+  type SchedulerWindow,
+} from "@lifeos/scheduler";
 import { DurableObject } from "cloudflare:workers";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
+  payload: string;
+}
+
+interface SystemStateRow extends Record<string, SqlStorageValue> {
   payload: string;
 }
 
@@ -15,6 +26,14 @@ interface SaveRequest {
 interface DeleteRequest {
   entityType: EntityType;
   id: string;
+}
+
+interface PlanRequest {
+  window: SchedulerWindow;
+  localDate: string;
+  timeZone: string;
+  planningInstant: string;
+  rules?: Partial<SchedulerRules>;
 }
 
 const ENTITY_TYPES: EntityType[] = ["event", "task", "routine"];
@@ -39,6 +58,20 @@ function isEntity(value: unknown): value is Event | Task | Routine {
     typeof entity.createdAt === "string" &&
     typeof entity.updatedAt === "string" &&
     typeof entity.schedulingType === "string"
+  );
+}
+
+function isPlanRequest(value: unknown): value is PlanRequest {
+  if (!value || typeof value !== "object") return false;
+  const body = value as Record<string, unknown>;
+  const window = body.window as Record<string, unknown> | undefined;
+  return (
+    !!window &&
+    typeof window.start === "string" &&
+    typeof window.end === "string" &&
+    typeof body.localDate === "string" &&
+    typeof body.timeZone === "string" &&
+    typeof body.planningInstant === "string"
   );
 }
 
@@ -87,6 +120,14 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return json(this.getSnapshot());
     }
 
+    if (request.method === "GET" && url.pathname === "/plan") {
+      return json(this.getLatestPlan());
+    }
+
+    if (request.method === "POST" && url.pathname === "/plan") {
+      return this.createPlan(await request.json());
+    }
+
     if (request.method === "PUT" && url.pathname === "/entity") {
       return this.saveEntity((await request.json()) as SaveRequest);
     }
@@ -116,6 +157,63 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     }
 
     return snapshot;
+  }
+
+  private getLatestPlan(): SchedulePlan | null {
+    const rows = this.ctx.storage.sql.exec<SystemStateRow>(
+      "SELECT payload FROM system_state WHERE namespace = 'scheduler' LIMIT 1",
+    );
+    for (const row of rows) return JSON.parse(row.payload) as SchedulePlan;
+    return null;
+  }
+
+  private createPlan(body: unknown): Response {
+    if (!isPlanRequest(body)) {
+      return json({ error: "Invalid daily planning request" }, 400);
+    }
+
+    try {
+      const snapshot = this.getSnapshot();
+      const rules: SchedulerRules = {
+        ...DEFAULT_SCHEDULER_RULES,
+        ...body.rules,
+        workingWindows: body.rules?.workingWindows ?? DEFAULT_SCHEDULER_RULES.workingWindows,
+      };
+      const plan = deterministicScheduler.createPlan({
+        window: body.window,
+        localDate: body.localDate,
+        timeZone: body.timeZone,
+        planningInstant: body.planningInstant,
+        events: snapshot.events,
+        tasks: snapshot.tasks,
+        routines: snapshot.routines,
+        rules,
+      });
+      const payload = JSON.stringify(plan);
+      this.ctx.storage.sql.exec(
+        `INSERT INTO system_state (namespace, payload, updated_at)
+         VALUES ('scheduler', ?, ?)
+         ON CONFLICT (namespace) DO UPDATE SET
+           payload = excluded.payload,
+           updated_at = excluded.updated_at`,
+        payload,
+        body.planningInstant,
+      );
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, 'scheduler', 'generate_plan', NULL, NULL, ?)`,
+        crypto.randomUUID(),
+        body.planningInstant,
+        payload,
+      );
+      return json(plan);
+    } catch (error) {
+      return json(
+        { error: error instanceof Error ? error.message : "Daily plan could not be generated" },
+        400,
+      );
+    }
   }
 
   private saveEntity(body: SaveRequest): Response {
