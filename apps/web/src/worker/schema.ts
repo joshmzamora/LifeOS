@@ -1,4 +1,4 @@
-export const CURRENT_STORAGE_SCHEMA_VERSION = 4;
+export const CURRENT_STORAGE_SCHEMA_VERSION = 5;
 
 type SqlValue = string | number | null | ArrayBuffer | ArrayBufferView;
 
@@ -209,6 +209,85 @@ function createV4AITables(sql: SqlExecutorLike): void {
   `);
 }
 
+function createV5AttentionTables(sql: SqlExecutorLike): void {
+  sql.exec(`
+    CREATE TABLE IF NOT EXISTS attention_items (
+      id TEXT PRIMARY KEY,
+      dedupe_key TEXT NOT NULL UNIQUE,
+      kind TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      status TEXT NOT NULL,
+      subject_type TEXT,
+      subject_id TEXT,
+      occurrence_key TEXT,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      reason_codes TEXT NOT NULL,
+      first_seen_at TEXT NOT NULL,
+      last_seen_at TEXT NOT NULL,
+      snoozed_until TEXT,
+      acknowledged_at TEXT,
+      resolved_at TEXT,
+      next_transition_at TEXT,
+      push_eligible INTEGER NOT NULL DEFAULT 0,
+      payload TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS attention_items_status_severity_idx
+      ON attention_items (status, severity, last_seen_at);
+    CREATE INDEX IF NOT EXISTS attention_items_subject_idx
+      ON attention_items (subject_type, subject_id);
+    CREATE INDEX IF NOT EXISTS attention_items_transition_idx
+      ON attention_items (next_transition_at);
+
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id TEXT PRIMARY KEY,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      user_agent TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      disabled_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS push_subscriptions_active_idx
+      ON push_subscriptions (disabled_at, created_at);
+
+    CREATE TABLE IF NOT EXISTS push_dispatches (
+      id TEXT PRIMARY KEY,
+      attention_id TEXT NOT NULL,
+      dispatch_key TEXT NOT NULL UNIQUE,
+      status TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      next_attempt_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS push_dispatches_due_idx
+      ON push_dispatches (status, next_attempt_at);
+    CREATE INDEX IF NOT EXISTS push_dispatches_attention_idx
+      ON push_dispatches (attention_id);
+
+    CREATE TABLE IF NOT EXISTS push_deliveries (
+      id TEXT PRIMARY KEY,
+      dispatch_id TEXT NOT NULL,
+      subscription_id TEXT NOT NULL,
+      attempt INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      http_status INTEGER,
+      error_code TEXT,
+      attempted_at TEXT NOT NULL,
+      UNIQUE (dispatch_id, subscription_id, attempt)
+    );
+
+    CREATE INDEX IF NOT EXISTS push_deliveries_dispatch_idx
+      ON push_deliveries (dispatch_id, subscription_id, attempted_at);
+  `);
+}
+
 function migrateLegacyEntities(sql: SqlExecutorLike): void {
   sql.exec(`
     DROP TABLE IF EXISTS entities_v3;
@@ -263,6 +342,7 @@ export function ensureLifeOSSchema(sql: SqlExecutorLike): void {
     createBaseTablesV3(sql);
     createV3DomainTables(sql);
     createV4AITables(sql);
+    createV5AttentionTables(sql);
     setSchemaVersion(sql, CURRENT_STORAGE_SCHEMA_VERSION);
     return;
   }
@@ -278,5 +358,6 @@ export function ensureLifeOSSchema(sql: SqlExecutorLike): void {
   createBaseTablesV3(sql);
   createV3DomainTables(sql);
   createV4AITables(sql);
+  createV5AttentionTables(sql);
   setSchemaVersion(sql, CURRENT_STORAGE_SCHEMA_VERSION);
 }
