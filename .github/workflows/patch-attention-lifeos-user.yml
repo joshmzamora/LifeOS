@@ -1,9 +1,10 @@
 name: Patch attention integration
 
 on:
-  push:
+  pull_request:
     branches:
-      - agent/proactive-attention
+      - agent/ai-assistant-ui
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -435,9 +436,9 @@ jobs:
           PY
       - name: Commit patch and self-clean
         run: |
-          rm .github/workflows/patch-attention-lifeos-user.yml
+          rm .github/workflows/patch-attention-lifeos-user.yml .github/workflows/trigger-marker.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/src/worker/lifeos-user.ts .github/workflows/patch-attention-lifeos-user.yml
+          git add apps/web/src/worker/lifeos-user.ts .github/workflows/patch-attention-lifeos-user.yml .github/workflows/trigger-marker.txt
           git commit -m "feat(attention): integrate Durable Object attention lifecycle"
           git push origin HEAD:agent/proactive-attention
