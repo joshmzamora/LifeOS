@@ -1,6 +1,35 @@
-import { Database, Laptop, ShieldCheck } from "lucide-react";
+import type { Routine } from "@lifeos/core";
+import { Database, Laptop, Pencil, Plus, Power, ShieldCheck, Trash2 } from "lucide-react";
 
-export function SettingsView() {
+interface SettingsViewProps {
+  routines: Routine[];
+  onAddRoutine(): void;
+  onEditRoutine(routine: Routine): void;
+  onSetRoutineActive(id: string, active: boolean): void;
+  onDeleteRoutine(id: string): void;
+}
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function daysLabel(daysOfWeek: number[]): string {
+  const normalized = [...new Set(daysOfWeek)].sort((a, b) => a - b);
+  if (normalized.length === 7) return "Every day";
+  if (normalized.join(",") === "1,2,3,4,5") return "Weekdays";
+  if (normalized.join(",") === "0,6") return "Weekends";
+  return normalized.map((day) => DAY_NAMES[day] ?? "?").join(", ");
+}
+
+export function SettingsView({
+  routines,
+  onAddRoutine,
+  onEditRoutine,
+  onSetRoutineActive,
+  onDeleteRoutine,
+}: SettingsViewProps) {
+  const orderedRoutines = [...routines].sort(
+    (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
+  );
+
   return (
     <div className="view settings-view">
       <header className="view-header">
@@ -9,6 +38,71 @@ export function SettingsView() {
           <h1>Settings</h1>
         </div>
       </header>
+
+      <section className="settings-section routine-settings" aria-labelledby="routine-settings">
+        <div className="settings-section-heading">
+          <div>
+            <h2 id="routine-settings">Routines</h2>
+            <p>Reusable blocks that Plan My Day can place around fixed commitments.</p>
+          </div>
+          <button className="add-button" type="button" onClick={onAddRoutine}>
+            <Plus aria-hidden="true" size={16} /> Add routine
+          </button>
+        </div>
+
+        {orderedRoutines.length === 0 ? (
+          <div className="routine-empty">
+            <p>No routines yet. Add one for recurring habits, preparation blocks, or daily resets.</p>
+          </div>
+        ) : (
+          <ul className="routine-list" aria-label="Saved routines">
+            {orderedRoutines.map((routine) => (
+              <li key={routine.id} data-active={routine.active}>
+                <div className="routine-copy">
+                  <div className="routine-title-row">
+                    <strong>{routine.title}</strong>
+                    <span className="type-label" data-type={routine.schedulingType}>
+                      {routine.schedulingType}
+                    </span>
+                    <span className="routine-status" data-active={routine.active}>
+                      {routine.active ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+                  <p>
+                    {daysLabel(routine.daysOfWeek)} · {routine.preferredWindow.start}–{routine.preferredWindow.end} · {routine.estimatedMinutes} min
+                  </p>
+                  {routine.planned && routine.planned.length > 0 && (
+                    <small>{routine.planned.length} committed block{routine.planned.length === 1 ? "" : "s"}</small>
+                  )}
+                </div>
+                <div className="routine-actions" aria-label={`Manage ${routine.title}`}>
+                  <button type="button" onClick={() => onEditRoutine(routine)}>
+                    <Pencil aria-hidden="true" size={15} /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetRoutineActive(routine.id, !routine.active)}
+                  >
+                    <Power aria-hidden="true" size={15} />
+                    {routine.active ? "Deactivate" : "Activate"}
+                  </button>
+                  <button
+                    type="button"
+                    className="danger"
+                    onClick={() => {
+                      if (window.confirm(`Delete “${routine.title}”? This cannot be undone.`)) {
+                        onDeleteRoutine(routine.id);
+                      }
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" size={15} /> Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="settings-section" aria-labelledby="calendar-settings">
         <h2 id="calendar-settings">Calendar</h2>
