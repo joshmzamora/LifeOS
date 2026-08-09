@@ -1,4 +1,4 @@
-import type { ExecutionRecord, PlannedBlock, Routine, Task } from "@lifeos/core";
+import type { ExecutionRecord, PlannedBlock, Task } from "@lifeos/core";
 import type { SqlExecutorLike } from "./schema";
 
 type SqlScalar = string | number | null | ArrayBuffer | ArrayBufferView;
