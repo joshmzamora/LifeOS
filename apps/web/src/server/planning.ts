@@ -104,6 +104,24 @@ function parseWorkingWindows(value: unknown): Record<number, SchedulerWindow[]> 
   return result;
 }
 
+function parseTimeZone(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new PlanningInputError(
+      "invalid_scheduler_rules",
+      "timeZone must be a valid IANA time zone.",
+    );
+  }
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value }).format(0);
+  } catch {
+    throw new PlanningInputError(
+      "invalid_scheduler_rules",
+      "timeZone must be a valid IANA time zone.",
+    );
+  }
+  return value;
+}
+
 function parseRules(value: unknown): SchedulerRules {
   if (value === undefined) {
     return {
@@ -123,6 +141,7 @@ function parseRules(value: unknown): SchedulerRules {
     value.workingWindows === undefined
       ? { ...DEFAULT_SCHEDULER_RULES.workingWindows }
       : parseWorkingWindows(value.workingWindows);
+  const timeZone = parseTimeZone(value.timeZone ?? DEFAULT_SCHEDULER_RULES.timeZone);
 
   if (typeof dayStartsAt !== "string" || typeof dayEndsAt !== "string") {
     throw new PlanningInputError(
@@ -146,6 +165,7 @@ function parseRules(value: unknown): SchedulerRules {
     dayEndsAt,
     minimumBreakMinutes,
     workingWindows,
+    timeZone,
   };
 }
 
@@ -209,11 +229,32 @@ function taskAlreadyPlanned(task: Task, window: SchedulerWindow): boolean {
   return (task.planned ?? []).some((timing) => timingOverlapsWindow(timing, window));
 }
 
-function routineForWindow(routine: Routine, window: SchedulerWindow): Routine | null {
+function weekdayInTimeZone(instant: string, timeZone: string): number {
+  const value = Date.parse(instant);
+  if (!Number.isFinite(value)) return new Date(instant).getUTCDay();
+  const parts: Record<string, string> = {};
+  for (const part of new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(value))) {
+    if (part.type !== "literal") parts[part.type] = part.value;
+  }
+  return new Date(
+    Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)),
+  ).getUTCDay();
+}
+
+function routineForWindow(
+  routine: Routine,
+  window: SchedulerWindow,
+  timeZone: string,
+): Routine | null {
   const plannedWeekdays = new Set(
     (routine.planned ?? [])
       .filter((timing) => timingOverlapsWindow(timing, window))
-      .map((timing) => new Date(timing.start).getUTCDay()),
+      .map((timing) => weekdayInTimeZone(timing.start, timeZone)),
   );
   const daysOfWeek = routine.daysOfWeek.filter((weekday) => !plannedWeekdays.has(weekday));
   return daysOfWeek.length > 0 ? { ...routine, daysOfWeek } : null;
@@ -223,19 +264,21 @@ export function buildSchedulerInput(
   snapshot: LifeOSSnapshot,
   body: PlanningRequestBody,
 ): SchedulerInput {
+  const rules: SchedulerRules = {
+    ...DEFAULT_SCHEDULER_RULES,
+    ...body.rules,
+    workingWindows: body.rules?.workingWindows ?? DEFAULT_SCHEDULER_RULES.workingWindows,
+  };
+
   return {
     window: body.window,
     events: [...snapshot.events, ...committedAsEvents(snapshot, body.window)],
     tasks: snapshot.tasks.filter((task) => !task.completed && !taskAlreadyPlanned(task, body.window)),
     routines: snapshot.routines
       .filter((routine) => routine.active)
-      .map((routine) => routineForWindow(routine, body.window))
+      .map((routine) => routineForWindow(routine, body.window, rules.timeZone))
       .filter((routine): routine is Routine => Boolean(routine)),
-    rules: {
-      ...DEFAULT_SCHEDULER_RULES,
-      ...body.rules,
-      workingWindows: body.rules?.workingWindows ?? DEFAULT_SCHEDULER_RULES.workingWindows,
-    },
+    rules,
   };
 }
 
