@@ -2,7 +2,6 @@ import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/c
 import {
   eventPlanningChanged,
   invalidateCommittedPlannedTimings,
-  plannedFingerprintsForTask,
   taskPlanningChanged,
 } from "../lib/items/item-operations";
 
@@ -38,11 +37,13 @@ export function prepareEntitySave(
 ): PreparedEntitySave {
   if (entityType === "event") {
     const existing = snapshot.events.find((item) => item.id === entity.id);
-    if (!existing || !eventPlanningChanged(existing, entity as Event)) {
-      return { entity, invalidated: [] };
-    }
-    const invalidation = invalidateCommittedPlannedTimings(snapshot, now);
-    return { entity, invalidated: updatesFromInvalidation(invalidation) };
+    const schedulingChange = !existing || eventPlanningChanged(existing, entity as Event);
+    if (!schedulingChange) return { entity, invalidated: [] };
+
+    return {
+      entity,
+      invalidated: updatesFromInvalidation(invalidateCommittedPlannedTimings(snapshot, now)),
+    };
   }
 
   if (entityType === "task") {
@@ -52,15 +53,12 @@ export function prepareEntitySave(
       return { entity, invalidated: [] };
     }
 
-    const fingerprints = plannedFingerprintsForTask(existing);
-    const invalidation = fingerprints.size > 0
-      ? invalidateCommittedPlannedTimings(snapshot, now, fingerprints)
-      : null;
     return {
       entity: { ...task, planned: undefined },
-      invalidated: invalidation
-        ? updatesFromInvalidation(invalidation, { entityType: "task", id: task.id })
-        : [],
+      invalidated: updatesFromInvalidation(
+        invalidateCommittedPlannedTimings(snapshot, now),
+        { entityType: "task", id: task.id },
+      ),
     };
   }
 
@@ -78,12 +76,9 @@ export function prepareEntityDelete(
   }
 
   if (entityType === "task") {
-    const task = snapshot.tasks.find((item) => item.id === id);
-    if (!task) return [];
-    const fingerprints = plannedFingerprintsForTask(task);
-    if (fingerprints.size === 0) return [];
+    if (!snapshot.tasks.some((item) => item.id === id)) return [];
     return updatesFromInvalidation(
-      invalidateCommittedPlannedTimings(snapshot, now, fingerprints),
+      invalidateCommittedPlannedTimings(snapshot, now),
       { entityType: "task", id },
     );
   }
