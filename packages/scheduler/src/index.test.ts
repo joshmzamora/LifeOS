@@ -14,6 +14,7 @@ function rules(overrides: Partial<SchedulerRules> = {}): SchedulerRules {
     dayEndsAt: "13:00",
     minimumBreakMinutes: 0,
     workingWindows: {},
+    timeZone: "UTC",
     ...overrides,
   };
 }
@@ -32,7 +33,7 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
   };
 }
 
-function event(id: string, start: string, end: string): Event {
+function event(id: string, start: string, end: string, overrides: Partial<Event> = {}): Event {
   return {
     id,
     title: id,
@@ -42,6 +43,7 @@ function event(id: string, start: string, end: string): Event {
     schedulingType: "fixed",
     start,
     end,
+    ...overrides,
   };
 }
 
@@ -211,6 +213,94 @@ describe("DeterministicTimeBlockScheduler", () => {
         end: "2026-08-10T10:10:00.000Z",
       }),
     ]);
+  });
+
+  it("evaluates planning hours and routine weekdays in America/Chicago during DST", () => {
+    const plan = createSchedulePlan({
+      window: {
+        start: "2026-08-10T05:00:00.000Z",
+        end: "2026-08-11T05:00:00.000Z",
+      },
+      events: [],
+      tasks: [task("morning")],
+      routines: [
+        routine("evening", {
+          daysOfWeek: [1],
+          preferredWindow: { start: "18:00", end: "19:00" },
+        }),
+      ],
+      rules: rules({
+        dayStartsAt: "07:00",
+        dayEndsAt: "22:00",
+        timeZone: "America/Chicago",
+      }),
+    });
+
+    expect(plan.blocks).toEqual([
+      expect.objectContaining({
+        entityId: "morning",
+        start: "2026-08-10T12:00:00.000Z",
+        end: "2026-08-10T13:00:00.000Z",
+      }),
+      expect.objectContaining({
+        entityId: "evening",
+        start: "2026-08-10T23:00:00.000Z",
+        end: "2026-08-10T23:30:00.000Z",
+      }),
+    ]);
+  });
+
+  it("handles a 23-hour America/Chicago spring-forward day", () => {
+    const plan = createSchedulePlan({
+      window: {
+        start: "2026-03-08T06:00:00.000Z",
+        end: "2026-03-09T05:00:00.000Z",
+      },
+      events: [],
+      tasks: [task("sunday")],
+      routines: [],
+      rules: rules({
+        dayStartsAt: "07:00",
+        dayEndsAt: "22:00",
+        timeZone: "America/Chicago",
+      }),
+    });
+
+    expect(plan.blocks[0]).toMatchObject({
+      entityId: "sunday",
+      start: "2026-03-08T12:00:00.000Z",
+      end: "2026-03-08T13:00:00.000Z",
+    });
+  });
+
+  it("keeps recurring events at the same local wall-clock time across DST", () => {
+    const plan = createSchedulePlan({
+      window: {
+        start: "2026-03-09T05:00:00.000Z",
+        end: "2026-03-10T05:00:00.000Z",
+      },
+      events: [
+        event(
+          "weekly",
+          "2026-03-02T15:00:00.000Z",
+          "2026-03-02T16:00:00.000Z",
+          { recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [1] } },
+        ),
+      ],
+      tasks: [task("after")],
+      routines: [],
+      rules: rules({
+        dayStartsAt: "09:00",
+        dayEndsAt: "12:00",
+        timeZone: "America/Chicago",
+      }),
+    });
+
+    expect(plan.blocks[0]).toMatchObject({
+      entityId: "after",
+      start: "2026-03-09T15:00:00.000Z",
+      end: "2026-03-09T16:00:00.000Z",
+    });
   });
 
   it("returns byte-for-byte equivalent output for identical input", () => {
