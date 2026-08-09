@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   editEventEntity,
   editTaskEntity,
+  setTaskCompletedEntity,
+  startTaskEntity,
   type EventInput,
   type TaskInput,
 } from "@/lib/items/item-operations";
@@ -28,6 +30,7 @@ interface LifeOSStore {
   addTask(input: NewTaskInput): Promise<void>;
   updateTask(id: string, input: NewTaskInput): Promise<void>;
   deleteTask(id: string): Promise<void>;
+  startTask(id: string): Promise<void>;
   toggleTask(id: string): Promise<void>;
   addRoutine(input: NewRoutineInput): Promise<void>;
   updateRoutine(id: string, input: NewRoutineInput): Promise<void>;
@@ -125,16 +128,18 @@ export function useLifeOSStore(): LifeOSStore {
     const task = data.tasks.find((item) => item.id === id);
     if (!task) return;
 
-    const updatedAt = new Date().toISOString();
-    const updatedTask: Task = {
-      ...task,
-      completed: !task.completed,
-      updatedAt,
-      actual: !task.completed
-        ? { ...task.actual, completedAt: updatedAt }
-        : { ...task.actual, completedAt: undefined },
-    };
+    const updatedTask = setTaskCompletedEntity(task, !task.completed, new Date().toISOString());
 
+    await repository.current.saveTask(updatedTask);
+    await refresh();
+  }, [data.tasks, refresh]);
+
+  const startTask = useCallback(async (id: string) => {
+    if (!repository.current) return;
+    const task = data.tasks.find((item) => item.id === id);
+    if (!task) return;
+    const updatedTask = startTaskEntity(task, new Date().toISOString());
+    if (updatedTask === task) return;
     await repository.current.saveTask(updatedTask);
     await refresh();
   }, [data.tasks, refresh]);
@@ -194,6 +199,7 @@ export function useLifeOSStore(): LifeOSStore {
     addTask,
     updateTask,
     deleteTask,
+    startTask,
     toggleTask,
     addRoutine,
     updateRoutine,

@@ -5,6 +5,8 @@ import {
   editTaskEntity,
   removeEventFromSnapshot,
   removeTaskFromSnapshot,
+  setTaskCompletedEntity,
+  startTaskEntity,
 } from "./item-operations";
 
 const CREATED_AT = "2026-08-01T12:00:00.000Z";
@@ -118,6 +120,30 @@ describe("task and event operations", () => {
       planned: existing.planned,
     });
     expect(updated.due).toBe(undefined);
+  });
+
+  it("records task start and completion timing without changing scheduling fields", () => {
+    const openTask: Task = { ...task(), completed: false, actual: undefined };
+    const started = startTaskEntity(openTask, "2026-08-09T20:00:00.000Z");
+    const completed = setTaskCompletedEntity(started, true, "2026-08-09T20:42:00.000Z");
+
+    expect(started.actual).toEqual({ startedAt: "2026-08-09T20:00:00.000Z" });
+    expect(completed).toMatchObject({
+      completed: true,
+      estimatedMinutes: openTask.estimatedMinutes,
+      planned: openTask.planned,
+      actual: {
+        startedAt: "2026-08-09T20:00:00.000Z",
+        completedAt: "2026-08-09T20:42:00.000Z",
+        actualMinutes: 42,
+      },
+    });
+  });
+
+  it("resets actual timing when a completed task is reopened", () => {
+    const reopened = setTaskCompletedEntity(task(), false, UPDATED_AT);
+    expect(reopened.completed).toBe(false);
+    expect(reopened.actual).toBeUndefined();
   });
 
   it("removes a deleted event from snapshots without disturbing other entity types", () => {

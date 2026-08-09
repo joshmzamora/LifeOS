@@ -126,4 +126,27 @@ describe("PlanPreview", () => {
     expect(html).toContain("Committed");
     expect(html).not.toContain("Task preview");
   });
+
+  it("offers start and complete actions for committed task execution", () => {
+    const committed = {
+      ...taskPreviewBlock,
+      appliedAt: "2026-08-09T18:40:00.000Z",
+      planFingerprint: "1234567890abcdef",
+    };
+    const readyHtml = renderToStaticMarkup(createElement(CommittedPlan, {
+      blocks: [committed],
+      onStartTask: () => undefined,
+      onCompleteTask: () => undefined,
+    }));
+    const startedHtml = renderToStaticMarkup(createElement(CommittedPlan, {
+      blocks: [{ ...committed, startedAt: "2026-08-10T09:02:00.000Z" }],
+      onStartTask: () => undefined,
+      onCompleteTask: () => undefined,
+    }));
+
+    expect(readyHtml).toContain("Start");
+    expect(readyHtml).not.toContain("Complete");
+    expect(startedHtml).toContain("Complete");
+    expect(startedHtml).toContain("In progress");
+  });
 });

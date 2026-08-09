@@ -1,5 +1,8 @@
+"use client";
+
 import type { Routine } from "@lifeos/core";
-import { Database, Laptop, Pencil, Plus, Power, ShieldCheck, Trash2 } from "lucide-react";
+import { Database, Download, Laptop, Pencil, Plus, Power, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import preferenceStyles from "./preferences.module.css";
@@ -13,6 +16,8 @@ interface SettingsViewProps {
   onEditRoutine(routine: Routine): void;
   onSetRoutineActive(id: string, active: boolean): void;
   onDeleteRoutine(id: string): void;
+  onDownloadBackup(): void;
+  onRestoreBackup(file: File): Promise<boolean>;
 }
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -33,7 +38,11 @@ export function SettingsView({
   onEditRoutine,
   onSetRoutineActive,
   onDeleteRoutine,
+  onDownloadBackup,
+  onRestoreBackup,
 }: SettingsViewProps) {
+  const restoreInput = useRef<HTMLInputElement>(null);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
@@ -161,15 +170,58 @@ export function SettingsView({
       </section>
 
       <section className="settings-section" aria-labelledby="data-settings">
-        <h2 id="data-settings">Data and architecture</h2>
+        <h2 id="data-settings">Backup and recovery</h2>
+        <div className={preferenceStyles.backupPanel}>
+          <div>
+            <strong>Keep your personal workspace recoverable</strong>
+            <p>
+              The backup includes your private recovery key and a readable copy of your current schedule.
+              Restoring it reconnects another browser to the same LifeOS Worker.
+            </p>
+          </div>
+          <div className={preferenceStyles.backupActions}>
+            <button
+              type="button"
+              onClick={() => {
+                onDownloadBackup();
+                setBackupMessage("Backup downloaded. Store it somewhere private.");
+              }}
+            >
+              <Download aria-hidden="true" size={15} /> Download backup
+            </button>
+            <button type="button" onClick={() => restoreInput.current?.click()}>
+              <Upload aria-hidden="true" size={15} /> Restore backup
+            </button>
+            <input
+              ref={restoreInput}
+              className={preferenceStyles.hiddenInput}
+              type="file"
+              accept="application/json,.json"
+              aria-label="Choose LifeOS backup file"
+              onChange={async (event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (!file) return;
+                setBackupMessage("Checking backup…");
+                try {
+                  const restored = await onRestoreBackup(file);
+                  if (!restored) setBackupMessage("Restore cancelled. Nothing changed.");
+                } catch (error) {
+                  setBackupMessage(error instanceof Error ? error.message : "This backup could not be restored.");
+                }
+              }}
+            />
+          </div>
+        </div>
+        {backupMessage && <p className={preferenceStyles.backupMessage} role="status">{backupMessage}</p>}
         <div className="architecture-notes">
           <div>
             <Database aria-hidden="true" size={20} />
-            <span><strong>LifeOS owns the data</strong><small>Stored in one SQLite Durable Object, with IndexedDB as an offline backup.</small></span>
+            <span><strong>Worker stays authoritative</strong><small>Your schedule lives in one SQLite Durable Object; this browser keeps a last-known copy.</small></span>
           </div>
           <div>
             <ShieldCheck aria-hidden="true" size={20} />
-            <span><strong>Review before import</strong><small>Future imports propose changes before anything is saved.</small></span>
+            <span><strong>Recovery key stays private</strong><small>Anyone with the backup can open this workspace, so treat the file like a password.</small></span>
           </div>
           <div>
             <Laptop aria-hidden="true" size={20} />

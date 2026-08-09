@@ -47,6 +47,78 @@
   line-height: 1.5;
 }
 
+.backupPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 18px;
+  border: 1px solid var(--line-dark);
+  border-radius: 10px;
+  background: #fffef9;
+}
+
+.backupPanel strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+.backupPanel p,
+.backupMessage {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.backupActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.backupActions button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid var(--line-dark);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 720;
+}
+
+.backupActions button:first-child {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+}
+
+.backupActions button:hover {
+  transform: translateY(-1px);
+}
+
+.backupMessage {
+  margin-top: 10px;
+}
+
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (max-width: 620px) {
   .preferenceRow {
     grid-template-columns: 1fr;
@@ -60,5 +132,15 @@
 
   .timeRange {
     justify-content: flex-start;
+  }
+
+  .backupPanel {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .backupActions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 }

@@ -45,8 +45,7 @@ export function taskPlanningChanged(task: Task, candidate: Task): boolean {
     task.due !== candidate.due ||
     task.estimatedMinutes !== candidate.estimatedMinutes ||
     task.priority !== candidate.priority ||
-    task.schedulingType !== candidate.schedulingType ||
-    task.completed !== candidate.completed
+    task.schedulingType !== candidate.schedulingType
   );
 }
 
@@ -100,6 +99,45 @@ export function editTaskEntity(task: Task, input: TaskInput, now: string): Task 
     title: input.title.trim(),
     notes: normalizeOptionalText(input.notes),
     updatedAt: now,
+  };
+}
+
+export function startTaskEntity(task: Task, now: string): Task {
+  if (task.completed || task.actual?.startedAt) return task;
+  return {
+    ...task,
+    updatedAt: now,
+    actual: {
+      ...task.actual,
+      startedAt: now,
+    },
+  };
+}
+
+export function setTaskCompletedEntity(task: Task, completed: boolean, now: string): Task {
+  if (task.completed === completed) return task;
+  if (!completed) {
+    return {
+      ...task,
+      completed: false,
+      updatedAt: now,
+      actual: undefined,
+    };
+  }
+
+  const startedAt = task.actual?.startedAt;
+  const elapsedMinutes = startedAt
+    ? Math.max(1, Math.round((Date.parse(now) - Date.parse(startedAt)) / 60000))
+    : undefined;
+  return {
+    ...task,
+    completed: true,
+    updatedAt: now,
+    actual: {
+      ...task.actual,
+      completedAt: now,
+      actualMinutes: Number.isFinite(elapsedMinutes) ? elapsedMinutes : undefined,
+    },
   };
 }
 

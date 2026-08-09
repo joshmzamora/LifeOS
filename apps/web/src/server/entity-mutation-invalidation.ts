@@ -51,7 +51,12 @@ export function prepareEntitySave(
     const task = entity as Task;
     const existing = snapshot.tasks.find((item) => item.id === task.id);
     if (existing && !taskPlanningChanged(existing, task)) {
-      return { entity, invalidated: [] };
+      if (existing.completed === task.completed) {
+        return { entity, invalidated: [] };
+      }
+      if (task.completed) {
+        return { entity: { ...task, planned: undefined }, invalidated: [] };
+      }
     }
     return {
       entity: { ...task, planned: undefined },

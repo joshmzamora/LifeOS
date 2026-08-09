@@ -1,10 +1,11 @@
-import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Clock3, Play } from "lucide-react";
 import { formatTime } from "../lib/dates/calendar";
 import type { TimeFormat } from "../lib/preferences/preferences";
 import type {
   CommittedPlanBlock,
   PlanPreviewViewModel,
 } from "../lib/planning/plan-preview-client";
+import executionStyles from "./plan-execution.module.css";
 
 export type PlanPreviewState =
   | { status: "idle" }
@@ -143,9 +144,13 @@ export function PlanPreview({ state, timeFormat = "12-hour", onApply }: PlanPrev
 export function CommittedPlan({
   blocks,
   timeFormat = "12-hour",
+  onStartTask,
+  onCompleteTask,
 }: {
   blocks: CommittedPlanBlock[];
   timeFormat?: TimeFormat;
+  onStartTask?(id: string): void;
+  onCompleteTask?(id: string): void;
 }) {
   if (blocks.length === 0) return null;
 
@@ -167,7 +172,25 @@ export function CommittedPlan({
                   {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "task" ? "Task" : "Routine"}
                 </p>
               </div>
-              <span className="type-label" data-type={block.schedulingType}>Committed</span>
+              <div className={executionStyles.actions}>
+                {block.entityType === "task" && !block.startedAt && onStartTask && (
+                  <button type="button" onClick={() => onStartTask(block.entityId)}>
+                    <Play aria-hidden="true" size={13} fill="currentColor" /> Start
+                  </button>
+                )}
+                {block.entityType === "task" && block.startedAt && onCompleteTask && (
+                  <button
+                    type="button"
+                    className={executionStyles.complete}
+                    onClick={() => onCompleteTask(block.entityId)}
+                  >
+                    <Check aria-hidden="true" size={14} /> Complete
+                  </button>
+                )}
+                <span className="type-label" data-type={block.schedulingType}>
+                  {block.startedAt ? "In progress" : "Committed"}
+                </span>
+              </div>
             </div>
           </li>
         ))}

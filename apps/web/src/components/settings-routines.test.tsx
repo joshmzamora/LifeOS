@@ -33,6 +33,8 @@ function renderSettings(routines: Routine[]): string {
       onEditRoutine: () => undefined,
       onSetRoutineActive: () => undefined,
       onDeleteRoutine: () => undefined,
+      onDownloadBackup: () => undefined,
+      onRestoreBackup: async () => false,
     }),
   );
 }
@@ -43,6 +45,10 @@ describe("routine management UI", () => {
     expect(html).toContain("Routines");
     expect(html).toContain("Add routine");
     expect(html).toContain("No routines yet");
+    expect(html).toContain("Backup and recovery");
+    expect(html).toContain("Download backup");
+    expect(html).toContain("Restore backup");
+    expect(html).toContain("treat the file like a password");
   });
 
   it("renders active and inactive routines with edit, toggle, and delete controls", () => {
