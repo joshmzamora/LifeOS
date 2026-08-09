@@ -17,6 +17,7 @@ interface CloudflareEnv {
   AI_DEPLOYMENT_DAILY_BUDGET_USD?: string;
   AI_PER_GENERATION_BUDGET_USD?: string;
   VAPID_PUBLIC_KEY?: string;
-  VAPID_PRIVATE_KEY?: string;
+  VAPID_PRIVATE_JWK?: string;
   VAPID_SUBJECT?: string;
+  PUSH_TTL_SECONDS?: string;
 }
