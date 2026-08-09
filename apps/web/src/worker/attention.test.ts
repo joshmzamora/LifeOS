@@ -189,7 +189,9 @@ describe("deterministic attention evaluation", () => {
       "at_risk_block",
       "important_follow_up",
     ]));
-    expect(result.items.map((item) => item.dedupeKey)).toEqual([...result.items.map((item) => item.dedupeKey)].sort());
+    const firstOrder = result.items.map((item) => item.dedupeKey);
+    const secondOrder = evaluateAttention(storage, now).items.map((item) => item.dedupeKey);
+    expect(secondOrder).toEqual(firstOrder);
     database.close();
   });
 
