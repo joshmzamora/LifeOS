@@ -4,6 +4,7 @@ import type { Routine, SchedulingType } from "@lifeos/core";
 import { Repeat2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { NewRoutineInput } from "@/lib/hooks/use-lifeos-store";
+import styles from "./routine-management.module.css";
 
 interface RoutineSheetProps {
   open: boolean;
@@ -100,7 +101,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
             />
           </label>
 
-          <label className="routine-active-toggle">
+          <label className={styles.activeToggle}>
             <input type="checkbox" name="active" defaultChecked={routine?.active ?? true} />
             <span>
               <strong>Active</strong>
@@ -108,7 +109,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
             </span>
           </label>
 
-          <fieldset className="routine-days">
+          <fieldset className={styles.days}>
             <legend>Days of week</legend>
             <div>
               {DAYS.map((day) => (
@@ -188,7 +189,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
             />
           </label>
 
-          {formError && <p className="form-error" role="alert">{formError}</p>}
+          {formError && <p className={styles.formError} role="alert">{formError}</p>}
 
           <div className="form-actions">
             <button type="button" className="button-secondary" onClick={onClose}>Cancel</button>
