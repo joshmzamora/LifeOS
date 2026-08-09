@@ -45,6 +45,14 @@ describe("execution state", () => {
     expect(isExecutionActive(started)).toBe(true);
   });
 
+  it("does not reset the clock when start is retried", () => {
+    const started = startEntityExecution(task, "2026-08-09T15:30:00.000Z");
+    const retried = startEntityExecution(started, "2026-08-09T15:31:00.000Z");
+
+    expect(retried).toBe(started);
+    expect(retried.actual?.startedAt).toBe("2026-08-09T15:30:00.000Z");
+  });
+
   it("completes a task and records actual elapsed minutes", () => {
     const started = startEntityExecution(task, "2026-08-09T15:30:00.000Z");
     const completed = completeEntityExecution(started, "2026-08-09T15:52:01.000Z");
