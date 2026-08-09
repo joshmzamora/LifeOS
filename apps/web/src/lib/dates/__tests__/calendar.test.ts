@@ -158,4 +158,13 @@ describe("daily planning engine", () => {
     expect(plan.blocks).toHaveLength(0);
     expect(plan.unscheduledEntityIds).toHaveLength(0);
   });
+
+  it("never schedules new work before the current planning instant", () => {
+    const input = schedulerInput({
+      planningInstant: "2026-08-10T15:03:00.000Z",
+      tasks: [highPriorityTask],
+    });
+    const plan = deterministicScheduler.createPlan(input);
+    expect(plan.blocks[0]?.start).toBe("2026-08-10T15:03:00.000Z");
+  });
 });
