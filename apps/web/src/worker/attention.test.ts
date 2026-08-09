@@ -12,7 +12,6 @@ import {
   pushPolicyDecision,
   readAttentionControl,
   readAttentionItems,
-  readAttentionPreferences,
   subscriptionAlreadyDelivered,
   updateAttentionPreferences,
   upsertPushSubscription,
