@@ -735,9 +735,18 @@ export function processPendingPlanning(
   if (!material) {
     try {
       suppressCandidate(storage, targetVersion, evaluation.result, now);
+      const active = readActivePlan(storage.sql);
+      const visibleResult = active
+        ? {
+            ...evaluation.result,
+            plan: active.plan,
+            blocks: active.blocks,
+            reusedPreviousPlan: true,
+          }
+        : evaluation.result;
       return {
         status: "suppressed",
-        result: evaluation.result,
+        result: visibleResult,
         planning: planningStatusView(storage.sql),
       };
     } catch (error) {
