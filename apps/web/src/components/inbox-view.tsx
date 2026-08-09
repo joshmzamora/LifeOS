@@ -2,6 +2,7 @@
 
 import type { Task } from "@lifeos/core";
 import { Check, Inbox, Pencil, Plus, Trash2 } from "lucide-react";
+import styles from "@/components/item-actions.module.css";
 
 interface InboxViewProps {
   tasks: Task[];
@@ -32,7 +33,7 @@ export function InboxView({ tasks, onAdd, onToggleTask, onEditTask, onDeleteTask
       {unscheduled.length > 0 ? (
         <ul className="inbox-list">
           {unscheduled.map((task) => (
-            <li key={task.id} data-completed={task.completed}>
+            <li key={task.id} data-completed={task.completed} className={styles.inboxRow}>
               <button
                 className="task-check"
                 type="button"
@@ -50,7 +51,7 @@ export function InboxView({ tasks, onAdd, onToggleTask, onEditTask, onDeleteTask
                 </span>
                 {task.notes && <p>{task.notes}</p>}
               </div>
-              <div className="item-actions">
+              <div className={styles.actions}>
                 <button
                   type="button"
                   onClick={() => onEditTask(task.id)}
@@ -61,7 +62,7 @@ export function InboxView({ tasks, onAdd, onToggleTask, onEditTask, onDeleteTask
                 </button>
                 <button
                   type="button"
-                  className="danger"
+                  className={styles.danger}
                   onClick={() => {
                     if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) onDeleteTask(task.id);
                   }}
