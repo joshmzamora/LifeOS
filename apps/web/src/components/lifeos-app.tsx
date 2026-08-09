@@ -30,13 +30,17 @@ export function LifeOSApp() {
   useEffect(() => {
     if (loading || activeView !== "today") return;
     let active = true;
-    setPlan(null);
-    setPlanning(true);
-    setPlanError(null);
 
-    void planDay(selectedDate)
+    void Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setPlan(null);
+        setPlanning(true);
+        setPlanError(null);
+        return planDay(selectedDate);
+      })
       .then((nextPlan) => {
-        if (active) setPlan(nextPlan);
+        if (active && nextPlan) setPlan(nextPlan);
       })
       .catch((planningError: unknown) => {
         if (!active) return;
