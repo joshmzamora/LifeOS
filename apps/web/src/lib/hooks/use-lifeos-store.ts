@@ -1,13 +1,11 @@
 "use client";
 
-import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   editEventEntity,
   editTaskEntity,
-  removeEventFromSnapshot,
-  removeTaskFromSnapshot,
   type EventInput,
   type TaskInput,
 } from "@/lib/items/item-operations";
@@ -74,8 +72,8 @@ export function useLifeOSStore(): LifeOSStore {
       source: { kind: "manual" },
     };
     await repository.current.saveEvent(event);
-    setData((current) => ({ ...current, events: [...current.events, event] }));
-  }, []);
+    await refresh();
+  }, [refresh]);
 
   const updateEvent = useCallback(async (id: string, input: NewEventInput) => {
     if (!repository.current) return;
@@ -83,17 +81,14 @@ export function useLifeOSStore(): LifeOSStore {
     if (!event) return;
     const updated = editEventEntity(event, input, new Date().toISOString());
     await repository.current.saveEvent(updated);
-    setData((current) => ({
-      ...current,
-      events: current.events.map((item) => (item.id === id ? updated : item)),
-    }));
-  }, [data.events]);
+    await refresh();
+  }, [data.events, refresh]);
 
   const deleteEvent = useCallback(async (id: string) => {
-    if (!repository.current) return;
+    if (!repository.current || !data.events.some((item) => item.id === id)) return;
     await repository.current.delete("event", id);
-    setData((current) => removeEventFromSnapshot(current, id));
-  }, []);
+    await refresh();
+  }, [data.events, refresh]);
 
   const addTask = useCallback(async (input: NewTaskInput) => {
     if (!repository.current) return;
@@ -107,8 +102,8 @@ export function useLifeOSStore(): LifeOSStore {
       source: { kind: "manual" },
     };
     await repository.current.saveTask(task);
-    setData((current) => ({ ...current, tasks: [...current.tasks, task] }));
-  }, []);
+    await refresh();
+  }, [refresh]);
 
   const updateTask = useCallback(async (id: string, input: NewTaskInput) => {
     if (!repository.current) return;
@@ -116,17 +111,14 @@ export function useLifeOSStore(): LifeOSStore {
     if (!task) return;
     const updated = editTaskEntity(task, input, new Date().toISOString());
     await repository.current.saveTask(updated);
-    setData((current) => ({
-      ...current,
-      tasks: current.tasks.map((item) => (item.id === id ? updated : item)),
-    }));
-  }, [data.tasks]);
+    await refresh();
+  }, [data.tasks, refresh]);
 
   const deleteTask = useCallback(async (id: string) => {
-    if (!repository.current) return;
+    if (!repository.current || !data.tasks.some((item) => item.id === id)) return;
     await repository.current.delete("task", id);
-    setData((current) => removeTaskFromSnapshot(current, id));
-  }, []);
+    await refresh();
+  }, [data.tasks, refresh]);
 
   const toggleTask = useCallback(async (id: string) => {
     if (!repository.current) return;
@@ -144,11 +136,8 @@ export function useLifeOSStore(): LifeOSStore {
     };
 
     await repository.current.saveTask(updatedTask);
-    setData((current) => ({
-      ...current,
-      tasks: current.tasks.map((item) => (item.id === id ? updatedTask : item)),
-    }));
-  }, [data.tasks]);
+    await refresh();
+  }, [data.tasks, refresh]);
 
   const addRoutine = useCallback(async (input: NewRoutineInput) => {
     if (!repository.current) return;
