@@ -6,6 +6,7 @@ on:
       - agent/automatic-replanning
   workflow_dispatch:
 
+# Rerun after lint-only cleanup.
 jobs:
   validate:
     runs-on: ubuntu-latest
