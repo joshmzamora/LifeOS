@@ -61,6 +61,7 @@
 @keyframes assistant-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 720px) {
+  .mobile-nav-wrap .primary-nav { grid-template-columns: repeat(5, 1fr); }
   .assistant-header { align-items: flex-start; }
   .assistant-safety { max-width: 145px; border-radius: 10px; }
   .assistant-capability-grid { grid-template-columns: 1fr 1fr; }
