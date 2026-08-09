@@ -1,9 +1,9 @@
 name: Validate production provider layer
 
 on:
-  push:
+  pull_request:
     branches:
-      - agent/production-model-providers
+      - agent/ai-orchestration-foundation
   workflow_dispatch:
 
 jobs:
@@ -22,5 +22,3 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build:worker
-
-# Trigger validation after provider implementation commits.
