@@ -1,4 +1,5 @@
 import type { LifeOSSnapshot, Routine, Task } from "@lifeos/core";
+import { DEFAULT_SCHEDULER_RULES } from "@lifeos/scheduler";
 import { describe, expect, it } from "vitest";
 import {
   handleApplyPlanRequest,
@@ -13,6 +14,13 @@ const APPLIED_AT = "2026-08-09T18:40:00.000Z";
 const WINDOW = {
   start: "2026-08-10T07:00:00.000Z",
   end: "2026-08-10T12:00:00.000Z",
+};
+const PLANNING_BODY: PlanningRequestBody = {
+  window: WINDOW,
+  rules: {
+    ...DEFAULT_SCHEDULER_RULES,
+    workingWindows: { ...DEFAULT_SCHEDULER_RULES.workingWindows },
+  },
 };
 
 function task(overrides: Partial<Task> = {}): Task {
@@ -92,7 +100,7 @@ class MemoryPlanStore implements PlanApplicationStore {
 }
 
 function preview(initial: LifeOSSnapshot): ReturnType<typeof createWorkspaceSchedulePlan> {
-  return createWorkspaceSchedulePlan(initial, { window: WINDOW });
+  return createWorkspaceSchedulePlan(initial, PLANNING_BODY);
 }
 
 function applyRequest(
@@ -223,7 +231,7 @@ describe("apply plan backend", () => {
     expect(reloaded.tasks[0].planned).toHaveLength(1);
     expect(reloaded.routines[0].planned).toHaveLength(1);
 
-    const nextPlan = createWorkspaceSchedulePlan(reloaded, { window: WINDOW } satisfies PlanningRequestBody);
+    const nextPlan = createWorkspaceSchedulePlan(reloaded, PLANNING_BODY);
     expect(nextPlan.blocks).toEqual([]);
     expect(nextPlan.unscheduled).toEqual([]);
   });
