@@ -266,7 +266,10 @@ export function createWorkspaceSchedulePlan(
   const plan = createSchedulePlan(buildSchedulerInput(snapshot, body));
   return {
     ...plan,
-    inputFingerprint: fingerprint({ snapshot, planning: body }),
+    inputFingerprint: fingerprint({
+      snapshot,
+      planning: { window: body.window, rules: body.rules },
+    }),
   };
 }
 
