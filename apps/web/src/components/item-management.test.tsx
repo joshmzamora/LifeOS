@@ -75,7 +75,7 @@ describe("task and event management UI", () => {
     expect(html).toContain("name=\"endDate\"");
     expect(html).toContain("name=\"endTime\"");
     expect(html).toMatch(/<option value="weekly" selected="">Every week<\/option>/);
-    expect(html).toMatch(/<option selected="" value="Class">Class<\/option>|<option value="Class" selected="">Class<\/option>/);
+    expect(html).toContain("<option selected=\"\">Class</option>");
     expect(checkedRadio(html, "optional")).toBe(true);
   });
 
