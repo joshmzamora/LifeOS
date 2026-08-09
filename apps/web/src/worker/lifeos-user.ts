@@ -547,7 +547,10 @@ private async mutateAIProposal(request: Request): Promise<Response> {
     if (action === "reject") return json(rejectAIProposal(this.schedulerStorage(), body.proposalId, at));
     if (action === "apply") {
       const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
-      if (result.replanEnqueued) await this.schedulePlanningAlarm();
+      if (!result.idempotent) {
+        this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "ai_proposal_applied", at));
+      }
+      if (result.replanEnqueued || !result.idempotent) await this.schedulePlanningAlarm();
       return json(result);
     }
     return json({ error: "Unsupported proposal action", code: "invalid_action" }, 400);
@@ -610,7 +613,7 @@ private async setAttentionPreferences(request: Request): Promise<Response> {
     const body = (await request.json()) as Record<string, unknown>;
     const at = new Date().toISOString();
     const preferences = this.ctx.storage.transactionSync(() => {
-      const updated = updateAttentionPreferences(this.sql(), body, at);
+      const updated = updateAttentionPreferences(this.sql(), body as never, at);
       enqueueAttentionEvaluation(this.sql(), "attention_preferences_changed", at, true);
       return updated;
     });
