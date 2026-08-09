@@ -66,4 +66,29 @@ describe("authenticated AI routing", () => {
     expect(second.calls).toHaveLength(1);
     expect(second.calls[0]?.url).toBe("https://lifeos.internal/ai/proposals?proposalId=proposal-a");
   });
+
+  it("routes generation only to the authenticated user's canonical Durable Object", async () => {
+    const first = new FakeStub("user_a");
+    const second = new FakeStub("user_b");
+    const stubs = new Map([
+      [canonicalLifeOSUserName("user_a"), first],
+      [canonicalLifeOSUserName("user_b"), second],
+    ]);
+
+    const spoofed = new Request("https://lifeos.test/api/ai/generate?userId=user_b&workspaceId=other", {
+      method: "POST",
+      headers: { [OWNER_SUBJECT_HEADER]: "user_b" },
+      body: JSON.stringify({
+        capabilityId: "explain_day",
+        message: "What should I do next?",
+        userId: "user_b",
+      }),
+    });
+    await handleAIRequest(spoofed, dependencies("user_a", stubs), "/ai/generate");
+
+    expect(first.calls).toHaveLength(1);
+    expect(first.calls[0]?.url).toBe("https://lifeos.internal/ai/generate");
+    expect(await new Request("https://lifeos.internal", first.calls[0]?.init).text()).toContain('"userId":"user_b"');
+    expect(second.calls).toHaveLength(0);
+  });
 });
