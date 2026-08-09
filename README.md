@@ -74,7 +74,7 @@ npx wrangler login
 npm run deploy
 ```
 
-For Cloudflare Workers Builds, keep the repository root as the root directory, set the build command to `npm run build:worker`, set the deploy command to `npm run deploy`, and use Node.js 22. The scripts separate OpenNext bundling from publishing so the Worker is built exactly once.
+For Cloudflare Workers Builds, keep the repository root as the root directory, set the build command to `npm run build:worker`, and set the deploy command to `npm run deploy`. Node.js 22 is pinned in `.node-version`; the scripts separate OpenNext bundling from publishing so the Worker is built exactly once.
 
 ## Architecture ahead
 
