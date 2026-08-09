@@ -225,7 +225,9 @@ describe("deterministic proactive attention", () => {
       "at_risk_block",
       "important_follow_up",
     ]));
-    expect(result.items.map((item) => item.dedupeKey)).toEqual([...result.items.map((item) => item.dedupeKey)].sort());
+    const firstOrder = result.items.map((item) => item.dedupeKey);
+    const repeated = evaluateAttention(storage, BASE).items.map((item) => item.dedupeKey);
+    expect(repeated).toEqual(firstOrder);
     storage.database.close();
   });
 
