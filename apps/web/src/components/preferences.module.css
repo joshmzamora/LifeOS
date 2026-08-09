@@ -1,0 +1,64 @@
+.preferenceList {
+  display: grid;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.preferenceRow {
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(220px, auto);
+  gap: 20px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.preferenceRow > span {
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.preferenceRow select,
+.preferenceRow input {
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 7px;
+  background: #fffef9;
+  font-size: 12px;
+}
+
+.timeRange {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.timeRange span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.preferenceNote {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 620px) {
+  .preferenceRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px 0;
+  }
+
+  .preferenceRow select {
+    width: 100%;
+  }
+
+  .timeRange {
+    justify-content: flex-start;
+  }
+}
