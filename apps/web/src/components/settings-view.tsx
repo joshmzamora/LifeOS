@@ -1,9 +1,14 @@
 import type { Routine } from "@lifeos/core";
 import { Database, Laptop, Pencil, Plus, Power, ShieldCheck, Trash2 } from "lucide-react";
+import { formatClockTime } from "@/lib/dates/calendar";
+import type { LifeOSPreferences } from "@/lib/preferences/preferences";
+import preferenceStyles from "./preferences.module.css";
 import styles from "./routine-management.module.css";
 
 interface SettingsViewProps {
   routines: Routine[];
+  preferences: LifeOSPreferences;
+  onChangePreferences(patch: Partial<LifeOSPreferences>): void;
   onAddRoutine(): void;
   onEditRoutine(routine: Routine): void;
   onSetRoutineActive(id: string, active: boolean): void;
@@ -22,6 +27,8 @@ function daysLabel(daysOfWeek: number[]): string {
 
 export function SettingsView({
   routines,
+  preferences,
+  onChangePreferences,
   onAddRoutine,
   onEditRoutine,
   onSetRoutineActive,
@@ -70,7 +77,7 @@ export function SettingsView({
                     </span>
                   </div>
                   <p>
-                    {daysLabel(routine.daysOfWeek)} · {routine.preferredWindow.start}–{routine.preferredWindow.end} · {routine.estimatedMinutes} min
+                    {daysLabel(routine.daysOfWeek)} · {formatClockTime(routine.preferredWindow.start, preferences.timeFormat)}–{formatClockTime(routine.preferredWindow.end, preferences.timeFormat)} · {routine.estimatedMinutes} min
                   </p>
                   {routine.planned && routine.planned.length > 0 && (
                     <small>{routine.planned.length} committed block{routine.planned.length === 1 ? "" : "s"}</small>
@@ -80,10 +87,7 @@ export function SettingsView({
                   <button type="button" onClick={() => onEditRoutine(routine)}>
                     <Pencil aria-hidden="true" size={15} /> Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onSetRoutineActive(routine.id, !routine.active)}
-                  >
+                  <button type="button" onClick={() => onSetRoutineActive(routine.id, !routine.active)}>
                     <Power aria-hidden="true" size={15} />
                     {routine.active ? "Deactivate" : "Activate"}
                   </button>
@@ -107,20 +111,53 @@ export function SettingsView({
 
       <section className="settings-section" aria-labelledby="calendar-settings">
         <h2 id="calendar-settings">Calendar</h2>
-        <dl className="settings-list">
-          <div>
-            <dt>Week starts</dt>
-            <dd>Monday</dd>
+        <div className={preferenceStyles.preferenceList}>
+          <label className={preferenceStyles.preferenceRow}>
+            <span>Week starts</span>
+            <select
+              aria-label="Week starts"
+              value={preferences.weekStartsOn}
+              onChange={(event) => onChangePreferences({ weekStartsOn: Number(event.currentTarget.value) as 0 | 1 })}
+            >
+              <option value={1}>Monday</option>
+              <option value={0}>Sunday</option>
+            </select>
+          </label>
+          <div className={preferenceStyles.preferenceRow}>
+            <span>Planning day</span>
+            <div className={preferenceStyles.timeRange}>
+              <input
+                type="time"
+                aria-label="Planning day starts"
+                value={preferences.planningDayStart}
+                onChange={(event) => onChangePreferences({ planningDayStart: event.currentTarget.value })}
+              />
+              <span>to</span>
+              <input
+                type="time"
+                aria-label="Planning day ends"
+                value={preferences.planningDayEnd}
+                onChange={(event) => onChangePreferences({ planningDayEnd: event.currentTarget.value })}
+              />
+            </div>
           </div>
-          <div>
-            <dt>Planning day</dt>
-            <dd>7:00 AM to 10:00 PM</dd>
-          </div>
-          <div>
-            <dt>Time format</dt>
-            <dd>12 hour</dd>
-          </div>
-        </dl>
+          <label className={preferenceStyles.preferenceRow}>
+            <span>Time format</span>
+            <select
+              aria-label="Time format"
+              value={preferences.timeFormat}
+              onChange={(event) => onChangePreferences({
+                timeFormat: event.currentTarget.value as LifeOSPreferences["timeFormat"],
+              })}
+            >
+              <option value="12-hour">12 hour</option>
+              <option value="24-hour">24 hour</option>
+            </select>
+          </label>
+        </div>
+        <p className={preferenceStyles.preferenceNote}>
+          Calendar preferences are saved in this browser and immediately affect Week and Plan My Day.
+        </p>
       </section>
 
       <section className="settings-section" aria-labelledby="data-settings">
