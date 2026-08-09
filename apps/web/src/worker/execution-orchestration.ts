@@ -59,6 +59,10 @@ export interface ExecutionActionResult {
   idempotent: boolean;
 }
 
+export interface ExecutionMutationHooks {
+  onApplied?(result: ExecutionActionResult, input: ExecutionActionInput): void;
+}
+
 export class ExecutionTransitionError extends Error {
   constructor(
     message: string,
@@ -320,6 +324,7 @@ export function applyExecutionAction(
   storage: ExecutionStorage,
   input: ExecutionActionInput,
   at = new Date().toISOString(),
+  hooks: ExecutionMutationHooks = {},
 ): ExecutionActionResult {
   if (!input || typeof input.plannedBlockId !== "string" || !input.plannedBlockId) {
     throw new ExecutionTransitionError("plannedBlockId is required", 400, "invalid_block_reference");
@@ -371,7 +376,9 @@ export function applyExecutionAction(
         source: "user",
       };
       insertRecord(storage.sql, record);
-      return { record, records: [...existing, record], idempotent: false };
+      const result = { record, records: [...existing, record], idempotent: false };
+      hooks.onApplied?.(result, input);
+      return result;
     }
 
     if (input.action === "skip") {
@@ -390,7 +397,9 @@ export function applyExecutionAction(
         source: "user",
       };
       insertRecord(storage.sql, record);
-      return { record, records: [...existing, record], idempotent: false };
+      const result = { record, records: [...existing, record], idempotent: false };
+      hooks.onApplied?.(result, input);
+      return result;
     }
 
     if (!started) {
@@ -416,7 +425,9 @@ export function applyExecutionAction(
     };
     insertRecord(storage.sql, record);
     const task = record.status === "completed" ? synchronizeCompletedTask(storage.sql, block, record) : undefined;
-    return { record, records: [...existing, record], task, idempotent: false };
+    const result = { record, records: [...existing, record], task, idempotent: false };
+    hooks.onApplied?.(result, input);
+    return result;
   });
 }
 
