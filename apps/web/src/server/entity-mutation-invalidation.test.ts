@@ -70,7 +70,7 @@ function snapshot(): LifeOSSnapshot {
 }
 
 describe("entity mutation committed-plan invalidation", () => {
-  it("clears the edited task and sibling blocks from the same applied plan", () => {
+  it("clears the edited task and every committed sibling block after a scheduling edit", () => {
     const current = snapshot();
     const edited = task({ estimatedMinutes: 90, updatedAt: UPDATED_AT });
     const prepared = prepareEntitySave(current, "task", edited, UPDATED_AT);
@@ -79,10 +79,7 @@ describe("entity mutation committed-plan invalidation", () => {
     expect(prepared.invalidated).toEqual([
       expect.objectContaining({
         entityType: "routine",
-        entity: expect.objectContaining({
-          id: "routine-1",
-          planned: [expect.objectContaining({ planFingerprint: PLAN_B })],
-        }),
+        entity: expect.objectContaining({ id: "routine-1", planned: undefined }),
       }),
     ]);
   });
@@ -107,7 +104,7 @@ describe("entity mutation committed-plan invalidation", () => {
     expect(moved.invalidated.every((update) => update.entity.planned === undefined)).toBe(true);
   });
 
-  it("invalidates committed plans on event deletion and the deleted task's applied plan on task deletion", () => {
+  it("invalidates all committed timing on task or event deletion", () => {
     const current = snapshot();
     const eventDelete = prepareEntityDelete(current, "event", "event-1", UPDATED_AT);
     expect(eventDelete).toHaveLength(2);
@@ -117,9 +114,7 @@ describe("entity mutation committed-plan invalidation", () => {
     expect(taskDelete).toEqual([
       expect.objectContaining({
         entityType: "routine",
-        entity: expect.objectContaining({
-          planned: [expect.objectContaining({ planFingerprint: PLAN_B })],
-        }),
+        entity: expect.objectContaining({ planned: undefined }),
       }),
     ]);
   });
