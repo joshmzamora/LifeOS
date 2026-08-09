@@ -44,6 +44,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
     const daysOfWeek = form.getAll("daysOfWeek").map((value) => Number(value));
     const preferredStart = String(form.get("preferredStart"));
     const preferredEnd = String(form.get("preferredEnd"));
+    const estimatedMinutes = Number(form.get("estimatedMinutes"));
 
     if (daysOfWeek.length === 0) {
       setFormError("Choose at least one day for this routine.");
@@ -51,6 +52,10 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
     }
     if (preferredEnd <= preferredStart) {
       setFormError("Preferred end time must be after the start time.");
+      return;
+    }
+    if (!Number.isFinite(estimatedMinutes) || estimatedMinutes < 5) {
+      setFormError("Estimate must be at least 5 minutes.");
       return;
     }
 
@@ -62,7 +67,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
         active: form.get("active") === "on",
         daysOfWeek,
         preferredWindow: { start: preferredStart, end: preferredEnd },
-        estimatedMinutes: Number(form.get("estimatedMinutes")),
+        estimatedMinutes,
         schedulingType: String(form.get("schedulingType")) as SchedulingType,
         notes: String(form.get("notes") ?? "").trim() || undefined,
       });
@@ -147,14 +152,14 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
             </label>
             <label className="field">
               <span>Estimate</span>
-              <select name="estimatedMinutes" defaultValue={String(routine?.estimatedMinutes ?? 30)}>
-                <option value="15">15 min</option>
-                <option value="30">30 min</option>
-                <option value="45">45 min</option>
-                <option value="60">1 hour</option>
-                <option value="90">1.5 hours</option>
-                <option value="120">2 hours</option>
-              </select>
+              <input
+                type="number"
+                name="estimatedMinutes"
+                min={5}
+                step={5}
+                defaultValue={routine?.estimatedMinutes ?? 30}
+                required
+              />
             </label>
           </div>
 
@@ -170,7 +175,7 @@ export function RoutineSheet({ open, routine, onClose, onSave }: RoutineSheetPro
                 />
                 <span>
                   <i data-type={type} />
-                  <strong>{type[0].toUpperCase() + type.slice(1)}</strong>
+                  <strong>{type.charAt(0).toUpperCase() + type.slice(1)}</strong>
                   <small>
                     {type === "fixed" ? "Use preferred window" : type === "flexible" ? "Can shift" : "Skip if full"}
                   </small>
