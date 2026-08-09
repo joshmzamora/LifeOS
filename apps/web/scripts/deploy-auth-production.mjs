@@ -87,14 +87,13 @@ const dataStatus = await getStatus(`${workerUrl}/api/data`);
 console.log(`Smoke: /api/auth/get-session -> HTTP ${authStatus}`);
 console.log(`Smoke: unauthenticated /api/data -> HTTP ${dataStatus}`);
 
-if (authStatus === 0 || authStatus === 404) {
-  throw new Error("Better Auth route is not reachable in the deployed Worker");
-}
-if (dataStatus === 0 || dataStatus === 404) {
-  throw new Error("LifeOS data route is not reachable in the deployed Worker");
-}
-
-if (!missing.includes("BETTER_AUTH_SECRET")) {
+if (missing.includes("BETTER_AUTH_SECRET")) {
+  if (authStatus !== 503 || dataStatus !== 503) {
+    throw new Error(
+      `Expected explicit 503 responses while BETTER_AUTH_SECRET is absent; got auth=${authStatus}, data=${dataStatus}`,
+    );
+  }
+} else {
   if (authStatus !== 200) {
     throw new Error(`Expected configured Better Auth session route to return 200, got ${authStatus}`);
   }
