@@ -10,9 +10,9 @@ import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-db-snapshot-cache";
 
 const WORKSPACE_KEY = "lifeos.workspace";
-const WORKSPACE_HEADER = "x-lifeos-workspace";
+export const WORKSPACE_HEADER = "x-lifeos-workspace";
 
-function getWorkspaceId(): string {
+export function getWorkspaceId(): string {
   const existing = window.localStorage.getItem(WORKSPACE_KEY);
   if (existing) return existing;
 
