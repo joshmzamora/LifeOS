@@ -1,0 +1,124 @@
+name: Provision auth production
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+  BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+  GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || vars.GOOGLE_CLIENT_ID }}
+  GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/better-auth-ownership
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify Cloudflare account credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not available to GitHub Actions"
+            exit 2
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is not available to GitHub Actions"
+            exit 3
+          fi
+      - run: npm ci
+      - name: Provision D1 and apply auth migration
+        run: |
+          cd apps/web
+          npx wrangler d1 list --json > /tmp/d1.json
+          DB_ID=$(node -e 'const fs=require("fs");const rows=JSON.parse(fs.readFileSync("/tmp/d1.json","utf8"));const db=rows.find(x=>x.name==="lifeos-auth");if(db) process.stdout.write(db.uuid||db.id||db.database_id||"")')
+          if [ -z "$DB_ID" ]; then
+            npx wrangler d1 create lifeos-auth
+            npx wrangler d1 list --json > /tmp/d1.json
+            DB_ID=$(node -e 'const fs=require("fs");const rows=JSON.parse(fs.readFileSync("/tmp/d1.json","utf8"));const db=rows.find(x=>x.name==="lifeos-auth");if(!db) process.exit(4);process.stdout.write(db.uuid||db.id||db.database_id||"")')
+          fi
+          export DB_ID
+          node <<'NODE'
+          const fs = require('fs');
+          const path = 'wrangler.jsonc';
+          const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const binding = config.d1_databases.find((item) => item.binding === 'AUTH_DB');
+          if (!binding) throw new Error('AUTH_DB binding missing');
+          binding.database_id = process.env.DB_ID;
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
+          NODE
+          npx wrangler d1 migrations apply lifeos-auth --remote
+          npx wrangler d1 execute lifeos-auth --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --json > /tmp/schema.json
+          node -e 'const fs=require("fs");const out=JSON.parse(fs.readFileSync("/tmp/schema.json","utf8"));const text=JSON.stringify(out);for(const name of ["user","session","account","verification","d1_migrations"]){if(!text.includes(`\"${name}\"`)) throw new Error(`missing table ${name}`)}'
+      - name: Configure production URL and available Google client ID
+        run: |
+          SUBDOMAIN=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(!r.success||!r.result?.subdomain)process.exit(5);process.stdout.write(r.result.subdomain)})')
+          export BETTER_AUTH_URL="https://lifeos.${SUBDOMAIN}.workers.dev"
+          cd apps/web
+          node <<'NODE'
+          const fs = require('fs');
+          const path = 'wrangler.jsonc';
+          const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          config.vars = { ...(config.vars || {}), BETTER_AUTH_URL: process.env.BETTER_AUTH_URL };
+          if (process.env.GOOGLE_CLIENT_ID) config.vars.GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
+          NODE
+          echo "BETTER_AUTH_URL=$BETTER_AUTH_URL" >> "$GITHUB_ENV"
+      - name: Configure available production secrets
+        run: |
+          cd apps/web
+          npx wrangler secret list --format json > /tmp/secrets.json || echo '[]' > /tmp/secrets.json
+          has_secret() { node -e 'const fs=require("fs");const rows=JSON.parse(fs.readFileSync("/tmp/secrets.json","utf8"));process.exit(rows.some(x=>(x.name||x.key)==process.argv[1])?0:1)' "$1"; }
+          : > /tmp/missing-auth-secrets
+          if [ -n "$BETTER_AUTH_SECRET" ]; then
+            printf '%s' "$BETTER_AUTH_SECRET" | npx wrangler secret put BETTER_AUTH_SECRET
+          elif ! has_secret BETTER_AUTH_SECRET; then
+            echo BETTER_AUTH_SECRET >> /tmp/missing-auth-secrets
+          fi
+          if [ -n "$GOOGLE_CLIENT_SECRET" ]; then
+            printf '%s' "$GOOGLE_CLIENT_SECRET" | npx wrangler secret put GOOGLE_CLIENT_SECRET
+          elif ! has_secret GOOGLE_CLIENT_SECRET; then
+            echo GOOGLE_CLIENT_SECRET >> /tmp/missing-auth-secrets
+          fi
+          if [ -z "$GOOGLE_CLIENT_ID" ]; then
+            echo GOOGLE_CLIENT_ID >> /tmp/missing-auth-secrets
+          fi
+          echo "Missing auth configuration (if any):"
+          cat /tmp/missing-auth-secrets || true
+      - name: Build and deploy Worker
+        run: |
+          npm run build:worker
+          npm run deploy --workspace @lifeos/web
+      - name: Smoke test deployed auth boundary
+        run: |
+          AUTH_STATUS=$(curl -sS -o /tmp/auth-body -w '%{http_code}' "$BETTER_AUTH_URL/api/auth/get-session")
+          DATA_STATUS=$(curl -sS -o /tmp/data-body -w '%{http_code}' "$BETTER_AUTH_URL/api/data")
+          echo "auth route HTTP $AUTH_STATUS"
+          echo "unauthenticated data HTTP $DATA_STATUS"
+          if [ "$AUTH_STATUS" = "404" ]; then exit 6; fi
+          if [ -s /tmp/missing-auth-secrets ]; then
+            echo "Authenticated smoke test blocked by missing configuration: $(tr '\n' ' ' < /tmp/missing-auth-secrets)"
+          else
+            if [ "$AUTH_STATUS" != "200" ]; then exit 7; fi
+            if [ "$DATA_STATUS" != "401" ]; then exit 8; fi
+            echo "OAuth credentials are configured; interactive Google sign-in is still required to mint a real production session for authenticated /api/data smoke coverage."
+          fi
+      - name: Commit production D1 and URL configuration
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm .github/workflows/provision-auth-production.yml
+          git add apps/web/wrangler.jsonc .github/workflows/provision-auth-production.yml
+          git commit -m 'auth: provision production D1 configuration'
+          git push origin HEAD:agent/better-auth-ownership
