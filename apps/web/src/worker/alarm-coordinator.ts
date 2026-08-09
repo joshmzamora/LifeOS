@@ -13,10 +13,10 @@ import {
   pushPolicyDecision,
   recordPushDelivery,
   subscriptionAlreadyDelivered,
-  type PushDispatch,
   type PushSubscriptionRecord,
 } from "./attention";
 import {
+  hasInProgressActiveBlock,
   planningStatusView,
   processPendingPlanning,
   type PlanningProcessResult,
@@ -46,8 +46,11 @@ function minIso(values: Array<string | undefined>): string | undefined {
 
 export function nextUnifiedAlarmAt(storage: SchedulerStorage, now: string): string | undefined {
   const planning = planningStatusView(storage.sql);
+  const planningWake = planning.status === "queued" && !hasInProgressActiveBlock(storage.sql)
+    ? planning.pending?.notBefore
+    : undefined;
   return minIso([
-    planning.status === "queued" ? planning.pending?.notBefore : undefined,
+    planningWake,
     nextAttentionWake(storage.sql, now),
   ]);
 }
@@ -75,13 +78,23 @@ export async function processPushQueue(
     }
 
     if (!sender) {
-      storage.transaction(() => deferPushDispatch(storage.sql, original.id, new Date(Date.parse(now) + 10 * 60_000).toISOString(), now));
+      storage.transaction(() => deferPushDispatch(
+        storage.sql,
+        original.id,
+        new Date(Date.parse(now) + 10 * 60_000).toISOString(),
+        now,
+      ));
+      continue;
+    }
+
+    const subscriptions = listPushSubscriptions(storage.sql);
+    if (subscriptions.length === 0) {
+      storage.transaction(() => cancelPushDispatch(storage.sql, original.id, now));
       continue;
     }
 
     const claimed = storage.transaction(() => markPushDispatchSending(storage.sql, original, now));
     if (!claimed) continue;
-    const subscriptions = listPushSubscriptions(storage.sql);
     let retryableFailures = 0;
 
     for (const subscription of subscriptions) {
@@ -115,16 +128,21 @@ export async function processUnifiedAlarm(
     }
   }
 
+  let attentionEvaluated = false;
   const attentionResult = processAttentionIfDue(storage, now);
+  if (attentionResult) attentionEvaluated = true;
   if (!attentionResult && !planning) {
     const wake = nextAttentionWake(storage.sql, now);
-    if (wake && Date.parse(wake) <= Date.parse(now)) evaluateAttention(storage, now);
+    if (wake && Date.parse(wake) <= Date.parse(now)) {
+      evaluateAttention(storage, now);
+      attentionEvaluated = true;
+    }
   }
 
   await processPushQueue(storage, now, sender);
   return {
     planning,
-    attentionEvaluated: Boolean(attentionResult),
+    attentionEvaluated,
     nextAlarmAt: nextUnifiedAlarmAt(storage, now),
   };
 }
