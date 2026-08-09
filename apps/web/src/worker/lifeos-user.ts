@@ -1,6 +1,7 @@
 import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
+import { handlePlanningRequest } from "../server/planning";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
   entity_type: EntityType;
@@ -85,6 +86,10 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
 
     if (request.method === "GET" && url.pathname === "/snapshot") {
       return json(this.getSnapshot());
+    }
+
+    if (request.method === "POST" && url.pathname === "/plan") {
+      return handlePlanningRequest(request, () => this.getSnapshot());
     }
 
     if (request.method === "PUT" && url.pathname === "/entity") {
