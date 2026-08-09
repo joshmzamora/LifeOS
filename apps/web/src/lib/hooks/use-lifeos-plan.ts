@@ -10,6 +10,7 @@ export interface LifeOSPlanState {
   replanning: boolean;
   error: string | null;
   replan(): Promise<void>;
+  refresh(): Promise<void>;
 }
 
 export function useLifeOSPlan(userId: string): LifeOSPlanState {
@@ -40,6 +41,15 @@ export function useLifeOSPlan(userId: string): LifeOSPlanState {
     };
   }, [userId]);
 
+  const refresh = useCallback(async () => {
+    try {
+      setPlan(await fetchCurrentPlan());
+      setError(null);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : "Your current plan could not be refreshed.");
+    }
+  }, []);
+
   const replan = useCallback(async () => {
     setReplanning(true);
     setError(null);
@@ -52,5 +62,5 @@ export function useLifeOSPlan(userId: string): LifeOSPlanState {
     }
   }, []);
 
-  return { plan, loading, replanning, error, replan };
+  return { plan, loading, replanning, error, replan, refresh };
 }
