@@ -54,23 +54,25 @@ export function InboxView({
                   {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}
                 </span>
                 {task.notes && <p>{task.notes}</p>}
-              </div>
-              <div className={styles.actions} aria-label={`Manage ${task.title}`}>
-                <button type="button" onClick={() => onEditTask(task.id)} aria-label={`Edit ${task.title}`}>
-                  <Pencil aria-hidden="true" size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={styles.danger}
-                  onClick={() => {
-                    if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) {
-                      void onDeleteTask(task.id);
-                    }
-                  }}
-                  aria-label={`Delete ${task.title}`}
-                >
-                  <Trash2 aria-hidden="true" size={14} />
-                </button>
+                <div className={styles.rowEnd}>
+                  <div className={styles.actions} aria-label={`Manage ${task.title}`}>
+                    <button type="button" onClick={() => onEditTask(task.id)} aria-label={`Edit ${task.title}`}>
+                      <Pencil aria-hidden="true" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.danger}
+                      onClick={() => {
+                        if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) {
+                          void onDeleteTask(task.id);
+                        }
+                      }}
+                      aria-label={`Delete ${task.title}`}
+                    >
+                      <Trash2 aria-hidden="true" size={14} />
+                    </button>
+                  </div>
+                </div>
               </div>
             </li>
           ))}
