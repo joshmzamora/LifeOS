@@ -1,13 +1,22 @@
 import type { Task } from "@lifeos/core";
-import { Check, Inbox, Plus } from "lucide-react";
+import { Check, Inbox, Pencil, Plus, Trash2 } from "lucide-react";
+import styles from "./item-management.module.css";
 
 interface InboxViewProps {
   tasks: Task[];
   onAdd(): void;
   onToggleTask(id: string): void;
+  onEditTask(id: string): void;
+  onDeleteTask(id: string): Promise<void>;
 }
 
-export function InboxView({ tasks, onAdd, onToggleTask }: InboxViewProps) {
+export function InboxView({
+  tasks,
+  onAdd,
+  onToggleTask,
+  onEditTask,
+  onDeleteTask,
+}: InboxViewProps) {
   const unscheduled = tasks.filter((task) => !task.due);
 
   return (
@@ -45,6 +54,23 @@ export function InboxView({ tasks, onAdd, onToggleTask }: InboxViewProps) {
                   {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}
                 </span>
                 {task.notes && <p>{task.notes}</p>}
+              </div>
+              <div className={styles.actions} aria-label={`Manage ${task.title}`}>
+                <button type="button" onClick={() => onEditTask(task.id)} aria-label={`Edit ${task.title}`}>
+                  <Pencil aria-hidden="true" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={styles.danger}
+                  onClick={() => {
+                    if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) {
+                      void onDeleteTask(task.id);
+                    }
+                  }}
+                  aria-label={`Delete ${task.title}`}
+                >
+                  <Trash2 aria-hidden="true" size={14} />
+                </button>
               </div>
             </li>
           ))}
