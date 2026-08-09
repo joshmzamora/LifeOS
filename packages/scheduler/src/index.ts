@@ -451,9 +451,10 @@ function createPlan(input: SchedulerInput): SchedulePlan {
     .filter((task) => !task.completed)
     .sort(
       (first, second) =>
-        schedulingRank(first.schedulingType) - schedulingRank(second.schedulingType) ||
+        Number(first.schedulingType === "optional") - Number(second.schedulingType === "optional") ||
         taskDueBucket(first, input) - taskDueBucket(second, input) ||
         priorityRank(first.priority) - priorityRank(second.priority) ||
+        schedulingRank(first.schedulingType) - schedulingRank(second.schedulingType) ||
         first.id.localeCompare(second.id),
     );
 
