@@ -9,6 +9,7 @@ import { Navigation, type AppView } from "@/components/navigation";
 import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
+import type { ExecutableEntityType } from "@/lib/execution";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 
 export function LifeOSApp() {
@@ -20,7 +21,19 @@ export function LifeOSApp() {
   const [plan, setPlan] = useState<SchedulePlan | null>(null);
   const [planning, setPlanning] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
-  const { data, loading, error, addEvent, addTask, toggleTask, planDay } = useLifeOSStore();
+  const [executionError, setExecutionError] = useState<string | null>(null);
+  const [executionPendingId, setExecutionPendingId] = useState<string | null>(null);
+  const {
+    data,
+    loading,
+    error,
+    addEvent,
+    addTask,
+    toggleTask,
+    startExecution,
+    completeExecution,
+    planDay,
+  } = useLifeOSStore();
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setInitialKind(kind);
@@ -57,6 +70,27 @@ export function LifeOSApp() {
       active = false;
     };
   }, [activeView, data, loading, planDay, selectedDate]);
+
+  const runExecutionAction = useCallback(async (
+    action: "start" | "complete",
+    entityType: ExecutableEntityType,
+    id: string,
+  ) => {
+    setExecutionPendingId(id);
+    setExecutionError(null);
+    try {
+      if (action === "start") await startExecution(entityType, id);
+      else await completeExecution(entityType, id);
+    } catch (executionFailure) {
+      setExecutionError(
+        executionFailure instanceof Error
+          ? executionFailure.message
+          : "LifeOS could not update execution state.",
+      );
+    } finally {
+      setExecutionPendingId(null);
+    }
+  }, [completeExecution, startExecution]);
 
   function selectFromWeek(date: Date) {
     setSelectedDate(date);
@@ -95,9 +129,13 @@ export function LifeOSApp() {
             plan={plan}
             planning={planning}
             planError={planError}
+            executionError={executionError}
+            executionPendingId={executionPendingId}
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
             onToggleTask={(id) => void toggleTask(id)}
+            onStartExecution={(entityType, id) => void runExecutionAction("start", entityType, id)}
+            onCompleteExecution={(entityType, id) => void runExecutionAction("complete", entityType, id)}
           />
         )}
         {activeView === "week" && (
