@@ -72,13 +72,18 @@ const routineBlock = {
   reason: "Preferred routine window.",
 };
 
+function mockJsonResponse(body: unknown, init?: ResponseInit) {
+  return vi.fn(async (...args: Parameters<typeof fetch>) => {
+    void args;
+    return Response.json(body, init);
+  });
+}
+
 describe("plan preview client", () => {
   it("requests the selected local day without mutating anything", async () => {
     const selectedDate = new Date(2026, 7, 10, 14, 30);
     const responsePlan = plan();
-    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json(responsePlan),
-    );
+    const fetcher = mockJsonResponse(responsePlan);
 
     const result = await requestPlanPreview(selectedDate, {
       fetcher: fetcher as typeof fetch,
@@ -159,9 +164,7 @@ describe("plan preview client", () => {
   });
 
   it("surfaces preview request failure without falling back to a write path", async () => {
-    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json({ error: "Planning service unavailable" }, { status: 503 }),
-    );
+    const fetcher = mockJsonResponse({ error: "Planning service unavailable" }, { status: 503 });
 
     await expect(
       requestPlanPreview(new Date(2026, 7, 10), {
@@ -179,15 +182,13 @@ describe("plan preview client", () => {
   it("applies exactly the accepted proposed blocks using the preview fingerprint", async () => {
     const selectedDate = new Date(2026, 7, 10, 14, 30);
     const responsePlan = plan({ blocks: [taskBlock, routineBlock] });
-    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json({
-        status: "applied",
-        inputFingerprint: responsePlan.inputFingerprint,
-        acceptedBlockIds: [taskBlock.id],
-        appliedAt: "2026-08-09T18:40:00.000Z",
-        blocks: [taskBlock],
-      }),
-    );
+    const fetcher = mockJsonResponse({
+      status: "applied",
+      inputFingerprint: responsePlan.inputFingerprint,
+      acceptedBlockIds: [taskBlock.id],
+      appliedAt: "2026-08-09T18:40:00.000Z",
+      blocks: [taskBlock],
+    });
 
     const result = await requestApplyPlan(selectedDate, responsePlan, [taskBlock.id], {
       fetcher: fetcher as typeof fetch,
@@ -208,15 +209,13 @@ describe("plan preview client", () => {
 
   it("treats an already-applied response as a successful idempotent apply", async () => {
     const responsePlan = plan({ blocks: [taskBlock] });
-    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json({
-        status: "already_applied",
-        inputFingerprint: responsePlan.inputFingerprint,
-        acceptedBlockIds: [taskBlock.id],
-        appliedAt: "2026-08-09T18:40:00.000Z",
-        blocks: [taskBlock],
-      }),
-    );
+    const fetcher = mockJsonResponse({
+      status: "already_applied",
+      inputFingerprint: responsePlan.inputFingerprint,
+      acceptedBlockIds: [taskBlock.id],
+      appliedAt: "2026-08-09T18:40:00.000Z",
+      blocks: [taskBlock],
+    });
 
     const result = await requestApplyPlan(new Date(2026, 7, 10), responsePlan, undefined, {
       fetcher: fetcher as typeof fetch,
@@ -230,14 +229,12 @@ describe("plan preview client", () => {
 
   it("preserves stale-plan error codes for Today to request a rebuild", async () => {
     const responsePlan = plan({ blocks: [taskBlock] });
-    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json(
-        {
-          code: "stale_plan",
-          error: "The workspace changed after this preview was generated.",
-        },
-        { status: 409 },
-      ),
+    const fetcher = mockJsonResponse(
+      {
+        code: "stale_plan",
+        error: "The workspace changed after this preview was generated.",
+      },
+      { status: 409 },
     );
 
     let caught: unknown;
@@ -257,14 +254,12 @@ describe("plan preview client", () => {
 
   it("preserves invalid-selection errors for partial apply failures", async () => {
     const responsePlan = plan({ blocks: [taskBlock, routineBlock] });
-    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json(
-        {
-          code: "invalid_plan_selection",
-          error: "One or more accepted blocks are not part of the current canonical plan.",
-        },
-        { status: 400 },
-      ),
+    const fetcher = mockJsonResponse(
+      {
+        code: "invalid_plan_selection",
+        error: "One or more accepted blocks are not part of the current canonical plan.",
+      },
+      { status: 400 },
     );
 
     let caught: unknown;
