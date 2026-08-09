@@ -7,6 +7,8 @@ import type {
   Task,
 } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
+import type { SchedulePlan } from "@lifeos/scheduler";
+import { addDays, startOfLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import { readCachedSnapshot, writeCachedSnapshot } from "@/lib/storage/indexed-db-snapshot-cache";
 
 const WORKSPACE_KEY = "lifeos.workspace";
@@ -37,7 +39,8 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
     });
 
     if (!response.ok) {
-      throw new Error(`LifeOS data request failed with ${response.status}`);
+      const detail = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(detail?.error ?? `LifeOS data request failed with ${response.status}`);
     }
     return response;
   }
@@ -53,6 +56,21 @@ export class WorkerLifeOSRepository implements LifeOSRepository {
       if (cached) return cached;
       throw error;
     }
+  }
+
+  async createDailyPlan(date: Date): Promise<SchedulePlan> {
+    const start = startOfLocalDay(date);
+    const end = addDays(start, 1);
+    const response = await this.request({
+      method: "POST",
+      body: JSON.stringify({
+        window: { start: start.toISOString(), end: end.toISOString() },
+        localDate: toDateInputValue(start),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        planningInstant: new Date().toISOString(),
+      }),
+    });
+    return (await response.json()) as SchedulePlan;
   }
 
   async saveEvent(event: Event): Promise<void> {
