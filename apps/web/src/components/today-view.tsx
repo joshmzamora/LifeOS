@@ -1,4 +1,5 @@
-import type { Task } from "@lifeos/core";
+import type { LifeOSSnapshot, SchedulingType, Task } from "@lifeos/core";
+import type { SchedulePlan } from "@lifeos/scheduler";
 import { Check, Clock3, Plus } from "lucide-react";
 import { DayStrip } from "@/components/day-strip";
 import { Onboarding } from "@/components/onboarding";
@@ -8,29 +9,43 @@ import {
   formatTime,
   isSameLocalDay,
   startOfLocalDay,
-  type EventOccurrence,
 } from "@/lib/dates/calendar";
-import type { LifeOSSnapshot } from "@lifeos/core";
 
 interface TodayViewProps {
   data: LifeOSSnapshot;
   selectedDate: Date;
+  plan: SchedulePlan | null;
+  planning: boolean;
+  planError: string | null;
   onSelectDate(date: Date): void;
   onAdd(): void;
   onToggleTask(id: string): void;
 }
 
-function statusLabel(occurrence: EventOccurrence, selectedDate: Date): string {
+interface AgendaItem {
+  id: string;
+  title: string;
+  start: Date;
+  end: Date;
+  schedulingType: SchedulingType;
+  kind: "event" | "task" | "routine";
+  detail: string;
+}
+
+function statusLabel(item: AgendaItem, selectedDate: Date): string {
   if (!isSameLocalDay(selectedDate, new Date())) return "First up";
   const now = new Date();
-  if (occurrence.start <= now && occurrence.end > now) return "Now";
-  if (occurrence.start > now) return "Next";
+  if (item.start <= now && item.end > now) return "Now";
+  if (item.start > now) return "Next";
   return "Earlier";
 }
 
 export function TodayView({
   data,
   selectedDate,
+  plan,
+  planning,
+  planError,
   onSelectDate,
   onAdd,
   onToggleTask,
@@ -40,14 +55,41 @@ export function TodayView({
     startOfLocalDay(selectedDate),
     endOfLocalDay(selectedDate),
   );
+  const eventItems: AgendaItem[] = occurrences.map((occurrence) => ({
+    id: occurrence.occurrenceId,
+    title: occurrence.title,
+    start: occurrence.start,
+    end: occurrence.end,
+    schedulingType: occurrence.schedulingType,
+    kind: "event",
+    detail: `${occurrence.category}${occurrence.recurrence ? " · Weekly" : ""}`,
+  }));
+  const plannedItems: AgendaItem[] = (plan?.blocks ?? []).flatMap((block) => {
+    const entity = block.entityType === "task"
+      ? data.tasks.find((task) => task.id === block.entityId)
+      : data.routines.find((routine) => routine.id === block.entityId);
+    if (!entity) return [];
+    return [{
+      id: block.id,
+      title: entity.title,
+      start: new Date(block.start),
+      end: new Date(block.end),
+      schedulingType: entity.schedulingType,
+      kind: block.entityType,
+      detail: block.reason,
+    }];
+  });
+  const agenda = [...eventItems, ...plannedItems].sort(
+    (first, second) => first.start.getTime() - second.start.getTime() || first.id.localeCompare(second.id),
+  );
   const now = new Date();
-  const focusOccurrence = isSameLocalDay(selectedDate, now)
-    ? occurrences.find((item) => item.end > now)
-    : occurrences[0];
+  const focusItem = isSameLocalDay(selectedDate, now)
+    ? agenda.find((item) => item.end > now)
+    : agenda[0];
   const dueTasks = data.tasks.filter(
     (task) => task.due && isSameLocalDay(new Date(task.due), selectedDate),
   );
-  const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0;
+  const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0 && data.routines.length === 0;
 
   return (
     <div className="view today-view">
@@ -70,24 +112,27 @@ export function TodayView({
         <Onboarding onManualEntry={onAdd} />
       ) : (
         <>
-          <section className="focus-strip" aria-label="Current or next scheduled item">
+          {planError && (
+            <p className="view-intro" role="alert">Daily planning unavailable: {planError}</p>
+          )}
+          <section className="focus-strip" aria-label="Current or next planned item">
             <div className="focus-time">
               <Clock3 aria-hidden="true" size={18} />
-              <span>{focusOccurrence ? statusLabel(focusOccurrence, selectedDate) : "Open"}</span>
+              <span>{focusItem ? statusLabel(focusItem, selectedDate) : planning ? "Planning" : "Open"}</span>
             </div>
-            {focusOccurrence ? (
+            {focusItem ? (
               <div className="focus-copy">
-                <h2>{focusOccurrence.title}</h2>
+                <h2>{focusItem.title}</h2>
                 <p>
-                  {formatTime(focusOccurrence.start)} to {formatTime(focusOccurrence.end)}
+                  {formatTime(focusItem.start)} to {formatTime(focusItem.end)}
                   <span aria-hidden="true"> · </span>
-                  <span>{focusOccurrence.category}</span>
+                  <span>{focusItem.kind === "event" ? focusItem.detail : `Planned ${focusItem.kind} · ${focusItem.detail}`}</span>
                 </p>
               </div>
             ) : (
               <div className="focus-copy">
-                <h2>No scheduled blocks</h2>
-                <p>This day is yours to shape.</p>
+                <h2>{planning ? "Building your plan" : "No scheduled blocks"}</h2>
+                <p>{planning ? "LifeOS is fitting your priorities into open time." : "This day is yours to shape."}</p>
               </div>
             )}
           </section>
@@ -95,24 +140,28 @@ export function TodayView({
           <section className="timeline-section" aria-labelledby="timeline-title">
             <div className="section-heading">
               <h2 id="timeline-title">Timeline</h2>
-              <span>{occurrences.length} scheduled</span>
+              <span>
+                {planning ? "Planning…" : `${agenda.length} ${agenda.length === 1 ? "block" : "blocks"}`}
+                {!planning && plan && plan.unscheduledEntityIds.length > 0
+                  ? ` · ${plan.unscheduledEntityIds.length} couldn't fit`
+                  : ""}
+              </span>
             </div>
-            {occurrences.length > 0 ? (
+            {agenda.length > 0 ? (
               <ol className="timeline">
-                {occurrences.map((occurrence) => (
-                  <li key={occurrence.occurrenceId} className="timeline-item">
-                    <time dateTime={occurrence.start.toISOString()}>{formatTime(occurrence.start)}</time>
-                    <div className="timeline-marker" data-type={occurrence.schedulingType} />
+                {agenda.map((item) => (
+                  <li key={item.id} className="timeline-item">
+                    <time dateTime={item.start.toISOString()}>{formatTime(item.start)}</time>
+                    <div className="timeline-marker" data-type={item.schedulingType} />
                     <div className="timeline-content">
                       <div>
-                        <h3>{occurrence.title}</h3>
+                        <h3>{item.title}</h3>
                         <p>
-                          {formatTime(occurrence.end)} · {occurrence.category}
-                          {occurrence.recurrence ? " · Weekly" : ""}
+                          {formatTime(item.end)} · {item.kind === "event" ? item.detail : `Planned ${item.kind} · ${item.detail}`}
                         </p>
                       </div>
-                      <span className="type-label" data-type={occurrence.schedulingType}>
-                        {occurrence.schedulingType}
+                      <span className="type-label" data-type={item.schedulingType}>
+                        {item.schedulingType}
                       </span>
                     </div>
                   </li>
@@ -121,7 +170,7 @@ export function TodayView({
             ) : (
               <div className="empty-line">
                 <span />
-                <p>No events on this day.</p>
+                <p>{planning ? "Planning open time…" : "No events or planned focus blocks on this day."}</p>
               </div>
             )}
           </section>
