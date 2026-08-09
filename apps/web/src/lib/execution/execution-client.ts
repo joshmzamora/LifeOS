@@ -8,6 +8,17 @@ export interface ExecutionResponse {
   idempotent: boolean;
 }
 
+export function mergeBlockExecutionRecords(
+  current: ExecutionRecord[],
+  plannedBlockId: string,
+  replacement: ExecutionRecord[],
+): ExecutionRecord[] {
+  return [
+    ...current.filter((record) => record.plannedBlockId !== plannedBlockId),
+    ...replacement,
+  ].sort((left, right) => Date.parse(left.recordedAt) - Date.parse(right.recordedAt) || left.id.localeCompare(right.id));
+}
+
 async function errorMessage(response: Response, fallback: string): Promise<string> {
   try {
     const payload = (await response.json()) as { error?: unknown };
