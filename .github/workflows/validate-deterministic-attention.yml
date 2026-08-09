@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
 
+# Final validation pass for recovered Directive 27 backend.
 jobs:
   validate:
     if: github.actor != 'github-actions[bot]'
