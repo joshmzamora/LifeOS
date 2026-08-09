@@ -8,6 +8,8 @@ import {
   isSameLocalDay,
   minutesScheduled,
 } from "@/lib/dates/calendar";
+import type { LifeOSPreferences } from "@/lib/preferences/preferences";
+import { planningDayHours } from "@/lib/preferences/preferences";
 import styles from "./item-management.module.css";
 
 interface WeekViewProps {
@@ -17,6 +19,7 @@ interface WeekViewProps {
   onSelectDate(date: Date): void;
   onEditEvent(id: string): void;
   onDeleteEvent(id: string): Promise<void>;
+  preferences: LifeOSPreferences;
 }
 
 export function WeekView({
@@ -26,8 +29,9 @@ export function WeekView({
   onSelectDate,
   onEditEvent,
   onDeleteEvent,
+  preferences,
 }: WeekViewProps) {
-  const days = getWeekDays(anchorDate);
+  const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(events, days[0], weekEnd);
   const today = new Date();
@@ -65,7 +69,7 @@ export function WeekView({
       <section className="week-board" aria-label="Week schedule">
         {days.map((day) => {
           const dayOccurrences = occurrences.filter((item) => isSameLocalDay(item.start, day));
-          const openHours = Math.max(0, 15 - minutesScheduled(dayOccurrences) / 60);
+          const openHours = Math.max(0, planningDayHours(preferences) - minutesScheduled(dayOccurrences) / 60);
           return (
             <article className="week-day" data-today={isSameLocalDay(day, today)} key={day.toISOString()}>
               <button className="week-day-heading" type="button" onClick={() => onSelectDate(day)}>
@@ -83,7 +87,7 @@ export function WeekView({
                         type="button"
                         onClick={() => onSelectDate(day)}
                       >
-                        <time>{formatTime(item.start)}</time>
+                        <time>{formatTime(item.start, preferences.timeFormat)}</time>
                         <span>{item.title}</span>
                       </button>
                       <div className={`${styles.actions} ${styles.weekActions}`} aria-label={`Manage ${item.title}`}>
