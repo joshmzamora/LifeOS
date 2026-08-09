@@ -167,4 +167,26 @@ describe("daily planning engine", () => {
     const plan = deterministicScheduler.createPlan(input);
     expect(plan.blocks[0]?.start).toBe("2026-08-10T15:03:00.000Z");
   });
+
+  it("prioritizes urgency before fixed versus flexible labels", () => {
+    const fixedBacklog: Task = {
+      ...highPriorityTask,
+      id: "fixed-backlog",
+      title: "Someday fixed task",
+      due: undefined,
+      priority: "normal",
+      schedulingType: "fixed",
+      estimatedMinutes: 30,
+    };
+    const overduePriority: Task = {
+      ...highPriorityTask,
+      id: "overdue-priority",
+      due: "2026-08-09T17:00:00.000Z",
+      estimatedMinutes: 30,
+    };
+    const plan = deterministicScheduler.createPlan(
+      schedulerInput({ tasks: [fixedBacklog, overduePriority] }),
+    );
+    expect(plan.blocks[0]?.entityId).toBe("overdue-priority");
+  });
 });
