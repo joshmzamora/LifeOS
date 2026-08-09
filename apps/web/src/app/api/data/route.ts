@@ -29,6 +29,10 @@ export function GET(request: Request) {
   return forward(request, "/snapshot");
 }
 
+export function POST(request: Request) {
+  return forward(request, "/plan");
+}
+
 export function PUT(request: Request) {
   return forward(request, "/entity");
 }
