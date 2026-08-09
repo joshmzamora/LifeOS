@@ -39,7 +39,6 @@ export function useLifeOSStore(): LifeOSStore {
       setError(null);
     } catch {
       setError("Your schedule could not be opened. Check the Worker connection.");
-      throw new Error("LifeOS workspace refresh failed");
     }
   }, []);
 
