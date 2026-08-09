@@ -2,6 +2,7 @@ import type { Routine } from "@lifeos/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { RoutineSheet } from "./routine-sheet";
 import { SettingsView } from "./settings-view";
 
@@ -26,6 +27,8 @@ function renderSettings(routines: Routine[]): string {
   return renderToStaticMarkup(
     createElement(SettingsView, {
       routines,
+      preferences: DEFAULT_PREFERENCES,
+      onChangePreferences: () => undefined,
       onAddRoutine: () => undefined,
       onEditRoutine: () => undefined,
       onSetRoutineActive: () => undefined,
