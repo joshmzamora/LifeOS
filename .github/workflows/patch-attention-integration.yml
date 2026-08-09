@@ -1,0 +1,332 @@
+name: Patch attention backend integration
+
+on:
+  push:
+    branches:
+      - agent/proactive-attention-backend
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/proactive-attention-backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Worker-native Web Push
+        run: npm install --workspace @lifeos/web --save-exact web-push-neo
+      - name: Patch Durable Object integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('apps/web/src/worker/lifeos-user.ts')
+          text = path.read_text()
+
+          marker = '} from "./automatic-replanning";\n'
+          attention_imports = '''import {
+            ATTENTION_CONTROL_NAMESPACE,
+          } from "./attention/types";
+          import {
+            applyAttentionAction,
+            attentionProjectionChanged,
+            attentionStatusResponse,
+            deletePushSubscription,
+            enqueueAttentionEvaluation,
+            listPushSubscriptions,
+            nextUnifiedWakeAt,
+            processPendingAttention,
+            readAttentionPreferences,
+            updateAttentionPreferences,
+            upsertPushSubscription,
+          } from "./attention/orchestration";
+          import { deliverDuePushes } from "./attention/push";
+          '''
+          if attention_imports not in text:
+            idx = text.index(marker) + len(marker)
+            text = text[:idx] + attention_imports + text[idx:]
+
+          old_alarm = '''  async alarm(): Promise<void> {
+            const now = new Date().toISOString();
+            try {
+              const outcome = processPendingPlanning(this.schedulerStorage(), now);
+              if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+            } catch (error) {
+              console.error("LifeOS automatic replanning alarm failed", error);
+              await this.schedulePlanningAlarm();
+            }
+          }
+          '''
+          new_alarm = '''  async alarm(): Promise<void> {
+            const now = new Date().toISOString();
+            try {
+              const planning = processPendingPlanning(this.schedulerStorage(), now);
+              if (planning.status === "published") {
+                this.ctx.storage.transactionSync(() => {
+                  enqueueAttentionEvaluation(this.sql(), "plan_published", now, true);
+                });
+              }
+            } catch (error) {
+              console.error("LifeOS automatic replanning alarm failed", error);
+            }
+            try {
+              processPendingAttention(this.schedulerStorage(), now);
+            } catch (error) {
+              console.error("LifeOS attention evaluation alarm failed", error);
+            }
+            try {
+              await deliverDuePushes(this.schedulerStorage(), this.lifeOSEnv, now);
+            } catch (error) {
+              console.error("LifeOS Web Push delivery failed", error);
+            }
+            await this.scheduleUnifiedAlarm();
+          }
+          '''
+          if old_alarm not in text:
+            raise SystemExit('alarm anchor missing')
+          text = text.replace(old_alarm, new_alarm, 1)
+          text = text.replace('schedulePlanningAlarm', 'scheduleUnifiedAlarm')
+
+          old_schedule = '''  private async scheduleUnifiedAlarm(): Promise<void> {
+            const planning = planningStatusView(this.sql());
+            if (planning.status !== "queued" || !planning.pending) return;
+            await this.ctx.storage.setAlarm(Date.parse(planning.pending.notBefore));
+          }
+          '''
+          new_schedule = '''  private async scheduleUnifiedAlarm(): Promise<void> {
+            const next = nextUnifiedWakeAt(this.sql());
+            if (!next) {
+              await this.ctx.storage.deleteAlarm();
+              return;
+            }
+            await this.ctx.storage.setAlarm(Date.parse(next));
+          }
+          '''
+          if old_schedule not in text:
+            raise SystemExit('schedule anchor missing')
+          text = text.replace(old_schedule, new_schedule, 1)
+
+          data_anchor = '''    if (url.pathname === "/data") {
+          '''
+          attention_fetch = '''    if (url.pathname === "/attention" || url.pathname === "/attention/preferences" || url.pathname === "/attention/push-subscriptions") {
+              const ownerError = this.ensureOwner(request);
+              if (ownerError) return ownerError;
+
+              if (url.pathname === "/attention" && request.method === "GET") return json(attentionStatusResponse(this.sql()));
+              if (url.pathname === "/attention" && request.method === "POST") return this.mutateAttention(request);
+              if (url.pathname === "/attention/preferences" && request.method === "GET") return json({ preferences: readAttentionPreferences(this.sql()) });
+              if (url.pathname === "/attention/preferences" && request.method === "PUT") return this.mutateAttentionPreferences(request);
+              if (url.pathname === "/attention/push-subscriptions" && request.method === "GET") {
+                return json({
+                  subscriptions: listPushSubscriptions(this.sql()),
+                  vapidPublicKey: this.lifeOSEnv.VAPID_PUBLIC_KEY ?? null,
+                  configured: Boolean(this.lifeOSEnv.VAPID_PUBLIC_KEY && this.lifeOSEnv.VAPID_PRIVATE_KEY && this.lifeOSEnv.VAPID_SUBJECT),
+                });
+              }
+              if (url.pathname === "/attention/push-subscriptions" && request.method === "POST") return this.mutatePushSubscription(request);
+              if (url.pathname === "/attention/push-subscriptions" && request.method === "DELETE") return this.deletePushSubscriptionRequest(request);
+              return json({ error: "Method not allowed" }, 405);
+            }
+
+          '''
+          if attention_fetch not in text:
+            idx = text.index(data_anchor)
+            text = text[:idx] + attention_fetch + text[idx:]
+
+          method_anchor = '  private getSnapshot(): LifeOSSnapshot {\n'
+          methods = '''  private async mutateAttention(request: Request): Promise<Response> {
+            try {
+              const body = await request.json();
+              const at = new Date().toISOString();
+              const item = this.ctx.storage.transactionSync(() => applyAttentionAction(this.sql(), body, at));
+              await this.scheduleUnifiedAlarm();
+              return json({ item });
+            } catch (error) {
+              if (error instanceof TypeError) return json({ error: error.message, code: "invalid_attention_action" }, 400);
+              if (error instanceof RangeError) return json({ error: error.message, code: "attention_not_found" }, 404);
+              console.error("LifeOS attention action failed", error);
+              return json({ error: "Attention action failed" }, 500);
+            }
+          }
+
+          private async mutateAttentionPreferences(request: Request): Promise<Response> {
+            try {
+              const body = await request.json();
+              const at = new Date().toISOString();
+              let preferences;
+              this.ctx.storage.transactionSync(() => {
+                preferences = updateAttentionPreferences(this.sql(), body, at);
+                enqueueAttentionEvaluation(this.sql(), "attention_preferences_changed", at, true);
+              });
+              await this.scheduleUnifiedAlarm();
+              return json({ preferences });
+            } catch (error) {
+              if (error instanceof TypeError) return json({ error: error.message, code: "invalid_attention_preferences" }, 400);
+              console.error("LifeOS attention preferences update failed", error);
+              return json({ error: "Attention preferences update failed" }, 500);
+            }
+          }
+
+          private async mutatePushSubscription(request: Request): Promise<Response> {
+            try {
+              const body = await request.json();
+              const at = new Date().toISOString();
+              let subscription;
+              this.ctx.storage.transactionSync(() => {
+                subscription = upsertPushSubscription(this.sql(), body, at);
+                enqueueAttentionEvaluation(this.sql(), "push_subscription_changed", at, true);
+              });
+              await this.scheduleUnifiedAlarm();
+              return json({ subscription }, 201);
+            } catch (error) {
+              if (error instanceof TypeError) return json({ error: error.message, code: "invalid_push_subscription" }, 400);
+              console.error("LifeOS push subscription update failed", error);
+              return json({ error: "Push subscription update failed" }, 500);
+            }
+          }
+
+          private async deletePushSubscriptionRequest(request: Request): Promise<Response> {
+            try {
+              const body = await request.json() as { subscriptionId?: unknown };
+              if (typeof body.subscriptionId !== "string") return json({ error: "subscriptionId is required", code: "invalid_push_subscription" }, 400);
+              const at = new Date().toISOString();
+              const deleted = this.ctx.storage.transactionSync(() => deletePushSubscription(this.sql(), body.subscriptionId as string, at));
+              if (!deleted) return json({ error: "Push subscription was not found", code: "push_subscription_not_found" }, 404);
+              await this.scheduleUnifiedAlarm();
+              return new Response(null, { status: 204 });
+            } catch (error) {
+              if (error instanceof SyntaxError) return json({ error: "Invalid JSON", code: "invalid_json" }, 400);
+              console.error("LifeOS push subscription removal failed", error);
+              return json({ error: "Push subscription removal failed" }, 500);
+            }
+          }
+
+          '''
+          if methods not in text:
+            idx = text.index(method_anchor)
+            text = text[:idx] + methods + text[idx:]
+
+          # Execution transitions: every non-idempotent action reevaluates attention; terminal actions also replan.
+          start = text.index('  private async executeBlock')
+          end = text.index('  private async regeneratePlan', start)
+          seg = text[start:end]
+          seg = seg.replace('    let enqueued = false;\n', '    let enqueued = false;\n    let attentionEnqueued = false;\n', 1)
+          seg = seg.replace('''          onApplied: (applied, action) => {
+            if (action.action === "start") return;
+          ''', '''          onApplied: (applied, action) => {
+            enqueueAttentionEvaluation(this.sql(), `execution_${action.action}`, at, true);
+            attentionEnqueued = true;
+            if (action.action === "start") return;
+          ''', 1)
+          seg = seg.replace('    if (enqueued) await this.scheduleUnifiedAlarm();\n', '    if (enqueued || attentionEnqueued) await this.scheduleUnifiedAlarm();\n', 1)
+          text = text[:start] + seg + text[end:]
+
+          # Manual/published replans create deterministic plan-change attention.
+          start = text.index('  private async regeneratePlan')
+          end = text.index('  private async aiGenerate', start)
+          seg = text[start:end]
+          seg = seg.replace('''      const outcome = processPendingPlanning(this.schedulerStorage(), at, automaticOptions);
+      if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+          ''', '''      const outcome = processPendingPlanning(this.schedulerStorage(), at, automaticOptions);
+      if (outcome.status === "published") {
+        this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "plan_published", at, true));
+      }
+      await this.scheduleUnifiedAlarm();
+          ''', 1)
+          text = text[:start] + seg + text[end:]
+
+          # Applied AI proposals are normal domain mutations; reevaluate attention once after application.
+          start = text.index('private async mutateAIProposal')
+          end = text.index('private aiErrorResponse', start)
+          seg = text[start:end]
+          seg = seg.replace('''      const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
+      if (result.replanEnqueued) await this.scheduleUnifiedAlarm();
+      return json(result);
+          ''', '''      const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
+      if (!result.idempotent) {
+        this.ctx.storage.transactionSync(() => enqueueAttentionEvaluation(this.sql(), "ai_proposal_applied", at, true));
+      }
+      if (result.replanEnqueued || !result.idempotent) await this.scheduleUnifiedAlarm();
+      return json(result);
+          ''', 1)
+          text = text[:start] + seg + text[end:]
+
+          # Entity saves/deletes enqueue only when the attention projection changes.
+          start = text.index('  private async saveEntity')
+          end = text.index('  private async deleteEntity', start)
+          seg = text[start:end]
+          seg = seg.replace('    let enqueued = false;\n', '    let enqueued = false;\n    let attentionEnqueued = false;\n', 1)
+          needle = '''      const triggerCode = triggerForEntity(body.entityType);
+      if (triggerCode && schedulerProjectionChanged(body.entityType, previous, body.entity)) {
+          '''
+          # Add attention check immediately before planning trigger classification.
+          insert = '''      if (attentionProjectionChanged(body.entityType, previous, body.entity)) {
+        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_attention_changed`, at);
+        attentionEnqueued = true;
+      }
+
+          '''
+          if insert not in seg:
+            seg = seg.replace(needle, insert + needle, 1)
+          seg = seg.replace('    if (enqueued) await this.scheduleUnifiedAlarm();\n', '    if (enqueued || attentionEnqueued) await this.scheduleUnifiedAlarm();\n', 1)
+          text = text[:start] + seg + text[end:]
+
+          start = text.index('  private async deleteEntity')
+          end = text.index('  private exportMigrationPayload', start)
+          seg = text[start:end]
+          seg = seg.replace('    let enqueued = false;\n', '    let enqueued = false;\n    let attentionEnqueued = false;\n', 1)
+          needle = '''      const triggerCode = triggerForEntity(body.entityType);
+      if (triggerCode && previous && schedulerProjectionChanged(body.entityType, previous, null)) {
+          '''
+          insert = '''      if (previous && attentionProjectionChanged(body.entityType, previous, null)) {
+        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_attention_deleted`, at);
+        attentionEnqueued = true;
+      }
+
+          '''
+          if insert not in seg:
+            seg = seg.replace(needle, insert + needle, 1)
+          seg = seg.replace('    if (enqueued) await this.scheduleUnifiedAlarm();\n', '    if (enqueued || attentionEnqueued) await this.scheduleUnifiedAlarm();\n', 1)
+          text = text[:start] + seg + text[end:]
+
+          # Legacy import skips volatile attention control and schedules one attention evaluation.
+          start = text.index('  private async importLegacyMigration')
+          seg = text[start:]
+          seg = seg.replace('    let enqueued = false;\n', '    let enqueued = false;\n    let attentionEnqueued = false;\n', 1)
+          seg = seg.replace('if (row.namespace === PLANNING_CONTROL_NAMESPACE) continue;', 'if (row.namespace === PLANNING_CONTROL_NAMESPACE || row.namespace === ATTENTION_CONTROL_NAMESPACE) continue;', 1)
+          planning_block = '''      if (affected.length > 0 || hasPlanningPreferences) {
+        enqueuePlanningChange(this.sql(), {
+          triggerCode: "legacy_import",
+          affectedEntities: affected,
+          changedFields: hasPlanningPreferences ? ["legacy_import", "planning_preferences"] : ["legacy_import"],
+        }, at);
+        enqueued = true;
+      }
+          '''
+          attention_block = planning_block + '''      if (body.payload!.entities.length > 0 || hasPlanningPreferences) {
+        enqueueAttentionEvaluation(this.sql(), "legacy_import", at, true);
+        attentionEnqueued = true;
+      }
+          '''
+          if planning_block not in seg:
+            raise SystemExit('legacy planning block missing')
+          seg = seg.replace(planning_block, attention_block, 1)
+          seg = seg.replace('    if (enqueued) await this.scheduleUnifiedAlarm();\n', '    if (enqueued || attentionEnqueued) await this.scheduleUnifiedAlarm();\n', 1)
+          text = text[:start] + seg
+
+          path.write_text(text)
+          PY
+      - name: Commit integration and self-clean
+        run: |
+          rm .github/workflows/patch-attention-integration.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/worker/lifeos-user.ts apps/web/package.json package-lock.json .github/workflows/patch-attention-integration.yml
+          git commit -m "feat(attention): wire Durable Object attention lifecycle"
+          git push origin HEAD:agent/proactive-attention-backend
