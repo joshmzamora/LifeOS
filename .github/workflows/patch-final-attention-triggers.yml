@@ -1,0 +1,52 @@
+name: Patch final attention triggers
+
+on:
+  push:
+    branches:
+      - agent/deterministic-attention
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/deterministic-attention
+      - name: Fix save/delete attention trigger wiring
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('apps/web/src/worker/lifeos-user.ts')
+          s = p.read_text()
+          duplicate = '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);\n        enqueued = true;'
+          expected = '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_changed`, at);\n        enqueued = true;'
+          if duplicate in s:
+              s = s.replace(duplicate, expected, 1)
+          elif expected not in s:
+              raise SystemExit('save attention trigger anchor missing')
+
+          anchor = '''        enqueuePlanningChange(this.sql(), {
+          triggerCode,
+          affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
+          changedFields: [`${body.entityType}.deleted`],
+        }, at);
+        enqueued = true;'''
+          replacement = anchor.replace('        enqueued = true;', '        enqueueAttentionEvaluation(this.sql(), `${body.entityType}_deleted`, at);\n        enqueued = true;')
+          if replacement not in s:
+              if anchor not in s:
+                  raise SystemExit('delete attention trigger anchor missing')
+              s = s.replace(anchor, replacement, 1)
+          p.write_text(s)
+          PY
+      - name: Commit and self-clean
+        run: |
+          rm .github/workflows/patch-final-attention-triggers.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/worker/lifeos-user.ts .github/workflows/patch-final-attention-triggers.yml
+          git commit -m "fix(attention): finalize domain mutation triggers"
+          git push origin HEAD:agent/deterministic-attention
