@@ -1,0 +1,28 @@
+name: Patch attention integration v2
+
+on:
+  pull_request:
+    branches:
+      - agent/ai-assistant-ui
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/proactive-attention
+      - run: python .github/scripts/patch_attention.py
+      - name: Commit patch and self-clean
+        run: |
+          rm -f .github/workflows/patch-attention-lifeos-user.yml .github/workflows/patch-attention-v2.yml .github/workflows/trigger-marker.txt .github/scripts/patch_attention.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(attention): integrate Durable Object attention lifecycle"
+          git push origin HEAD:agent/proactive-attention
