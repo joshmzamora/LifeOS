@@ -1,0 +1,51 @@
+.actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.actions button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.actions button:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.actions button.danger:hover {
+  border-color: #d4a28e;
+  background: var(--fixed-soft);
+  color: #773e2b;
+}
+
+.inboxRow {
+  grid-template-columns: 30px 1fr auto !important;
+}
+
+@media (max-width: 720px) {
+  .actions {
+    gap: 3px;
+  }
+
+  .actions button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .actions :global(.type-label) {
+    display: none;
+  }
+}
