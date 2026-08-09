@@ -239,11 +239,35 @@ export function buildSchedulerInput(
   };
 }
 
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
+    .join(",")}}`;
+}
+
+function fingerprint(value: unknown): string {
+  const source = stableStringify(value);
+  let hash = 0xcbf29ce484222325n;
+  for (let index = 0; index < source.length; index += 1) {
+    hash ^= BigInt(source.charCodeAt(index));
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+  }
+  return hash.toString(16).padStart(16, "0");
+}
+
 export function createWorkspaceSchedulePlan(
   snapshot: LifeOSSnapshot,
   body: PlanningRequestBody,
 ): SchedulePlan {
-  return createSchedulePlan(buildSchedulerInput(snapshot, body));
+  const plan = createSchedulePlan(buildSchedulerInput(snapshot, body));
+  return {
+    ...plan,
+    inputFingerprint: fingerprint({ snapshot, planning: body }),
+  };
 }
 
 export async function handlePlanningRequest(
