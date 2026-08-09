@@ -15,6 +15,7 @@ export function isExecutionActive(entity: ExecutableEntity): boolean {
 
 export function startEntityExecution<T extends ExecutableEntity>(entity: T, occurredAt: string): T {
   timestamp(occurredAt, "occurredAt");
+  if (isExecutionActive(entity)) return entity;
   if ("completed" in entity && entity.completed) {
     throw new Error("Completed tasks must be reopened before they can be started again");
   }
