@@ -303,7 +303,6 @@ jobs:
           if snapshot_anchor not in s: raise SystemExit('snapshot anchor missing')
           s = s.replace(snapshot_anchor, attention_methods, 1)
 
-          # Save path: track task/event attention changes in the same transaction.
           save_vars = '''    let enqueued = false;
             const payload = JSON.stringify(body.entity);
           '''
@@ -353,7 +352,6 @@ jobs:
             let attentionEnqueued = false;
             this.ctx.storage.transactionSync(() => {
           '''
-          # second occurrence after execution vars has already changed; use rfind-ish replace once from delete method region.
           idx = s.find('  private async deleteEntity')
           if idx < 0: raise SystemExit('delete method missing')
           tail = s[idx:]
@@ -391,7 +389,6 @@ jobs:
           if delete_close not in s: raise SystemExit('delete close anchor missing')
           s = s.replace(delete_close, delete_close_new, 1)
 
-          # Do not migrate ephemeral attention control; preferences may migrate.
           s = s.replace(
             '.filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE),',
             '.filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE && row.namespace !== ATTENTION_CONTROL_NAMESPACE),',
