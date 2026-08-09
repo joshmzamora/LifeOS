@@ -1,9 +1,10 @@
 "use client";
 
-import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isExecutionActive, type ExecutableEntityType } from "@/lib/execution";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
 interface LifeOSStore {
@@ -13,6 +14,8 @@ interface LifeOSStore {
   addEvent(input: NewEventInput): Promise<void>;
   addTask(input: NewTaskInput): Promise<void>;
   toggleTask(id: string): Promise<void>;
+  startExecution(entityType: ExecutableEntityType, id: string): Promise<void>;
+  completeExecution(entityType: ExecutableEntityType, id: string): Promise<void>;
   planDay(date: Date): Promise<SchedulePlan>;
 }
 
@@ -70,10 +73,35 @@ export function useLifeOSStore(): LifeOSStore {
     setData((current) => ({ ...current, tasks: [...current.tasks, task] }));
   }, []);
 
+  const replaceExecutedEntity = useCallback(
+    (entityType: ExecutableEntityType, entity: Task | Routine) => {
+      setData((current) =>
+        entityType === "task"
+          ? {
+              ...current,
+              tasks: current.tasks.map((item) => (item.id === entity.id ? (entity as Task) : item)),
+            }
+          : {
+              ...current,
+              routines: current.routines.map((item) =>
+                item.id === entity.id ? (entity as Routine) : item,
+              ),
+            },
+      );
+    },
+    [],
+  );
+
   const toggleTask = useCallback(async (id: string) => {
     if (!repository.current) return;
     const task = data.tasks.find((item) => item.id === id);
     if (!task) return;
+
+    if (!task.completed && isExecutionActive(task)) {
+      const completed = await repository.current.updateExecution("task", id, "complete");
+      replaceExecutedEntity("task", completed);
+      return;
+    }
 
     const updatedAt = new Date().toISOString();
     const updatedTask: Task = {
@@ -82,7 +110,7 @@ export function useLifeOSStore(): LifeOSStore {
       updatedAt,
       actual: !task.completed
         ? { ...task.actual, completedAt: updatedAt }
-        : { ...task.actual, completedAt: undefined },
+        : undefined,
     };
 
     await repository.current.saveTask(updatedTask);
@@ -90,12 +118,34 @@ export function useLifeOSStore(): LifeOSStore {
       ...current,
       tasks: current.tasks.map((item) => (item.id === id ? updatedTask : item)),
     }));
-  }, [data.tasks]);
+  }, [data.tasks, replaceExecutedEntity]);
+
+  const startExecution = useCallback(async (entityType: ExecutableEntityType, id: string) => {
+    if (!repository.current) throw new Error("LifeOS is still opening your schedule");
+    const entity = await repository.current.updateExecution(entityType, id, "start");
+    replaceExecutedEntity(entityType, entity);
+  }, [replaceExecutedEntity]);
+
+  const completeExecution = useCallback(async (entityType: ExecutableEntityType, id: string) => {
+    if (!repository.current) throw new Error("LifeOS is still opening your schedule");
+    const entity = await repository.current.updateExecution(entityType, id, "complete");
+    replaceExecutedEntity(entityType, entity);
+  }, [replaceExecutedEntity]);
 
   const planDay = useCallback(async (date: Date) => {
     if (!repository.current) throw new Error("LifeOS is still opening your schedule");
     return repository.current.createDailyPlan(date);
   }, []);
 
-  return { data, loading, error, addEvent, addTask, toggleTask, planDay };
+  return {
+    data,
+    loading,
+    error,
+    addEvent,
+    addTask,
+    toggleTask,
+    startExecution,
+    completeExecution,
+    planDay,
+  };
 }
