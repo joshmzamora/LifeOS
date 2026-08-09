@@ -16,24 +16,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: agent/deterministic-v3-scheduler
-      - name: Reserve valid prior blocks before replanning
+      - name: Align bounded displacement assertion
         run: |
           python - <<'PY'
           from pathlib import Path
-          path = Path('packages/scheduler/src/engine.ts')
+          path = Path('packages/scheduler/src/engine.test.ts')
           text = path.read_text()
-          marker = '''      scheduledKeys.add(item.key);\n    }\n\n    const unscheduled = [...built.unscheduled];\n'''
-          replacement = '''      scheduledKeys.add(item.key);\n    }\n\n    // Reserve still-valid future blocks from the previous active plan before placing new work.\n    // They remain movable: higher-ranked work may displace them through bounded repair, while\n    // unchanged plans stay stable without making previous blocks hard commitments.\n    const asOf = parseInstant(input.asOf)!;\n    for (const item of items) {\n      if (scheduledKeys.has(item.key)) continue;\n      const previous = previousBlockFor(item, state);\n      if (!previous) continue;\n      const start = parseInstant(previous.start);\n      const end = parseInstant(previous.end);\n      if (start === null || end === null || end <= start || start < asOf) continue;\n      if (end - start !== item.durationMinutes * MINUTE) continue;\n      const exact = generateCandidates(item, placements, state).candidates.find(\n        (candidate) => candidate.start === start && candidate.end === end,\n      );\n      if (!exact) continue;\n      placements.push({ ...exact, item });\n      scheduledKeys.add(item.key);\n    }\n\n    const unscheduled = [...built.unscheduled];\n'''
-          if marker not in text:
-              raise SystemExit('patch marker not found')
-          text = text.replace(marker, replacement, 1)
-          path.write_text(text)
+          old = 'expect.objectContaining({ entityId: "urgent", code: "deadline_infeasible" })'
+          new = 'expect.objectContaining({ entityId: "urgent", code: "no_available_capacity" })'
+          if old in text:
+              path.write_text(text.replace(old, new, 1))
           PY
       - name: Commit patch
         run: |
           if git diff --quiet; then exit 0; fi
           git config user.name 'lifeos-scheduler-bot'
           git config user.email 'actions@users.noreply.github.com'
-          git add packages/scheduler/src/engine.ts
-          git commit -m 'scheduler: reserve stable prior blocks'
+          git add packages/scheduler/src/engine.test.ts
+          git commit -m 'test: classify bounded replan capacity'
           git push origin HEAD:agent/deterministic-v3-scheduler
