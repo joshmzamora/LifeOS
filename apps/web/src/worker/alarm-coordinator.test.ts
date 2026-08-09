@@ -53,7 +53,7 @@ class Storage implements SchedulerStorage {
 }
 
 describe("shared Durable Object alarm coordination", () => {
-  it("chooses the earliest planning or attention wakeup deterministically", () => {
+  it("chooses the earliest pending planning or attention wakeup deterministically", () => {
     const storage = new Storage();
     const planning: PlanningControlState = {
       version: 1,
