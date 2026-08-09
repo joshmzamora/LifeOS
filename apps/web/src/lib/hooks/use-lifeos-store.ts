@@ -1,8 +1,18 @@
 "use client";
 
-import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
+import type {
+  ApplyTaskProposalResponse,
+  TaskLifeChangeProposal,
+  UndoChangeSetResponse,
+} from "@lifeos/commands";
+import type { Event, LifeOSSnapshot } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  requestApplyTaskProposal,
+  requestTaskProposal,
+  requestUndoChangeSet,
+} from "@/lib/commands/task-proposal-client";
 import {
   editEventEntity,
   editTaskEntity,
@@ -17,6 +27,7 @@ import {
   setRoutineActiveEntity,
   type RoutineInput,
 } from "@/lib/routines/routine-operations";
+import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
 interface LifeOSStore {
@@ -27,7 +38,14 @@ interface LifeOSStore {
   addEvent(input: NewEventInput): Promise<void>;
   updateEvent(id: string, input: NewEventInput): Promise<void>;
   deleteEvent(id: string): Promise<void>;
-  addTask(input: NewTaskInput): Promise<void>;
+  proposeTask(
+    input: NewTaskInput,
+    requestedOutcome: "capture" | "capture_and_schedule",
+    selectedDate: Date,
+    preferences: LifeOSPreferences,
+  ): Promise<TaskLifeChangeProposal>;
+  applyTaskProposal(proposalId: string): Promise<ApplyTaskProposalResponse>;
+  undoChangeSet(changeSetId: string): Promise<UndoChangeSetResponse>;
   updateTask(id: string, input: NewTaskInput): Promise<void>;
   deleteTask(id: string): Promise<void>;
   startTask(id: string): Promise<void>;
@@ -93,19 +111,23 @@ export function useLifeOSStore(): LifeOSStore {
     await refresh();
   }, [data.events, refresh]);
 
-  const addTask = useCallback(async (input: NewTaskInput) => {
-    if (!repository.current) return;
-    const now = new Date().toISOString();
-    const task: Task = {
-      ...input,
-      id: crypto.randomUUID(),
-      createdAt: now,
-      updatedAt: now,
-      completed: false,
-      source: { kind: "manual" },
-    };
-    await repository.current.saveTask(task);
+  const proposeTask = useCallback((
+    input: NewTaskInput,
+    requestedOutcome: "capture" | "capture_and_schedule",
+    selectedDate: Date,
+    preferences: LifeOSPreferences,
+  ) => requestTaskProposal(input, requestedOutcome, selectedDate, preferences), []);
+
+  const applyTaskProposal = useCallback(async (proposalId: string) => {
+    const result = await requestApplyTaskProposal(proposalId);
     await refresh();
+    return result;
+  }, [refresh]);
+
+  const undoChangeSet = useCallback(async (changeSetId: string) => {
+    const result = await requestUndoChangeSet(changeSetId);
+    await refresh();
+    return result;
   }, [refresh]);
 
   const updateTask = useCallback(async (id: string, input: NewTaskInput) => {
@@ -196,7 +218,9 @@ export function useLifeOSStore(): LifeOSStore {
     addEvent,
     updateEvent,
     deleteEvent,
-    addTask,
+    proposeTask,
+    applyTaskProposal,
+    undoChangeSet,
     updateTask,
     deleteTask,
     startTask,

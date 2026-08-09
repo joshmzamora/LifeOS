@@ -21,6 +21,8 @@ This repository begins with one complete personal loop: add real events, tasks, 
 - Fixed, Flexible, and Optional scheduling types
 - Unscheduled task inbox
 - Reviewable deterministic Plan My Day previews and explicit plan application
+- Provider-independent typed task intake with reviewable life-change proposals
+- Stale-proposal rejection, atomic application, audit change sets, and exact Undo for proposed task creation
 - Committed task start and completion timing
 - Editable routines, planning hours, week start, and time format
 - Downloadable workspace backup and recovery-key restore across browsers
@@ -36,11 +38,12 @@ No demo schedule is inserted. A fresh install starts with the real onboarding fl
 ```text
 apps/web/           Next.js App Router PWA and Cloudflare Worker entry point
 packages/core/      Domain models and persistence contract
+packages/commands/  Provider-independent command and life-change proposal contracts
 packages/scheduler/ Deterministic scheduler contract
 packages/import/    Review-first import proposal schema
 ```
 
-The packages are intentionally small. The Worker serves the app and API, while each user Durable Object is the authoritative home for that user's events, tasks, routines, scheduler state, reminder state, realtime state, and audit history. MCP, AI clients, and additional services should enter through the Worker and adapt to the same core contracts instead of leaking into the product model.
+The packages are intentionally small. The Worker serves the app and API, while each user Durable Object is the authoritative home for that user's events, tasks, routines, scheduler state, life-change proposals, exact Undo change sets, reminder state, realtime state, and audit history. Forms, MCP, AI clients, imports, and additional services should enter through the Worker as interchangeable command interpreters instead of leaking into the product model.
 
 ## Local development
 
@@ -86,20 +89,19 @@ For Cloudflare Workers Builds, keep the repository root as the root directory, s
 
 Scheduler changes belong in `packages/scheduler`. The scheduler runs through the Worker against the workspace Durable Object, accepts LifeOS data plus explicit user rules, and returns the same plan for the same input. AI integrations may explain, collect, or propose, but they should not become the scheduling engine.
 
-Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers should produce a `ScheduleImportProposal`; only a separate user-confirmation step may commit accepted items to the repository.
+Command and life-change proposal contracts belong in `packages/commands`. Input clients may interpret fuzzy intent, but only LifeOS resolves entities, validates constraints, produces canonical mutations, requests deterministic schedule evaluation, and commits approved changes. Provider clients never write directly to storage.
+
+Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers should become specialized command interpreters that feed the same LifeOS proposal and confirmation path.
 
 ## Roadmap
 
-- Skip and defer controls for committed blocks
-- Plan-versus-actual history and explicit drift replanning
+- Expand conversational command proposals from task creation to updates, moves, and scoped replanning
+- Skip and defer controls, plan-versus-actual history, and explicit drift replanning
+- Attachment-backed screenshot, PDF, and ICS interpretation plus ICS export
+- MCP server over the same command/proposal contracts
+- Interchangeable local Hermes/Ollama and external AI clients
+- Reminders and phone notifications that create reviewed or policy-permitted proposals
 - Workspace authentication after the personal workflow is proven
-- ICS import and export
-- Screenshot and PDF schedule import
-- MCP server
-- Local Hermes and Ollama clients
-- ChatGPT, Claude, Gemini, Grok, and other external AI clients
-- Reminders and phone notifications
-- Plan versus actual history
 - Realtime cloud sync
 - Canvas integration
 - Native and mobile integrations

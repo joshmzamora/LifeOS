@@ -1,7 +1,8 @@
 "use client";
 
+import type { ApplyTaskProposalResponse } from "@lifeos/commands";
 import type { Event, Routine, Task } from "@lifeos/core";
-import { Plus } from "lucide-react";
+import { Plus, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
@@ -41,6 +42,9 @@ export function LifeOSApp() {
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
+  const [lastChange, setLastChange] = useState<ApplyTaskProposalResponse | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const [changeError, setChangeError] = useState<string | null>(null);
   const store = useLifeOSStore();
 
   useEffect(() => {
@@ -121,6 +125,20 @@ export function LifeOSApp() {
     setActiveView("today");
   }
 
+  async function undoLastChange() {
+    if (!lastChange) return;
+    setUndoing(true);
+    setChangeError(null);
+    try {
+      await store.undoChangeSet(lastChange.changeSetId);
+      setLastChange(null);
+    } catch (error) {
+      setChangeError(error instanceof Error ? error.message : "LifeOS could not undo that change.");
+    } finally {
+      setUndoing(false);
+    }
+  }
+
   if (store.loading) {
     return (
       <main className="app-loading">
@@ -150,6 +168,18 @@ export function LifeOSApp() {
       </aside>
 
       <section className="workspace">
+        {lastChange && (
+          <div className="change-receipt" role="status">
+            <span>{lastChange.summary}</span>
+            <button type="button" onClick={() => void undoLastChange()} disabled={undoing}>
+              <RotateCcw aria-hidden="true" size={14} /> {undoing ? "Undoing…" : "Undo"}
+            </button>
+            <button type="button" className="change-receipt-close" onClick={() => setLastChange(null)} aria-label="Dismiss">
+              <X aria-hidden="true" size={15} />
+            </button>
+          </div>
+        )}
+        {changeError && <div className="error-banner" role="alert">{changeError}</div>}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
         {activeView === "today" && (
           <TodayView
@@ -222,7 +252,14 @@ export function LifeOSApp() {
             : store.addEvent(input)}
           onSaveTask={(input) => editingTask
             ? store.updateTask(editingTask.id, input)
-            : store.addTask(input)}
+            : Promise.resolve()}
+          onProposeTask={(input, requestedOutcome) =>
+            store.proposeTask(input, requestedOutcome, selectedDate, preferences)}
+          onApplyTaskProposal={store.applyTaskProposal}
+          onTaskProposalApplied={(result) => {
+            setLastChange(result);
+            setChangeError(null);
+          }}
           onDeleteEvent={editingEvent ? () => store.deleteEvent(editingEvent.id) : undefined}
           onDeleteTask={editingTask ? () => store.deleteTask(editingTask.id) : undefined}
         />

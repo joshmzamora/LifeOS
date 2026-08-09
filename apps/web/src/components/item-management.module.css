@@ -70,6 +70,120 @@
   flex: 1;
 }
 
+.planOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green) 5%, var(--surface));
+  cursor: pointer;
+}
+
+.planOption input {
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+}
+
+.planOption span,
+.proposalTask > div,
+.proposalSchedule > div {
+  display: grid;
+  gap: 3px;
+}
+
+.planOption strong,
+.proposalTask strong,
+.proposalSchedule strong,
+.proposalQuestions strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.planOption small,
+.proposalTask small,
+.proposalSchedule small {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.proposalReview {
+  display: grid;
+  gap: 14px;
+}
+
+.proposalSafety,
+.proposalTask,
+.proposalSchedule {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.proposalSafety {
+  align-items: center;
+  border-color: color-mix(in srgb, var(--green) 30%, var(--line));
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.proposalSafety span {
+  color: var(--ink-soft);
+}
+
+.proposalIcon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.proposalTask p,
+.proposalSchedule p,
+.proposalQuestions p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.proposalSchedule {
+  border-color: color-mix(in srgb, var(--green) 24%, var(--line));
+}
+
+.proposalSchedule > svg {
+  flex: 0 0 auto;
+  color: var(--green);
+}
+
+.proposalWarning,
+.proposalQuestions {
+  padding: 12px 13px;
+  border: 1px solid #d4a28e;
+  border-radius: 9px;
+  background: var(--fixed-soft);
+  color: #773e2b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.proposalQuestions {
+  display: grid;
+  gap: 4px;
+}
+
 .weekEventRow {
   position: relative;
   margin-bottom: 7px;
@@ -101,5 +215,13 @@
   .actions button {
     width: 34px;
     height: 34px;
+  }
+
+  .proposalReview :global(.form-actions) {
+    flex-wrap: wrap;
+  }
+
+  .proposalReview :global(.form-actions) button {
+    flex: 1 1 auto;
   }
 }
