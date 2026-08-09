@@ -95,8 +95,13 @@ describe("assistant client", () => {
   it("normalizes provider, rate, and budget API failures", async () => {
     for (const code of ["provider_unavailable", "ai_rate_limited", "ai_budget_exceeded"]) {
       const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ error: "blocked", code }, 503));
-      await expect(generateAssistant("explain_day", "hello", fetchImpl)).rejects.toBeInstanceOf(AssistantApiError);
-      await expect(generateAssistant("explain_day", "hello", fetchImpl)).rejects.toMatchObject({ code });
+      try {
+        await generateAssistant("explain_day", "hello", fetchImpl);
+        throw new Error("Expected generation to fail");
+      } catch (error) {
+        expect(error).toBeInstanceOf(AssistantApiError);
+        expect(error).toMatchObject({ code });
+      }
     }
   });
 });
