@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
+import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { Navigation, type AppView } from "@/components/navigation";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
@@ -123,6 +124,7 @@ export function LifeOSApp() {
   if (store.loading) {
     return (
       <main className="app-loading">
+        <MobileInstallGate />
         <span className="brand-mark" aria-hidden="true">L</span>
         <p>Opening your day</p>
       </main>
@@ -134,6 +136,7 @@ export function LifeOSApp() {
 
   return (
     <main className="app-shell">
+      <MobileInstallGate />
       <aside className="sidebar">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">L</span>
@@ -202,6 +205,10 @@ export function LifeOSApp() {
       <div className="mobile-nav-wrap">
         <Navigation activeView={activeView} onChange={setActiveView} />
       </div>
+
+      <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd()}>
+        <Plus aria-hidden="true" size={23} strokeWidth={2} />
+      </button>
 
       {sheetOpen && (
         <AddItemSheet
