@@ -24,6 +24,29 @@ export function useLifeOSExecution(userId: string): LifeOSExecutionState {
   const [actingBlockId, setActingBlockId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetchExecutionRecords()
+      .then((next) => {
+        if (!cancelled) {
+          setRecords(next);
+          setError(null);
+        }
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) {
+          setError(caught instanceof Error ? caught.message : "Execution state could not be loaded.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -35,10 +58,6 @@ export function useLifeOSExecution(userId: string): LifeOSExecutionState {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh, userId]);
 
   const execute = useCallback(async (
     plannedBlockId: string,
