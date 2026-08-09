@@ -23,12 +23,22 @@ export interface ActualTiming {
   actualMinutes?: number;
 }
 
+export interface PlannedTiming {
+  blockId: string;
+  start: string;
+  end: string;
+  planFingerprint: string;
+  appliedAt: string;
+  occurrenceDate?: string;
+}
+
 export interface BaseEntity {
   id: string;
   createdAt: string;
   updatedAt: string;
   source?: SourceMetadata;
   auditTrail?: AuditEntry[];
+  planned?: PlannedTiming[];
   actual?: ActualTiming;
 }
 
