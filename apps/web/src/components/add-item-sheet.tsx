@@ -1,17 +1,22 @@
 "use client";
 
-import type { SchedulingType, TaskPriority } from "@lifeos/core";
-import { CalendarPlus, CheckSquare2, X } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import type { Event, SchedulingType, Task, TaskPriority } from "@lifeos/core";
+import { CalendarPlus, CheckSquare2, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
 import type { NewEventInput, NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { toDateInputValue } from "@/lib/dates/calendar";
+import styles from "./item-management.module.css";
 
 interface AddItemSheetProps {
   open: boolean;
   initialKind?: "event" | "task";
+  editingEvent?: Event | null;
+  editingTask?: Task | null;
   onClose(): void;
-  onAddEvent(input: NewEventInput): Promise<void>;
-  onAddTask(input: NewTaskInput): Promise<void>;
+  onSaveEvent(input: NewEventInput): Promise<void>;
+  onSaveTask(input: NewTaskInput): Promise<void>;
+  onDeleteEvent?(): Promise<void>;
+  onDeleteTask?(): Promise<void>;
 }
 
 function nextHalfHour(date: Date): Date {
@@ -30,29 +35,49 @@ function localDateTime(date: string, time: string): string {
   return new Date(`${date}T${time}:00`).toISOString();
 }
 
+const ESTIMATES = [15, 30, 45, 60, 90, 120];
+
 export function AddItemSheet({
   open,
   initialKind = "event",
+  editingEvent,
+  editingTask,
   onClose,
-  onAddEvent,
-  onAddTask,
+  onSaveEvent,
+  onSaveTask,
+  onDeleteEvent,
+  onDeleteTask,
 }: AddItemSheetProps) {
+  const editing = editingEvent ?? editingTask ?? null;
+  const editingKind = editingEvent ? "event" : editingTask ? "task" : null;
+  const [kind, setKind] = useState<"event" | "task">(editingKind ?? initialKind);
+  const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
   const defaults = useMemo(() => {
+    if (editingEvent) {
+      const start = new Date(editingEvent.start);
+      const end = new Date(editingEvent.end);
+      return {
+        date: toDateInputValue(start),
+        start: timeInputValue(start),
+        end: timeInputValue(end),
+      };
+    }
     const start = nextHalfHour(new Date());
     const end = new Date(start.getTime() + 60 * 60 * 1000);
     return { date: toDateInputValue(start), start: timeInputValue(start), end: timeInputValue(end) };
-  }, []);
-  const [kind, setKind] = useState<"event" | "task">(initialKind);
-  const [submitting, setSubmitting] = useState(false);
+  }, [editingEvent]);
 
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !submitting && !deleting) onClose();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [initialKind, onClose, open]);
+  }, [deleting, onClose, open, submitting]);
 
   if (!open) return null;
 
@@ -60,6 +85,7 @@ export function AddItemSheet({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setSubmitting(true);
+    setFormError(null);
 
     try {
       if (kind === "event") {
@@ -74,21 +100,25 @@ export function AddItemSheet({
           endIso = nextDay.toISOString();
         }
         const repeats = form.get("repeats") === "weekly";
-        await onAddEvent({
+        await onSaveEvent({
           title: String(form.get("title")).trim(),
           start: startIso,
           end: endIso,
           category: String(form.get("category")),
           schedulingType: String(form.get("schedulingType")) as SchedulingType,
           recurrence: repeats
-            ? { frequency: "weekly", interval: 1, daysOfWeek: [new Date(startIso).getDay()] }
+            ? {
+                ...(editingEvent?.recurrence ?? { frequency: "weekly", interval: 1 }),
+                frequency: "weekly",
+                daysOfWeek: [new Date(startIso).getDay()],
+              }
             : undefined,
           notes: String(form.get("notes") ?? "").trim() || undefined,
         });
       } else {
         const due = String(form.get("due") ?? "");
         const estimate = String(form.get("estimatedMinutes") ?? "");
-        await onAddTask({
+        await onSaveTask({
           title: String(form.get("title")).trim(),
           due: due ? new Date(`${due}T12:00:00`).toISOString() : undefined,
           estimatedMinutes: estimate ? Number(estimate) : undefined,
@@ -98,37 +128,75 @@ export function AddItemSheet({
         });
       }
       onClose();
+    } catch {
+      setFormError(`This ${kind} could not be saved. Try again.`);
     } finally {
       setSubmitting(false);
     }
   }
 
+  async function handleDelete() {
+    const label = editing?.title ?? `this ${kind}`;
+    const recurringSuffix = editingEvent?.recurrence ? " and all of its occurrences" : "";
+    if (!window.confirm(`Delete “${label}”${recurringSuffix}? This cannot be undone.`)) return;
+    const action = kind === "event" ? onDeleteEvent : onDeleteTask;
+    if (!action) return;
+    setDeleting(true);
+    setFormError(null);
+    try {
+      await action();
+      onClose();
+    } catch {
+      setFormError(`This ${kind} could not be deleted. Try again.`);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const currentEvent = kind === "event" ? editingEvent : null;
+  const currentTask = kind === "task" ? editingTask : null;
+  const currentEstimate = currentTask?.estimatedMinutes;
+  const estimateOptions = currentEstimate && !ESTIMATES.includes(currentEstimate)
+    ? [...ESTIMATES, currentEstimate].sort((a, b) => a - b)
+    : ESTIMATES;
+  const busy = submitting || deleting;
+
   return (
-    <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
       <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
         <header className="sheet-header">
           <div>
-            <p className="eyebrow">Add to LifeOS</p>
-            <h2 id="add-sheet-title">{kind === "event" ? "New event" : "New task"}</h2>
+            <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>
+            <h2 id="add-sheet-title">
+              {editing ? `Edit ${kind}` : kind === "event" ? "New event" : "New task"}
+            </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close">
+          <button type="button" onClick={onClose} aria-label="Close" disabled={busy}>
             <X aria-hidden="true" size={21} />
           </button>
         </header>
 
-        <div className="kind-switch" aria-label="Item type">
-          <button type="button" data-active={kind === "event"} onClick={() => setKind("event")}>
-            <CalendarPlus aria-hidden="true" size={17} /> Event
-          </button>
-          <button type="button" data-active={kind === "task"} onClick={() => setKind("task")}>
-            <CheckSquare2 aria-hidden="true" size={17} /> Task
-          </button>
-        </div>
+        {!editing && (
+          <div className="kind-switch" aria-label="Item type">
+            <button type="button" data-active={kind === "event"} onClick={() => setKind("event")}>
+              <CalendarPlus aria-hidden="true" size={17} /> Event
+            </button>
+            <button type="button" data-active={kind === "task"} onClick={() => setKind("task")}>
+              <CheckSquare2 aria-hidden="true" size={17} /> Task
+            </button>
+          </div>
+        )}
 
-        <form className="item-form" onSubmit={handleSubmit} key={`${kind}-${open}`}>
+        <form className="item-form" onSubmit={handleSubmit} key={`${kind}-${editing?.id ?? "new"}`}>
           <label className="field field-title">
             <span>Title</span>
-            <input name="title" autoFocus required placeholder={kind === "event" ? "Organic chemistry" : "Finish problem set"} />
+            <input
+              name="title"
+              autoFocus
+              required
+              defaultValue={editing?.title ?? ""}
+              placeholder={kind === "event" ? "Organic chemistry" : "Finish problem set"}
+            />
           </label>
 
           {kind === "event" ? (
@@ -150,14 +218,14 @@ export function AddItemSheet({
               <div className="form-row">
                 <label className="field">
                   <span>Repeats</span>
-                  <select name="repeats" defaultValue="none">
+                  <select name="repeats" defaultValue={currentEvent?.recurrence ? "weekly" : "none"}>
                     <option value="none">Does not repeat</option>
                     <option value="weekly">Every week</option>
                   </select>
                 </label>
                 <label className="field">
                   <span>Category</span>
-                  <select name="category" defaultValue="Class">
+                  <select name="category" defaultValue={currentEvent?.category ?? "Class"}>
                     <option>Class</option>
                     <option>Work</option>
                     <option>Appointment</option>
@@ -172,23 +240,24 @@ export function AddItemSheet({
             <div className="form-row form-row-three">
               <label className="field">
                 <span>Due</span>
-                <input type="date" name="due" />
+                <input
+                  type="date"
+                  name="due"
+                  defaultValue={currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : ""}
+                />
               </label>
               <label className="field">
                 <span>Estimate</span>
-                <select name="estimatedMinutes" defaultValue="">
+                <select name="estimatedMinutes" defaultValue={currentEstimate?.toString() ?? ""}>
                   <option value="">No estimate</option>
-                  <option value="15">15 min</option>
-                  <option value="30">30 min</option>
-                  <option value="45">45 min</option>
-                  <option value="60">1 hour</option>
-                  <option value="90">1.5 hours</option>
-                  <option value="120">2 hours</option>
+                  {estimateOptions.map((minutes) => (
+                    <option key={minutes} value={minutes}>{minutes < 60 ? `${minutes} min` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}</option>
+                  ))}
                 </select>
               </label>
               <label className="field">
                 <span>Priority</span>
-                <select name="priority" defaultValue="normal">
+                <select name="priority" defaultValue={currentTask?.priority ?? "normal"}>
                   <option value="low">Low</option>
                   <option value="normal">Normal</option>
                   <option value="high">High</option>
@@ -199,29 +268,45 @@ export function AddItemSheet({
 
           <fieldset className="scheduling-type">
             <legend>Scheduling type</legend>
-            <label>
-              <input type="radio" name="schedulingType" value="fixed" defaultChecked />
-              <span><i data-type="fixed" /><strong>Fixed</strong><small>Cannot move</small></span>
-            </label>
-            <label>
-              <input type="radio" name="schedulingType" value="flexible" />
-              <span><i data-type="flexible" /><strong>Flexible</strong><small>Can shift</small></span>
-            </label>
-            <label>
-              <input type="radio" name="schedulingType" value="optional" />
-              <span><i data-type="optional" /><strong>Optional</strong><small>Skip if full</small></span>
-            </label>
+            {(["fixed", "flexible", "optional"] as SchedulingType[]).map((type) => (
+              <label key={type}>
+                <input
+                  type="radio"
+                  name="schedulingType"
+                  value={type}
+                  defaultChecked={(editing?.schedulingType ?? "fixed") === type}
+                />
+                <span>
+                  <i data-type={type} />
+                  <strong>{type[0].toUpperCase() + type.slice(1)}</strong>
+                  <small>{type === "fixed" ? "Cannot move" : type === "flexible" ? "Can shift" : "Skip if full"}</small>
+                </span>
+              </label>
+            ))}
           </fieldset>
 
           <label className="field">
             <span>Notes <small>optional</small></span>
-            <textarea name="notes" rows={3} placeholder="Room, context, or anything useful" />
+            <textarea
+              name="notes"
+              rows={3}
+              defaultValue={editing?.notes ?? ""}
+              placeholder="Room, context, or anything useful"
+            />
           </label>
 
+          {formError && <p className={styles.formError} role="alert">{formError}</p>}
+
           <div className="form-actions">
-            <button type="button" className="button-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="button-primary" disabled={submitting}>
-              {submitting ? "Saving…" : kind === "event" ? "Add event" : "Add task"}
+            {editing && (
+              <button type="button" className={styles.deleteButton} onClick={() => void handleDelete()} disabled={busy}>
+                <Trash2 aria-hidden="true" size={15} /> {deleting ? "Deleting…" : "Delete"}
+              </button>
+            )}
+            <span className={styles.spacer} />
+            <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>Cancel</button>
+            <button type="submit" className="button-primary" disabled={busy}>
+              {submitting ? "Saving…" : editing ? `Save ${kind}` : kind === "event" ? "Add event" : "Add task"}
             </button>
           </div>
         </form>
