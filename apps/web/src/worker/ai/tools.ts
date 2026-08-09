@@ -14,6 +14,7 @@ import {
   AIContractError,
   assertNoOwnershipSelectors,
   isAICapabilityId,
+  validateAIProposalDraft,
   type AICapabilityId,
   type AIToolName,
   type AISchedulePreview,
@@ -405,7 +406,14 @@ export function invokeAITool(
   if (tool === "preview_schedule_impact") {
     const value = object(input);
     if (!Array.isArray(value.mutations)) throw new AIContractError("preview mutations are required", "invalid_tool_input");
-    return previewScheduleImpact(storage, value.mutations as ProposedMutation[], at);
+    const mutations = validateAIProposalDraft({
+    schemaVersion: 1,
+    title: "Schedule impact preview",
+    rationale: "Validate a non-persisting deterministic scheduler preview.",
+    mutations: value.mutations,
+    assumptions: [],
+  }).mutations;
+  return previewScheduleImpact(storage, mutations, at);
   }
   throw new AIContractError("Unsupported AI tool", "unsupported_tool");
 }

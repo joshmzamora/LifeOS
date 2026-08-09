@@ -32,6 +32,21 @@ import {
   type PlanningTriggerCode,
 } from "./automatic-replanning";
 import {
+  AIContractError,
+  assertNoOwnershipSelectors,
+  isAICapabilityId,
+  isAIToolName,
+} from "./ai/contracts";
+import {
+  applyAIProposal,
+  approveAIProposal,
+  createAIProposal,
+  listAIProposals,
+  readAIProposal,
+  rejectAIProposal,
+} from "./ai/proposals";
+import { assembleAIContext, invokeAITool } from "./ai/tools";
+import {
   applyExecutionAction,
   ExecutionTransitionError,
   readActivePlanExecution,
@@ -212,6 +227,17 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       if (request.method === "POST") return this.executeBlock(request);
     }
 
+    if (url.pathname === "/ai/context" || url.pathname === "/ai/tool" || url.pathname === "/ai/proposals") {
+    const ownerError = this.ensureOwner(request);
+    if (ownerError) return ownerError;
+
+    if (url.pathname === "/ai/context" && request.method === "POST") return this.aiContext(request);
+    if (url.pathname === "/ai/tool" && request.method === "POST") return this.aiTool(request);
+    if (url.pathname === "/ai/proposals" && request.method === "GET") return this.getAIProposals(url);
+    if (url.pathname === "/ai/proposals" && request.method === "POST") return this.mutateAIProposal(request);
+    return json({ error: "Method not allowed" }, 405);
+  }
+
     if (url.pathname === "/data") {
       const ownerError = this.ensureOwner(request);
       if (ownerError) return ownerError;
@@ -379,6 +405,95 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return json({ error: "Plan regeneration failed" }, 500);
     }
   }
+
+  private async aiContext(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    assertNoOwnershipSelectors(body);
+    if (!isAICapabilityId(body.capabilityId)) {
+      return json({ error: "Unsupported AI capability", code: "unsupported_capability" }, 400);
+    }
+    const at = typeof body.at === "string" ? body.at : new Date().toISOString();
+    return json(assembleAIContext(this.schedulerStorage(), body.capabilityId, at));
+  } catch (error) {
+    return this.aiErrorResponse(error, "AI context assembly failed");
+  }
+}
+
+private async aiTool(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    assertNoOwnershipSelectors(body);
+    if (!isAIToolName(body.tool)) {
+      return json({ error: "Unsupported AI tool", code: "unsupported_tool" }, 400);
+    }
+    const at = typeof body.at === "string" ? body.at : new Date().toISOString();
+    return json({ result: invokeAITool(this.schedulerStorage(), body.tool, body.input ?? {}, at) });
+  } catch (error) {
+    return this.aiErrorResponse(error, "AI tool failed");
+  }
+}
+
+private getAIProposals(url: URL): Response {
+  try {
+    const proposalId = url.searchParams.get("proposalId");
+    if (proposalId) {
+      const proposal = readAIProposal(this.sql(), proposalId);
+      return proposal ? json({ proposal }) : json({ error: "AI proposal was not found", code: "proposal_not_found" }, 404);
+    }
+    const rawLimit = url.searchParams.get("limit");
+    const limit = rawLimit === null ? 25 : Number(rawLimit);
+    return json({ proposals: listAIProposals(this.sql(), limit) });
+  } catch (error) {
+    return this.aiErrorResponse(error, "AI proposal retrieval failed");
+  }
+}
+
+private async mutateAIProposal(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    assertNoOwnershipSelectors(body);
+    const action = body.action;
+    const at = new Date().toISOString();
+
+    if (action === "create") {
+      if (!isAICapabilityId(body.capabilityId)) {
+        return json({ error: "Unsupported AI capability", code: "unsupported_capability" }, 400);
+      }
+      const proposal = createAIProposal(
+        this.schedulerStorage(),
+        { capabilityId: body.capabilityId, draft: body.draft },
+        at,
+      );
+      return json({ proposal }, 201);
+    }
+
+    if (typeof body.proposalId !== "string" || !body.proposalId) {
+      return json({ error: "proposalId is required", code: "invalid_schema" }, 400);
+    }
+    if (action === "approve") return json(approveAIProposal(this.schedulerStorage(), body.proposalId, at));
+    if (action === "reject") return json(rejectAIProposal(this.schedulerStorage(), body.proposalId, at));
+    if (action === "apply") {
+      const result = applyAIProposal(this.schedulerStorage(), body.proposalId, at);
+      if (result.replanEnqueued) await this.schedulePlanningAlarm();
+      return json(result);
+    }
+    return json({ error: "Unsupported proposal action", code: "invalid_action" }, 400);
+  } catch (error) {
+    return this.aiErrorResponse(error, "AI proposal operation failed");
+  }
+}
+
+private aiErrorResponse(error: unknown, fallback: string): Response {
+  if (error instanceof AIContractError) {
+    return json({ error: error.message, code: error.code }, error.status);
+  }
+  if (error instanceof SyntaxError) {
+    return json({ error: "Invalid JSON", code: "invalid_json" }, 400);
+  }
+  console.error(fallback, error);
+  return json({ error: fallback }, 500);
+}
 
   private getSnapshot(): LifeOSSnapshot {
     const snapshot: LifeOSSnapshot = {

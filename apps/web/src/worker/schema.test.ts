@@ -185,6 +185,7 @@ describe("LifeOS v3 schema migration", () => {
         "planned_blocks",
         "execution_history",
         "health_measurements",
+        "ai_proposals",
       ]),
     );
 
@@ -199,6 +200,7 @@ describe("LifeOS v3 schema migration", () => {
         "planned_blocks_plan_start_idx",
         "execution_entity_start_idx",
         "health_measurements_metric_time_idx",
+        "ai_proposals_status_created_idx",
       ]),
     );
 
@@ -229,7 +231,7 @@ describe("LifeOS v3 schema migration", () => {
     ).toEqual(firstObjects);
     expect(
       database.prepare("SELECT value FROM metadata WHERE key = 'schema_version'").get(),
-    ).toEqual({ value: "3" });
+    ).toEqual({ value: String(CURRENT_STORAGE_SCHEMA_VERSION) });
 
     database.close();
   });
