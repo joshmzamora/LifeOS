@@ -1,30 +1,45 @@
-import { sendNotification } from "web-push-neo";
 import type { SchedulerStorage } from "../plan-orchestration";
+import { readPlanningPreferences } from "../plan-orchestration";
 import type { SqlExecutorLike } from "../schema";
-import { readAttentionPreferences } from "./orchestration";
-import { ATTENTION_SEVERITY_RANK, type AttentionKind, type AttentionSeverity } from "./types";
+import {
+  readAttentionItems,
+  readAttentionPreferences,
+  listPushSubscriptions,
+} from "./orchestration";
+import {
+  ATTENTION_SEVERITY_RANK,
+  type AttentionItem,
+  type AttentionKind,
+  type AttentionSeverity,
+  type PushDispatchRecord,
+  type PushSubscriptionRecord,
+} from "./types";
+import { sendWebPush, type WebPushConfig, type WebPushResult } from "./web-push";
 
 type SqlScalar = string | number | null | ArrayBuffer | ArrayBufferView;
 
-interface DueDeliveryRow extends Record<string, SqlScalar> {
+interface DispatchRow extends Record<string, SqlScalar> {
   id: string;
   notification_key: string;
   attention_id: string;
-  subscription_id: string;
   condition_hash: string;
-  status: string;
+  severity: AttentionSeverity;
+  status: PushDispatchRecord["status"];
   attempt: number;
   not_before: string;
-  kind: AttentionKind;
-  severity: AttentionSeverity;
-  attention_status: string;
-  title: string;
-  body: string;
-  current_condition_hash: string;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  disabled_at: string | null;
+  created_at: string;
+  updated_at: string;
+  sent_at: string | null;
+  error_code: string | null;
+  local_day_key: string | null;
+}
+
+interface DeliveryRow extends Record<string, SqlScalar> {
+  status: string;
+}
+
+interface CountRow extends Record<string, SqlScalar> {
+  count: number;
 }
 
 interface TimeRow extends Record<string, SqlScalar> {
@@ -33,32 +48,22 @@ interface TimeRow extends Record<string, SqlScalar> {
 
 export interface PushRuntimeEnv {
   VAPID_PUBLIC_KEY?: string;
-  VAPID_PRIVATE_KEY?: string;
+  VAPID_PRIVATE_JWK?: string;
   VAPID_SUBJECT?: string;
+  PUSH_TTL_SECONDS?: string;
 }
 
-export interface WebPushRequest {
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  payload: string;
-  vapidPublicKey: string;
-  vapidPrivateKey: string;
-  vapidSubject: string;
-  urgency: "normal" | "high";
-  topic: string;
-}
-
-export interface WebPushResult {
-  statusCode: number;
-}
-
-export type WebPushSender = (request: WebPushRequest) => Promise<WebPushResult>;
+export type WebPushSender = (
+  subscription: PushSubscriptionRecord,
+  item: AttentionItem,
+  config: WebPushConfig,
+  now: string,
+) => Promise<WebPushResult>;
 
 export const PUSH_RETRY_DELAYS_MS = [30_000, 120_000, 600_000, 3_600_000] as const;
-const PUSH_TIMEOUT_MS = 10_000;
 const PUSH_CONFIG_RETRY_MS = 3_600_000;
-const MAX_DELIVERIES_PER_WAKE = 12;
+const SEND_LEASE_MS = 2 * 60_000;
+const MAX_DISPATCHES_PER_WAKE = 8;
 
 function validMs(value: string): number {
   const parsed = Date.parse(value);
@@ -66,186 +71,275 @@ function validMs(value: string): number {
   return parsed;
 }
 
-function responseStatus(error: unknown): number | undefined {
-  if (!error || typeof error !== "object") return undefined;
-  const status = (error as { statusCode?: unknown }).statusCode;
-  return typeof status === "number" ? status : undefined;
+function dispatchFromRow(row: DispatchRow): PushDispatchRecord {
+  return {
+    id: row.id,
+    notificationKey: row.notification_key,
+    attentionId: row.attention_id,
+    conditionHash: row.condition_hash,
+    severity: row.severity,
+    status: row.status,
+    attempt: row.attempt,
+    notBefore: row.not_before,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    sentAt: row.sent_at ?? undefined,
+    errorCode: row.error_code ?? undefined,
+    localDayKey: row.local_day_key ?? undefined,
+  };
 }
 
-function errorCode(error: unknown, status?: number): string {
-  if (status) return `push_http_${status}`;
-  if (error instanceof DOMException && error.name === "TimeoutError") return "push_timeout";
-  if (error instanceof Error && error.name === "AbortError") return "push_timeout";
-  return "push_network_error";
-}
-
-export const workerWebPushSender: WebPushSender = async (request) => {
-  const result = await sendNotification(
-    {
-      endpoint: request.endpoint,
-      keys: { p256dh: request.p256dh, auth: request.auth },
-    },
-    request.payload,
-    {
-      vapidDetails: {
-        subject: request.vapidSubject,
-        publicKey: request.vapidPublicKey,
-        privateKey: request.vapidPrivateKey,
-      },
-      TTL: 60 * 60,
-      urgency: request.urgency,
-      topic: request.topic,
-      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
-    },
-  );
-  return { statusCode: result.statusCode };
-};
-
-function dueRows(sql: SqlExecutorLike, now: string): DueDeliveryRow[] {
-  return sql.exec<DueDeliveryRow>(
-    `SELECT d.id, d.notification_key, d.attention_id, d.subscription_id, d.condition_hash,
-            d.status, d.attempt, d.not_before,
-            a.kind, a.severity, a.status AS attention_status, a.title, a.body,
-            a.condition_hash AS current_condition_hash,
-            s.endpoint, s.p256dh, s.auth, s.disabled_at
-     FROM push_deliveries d
-     JOIN attention_items a ON a.id = d.attention_id
-     JOIN push_subscriptions s ON s.id = d.subscription_id
-     WHERE d.status IN ('queued', 'retry') AND d.not_before <= ?
-     ORDER BY d.not_before ASC, d.id ASC
-     LIMIT ${MAX_DELIVERIES_PER_WAKE}`,
+function dueDispatches(sql: SqlExecutorLike, now: string): PushDispatchRecord[] {
+  return sql.exec<DispatchRow>(
+    `SELECT id, notification_key, attention_id, condition_hash, severity, status, attempt,
+            not_before, created_at, updated_at, sent_at, error_code, local_day_key
+     FROM push_dispatches
+     WHERE status IN ('queued', 'retry', 'sending') AND not_before <= ?
+     ORDER BY not_before ASC, id ASC LIMIT ${MAX_DISPATCHES_PER_WAKE}`,
     now,
-  ).toArray();
+  ).toArray().map(dispatchFromRow);
 }
 
-function suppress(storage: SchedulerStorage, deliveryId: string, at: string, code: string): void {
+function readDispatch(sql: SqlExecutorLike, id: string): PushDispatchRecord | null {
+  const row = sql.exec<DispatchRow>(
+    `SELECT id, notification_key, attention_id, condition_hash, severity, status, attempt,
+            not_before, created_at, updated_at, sent_at, error_code, local_day_key
+     FROM push_dispatches WHERE id = ? LIMIT 1`,
+    id,
+  ).toArray()[0];
+  return row ? dispatchFromRow(row) : null;
+}
+
+function readAttention(sql: SqlExecutorLike, id: string): AttentionItem | null {
+  return readAttentionItems(sql, true).find((item) => item.id === id) ?? null;
+}
+
+function localParts(at: string, timezone: string): { dayKey: string; minute: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(at));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return {
+    dayKey: `${values.year}-${values.month}-${values.day}`,
+    minute: Number(values.hour) * 60 + Number(values.minute),
+  };
+}
+
+function clockMinutes(value: string): number {
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours! * 60 + minutes!;
+}
+
+function isQuiet(sql: SqlExecutorLike, at: string): boolean {
+  const preferences = readAttentionPreferences(sql);
+  if (!preferences.quietHours.enabled) return false;
+  const local = localParts(at, readPlanningPreferences(sql).timezone);
+  const start = clockMinutes(preferences.quietHours.start);
+  const end = clockMinutes(preferences.quietHours.end);
+  if (start === end) return false;
+  return start < end
+    ? local.minute >= start && local.minute < end
+    : local.minute >= start || local.minute < end;
+}
+
+function quietEnd(sql: SqlExecutorLike, at: string): string {
+  const start = validMs(at);
+  let previousQuiet = true;
+  for (let minute = 1; minute <= 26 * 60; minute += 1) {
+    const candidate = new Date(start + minute * 60_000).toISOString();
+    const quiet = isQuiet(sql, candidate);
+    if (previousQuiet && !quiet) return candidate;
+    previousQuiet = quiet;
+  }
+  return new Date(start + 24 * 60 * 60_000).toISOString();
+}
+
+function sentToday(sql: SqlExecutorLike, at: string): number {
+  const dayKey = localParts(at, readPlanningPreferences(sql).timezone).dayKey;
+  return sql.exec<CountRow>(
+    "SELECT COUNT(*) AS count FROM push_dispatches WHERE status = 'sent' AND local_day_key = ?",
+    dayKey,
+  ).one().count;
+}
+
+function suppress(storage: SchedulerStorage, id: string, at: string, code: string): void {
   storage.transaction(() => {
     storage.sql.exec(
-      `UPDATE push_deliveries
-       SET status = 'suppressed', updated_at = ?, error_code = ?
+      `UPDATE push_dispatches SET status = 'suppressed', updated_at = ?, error_code = ?
        WHERE id = ? AND status IN ('queued', 'retry', 'sending')`,
-      at, code, deliveryId,
+      at,
+      code,
+      id,
     );
   });
 }
 
-function deferMissingConfig(storage: SchedulerStorage, rows: DueDeliveryRow[], now: string): string {
-  const next = new Date(validMs(now) + PUSH_CONFIG_RETRY_MS).toISOString();
+function defer(storage: SchedulerStorage, id: string, until: string, at: string, code: string): void {
   storage.transaction(() => {
-    for (const row of rows) {
-      storage.sql.exec(
-        `UPDATE push_deliveries
-         SET status = 'retry', not_before = ?, updated_at = ?, error_code = 'push_not_configured'
-         WHERE id = ? AND status IN ('queued', 'retry')`,
-        next, now, row.id,
-      );
-    }
+    storage.sql.exec(
+      `UPDATE push_dispatches SET status = 'retry', not_before = ?, updated_at = ?, error_code = ?
+       WHERE id = ? AND status IN ('queued', 'retry', 'sending')`,
+      until,
+      at,
+      code,
+      id,
+    );
   });
-  return next;
 }
 
-function claim(storage: SchedulerStorage, row: DueDeliveryRow, now: string): boolean {
+function eligible(storage: SchedulerStorage, dispatch: PushDispatchRecord, now: string): { item?: AttentionItem; deferUntil?: string; suppressCode?: string } {
+  const item = readAttention(storage.sql, dispatch.attentionId);
+  if (!item || item.status !== "active" || item.conditionHash !== dispatch.conditionHash || item.severity !== dispatch.severity) {
+    return { suppressCode: "attention_stale" };
+  }
+  const preferences = readAttentionPreferences(storage.sql);
+  if (!preferences.pushEnabled || !preferences.pushKinds[item.kind]) return { suppressCode: "push_disabled" };
+  if (ATTENTION_SEVERITY_RANK[item.severity] < ATTENTION_SEVERITY_RANK[preferences.pushMinimumSeverity]) {
+    return { suppressCode: "severity_below_threshold" };
+  }
+  if (isQuiet(storage.sql, now)) return { item, deferUntil: quietEnd(storage.sql, now) };
+  if (sentToday(storage.sql, now) >= preferences.maxPushPerLocalDay) return { suppressCode: "daily_budget" };
+  return { item };
+}
+
+function claim(storage: SchedulerStorage, dispatch: PushDispatchRecord, now: string): PushDispatchRecord | null {
   let claimed = false;
   storage.transaction(() => {
-    const current = storage.sql.exec<DueDeliveryRow>(
-      `SELECT d.id, d.notification_key, d.attention_id, d.subscription_id, d.condition_hash,
-              d.status, d.attempt, d.not_before,
-              a.kind, a.severity, a.status AS attention_status, a.title, a.body,
-              a.condition_hash AS current_condition_hash,
-              s.endpoint, s.p256dh, s.auth, s.disabled_at
-       FROM push_deliveries d
-       JOIN attention_items a ON a.id = d.attention_id
-       JOIN push_subscriptions s ON s.id = d.subscription_id
-       WHERE d.id = ? LIMIT 1`,
-      row.id,
-    ).toArray()[0];
-    if (!current || !["queued", "retry"].includes(current.status) || current.not_before > now) return;
+    const current = readDispatch(storage.sql, dispatch.id);
+    if (!current || !["queued", "retry", "sending"].includes(current.status) || current.notBefore > now) return;
     storage.sql.exec(
-      `UPDATE push_deliveries
-       SET status = 'sending', attempt = attempt + 1, last_attempt_at = ?, updated_at = ?, error_code = NULL
-       WHERE id = ?`,
-      now, now, row.id,
+      `UPDATE push_dispatches SET status = 'sending', attempt = attempt + 1, not_before = ?,
+       updated_at = ?, error_code = NULL WHERE id = ?`,
+      new Date(validMs(now) + SEND_LEASE_MS).toISOString(),
+      now,
+      dispatch.id,
     );
     claimed = true;
   });
-  return claimed;
+  return claimed ? readDispatch(storage.sql, dispatch.id) : null;
 }
 
-function markSuccess(storage: SchedulerStorage, row: DueDeliveryRow, now: string, status: number): void {
-  storage.transaction(() => {
-    storage.sql.exec(
-      `UPDATE push_deliveries
-       SET status = 'sent', sent_at = ?, updated_at = ?, response_status = ?, error_code = NULL
-       WHERE id = ? AND status = 'sending'`,
-      now, now, status, row.id,
-    );
-    storage.sql.exec(
-      `UPDATE push_subscriptions
-       SET last_success_at = ?, updated_at = ?, failure_count = 0
-       WHERE id = ?`,
-      now, now, row.subscription_id,
-    );
-  });
+function successfulDeliveryExists(sql: SqlExecutorLike, dispatchId: string, subscriptionId: string): boolean {
+  return sql.exec<CountRow>(
+    `SELECT COUNT(*) AS count FROM push_deliveries
+     WHERE dispatch_id = ? AND subscription_id = ? AND status = 'sent'`,
+    dispatchId,
+    subscriptionId,
+  ).one().count > 0;
 }
 
-function markFailure(
+function recordDelivery(
   storage: SchedulerStorage,
-  row: DueDeliveryRow,
-  now: string,
-  status: number | undefined,
-  code: string,
+  dispatch: PushDispatchRecord,
+  subscription: PushSubscriptionRecord,
+  result: WebPushResult,
+  at: string,
 ): void {
   storage.transaction(() => {
-    const currentAttempt = row.attempt + 1;
-    const gone = status === 404 || status === 410;
-    const retryable = status === undefined || status === 408 || status === 429 || status >= 500;
-    if (gone) {
+    storage.sql.exec(
+      `INSERT OR IGNORE INTO push_deliveries
+       (id, dispatch_id, attention_id, subscription_id, condition_hash, status, attempt,
+        created_at, updated_at, last_attempt_at, sent_at, response_status, error_code)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `delivery:${dispatch.id}:${subscription.id}:${dispatch.attempt}`,
+      dispatch.id,
+      dispatch.attentionId,
+      subscription.id,
+      dispatch.conditionHash,
+      result.ok ? "sent" : result.permanent ? "failed" : "retry",
+      dispatch.attempt,
+      at,
+      at,
+      at,
+      result.ok ? at : null,
+      result.status ?? null,
+      result.errorCode ?? null,
+    );
+    if (result.ok) {
       storage.sql.exec(
-        `UPDATE push_subscriptions
-         SET disabled_at = ?, last_failure_at = ?, updated_at = ?, failure_count = failure_count + 1
-         WHERE id = ?`,
-        now, now, now, row.subscription_id,
-      );
-      storage.sql.exec(
-        `UPDATE push_deliveries
-         SET status = 'failed', updated_at = ?, response_status = ?, error_code = ?
-         WHERE id = ? AND status = 'sending'`,
-        now, status ?? null, code, row.id,
-      );
-      return;
-    }
-
-    if (retryable && currentAttempt <= PUSH_RETRY_DELAYS_MS.length) {
-      const delay = PUSH_RETRY_DELAYS_MS[currentAttempt - 1]!;
-      const retryAt = new Date(validMs(now) + delay).toISOString();
-      storage.sql.exec(
-        `UPDATE push_deliveries
-         SET status = 'retry', not_before = ?, updated_at = ?, response_status = ?, error_code = ?
-         WHERE id = ? AND status = 'sending'`,
-        retryAt, now, status ?? null, code, row.id,
+        `UPDATE push_subscriptions SET last_success_at = ?, updated_at = ?, failure_count = 0 WHERE id = ?`,
+        at,
+        at,
+        subscription.id,
       );
     } else {
       storage.sql.exec(
-        `UPDATE push_deliveries
-         SET status = 'failed', updated_at = ?, response_status = ?, error_code = ?
-         WHERE id = ? AND status = 'sending'`,
-        now, status ?? null, code, row.id,
+        `UPDATE push_subscriptions SET last_failure_at = ?, updated_at = ?, failure_count = failure_count + 1,
+         disabled_at = CASE WHEN ? THEN ? ELSE disabled_at END WHERE id = ?`,
+        at,
+        at,
+        result.permanent ? 1 : 0,
+        result.permanent ? at : null,
+        subscription.id,
       );
     }
+  });
+}
+
+function finalize(
+  storage: SchedulerStorage,
+  dispatch: PushDispatchRecord,
+  now: string,
+  sent: number,
+  retryable: number,
+): void {
+  storage.transaction(() => {
+    if (retryable > 0 && dispatch.attempt <= PUSH_RETRY_DELAYS_MS.length) {
+      const retryAt = new Date(validMs(now) + PUSH_RETRY_DELAYS_MS[dispatch.attempt - 1]!).toISOString();
+      storage.sql.exec(
+        `UPDATE push_dispatches SET status = 'retry', not_before = ?, updated_at = ?, error_code = 'retryable_delivery'
+         WHERE id = ?`,
+        retryAt,
+        now,
+        dispatch.id,
+      );
+      return;
+    }
+    if (sent > 0) {
+      const dayKey = localParts(now, readPlanningPreferences(storage.sql).timezone).dayKey;
+      storage.sql.exec(
+        `UPDATE push_dispatches SET status = 'sent', sent_at = ?, updated_at = ?, local_day_key = ?, error_code = NULL
+         WHERE id = ?`,
+        now,
+        now,
+        dayKey,
+        dispatch.id,
+      );
+      return;
+    }
     storage.sql.exec(
-      `UPDATE push_subscriptions
-       SET last_failure_at = ?, updated_at = ?, failure_count = failure_count + 1
-       WHERE id = ?`,
-      now, now, row.subscription_id,
+      `UPDATE push_dispatches SET status = 'failed', updated_at = ?, error_code = ? WHERE id = ?`,
+      now,
+      retryable > 0 ? "retry_exhausted" : "no_successful_delivery",
+      dispatch.id,
     );
   });
 }
 
-export interface PushDeliveryProcessResult {
-  attempted: number;
-  sent: number;
-  failed: number;
-  suppressed: number;
+function configFromEnv(env: PushRuntimeEnv): WebPushConfig | null {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_JWK || !env.VAPID_SUBJECT) return null;
+  try {
+    return {
+      vapidPublicKey: env.VAPID_PUBLIC_KEY,
+      vapidPrivateJwk: JSON.parse(env.VAPID_PRIVATE_JWK) as JsonWebKey,
+      vapidSubject: env.VAPID_SUBJECT,
+      ttlSeconds: Math.max(60, Math.min(86_400, Number(env.PUSH_TTL_SECONDS ?? "3600") || 3600)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface PushProcessResult {
+  attemptedDispatches: number;
+  sentDispatches: number;
+  suppressedDispatches: number;
   nextAttemptAt?: string;
   configurationMissing: boolean;
 }
@@ -254,79 +348,107 @@ export async function deliverDuePushes(
   storage: SchedulerStorage,
   env: PushRuntimeEnv,
   now: string,
-  sender: WebPushSender = workerWebPushSender,
-): Promise<PushDeliveryProcessResult> {
-  const rows = dueRows(storage.sql, now);
-  if (rows.length === 0) return { attempted: 0, sent: 0, failed: 0, suppressed: 0, configurationMissing: false };
+  sender: WebPushSender = sendWebPush,
+): Promise<PushProcessResult> {
+  const due = dueDispatches(storage.sql, now);
+  if (!due.length) return { attemptedDispatches: 0, sentDispatches: 0, suppressedDispatches: 0, configurationMissing: false };
+  const config = configFromEnv(env);
+  let attemptedDispatches = 0;
+  let sentDispatches = 0;
+  let suppressedDispatches = 0;
 
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
-    return {
-      attempted: 0,
-      sent: 0,
-      failed: 0,
-      suppressed: 0,
-      nextAttemptAt: deferMissingConfig(storage, rows, now),
-      configurationMissing: true,
-    };
-  }
-
-  const preferences = readAttentionPreferences(storage.sql);
-  let attempted = 0;
-  let sent = 0;
-  let failed = 0;
-  let suppressed = 0;
-
-  for (const row of rows) {
-    if (
-      row.disabled_at ||
-      row.attention_status !== "active" ||
-      row.condition_hash !== row.current_condition_hash ||
-      !preferences.pushEnabled ||
-      !preferences.pushKinds[row.kind] ||
-      ATTENTION_SEVERITY_RANK[row.severity] < ATTENTION_SEVERITY_RANK[preferences.pushMinimumSeverity]
-    ) {
-      suppress(storage, row.id, now, "push_no_longer_eligible");
-      suppressed += 1;
+  for (const dispatch of due) {
+    const decision = eligible(storage, dispatch, now);
+    if (decision.suppressCode) {
+      suppress(storage, dispatch.id, now, decision.suppressCode);
+      suppressedDispatches += 1;
       continue;
     }
-    if (!claim(storage, row, now)) continue;
-    attempted += 1;
-    try {
-      const result = await sender({
-        endpoint: row.endpoint,
-        p256dh: row.p256dh,
-        auth: row.auth,
-        payload: JSON.stringify({
-          type: "lifeos_attention",
-          attentionId: row.attention_id,
-          kind: row.kind,
-          severity: row.severity,
-          title: row.title,
-          body: row.body,
-          url: "/",
-        }),
-        vapidPublicKey: env.VAPID_PUBLIC_KEY,
-        vapidPrivateKey: env.VAPID_PRIVATE_KEY,
-        vapidSubject: env.VAPID_SUBJECT,
-        urgency: row.severity === "urgent" ? "high" : "normal",
-        topic: row.attention_id.replace(/-/g, "").slice(0, 32),
-      });
-      if (result.statusCode >= 200 && result.statusCode < 300) {
-        markSuccess(storage, row, now, result.statusCode);
-        sent += 1;
-      } else {
-        markFailure(storage, row, now, result.statusCode, `push_http_${result.statusCode}`);
-        failed += 1;
-      }
-    } catch (error) {
-      const status = responseStatus(error);
-      markFailure(storage, row, now, status, errorCode(error, status));
-      failed += 1;
+    if (decision.deferUntil) {
+      defer(storage, dispatch.id, decision.deferUntil, now, "quiet_hours");
+      continue;
     }
+    if (!config) {
+      defer(storage, dispatch.id, new Date(validMs(now) + PUSH_CONFIG_RETRY_MS).toISOString(), now, "push_not_configured");
+      continue;
+    }
+
+    const subscriptions = listPushSubscriptions(storage.sql).filter((subscription) => !subscription.disabledAt);
+    if (!subscriptions.length) {
+      suppress(storage, dispatch.id, now, "no_subscriptions");
+      suppressedDispatches += 1;
+      continue;
+    }
+    const claimed = claim(storage, dispatch, now);
+    if (!claimed || !decision.item) continue;
+    attemptedDispatches += 1;
+    let sent = 0;
+    let retryable = 0;
+
+    for (const subscription of subscriptions) {
+      if (successfulDeliveryExists(storage.sql, claimed.id, subscription.id)) {
+        sent += 1;
+        continue;
+      }
+      const result = await sender(subscription, decision.item, config, now);
+      recordDelivery(storage, claimed, subscription, result, now);
+      if (result.ok) sent += 1;
+      else if (!result.permanent) retryable += 1;
+    }
+
+    finalize(storage, claimed, now, sent, retryable);
+    if (readDispatch(storage.sql, claimed.id)?.status === "sent") sentDispatches += 1;
   }
 
-  const nextAttemptAt = storage.sql.exec<TimeRow>(
-    `SELECT MIN(not_before) AS value FROM push_deliveries WHERE status IN ('queued', 'retry')`,
+  return {
+    attemptedDispatches,
+    sentDispatches,
+    suppressedDispatches,
+    nextAttemptAt: nextPushWakeAt(storage.sql),
+    configurationMissing: config === null,
+  };
+}
+
+export function nextPushWakeAt(sql: SqlExecutorLike): string | undefined {
+  return sql.exec<TimeRow>(
+    `SELECT MIN(not_before) AS value FROM push_dispatches WHERE status IN ('queued', 'retry', 'sending')`,
   ).one().value ?? undefined;
-  return { attempted, sent, failed, suppressed, nextAttemptAt, configurationMissing: false };
+}
+
+export function requeueNoSubscriptionDispatches(sql: SqlExecutorLike, at: string): void {
+  sql.exec(
+    `UPDATE push_dispatches SET status = 'queued', not_before = ?, updated_at = ?, error_code = NULL
+     WHERE status = 'suppressed' AND error_code = 'no_subscriptions'
+       AND attention_id IN (SELECT id FROM attention_items WHERE status = 'active')`,
+    at,
+    at,
+  );
+}
+
+export function cancelDispatchesForAttention(sql: SqlExecutorLike, attentionId: string, at: string, code: string): void {
+  sql.exec(
+    `UPDATE push_dispatches SET status = 'cancelled', updated_at = ?, error_code = ?
+     WHERE attention_id = ? AND status IN ('queued', 'retry', 'sending')`,
+    at,
+    code,
+    attentionId,
+  );
+}
+
+export function queueDispatch(sql: SqlExecutorLike, item: AttentionItem, at: string): void {
+  const notificationKey = `${item.id}:${item.conditionHash}:${item.severity}`;
+  sql.exec(
+    `INSERT OR IGNORE INTO push_dispatches
+     (id, notification_key, attention_id, condition_hash, severity, status, attempt, not_before,
+      created_at, updated_at, sent_at, error_code, local_day_key)
+     VALUES (?, ?, ?, ?, ?, 'queued', 0, ?, ?, ?, NULL, NULL, NULL)`,
+    `dispatch:${notificationKey}`,
+    notificationKey,
+    item.id,
+    item.conditionHash,
+    item.severity,
+    at,
+    at,
+    at,
+  );
 }
