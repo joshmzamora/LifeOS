@@ -69,7 +69,9 @@ function stateFromRecords(records: ExecutionRecord[]): BlockExecutionState {
   const terminal = [...records]
     .reverse()
     .find((record) => record.status === "completed" || record.status === "partial" || record.status === "skipped");
-  if (terminal) return terminal.status;
+  if (terminal?.status === "completed") return "completed";
+  if (terminal?.status === "partial") return "partial";
+  if (terminal?.status === "skipped") return "skipped";
   return records.some((record) => record.status === "started") ? "started" : "pending";
 }
 
