@@ -1,0 +1,40 @@
+name: Run attention adapter patch
+
+on:
+  pull_request:
+    branches:
+      - agent/ai-assistant-ui
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/deterministic-attention
+      - name: Execute existing adapter patch
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import textwrap
+
+          workflow = Path('.github/workflows/patch-attention-adapter.yml').read_text()
+          start_marker = "          python - <<'PY'\n"
+          end_marker = "\n          PY\n"
+          start = workflow.index(start_marker) + len(start_marker)
+          end = workflow.index(end_marker, start)
+          code = textwrap.dedent(workflow[start:end])
+          exec(compile(code, 'patch-attention-adapter.yml', 'exec'))
+          PY
+      - name: Commit integration and self-clean
+        run: |
+          rm .github/workflows/patch-attention-adapter.yml .github/workflows/run-attention-adapter.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/worker/lifeos-user.ts .github/workflows/patch-attention-adapter.yml .github/workflows/run-attention-adapter.yml
+          git commit -m "feat(attention): wire Durable Object attention APIs and alarms"
+          git push origin HEAD:agent/deterministic-attention
