@@ -10,6 +10,7 @@ export interface SchedulerRules {
   dayEndsAt: string;
   minimumBreakMinutes: number;
   workingWindows: Record<number, SchedulerWindow[]>;
+  timeZone: string;
 }
 
 export interface SchedulerInput {
@@ -63,6 +64,7 @@ export const DEFAULT_SCHEDULER_RULES: SchedulerRules = {
   dayEndsAt: "22:00",
   minimumBreakMinutes: 10,
   workingWindows: {},
+  timeZone: "UTC",
 };
 
 type SchedulingType = Task["schedulingType"];
@@ -86,9 +88,23 @@ interface Candidate {
   reason: string;
 }
 
+interface CalendarDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+interface ZonedDateTimeParts extends CalendarDate {
+  hour: number;
+  minute: number;
+  second: number;
+  millisecond: number;
+}
+
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
+const zonedFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function parseInstant(value: string, label: string): number {
   const instant = Date.parse(value);
@@ -105,21 +121,149 @@ function parseMinutes(value: string, label: string): number {
   return hours * 60 + minutes;
 }
 
-function startOfUtcDay(instant: number): number {
-  const date = new Date(instant);
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+function zonedFormatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = zonedFormatterCache.get(timeZone);
+  if (cached) return cached;
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  } catch {
+    throw new RangeError("timeZone must be a valid IANA time zone");
+  }
+  zonedFormatterCache.set(timeZone, formatter);
+  return formatter;
 }
 
-function dateKey(instant: number): string {
-  return new Date(instant).toISOString().slice(0, 10);
+function zonedDateTimeParts(instant: number, timeZone: string): ZonedDateTimeParts {
+  const values: Record<string, string> = {};
+  for (const part of zonedFormatter(timeZone).formatToParts(new Date(instant))) {
+    if (part.type !== "literal") values[part.type] = part.value;
+  }
+  return {
+    year: Number(values.year),
+    month: Number(values.month),
+    day: Number(values.day),
+    hour: Number(values.hour),
+    minute: Number(values.minute),
+    second: Number(values.second),
+    millisecond: new Date(instant).getUTCMilliseconds(),
+  };
 }
 
-function dayOfWeek(instant: number): number {
-  return new Date(instant).getUTCDay();
+function calendarDateForInstant(instant: number, timeZone: string): CalendarDate {
+  const { year, month, day } = zonedDateTimeParts(instant, timeZone);
+  return { year, month, day };
 }
 
-function timeOnUtcDay(dayStart: number, hhmm: string, label: string): number {
-  return dayStart + parseMinutes(hhmm, label) * MINUTE_MS;
+function addCalendarDays(date: CalendarDate, days: number): CalendarDate {
+  const shifted = new Date(Date.UTC(date.year, date.month - 1, date.day + days));
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+  };
+}
+
+function calendarDayNumber(date: CalendarDate): number {
+  return Math.floor(Date.UTC(date.year, date.month - 1, date.day) / DAY_MS);
+}
+
+function dateKey(date: CalendarDate): string {
+  return `${date.year.toString().padStart(4, "0")}-${date.month.toString().padStart(2, "0")}-${date.day.toString().padStart(2, "0")}`;
+}
+
+function dayOfWeek(date: CalendarDate): number {
+  return new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();
+}
+
+function mondayOfWeek(date: CalendarDate): CalendarDate {
+  const weekday = dayOfWeek(date);
+  return addCalendarDays(date, -(weekday === 0 ? 6 : weekday - 1));
+}
+
+function zonedDateTimeToInstant(
+  date: CalendarDate,
+  hour: number,
+  minute: number,
+  second: number,
+  millisecond: number,
+  timeZone: string,
+  label: string,
+): number {
+  const target = Date.UTC(date.year, date.month - 1, date.day, hour, minute, second, millisecond);
+  let candidate = target;
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = zonedDateTimeParts(candidate, timeZone);
+    const represented = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+      parts.millisecond,
+    );
+    const adjustment = target - represented;
+    if (adjustment === 0) break;
+    candidate += adjustment;
+  }
+
+  const actual = zonedDateTimeParts(candidate, timeZone);
+  if (
+    actual.year !== date.year ||
+    actual.month !== date.month ||
+    actual.day !== date.day ||
+    actual.hour !== hour ||
+    actual.minute !== minute ||
+    actual.second !== second ||
+    actual.millisecond !== millisecond
+  ) {
+    throw new RangeError(`${label} is not a valid local time in ${timeZone}`);
+  }
+  return candidate;
+}
+
+function timeOnLocalDate(date: CalendarDate, hhmm: string, timeZone: string, label: string): number {
+  const minutes = parseMinutes(hhmm, label);
+  return zonedDateTimeToInstant(
+    date,
+    Math.floor(minutes / 60),
+    minutes % 60,
+    0,
+    0,
+    timeZone,
+    label,
+  );
+}
+
+function localDayInterval(date: CalendarDate, timeZone: string): Interval {
+  const nextDate = addCalendarDays(date, 1);
+  return {
+    start: zonedDateTimeToInstant(date, 0, 0, 0, 0, timeZone, `start of ${dateKey(date)}`),
+    end: zonedDateTimeToInstant(nextDate, 0, 0, 0, 0, timeZone, `start of ${dateKey(nextDate)}`),
+  };
+}
+
+function localDatesOverlapping(bounds: Interval, timeZone: string): CalendarDate[] {
+  const result: CalendarDate[] = [];
+  let date = calendarDateForInstant(bounds.start, timeZone);
+  while (true) {
+    const day = localDayInterval(date, timeZone);
+    if (day.start >= bounds.end) break;
+    if (day.end > bounds.start) result.push(date);
+    date = addCalendarDays(date, 1);
+  }
+  return result;
 }
 
 function clampInterval(interval: Interval, bounds: Interval): Interval | null {
@@ -151,10 +295,11 @@ function planningWindowsForInput(input: SchedulerInput, bounds: Interval): Inter
 
   parseMinutes(input.rules.dayStartsAt, "dayStartsAt");
   parseMinutes(input.rules.dayEndsAt, "dayEndsAt");
+  zonedFormatter(input.rules.timeZone);
 
   const windows: Interval[] = [];
-  for (let day = startOfUtcDay(bounds.start); day < bounds.end; day += DAY_MS) {
-    const weekday = dayOfWeek(day);
+  for (const date of localDatesOverlapping(bounds, input.rules.timeZone)) {
+    const weekday = dayOfWeek(date);
     const hasConfiguredWindows = Object.prototype.hasOwnProperty.call(input.rules.workingWindows, weekday);
     const configured = hasConfiguredWindows
       ? input.rules.workingWindows[weekday]
@@ -164,9 +309,11 @@ function planningWindowsForInput(input: SchedulerInput, bounds: Interval): Inter
       let start: number;
       let end: number;
       if (TIME_PATTERN.test(window.start) && TIME_PATTERN.test(window.end)) {
-        start = timeOnUtcDay(day, window.start, `workingWindows[${weekday}].start`);
-        end = timeOnUtcDay(day, window.end, `workingWindows[${weekday}].end`);
-        if (end <= start) end += DAY_MS;
+        const startMinutes = parseMinutes(window.start, `workingWindows[${weekday}].start`);
+        const endMinutes = parseMinutes(window.end, `workingWindows[${weekday}].end`);
+        start = timeOnLocalDate(date, window.start, input.rules.timeZone, `workingWindows[${weekday}].start`);
+        const endDate = endMinutes <= startMinutes ? addCalendarDays(date, 1) : date;
+        end = timeOnLocalDate(endDate, window.end, input.rules.timeZone, `workingWindows[${weekday}].end`);
       } else {
         start = parseInstant(window.start, `workingWindows[${weekday}].start`);
         end = parseInstant(window.end, `workingWindows[${weekday}].end`);
@@ -178,13 +325,7 @@ function planningWindowsForInput(input: SchedulerInput, bounds: Interval): Inter
   return mergeIntervals(windows);
 }
 
-function mondayOfUtcWeek(dayStart: number): number {
-  const weekday = dayOfWeek(dayStart);
-  const delta = weekday === 0 ? 6 : weekday - 1;
-  return dayStart - delta * DAY_MS;
-}
-
-function eventIntervals(event: Event, bounds: Interval): Interval[] {
+function eventIntervals(event: Event, bounds: Interval, timeZone: string): Interval[] {
   const eventStart = parseInstant(event.start, `event ${event.id} start`);
   const eventEnd = parseInstant(event.end, `event ${event.id} end`);
   if (eventEnd <= eventStart) throw new RangeError(`event ${event.id} must end after it starts`);
@@ -195,26 +336,29 @@ function eventIntervals(event: Event, bounds: Interval): Interval[] {
   }
 
   const intervalWeeks = Math.max(1, Math.trunc(event.recurrence.interval || 1));
+  const baseDate = calendarDateForInstant(eventStart, timeZone);
   const weekdays = event.recurrence.daysOfWeek?.length
     ? [...new Set(event.recurrence.daysOfWeek)].sort((a, b) => a - b)
-    : [dayOfWeek(eventStart)];
+    : [dayOfWeek(baseDate)];
   const until = event.recurrence.until ? parseInstant(event.recurrence.until, `event ${event.id} recurrence until`) : Infinity;
   const duration = eventEnd - eventStart;
-  const baseDay = startOfUtcDay(eventStart);
-  const baseWeek = mondayOfUtcWeek(baseDay);
-  const eventDate = new Date(eventStart);
-  const timeOffset =
-    eventDate.getUTCHours() * 60 * MINUTE_MS +
-    eventDate.getUTCMinutes() * MINUTE_MS +
-    eventDate.getUTCSeconds() * 1000 +
-    eventDate.getUTCMilliseconds();
+  const baseWeek = mondayOfWeek(baseDate);
+  const eventParts = zonedDateTimeParts(eventStart, timeZone);
   const result: Interval[] = [];
 
-  for (let day = startOfUtcDay(Math.max(bounds.start, baseDay)); day < bounds.end; day += DAY_MS) {
-    if (!weekdays.includes(dayOfWeek(day))) continue;
-    const weekDelta = Math.floor((mondayOfUtcWeek(day) - baseWeek) / (7 * DAY_MS));
+  for (const date of localDatesOverlapping(bounds, timeZone)) {
+    if (!weekdays.includes(dayOfWeek(date))) continue;
+    const weekDelta = Math.floor((calendarDayNumber(mondayOfWeek(date)) - calendarDayNumber(baseWeek)) / 7);
     if (weekDelta < 0 || weekDelta % intervalWeeks !== 0) continue;
-    const start = day + timeOffset;
+    const start = zonedDateTimeToInstant(
+      date,
+      eventParts.hour,
+      eventParts.minute,
+      eventParts.second,
+      eventParts.millisecond,
+      timeZone,
+      `event ${event.id} recurrence`,
+    );
     if (start < eventStart || start > until) continue;
     const clamped = clampInterval({ start, end: start + duration }, bounds);
     if (clamped) result.push(clamped);
@@ -239,8 +383,8 @@ function intersectWindows(windows: Interval[], constraints: Interval[]): Interva
   return mergeIntervals(result);
 }
 
-function windowsForDay(windows: Interval[], dayStart: number): Interval[] {
-  const day = { start: dayStart, end: dayStart + DAY_MS };
+function windowsForDate(windows: Interval[], date: CalendarDate, timeZone: string): Interval[] {
+  const day = localDayInterval(date, timeZone);
   return windows.map((window) => clampInterval(window, day)).filter((window): window is Interval => Boolean(window));
 }
 
@@ -332,10 +476,10 @@ function routineCandidates(
     const preferredStartMinutes = parseMinutes(routine.preferredWindow.start, `routine ${routine.id} preferred start`);
     const preferredEndMinutes = parseMinutes(routine.preferredWindow.end, `routine ${routine.id} preferred end`);
 
-    for (let day = startOfUtcDay(bounds.start); day < bounds.end; day += DAY_MS) {
-      if (!routine.daysOfWeek.includes(dayOfWeek(day))) continue;
-      const occurrenceDate = dateKey(day);
-      const dayWindows = windowsForDay(planningWindows, day);
+    for (const date of localDatesOverlapping(bounds, input.rules.timeZone)) {
+      if (!routine.daysOfWeek.includes(dayOfWeek(date))) continue;
+      const occurrenceDate = dateKey(date);
+      const dayWindows = windowsForDate(planningWindows, date, input.rules.timeZone);
       if (dayWindows.length === 0) {
         addUnscheduled(
           unscheduled,
@@ -348,9 +492,19 @@ function routineCandidates(
         continue;
       }
 
-      let preferredEnd = day + preferredEndMinutes * MINUTE_MS;
-      const preferredStart = day + preferredStartMinutes * MINUTE_MS;
-      if (preferredEnd <= preferredStart) preferredEnd += DAY_MS;
+      const preferredStart = timeOnLocalDate(
+        date,
+        routine.preferredWindow.start,
+        input.rules.timeZone,
+        `routine ${routine.id} preferred start`,
+      );
+      const preferredEndDate = preferredEndMinutes <= preferredStartMinutes ? addCalendarDays(date, 1) : date;
+      const preferredEnd = timeOnLocalDate(
+        preferredEndDate,
+        routine.preferredWindow.end,
+        input.rules.timeZone,
+        `routine ${routine.id} preferred end`,
+      );
       const preferredWindows = intersectWindows(dayWindows, [{ start: preferredStart, end: preferredEnd }]);
       const eligibleWindows = routine.schedulingType === "fixed" ? preferredWindows : dayWindows;
       if (eligibleWindows.length === 0) {
@@ -482,7 +636,9 @@ export class DeterministicTimeBlockScheduler implements DeterministicScheduler {
     const inputFingerprint = fingerprint(input);
     const breakMs = input.rules.minimumBreakMinutes * MINUTE_MS;
 
-    const occupied = mergeIntervals(input.events.flatMap((event) => eventIntervals(event, bounds)));
+    const occupied = mergeIntervals(
+      input.events.flatMap((event) => eventIntervals(event, bounds, input.rules.timeZone)),
+    );
     const candidates = [
       ...taskCandidates(input, planningWindows, bounds, unscheduled),
       ...routineCandidates(input, planningWindows, bounds, unscheduled),
