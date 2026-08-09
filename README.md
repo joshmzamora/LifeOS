@@ -40,7 +40,7 @@ The packages are intentionally small. The Worker serves the app and API, while e
 
 ## Local development
 
-Requirements: Node.js 20.9 or newer and npm.
+Requirements: Node.js 22 and npm.
 
 ```bash
 npm install
@@ -71,10 +71,10 @@ Before the first deployment, sign in with Wrangler. The declarative `exports` en
 
 ```bash
 npx wrangler login
-npm run deploy
+npm run deploy --workspace @lifeos/web
 ```
 
-For Cloudflare Workers Builds, keep the repository root as the root directory, set the build command to `npm run build:worker`, and set the deploy command to `npm run deploy`. Node.js 22 is pinned in `.node-version`; the scripts separate OpenNext bundling from publishing so the Worker is built exactly once.
+For Cloudflare Workers Builds, keep the repository root as the root directory, set the build command to `npm run build:worker`, and set the deploy command to `npm run deploy --workspace @lifeos/web`. Node.js 22 is pinned in `.node-version`; the scripts separate OpenNext bundling from publishing so the Worker is built exactly once.
 
 ## Architecture ahead
 
