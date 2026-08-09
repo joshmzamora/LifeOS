@@ -1,7 +1,8 @@
-import { createAuth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 
 async function handler(request: Request): Promise<Response> {
-  return createAuth().handler(request);
+  const auth = await getAuth();
+  return auth.handler(request);
 }
 
 export { handler as GET, handler as POST };
