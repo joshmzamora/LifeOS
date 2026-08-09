@@ -120,6 +120,19 @@ describe("Today execution model", () => {
     );
   });
 
+  it("derives a deterministic unscheduled reason from persisted plan data", () => {
+    const data = snapshot([task("missing-duration", { estimatedMinutes: undefined })]);
+    const items = attentionItems(data, plan([]), new Date(2026, 7, 9, 12));
+
+    expect(items).toEqual([
+      expect.objectContaining({
+        entityId: "missing-duration",
+        reason: "Not scheduled: no duration estimate is available.",
+        overdue: false,
+      }),
+    ]);
+  });
+
   it("calculates plan-vs-actual progress and detects missed work", () => {
     const date = new Date(2026, 7, 9);
     const data = snapshot([
