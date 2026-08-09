@@ -1,10 +1,12 @@
 "use client";
 
+import type { Routine } from "@lifeos/core";
 import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
 import { Navigation, type AppView } from "@/components/navigation";
+import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
@@ -16,12 +18,29 @@ export function LifeOSApp() {
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
+  const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
+  const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const store = useLifeOSStore();
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setInitialKind(kind);
     setSheetOpen(true);
   }, []);
+
+  function openNewRoutine() {
+    setEditingRoutine(null);
+    setRoutineSheetOpen(true);
+  }
+
+  function openEditRoutine(routine: Routine) {
+    setEditingRoutine(routine);
+    setRoutineSheetOpen(true);
+  }
+
+  function closeRoutineSheet() {
+    setRoutineSheetOpen(false);
+    setEditingRoutine(null);
+  }
 
   function selectFromWeek(date: Date) {
     setSelectedDate(date);
@@ -78,7 +97,15 @@ export function LifeOSApp() {
             onToggleTask={(id) => void store.toggleTask(id)}
           />
         )}
-        {activeView === "settings" && <SettingsView />}
+        {activeView === "settings" && (
+          <SettingsView
+            routines={store.data.routines}
+            onAddRoutine={openNewRoutine}
+            onEditRoutine={openEditRoutine}
+            onSetRoutineActive={(id, active) => void store.setRoutineActive(id, active)}
+            onDeleteRoutine={(id) => void store.deleteRoutine(id)}
+          />
+        )}
       </section>
 
       <div className="mobile-nav-wrap">
@@ -92,6 +119,19 @@ export function LifeOSApp() {
           onClose={() => setSheetOpen(false)}
           onAddEvent={store.addEvent}
           onAddTask={store.addTask}
+        />
+      )}
+
+      {routineSheetOpen && (
+        <RoutineSheet
+          open
+          routine={editingRoutine}
+          onClose={closeRoutineSheet}
+          onSave={(input) =>
+            editingRoutine
+              ? store.updateRoutine(editingRoutine.id, input)
+              : store.addRoutine(input)
+          }
         />
       )}
     </main>
