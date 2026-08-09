@@ -13,7 +13,6 @@ import {
   pushPolicyDecision,
   recordPushDelivery,
   subscriptionAlreadyDelivered,
-  type PushDispatch,
   type PushSubscriptionRecord,
 } from "./attention";
 import {
