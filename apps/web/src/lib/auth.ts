@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-let migrationPromise: Promise<void> | null = null;
+let authPromise: Promise<ReturnType<typeof betterAuth>> | null = null;
 
 function requireValue(value: string | undefined, fallback: string | undefined, name: string): string {
   const resolved = value || fallback;
@@ -10,46 +10,45 @@ function requireValue(value: string | undefined, fallback: string | undefined, n
   return resolved;
 }
 
-export function createAuth() {
-  const { env } = getCloudflareContext();
-  const baseURL = requireValue(env.BETTER_AUTH_URL, process.env.BETTER_AUTH_URL, "BETTER_AUTH_URL");
+export function getAuth(): Promise<ReturnType<typeof betterAuth>> {
+  if (!authPromise) {
+    authPromise = (async () => {
+      const { env } = await getCloudflareContext({ async: true });
+      const baseURL = requireValue(env.BETTER_AUTH_URL, process.env.BETTER_AUTH_URL, "BETTER_AUTH_URL");
 
-  return betterAuth({
-    appName: "LifeOS",
-    database: env.AUTH_DB,
-    baseURL,
-    secret: requireValue(env.BETTER_AUTH_SECRET, process.env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET"),
-    trustedOrigins: [baseURL],
-    socialProviders: {
-      google: {
-        clientId: requireValue(env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_ID, "GOOGLE_CLIENT_ID"),
-        clientSecret: requireValue(
-          env.GOOGLE_CLIENT_SECRET,
-          process.env.GOOGLE_CLIENT_SECRET,
-          "GOOGLE_CLIENT_SECRET",
-        ),
-      },
-    },
-    session: {
-      expiresIn: 60 * 60 * 24 * 30,
-      updateAge: 60 * 60 * 24,
-    },
-    advanced: {
-      database: { generateId: "uuid" },
-      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
-    },
-  });
-}
+      const auth = betterAuth({
+        appName: "LifeOS",
+        database: env.AUTH_DB,
+        baseURL,
+        secret: requireValue(env.BETTER_AUTH_SECRET, process.env.BETTER_AUTH_SECRET, "BETTER_AUTH_SECRET"),
+        trustedOrigins: [baseURL],
+        socialProviders: {
+          google: {
+            clientId: requireValue(env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_ID, "GOOGLE_CLIENT_ID"),
+            clientSecret: requireValue(
+              env.GOOGLE_CLIENT_SECRET,
+              process.env.GOOGLE_CLIENT_SECRET,
+              "GOOGLE_CLIENT_SECRET",
+            ),
+          },
+        },
+        session: {
+          expiresIn: 60 * 60 * 24 * 30,
+          updateAge: 60 * 60 * 24,
+        },
+        advanced: {
+          database: { generateId: "uuid" },
+          ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+        },
+      });
 
-export async function getAuth() {
-  const auth = createAuth();
-  if (!migrationPromise) {
-    migrationPromise = getMigrations(auth.options).then(async ({ runMigrations }) => {
+      const { runMigrations } = await getMigrations(auth.options);
       await runMigrations();
-    });
+      return auth;
+    })();
   }
-  await migrationPromise;
-  return auth;
+
+  return authPromise;
 }
 
 export async function authenticatedUserId(requestHeaders: Headers): Promise<string | null> {
