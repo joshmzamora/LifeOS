@@ -69,6 +69,7 @@ describe("shared Durable Object alarm coordination", () => {
         triggerCodes: ["task_changed"],
         affectedEntities: [],
         changedFields: ["task.scheduler_projection"],
+        retryAttempt: 0,
       },
     };
     writePlanningControl(storage.sql, planning, "2026-08-10T12:00:00.000Z");
