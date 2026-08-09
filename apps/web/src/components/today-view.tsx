@@ -1,7 +1,11 @@
-import type { Task } from "@lifeos/core";
-import { Check, Clock3, Plus } from "lucide-react";
+"use client";
+
+import type { LifeOSSnapshot, Task } from "@lifeos/core";
+import { CalendarClock, Check, Clock3, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { DayStrip } from "@/components/day-strip";
 import { Onboarding } from "@/components/onboarding";
+import { PlanPreview, type PlanPreviewState } from "@/components/plan-preview";
 import {
   endOfLocalDay,
   expandEvents,
@@ -10,7 +14,10 @@ import {
   startOfLocalDay,
   type EventOccurrence,
 } from "@/lib/dates/calendar";
-import type { LifeOSSnapshot } from "@lifeos/core";
+import {
+  createPlanPreviewViewModel,
+  requestPlanPreview,
+} from "@/lib/planning/plan-preview-client";
 
 interface TodayViewProps {
   data: LifeOSSnapshot;
@@ -48,6 +55,34 @@ export function TodayView({
     (task) => task.due && isSameLocalDay(new Date(task.due), selectedDate),
   );
   const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0;
+  const selectedDayKey = startOfLocalDay(selectedDate).toISOString();
+  const requestSequence = useRef(0);
+  const [planPreviewState, setPlanPreviewState] = useState<PlanPreviewState>({ status: "idle" });
+
+  useEffect(() => {
+    requestSequence.current += 1;
+    setPlanPreviewState({ status: "idle" });
+  }, [selectedDayKey]);
+
+  async function planMyDay() {
+    const requestId = ++requestSequence.current;
+    setPlanPreviewState({ status: "loading" });
+
+    try {
+      const plan = await requestPlanPreview(selectedDate);
+      if (requestId !== requestSequence.current) return;
+      setPlanPreviewState({
+        status: "ready",
+        preview: createPlanPreviewViewModel(plan, data),
+      });
+    } catch {
+      if (requestId !== requestSequence.current) return;
+      setPlanPreviewState({
+        status: "error",
+        message: "We couldn’t build a plan preview. Check the Worker connection and try again.",
+      });
+    }
+  }
 
   return (
     <div className="view today-view">
@@ -58,13 +93,26 @@ export function TodayView({
           </p>
           <h1>{selectedDate.toLocaleDateString("en", { month: "long", day: "numeric" })}</h1>
         </div>
-        <button className="add-button" type="button" onClick={onAdd}>
-          <Plus aria-hidden="true" size={18} />
-          <span>Add</span>
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
+          <button
+            className="add-button"
+            type="button"
+            onClick={() => void planMyDay()}
+            disabled={planPreviewState.status === "loading"}
+          >
+            <CalendarClock aria-hidden="true" size={18} />
+            <span>{planPreviewState.status === "loading" ? "Planning…" : "Plan My Day"}</span>
+          </button>
+          <button className="add-button" type="button" onClick={onAdd}>
+            <Plus aria-hidden="true" size={18} />
+            <span>Add</span>
+          </button>
+        </div>
       </header>
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
+
+      <PlanPreview state={planPreviewState} />
 
       {isCompletelyEmpty ? (
         <Onboarding onManualEntry={onAdd} />
