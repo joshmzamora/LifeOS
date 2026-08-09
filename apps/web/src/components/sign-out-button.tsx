@@ -1,8 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export function SignOutButton() {
+  const router = useRouter();
+
   return (
     <button
       className="sidebar-add"
@@ -10,7 +13,10 @@ export function SignOutButton() {
       onClick={() =>
         void authClient.signOut({
           fetchOptions: {
-            onSuccess: () => window.location.assign("/sign-in"),
+            onSuccess: () => {
+              router.replace("/sign-in");
+              router.refresh();
+            },
           },
         })
       }
