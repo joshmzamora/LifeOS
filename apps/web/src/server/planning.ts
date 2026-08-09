@@ -1,4 +1,4 @@
-import type { LifeOSSnapshot } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, PlannedTiming, Routine, Task } from "@lifeos/core";
 import {
   createSchedulePlan,
   DEFAULT_SCHEDULER_RULES,
@@ -22,7 +22,7 @@ export interface PlanningRequestBody {
 
 export type SnapshotLoader = () => LifeOSSnapshot | Promise<LifeOSSnapshot>;
 
-class PlanningInputError extends Error {
+export class PlanningInputError extends Error {
   constructor(
     readonly code: PlanningErrorCode,
     message: string,
@@ -149,7 +149,7 @@ function parseRules(value: unknown): SchedulerRules {
   };
 }
 
-function parseRequestBody(value: unknown): PlanningRequestBody {
+export function parsePlanningRequestBody(value: unknown): PlanningRequestBody {
   if (!isRecord(value)) {
     throw new PlanningInputError("invalid_planning_window", "Planning request must be an object.");
   }
@@ -159,15 +159,78 @@ function parseRequestBody(value: unknown): PlanningRequestBody {
   };
 }
 
+function timingOverlapsWindow(timing: PlannedTiming, window: SchedulerWindow): boolean {
+  const start = Date.parse(timing.start);
+  const end = Date.parse(timing.end);
+  const windowStart = Date.parse(window.start);
+  const windowEnd = Date.parse(window.end);
+  return Number.isFinite(start) && Number.isFinite(end) && start < windowEnd && end > windowStart;
+}
+
+function committedTimings(snapshot: LifeOSSnapshot, window: SchedulerWindow): Array<{
+  entityType: "task" | "routine";
+  entity: Task | Routine;
+  timing: PlannedTiming;
+}> {
+  const result: Array<{
+    entityType: "task" | "routine";
+    entity: Task | Routine;
+    timing: PlannedTiming;
+  }> = [];
+
+  for (const task of snapshot.tasks) {
+    for (const timing of task.planned ?? []) {
+      if (timingOverlapsWindow(timing, window)) result.push({ entityType: "task", entity: task, timing });
+    }
+  }
+  for (const routine of snapshot.routines) {
+    for (const timing of routine.planned ?? []) {
+      if (timingOverlapsWindow(timing, window)) result.push({ entityType: "routine", entity: routine, timing });
+    }
+  }
+  return result;
+}
+
+function committedAsEvents(snapshot: LifeOSSnapshot, window: SchedulerWindow): Event[] {
+  return committedTimings(snapshot, window).map(({ entityType, entity, timing }) => ({
+    id: `planned:${entityType}:${entity.id}:${timing.blockId}`,
+    title: entity.title,
+    start: timing.start,
+    end: timing.end,
+    category: "Committed plan",
+    schedulingType: "fixed",
+    createdAt: timing.appliedAt,
+    updatedAt: timing.appliedAt,
+    source: { kind: "manual", provider: "lifeos-plan" },
+  }));
+}
+
+function taskAlreadyPlanned(task: Task, window: SchedulerWindow): boolean {
+  return (task.planned ?? []).some((timing) => timingOverlapsWindow(timing, window));
+}
+
+function routineForWindow(routine: Routine, window: SchedulerWindow): Routine | null {
+  const plannedWeekdays = new Set(
+    (routine.planned ?? [])
+      .filter((timing) => timingOverlapsWindow(timing, window))
+      .map((timing) => new Date(timing.start).getUTCDay()),
+  );
+  const daysOfWeek = routine.daysOfWeek.filter((weekday) => !plannedWeekdays.has(weekday));
+  return daysOfWeek.length > 0 ? { ...routine, daysOfWeek } : null;
+}
+
 export function buildSchedulerInput(
   snapshot: LifeOSSnapshot,
   body: PlanningRequestBody,
 ): SchedulerInput {
   return {
     window: body.window,
-    events: snapshot.events,
-    tasks: snapshot.tasks.filter((task) => !task.completed),
-    routines: snapshot.routines.filter((routine) => routine.active),
+    events: [...snapshot.events, ...committedAsEvents(snapshot, body.window)],
+    tasks: snapshot.tasks.filter((task) => !task.completed && !taskAlreadyPlanned(task, body.window)),
+    routines: snapshot.routines
+      .filter((routine) => routine.active)
+      .map((routine) => routineForWindow(routine, body.window))
+      .filter((routine): routine is Routine => Boolean(routine)),
     rules: {
       ...DEFAULT_SCHEDULER_RULES,
       ...body.rules,
@@ -203,7 +266,7 @@ export async function handlePlanningRequest(
 
   let body: PlanningRequestBody;
   try {
-    body = parseRequestBody(rawBody);
+    body = parsePlanningRequestBody(rawBody);
   } catch (error) {
     if (error instanceof PlanningInputError) {
       return json({ code: error.code, error: error.message }, 400);
