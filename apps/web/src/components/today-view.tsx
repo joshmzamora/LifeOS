@@ -82,15 +82,20 @@ export function TodayView({
   const requestSequence = useRef(0);
   const [planPreviewState, setPlanPreviewState] = useState<PlanPreviewState>({ status: "idle" });
   const [previewPlan, setPreviewPlan] = useState<SchedulePlan | null>(null);
+  const [previewDayKey, setPreviewDayKey] = useState(selectedDayKey);
 
   useEffect(() => {
     requestSequence.current += 1;
-    setPreviewPlan(null);
-    setPlanPreviewState({ status: "idle" });
   }, [selectedDayKey]);
+
+  const activePlanPreviewState: PlanPreviewState = previewDayKey === selectedDayKey
+    ? planPreviewState
+    : { status: "idle" };
+  const activePreviewPlan = previewDayKey === selectedDayKey ? previewPlan : null;
 
   async function planMyDay() {
     const requestId = ++requestSequence.current;
+    setPreviewDayKey(selectedDayKey);
     setPreviewPlan(null);
     setPlanPreviewState({ status: "loading" });
 
@@ -114,13 +119,13 @@ export function TodayView({
   }
 
   async function applyCurrentPlan() {
-    if (!previewPlan || planPreviewState.status !== "ready") return;
-    const preview = planPreviewState.preview;
+    if (!activePreviewPlan || activePlanPreviewState.status !== "ready") return;
+    const preview = activePlanPreviewState.preview;
     const requestId = ++requestSequence.current;
     setPlanPreviewState({ status: "applying", preview });
 
     try {
-      const result = await requestApplyPlan(selectedDate, previewPlan, undefined, {
+      const result = await requestApplyPlan(selectedDate, activePreviewPlan, undefined, {
         schedulerRules: planningRulesForPreferences(preferences),
       });
       if (requestId !== requestSequence.current) return;
@@ -144,7 +149,7 @@ export function TodayView({
     }
   }
 
-  const busy = planPreviewState.status === "loading" || planPreviewState.status === "applying";
+  const busy = activePlanPreviewState.status === "loading" || activePlanPreviewState.status === "applying";
 
   return (
     <div className="view today-view">
@@ -163,7 +168,7 @@ export function TodayView({
             disabled={busy}
           >
             <CalendarClock aria-hidden="true" size={18} />
-            <span>{planPreviewState.status === "loading" ? "Planning…" : "Plan My Day"}</span>
+            <span>{activePlanPreviewState.status === "loading" ? "Planning…" : "Plan My Day"}</span>
           </button>
           <button className="add-button" type="button" onClick={onAdd} disabled={busy}>
             <Plus aria-hidden="true" size={18} />
@@ -175,7 +180,7 @@ export function TodayView({
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
 
       <CommittedPlan blocks={committedBlocks} timeFormat={preferences.timeFormat} />
-      <PlanPreview state={planPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
+      <PlanPreview state={activePlanPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
 
       {isCompletelyEmpty ? (
         <Onboarding onManualEntry={onAdd} />

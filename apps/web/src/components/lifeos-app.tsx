@@ -37,7 +37,10 @@ export function LifeOSApp() {
   const store = useLifeOSStore();
 
   useEffect(() => {
-    setPreferences(loadPreferences(window.localStorage));
+    const frame = window.requestAnimationFrame(() => {
+      setPreferences(loadPreferences(window.localStorage));
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
