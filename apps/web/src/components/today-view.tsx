@@ -5,6 +5,7 @@ import type { SchedulePlan } from "@lifeos/scheduler";
 import { CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DayStrip } from "@/components/day-strip";
+import styles from "@/components/item-actions.module.css";
 import { Onboarding } from "@/components/onboarding";
 import {
   CommittedPlan,
@@ -214,7 +215,7 @@ export function TodayView({
                           {occurrence.recurrence ? " · Weekly" : ""}
                         </p>
                       </div>
-                      <div className="item-actions">
+                      <div className={styles.actions}>
                         <span className="type-label" data-type={occurrence.schedulingType}>
                           {occurrence.schedulingType}
                         </span>
@@ -228,7 +229,7 @@ export function TodayView({
                         </button>
                         <button
                           type="button"
-                          className="danger"
+                          className={styles.danger}
                           onClick={() => {
                             if (window.confirm(`Delete “${occurrence.title}”? This deletes the full event${occurrence.recurrence ? " series" : ""}.`)) {
                               onDeleteEvent(occurrence.eventId);
@@ -301,7 +302,7 @@ function TaskList({
                 {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}
               </small>
             </div>
-            <div className="item-actions">
+            <div className={styles.actions}>
               <span className="type-dot" data-type={task.schedulingType} aria-label={task.schedulingType} />
               <button
                 type="button"
@@ -313,7 +314,7 @@ function TaskList({
               </button>
               <button
                 type="button"
-                className="danger"
+                className={styles.danger}
                 onClick={() => {
                   if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) onDeleteTask(task.id);
                 }}
