@@ -4,7 +4,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -17,11 +17,22 @@ jobs:
       GOOGLE_CLIENT_SECRET: ci-google-client-secret
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Refresh dependency lock
         run: npm install --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Sync dependency lock to this branch
+        run: |
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: refresh dependency lock"
+            git push origin HEAD:${GITHUB_HEAD_REF}
+          fi
       - name: Install dependencies
         run: npm ci --registry=https://registry.npmjs.org
       - name: Test
@@ -34,10 +45,3 @@ jobs:
         run: npm run build
       - name: OpenNext Cloudflare build
         run: npm run build:worker
-      - name: Upload generated lockfile
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: package-lock
-          path: package-lock.json
-          if-no-files-found: error
