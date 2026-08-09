@@ -1,5 +1,6 @@
 import type { Routine } from "@lifeos/core";
 import { Database, Laptop, Pencil, Plus, Power, ShieldCheck, Trash2 } from "lucide-react";
+import styles from "./routine-management.module.css";
 
 interface SettingsViewProps {
   routines: Routine[];
@@ -39,32 +40,32 @@ export function SettingsView({
         </div>
       </header>
 
-      <section className="settings-section routine-settings" aria-labelledby="routine-settings">
-        <div className="settings-section-heading">
+      <section className="settings-section" aria-labelledby="routine-settings">
+        <div className={styles.settingsSectionHeading}>
           <div>
             <h2 id="routine-settings">Routines</h2>
             <p>Reusable blocks that Plan My Day can place around fixed commitments.</p>
           </div>
           <button className="add-button" type="button" onClick={onAddRoutine}>
-            <Plus aria-hidden="true" size={16} /> Add routine
+            <Plus aria-hidden="true" size={16} /> <span>Add routine</span>
           </button>
         </div>
 
         {orderedRoutines.length === 0 ? (
-          <div className="routine-empty">
+          <div className={styles.routineEmpty}>
             <p>No routines yet. Add one for recurring habits, preparation blocks, or daily resets.</p>
           </div>
         ) : (
-          <ul className="routine-list" aria-label="Saved routines">
+          <ul className={styles.routineList} aria-label="Saved routines">
             {orderedRoutines.map((routine) => (
               <li key={routine.id} data-active={routine.active}>
-                <div className="routine-copy">
-                  <div className="routine-title-row">
+                <div className={styles.routineCopy}>
+                  <div className={styles.routineTitleRow}>
                     <strong>{routine.title}</strong>
                     <span className="type-label" data-type={routine.schedulingType}>
                       {routine.schedulingType}
                     </span>
-                    <span className="routine-status" data-active={routine.active}>
+                    <span className={styles.routineStatus} data-active={routine.active}>
                       {routine.active ? "Active" : "Inactive"}
                     </span>
                   </div>
@@ -75,7 +76,7 @@ export function SettingsView({
                     <small>{routine.planned.length} committed block{routine.planned.length === 1 ? "" : "s"}</small>
                   )}
                 </div>
-                <div className="routine-actions" aria-label={`Manage ${routine.title}`}>
+                <div className={styles.routineActions} aria-label={`Manage ${routine.title}`}>
                   <button type="button" onClick={() => onEditRoutine(routine)}>
                     <Pencil aria-hidden="true" size={15} /> Edit
                   </button>
@@ -88,7 +89,7 @@ export function SettingsView({
                   </button>
                   <button
                     type="button"
-                    className="danger"
+                    className={styles.danger}
                     onClick={() => {
                       if (window.confirm(`Delete “${routine.title}”? This cannot be undone.`)) {
                         onDeleteRoutine(routine.id);
