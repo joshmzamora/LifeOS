@@ -3,7 +3,7 @@ import type { SqlExecutorLike } from "./schema";
 
 type SqlScalar = string | number | null | ArrayBuffer | ArrayBufferView;
 
-type BlockExecutionStatus = "pending" | "started" | "completed" | "partial" | "skipped";
+type BlockExecutionStatus = "pending" | "started" | "completed" | "partial" | "skipped" | "cancelled";
 export type ExecutionAction = "start" | "complete" | "partial" | "skip";
 
 interface PlannedBlockRow extends Record<string, SqlScalar> {
@@ -198,7 +198,13 @@ function validateDuration(action: ExecutionAction, value: number | undefined, bl
 function terminalRecord(records: ExecutionRecord[]): ExecutionRecord | undefined {
   return [...records]
     .reverse()
-    .find((record) => record.status === "completed" || record.status === "partial" || record.status === "skipped");
+    .find(
+      (record) =>
+        record.status === "completed" ||
+        record.status === "partial" ||
+        record.status === "skipped" ||
+        record.status === "cancelled",
+    );
 }
 
 function startedRecord(records: ExecutionRecord[]): ExecutionRecord | undefined {
@@ -207,7 +213,10 @@ function startedRecord(records: ExecutionRecord[]): ExecutionRecord | undefined 
 
 function statusFor(records: ExecutionRecord[]): BlockExecutionStatus {
   const terminal = terminalRecord(records);
-  if (terminal) return terminal.status as "completed" | "partial" | "skipped";
+  if (terminal?.status === "completed") return "completed";
+  if (terminal?.status === "partial") return "partial";
+  if (terminal?.status === "skipped") return "skipped";
+  if (terminal?.status === "cancelled") return "cancelled";
   return startedRecord(records) ? "started" : "pending";
 }
 
@@ -299,12 +308,11 @@ function assertBlockExecutable(block: PlannedBlockRow | null): asserts block is 
 function idempotentTerminal(
   terminal: ExecutionRecord,
   action: ExecutionAction,
-  actualMinutes: number | undefined,
+  normalizedMinutes: number | undefined,
 ): ExecutionRecord | null {
   const expected = action === "complete" ? "completed" : action === "partial" ? "partial" : action === "skip" ? "skipped" : null;
   if (!expected || terminal.status !== expected) return null;
-  if (action === "partial" && terminal.actualMinutes !== actualMinutes) return null;
-  if (action === "complete" && actualMinutes !== undefined && terminal.actualMinutes !== actualMinutes) return null;
+  if ((action === "complete" || action === "partial") && terminal.actualMinutes !== normalizedMinutes) return null;
   return terminal;
 }
 
@@ -336,7 +344,7 @@ export function applyExecutionAction(
     const started = startedRecord(existing);
 
     if (terminal) {
-      const duplicate = idempotentTerminal(terminal, input.action, input.actualMinutes);
+      const duplicate = idempotentTerminal(terminal, input.action, duration);
       if (duplicate) {
         return { record: duplicate, records: existing, idempotent: true };
       }
