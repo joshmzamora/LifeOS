@@ -248,7 +248,7 @@ describe("LifeOS deterministic scheduler", () => {
     expect(blockFor(limited, "low-a")?.start).toBe(`${MONDAY}T07:00:00.000Z`);
     expect(blockFor(limited, "low-b")?.start).toBe(`${MONDAY}T08:00:00.000Z`);
     expect(limited.unscheduled).toEqual(
-      expect.arrayContaining([expect.objectContaining({ entityId: "urgent", code: "deadline_infeasible" })]),
+      expect.arrayContaining([expect.objectContaining({ entityId: "urgent", code: "no_available_capacity" })]),
     );
   });
 
