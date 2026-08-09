@@ -1,14 +1,16 @@
-import { auth } from "@clerk/nextjs/server";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
+import { createAuth } from "@/lib/auth";
 
 export default async function Home() {
-  const { isAuthenticated, userId, redirectToSignIn } = await auth({ acceptsToken: "session_token" });
-  if (!isAuthenticated || !userId) return redirectToSignIn();
+  const session = await createAuth().api.getSession({ headers: await headers() });
+  if (!session) redirect("/sign-in");
 
   return (
     <>
-      <LifeOSApp userId={userId} />
+      <LifeOSApp userId={session.user.id} />
       <ServiceWorkerRegistrar />
     </>
   );
