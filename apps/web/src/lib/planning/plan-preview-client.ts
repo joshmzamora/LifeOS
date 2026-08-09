@@ -7,6 +7,7 @@ import type {
 } from "@lifeos/scheduler";
 import { startOfLocalDay } from "../dates/calendar";
 import { getWorkspaceId, WORKSPACE_HEADER } from "../storage/workspace";
+import { TIME_ZONE_HEADER } from "./time-zone";
 
 export interface PlanPreviewBlock {
   id: string;
@@ -85,6 +86,7 @@ function requestOptions(options: PlanPreviewClientOptions): Pick<RequestInit, "c
     headers: {
       "content-type": "application/json",
       [WORKSPACE_HEADER]: options.workspaceId ?? getWorkspaceId(),
+      [TIME_ZONE_HEADER]: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
     },
   };
 }
