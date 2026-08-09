@@ -24,20 +24,36 @@ export type NewTaskInput = Pick<
   "title" | "due" | "estimatedMinutes" | "priority" | "schedulingType" | "notes"
 >;
 
-export function useLifeOSStore(): LifeOSStore {
+export function useLifeOSStore(userId: string): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
   const [data, setData] = useState<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    repository.current = new WorkerLifeOSRepository();
-    repository.current
+    const nextRepository = new WorkerLifeOSRepository(userId);
+    repository.current = nextRepository;
+    let cancelled = false;
+
+    nextRepository
       .getSnapshot()
-      .then(setData)
-      .catch(() => setError("Your schedule could not be opened. Check the Worker connection."))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((snapshot) => {
+        if (!cancelled) setData(snapshot);
+      })
+      .catch((caught: unknown) => {
+        if (cancelled) return;
+        const message = caught instanceof Error ? caught.message : "Your schedule could not be opened.";
+        setError(message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (repository.current === nextRepository) repository.current = null;
+    };
+  }, [userId]);
 
   const addEvent = useCallback(async (input: NewEventInput) => {
     if (!repository.current) return;
