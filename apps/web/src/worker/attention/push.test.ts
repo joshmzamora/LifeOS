@@ -137,7 +137,7 @@ describe("attention push delivery", () => {
     expect(storage.database.prepare("SELECT COUNT(*) AS count FROM push_deliveries WHERE status = 'sent'").get()).toEqual({ count: 2 });
   });
 
-  it("uses deterministic retries and cancels a stale alert before retrying", async () => {
+  it("uses deterministic retries and cancels a resolved alert before retrying", async () => {
     const storage = new Storage();
     subscription(storage, "https://push.example/device-a");
     prepare(storage, { quietHours: { enabled: false, start: "22:00", end: "07:00" } });
@@ -150,7 +150,7 @@ describe("attention push delivery", () => {
     await deliverDuePushes(storage, ENV, "2026-08-09T21:00:30.000Z", sender);
     expect(sender).toHaveBeenCalledTimes(1);
     expect(dispatch(storage).status).toBe("suppressed");
-    expect(dispatch(storage).error_code).toBe("attention_stale");
+    expect(dispatch(storage).error_code).toBe("attention_no_longer_eligible");
   });
 
   it("disables permanently invalid subscriptions after a permanent push failure", async () => {
