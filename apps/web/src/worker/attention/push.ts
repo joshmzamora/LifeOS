@@ -306,8 +306,13 @@ export async function deliverDuePushes(
 
   for (const dispatch of due) {
     const item = readAttention(storage.sql, dispatch.attentionId);
+    if (!item || item.conditionHash !== dispatch.conditionHash || item.severity !== dispatch.severity) {
+      suppress(storage, dispatch.id, now, "attention_stale");
+      suppressedDispatches += 1;
+      continue;
+    }
     if (
-      !item || item.status !== "active" || item.conditionHash !== dispatch.conditionHash || item.severity !== dispatch.severity ||
+      item.status !== "active" ||
       !preferences.pushEnabled || !preferences.pushKinds[item.kind] ||
       ATTENTION_SEVERITY_RANK[item.severity] < ATTENTION_SEVERITY_RANK[preferences.pushMinimumSeverity]
     ) {
