@@ -60,6 +60,7 @@ describe("shared Durable Object alarm coordination", () => {
       planningStateVersion: 1,
       publishedRevision: 0,
       status: "queued",
+      lastPublishedUnscheduled: [],
       pending: {
         targetStateVersion: 1,
         firstTriggerAt: "2026-08-10T12:00:00.000Z",
