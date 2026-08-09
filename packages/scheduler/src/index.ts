@@ -372,12 +372,19 @@ function fingerprint(input: SchedulerInput): string {
 }
 
 function validateInput(input: SchedulerInput): Interval {
-  const boundary = {
+  const rawBoundary = {
     start: parseIso(input.window.start, "window.start"),
     end: parseIso(input.window.end, "window.end"),
   };
-  if (boundary.end <= boundary.start) throw new Error("window.end must be after window.start");
-  parseIso(input.planningInstant, "planningInstant");
+  if (rawBoundary.end <= rawBoundary.start) throw new Error("window.end must be after window.start");
+  const planningInstant = parseIso(input.planningInstant, "planningInstant");
+  const boundary = {
+    start:
+      planningInstant >= rawBoundary.start && planningInstant < rawBoundary.end
+        ? planningInstant
+        : rawBoundary.start,
+    end: rawBoundary.end,
+  };
   parseLocalDate(input.localDate);
   getFormatter(input.timeZone);
   parseClock(input.rules.dayStartsAt, "rules.dayStartsAt");
