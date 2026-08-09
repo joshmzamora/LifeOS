@@ -2,8 +2,10 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "lifeos",
   "main": "custom-worker.ts",
+  "account_id": "b139c3504f824f3febc752a2f0a98eac",
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -12,7 +14,6 @@
     {
       "binding": "AUTH_DB",
       "database_name": "lifeos-auth",
-      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
