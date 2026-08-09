@@ -1,9 +1,9 @@
 name: Patch final attention triggers
 
 on:
-  push:
+  pull_request:
     branches:
-      - agent/deterministic-attention
+      - agent/ai-assistant-ui
 
 permissions:
   contents: write
