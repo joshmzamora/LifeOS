@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:worker": "npm --prefix ../.. run typecheck",
+    "build:worker": "npm --prefix ../.. run lint",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "echo validation-only",
