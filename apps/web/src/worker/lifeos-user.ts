@@ -22,6 +22,16 @@ import {
   OWNER_SUBJECT_HEADER,
 } from "../server/lifeos-routing";
 import {
+  enqueuePlanningChange,
+  PLANNING_CONTROL_NAMESPACE,
+  planningStatusView,
+  processPendingPlanning,
+  schedulerProjectionChanged,
+  triggerForEntity,
+  type PlanningAffectedEntity,
+  type PlanningTriggerCode,
+} from "./automatic-replanning";
+import {
   applyExecutionAction,
   ExecutionTransitionError,
   readActivePlanExecution,
@@ -30,8 +40,8 @@ import {
 import { ensureLifeOSSchema, type SqlExecutorLike } from "./schema";
 import {
   readActivePlan,
-  regeneratePersistedPlan,
   type RegeneratePlanOptions,
+  type SchedulerStorage,
 } from "./plan-orchestration";
 
 interface EntityRow extends Record<string, SqlStorageValue> {
@@ -154,6 +164,17 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     });
   }
 
+  async alarm(): Promise<void> {
+    const now = new Date().toISOString();
+    try {
+      const outcome = processPendingPlanning(this.schedulerStorage(), now);
+      if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+    } catch (error) {
+      console.error("LifeOS automatic replanning alarm failed", error);
+      await this.schedulePlanningAlarm();
+    }
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
@@ -174,8 +195,9 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       if (ownerError) return ownerError;
 
       if (request.method === "GET") {
-        const active = readActivePlan(this.ctx.storage.sql as unknown as SqlExecutorLike);
-        return active ? json(active) : json({ error: "No active plan" }, 404);
+        const active = readActivePlan(this.sql());
+        const planning = planningStatusView(this.sql());
+        return active ? json({ ...active, planning }) : json({ error: "No active plan", planning }, 404);
       }
       if (request.method === "POST") return this.regeneratePlan(request);
     }
@@ -185,7 +207,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       if (ownerError) return ownerError;
 
       if (request.method === "GET") {
-        return json({ records: readActivePlanExecution(this.ctx.storage.sql as unknown as SqlExecutorLike) });
+        return json({ records: readActivePlanExecution(this.sql()) });
       }
       if (request.method === "POST") return this.executeBlock(request);
     }
@@ -200,6 +222,23 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     }
 
     return json({ error: "Not found" }, 404);
+  }
+
+  private sql(): SqlExecutorLike {
+    return this.ctx.storage.sql as unknown as SqlExecutorLike;
+  }
+
+  private schedulerStorage(): SchedulerStorage {
+    return {
+      sql: this.sql(),
+      transaction: <T>(callback: () => T) => this.ctx.storage.transactionSync(callback),
+    };
+  }
+
+  private async schedulePlanningAlarm(): Promise<void> {
+    const planning = planningStatusView(this.sql());
+    if (planning.status !== "queued" || !planning.pending) return;
+    await this.ctx.storage.setAlarm(Date.parse(planning.pending.notBefore));
   }
 
   private ownerFromRequest(request: Request): OwnerIdentity | null {
@@ -252,14 +291,35 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return json({ error: "Invalid execution request JSON" }, 400);
     }
 
+    const at = new Date().toISOString();
+    let enqueued = false;
     try {
       const result = applyExecutionAction(
-        {
-          sql: this.ctx.storage.sql as unknown as SqlExecutorLike,
-          transaction: <T>(callback: () => T) => this.ctx.storage.transactionSync(callback),
-        },
+        this.schedulerStorage(),
         input,
+        at,
+        {
+          onApplied: (applied, action) => {
+            if (action.action === "start") return;
+            const triggerCode: PlanningTriggerCode = action.action === "complete"
+              ? "execution_completed"
+              : action.action === "partial"
+                ? "execution_partial"
+                : "execution_skipped";
+            enqueuePlanningChange(this.sql(), {
+              triggerCode,
+              affectedEntities: [{
+                entityType: "execution",
+                entityId: applied.record.entityId,
+                occurrenceKey: applied.record.occurrenceKey,
+              }],
+              changedFields: ["execution_history"],
+            }, at);
+            enqueued = true;
+          },
+        },
       );
+      if (enqueued) await this.schedulePlanningAlarm();
       return json(result);
     } catch (error) {
       if (error instanceof ExecutionTransitionError) {
@@ -279,15 +339,40 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return json({ error: "Invalid plan request JSON" }, 400);
     }
 
+    const at = options.asOf ?? new Date().toISOString();
     try {
-      const result = regeneratePersistedPlan(
-        {
-          sql: this.ctx.storage.sql as unknown as SqlExecutorLike,
-          transaction: <T>(callback: () => T) => this.ctx.storage.transactionSync(callback),
-        },
-        options,
-      );
-      return json(result);
+      this.ctx.storage.transactionSync(() => {
+        enqueuePlanningChange(this.sql(), {
+          triggerCode: "manual_replan",
+          changedFields: ["manual_replan"],
+        }, at, true);
+      });
+      const { asOf: _asOf, ...automaticOptions } = options;
+      void _asOf;
+      const outcome = processPendingPlanning(this.schedulerStorage(), at, automaticOptions);
+      if (outcome.scheduleAt) await this.ctx.storage.setAlarm(Date.parse(outcome.scheduleAt));
+
+      if (outcome.status === "blocked") {
+        return json({ error: outcome.planning.lastError?.message ?? "Plan regeneration blocked", planning: outcome.planning }, 400);
+      }
+      if (outcome.status === "retry_scheduled" || outcome.status === "error") {
+        return json({ error: "Plan regeneration failed", planning: outcome.planning }, 500);
+      }
+      if (outcome.result) return json({ ...outcome.result, planning: outcome.planning });
+
+      const active = readActivePlan(this.sql());
+      if (active) {
+        const unscheduled = outcome.planning.lastChange?.unscheduled ?? [];
+        return json({
+          ...active,
+          unscheduled,
+          unscheduledEntityIds: [...new Set(unscheduled.map((item) => item.entityId))].sort(),
+          diagnostics: [],
+          reusedPreviousPlan: true,
+          planning: outcome.planning,
+        });
+      }
+      return json({ error: "No active plan", planning: outcome.planning }, 409);
     } catch (error) {
       if (error instanceof RangeError) return json({ error: error.message }, 400);
       console.error("LifeOS plan regeneration failed", error);
@@ -344,59 +429,107 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
     return snapshot;
   }
 
-  private saveEntity(body: SaveRequest): Response {
+  private async saveEntity(body: SaveRequest): Promise<Response> {
     if (!isEntityType(body.entityType) || !isEntity(body.entity)) {
       return json({ error: "Invalid LifeOS entity" }, 400);
     }
 
+    const at = new Date().toISOString();
+    let enqueued = false;
     const payload = JSON.stringify(body.entity);
-    this.ctx.storage.sql.exec(
-      `INSERT INTO entities (entity_type, id, payload, updated_at)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT (entity_type, id) DO UPDATE SET
-         payload = excluded.payload,
-         updated_at = excluded.updated_at`,
-      body.entityType,
-      body.entity.id,
-      payload,
-      body.entity.updatedAt,
-    );
-    this.ctx.storage.sql.exec(
-      `INSERT INTO audit_history
-       (id, occurred_at, actor, action, entity_type, entity_id, payload)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      crypto.randomUUID(),
-      new Date().toISOString(),
-      body.entity.source?.kind ?? "user",
-      "save",
-      body.entityType,
-      body.entity.id,
-      payload,
-    );
+    this.ctx.storage.transactionSync(() => {
+      const existing = this.ctx.storage.sql
+        .exec<EntityRow>(
+          "SELECT entity_type, id, payload, updated_at FROM entities WHERE entity_type = ? AND id = ? LIMIT 1",
+          body.entityType,
+          body.entity.id,
+        )
+        .toArray()[0];
+      const previous = existing ? (JSON.parse(existing.payload) as LifeOSEntity) : null;
 
+      this.ctx.storage.sql.exec(
+        `INSERT INTO entities (entity_type, id, payload, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT (entity_type, id) DO UPDATE SET
+           payload = excluded.payload,
+           updated_at = excluded.updated_at`,
+        body.entityType,
+        body.entity.id,
+        payload,
+        body.entity.updatedAt,
+      );
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        crypto.randomUUID(),
+        at,
+        body.entity.source?.kind ?? "user",
+        "save",
+        body.entityType,
+        body.entity.id,
+        payload,
+      );
+
+      const triggerCode = triggerForEntity(body.entityType);
+      if (triggerCode && schedulerProjectionChanged(body.entityType, previous, body.entity)) {
+        enqueuePlanningChange(this.sql(), {
+          triggerCode,
+          affectedEntities: [{ entityType: body.entityType, entityId: body.entity.id }],
+          changedFields: [`${body.entityType}.scheduler_projection`],
+        }, at);
+        enqueued = true;
+      }
+    });
+
+    if (enqueued) await this.schedulePlanningAlarm();
     return new Response(null, { status: 204 });
   }
 
-  private deleteEntity(body: DeleteRequest): Response {
+  private async deleteEntity(body: DeleteRequest): Promise<Response> {
     if (!isEntityType(body.entityType) || typeof body.id !== "string") {
       return json({ error: "Invalid entity reference" }, 400);
     }
 
-    this.ctx.storage.sql.exec(
-      "DELETE FROM entities WHERE entity_type = ? AND id = ?",
-      body.entityType,
-      body.id,
-    );
-    this.ctx.storage.sql.exec(
-      `INSERT INTO audit_history
-       (id, occurred_at, actor, action, entity_type, entity_id, payload)
-       VALUES (?, ?, 'user', 'delete', ?, ?, NULL)`,
-      crypto.randomUUID(),
-      new Date().toISOString(),
-      body.entityType,
-      body.id,
-    );
+    const at = new Date().toISOString();
+    let enqueued = false;
+    this.ctx.storage.transactionSync(() => {
+      const existing = this.ctx.storage.sql
+        .exec<EntityRow>(
+          "SELECT entity_type, id, payload, updated_at FROM entities WHERE entity_type = ? AND id = ? LIMIT 1",
+          body.entityType,
+          body.id,
+        )
+        .toArray()[0];
+      const previous = existing ? (JSON.parse(existing.payload) as LifeOSEntity) : null;
 
+      this.ctx.storage.sql.exec(
+        "DELETE FROM entities WHERE entity_type = ? AND id = ?",
+        body.entityType,
+        body.id,
+      );
+      this.ctx.storage.sql.exec(
+        `INSERT INTO audit_history
+         (id, occurred_at, actor, action, entity_type, entity_id, payload)
+         VALUES (?, ?, 'user', 'delete', ?, ?, NULL)`,
+        crypto.randomUUID(),
+        at,
+        body.entityType,
+        body.id,
+      );
+
+      const triggerCode = triggerForEntity(body.entityType);
+      if (triggerCode && previous && schedulerProjectionChanged(body.entityType, previous, null)) {
+        enqueuePlanningChange(this.sql(), {
+          triggerCode,
+          affectedEntities: [{ entityType: body.entityType, entityId: body.id }],
+          changedFields: [`${body.entityType}.deleted`],
+        }, at);
+        enqueued = true;
+      }
+    });
+
+    if (enqueued) await this.schedulePlanningAlarm();
     return new Response(null, { status: 204 });
   }
 
@@ -416,7 +549,8 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
         .toArray(),
       systemState: this.ctx.storage.sql
         .exec<SystemStateRow>("SELECT namespace, payload, updated_at FROM system_state ORDER BY namespace ASC")
-        .toArray(),
+        .toArray()
+        .filter((row) => row.namespace !== PLANNING_CONTROL_NAMESPACE),
       auditHistory: this.ctx.storage.sql
         .exec<AuditHistoryRow>(
           "SELECT id, occurred_at, actor, action, entity_type, entity_id, payload FROM audit_history ORDER BY occurred_at ASC",
@@ -513,7 +647,10 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
       return json({ error: "Authenticated LifeOS already contains data" }, 409);
     }
 
+    const at = new Date().toISOString();
+    let enqueued = false;
     this.ctx.storage.transactionSync(() => {
+      const affected: PlanningAffectedEntity[] = [];
       for (const row of body.payload!.entities) {
         this.ctx.storage.sql.exec(
           "INSERT INTO entities (entity_type, id, payload, updated_at) VALUES (?, ?, ?, ?)",
@@ -522,14 +659,18 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
           row.payload,
           row.updated_at,
         );
+        if (triggerForEntity(row.entity_type)) affected.push({ entityType: row.entity_type, entityId: row.id });
       }
+      let hasPlanningPreferences = false;
       for (const row of body.payload!.systemState) {
+        if (row.namespace === PLANNING_CONTROL_NAMESPACE) continue;
         this.ctx.storage.sql.exec(
           "INSERT INTO system_state (namespace, payload, updated_at) VALUES (?, ?, ?)",
           row.namespace,
           row.payload,
           row.updated_at,
         );
+        if (row.namespace === "planning_preferences") hasPlanningPreferences = true;
       }
       for (const row of body.payload!.auditHistory) {
         this.ctx.storage.sql.exec(
@@ -554,9 +695,19 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> {
         }
       }
       this.putMetadata("legacy_migration_source", body.workspaceId);
-      this.putMetadata("legacy_migrated_at", new Date().toISOString());
+      this.putMetadata("legacy_migrated_at", at);
+
+      if (affected.length > 0 || hasPlanningPreferences) {
+        enqueuePlanningChange(this.sql(), {
+          triggerCode: "legacy_import",
+          affectedEntities: affected,
+          changedFields: hasPlanningPreferences ? ["legacy_import", "planning_preferences"] : ["legacy_import"],
+        }, at);
+        enqueued = true;
+      }
     });
 
+    if (enqueued) await this.schedulePlanningAlarm();
     return json({ status: "migrated" });
   }
 }
