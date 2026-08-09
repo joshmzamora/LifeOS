@@ -2,6 +2,7 @@
 
 import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
+import type { SchedulePlan } from "@lifeos/scheduler";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
@@ -12,6 +13,7 @@ interface LifeOSStore {
   addEvent(input: NewEventInput): Promise<void>;
   addTask(input: NewTaskInput): Promise<void>;
   toggleTask(id: string): Promise<void>;
+  planDay(date: Date): Promise<SchedulePlan>;
 }
 
 export type NewEventInput = Pick<
@@ -90,5 +92,10 @@ export function useLifeOSStore(): LifeOSStore {
     }));
   }, [data.tasks]);
 
-  return { data, loading, error, addEvent, addTask, toggleTask };
+  const planDay = useCallback(async (date: Date) => {
+    if (!repository.current) throw new Error("LifeOS is still opening your schedule");
+    return repository.current.createDailyPlan(date);
+  }, []);
+
+  return { data, loading, error, addEvent, addTask, toggleTask, planDay };
 }
