@@ -6,6 +6,9 @@
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "vars": {
+    "BETTER_AUTH_URL": "https://lifeos.joshmzamora27.workers.dev"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -14,6 +17,7 @@
     {
       "binding": "AUTH_DB",
       "database_name": "lifeos-auth",
+      "database_id": "9c28c98a-ff65-49d8-a792-1a580aa91574",
       "migrations_dir": "migrations"
     }
   ],
