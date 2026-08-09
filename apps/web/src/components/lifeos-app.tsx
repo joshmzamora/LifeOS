@@ -2,7 +2,7 @@
 
 import type { Event, Routine, Task } from "@lifeos/core";
 import { Plus } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
 import { Navigation, type AppView } from "@/components/navigation";
@@ -11,6 +11,13 @@ import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
+import {
+  DEFAULT_PREFERENCES,
+  loadPreferences,
+  normalizePreferences,
+  savePreferences,
+  type LifeOSPreferences,
+} from "@/lib/preferences/preferences";
 
 type EditingItem =
   | { kind: "event"; item: Event }
@@ -26,7 +33,20 @@ export function LifeOSApp() {
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
+  const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const store = useLifeOSStore();
+
+  useEffect(() => {
+    setPreferences(loadPreferences(window.localStorage));
+  }, []);
+
+  const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
+    setPreferences((current) => {
+      const next = normalizePreferences({ ...current, ...patch });
+      savePreferences(window.localStorage, next);
+      return next;
+    });
+  }, []);
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
     setEditingItem(null);
@@ -115,6 +135,7 @@ export function LifeOSApp() {
             onEditTask={openEditTask}
             onDeleteTask={(id) => store.deleteTask(id)}
             onReload={store.refresh}
+            preferences={preferences}
           />
         )}
         {activeView === "week" && (
@@ -125,6 +146,7 @@ export function LifeOSApp() {
             onSelectDate={selectFromWeek}
             onEditEvent={openEditEvent}
             onDeleteEvent={(id) => store.deleteEvent(id)}
+            preferences={preferences}
           />
         )}
         {activeView === "inbox" && (
@@ -139,6 +161,8 @@ export function LifeOSApp() {
         {activeView === "settings" && (
           <SettingsView
             routines={store.data.routines}
+            preferences={preferences}
+            onChangePreferences={updatePreferences}
             onAddRoutine={openNewRoutine}
             onEditRoutine={openEditRoutine}
             onSetRoutineActive={(id, active) => void store.setRoutineActive(id, active)}
