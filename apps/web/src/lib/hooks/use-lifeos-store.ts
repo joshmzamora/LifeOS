@@ -13,6 +13,7 @@ interface LifeOSStore {
   addTask(input: NewTaskInput): Promise<void>;
   toggleTask(id: string): Promise<void>;
   replaceTask(task: Task): void;
+  refresh(): Promise<void>;
 }
 
 export type NewEventInput = Pick<
@@ -55,6 +56,16 @@ export function useLifeOSStore(userId: string): LifeOSStore {
       if (repository.current === nextRepository) repository.current = null;
     };
   }, [userId]);
+
+  const refresh = useCallback(async () => {
+    if (!repository.current) return;
+    try {
+      setData(await repository.current.getSnapshot());
+      setError(null);
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : "Your LifeOS data could not be refreshed.");
+    }
+  }, []);
 
   const addEvent = useCallback(async (input: NewEventInput) => {
     if (!repository.current) return;
@@ -114,5 +125,5 @@ export function useLifeOSStore(userId: string): LifeOSStore {
     }));
   }, []);
 
-  return { data, loading, error, addEvent, addTask, toggleTask, replaceTask };
+  return { data, loading, error, addEvent, addTask, toggleTask, replaceTask, refresh };
 }
