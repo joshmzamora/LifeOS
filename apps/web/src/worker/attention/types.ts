@@ -105,17 +105,34 @@ export interface PushSubscriptionRecord {
   disabledAt?: string;
 }
 
-export type PushDeliveryStatus = "queued" | "sending" | "retry" | "sent" | "failed" | "suppressed";
+export type PushDispatchStatus = "queued" | "sending" | "retry" | "sent" | "failed" | "suppressed" | "cancelled";
+
+export interface PushDispatchRecord {
+  id: string;
+  notificationKey: string;
+  attentionId: string;
+  conditionHash: string;
+  severity: AttentionSeverity;
+  status: PushDispatchStatus;
+  attempt: number;
+  notBefore: string;
+  createdAt: string;
+  updatedAt: string;
+  sentAt?: string;
+  errorCode?: string;
+  localDayKey?: string;
+}
+
+export type PushDeliveryStatus = "sending" | "retry" | "sent" | "failed" | "suppressed";
 
 export interface PushDeliveryRecord {
   id: string;
-  notificationKey: string;
+  dispatchId: string;
   attentionId: string;
   subscriptionId: string;
   conditionHash: string;
   status: PushDeliveryStatus;
   attempt: number;
-  notBefore: string;
   createdAt: string;
   updatedAt: string;
   lastAttemptAt?: string;
