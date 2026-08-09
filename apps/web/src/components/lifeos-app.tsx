@@ -1,6 +1,6 @@
 "use client";
 
-import type { Routine } from "@lifeos/core";
+import type { Event, Routine, Task } from "@lifeos/core";
 import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
@@ -12,20 +12,48 @@ import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 
+type EditingItem =
+  | { kind: "event"; item: Event }
+  | { kind: "task"; item: Task }
+  | null;
+
 export function LifeOSApp() {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
+  const [editingItem, setEditingItem] = useState<EditingItem>(null);
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const store = useLifeOSStore();
 
   const openAdd = useCallback((kind: "event" | "task" = "event") => {
+    setEditingItem(null);
     setInitialKind(kind);
     setSheetOpen(true);
   }, []);
+
+  function openEditEvent(id: string) {
+    const event = store.data.events.find((item) => item.id === id);
+    if (!event) return;
+    setEditingItem({ kind: "event", item: event });
+    setInitialKind("event");
+    setSheetOpen(true);
+  }
+
+  function openEditTask(id: string) {
+    const task = store.data.tasks.find((item) => item.id === id);
+    if (!task) return;
+    setEditingItem({ kind: "task", item: task });
+    setInitialKind("task");
+    setSheetOpen(true);
+  }
+
+  function closeItemSheet() {
+    setSheetOpen(false);
+    setEditingItem(null);
+  }
 
   function openNewRoutine() {
     setEditingRoutine(null);
@@ -56,6 +84,9 @@ export function LifeOSApp() {
     );
   }
 
+  const editingEvent = editingItem?.kind === "event" ? editingItem.item : null;
+  const editingTask = editingItem?.kind === "task" ? editingItem.item : null;
+
   return (
     <main className="app-shell">
       <aside className="sidebar">
@@ -79,6 +110,10 @@ export function LifeOSApp() {
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
             onToggleTask={(id) => void store.toggleTask(id)}
+            onEditEvent={openEditEvent}
+            onDeleteEvent={(id) => store.deleteEvent(id)}
+            onEditTask={openEditTask}
+            onDeleteTask={(id) => store.deleteTask(id)}
             onReload={store.refresh}
           />
         )}
@@ -88,6 +123,8 @@ export function LifeOSApp() {
             anchorDate={weekAnchor}
             onChangeAnchor={setWeekAnchor}
             onSelectDate={selectFromWeek}
+            onEditEvent={openEditEvent}
+            onDeleteEvent={(id) => store.deleteEvent(id)}
           />
         )}
         {activeView === "inbox" && (
@@ -95,6 +132,8 @@ export function LifeOSApp() {
             tasks={store.data.tasks}
             onAdd={() => openAdd("task")}
             onToggleTask={(id) => void store.toggleTask(id)}
+            onEditTask={openEditTask}
+            onDeleteTask={(id) => store.deleteTask(id)}
           />
         )}
         {activeView === "settings" && (
@@ -116,9 +155,17 @@ export function LifeOSApp() {
         <AddItemSheet
           open
           initialKind={initialKind}
-          onClose={() => setSheetOpen(false)}
-          onAddEvent={store.addEvent}
-          onAddTask={store.addTask}
+          editingEvent={editingEvent}
+          editingTask={editingTask}
+          onClose={closeItemSheet}
+          onSaveEvent={(input) => editingEvent
+            ? store.updateEvent(editingEvent.id, input)
+            : store.addEvent(input)}
+          onSaveTask={(input) => editingTask
+            ? store.updateTask(editingTask.id, input)
+            : store.addTask(input)}
+          onDeleteEvent={editingEvent ? () => store.deleteEvent(editingEvent.id) : undefined}
+          onDeleteTask={editingTask ? () => store.deleteTask(editingTask.id) : undefined}
         />
       )}
 
