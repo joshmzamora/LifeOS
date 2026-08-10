@@ -34,6 +34,7 @@ function renderSettings(routines: Routine[]): string {
       onSetRoutineActive: () => undefined,
       onDeleteRoutine: () => undefined,
       onDownloadBackup: () => undefined,
+      onInspectBackup: async () => ({ itemCount: 0, changingWorkspace: false }),
       onRestoreBackup: async () => false,
     }),
   );
