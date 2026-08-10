@@ -1,5 +1,8 @@
+"use client";
+
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import {
   addDays,
   expandEvents,
@@ -10,6 +13,7 @@ import {
 } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
+import { ConfirmActionSheet } from "./confirm-action-sheet";
 import styles from "./item-management.module.css";
 import weekStyles from "./week-view.module.css";
 
@@ -44,6 +48,12 @@ type WeekEntry =
       status: WorkSessionStatus;
     };
 
+type DeleteEventCandidate = {
+  eventId: string;
+  title: string;
+  recurring: boolean;
+};
+
 function sessionStatusLabel(status: WorkSessionStatus): string {
   if (status === "in_progress") return "In progress";
   return status.charAt(0).toUpperCase() + status.slice(1);
@@ -58,6 +68,8 @@ export function WeekView({
   onDeleteEvent,
   preferences,
 }: WeekViewProps) {
+  const [deleteEvent, setDeleteEvent] = useState<DeleteEventCandidate | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(data.events, days[0], weekEnd);
@@ -67,6 +79,17 @@ export function WeekView({
     Date.parse(session.plannedStart) < weekEnd.getTime() &&
     Date.parse(session.plannedEnd) > days[0].getTime());
   const today = new Date();
+
+  async function confirmDelete() {
+    if (!deleteEvent || deleting) return;
+    setDeleting(true);
+    try {
+      await onDeleteEvent(deleteEvent.eventId);
+      setDeleteEvent(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className={`view week-view ${weekStyles.root}`}>
@@ -162,12 +185,7 @@ export function WeekView({
                         <button
                           type="button"
                           className={styles.danger}
-                          onClick={() => {
-                            const suffix = entry.recurring ? " and all of its occurrences" : "";
-                            if (window.confirm(`Delete “${entry.title}”${suffix}? This cannot be undone.`)) {
-                              void onDeleteEvent(entry.eventId);
-                            }
-                          }}
+                          onClick={() => setDeleteEvent({ eventId: entry.eventId, title: entry.title, recurring: entry.recurring })}
                           aria-label={`Delete ${entry.title}`}
                         >
                           <Trash2 aria-hidden="true" size={12} />
@@ -181,6 +199,19 @@ export function WeekView({
           );
         })}
       </section>
+
+      <ConfirmActionSheet
+        open={deleteEvent !== null}
+        title={deleteEvent?.recurring ? "Delete recurring event?" : "Delete event?"}
+        message={deleteEvent
+          ? `“${deleteEvent.title}”${deleteEvent.recurring ? " and all of its occurrences" : ""} will be removed. This cannot be undone.`
+          : ""}
+        confirmLabel="Delete Event"
+        destructive
+        pending={deleting}
+        onCancel={() => setDeleteEvent(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }
