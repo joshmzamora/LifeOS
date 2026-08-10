@@ -1,0 +1,142 @@
+/* Native-feeling mobile/PWA behavior layered on top of the shared web styles. */
+
+@media (max-width: 720px) {
+  .sheet-backdrop {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: rgba(25, 32, 30, 0.28);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  .add-sheet {
+    width: 100%;
+    height: calc(100dvh - max(env(safe-area-inset-top), 8px));
+    max-height: calc(100dvh - max(env(safe-area-inset-top), 8px));
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-top: 72px;
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -18px 60px rgba(24, 33, 30, 0.18);
+  }
+
+  .add-sheet::before {
+    position: sticky;
+    top: 10px;
+    left: auto;
+    z-index: 8;
+    display: block;
+    margin: -18px auto 14px;
+    transform: none;
+    pointer-events: none;
+  }
+
+  .add-sheet .sheet-header {
+    position: sticky;
+    top: 0;
+    z-index: 7;
+    margin: -2px -4px 14px;
+    padding: 8px 4px 10px;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .add-sheet .sheet-header > button {
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--paper-deep) 82%, white);
+  }
+
+  .add-sheet .item-form {
+    gap: 14px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .add-sheet .field input,
+  .add-sheet .field select,
+  .add-sheet .field textarea {
+    border-radius: 13px;
+    background: color-mix(in srgb, white 82%, var(--surface));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  .add-sheet .field-title input {
+    min-height: 54px;
+    font-size: 18px;
+  }
+
+  .add-sheet .scheduling-type label > span {
+    border-radius: 13px;
+    background: color-mix(in srgb, white 72%, var(--surface));
+  }
+
+  .add-sheet .form-actions {
+    position: sticky;
+    bottom: calc(0px - env(safe-area-inset-bottom));
+    z-index: 6;
+    margin: 8px -18px calc(-20px - env(safe-area-inset-bottom));
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    box-shadow: 0 -12px 28px rgba(25, 32, 30, 0.07);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .add-sheet .form-actions .button-primary,
+  .add-sheet .form-actions .button-secondary {
+    min-height: 46px;
+    border-radius: 13px;
+  }
+
+  /* iOS may try to scroll the layout viewport when an input receives focus.
+     In installed mode the app shell owns scrolling instead, so the screen
+     stays pinned while the keyboard opens and closes. */
+  html[data-lifeos-standalone="true"],
+  html[data-lifeos-standalone="true"] body {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    position: fixed;
+    inset: 0;
+    touch-action: manipulation;
+  }
+
+  html[data-lifeos-standalone="true"] .app-shell {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: auto;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    overscroll-behavior: none;
+  }
+}

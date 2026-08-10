@@ -119,22 +119,60 @@
 }
 
 .activeToggle {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper-deep);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--green-soft) 34%, var(--surface));
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
+}
+
+.activeToggle:has(input:checked) {
+  border-color: color-mix(in srgb, var(--green) 36%, var(--line));
+  background: color-mix(in srgb, var(--green-soft) 58%, var(--surface));
+}
+
+.activeToggle:active {
+  transform: scale(0.995);
 }
 
 .activeToggle input {
-  margin-top: 2px;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  flex: 0 0 auto;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 12px 50%, white 0 8px, transparent 8.5px),
+    color-mix(in srgb, var(--ink-soft) 24%, var(--paper-deep));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.26);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.activeToggle input:checked {
+  border-color: var(--green);
+  background:
+    radial-gradient(circle at calc(100% - 12px) 50%, white 0 8px, transparent 8.5px),
+    var(--green);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+}
+
+.activeToggle input:focus-visible {
+  outline: 3px solid rgba(63, 120, 144, 0.28);
+  outline-offset: 2px;
 }
 
 .activeToggle span {
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
 
 .activeToggle strong {
@@ -154,7 +192,7 @@
 }
 
 .days legend {
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   color: var(--ink-soft);
   font-size: 10px;
   font-weight: 700;
@@ -164,12 +202,13 @@
 
 .days > div {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 
 .days label {
   position: relative;
+  min-width: 0;
   cursor: pointer;
 }
 
@@ -180,27 +219,41 @@
 }
 
 .days span {
-  min-height: 38px;
+  min-height: 40px;
   display: grid;
   place-items: center;
+  padding: 0 3px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: border-color 130ms ease, background 130ms ease, color 130ms ease, transform 110ms ease;
+}
+
+.days label:active span {
+  transform: scale(0.95);
 }
 
 .days input:checked + span {
   border-color: var(--green);
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--green);
+  color: white;
+  box-shadow: 0 5px 12px rgba(23, 63, 56, 0.14);
+}
+
+.days input:focus-visible + span {
+  outline: 3px solid rgba(63, 120, 144, 0.28);
+  outline-offset: 2px;
 }
 
 .formError {
   margin: 0;
   padding: 9px 11px;
   border: 1px solid #d4a28e;
-  border-radius: 7px;
+  border-radius: 9px;
   background: var(--fixed-soft);
   color: #773e2b;
   font-size: 11px;
@@ -219,7 +272,7 @@
   gap: 11px;
   padding: 13px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--paper-deep);
 }
 
@@ -275,7 +328,38 @@
     justify-content: flex-start;
   }
 
-  .days > div {
-    grid-template-columns: repeat(4, 1fr);
+  .activeToggle {
+    min-height: 68px;
+    padding: 12px 13px;
+    border-radius: 15px;
   }
+
+  .activeToggle strong {
+    font-size: 13px;
+  }
+
+  .activeToggle small {
+    font-size: 10px;
+  }
+
+  .days > div {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .days span {
+    min-height: 42px;
+    padding-inline: 1px;
+    border-radius: 12px;
+    font-size: clamp(7.5px, 2.2vw, 9px);
+  }
+
+  .proposalReview {
+    padding: 4px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 390px) {
+  .days > div { gap: 4px; }
+  .days span { min-height: 40px; font-size: 7.5px; }
 }
