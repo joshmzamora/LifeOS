@@ -118,6 +118,31 @@
     touch-action: pan-x pan-y;
   }
 
+  /* Native apps don't let routine labels, dates, cards, or navigation text
+     become selectable when a finger rests on them. Keep selection available
+     only in actual editing surfaces (and in an explicit escape hatch for any
+     future view that intentionally needs copy/select behavior). */
+  html[data-lifeos-standalone="true"] .app-shell,
+  html[data-lifeos-standalone="true"] .app-shell * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+
+  html[data-lifeos-standalone="true"] .app-shell :where(
+      input,
+      textarea,
+      [contenteditable="true"],
+      [contenteditable="true"] *,
+      [data-lifeos-selectable="true"],
+      [data-lifeos-selectable="true"] *
+    ) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
   /* Keep all editable controls at or above iOS' no-auto-zoom threshold. */
   html[data-lifeos-standalone="true"] input,
   html[data-lifeos-standalone="true"] select,
