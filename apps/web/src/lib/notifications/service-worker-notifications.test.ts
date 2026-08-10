@@ -108,9 +108,8 @@ describe("LifeOS service-worker notification actions", () => {
     });
     await work;
     expect(harness.openWindow).toHaveBeenCalledOnce();
-    const target = String(harness.openWindow.mock.calls[0][0]);
-    expect(target).toContain("notificationAction=start");
-    expect(target).toContain("notificationValidUntil=2099-08-10T14%3A00%3A00.000Z");
+    expect(harness.openWindow).toHaveBeenCalledWith(expect.stringContaining("notificationAction=start"));
+    expect(harness.openWindow).toHaveBeenCalledWith(expect.stringContaining("notificationValidUntil=2099-08-10T14%3A00%3A00.000Z"));
   });
 
   it("opens current context instead of acting on an already displayed expired notification", async () => {
