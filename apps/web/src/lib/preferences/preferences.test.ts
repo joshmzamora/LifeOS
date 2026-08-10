@@ -41,7 +41,11 @@ describe("LifeOS preferences", () => {
 
   it("maps planning-day preferences to scheduler rules", () => {
     const preferences = { ...DEFAULT_PREFERENCES, planningDayStart: "08:15", planningDayEnd: "17:45" };
-    expect(planningRulesForPreferences(preferences)).toEqual({ dayStartsAt: "08:15", dayEndsAt: "17:45" });
+    expect(planningRulesForPreferences(preferences)).toEqual({
+      dayStartsAt: "08:15",
+      dayEndsAt: "17:45",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    });
     expect(planningDayHours(preferences)).toBe(9.5);
   });
 

@@ -26,20 +26,27 @@ import type {
   Routine,
   SourceMetadata,
   Task,
+  WorkSession,
 } from "@lifeos/core";
 import type { ProposedTimeBlock, SchedulerWindow } from "@lifeos/scheduler";
 import {
   editEventEntity,
   editTaskEntity,
   setTaskCompletedEntity,
-  startTaskEntity,
 } from "../lib/items/item-operations";
 import {
   createRoutineEntity,
   editRoutineEntity,
   setRoutineActiveEntity,
 } from "../lib/routines/routine-operations";
-import { prepareEntityDelete, prepareEntitySave } from "./entity-mutation-invalidation";
+import { prepareEntitySave } from "./entity-mutation-invalidation";
+import {
+  cancelWorkSessionEntity,
+  completeWorkSessionEntity,
+  moveWorkSessionEntity,
+  skipWorkSessionEntity,
+  startWorkSessionEntity,
+} from "../lib/work-sessions/work-session-operations";
 import {
   createWorkspaceSchedulePlan,
   parsePlanningRequestBody,
@@ -157,6 +164,10 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
     "update_routine",
     "delete_entity",
     "set_task_status",
+    "start_work_session",
+    "complete_work_session",
+    "skip_work_session",
+    "defer_work_session",
     "set_routine_active",
     "replan_schedule",
     "make_room",
@@ -182,7 +193,7 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
   if (kind === "update_routine" && !isRecord(value.patch)) {
     throw new ProposalRequestError("invalid_command", "update_routine requires a patch.", 400);
   }
-  if (kind === "delete_entity" && !["event", "task", "routine"].includes(String(value.entityType))) {
+  if (kind === "delete_entity" && !["event", "task", "routine", "workSession"].includes(String(value.entityType))) {
     throw new ProposalRequestError("invalid_command", "delete_entity requires a supported entity type.", 400);
   }
   return value as unknown as AtomicLifeOSIntent;
@@ -271,7 +282,7 @@ function auditFor(command: LifeOSCommand, action: string, summary: string): Audi
   };
 }
 
-function withAudit<T extends Event | Task | Routine>(
+function withAudit<T extends Event | Task | Routine | WorkSession>(
   entity: T,
   command: LifeOSCommand,
   action: string,
@@ -405,13 +416,14 @@ function entityFromSnapshot(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
   entityId: string,
-): Event | Task | Routine | undefined {
+): Event | Task | Routine | WorkSession | undefined {
   if (entityType === "event") return snapshot.events.find((item) => item.id === entityId);
   if (entityType === "task") return snapshot.tasks.find((item) => item.id === entityId);
-  return snapshot.routines.find((item) => item.id === entityId);
+  if (entityType === "routine") return snapshot.routines.find((item) => item.id === entityId);
+  return snapshot.workSessions.find((item) => item.id === entityId);
 }
 
-function requireEntity<T extends Event | Task | Routine>(
+function requireEntity<T extends Event | Task | Routine | WorkSession>(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
   entityId: string,
@@ -438,7 +450,7 @@ function mergeChanges(changes: ProposedEntityChange[]): ProposedEntityChange[] {
 function preparedSaveChanges(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
-  entity: Event | Task | Routine,
+  entity: Event | Task | Routine | WorkSession,
   command: LifeOSCommand,
   reason: string,
 ): ProposedEntityChange[] {
@@ -467,18 +479,19 @@ function preparedDeleteChanges(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
   entityId: string,
-  command: LifeOSCommand,
 ): ProposedEntityChange[] {
   const entity = requireEntity(snapshot, entityType, entityId);
-  const invalidated = prepareEntityDelete(snapshot, entityType, entityId, command.receivedAt);
+  const dependentSessions = entityType === "task"
+    ? snapshot.workSessions.filter((session) => session.taskId === entityId)
+    : [];
   return mergeChanges([
-    ...invalidated.map((update) => ({
+    ...dependentSessions.map((session) => ({
       kind: "entity_change" as const,
-      entityType: update.entityType,
-      entityId: update.entity.id,
-      before: requireEntity(snapshot, update.entityType, update.entity.id),
-      after: withAudit(update.entity, command, "invalidate_plan", "Committed timing cleared because a scheduling input was deleted."),
-      reason: "Invalidates a committed timing affected by this deletion.",
+      entityType: "workSession" as const,
+      entityId: session.id,
+      before: session,
+      after: null,
+      reason: "Deletes a WorkSession whose Task is being deleted.",
     })),
     {
       kind: "entity_change",
@@ -486,7 +499,7 @@ function preparedDeleteChanges(
       entityId,
       before: entity,
       after: null,
-      reason: `Deletes ${entityType} “${entity.title}”.`,
+      reason: `Deletes ${entityType}${"title" in entity ? ` named ${entity.title}` : ""}.`,
     },
   ]);
 }
@@ -495,15 +508,70 @@ function timingOverlaps(timing: { start: string; end: string }, window: Schedule
   return Date.parse(timing.start) < Date.parse(window.end) && Date.parse(timing.end) > Date.parse(window.start);
 }
 
-function plannedTiming(block: ProposedTimeBlock, planFingerprint: string, appliedAt: string) {
+function plannedTiming(
+  block: ProposedTimeBlock,
+  planFingerprint: string,
+  appliedAt: string,
+  timeZone: string,
+) {
   return {
     blockId: block.id,
     start: block.start,
     end: block.end,
     planFingerprint,
     appliedAt,
+    timeZone,
     ...(block.entityType === "routine" ? { occurrenceDate: block.start.slice(0, 10) } : {}),
   };
+}
+
+function blockMinutes(block: ProposedTimeBlock): number {
+  return Math.max(0, Math.round((Date.parse(block.end) - Date.parse(block.start)) / 60_000));
+}
+
+function sessionFromBlock(
+  block: ProposedTimeBlock,
+  planFingerprint: string,
+  planningWindow: SchedulerWindow,
+  timeZone: string,
+  command: LifeOSCommand,
+  provenanceKind: WorkSession["provenance"]["kind"],
+): WorkSession {
+  if (block.entityType !== "workSession" || !block.taskId) {
+    throw new ProposalRequestError("invalid_planning_request", "The scheduler returned an invalid work session.", 500);
+  }
+  const session: WorkSession = {
+    id: block.entityId,
+    taskId: block.taskId,
+    plannedStart: block.start,
+    plannedEnd: block.end,
+    status: "planned",
+    createdAt: command.receivedAt,
+    updatedAt: command.receivedAt,
+    source: sourceFor(command),
+    planFingerprint,
+    planningWindow,
+    timeZone,
+    chunk: {
+      index: block.chunkIndex ?? 0,
+      count: block.chunkCount ?? 1,
+      plannedMinutes: blockMinutes(block),
+    },
+    schedulerReason: block.reason,
+    provenance: {
+      kind: provenanceKind,
+      commandId: command.id,
+      proposalId: generatedId(command.id, "proposal"),
+    },
+  };
+  return withAudit(session, command, "schedule_work_session", "Scheduled task effort as a WorkSession.");
+}
+
+interface BoundedReplanOptions {
+  taskIds?: Set<string>;
+  movableSessionIds?: Set<string>;
+  notBefore?: string;
+  provenanceKind?: WorkSession["provenance"]["kind"];
 }
 
 function boundedReplan(
@@ -511,61 +579,115 @@ function boundedReplan(
   candidate: LifeOSSnapshot,
   planning: PlanningRequestBody,
   command: LifeOSCommand,
+  options: BoundedReplanOptions = {},
 ): { changes: ProposedEntityChange[]; schedule: ScheduleProposalPreview; action: ProposedSchedulerAction } {
-  const removed = new Map<string, NonNullable<Task["planned"]>>();
+  const requestedStart = options.notBefore ? Date.parse(options.notBefore) : Date.parse(planning.window.start);
+  if (!Number.isFinite(requestedStart)) {
+    throw new ProposalRequestError("invalid_planning_request", "notBefore must be a valid ISO date-time.", 400);
+  }
+  const effectivePlanning: PlanningRequestBody = {
+    ...planning,
+    window: {
+      ...planning.window,
+      start: new Date(Math.max(Date.parse(planning.window.start), requestedStart)).toISOString(),
+    },
+  };
+  if (Date.parse(effectivePlanning.window.end) <= Date.parse(effectivePlanning.window.start)) {
+    throw new ProposalRequestError("invalid_planning_request", "No scheduling window remains after the requested not-before time.", 400);
+  }
+
+  const movableSessions = candidate.workSessions.filter((session) => {
+    if (session.status !== "planned") return false;
+    if (options.taskIds && !options.taskIds.has(session.taskId)) return false;
+    if (options.movableSessionIds) return options.movableSessionIds.has(session.id);
+    return timingOverlaps({ start: session.plannedStart, end: session.plannedEnd }, planning.window);
+  });
+  const movableIds = new Set(movableSessions.map((session) => session.id));
+  const removedRoutineTimings = new Map<string, NonNullable<Routine["planned"]>>();
   const working: LifeOSSnapshot = {
     ...candidate,
     events: [...candidate.events],
-    tasks: candidate.tasks.map((task) => {
-      if (task.completed || task.schedulingType === "fixed") return task;
-      const inside = (task.planned ?? []).filter((timing) => timingOverlaps(timing, planning.window));
-      if (!inside.length) return task;
-      removed.set(`task:${task.id}`, inside);
-      return { ...task, planned: (task.planned ?? []).filter((timing) => !timingOverlaps(timing, planning.window)) || undefined };
-    }),
+    tasks: [...candidate.tasks],
+    workSessions: candidate.workSessions.filter((session) => !movableIds.has(session.id)),
     routines: candidate.routines.map((routine) => {
+      if (options.taskIds) return routine;
       if (routine.schedulingType === "fixed") return routine;
-      const inside = (routine.planned ?? []).filter((timing) => timingOverlaps(timing, planning.window));
+      const inside = (routine.planned ?? []).filter((timing) => timingOverlaps(timing, effectivePlanning.window));
       if (!inside.length) return routine;
-      removed.set(`routine:${routine.id}`, inside);
-      return { ...routine, planned: (routine.planned ?? []).filter((timing) => !timingOverlaps(timing, planning.window)) || undefined };
+      removedRoutineTimings.set(routine.id, inside);
+      const retained = (routine.planned ?? []).filter((timing) => !timingOverlaps(timing, effectivePlanning.window));
+      return { ...routine, planned: retained.length ? retained : undefined };
     }),
   };
 
-  const plan = createWorkspaceSchedulePlan(working, planning);
-  const blocksByEntity = new Map<string, ProposedTimeBlock[]>();
-  for (const block of plan.blocks) {
-    const key = `${block.entityType}:${block.entityId}`;
-    blocksByEntity.set(key, [...(blocksByEntity.get(key) ?? []), block]);
+  const schedulerSnapshot: LifeOSSnapshot = options.taskIds
+    ? { ...working, tasks: working.tasks.filter((task) => options.taskIds?.has(task.id)), routines: [] }
+    : working;
+  const plan = createWorkspaceSchedulePlan(schedulerSnapshot, effectivePlanning);
+
+  const removedByTask = new Map<string, WorkSession[]>();
+  for (const session of movableSessions) {
+    removedByTask.set(session.taskId, [...(removedByTask.get(session.taskId) ?? []), session]);
   }
+  for (const sessions of removedByTask.values()) {
+    sessions.sort((left, right) => left.plannedStart.localeCompare(right.plannedStart) || left.id.localeCompare(right.id));
+  }
+
+  const usedMovable = new Set<string>();
+  const proposedSessions: WorkSession[] = [];
+  const workSessionBlocks = plan.blocks.filter((block) => block.entityType === "workSession");
+  for (const block of workSessionBlocks) {
+    const candidates = removedByTask.get(block.taskId ?? "") ?? [];
+    const existing = candidates.find((session) =>
+      !usedMovable.has(session.id) && session.chunk.plannedMinutes === blockMinutes(block))
+      ?? candidates.find((session) => !usedMovable.has(session.id));
+    if (!existing) {
+      proposedSessions.push(sessionFromBlock(
+        block,
+        plan.inputFingerprint,
+        effectivePlanning.window,
+        effectivePlanning.rules?.timeZone ?? "UTC",
+        command,
+        options.provenanceKind ?? "scheduler",
+      ));
+      continue;
+    }
+    usedMovable.add(existing.id);
+    if (existing.plannedStart === block.start && existing.plannedEnd === block.end) {
+      proposedSessions.push(existing);
+      continue;
+    }
+    const moved = moveWorkSessionEntity(existing, {
+      start: block.start,
+      end: block.end,
+      planFingerprint: plan.inputFingerprint,
+      planningWindow: effectivePlanning.window,
+      timeZone: effectivePlanning.rules?.timeZone ?? "UTC",
+      schedulerReason: block.reason,
+      provenance: {
+        kind: options.provenanceKind ?? "replan",
+        commandId: command.id,
+        proposalId: generatedId(command.id, "proposal"),
+        derivedFromSessionId: existing.id,
+      },
+    }, command.receivedAt);
+    proposedSessions.push(withAudit(moved, command, "move_work_session", "Moved planned task effort deterministically."));
+  }
+
+  const restoredSessions = movableSessions.filter((session) => !usedMovable.has(session.id));
+  const finalWorkSessions = [
+    ...working.workSessions,
+    ...proposedSessions,
+    ...restoredSessions,
+  ].sort((left, right) => left.plannedStart.localeCompare(right.plannedStart) || left.id.localeCompare(right.id));
 
   const finalSnapshot: LifeOSSnapshot = {
     ...working,
-    tasks: working.tasks.map((task) => {
-      if (task.completed) return task;
-      const key = `task:${task.id}`;
-      const blocks = blocksByEntity.get(key) ?? [];
-      const retained = task.planned ?? [];
-      const removedTimings = removed.get(key) ?? [];
-      const samePlacement = blocks.length === removedTimings.length && blocks.every((block, index) => {
-        const previous = [...removedTimings].sort((left, right) => left.start.localeCompare(right.start))[index];
-        return previous?.start === block.start && previous.end === block.end;
-      });
-      const restored = blocks.length === 0 || samePlacement ? removedTimings : [];
-      const proposed = samePlacement ? [] : blocks.map((block) => plannedTiming(block, plan.inputFingerprint, command.receivedAt));
-      const planned = [...retained, ...restored, ...proposed]
-        .sort((left, right) => left.start.localeCompare(right.start) || left.blockId.localeCompare(right.blockId));
-      if (!blocks.length && !removed.has(key)) return task;
-      const candidateTask = candidate.tasks.find((item) => item.id === task.id);
-      if (candidateTask && stableStringify(candidateTask.planned) === stableStringify(planned.length ? planned : undefined)) {
-        return candidateTask;
-      }
-      return withAudit({ ...task, planned: planned.length ? planned : undefined, updatedAt: command.receivedAt }, command, "replan", "Bounded schedule replanned by LifeOS.");
-    }),
+    tasks: [...working.tasks],
+    workSessions: finalWorkSessions,
     routines: working.routines.map((routine) => {
-      const key = `routine:${routine.id}`;
-      const blocks = blocksByEntity.get(key) ?? [];
-      const removedTimings = removed.get(key) ?? [];
+      const blocks = plan.blocks.filter((block) => block.entityType === "routine" && block.entityId === routine.id);
+      const removedTimings = removedRoutineTimings.get(routine.id) ?? [];
       const samePlacement = blocks.length === removedTimings.length && blocks.every((block, index) => {
         const previous = [...removedTimings].sort((left, right) => left.start.localeCompare(right.start))[index];
         return previous?.start === block.start && previous.end === block.end;
@@ -575,8 +697,13 @@ function boundedReplan(
         const occurrence = timing.occurrenceDate ?? timing.start.slice(0, 10);
         return samePlacement || !newOccurrences.has(occurrence);
       });
-      if (!blocks.length && !removed.has(key)) return routine;
-      const proposed = samePlacement ? [] : blocks.map((block) => plannedTiming(block, plan.inputFingerprint, command.receivedAt));
+      if (!blocks.length && !removedRoutineTimings.has(routine.id)) return routine;
+      const proposed = samePlacement ? [] : blocks.map((block) => plannedTiming(
+        block,
+        plan.inputFingerprint,
+        command.receivedAt,
+        effectivePlanning.rules?.timeZone ?? "UTC",
+      ));
       const planned = [...(routine.planned ?? []), ...restored, ...proposed]
         .sort((left, right) => left.start.localeCompare(right.start) || left.blockId.localeCompare(right.blockId));
       const candidateRoutine = candidate.routines.find((item) => item.id === routine.id);
@@ -588,8 +715,12 @@ function boundedReplan(
   };
 
   const changes: ProposedEntityChange[] = [];
-  for (const entityType of ["task", "routine"] as const) {
-    const entities = entityType === "task" ? finalSnapshot.tasks : finalSnapshot.routines;
+  for (const entityType of ["task", "routine", "workSession"] as const) {
+    const entities = entityType === "task"
+      ? finalSnapshot.tasks
+      : entityType === "routine"
+        ? finalSnapshot.routines
+        : finalSnapshot.workSessions;
     for (const after of entities) {
       const before = entityFromSnapshot(baseline, entityType, after.id) ?? null;
       if (stableStringify(before) === stableStringify(after)) continue;
@@ -599,13 +730,25 @@ function boundedReplan(
         entityId: after.id,
         before,
         after,
-        reason: before ? "Replaces bounded planned timing with the deterministic result." : "Creates and schedules a new task.",
+        reason: before
+          ? `Updates bounded ${entityType} state with the deterministic result.`
+          : entityType === "workSession"
+            ? "Creates a deterministic WorkSession for task effort."
+            : "Creates and schedules a new task.",
       });
     }
   }
   const mergedChanges = mergeChanges(changes);
-  const changedEntities = new Set(mergedChanges.map((change) => `${change.entityType}:${change.entityId}`));
-  const changedBlocks = plan.blocks.filter((block) => changedEntities.has(`${block.entityType}:${block.entityId}`));
+  const changedTaskIds = new Set(mergedChanges
+    .filter((change) => change.entityType === "workSession")
+    .map((change) => (change.after ?? change.before) as WorkSession)
+    .map((session) => session.taskId));
+  const changedRoutineIds = new Set(mergedChanges
+    .filter((change) => change.entityType === "routine")
+    .map((change) => change.entityId));
+  const changedBlocks = plan.blocks.filter((block) =>
+    (block.entityType === "workSession" && block.taskId && changedTaskIds.has(block.taskId)) ||
+    (block.entityType === "routine" && changedRoutineIds.has(block.entityId)));
   return {
     changes: mergedChanges,
     schedule: {
@@ -614,8 +757,8 @@ function boundedReplan(
       unscheduled: plan.unscheduled,
     },
     action: {
-      kind: "replan",
-      window: planning.window,
+      kind: options.provenanceKind === "defer" ? "defer" : "replan",
+      window: effectivePlanning.window,
       bounded: true,
       inputFingerprint: plan.inputFingerprint,
       proposedBlockIds: changedBlocks.map((block) => block.id),
@@ -627,11 +770,13 @@ function riskFor(intent: AtomicLifeOSIntent, changes: ProposedEntityChange[]): L
   let level: ProposalRiskLevel = "routine_reversible";
   if (intent.kind === "delete_entity") level = "destructive";
   else if (intent.kind === "replan_schedule" || intent.kind === "make_room" ||
+      intent.kind === "defer_work_session" ||
       intent.kind === "create_event" || intent.kind === "update_event" ||
-      changes.some((change) => change.before && change.after && stableStringify(change.before.planned) !== stableStringify(change.after.planned))) {
+      changes.some((change) => change.entityType === "workSession" || change.entityType === "routine")) {
     level = "schedule_impacting";
   }
-  const confirmation = intent.kind === "set_task_status" || intent.kind === "set_routine_active"
+  const confirmation = intent.kind === "set_task_status" || intent.kind === "set_routine_active" ||
+      intent.kind === "start_work_session" || intent.kind === "complete_work_session" || intent.kind === "skip_work_session"
     ? "not_required"
     : "required";
   return {
@@ -700,15 +845,16 @@ function buildChanges(
     }
     if (intent.schedule && missing.length === 0) {
       const planning = parsePlanning(intent.schedule);
-      const plan = createWorkspaceSchedulePlan({ ...snapshot, tasks: [...snapshot.tasks, task] }, planning);
-      const blocks = plan.blocks.filter((block) => block.entityType === "task" && block.entityId === task.id);
-      const unscheduled = plan.unscheduled.filter((item) => item.entityType === "task" && item.entityId === task.id);
-      const after = blocks.length
-        ? { ...task, planned: blocks.map((block) => plannedTiming(block, plan.inputFingerprint, command.receivedAt)) }
-        : task;
-      changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after, reason: "Creates a task using LifeOS-owned defaults and placement." }];
-      schedule = { inputFingerprint: plan.inputFingerprint, blocks, unscheduled };
-      schedulerActions.push({ kind: "evaluate", window: planning.window, bounded: true, inputFingerprint: plan.inputFingerprint, proposedBlockIds: blocks.map((block) => block.id) });
+      const result = boundedReplan(
+        snapshot,
+        { ...snapshot, tasks: [...snapshot.tasks, task] },
+        planning,
+        command,
+        { taskIds: new Set([task.id]), provenanceKind: "scheduler" },
+      );
+      changes = result.changes;
+      schedule = result.schedule;
+      schedulerActions.push({ ...result.action, kind: "evaluate" });
     } else {
       changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after: task, reason: "Creates a task using LifeOS-owned defaults." }];
     }
@@ -740,17 +886,63 @@ function buildChanges(
     const updated = withAudit(editRoutineEntity(existing, normalized, command.receivedAt), command, "update_routine", `Updated routine “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "routine", updated, command, "Updates the requested routine fields.");
   } else if (intent.kind === "delete_entity") {
-    changes = preparedDeleteChanges(snapshot, intent.entityType, requiredString(intent.entityId, "intent.entityId"), command);
+    changes = preparedDeleteChanges(snapshot, intent.entityType, requiredString(intent.entityId, "intent.entityId"));
   } else if (intent.kind === "set_task_status") {
     const existing = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
-    if (!["open", "started", "completed"].includes(intent.status)) {
+    if (!["open", "completed"].includes(intent.status)) {
       throw new ProposalRequestError("invalid_command", "Task status is not supported.", 400);
     }
-    const statusTask = intent.status === "started"
-      ? startTaskEntity(existing, command.receivedAt)
-      : setTaskCompletedEntity(existing, intent.status === "completed", command.receivedAt);
+    const statusTask = setTaskCompletedEntity(existing, intent.status === "completed", command.receivedAt);
     const updated = withAudit(statusTask, command, "set_task_status", `Set task status to ${intent.status}.`);
     changes = preparedSaveChanges(snapshot, "task", updated, command, `Sets task status to ${intent.status}.`);
+    if (intent.status === "completed") {
+      changes.push(...snapshot.workSessions
+        .filter((session) => session.taskId === existing.id && session.status === "planned")
+        .map((session) => ({
+          kind: "entity_change" as const,
+          entityType: "workSession" as const,
+          entityId: session.id,
+          before: session,
+          after: withAudit(
+            cancelWorkSessionEntity(session, command.receivedAt, "Cancelled because the Task was completed."),
+            command,
+            "cancel_work_session",
+            "Cancelled future planned work after Task completion.",
+          ),
+          reason: "Atomically removes stale future work for a completed Task.",
+        })));
+    }
+  } else if (intent.kind === "start_work_session") {
+    const existing = requireEntity<WorkSession>(snapshot, "workSession", requiredString(intent.workSessionId, "intent.workSessionId"));
+    const startedAt = intent.startedAt ? new Date(requiredString(intent.startedAt, "intent.startedAt")).toISOString() : command.receivedAt;
+    const updated = withAudit(startWorkSessionEntity(existing, startedAt), command, "start_work_session", "Started WorkSession execution.");
+    changes = [{ kind: "entity_change", entityType: "workSession", entityId: existing.id, before: existing, after: updated, reason: "Records actual WorkSession start without changing planned timing." }];
+  } else if (intent.kind === "complete_work_session") {
+    const existing = requireEntity<WorkSession>(snapshot, "workSession", requiredString(intent.workSessionId, "intent.workSessionId"));
+    if (intent.actualMinutes !== undefined && (!Number.isFinite(intent.actualMinutes) || intent.actualMinutes <= 0)) {
+      throw new ProposalRequestError("invalid_entity", "actualMinutes must be greater than zero.", 400);
+    }
+    const completedAt = intent.completedAt ? new Date(requiredString(intent.completedAt, "intent.completedAt")).toISOString() : command.receivedAt;
+    const updated = withAudit(completeWorkSessionEntity(existing, completedAt, intent.actualMinutes), command, "complete_work_session", "Completed WorkSession execution.");
+    changes = [{ kind: "entity_change", entityType: "workSession", entityId: existing.id, before: existing, after: updated, reason: "Records actual WorkSession completion without changing planned timing." }];
+  } else if (intent.kind === "skip_work_session") {
+    const existing = requireEntity<WorkSession>(snapshot, "workSession", requiredString(intent.workSessionId, "intent.workSessionId"));
+    const updated = withAudit(skipWorkSessionEntity(existing, command.receivedAt, intent.reason), command, "skip_work_session", "Skipped one planned WorkSession.");
+    changes = [{ kind: "entity_change", entityType: "workSession", entityId: existing.id, before: existing, after: updated, reason: "Preserves skipped history and returns its effort to unscheduled demand." }];
+  } else if (intent.kind === "defer_work_session") {
+    const existing = requireEntity<WorkSession>(snapshot, "workSession", requiredString(intent.workSessionId, "intent.workSessionId"));
+    if (existing.status !== "planned") {
+      throw new ProposalRequestError("invalid_entity", `A ${existing.status} WorkSession cannot be deferred.`, 409);
+    }
+    const result = boundedReplan(snapshot, snapshot, parsePlanning(intent), command, {
+      taskIds: new Set([existing.taskId]),
+      movableSessionIds: new Set([existing.id]),
+      notBefore: intent.notBefore,
+      provenanceKind: "defer",
+    });
+    changes = result.changes;
+    schedule = result.schedule;
+    schedulerActions.push(result.action);
   } else if (intent.kind === "set_routine_active") {
     const existing = requireEntity<Routine>(snapshot, "routine", requiredString(intent.routineId, "intent.routineId"));
     if (typeof intent.active !== "boolean") {
@@ -775,7 +967,10 @@ function buildChanges(
     }
     if (missing.length === 0) {
       const candidate = { ...snapshot, tasks: [...snapshot.tasks, task] };
-      const result = boundedReplan(snapshot, candidate, parsePlanning(intent), command);
+      const result = boundedReplan(snapshot, candidate, parsePlanning(intent), command, {
+        taskIds: new Set([task.id]),
+        provenanceKind: "scheduler",
+      });
       changes = result.changes;
       schedule = result.schedule;
       schedulerActions.push(result.action);

@@ -68,7 +68,7 @@ export function LifeOSApp() {
 
   const restoreBackup = useCallback(async (file: File): Promise<boolean> => {
     const backup = parseWorkspaceBackup(await file.text());
-    const itemCount = backup.snapshot.events.length + backup.snapshot.tasks.length + backup.snapshot.routines.length;
+    const itemCount = backup.snapshot.events.length + backup.snapshot.tasks.length + backup.snapshot.routines.length + backup.snapshot.workSessions.length;
     const confirmed = window.confirm(
       `Reconnect this browser to the backed-up LifeOS workspace with ${itemCount} saved item${itemCount === 1 ? "" : "s"}?`,
     );
@@ -192,9 +192,13 @@ export function LifeOSApp() {
             onDeleteEvent={(id) => store.deleteEvent(id)}
             onEditTask={openEditTask}
             onDeleteTask={(id) => store.deleteTask(id)}
-            onStartTask={(id) => void store.startTask(id)}
+            onStartSession={(id) => void store.startWorkSession(id)}
+            onCompleteSession={(id) => void store.completeWorkSession(id)}
+            onSkipSession={(id) => void store.skipWorkSession(id)}
+            onProposeDeferSession={store.proposeDeferWorkSession}
             onProposeReplan={store.proposeReplan}
             onApplyProposal={store.applyLifeChangeProposal}
+            onProposeCommand={store.proposeCommand}
             onProposalApplied={(result) => {
               setLastChange(result);
               setChangeError(null);
@@ -204,7 +208,7 @@ export function LifeOSApp() {
         )}
         {activeView === "week" && (
           <WeekView
-            events={store.data.events}
+            data={store.data}
             anchorDate={weekAnchor}
             onChangeAnchor={setWeekAnchor}
             onSelectDate={selectFromWeek}

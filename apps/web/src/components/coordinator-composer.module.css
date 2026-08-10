@@ -1,0 +1,79 @@
+.composer {
+  margin: 8px 0 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--line-dark);
+  background: color-mix(in srgb, var(--green-soft) 42%, white);
+  box-shadow: 0 14px 40px rgba(25, 45, 39, 0.06);
+}
+
+.heading,
+.inputRow,
+.actions,
+.proposalHeading,
+.resultHeading {
+  display: flex;
+  align-items: center;
+}
+
+.heading { justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.heading strong { font-size: 14px; letter-spacing: 0.01em; }
+.heading span { color: var(--muted); font-size: 11px; }
+.inputRow { align-items: flex-end; gap: 10px; }
+.inputRow textarea {
+  width: 100%;
+  min-height: 52px;
+  max-height: 150px;
+  resize: vertical;
+  padding: 13px 14px;
+  border: 1px solid var(--line-dark);
+  border-radius: 2px;
+  background: rgba(255,255,255,0.78);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.inputRow textarea:focus { outline: 2px solid color-mix(in srgb, var(--green) 30%, transparent); outline-offset: 1px; }
+.inputRow button,
+.actions button,
+.example {
+  min-height: 42px;
+  border: 1px solid var(--line-dark);
+  background: transparent;
+  color: var(--ink);
+}
+.inputRow > button { width: 44px; flex: 0 0 44px; display: grid; place-items: center; }
+.inputRow .send { background: var(--green); color: white; border-color: var(--green); }
+.inputRow button:disabled { opacity: .5; cursor: wait; }
+.examples { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.example { min-height: 30px; padding: 5px 9px; color: var(--muted); font-size: 11px; }
+.result,
+.proposal {
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.resultHeading,
+.proposalHeading { align-items: flex-start; justify-content: space-between; gap: 14px; }
+.resultHeading div,
+.proposalHeading div { min-width: 0; }
+.result small,
+.proposal small { color: var(--muted); }
+.result h3,
+.proposal h3 { margin: 3px 0 5px; font-size: 20px; }
+.result p,
+.proposal p { margin: 0; color: var(--muted); line-height: 1.5; }
+.changeList { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.changeList li { display: grid; grid-template-columns: 8px 1fr; gap: 9px; align-items: start; font-size: 13px; }
+.changeList li::before { content: ""; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--green); }
+.actions { justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.actions button { padding: 8px 12px; }
+.actions .apply { background: var(--green); border-color: var(--green); color: white; }
+.error { margin-top: 10px; color: #8f322c; font-size: 13px; }
+
+@media (max-width: 720px) {
+  .composer { margin-inline: -4px; padding: 16px 14px; }
+  .heading { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .examples { overflow-x: auto; flex-wrap: nowrap; margin-inline: -2px; padding: 0 2px 3px; }
+  .example { flex: 0 0 auto; }
+}

@@ -1,90 +1,104 @@
-import type { EntityType, Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
-import {
-  eventPlanningChanged,
-  invalidateCommittedPlannedTimings,
-  taskPlanningChanged,
-} from "../lib/items/item-operations";
+import type {
+  EntityType,
+  Event,
+  LifeOSSnapshot,
+  Routine,
+  Task,
+  WorkSession,
+} from "@lifeos/core";
+import { eventOverlapsWindow } from "@lifeos/scheduler";
+import { eventPlanningChanged, taskPlanningChanged } from "../lib/items/item-operations";
+import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
 
 export interface InvalidatedEntityUpdate {
-  entityType: "task" | "routine";
-  entity: Task | Routine;
+  entityType: "workSession" | "routine";
+  entity: WorkSession | Routine;
 }
 
 export interface PreparedEntitySave {
-  entity: Event | Task | Routine;
+  entity: Event | Task | Routine | WorkSession;
   invalidated: InvalidatedEntityUpdate[];
 }
 
-function updatesFromInvalidation(
-  invalidation: ReturnType<typeof invalidateCommittedPlannedTimings>,
-  excluded?: { entityType: EntityType; id: string },
+function cancelPlannedSessions(
+  sessions: WorkSession[],
+  now: string,
+  reason: string,
 ): InvalidatedEntityUpdate[] {
-  return [
-    ...invalidation.tasks
-      .filter((entity) => excluded?.entityType !== "task" || entity.id !== excluded.id)
-      .map((entity) => ({ entityType: "task" as const, entity })),
-    ...invalidation.routines
-      .filter((entity) => excluded?.entityType !== "routine" || entity.id !== excluded.id)
-      .map((entity) => ({ entityType: "routine" as const, entity })),
-  ];
+  return sessions
+    .filter((session) => session.status === "planned")
+    .map((session) => ({
+      entityType: "workSession" as const,
+      entity: cancelWorkSessionEntity(session, now, reason),
+    }));
+}
+
+function clearConflictingRoutinePlans(
+  routines: Routine[],
+  event: Event,
+  now: string,
+): InvalidatedEntityUpdate[] {
+  return routines
+    .flatMap((routine) => {
+      const planned = routine.planned ?? [];
+      const retained = planned.filter((timing) => !eventOverlapsWindow(
+        event,
+        { start: timing.start, end: timing.end },
+        timing.timeZone ?? "UTC",
+      ));
+      if (retained.length === planned.length) return [];
+      return [{
+        entityType: "routine" as const,
+        entity: {
+          ...routine,
+          planned: retained.length > 0 ? retained : undefined,
+          updatedAt: now,
+        },
+      }];
+    });
 }
 
 export function prepareEntitySave(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
-  entity: Event | Task | Routine,
+  entity: Event | Task | Routine | WorkSession,
   now: string,
 ): PreparedEntitySave {
   if (entityType === "event") {
     const event = entity as Event;
     const existing = snapshot.events.find((item) => item.id === event.id);
-    if (existing && !eventPlanningChanged(existing, event)) {
-      return { entity, invalidated: [] };
-    }
+    if (existing && !eventPlanningChanged(existing, event)) return { entity, invalidated: [] };
     return {
       entity,
-      invalidated: updatesFromInvalidation(invalidateCommittedPlannedTimings(snapshot, now)),
+      invalidated: [
+        ...cancelPlannedSessions(
+          snapshot.workSessions.filter((session) =>
+            eventOverlapsWindow(
+              event,
+              { start: session.plannedStart, end: session.plannedEnd },
+              session.timeZone ?? "UTC",
+            )),
+          now,
+          "Cancelled because this WorkSession conflicts with a changed calendar commitment.",
+        ),
+        ...clearConflictingRoutinePlans(snapshot.routines, event, now),
+      ],
     };
   }
 
   if (entityType === "task") {
     const task = entity as Task;
     const existing = snapshot.tasks.find((item) => item.id === task.id);
-    if (existing && !taskPlanningChanged(existing, task)) {
-      if (existing.completed === task.completed) {
-        return { entity, invalidated: [] };
-      }
-      if (task.completed) {
-        return { entity: { ...task, planned: undefined }, invalidated: [] };
-      }
-    }
+    if (!existing || !taskPlanningChanged(existing, task)) return { entity, invalidated: [] };
     return {
-      entity: { ...task, planned: undefined },
-      invalidated: updatesFromInvalidation(
-        invalidateCommittedPlannedTimings(snapshot, now),
-        { entityType: "task", id: task.id },
+      entity,
+      invalidated: cancelPlannedSessions(
+        snapshot.workSessions.filter((session) => session.taskId === task.id),
+        now,
+        "Cancelled because the task's scheduling constraints changed.",
       ),
     };
   }
 
   return { entity, invalidated: [] };
-}
-
-export function prepareEntityDelete(
-  snapshot: LifeOSSnapshot,
-  entityType: EntityType,
-  id: string,
-  now: string,
-): InvalidatedEntityUpdate[] {
-  const exists = entityType === "event"
-    ? snapshot.events.some((item) => item.id === id)
-    : entityType === "task"
-      ? snapshot.tasks.some((item) => item.id === id)
-      : false;
-  if (!exists) return [];
-
-  return updatesFromInvalidation(
-    invalidateCommittedPlannedTimings(snapshot, now),
-    entityType === "task" ? { entityType, id } : undefined,
-  );
 }

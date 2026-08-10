@@ -12,7 +12,7 @@ const CREATED_AT = "2026-08-01T00:00:00.000Z";
 const WORKSPACE_ID = "workspace_12345678901234567890";
 
 const snapshot: LifeOSSnapshot = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   events: [],
   tasks: [
     {
@@ -39,6 +39,7 @@ const snapshot: LifeOSSnapshot = {
       updatedAt: CREATED_AT,
     },
   ],
+  workSessions: [],
 };
 
 function plan(overrides: Partial<SchedulePlan> = {}): SchedulePlan {
@@ -54,8 +55,11 @@ function plan(overrides: Partial<SchedulePlan> = {}): SchedulePlan {
 
 const taskBlock = {
   id: "block-task",
-  entityId: "task-1",
-  entityType: "task" as const,
+  entityId: "session-1",
+  entityType: "workSession" as const,
+  taskId: "task-1",
+  chunkIndex: 0,
+  chunkCount: 1,
   start: "2026-08-10T09:00:00.000Z",
   end: "2026-08-10T10:00:00.000Z",
   reason: "High priority task.",
@@ -180,28 +184,30 @@ describe("plan preview client", () => {
   it("renders reloaded planned timing as committed blocks instead of preview blocks", () => {
     const reloaded: LifeOSSnapshot = {
       ...snapshot,
-      tasks: [
+      workSessions: [
         {
-          ...snapshot.tasks[0],
+          id: "session-1",
+          taskId: "task-1",
+          plannedStart: taskBlock.start,
+          plannedEnd: taskBlock.end,
+          status: "in_progress",
           actual: { startedAt: "2026-08-10T09:02:00.000Z" },
-          planned: [
-            {
-              blockId: taskBlock.id,
-              start: taskBlock.start,
-              end: taskBlock.end,
-              planFingerprint: "1234567890abcdef",
-              appliedAt: "2026-08-09T18:40:00.000Z",
-            },
-          ],
+          createdAt: "2026-08-09T18:40:00.000Z",
+          updatedAt: "2026-08-10T09:02:00.000Z",
+          planFingerprint: "1234567890abcdef",
+          planningWindow: { start: "2026-08-10T00:00:00.000Z", end: "2026-08-11T00:00:00.000Z" },
+          chunk: { index: 0, count: 1, plannedMinutes: 60 },
+          schedulerReason: "Committed from an applied LifeOS plan.",
+          provenance: { kind: "scheduler" },
         },
       ],
     };
 
     expect(createCommittedPlanViewModel(reloaded, new Date(2026, 7, 10))).toEqual([
       expect.objectContaining({
-        id: taskBlock.id,
+        id: "session-1",
         title: "Write project brief",
-        entityType: "task",
+        entityType: "workSession",
         planFingerprint: "1234567890abcdef",
         startedAt: "2026-08-10T09:02:00.000Z",
       }),

@@ -1,4 +1,4 @@
-import type { Event } from "@lifeos/core";
+import type { LifeOSSnapshot } from "@lifeos/core";
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
   addDays,
@@ -13,7 +13,7 @@ import { planningDayHours } from "@/lib/preferences/preferences";
 import styles from "./item-management.module.css";
 
 interface WeekViewProps {
-  events: Event[];
+  data: LifeOSSnapshot;
   anchorDate: Date;
   onChangeAnchor(date: Date): void;
   onSelectDate(date: Date): void;
@@ -23,7 +23,7 @@ interface WeekViewProps {
 }
 
 export function WeekView({
-  events,
+  data,
   anchorDate,
   onChangeAnchor,
   onSelectDate,
@@ -33,7 +33,12 @@ export function WeekView({
 }: WeekViewProps) {
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const weekEnd = addDays(days[6], 1);
-  const occurrences = expandEvents(events, days[0], weekEnd);
+  const occurrences = expandEvents(data.events, days[0], weekEnd);
+  const tasks = new Map(data.tasks.map((task) => [task.id, task]));
+  const sessions = data.workSessions.filter((session) =>
+    session.status !== "cancelled" &&
+    Date.parse(session.plannedStart) < weekEnd.getTime() &&
+    Date.parse(session.plannedEnd) > days[0].getTime());
   const today = new Date();
 
   return (
@@ -69,7 +74,12 @@ export function WeekView({
       <section className="week-board" aria-label="Week schedule">
         {days.map((day) => {
           const dayOccurrences = occurrences.filter((item) => isSameLocalDay(item.start, day));
-          const openHours = Math.max(0, planningDayHours(preferences) - minutesScheduled(dayOccurrences) / 60);
+          const daySessions = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day));
+          const sessionMinutes = daySessions.reduce(
+            (total, session) => total + Math.max(0, (Date.parse(session.plannedEnd) - Date.parse(session.plannedStart)) / 60_000),
+            0,
+          );
+          const openHours = Math.max(0, planningDayHours(preferences) - (minutesScheduled(dayOccurrences) + sessionMinutes) / 60);
           return (
             <article className="week-day" data-today={isSameLocalDay(day, today)} key={day.toISOString()}>
               <button className="week-day-heading" type="button" onClick={() => onSelectDate(day)}>
@@ -79,7 +89,8 @@ export function WeekView({
               </button>
               <div className="week-day-items">
                 {dayOccurrences.length > 0 ? (
-                  dayOccurrences.map((item) => (
+                  <>
+                  {dayOccurrences.map((item) => (
                     <div className={styles.weekEventRow} key={item.occurrenceId}>
                       <button
                         className="week-event"
@@ -109,9 +120,40 @@ export function WeekView({
                         </button>
                       </div>
                     </div>
-                  ))
+                  ))}
+                  {daySessions.map((session) => {
+                    const task = tasks.get(session.taskId);
+                    return (
+                      <div className={styles.weekEventRow} key={session.id}>
+                        <button
+                          className="week-event"
+                          data-type={task?.schedulingType ?? "flexible"}
+                          type="button"
+                          onClick={() => onSelectDate(day)}
+                        >
+                          <time>{formatTime(new Date(session.plannedStart), preferences.timeFormat)}</time>
+                          <span>{task?.title ?? "Untitled task"}</span>
+                          <small>{session.status.replace("_", " ")}</small>
+                        </button>
+                      </div>
+                    );
+                  })}
+                  </>
                 ) : (
-                  <p className="week-empty">Open day</p>
+                  daySessions.length > 0 ? (
+                    daySessions.map((session) => {
+                      const task = tasks.get(session.taskId);
+                      return (
+                        <div className={styles.weekEventRow} key={session.id}>
+                          <button className="week-event" data-type={task?.schedulingType ?? "flexible"} type="button" onClick={() => onSelectDate(day)}>
+                            <time>{formatTime(new Date(session.plannedStart), preferences.timeFormat)}</time>
+                            <span>{task?.title ?? "Untitled task"}</span>
+                            <small>{session.status.replace("_", " ")}</small>
+                          </button>
+                        </div>
+                      );
+                    })
+                  ) : <p className="week-empty">Open day</p>
                 )}
               </div>
             </article>

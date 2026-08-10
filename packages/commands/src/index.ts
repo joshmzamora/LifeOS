@@ -6,6 +6,7 @@ import type {
   SchedulingType,
   Task,
   TaskPriority,
+  WorkSession,
 } from "@lifeos/core";
 import type {
   ProposedTimeBlock,
@@ -102,8 +103,17 @@ export type AtomicLifeOSIntent =
   | {
       kind: "set_task_status";
       taskId: string;
-      status: "open" | "started" | "completed";
+      status: "open" | "completed";
     }
+  | { kind: "start_work_session"; workSessionId: string; startedAt?: string }
+  | {
+      kind: "complete_work_session";
+      workSessionId: string;
+      completedAt?: string;
+      actualMinutes?: number;
+    }
+  | { kind: "skip_work_session"; workSessionId: string; reason?: string }
+  | ({ kind: "defer_work_session"; workSessionId: string; notBefore?: string } & ScheduleRequest)
   | { kind: "set_routine_active"; routineId: string; active: boolean }
   | ({ kind: "replan_schedule" } & ScheduleRequest)
   | ({ kind: "make_room"; task: TaskDraft } & ScheduleRequest);
@@ -144,13 +154,13 @@ export interface ProposedEntityChange {
   kind: "entity_change";
   entityType: EntityType;
   entityId: string;
-  before: Event | Task | Routine | null;
-  after: Event | Task | Routine | null;
+  before: Event | Task | Routine | WorkSession | null;
+  after: Event | Task | Routine | WorkSession | null;
   reason: string;
 }
 
 export interface ProposedSchedulerAction {
-  kind: "evaluate" | "replan";
+  kind: "evaluate" | "replan" | "defer";
   window: SchedulerWindow;
   bounded: true;
   inputFingerprint: string;
@@ -208,8 +218,8 @@ export interface LifeChangeProposal {
 export interface AppliedEntityChange {
   entityType: EntityType;
   entityId: string;
-  before: Event | Task | Routine | null;
-  after: Event | Task | Routine | null;
+  before: Event | Task | Routine | WorkSession | null;
+  after: Event | Task | Routine | WorkSession | null;
 }
 
 export interface AppliedChangeSet {

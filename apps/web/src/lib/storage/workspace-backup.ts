@@ -1,8 +1,8 @@
-import type { LifeOSSnapshot } from "@lifeos/core";
+import { normalizeLifeOSSnapshot, type LifeOSSnapshot } from "@lifeos/core";
 import { WORKSPACE_ID_PATTERN } from "./workspace";
 
 export const LIFEOS_BACKUP_FORMAT = "lifeos-workspace-backup";
-export const LIFEOS_BACKUP_VERSION = 1;
+export const LIFEOS_BACKUP_VERSION = 2;
 
 export interface LifeOSWorkspaceBackup {
   format: typeof LIFEOS_BACKUP_FORMAT;
@@ -19,10 +19,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isSnapshot(value: unknown): value is LifeOSSnapshot {
   if (!isRecord(value)) return false;
   return (
-    value.schemaVersion === 1 &&
+    (value.schemaVersion === 1 || value.schemaVersion === 2) &&
     Array.isArray(value.events) &&
     Array.isArray(value.tasks) &&
-    Array.isArray(value.routines)
+    Array.isArray(value.routines) &&
+    (value.workSessions === undefined || Array.isArray(value.workSessions))
   );
 }
 
@@ -54,7 +55,7 @@ export function parseWorkspaceBackup(serialized: string): LifeOSWorkspaceBackup 
   if (
     !isRecord(value) ||
     value.format !== LIFEOS_BACKUP_FORMAT ||
-    value.version !== LIFEOS_BACKUP_VERSION ||
+    (value.version !== 1 && value.version !== LIFEOS_BACKUP_VERSION) ||
     typeof value.exportedAt !== "string" ||
     typeof value.workspaceId !== "string" ||
     !WORKSPACE_ID_PATTERN.test(value.workspaceId) ||
@@ -63,7 +64,12 @@ export function parseWorkspaceBackup(serialized: string): LifeOSWorkspaceBackup 
     throw new Error("This is not a supported LifeOS workspace backup.");
   }
 
-  return value as unknown as LifeOSWorkspaceBackup;
+  const parsed = value as unknown as LifeOSWorkspaceBackup;
+  return {
+    ...parsed,
+    version: LIFEOS_BACKUP_VERSION,
+    snapshot: normalizeLifeOSSnapshot(parsed.snapshot),
+  };
 }
 
 export function downloadWorkspaceBackup(backup: LifeOSWorkspaceBackup): void {

@@ -1,6 +1,6 @@
 # LifeOS
 
-LifeOS is an AI-independent personal scheduling system. It keeps the schedule and its history under the user's control, while leaving room for any compatible assistant to become a client later.
+LifeOS is a model-independent, AI-powered personal coordinator. It keeps the schedule and its history under the user's control while allowing built-in rules, local models, or compatible cloud models to interpret the same conversational input.
 
 This repository begins with one complete personal loop: add real events, tasks, and routines; build and apply a deterministic day plan; start and complete planned work; review the week; and keep everything in one Cloudflare Durable Object between visits.
 
@@ -14,18 +14,25 @@ This repository begins with one complete personal loop: add real events, tasks, 
 ## Current capabilities
 
 - Install-required mobile and tablet PWA with native-feeling standalone layouts
-- Today agenda with a current or next item
-- Readable seven-day overview with open-time estimates
+- Today agenda with deterministic What Now and current/next activity
+- Universal text and browser voice composer with clarification and proposal review
+- Browser-side replaceable interpreter adapters with deterministic offline fallback
+- Readable seven-day overview with events and independent WorkSession blocks
 - Manual event creation, including weekly recurrence
 - Manual tasks with optional due dates, estimates, and priorities
 - Fixed, Flexible, and Optional scheduling types
 - Unscheduled task inbox
-- Reviewable bounded replanning that preserves fixed events, completed work, and unrelated days
+- First-class persisted WorkSessions with planned, in-progress, completed, skipped, and cancelled states
+- Reviewable bounded WorkSession replanning that preserves fixed events, execution history, and unrelated days
+- Conflict-targeted event invalidation that preserves unrelated WorkSessions and routine placements
 - Universal provider-independent commands for task, event, routine, deletion, status, and replan intents
 - Exact before/after life-change proposals with multi-entity atomic application
 - Workspace-wide stale-proposal rejection, audit change sets, and conflict-safe exact Undo
 - Manual forms and low-friction completion controls using the same proposal protocol as future clients
-- Committed task start and completion timing
+- WorkSession Start, Complete, Skip, Defer, and plan-versus-actual timing
+- Requested-window Defer controls for later today, tonight, tomorrow, or an exact custom window
+- Deterministic schedule-drift detection with bounded replan previews
+- Durable Object alarm coordination and standards-based PWA Web Push delivery
 - Editable routines, planning hours, week start, and time format
 - Downloadable workspace backup and recovery-key restore across browsers
 - Cloudflare Worker API with one SQLite-backed Durable Object per workspace
@@ -45,7 +52,11 @@ packages/scheduler/ Deterministic scheduler contract
 packages/import/    Review-first import proposal schema
 ```
 
-The packages are intentionally small. The Worker serves the app and API, while each user Durable Object is the authoritative home for that user's events, tasks, routines, scheduler state, life-change proposals, exact Undo change sets, reminder state, realtime state, and audit history. Forms, MCP, AI clients, imports, and additional services should enter through the Worker as interchangeable command interpreters instead of leaking into the product model.
+The packages are intentionally small. The Worker serves the app and API, while each user Durable Object is the authoritative home for that user's events, tasks, WorkSessions, routines, scheduler state, life-change proposals, exact Undo change sets, reminder state, realtime state, and audit history. The universal composer interprets input in the browser and sends only typed commands into this boundary. Forms, future MCP clients, imports, and additional services use the same protocol.
+
+Tasks describe intent, deadline, priority, estimate, and completion. They never contain calendar blocks. WorkSessions own concrete task placement and execution history. The deterministic chunk policy targets 60-minute sessions, permits 30–90 minutes for normal chunks, balances remainders instead of creating tiny fragments, and permits one shorter final session only when the entire remaining demand is under 30 minutes. For example, 180 minutes becomes 60 + 60 + 60, while 125 minutes becomes 63 + 62.
+
+Remaining unscheduled effort is `max(0, estimate - completed actual effort - planned/in-progress committed effort)`. Completed sessions are historical fact; skipped and cancelled sessions do not satisfy effort; replanning temporarily releases only the planned sessions it is allowed to move and then reuses their identities when possible.
 
 ## Local development
 
@@ -72,6 +83,16 @@ Until authentication exists, the browser stores a randomly generated workspace k
 
 Desktop browsers open LifeOS normally. Phones and tablets use the browser only as an installation screen, then open the scheduler from the installed Home Screen app. iPhone and iPad follow **Share -> Add to Home Screen -> Open as Web App**; supported Android browsers offer a native **Install LifeOS** action with browser-menu instructions as a fallback. A short-lived, same-site handoff cookie carries the private workspace key into the installed app because mobile operating systems do not copy local storage during installation.
 
+The composer defaults to LifeOS's deterministic browser interpreter. **Settings → Coordinator** can connect an OpenAI-compatible endpoint, including a local Ollama/Hermes endpoint or a compatible cloud service. Endpoint and model preferences stay in browser local storage; the optional API key stays in session storage and is sent directly from the browser to that endpoint. The raw conversation and provider credential are not persisted in the Durable Object. If the configured model is unavailable and built-in rules understand the request, LifeOS falls back automatically.
+
+Background notifications require VAPID keys. Generate one key pair once, copy `.dev.vars.example` to `.dev.vars` for local Worker testing, and never commit the private key:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Configure production secrets with `wrangler secret put VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. `VAPID_SUBJECT` should be a `mailto:` or HTTPS contact. Once configured, **Settings → Coordinator → Enable notifications** subscribes the installed PWA. The Durable Object schedules the next reminder with one alarm, revalidates WorkSession state before delivery, removes expired subscriptions, and reschedules after every applied or undone plan change.
+
 To exercise the exact production Worker bundle locally:
 
 ```bash
@@ -97,12 +118,10 @@ Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers sh
 
 ## Roadmap
 
-- Add skip and defer semantics plus plan-versus-actual history on the universal proposal protocol
-- Add explicit schedule-drift detection that can request bounded replan proposals
 - Attachment-backed screenshot, PDF, and ICS interpretation plus ICS export
 - MCP server over the same command/proposal contracts
-- Interchangeable local Hermes/Ollama and external AI clients
-- Reminders and phone notifications that create reviewed or policy-permitted proposals
+- Richer on-device model runtimes beyond compatible HTTP endpoints
+- Notification action buttons and user-defined automatic-execution policies
 - Workspace authentication after the personal workflow is proven
 - Realtime cloud sync
 - Canvas integration

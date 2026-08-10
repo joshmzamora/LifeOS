@@ -131,7 +131,10 @@ export function RoutineSheet({
                 <Repeat2 aria-hidden="true" size={18} />
                 <div>
                   <small>{change.before ? "Update routine" : "New routine"}</small>
-                  <strong>{(change.after ?? change.before)?.title}</strong>
+                  <strong>{(() => {
+                    const item = change.after ?? change.before;
+                    return item && "title" in item ? item.title : "Routine change";
+                  })()}</strong>
                   <p>{change.reason}</p>
                 </div>
               </div>

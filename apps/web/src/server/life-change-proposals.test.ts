@@ -3,12 +3,12 @@ import type {
   AtomicLifeOSIntent,
   LifeOSCommand,
 } from "@lifeos/commands";
-import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
+import { taskEffortSummary } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import {
   applyLifeChangeProposal,
   createLifeChangeProposal,
-  handleCreateLifeChangeProposalRequest,
   stableStringify,
   undoChangeSet,
   type LifeChangeProposalStore,
@@ -18,30 +18,42 @@ import {
 const RECEIVED_AT = "2026-08-10T12:00:00.000Z";
 const APPLIED_AT = "2026-08-10T12:01:00.000Z";
 const UNDONE_AT = "2026-08-10T12:02:00.000Z";
-const WINDOW = {
-  start: "2026-08-10T13:00:00.000Z",
-  end: "2026-08-10T18:00:00.000Z",
-};
+const WINDOW = { start: "2026-08-10T13:00:00.000Z", end: "2026-08-10T19:00:00.000Z" };
+const TOMORROW = { start: "2026-08-11T13:00:00.000Z", end: "2026-08-11T19:00:00.000Z" };
 const RULES = {
   dayStartsAt: "13:00",
-  dayEndsAt: "18:00",
+  dayEndsAt: "19:00",
   minimumBreakMinutes: 0,
   workingWindows: {},
   timeZone: "UTC",
 };
 
 function emptySnapshot(): LifeOSSnapshot {
-  return { events: [], tasks: [], routines: [], schemaVersion: 1 };
+  return { events: [], tasks: [], routines: [], workSessions: [], schemaVersion: 2 };
 }
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function entity(snapshot: LifeOSSnapshot, type: "event" | "task" | "routine", id: string) {
+function entity(snapshot: LifeOSSnapshot, type: string, id: string) {
   if (type === "event") return snapshot.events.find((item) => item.id === id);
   if (type === "task") return snapshot.tasks.find((item) => item.id === id);
-  return snapshot.routines.find((item) => item.id === id);
+  if (type === "routine") return snapshot.routines.find((item) => item.id === id);
+  return snapshot.workSessions.find((item) => item.id === id);
+}
+
+function replaceEntity(
+  snapshot: LifeOSSnapshot,
+  type: string,
+  id: string,
+  value: Event | Task | Routine | WorkSession | null,
+): void {
+  const key = type === "workSession" ? "workSessions" : `${type}s` as "events" | "tasks" | "routines";
+  const current = snapshot[key] as Array<Event | Task | Routine | WorkSession>;
+  (snapshot as unknown as Record<string, unknown>)[key] = value
+    ? [...current.filter((item) => item.id !== id), clone(value)]
+    : current.filter((item) => item.id !== id);
 }
 
 class MemoryProposalStore implements LifeChangeProposalStore {
@@ -56,38 +68,22 @@ class MemoryProposalStore implements LifeChangeProposalStore {
     this.snapshot = clone(snapshot);
   }
 
-  getSnapshot(): LifeOSSnapshot {
-    return clone(this.snapshot);
-  }
-
-  getWorkspaceRevision(): number {
-    return this.revision;
-  }
-
+  getSnapshot(): LifeOSSnapshot { return clone(this.snapshot); }
+  getWorkspaceRevision(): number { return this.revision; }
   getLifeChangeProposal(id: string): StoredLifeChangeProposal | undefined {
     const record = this.proposals.get(id);
     return record ? clone(record) : undefined;
   }
-
   saveLifeChangeProposal(record: StoredLifeChangeProposal): void {
     this.proposals.set(record.proposal.id, clone(record));
   }
-
   commitLifeChangeProposal(record: StoredLifeChangeProposal, changeSet: AppliedChangeSet): boolean {
     if (this.failCommit || this.revision !== changeSet.revisionBefore) return false;
     for (const change of changeSet.changes) {
-      const current = entity(this.snapshot, change.entityType, change.entityId) ?? null;
-      if (stableStringify(current) !== stableStringify(change.before)) return false;
+      if (stableStringify(entity(this.snapshot, change.entityType, change.entityId) ?? null) !== stableStringify(change.before)) return false;
     }
     const candidate = clone(this.snapshot);
-    for (const change of changeSet.changes) {
-      const key = `${change.entityType}s` as "events" | "tasks" | "routines";
-      const current = candidate[key] as Array<Event | Task>;
-      const next = change.after
-        ? [...current.filter((item) => item.id !== change.entityId), clone(change.after)]
-        : current.filter((item) => item.id !== change.entityId);
-      (candidate as unknown as Record<string, unknown>)[key] = next;
-    }
+    for (const change of changeSet.changes) replaceEntity(candidate, change.entityType, change.entityId, change.after);
     this.snapshot = candidate;
     this.proposals.set(record.proposal.id, clone(record));
     this.changeSets.set(changeSet.id, clone(changeSet));
@@ -95,49 +91,30 @@ class MemoryProposalStore implements LifeChangeProposalStore {
     this.commitCalls += 1;
     return true;
   }
-
   getChangeSet(id: string): AppliedChangeSet | undefined {
-    const result = this.changeSets.get(id);
-    return result ? clone(result) : undefined;
+    const value = this.changeSets.get(id);
+    return value ? clone(value) : undefined;
   }
-
   commitUndo(changeSet: AppliedChangeSet, undoneAt: string): number | undefined {
     for (const change of changeSet.changes) {
-      const current = entity(this.snapshot, change.entityType, change.entityId) ?? null;
-      if (stableStringify(current) !== stableStringify(change.after)) return undefined;
+      if (stableStringify(entity(this.snapshot, change.entityType, change.entityId) ?? null) !== stableStringify(change.after)) return undefined;
     }
     const candidate = clone(this.snapshot);
-    for (const change of [...changeSet.changes].reverse()) {
-      const key = `${change.entityType}s` as "events" | "tasks" | "routines";
-      const current = candidate[key] as Array<Event | Task>;
-      const next = change.before
-        ? [...current.filter((item) => item.id !== change.entityId), clone(change.before)]
-        : current.filter((item) => item.id !== change.entityId);
-      (candidate as unknown as Record<string, unknown>)[key] = next;
-    }
+    for (const change of [...changeSet.changes].reverse()) replaceEntity(candidate, change.entityType, change.entityId, change.before);
     this.snapshot = candidate;
     this.revision += 1;
     this.changeSets.set(changeSet.id, { ...clone(changeSet), undoneAt });
     const record = this.proposals.get(changeSet.proposalId);
-    if (record) {
-      this.proposals.set(changeSet.proposalId, {
-        ...record,
-        proposal: { ...record.proposal, status: "undone" },
-      });
-    }
+    if (record) this.proposals.set(changeSet.proposalId, { ...record, proposal: { ...record.proposal, status: "undone" } });
     return this.revision;
   }
 }
 
-function command(
-  id: string,
-  intent: AtomicLifeOSIntent,
-  source: LifeOSCommand["source"] = {
-    clientId: "lifeos-web-form",
-    clientKind: "lifeos_ui",
-    implementation: "lifeos-web",
-  },
-): LifeOSCommand {
+function command(id: string, intent: AtomicLifeOSIntent, source: LifeOSCommand["source"] = {
+  clientId: "lifeos-web-form",
+  clientKind: "lifeos_ui",
+  implementation: "lifeos-web",
+}): LifeOSCommand {
   return {
     schemaVersion: 1,
     id,
@@ -145,12 +122,7 @@ function command(
     input: { modality: "form" },
     source,
     intent,
-    interpretation: {
-      summary: `Execute ${intent.kind}.`,
-      extracted: [],
-      missing: [],
-      clarifications: [],
-    },
+    interpretation: { summary: `Execute ${intent.kind}.`, extracted: [], missing: [], clarifications: [] },
   };
 }
 
@@ -168,9 +140,27 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
   };
 }
 
-function fixedEvent(id = "fixed-event"): Event {
+function session(id: string, taskId: string, overrides: Partial<WorkSession> = {}): WorkSession {
   return {
     id,
+    taskId,
+    plannedStart: "2026-08-10T13:00:00.000Z",
+    plannedEnd: "2026-08-10T14:00:00.000Z",
+    status: "planned",
+    createdAt: "2026-08-09T00:00:00.000Z",
+    updatedAt: "2026-08-09T00:00:00.000Z",
+    planFingerprint: "old-plan",
+    planningWindow: WINDOW,
+    chunk: { index: 0, count: 1, plannedMinutes: 60 },
+    schedulerReason: "Existing deterministic placement.",
+    provenance: { kind: "scheduler" },
+    ...overrides,
+  };
+}
+
+function fixedEvent(): Event {
+  return {
+    id: "fixed-event",
     title: "Doctor appointment",
     start: "2026-08-10T14:00:00.000Z",
     end: "2026-08-10T15:00:00.000Z",
@@ -181,463 +171,278 @@ function fixedEvent(id = "fixed-event"): Event {
   };
 }
 
-function planned(blockId: string, start = "2026-08-10T13:00:00.000Z", end = "2026-08-10T14:00:00.000Z") {
-  return {
-    blockId,
-    start,
-    end,
-    planFingerprint: `plan-${blockId}`,
-    appliedAt: "2026-08-09T00:00:00.000Z",
-  };
-}
-
-describe("universal LifeOS proposal protocol", () => {
-  it("returns the saved proposal when the exact command is retried", async () => {
-    const store = new MemoryProposalStore();
-    const input = command("retry-command", {
+describe("WorkSession proposal pipeline", () => {
+  it("splits a 180-minute task into deterministic 60-minute WorkSessions", async () => {
+    const input = command("physics", {
       kind: "create_task",
-      task: { title: "Safety report", estimatedMinutes: 60 },
-    });
-
-    const first = await createLifeChangeProposal({ command: input }, store);
-    const second = await createLifeChangeProposal({ command: clone(input) }, store);
-
-    expect(second).toEqual(first);
-    expect(store.proposals).toHaveLength(1);
-  });
-
-  it("produces an identical proposal for identical command and state", async () => {
-    const input = command("same-command", {
-      kind: "create_task",
-      task: { title: "Safety report", estimatedMinutes: 60 },
+      task: { title: "Physics", estimatedMinutes: 180, due: "2026-08-10T19:00:00.000Z" },
       schedule: { window: WINDOW, rules: RULES },
     });
     const first = await createLifeChangeProposal({ command: input }, new MemoryProposalStore());
     const second = await createLifeChangeProposal({ command: clone(input) }, new MemoryProposalStore());
+    const sessions = first.proposal.mutations.filter((change) => change.entityType === "workSession");
 
-    expect(stableStringify(first.proposal)).toBe(stableStringify(second.proposal));
+    expect(sessions).toHaveLength(3);
+    expect(sessions.map((change) => (change.after as WorkSession).chunk.plannedMinutes)).toEqual([60, 60, 60]);
+    expect(stableStringify(second.proposal)).toBe(stableStringify(first.proposal));
   });
 
-  it("treats command ids as idempotency keys and rejects conflicting reuse", async () => {
+  it("uses command ids idempotently and rejects conflicting reuse", async () => {
     const store = new MemoryProposalStore();
-    await createLifeChangeProposal({
-      command: command("idempotent", { kind: "create_task", task: { title: "First" } }),
-    }, store);
-
+    const input = command("same", { kind: "create_task", task: { title: "First" } });
+    const first = await createLifeChangeProposal({ command: input }, store);
+    expect(await createLifeChangeProposal({ command: clone(input) }, store)).toEqual(first);
     await expect(createLifeChangeProposal({
-      command: command("idempotent", { kind: "create_task", task: { title: "Different" } }),
-    }, store)).rejects.toMatchObject({ code: "invalid_command", status: 409 });
-    expect(store.proposals).toHaveLength(1);
+      command: command("same", { kind: "create_task", task: { title: "Different" } }),
+    }, store)).rejects.toMatchObject({ code: "invalid_command" });
   });
 
-  it("asks only for missing duration before a requested scheduling action", async () => {
+  it("asks for duration before scheduling and refuses early application", async () => {
     const store = new MemoryProposalStore();
     const record = await createLifeChangeProposal({
-      command: command("needs-duration", {
-        kind: "create_task",
-        task: { title: "Safety report" },
-        schedule: { window: WINDOW, rules: RULES },
-      }),
+      command: command("missing", { kind: "create_task", task: { title: "Report" }, schedule: { window: WINDOW, rules: RULES } }),
     }, store);
-
     expect(record.proposal).toMatchObject({
       status: "needs_clarification",
       missing: [{ path: "task.estimatedMinutes", requiredFor: "requested_outcome" }],
-      clarifications: [{ answerKind: "duration" }],
-      mutations: [{ entityType: "task" }],
     });
-    await expect(applyLifeChangeProposal(record.proposal.id, store)).rejects.toMatchObject({
-      code: "proposal_needs_clarification",
-    });
-    expect(store.getSnapshot()).toEqual(emptySnapshot());
+    await expect(applyLifeChangeProposal(record.proposal.id, store)).rejects.toMatchObject({ code: "proposal_needs_clarification" });
   });
 
-  it("applies a proposal once and returns the original result on retry", async () => {
-    const store = new MemoryProposalStore();
+  it("never overlaps a fixed event or schedules after a hard deadline", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), events: [fixedEvent()] });
     const record = await createLifeChangeProposal({
-      command: command("apply-once", { kind: "create_task", task: { title: "One write" } }),
-    }, store);
-
-    const first = await applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date(APPLIED_AT),
-      createId: () => "change-once",
-    });
-    const second = await applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date("2026-08-10T13:00:00.000Z"),
-      createId: () => "change-duplicate",
-    });
-
-    expect(first.status).toBe("applied");
-    expect(second).toMatchObject({
-      status: "already_applied",
-      changeSetId: "change-once",
-      appliedAt: APPLIED_AT,
-    });
-    expect(store.commitCalls).toBe(1);
-    expect(store.getSnapshot().tasks).toHaveLength(1);
-  });
-
-  it("persists an accepted schedule across a fresh snapshot read without proposing it again", async () => {
-    const store = new MemoryProposalStore();
-    const scheduled = await createLifeChangeProposal({
-      command: command("persist-schedule", {
+      command: command("conflict-free", {
         kind: "create_task",
-        task: { title: "Persisted work", estimatedMinutes: 60 },
+        task: { title: "Work", estimatedMinutes: 120, due: "2026-08-10T17:00:00.000Z" },
         schedule: { window: WINDOW, rules: RULES },
       }),
     }, store);
-    await applyLifeChangeProposal(scheduled.proposal.id, store, {
-      now: () => new Date(APPLIED_AT),
-      createId: () => "change-persisted",
-    });
-
-    const reloaded = clone(store.getSnapshot());
-    expect(reloaded.tasks[0].planned).toHaveLength(1);
-    const freshStore = new MemoryProposalStore(reloaded);
-    const next = await createLifeChangeProposal({
-      command: command("replan-persisted", { kind: "replan_schedule", window: WINDOW, rules: RULES }),
-    }, freshStore);
-
-    expect(next.proposal.mutations).toEqual([]);
-    expect(next.proposal.preview?.schedule.blocks).toEqual([]);
+    const blocks = record.proposal.preview?.schedule.blocks ?? [];
+    expect(blocks.every((block) => !(block.start < fixedEvent().end && block.end > fixedEvent().start))).toBe(true);
+    expect(blocks.every((block) => block.end <= "2026-08-10T17:00:00.000Z")).toBe(true);
   });
 
-  it("atomically invalidates committed timing when a task scheduling input changes", async () => {
-    const store = new MemoryProposalStore({
-      ...emptySnapshot(),
-      tasks: [
-        task("edited", { estimatedMinutes: 60, planned: [planned("edited-block")] }),
-        task("affected", {
-          planned: [planned("affected-block", "2026-08-10T15:00:00.000Z", "2026-08-10T16:00:00.000Z")],
-        }),
-      ],
-    });
-    const record = await createLifeChangeProposal({
-      command: command("edit-duration", {
-        kind: "update_task",
-        taskId: "edited",
-        patch: { estimatedMinutes: 90 },
-      }),
-    }, store);
-
-    expect(record.proposal.mutations).toHaveLength(2);
-    expect(record.proposal.mutations.every((change) => change.after?.planned === undefined)).toBe(true);
-    await applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date(APPLIED_AT),
-      createId: () => "change-edit-duration",
-    });
-    expect(store.getSnapshot().tasks.map((item) => item.planned)).toEqual([undefined, undefined]);
-  });
-
-  it("invalidates affected committed timing when a fixed event moves", async () => {
-    const event = fixedEvent();
-    const store = new MemoryProposalStore({
-      ...emptySnapshot(),
-      events: [event],
-      tasks: [task("affected", { planned: [planned("affected-block")] })],
-    });
-    const record = await createLifeChangeProposal({
-      command: command("move-event", {
-        kind: "update_event",
-        eventId: event.id,
-        patch: { start: "2026-08-10T13:00:00.000Z", end: "2026-08-10T14:00:00.000Z" },
-      }),
-    }, store);
-
-    expect(record.proposal.mutations.map((change) => `${change.entityType}:${change.entityId}`).sort()).toEqual([
-      "event:fixed-event",
-      "task:affected",
-    ]);
-    expect(record.proposal.mutations.find((change) => change.entityId === "affected")?.after?.planned).toBeUndefined();
-  });
-
-  it("invalidates affected committed timing when a fixed event is deleted", async () => {
-    const event = fixedEvent();
-    const store = new MemoryProposalStore({
-      ...emptySnapshot(),
-      events: [event],
-      tasks: [task("affected", { planned: [planned("affected-block")] })],
-    });
-    const record = await createLifeChangeProposal({
-      command: command("delete-event", {
-        kind: "delete_entity",
-        entityType: "event",
-        entityId: event.id,
-      }),
-    }, store);
-
-    expect(record.proposal.mutations.find((change) => change.entityType === "event")?.after).toBeNull();
-    expect(record.proposal.mutations.find((change) => change.entityId === "affected")?.after?.planned).toBeUndefined();
-  });
-
-  it("rejects malformed HTTP requests without creating proposal state", async () => {
+  it("applies all sessions atomically and survives a fresh snapshot read", async () => {
     const store = new MemoryProposalStore();
-    const wrongMethod = await handleCreateLifeChangeProposalRequest(
-      new Request("https://lifeos.test/commands/proposals", { method: "GET" }),
-      store,
-    );
-    const malformed = await handleCreateLifeChangeProposalRequest(
-      new Request("https://lifeos.test/commands/proposals", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{",
-      }),
-      store,
-    );
-
-    expect(wrongMethod.status).toBe(405);
-    expect(wrongMethod.headers.get("allow")).toBe("POST");
-    expect(malformed.status).toBe(400);
-    expect(await malformed.json()).toMatchObject({ code: "invalid_command" });
-    expect(store.proposals).toHaveLength(0);
-  });
-
-  it("never moves fixed events during a bounded replan", async () => {
-    const event = fixedEvent();
-    const store = new MemoryProposalStore({
-      ...emptySnapshot(),
-      events: [event],
-      tasks: [task("work", {
-        planned: [{
-          blockId: "old-block",
-          start: "2026-08-10T13:00:00.000Z",
-          end: "2026-08-10T14:00:00.000Z",
-          planFingerprint: "old",
-          appliedAt: "2026-08-09T00:00:00.000Z",
-        }],
-      })],
-    });
     const record = await createLifeChangeProposal({
-      command: command("replan-fixed", { kind: "replan_schedule", window: WINDOW, rules: RULES }),
-    }, store);
-
-    expect(record.proposal.mutations.some((change) => change.entityType === "event")).toBe(false);
-    expect(record.proposal.preview?.schedule.blocks.some((block) =>
-      block.start < event.end && block.end > event.start)).toBe(false);
-    await applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date(APPLIED_AT),
-      createId: () => "change-fixed",
-    });
-    expect(store.getSnapshot().events).toEqual([event]);
-  });
-
-  it("keeps planned work outside the bounded replan range unchanged", async () => {
-    const outside = {
-      blockId: "tomorrow",
-      start: "2026-08-11T13:00:00.000Z",
-      end: "2026-08-11T14:00:00.000Z",
-      planFingerprint: "tomorrow-plan",
-      appliedAt: "2026-08-09T00:00:00.000Z",
-    };
-    const store = new MemoryProposalStore({
-      ...emptySnapshot(),
-      tasks: [task("bounded", {
-        planned: [{
-          blockId: "today",
-          start: "2026-08-10T13:00:00.000Z",
-          end: "2026-08-10T14:00:00.000Z",
-          planFingerprint: "today-plan",
-          appliedAt: "2026-08-09T00:00:00.000Z",
-        }, outside],
-      })],
-    });
-    const record = await createLifeChangeProposal({
-      command: command("bounded", { kind: "replan_schedule", window: WINDOW, rules: RULES }),
-    }, store);
-    const after = (record.proposal.mutations.find((change) => change.entityId === "bounded")?.after
-      ?? store.getSnapshot().tasks.find((item) => item.id === "bounded")) as Task;
-
-    expect(after.planned).toContainEqual(outside);
-    expect(record.proposal.mutations.every((change) =>
-      !change.after?.planned?.some((timing) => timing.start.startsWith("2026-08-11") && timing.blockId !== "tomorrow"))).toBe(true);
-  });
-
-  it("does not rewrite a committed block when deterministic placement is unchanged", async () => {
-    const existing = task("stable", {
-      planned: [{
-        blockId: "stable-block",
-        start: "2026-08-10T13:00:00.000Z",
-        end: "2026-08-10T14:00:00.000Z",
-        planFingerprint: "stable-plan",
-        appliedAt: "2026-08-09T00:00:00.000Z",
-      }],
-    });
-    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [existing] });
-    const record = await createLifeChangeProposal({
-      command: command("stable-replan", { kind: "replan_schedule", window: WINDOW, rules: RULES }),
-    }, store);
-
-    expect(record.proposal.mutations).toEqual([]);
-    expect(record.proposal.preview?.schedule.blocks).toEqual([]);
-    expect(store.getSnapshot().tasks[0]).toEqual(existing);
-  });
-
-  it("applies a multi-change make-room proposal atomically", async () => {
-    const existing = task("existing", {
-      planned: [{
-        blockId: "old-existing",
-        start: "2026-08-10T13:00:00.000Z",
-        end: "2026-08-10T14:00:00.000Z",
-        planFingerprint: "old",
-        appliedAt: "2026-08-09T00:00:00.000Z",
-      }],
-    });
-    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [existing] });
-    const record = await createLifeChangeProposal({
-      command: command("make-room", {
-        kind: "make_room",
-        task: { title: "Physics", estimatedMinutes: 120, priority: "high" },
-        window: WINDOW,
-        rules: RULES,
+      command: command("atomic", {
+        kind: "create_task",
+        task: { title: "Physics", estimatedMinutes: 180 },
+        schedule: { window: WINDOW, rules: RULES },
       }),
     }, store);
-
-    expect(record.proposal.mutations.length).toBeGreaterThanOrEqual(2);
-    expect(record.proposal.mutations.some((change) => change.before === null && change.entityType === "task")).toBe(true);
     const before = store.getSnapshot();
     store.failCommit = true;
-    await expect(applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date(APPLIED_AT),
-      createId: () => "change-room",
-    })).rejects.toMatchObject({ code: "stale_proposal" });
+    await expect(applyLifeChangeProposal(record.proposal.id, store)).rejects.toMatchObject({ code: "stale_proposal" });
     expect(store.getSnapshot()).toEqual(before);
 
     store.failCommit = false;
-    const applied = await applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date(APPLIED_AT),
-      createId: () => "change-room",
+    await applyLifeChangeProposal(record.proposal.id, store, { now: () => new Date(APPLIED_AT), createId: () => "atomic-change" });
+    const fresh = clone(store.getSnapshot());
+    expect(fresh.tasks).toHaveLength(1);
+    expect(fresh.workSessions).toHaveLength(3);
+    expect(taskEffortSummary(fresh.tasks[0], fresh.workSessions).remainingUnscheduledMinutes).toBe(0);
+  });
+
+  it("returns the original apply result on retry without duplicating sessions", async () => {
+    const store = new MemoryProposalStore();
+    const record = await createLifeChangeProposal({ command: command("once", { kind: "create_task", task: { title: "Once" } }) }, store);
+    const first = await applyLifeChangeProposal(record.proposal.id, store, { now: () => new Date(APPLIED_AT), createId: () => "once-change" });
+    const second = await applyLifeChangeProposal(record.proposal.id, store, { createId: () => "duplicate" });
+    expect(first.status).toBe("applied");
+    expect(second).toMatchObject({ status: "already_applied", changeSetId: "once-change" });
+    expect(store.commitCalls).toBe(1);
+  });
+
+  it("rejects stale multi-session proposals before applying any part", async () => {
+    const store = new MemoryProposalStore();
+    const record = await createLifeChangeProposal({
+      command: command("stale", { kind: "make_room", task: { title: "Physics", estimatedMinutes: 180 }, window: WINDOW, rules: RULES }),
+    }, store);
+    store.revision = 1;
+    await expect(applyLifeChangeProposal(record.proposal.id, store)).rejects.toMatchObject({ code: "stale_proposal" });
+    expect(store.getSnapshot()).toEqual(emptySnapshot());
+  });
+
+  it("rejects a stale WorkSession operation after the session changed", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [session("target", "work")] });
+    const record = await createLifeChangeProposal({
+      command: command("stale-session", { kind: "skip_work_session", workSessionId: "target" }),
+    }, store);
+    store.snapshot.workSessions[0] = { ...store.snapshot.workSessions[0], status: "in_progress" };
+    await expect(applyLifeChangeProposal(record.proposal.id, store)).rejects.toMatchObject({ code: "stale_proposal" });
+    expect(store.getSnapshot().workSessions[0].status).toBe("in_progress");
+  });
+
+  it("subtracts completed actual effort and does not double-count planned effort", async () => {
+    const existingTask = task("physics", { estimatedMinutes: 180 });
+    const completed = session("done", "physics", {
+      status: "completed",
+      actual: { startedAt: "2026-08-09T13:00:00.000Z", completedAt: "2026-08-09T14:00:00.000Z", actualMinutes: 60 },
     });
-    expect(store.getSnapshot().tasks).toHaveLength(2);
+    const planned = session("future", "physics", { plannedStart: "2026-08-11T13:00:00.000Z", plannedEnd: "2026-08-11T14:00:00.000Z" });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [existingTask], workSessions: [completed, planned] });
+    const record = await createLifeChangeProposal({
+      command: command("remaining", { kind: "replan_schedule", window: WINDOW, rules: RULES }),
+    }, store);
+    const created = record.proposal.mutations.filter((change) => change.entityType === "workSession" && change.before === null);
+    expect(created).toHaveLength(1);
+    expect((created[0].after as WorkSession).chunk.plannedMinutes).toBe(60);
+  });
+
+  it("never moves completed or in-progress sessions during bounded replanning", async () => {
+    const existingTask = task("work", { estimatedMinutes: 120 });
+    const completed = session("done", "work", { status: "completed", actual: { actualMinutes: 60, completedAt: RECEIVED_AT } });
+    const active = session("active", "work", { status: "in_progress", actual: { startedAt: RECEIVED_AT } });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [existingTask], workSessions: [completed, active] });
+    const record = await createLifeChangeProposal({ command: command("immutable", { kind: "replan_schedule", window: WINDOW, rules: RULES }) }, store);
+    expect(record.proposal.mutations.some((change) => change.entityId === "done" || change.entityId === "active")).toBe(false);
+  });
+
+  it("does not churn planned sessions on unrelated days", async () => {
+    const tomorrow = session("tomorrow", "work", { plannedStart: "2026-08-11T13:00:00.000Z", plannedEnd: "2026-08-11T14:00:00.000Z" });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [tomorrow] });
+    const record = await createLifeChangeProposal({ command: command("bounded", { kind: "replan_schedule", window: WINDOW, rules: RULES }) }, store);
+    expect(record.proposal.mutations.some((change) => change.entityId === tomorrow.id)).toBe(false);
+    expect(store.getSnapshot().workSessions[0]).toEqual(tomorrow);
+  });
+
+  it("Skip preserves history and returns its effort to scheduling demand", async () => {
+    const planned = session("today", "work");
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [planned] });
+    const skip = await createLifeChangeProposal({ command: command("skip", { kind: "skip_work_session", workSessionId: planned.id }) }, store);
+    await applyLifeChangeProposal(skip.proposal.id, store, { createId: () => "skip-change" });
+    expect(store.getSnapshot().workSessions[0].status).toBe("skipped");
+
+    const replan = await createLifeChangeProposal({ command: command("replace-skip", { kind: "replan_schedule", window: TOMORROW, rules: RULES }) }, store);
+    expect(replan.proposal.mutations.some((change) => change.entityType === "workSession" && change.before === null)).toBe(true);
+  });
+
+  it("Defer moves a planned WorkSession into a valid later window", async () => {
+    const planned = session("today", "work");
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [planned] });
+    const record = await createLifeChangeProposal({
+      command: command("defer", { kind: "defer_work_session", workSessionId: planned.id, window: TOMORROW, rules: RULES }),
+    }, store);
+    const changed = record.proposal.mutations.find((change) => change.entityId === planned.id);
+    expect((changed?.after as WorkSession).plannedStart.startsWith("2026-08-11")).toBe(true);
+    expect((changed?.after as WorkSession).provenance.kind).toBe("defer");
+  });
+
+  it("Defer respects an exact user-requested not-before time inside the target window", async () => {
+    const planned = session("today", "work");
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [planned] });
+    const notBefore = "2026-08-11T18:00:00.000Z";
+    const record = await createLifeChangeProposal({
+      command: command("defer-after-six", {
+        kind: "defer_work_session",
+        workSessionId: planned.id,
+        window: TOMORROW,
+        notBefore,
+        rules: RULES,
+      }),
+    }, store);
+    const changed = record.proposal.mutations.find((change) => change.entityId === planned.id);
+    expect(Date.parse((changed?.after as WorkSession).plannedStart)).toBeGreaterThanOrEqual(Date.parse(notBefore));
+  });
+
+  it("returns a structured unscheduled reason when Defer is impossible", async () => {
+    const planned = session("today", "work");
+    const blocking: Event = { ...fixedEvent(), start: TOMORROW.start, end: TOMORROW.end };
+    const store = new MemoryProposalStore({ ...emptySnapshot(), events: [blocking], tasks: [task("work")], workSessions: [planned] });
+    const record = await createLifeChangeProposal({
+      command: command("defer-impossible", { kind: "defer_work_session", workSessionId: planned.id, window: TOMORROW, rules: RULES }),
+    }, store);
+    expect(record.proposal.preview?.schedule.unscheduled).toEqual([
+      expect.objectContaining({ entityId: "work", reason: "insufficient_capacity" }),
+    ]);
+    expect(record.proposal.mutations).toEqual([]);
+  });
+
+  it("completing a Task atomically cancels its future planned sessions", async () => {
+    const planned = session("future", "work");
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [planned] });
+    const record = await createLifeChangeProposal({
+      command: command("complete-task", { kind: "set_task_status", taskId: "work", status: "completed" }),
+    }, store);
+    expect(record.proposal.mutations.map((change) => change.entityType).sort()).toEqual(["task", "workSession"]);
+    await applyLifeChangeProposal(record.proposal.id, store, { createId: () => "complete-task-change" });
+    expect(store.getSnapshot().tasks[0].completed).toBe(true);
+    expect(store.getSnapshot().workSessions[0].status).toBe("cancelled");
+  });
+
+  it("records session start and completion without overwriting planned timing", async () => {
+    const planned = session("execute", "work");
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [planned] });
+    const start = await createLifeChangeProposal({ command: command("start", { kind: "start_work_session", workSessionId: planned.id }) }, store);
+    await applyLifeChangeProposal(start.proposal.id, store, { createId: () => "start-change" });
+    const complete = await createLifeChangeProposal({
+      command: { ...command("complete", { kind: "complete_work_session", workSessionId: planned.id }), receivedAt: "2026-08-10T12:45:00.000Z" },
+    }, store);
+    await applyLifeChangeProposal(complete.proposal.id, store, { createId: () => "complete-change" });
+    expect(store.getSnapshot().workSessions[0]).toMatchObject({
+      status: "completed",
+      plannedStart: planned.plannedStart,
+      plannedEnd: planned.plannedEnd,
+      actual: { startedAt: RECEIVED_AT, completedAt: "2026-08-10T12:45:00.000Z", actualMinutes: 45 },
+    });
+  });
+
+  it("exact Undo restores a multi-session schedule byte-for-byte", async () => {
+    const store = new MemoryProposalStore();
+    const before = store.getSnapshot();
+    const record = await createLifeChangeProposal({
+      command: command("undo-sessions", { kind: "make_room", task: { title: "Physics", estimatedMinutes: 180 }, window: WINDOW, rules: RULES }),
+    }, store);
+    const applied = await applyLifeChangeProposal(record.proposal.id, store, { createId: () => "undo-change" });
     await undoChangeSet(applied.changeSetId, store, { now: () => new Date(UNDONE_AT) });
     expect(store.getSnapshot()).toEqual(before);
   });
 
-  it("preserves already-completed work during replanning", async () => {
-    const completed = task("completed", {
-      completed: true,
-      actual: { completedAt: "2026-08-10T13:30:00.000Z", actualMinutes: 30 },
-      planned: [{
-        blockId: "completed-block",
-        start: "2026-08-10T13:00:00.000Z",
-        end: "2026-08-10T13:30:00.000Z",
-        planFingerprint: "completed-plan",
-        appliedAt: "2026-08-09T00:00:00.000Z",
-      }],
+  it("refuses exact Undo after a conflicting later WorkSession mutation", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [session("target", "work")] });
+    const record = await createLifeChangeProposal({ command: command("skip-conflict", { kind: "skip_work_session", workSessionId: "target" }) }, store);
+    const applied = await applyLifeChangeProposal(record.proposal.id, store, { createId: () => "skip-conflict-change" });
+    store.snapshot.workSessions[0].statusReason = "Edited later";
+    await expect(undoChangeSet(applied.changeSetId, store)).rejects.toMatchObject({ code: "undo_conflict" });
+  });
+
+  it("cancels stale planned sessions atomically when a fixed event changes", async () => {
+    const planned = session("affected", "work");
+    const unrelated = session("unrelated", "work", {
+      plannedStart: "2026-08-11T13:00:00.000Z",
+      plannedEnd: "2026-08-11T14:00:00.000Z",
     });
-    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [completed] });
+    const store = new MemoryProposalStore({
+      ...emptySnapshot(),
+      tasks: [task("work")],
+      workSessions: [planned, unrelated],
+    });
     const record = await createLifeChangeProposal({
-      command: command("preserve-completed", { kind: "replan_schedule", window: WINDOW, rules: RULES }),
+      command: command("new-event", { kind: "create_event", event: {
+        title: "Meeting",
+        start: "2026-08-10T13:30:00.000Z",
+        end: "2026-08-10T14:30:00.000Z",
+      } }),
     }, store);
-
-    expect(record.proposal.mutations.some((change) => change.entityId === completed.id)).toBe(false);
-    expect(store.getSnapshot().tasks[0]).toEqual(completed);
+    expect(record.proposal.mutations.map((change) => change.entityType).sort()).toEqual(["event", "workSession"]);
+    const invalidated = record.proposal.mutations.find((change) => change.entityType === "workSession");
+    expect(invalidated?.entityId).toBe("affected");
+    expect((invalidated?.after as WorkSession).status).toBe("cancelled");
+    expect(record.proposal.mutations.some((change) => change.entityId === "unrelated")).toBe(false);
   });
 
-  it("rejects a stale multi-change proposal before applying any part", async () => {
-    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("existing")] });
-    const record = await createLifeChangeProposal({
-      command: command("stale-room", {
-        kind: "make_room",
-        task: { title: "Physics", estimatedMinutes: 120 },
-        window: WINDOW,
-        rules: RULES,
-      }),
-    }, store);
-    const before = store.getSnapshot();
-    store.revision = 1;
-
-    await expect(applyLifeChangeProposal(record.proposal.id, store)).rejects.toMatchObject({ code: "stale_proposal" });
-    expect(store.getSnapshot()).toEqual(before);
-  });
-
-  it("undoes exact create, update, and delete effects", async () => {
-    const original = task("target", { title: "Original" });
-    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [original] });
-
-    const update = await createLifeChangeProposal({
-      command: command("update", { kind: "update_task", taskId: "target", patch: { title: "Updated" } }),
-    }, store);
-    const updateResult = await applyLifeChangeProposal(update.proposal.id, store, {
-      now: () => new Date(APPLIED_AT), createId: () => "change-update",
-    });
-    expect(store.getSnapshot().tasks[0].title).toBe("Updated");
-    await undoChangeSet(updateResult.changeSetId, store, { now: () => new Date(UNDONE_AT) });
-    expect(store.getSnapshot().tasks).toEqual([original]);
-
-    const deletion = await createLifeChangeProposal({
-      command: command("delete", { kind: "delete_entity", entityType: "task", entityId: "target" }),
-    }, store);
-    const deleteResult = await applyLifeChangeProposal(deletion.proposal.id, store, {
-      now: () => new Date(APPLIED_AT), createId: () => "change-delete",
-    });
-    expect(store.getSnapshot().tasks).toEqual([]);
-    await undoChangeSet(deleteResult.changeSetId, store, { now: () => new Date(UNDONE_AT) });
-    expect(store.getSnapshot().tasks).toEqual([original]);
-
-    const creation = await createLifeChangeProposal({
-      command: command("create", { kind: "create_task", task: { title: "Created" } }),
-    }, store);
-    const createResult = await applyLifeChangeProposal(creation.proposal.id, store, {
-      now: () => new Date(APPLIED_AT), createId: () => "change-create",
-    });
-    expect(store.getSnapshot().tasks).toHaveLength(2);
-    await undoChangeSet(createResult.changeSetId, store, { now: () => new Date(UNDONE_AT) });
-    expect(store.getSnapshot().tasks).toEqual([original]);
-  });
-
-  it("refuses exact undo after a conflicting later mutation", async () => {
+  it("keeps provider-specific model names out of the serialized protocol", async () => {
     const store = new MemoryProposalStore();
     const record = await createLifeChangeProposal({
-      command: command("conflict", { kind: "create_task", task: { title: "Created" } }),
-    }, store);
-    const result = await applyLifeChangeProposal(record.proposal.id, store, {
-      now: () => new Date(APPLIED_AT), createId: () => "change-conflict",
-    });
-    store.snapshot.tasks[0] = { ...store.snapshot.tasks[0], title: "Edited later" };
-
-    await expect(undoChangeSet(result.changeSetId, store)).rejects.toMatchObject({ code: "undo_conflict" });
-    expect(store.getSnapshot().tasks[0].title).toBe("Edited later");
-  });
-
-  it("gives manual and future interpreter clients equivalent domain effects", async () => {
-    const intent: AtomicLifeOSIntent = { kind: "create_task", task: { title: "Equivalent", estimatedMinutes: 30 } };
-    const manual = await createLifeChangeProposal({ command: command("equivalent", intent) }, new MemoryProposalStore());
-    const interpreted = await createLifeChangeProposal({
-      command: command("equivalent", intent, {
+      command: command("neutral", { kind: "create_task", task: { title: "Neutral" } }, {
         clientId: "future-client",
         clientKind: "remote_interpreter",
         implementation: "replaceable-adapter",
       }),
-    }, new MemoryProposalStore());
-    const domain = (record: StoredLifeChangeProposal) => {
-      const after = record.proposal.mutations[0].after as Task;
-      return {
-        id: after.id,
-        title: after.title,
-        estimate: after.estimatedMinutes,
-        priority: after.priority,
-        schedulingType: after.schedulingType,
-        completed: after.completed,
-      };
-    };
-
-    expect(domain(manual)).toEqual(domain(interpreted));
-  });
-
-  it("serializes without provider-specific command schema and does not mutate entities during generation", async () => {
-    const store = new MemoryProposalStore({ ...emptySnapshot(), events: [fixedEvent()] });
-    const before = store.getSnapshot();
-    const record = await createLifeChangeProposal({
-      command: command("neutral", { kind: "create_event", event: {
-        title: "Class",
-        start: "2026-08-10T16:00:00.000Z",
-        end: "2026-08-10T17:00:00.000Z",
-      } }),
     }, store);
-    const serialized = JSON.stringify(record.proposal);
-
-    expect(serialized).not.toMatch(/openai|anthropic|ollama|hermes/i);
-    expect(JSON.parse(serialized)).toMatchObject({ schemaVersion: 1, understoodIntent: { kind: "create_event" } });
-    expect(store.getSnapshot()).toEqual(before);
+    expect(JSON.stringify(record.proposal)).not.toMatch(/openai|anthropic|ollama|hermes/i);
+    expect(store.getSnapshot()).toEqual(emptySnapshot());
   });
 });

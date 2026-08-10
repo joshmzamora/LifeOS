@@ -4,14 +4,17 @@ import type {
   ApplyLifeChangeProposalResponse,
   AtomicLifeOSIntent,
   LifeChangeProposal,
+  LifeOSCommand,
   UndoChangeSetResponse,
 } from "@lifeos/commands";
 import type { EntityType, LifeOSSnapshot } from "@lifeos/core";
+import type { SchedulerWindow } from "@lifeos/scheduler";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   requestApplyLifeChangeProposal,
   requestManualProposal,
+  requestLifeChangeProposal,
   requestTaskProposal,
   requestUndoChangeSet,
 } from "@/lib/commands/life-change-client";
@@ -28,6 +31,7 @@ interface LifeOSStore {
   error: string | null;
   refresh(): Promise<void>;
   proposeEvent(input: NewEventInput, eventId?: string): Promise<LifeChangeProposal>;
+  proposeCommand(command: LifeOSCommand): Promise<LifeChangeProposal>;
   proposeTask(
     input: NewTaskInput,
     requestedOutcome: "capture" | "capture_and_schedule",
@@ -36,12 +40,20 @@ interface LifeOSStore {
   ): Promise<LifeChangeProposal>;
   proposeTaskUpdate(id: string, input: NewTaskInput): Promise<LifeChangeProposal>;
   proposeRoutine(input: NewRoutineInput, routineId?: string): Promise<LifeChangeProposal>;
-  proposeReplan(date: Date, preferences: LifeOSPreferences): Promise<LifeChangeProposal>;
+  proposeReplan(date: Date, preferences: LifeOSPreferences, notBefore?: string): Promise<LifeChangeProposal>;
   applyLifeChangeProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   undoChangeSet(changeSetId: string): Promise<UndoChangeSetResponse>;
   deleteEvent(id: string): Promise<void>;
   deleteTask(id: string): Promise<void>;
-  startTask(id: string): Promise<void>;
+  startWorkSession(id: string): Promise<void>;
+  completeWorkSession(id: string): Promise<void>;
+  skipWorkSession(id: string): Promise<void>;
+  proposeDeferWorkSession(
+    id: string,
+    window: SchedulerWindow,
+    preferences: LifeOSPreferences,
+    notBefore?: string,
+  ): Promise<LifeChangeProposal>;
   toggleTask(id: string): Promise<void>;
   setRoutineActive(id: string, active: boolean): Promise<void>;
   deleteRoutine(id: string): Promise<void>;
@@ -83,6 +95,8 @@ export function useLifeOSStore(): LifeOSStore {
     );
   }, []);
 
+  const proposeCommand = useCallback((command: LifeOSCommand) => requestLifeChangeProposal(command), []);
+
   const proposeTask = useCallback((
     input: NewTaskInput,
     requestedOutcome: "capture" | "capture_and_schedule",
@@ -104,15 +118,18 @@ export function useLifeOSStore(): LifeOSStore {
       routineId ? `Update routine “${input.title}”.` : `Add routine “${input.title}”.`,
     ), []);
 
-  const proposeReplan = useCallback((date: Date, preferences: LifeOSPreferences) =>
-    requestManualProposal(
+  const proposeReplan = useCallback((date: Date, preferences: LifeOSPreferences, notBefore?: string) => {
+    const window = planningWindowForDate(date);
+    if (notBefore && Date.parse(notBefore) > Date.parse(window.start)) window.start = notBefore;
+    return requestManualProposal(
       {
         kind: "replan_schedule",
-        window: planningWindowForDate(date),
+        window,
         rules: planningRulesForPreferences(preferences),
       },
       `Replan ${date.toLocaleDateString(undefined, { month: "long", day: "numeric" })}.`,
-    ), []);
+    );
+  }, []);
 
   const applyLifeChangeProposal = useCallback(async (proposalId: string) => {
     const result = await requestApplyLifeChangeProposal(proposalId);
@@ -146,10 +163,36 @@ export function useLifeOSStore(): LifeOSStore {
   const deleteTask = useCallback((id: string) => deleteEntity("task", id), [deleteEntity]);
   const deleteRoutine = useCallback((id: string) => deleteEntity("routine", id), [deleteEntity]);
 
-  const startTask = useCallback((id: string) => executeRoutineMutation(
-    { kind: "set_task_status", taskId: id, status: "started" },
-    "Start this task now.",
+  const startWorkSession = useCallback((id: string) => executeRoutineMutation(
+    { kind: "start_work_session", workSessionId: id },
+    "Start this work session now.",
   ), [executeRoutineMutation]);
+
+  const completeWorkSession = useCallback((id: string) => executeRoutineMutation(
+    { kind: "complete_work_session", workSessionId: id },
+    "Complete this work session.",
+  ), [executeRoutineMutation]);
+
+  const skipWorkSession = useCallback((id: string) => executeRoutineMutation(
+    { kind: "skip_work_session", workSessionId: id },
+    "Skip this work session.",
+  ), [executeRoutineMutation]);
+
+  const proposeDeferWorkSession = useCallback((
+    id: string,
+    window: SchedulerWindow,
+    preferences: LifeOSPreferences,
+    notBefore?: string,
+  ) => requestManualProposal(
+    {
+      kind: "defer_work_session",
+      workSessionId: id,
+      window,
+      rules: planningRulesForPreferences(preferences),
+      ...(notBefore ? { notBefore } : {}),
+    },
+    "Move this work session to a valid later time.",
+  ), []);
 
   const toggleTask = useCallback((id: string) => {
     const task = data.tasks.find((item) => item.id === id);
@@ -171,6 +214,7 @@ export function useLifeOSStore(): LifeOSStore {
     error,
     refresh,
     proposeEvent,
+    proposeCommand,
     proposeTask,
     proposeTaskUpdate,
     proposeRoutine,
@@ -179,7 +223,10 @@ export function useLifeOSStore(): LifeOSStore {
     undoChangeSet,
     deleteEvent,
     deleteTask,
-    startTask,
+    startWorkSession,
+    completeWorkSession,
+    skipWorkSession,
+    proposeDeferWorkSession,
     toggleTask,
     setRoutineActive,
     deleteRoutine,

@@ -1,4 +1,4 @@
-import type { LifeOSSnapshot } from "@lifeos/core";
+import { normalizeLifeOSSnapshot, type LifeOSSnapshot } from "@lifeos/core";
 import { openDB, type DBSchema } from "idb";
 
 interface LifeOSCacheDatabase extends DBSchema {
@@ -24,7 +24,7 @@ const cacheDatabase = () =>
 export async function readCachedSnapshot(workspaceId: string): Promise<LifeOSSnapshot | null> {
   const database = await cacheDatabase();
   const cached = await database.get("snapshots", workspaceId);
-  return cached?.snapshot ?? null;
+  return cached?.snapshot ? normalizeLifeOSSnapshot(cached.snapshot) : null;
 }
 
 export async function writeCachedSnapshot(

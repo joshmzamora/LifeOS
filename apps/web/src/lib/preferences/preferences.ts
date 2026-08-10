@@ -69,10 +69,12 @@ export function savePreferences(storage: PreferenceStorage, preferences: LifeOSP
 export function planningRulesForPreferences(preferences: LifeOSPreferences): {
   dayStartsAt: string;
   dayEndsAt: string;
+  timeZone: string;
 } {
   return {
     dayStartsAt: preferences.planningDayStart,
     dayEndsAt: preferences.planningDayEnd,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   };
 }
 

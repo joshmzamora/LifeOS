@@ -1,0 +1,65 @@
+import { z } from "zod";
+import type { BrowserCommandAdapter, BrowserModelSettings, CoordinatorUnderstanding } from "./types";
+
+const understandingSchema = z.object({
+  kind: z.enum([
+    "create_task",
+    "create_event",
+    "replan_schedule",
+    "defer_work_session",
+    "skip_work_session",
+    "start_work_session",
+    "complete_work_session",
+    "what_now",
+    "unknown",
+  ]),
+  summary: z.string(),
+  title: z.string().optional(),
+  target: z.string().optional(),
+  due: z.string().optional(),
+  estimatedMinutes: z.number().int().positive().optional(),
+  start: z.string().optional(),
+  end: z.string().optional(),
+  dateHint: z.enum(["today", "tomorrow", "tonight", "afternoon"]).optional(),
+  notBefore: z.string().optional(),
+  confidence: z.number().min(0).max(1),
+});
+
+export class OpenAICompatibleBrowserAdapter implements BrowserCommandAdapter {
+  readonly id: string;
+
+  constructor(
+    private readonly settings: BrowserModelSettings,
+    private readonly apiKey: string,
+  ) {
+    this.id = `browser:${settings.providerName || "openai-compatible"}`;
+  }
+
+  async interpret(text: string, context: string, signal?: AbortSignal): Promise<CoordinatorUnderstanding> {
+    if (!this.settings.endpoint.trim() || !this.settings.model.trim()) {
+      throw new Error("A compatible endpoint and model are required.");
+    }
+    const [{ createOpenAICompatible }, { generateText, Output }] = await Promise.all([
+      import("@ai-sdk/openai-compatible"),
+      import("ai"),
+    ]);
+    const provider = createOpenAICompatible({
+      name: this.settings.providerName || "lifeos-browser-model",
+      baseURL: this.settings.endpoint.replace(/\/$/, ""),
+      ...(this.apiKey ? { apiKey: this.apiKey } : {}),
+    });
+    const result = await generateText({
+      model: provider.chatModel(this.settings.model),
+      output: Output.object({ schema: understandingSchema }),
+      abortSignal: signal,
+      system: [
+        "You interpret one user message for LifeOS. Return only the requested typed structure.",
+        "Never invent entity IDs, times, dates, durations, or completion state.",
+        "Use target for fuzzy entity names. Use ISO timestamps only when the user stated enough information.",
+        "Choose unknown when essential intent is missing. LifeOS, not you, validates and schedules changes.",
+      ].join(" "),
+      prompt: `Current LifeOS context:\n${context}\n\nUser message:\n${text}`,
+    });
+    return result.output;
+  }
+}

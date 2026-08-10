@@ -1,47 +1,19 @@
-import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
-import { prepareEntityDelete, prepareEntitySave } from "./entity-mutation-invalidation";
+import { prepareEntitySave } from "./entity-mutation-invalidation";
 
-const CREATED_AT = "2026-08-09T18:00:00.000Z";
-const UPDATED_AT = "2026-08-09T19:00:00.000Z";
+const NOW = "2026-08-10T12:00:00.000Z";
 
-function planned(blockId: string, start: string) {
+function task(id = "task-1", overrides: Partial<Task> = {}): Task {
   return {
-    blockId,
-    start,
-    end: new Date(Date.parse(start) + 30 * 60 * 1000).toISOString(),
-    planFingerprint: "aaaaaaaaaaaaaaaa",
-    appliedAt: CREATED_AT,
-  };
-}
-
-function task(overrides: Partial<Task> = {}): Task {
-  return {
-    id: "task-1",
-    title: "Focused work",
+    id,
+    title: id,
     estimatedMinutes: 60,
-    priority: "high",
+    priority: "normal",
     schedulingType: "flexible",
     completed: false,
-    createdAt: CREATED_AT,
-    updatedAt: CREATED_AT,
-    planned: [planned("task-a", "2026-08-10T09:00:00.000Z")],
-    ...overrides,
-  };
-}
-
-function routine(overrides: Partial<Routine> = {}): Routine {
-  return {
-    id: "routine-1",
-    title: "Morning reset",
-    preferredWindow: { start: "07:00", end: "08:00" },
-    daysOfWeek: [1],
-    estimatedMinutes: 30,
-    schedulingType: "fixed",
-    active: true,
-    createdAt: CREATED_AT,
-    updatedAt: CREATED_AT,
-    planned: [planned("routine-a", "2026-08-10T07:00:00.000Z")],
+    createdAt: NOW,
+    updatedAt: NOW,
     ...overrides,
   };
 }
@@ -49,112 +21,129 @@ function routine(overrides: Partial<Routine> = {}): Routine {
 function event(overrides: Partial<Event> = {}): Event {
   return {
     id: "event-1",
-    title: "Class",
-    start: "2026-08-10T10:00:00.000Z",
-    end: "2026-08-10T11:00:00.000Z",
-    category: "Class",
+    title: "Meeting",
+    start: "2026-08-10T14:00:00.000Z",
+    end: "2026-08-10T15:00:00.000Z",
+    category: "Work",
     schedulingType: "fixed",
-    createdAt: CREATED_AT,
-    updatedAt: CREATED_AT,
+    createdAt: NOW,
+    updatedAt: NOW,
     ...overrides,
   };
 }
 
-function snapshot(): LifeOSSnapshot {
-  return { events: [event()], tasks: [task()], routines: [routine()], schemaVersion: 1 };
+function session(
+  id: string,
+  taskId: string,
+  status: WorkSession["status"] = "planned",
+  overrides: Partial<WorkSession> = {},
+): WorkSession {
+  return {
+    id,
+    taskId,
+    plannedStart: "2026-08-10T13:00:00.000Z",
+    plannedEnd: "2026-08-10T14:00:00.000Z",
+    status,
+    createdAt: NOW,
+    updatedAt: NOW,
+    planFingerprint: "plan",
+    planningWindow: { start: "2026-08-10T00:00:00.000Z", end: "2026-08-11T00:00:00.000Z" },
+    chunk: { index: 0, count: 1, plannedMinutes: 60 },
+    schedulerReason: "Scheduled.",
+    provenance: { kind: "scheduler" },
+    ...overrides,
+  };
 }
 
-describe("entity mutation committed-plan invalidation", () => {
-  it("clears the edited task and every committed sibling block after a scheduling edit", () => {
-    const prepared = prepareEntitySave(
-      snapshot(),
-      "task",
-      task({ estimatedMinutes: 90, updatedAt: UPDATED_AT }),
-      UPDATED_AT,
-    );
+function routine(): Routine {
+  return {
+    id: "routine-1",
+    title: "Reset",
+    preferredWindow: { start: "18:00", end: "19:00" },
+    daysOfWeek: [1],
+    estimatedMinutes: 30,
+    schedulingType: "flexible",
+    active: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    planned: [{ blockId: "routine-block", start: "2026-08-10T18:00:00.000Z", end: "2026-08-10T18:30:00.000Z", planFingerprint: "plan", appliedAt: NOW }],
+  };
+}
 
-    expect((prepared.entity as Task).planned).toBeUndefined();
-    expect(prepared.invalidated).toEqual([
-      expect.objectContaining({
-        entityType: "routine",
-        entity: expect.objectContaining({ id: "routine-1", planned: undefined }),
-      }),
+function snapshot(): LifeOSSnapshot {
+  return {
+    schemaVersion: 2,
+    events: [event()],
+    tasks: [task("task-1"), task("task-2")],
+    routines: [routine()],
+    workSessions: [
+      session("planned-1", "task-1"),
+      session("planned-2", "task-2"),
+      session("completed", "task-1", "completed"),
+      session("active", "task-1", "in_progress"),
+    ],
+  };
+}
+
+describe("entity mutation invalidation", () => {
+  it("cancels only planned sessions for a Task whose scheduling constraints changed", () => {
+    const state = snapshot();
+    const changed = { ...state.tasks[0], estimatedMinutes: 90, updatedAt: NOW };
+    const prepared = prepareEntitySave(state, "task", changed, NOW);
+    expect(prepared.invalidated.map((item) => item.entity.id)).toEqual(["planned-1"]);
+    expect((prepared.invalidated[0].entity as WorkSession).status).toBe("cancelled");
+  });
+
+  it("does not cancel sessions for a title-only Task edit", () => {
+    const state = snapshot();
+    const changed = { ...state.tasks[0], title: "Renamed" };
+    expect(prepareEntitySave(state, "task", changed, NOW).invalidated).toEqual([]);
+  });
+
+  it("invalidates only WorkSessions and routine blocks that conflict with a changed fixed event", () => {
+    const state = snapshot();
+    state.workSessions.push(session("unrelated", "task-2", "planned", {
+      plannedStart: "2026-08-11T16:00:00.000Z",
+      plannedEnd: "2026-08-11T17:00:00.000Z",
+    }));
+    const changed = { ...state.events[0], start: "2026-08-10T13:00:00.000Z", end: "2026-08-10T14:00:00.000Z" };
+    const invalidated = prepareEntitySave(state, "event", changed, NOW).invalidated;
+    expect(invalidated.map((item) => `${item.entityType}:${item.entity.id}`).sort()).toEqual([
+      "workSession:planned-1",
+      "workSession:planned-2",
     ]);
+    expect(invalidated.some((item) => item.entity.id === "unrelated")).toBe(false);
   });
 
-  it("preserves plans for event metadata edits and clears them for scheduling edits", () => {
-    const renamed = prepareEntitySave(
-      snapshot(),
-      "event",
-      event({ title: "Renamed class", updatedAt: UPDATED_AT }),
-      UPDATED_AT,
-    );
-    expect(renamed.invalidated).toEqual([]);
-
-    const moved = prepareEntitySave(
-      snapshot(),
-      "event",
-      event({
-        start: "2026-08-10T09:00:00.000Z",
-        end: "2026-08-10T10:00:00.000Z",
-        updatedAt: UPDATED_AT,
-      }),
-      UPDATED_AT,
-    );
-    expect(moved.invalidated).toHaveLength(2);
-    expect(moved.invalidated.every((update) => update.entity.planned === undefined)).toBe(true);
+  it("removes only the conflicting occurrence from a routine plan", () => {
+    const state = snapshot();
+    state.routines[0].planned = [
+      ...(state.routines[0].planned ?? []),
+      { blockId: "routine-next", start: "2026-08-17T18:00:00.000Z", end: "2026-08-17T18:30:00.000Z", planFingerprint: "plan", appliedAt: NOW },
+    ];
+    const changed = { ...state.events[0], start: "2026-08-10T18:00:00.000Z", end: "2026-08-10T18:15:00.000Z" };
+    const invalidated = prepareEntitySave(state, "event", changed, NOW).invalidated;
+    const updated = invalidated.find((item) => item.entityType === "routine")?.entity as Routine;
+    expect(updated.planned?.map((timing) => timing.blockId)).toEqual(["routine-next"]);
   });
 
-  it("invalidates all remaining committed timing on task or event deletion", () => {
-    const eventDelete = prepareEntityDelete(snapshot(), "event", "event-1", UPDATED_AT);
-    expect(eventDelete).toHaveLength(2);
-
-    const taskDelete = prepareEntityDelete(snapshot(), "task", "task-1", UPDATED_AT);
-    expect(taskDelete).toEqual([
-      expect.objectContaining({
-        entityType: "routine",
-        entity: expect.objectContaining({ planned: undefined }),
-      }),
-    ]);
+  it("targets conflicts from a recurring event without disturbing other days", () => {
+    const state = snapshot();
+    state.workSessions = [
+      session("monday", "task-1", "planned", { plannedStart: "2026-08-17T13:30:00.000Z", plannedEnd: "2026-08-17T14:30:00.000Z" }),
+      session("tuesday", "task-2", "planned", { plannedStart: "2026-08-18T13:30:00.000Z", plannedEnd: "2026-08-18T14:30:00.000Z" }),
+    ];
+    const changed = event({
+      start: "2026-08-10T14:00:00.000Z",
+      end: "2026-08-10T15:00:00.000Z",
+      recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [1] },
+    });
+    expect(prepareEntitySave(state, "event", changed, NOW).invalidated.map((item) => item.entity.id)).toEqual(["monday"]);
   });
 
-  it("does not invalidate plans for metadata-only task edits or missing deletes", () => {
-    const renamed = prepareEntitySave(
-      snapshot(),
-      "task",
-      task({ title: "Renamed work", updatedAt: UPDATED_AT }),
-      UPDATED_AT,
-    );
-    expect((renamed.entity as Task).planned).toHaveLength(1);
-    expect(renamed.invalidated).toEqual([]);
-    expect(prepareEntityDelete(snapshot(), "event", "missing", UPDATED_AT)).toEqual([]);
+  it("does not invalidate execution state for a metadata-only Event edit", () => {
+    const state = snapshot();
+    expect(prepareEntitySave(state, "event", { ...state.events[0], title: "Renamed" }, NOW).invalidated).toEqual([]);
   });
 
-  it("completes only the current task while preserving the rest of the committed day", () => {
-    const completed = prepareEntitySave(
-      snapshot(),
-      "task",
-      task({ completed: true, updatedAt: UPDATED_AT }),
-      UPDATED_AT,
-    );
-
-    expect((completed.entity as Task).planned).toBeUndefined();
-    expect(completed.invalidated).toEqual([]);
-  });
-
-  it("invalidates the committed day when a completed task is reopened", () => {
-    const current = snapshot();
-    current.tasks = [task({ completed: true })];
-    const reopened = prepareEntitySave(
-      current,
-      "task",
-      task({ completed: false, updatedAt: UPDATED_AT }),
-      UPDATED_AT,
-    );
-
-    expect((reopened.entity as Task).planned).toBeUndefined();
-    expect(reopened.invalidated).toEqual([
-      expect.objectContaining({ entityType: "routine", entity: expect.objectContaining({ planned: undefined }) }),
-    ]);
-  });
 });

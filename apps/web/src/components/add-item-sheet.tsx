@@ -42,7 +42,7 @@ function localDateTime(date: string, time: string): string {
   return new Date(`${date}T${time}:00`).toISOString();
 }
 
-const ESTIMATES = [15, 30, 45, 60, 90, 120];
+const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
 
 export function AddItemSheet({
   open,
@@ -203,7 +203,7 @@ export function AddItemSheet({
   const busy = submitting || deleting || applying;
 
   if (proposal) {
-    const block = proposal.preview?.schedule.blocks[0];
+    const blocks = proposal.preview?.schedule.blocks ?? [];
     const warning = proposal.preview?.schedule.unscheduled[0];
     const formatTime = (value: string) => new Intl.DateTimeFormat(undefined, {
       weekday: "short",
@@ -242,23 +242,23 @@ export function AddItemSheet({
                   </span>
                   <div>
                     <small>{action} {change.entityType}</small>
-                    <strong>{item?.title ?? "LifeOS item"}</strong>
+                    <strong>{item && "title" in item ? item.title : "Scheduled work session"}</strong>
                     <p>{change.reason}</p>
                   </div>
                 </div>
               );
             })}
 
-            {block && (
-              <div className={styles.proposalSchedule}>
+            {blocks.map((block, index) => (
+              <div className={styles.proposalSchedule} key={block.id}>
                 <CalendarClock aria-hidden="true" size={18} />
                 <div>
-                  <small>Deterministic schedule</small>
+                  <small>Deterministic schedule {blocks.length > 1 ? `${index + 1} of ${blocks.length}` : ""}</small>
                   <strong>{formatTime(block.start)}–{new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(block.end))}</strong>
                   <p>{block.reason}</p>
                 </div>
               </div>
-            )}
+            ))}
 
             {warning && (
               <div className={styles.proposalWarning} role="status">

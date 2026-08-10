@@ -1,4 +1,11 @@
-import type { Event, Routine, Task, TaskPriority } from "@lifeos/core";
+import {
+  taskEffortSummary,
+  type Event,
+  type Routine,
+  type Task,
+  type TaskPriority,
+  type WorkSession,
+} from "@lifeos/core";
 
 export interface SchedulerWindow {
   start: string;
@@ -18,13 +25,17 @@ export interface SchedulerInput {
   events: Event[];
   tasks: Task[];
   routines: Routine[];
+  workSessions: WorkSession[];
   rules: SchedulerRules;
 }
 
 export interface ProposedTimeBlock {
   id: string;
   entityId: string;
-  entityType: "task" | "routine";
+  entityType: "workSession" | "routine";
+  taskId?: string;
+  chunkIndex?: number;
+  chunkCount?: number;
   start: string;
   end: string;
   reason: string;
@@ -77,7 +88,10 @@ type Interval = {
 interface Candidate {
   key: string;
   entityId: string;
-  entityType: "task" | "routine";
+  entityType: "workSession" | "routine";
+  taskId?: string;
+  chunkIndex?: number;
+  chunkCount?: number;
   occurrenceDate?: string;
   durationMs: number;
   schedulingType: SchedulingType;
@@ -105,6 +119,27 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
 const zonedFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+export const WORK_SESSION_CHUNK_POLICY = {
+  preferredMinutes: 60,
+  minimumMinutes: 30,
+  maximumMinutes: 90,
+} as const;
+
+export function chunkWorkMinutes(totalMinutes: number): number[] {
+  if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return [];
+  const total = Math.round(totalMinutes);
+  if (total <= WORK_SESSION_CHUNK_POLICY.maximumMinutes) return [total];
+
+  const minimumCount = Math.ceil(total / WORK_SESSION_CHUNK_POLICY.maximumMinutes);
+  const maximumCount = Math.max(1, Math.floor(total / WORK_SESSION_CHUNK_POLICY.minimumMinutes));
+  const preferredCount = Math.max(1, Math.round(total / WORK_SESSION_CHUNK_POLICY.preferredMinutes));
+  const count = Math.min(maximumCount, Math.max(minimumCount, preferredCount));
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+
+  return Array.from({ length: count }, (_, index) => base + (index < remainder ? 1 : 0));
+}
 
 function parseInstant(value: string, label: string): number {
   const instant = Date.parse(value);
@@ -366,6 +401,25 @@ function eventIntervals(event: Event, bounds: Interval, timeZone: string): Inter
   return result;
 }
 
+export function eventOverlapsWindow(
+  event: Event,
+  window: SchedulerWindow,
+  timeZone = "UTC",
+): boolean {
+  const bounds = { start: parseInstant(window.start, "window start"), end: parseInstant(window.end, "window end") };
+  if (bounds.end <= bounds.start) return false;
+  return eventIntervals(event, bounds, timeZone).length > 0;
+}
+
+function workSessionIntervals(session: WorkSession, bounds: Interval): Interval[] {
+  if (session.status !== "planned" && session.status !== "in_progress") return [];
+  const start = parseInstant(session.plannedStart, `work session ${session.id} planned start`);
+  const end = parseInstant(session.plannedEnd, `work session ${session.id} planned end`);
+  if (end <= start) throw new RangeError(`work session ${session.id} must end after it starts`);
+  const clamped = clampInterval({ start, end }, bounds);
+  return clamped ? [clamped] : [];
+}
+
 function priorityRank(priority: TaskPriority): number {
   if (priority === "high") return 0;
   if (priority === "normal") return 1;
@@ -434,6 +488,9 @@ function taskCandidates(
       due = Math.min(parsed, bounds.end);
     }
 
+    const effort = taskEffortSummary(task, input.workSessions);
+    if (effort.remainingUnscheduledMinutes <= 0) continue;
+
     const eligibleWindows = planningWindows
       .map((window) => clampInterval(window, { start: bounds.start, end: due }))
       .filter((window): window is Interval => Boolean(window));
@@ -442,19 +499,25 @@ function taskCandidates(
       continue;
     }
 
-    candidates.push({
-      key: `task:${task.id}`,
-      entityId: task.id,
-      entityType: "task",
-      durationMs: task.estimatedMinutes * MINUTE_MS,
-      schedulingType: task.schedulingType,
-      priorityRank: priorityRank(task.priority),
-      latestEnd: due,
-      eligibleWindows,
-      preferredWindows: [],
-      reason: task.due
-        ? `Scheduled before ${formatIso(due)} using due-date and ${task.priority}-priority ordering.`
-        : `Scheduled using ${task.priority}-priority deterministic ordering.`,
+    const chunks = chunkWorkMinutes(effort.remainingUnscheduledMinutes);
+    chunks.forEach((minutes, index) => {
+      candidates.push({
+        key: `task:${task.id}:chunk:${index + 1}:${chunks.length}`,
+        entityId: task.id,
+        entityType: "workSession",
+        taskId: task.id,
+        chunkIndex: index,
+        chunkCount: chunks.length,
+        durationMs: minutes * MINUTE_MS,
+        schedulingType: task.schedulingType,
+        priorityRank: priorityRank(task.priority),
+        latestEnd: due,
+        eligibleWindows,
+        preferredWindows: [],
+        reason: task.due
+          ? `Work session ${index + 1} of ${chunks.length}; scheduled before ${formatIso(due)} using due-date and ${task.priority}-priority ordering.`
+          : `Work session ${index + 1} of ${chunks.length}; scheduled using ${task.priority}-priority deterministic ordering.`,
+      });
     });
   }
   return candidates;
@@ -637,7 +700,10 @@ export class DeterministicTimeBlockScheduler implements DeterministicScheduler {
     const breakMs = input.rules.minimumBreakMinutes * MINUTE_MS;
 
     const occupied = mergeIntervals(
-      input.events.flatMap((event) => eventIntervals(event, bounds, input.rules.timeZone)),
+      [
+        ...input.events.flatMap((event) => eventIntervals(event, bounds, input.rules.timeZone)),
+        ...input.workSessions.flatMap((session) => workSessionIntervals(session, bounds)),
+      ],
     );
     const candidates = [
       ...taskCandidates(input, planningWindows, bounds, unscheduled),
@@ -656,7 +722,7 @@ export class DeterministicTimeBlockScheduler implements DeterministicScheduler {
         addUnscheduled(
           unscheduled,
           candidate.entityId,
-          candidate.entityType,
+          candidate.entityType === "workSession" ? "task" : "routine",
           fixedRoutine ? "preferred_window_unavailable" : "insufficient_capacity",
           fixedRoutine
             ? `The fixed preferred window on ${candidate.occurrenceDate} does not have ${candidate.durationMs / MINUTE_MS} free minutes.`
@@ -678,10 +744,14 @@ export class DeterministicTimeBlockScheduler implements DeterministicScheduler {
         : candidate.entityType === "routine" && candidate.preferredWindows.length > 0
           ? `Routine occurrence for ${candidate.occurrenceDate}; preferred time was unavailable, so the earliest eligible fallback was used.`
           : candidate.reason;
+      const blockFingerprint = fingerprint(`${inputFingerprint}:${candidate.key}:${startIso}:${endIso}`);
       blocks.push({
-        id: `block-${fingerprint(`${inputFingerprint}:${candidate.key}:${startIso}:${endIso}`)}`,
-        entityId: candidate.entityId,
+        id: `block-${blockFingerprint}`,
+        entityId: candidate.entityType === "workSession" ? `session-${blockFingerprint}` : candidate.entityId,
         entityType: candidate.entityType,
+        ...(candidate.taskId ? { taskId: candidate.taskId } : {}),
+        ...(candidate.chunkIndex !== undefined ? { chunkIndex: candidate.chunkIndex } : {}),
+        ...(candidate.chunkCount !== undefined ? { chunkCount: candidate.chunkCount } : {}),
         start: startIso,
         end: endIso,
         reason,

@@ -7,6 +7,7 @@ import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import preferenceStyles from "./preferences.module.css";
 import styles from "./routine-management.module.css";
+import { CoordinatorSettings } from "./coordinator-settings";
 
 interface SettingsViewProps {
   routines: Routine[];
@@ -229,6 +230,8 @@ export function SettingsView({
           </div>
         </div>
       </section>
+
+      <CoordinatorSettings />
     </div>
   );
 }

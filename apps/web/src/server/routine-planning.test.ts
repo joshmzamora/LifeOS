@@ -25,7 +25,7 @@ function routine(overrides: Partial<Routine> = {}): Routine {
 }
 
 function snapshot(routines: Routine[]): LifeOSSnapshot {
-  return { events: [], tasks: [], routines, schemaVersion: 1 };
+  return { events: [], tasks: [], routines, workSessions: [], schemaVersion: 2 };
 }
 
 describe("routine planning integration", () => {
