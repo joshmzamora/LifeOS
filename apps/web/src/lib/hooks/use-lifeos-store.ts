@@ -249,9 +249,11 @@ export function useLifeOSStore(): LifeOSStore {
 
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
-    refresh().finally(() => {
-      setLoading(false);
-      if (navigator.onLine) void syncOfflineMutations();
+    const initialFrame = window.requestAnimationFrame(() => {
+      void refresh().finally(() => {
+        setLoading(false);
+        if (navigator.onLine) void syncOfflineMutations();
+      });
     });
 
     let resumeTimer: number | undefined;
@@ -270,6 +272,7 @@ export function useLifeOSStore(): LifeOSStore {
     window.addEventListener("pageshow", requestResumeRefresh);
     document.addEventListener("visibilitychange", requestResumeRefresh);
     return () => {
+      window.cancelAnimationFrame(initialFrame);
       if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
       window.removeEventListener("online", reconnect);
       window.removeEventListener("pageshow", requestResumeRefresh);
