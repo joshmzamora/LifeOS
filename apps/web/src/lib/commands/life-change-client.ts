@@ -29,17 +29,39 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+function isConnectionFailure(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  if (error instanceof DOMException) {
+    return error.name === "AbortError" || error.name === "TimeoutError" || error.name === "NetworkError";
+  }
+  if (error instanceof Error) {
+    return error.name === "AbortError" || error.name === "TimeoutError" || error.name === "NetworkError";
+  }
+  return false;
+}
+
 async function post<T>(path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
-  const response = await (options.fetcher ?? fetch)(path, {
-    method: "POST",
-    cache: "no-store",
-    signal: options.signal ?? AbortSignal.timeout(4_000),
-    headers: {
-      "content-type": "application/json",
-      [WORKSPACE_HEADER]: options.workspaceId ?? getWorkspaceId(),
-    },
-    body: JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await (options.fetcher ?? fetch)(path, {
+      method: "POST",
+      cache: "no-store",
+      signal: options.signal ?? AbortSignal.timeout(4_000),
+      headers: {
+        "content-type": "application/json",
+        [WORKSPACE_HEADER]: options.workspaceId ?? getWorkspaceId(),
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    if (isConnectionFailure(error)) {
+      throw new LifeChangeRequestError(
+        "LifeOS can’t reach your workspace. Keep this review open and try again when you reconnect.",
+        "connection_unavailable",
+      );
+    }
+    throw error;
+  }
   if (!response.ok) {
     let detail = `LifeOS proposal request failed with ${response.status}`;
     let code: string | undefined;
