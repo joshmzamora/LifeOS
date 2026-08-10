@@ -176,14 +176,21 @@ export function LifeOSApp() {
     downloadWorkspaceBackup(createWorkspaceBackup(store.data, getWorkspaceId()));
   }, [store.data]);
 
+  const inspectBackup = useCallback(async (file: File) => {
+    const backup = parseWorkspaceBackup(await file.text());
+    const itemCount = backup.snapshot.events.length
+      + backup.snapshot.tasks.length
+      + backup.snapshot.routines.length
+      + backup.snapshot.workSessions.length;
+    return {
+      itemCount,
+      changingWorkspace: backup.workspaceId !== getWorkspaceId(),
+    };
+  }, []);
+
   const restoreBackup = useCallback(async (file: File): Promise<boolean> => {
     const backup = parseWorkspaceBackup(await file.text());
-    const itemCount = backup.snapshot.events.length + backup.snapshot.tasks.length + backup.snapshot.routines.length + backup.snapshot.workSessions.length;
     const changingWorkspace = backup.workspaceId !== getWorkspaceId();
-    const confirmed = window.confirm(
-      `Reconnect this browser to the backed-up LifeOS workspace with ${itemCount} saved item${itemCount === 1 ? "" : "s"}?${changingWorkspace ? " Background notifications on this device will need to be enabled again for the restored workspace." : ""}`,
-    );
-    if (!confirmed) return false;
     if (changingWorkspace) {
       await disablePushNotifications().catch(() => {
         // The browser subscription is removed in the client's cleanup path even if the old workspace is offline.
@@ -419,6 +426,7 @@ export function LifeOSApp() {
             onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
             onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
             onDownloadBackup={downloadBackup}
+            onInspectBackup={inspectBackup}
             onRestoreBackup={restoreBackup}
           />
         )}
