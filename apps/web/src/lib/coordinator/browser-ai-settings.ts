@@ -1,3 +1,4 @@
+import { browserAssistantProviderFromEndpoint } from "./browser-assistant-bridge";
 import type { BrowserModelSettings } from "./types";
 
 const SETTINGS_KEY = "lifeos-browser-model-v1";
@@ -31,8 +32,9 @@ export function validateBrowserModelSettings(settings: BrowserModelSettings): Br
 
   const normalized = normalizeBrowserModelSettings(settings);
   const issues: BrowserModelSettingsValidation["issues"] = {};
+  const browserAssistant = browserAssistantProviderFromEndpoint(normalized.endpoint);
   if (!normalized.endpoint) {
-    issues.endpoint = "Enter the connection address supplied by your model service.";
+    issues.endpoint = "Enter a model endpoint or a supported assistant website such as https://chatgpt.com or https://gemini.google.com.";
   } else {
     try {
       const endpoint = new URL(normalized.endpoint);
@@ -43,7 +45,9 @@ export function validateBrowserModelSettings(settings: BrowserModelSettings): Br
       issues.endpoint = "Enter a complete address, including http:// or https://.";
     }
   }
-  if (!normalized.model) issues.model = "Enter the model name or ID supplied by your model service.";
+  if (!browserAssistant && !normalized.model) {
+    issues.model = "Enter the model name or ID supplied by your model service.";
+  }
 
   return { valid: Object.keys(issues).length === 0, issues };
 }
