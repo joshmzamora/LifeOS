@@ -48,6 +48,7 @@ interface BrowserBridgeResponseMessage {
   text?: string;
   message?: string;
   providers?: BrowserAssistantProvider[];
+  automated?: boolean;
 }
 
 function hostnameFromEndpoint(endpoint: string): string | undefined {
@@ -155,7 +156,7 @@ function bridgeRequest<T>(
       if (data.type === "response") finish(() => resolve(data.text as T));
     };
     const timeout = window.setTimeout(() => {
-      finish(() => reject(new Error("The browser assistant handoff timed out. Return to the assistant tab, copy its JSON response, and use the LifeOS bridge button.")));
+      finish(() => reject(new Error("The automated browser-assistant handoff timed out. Check the temporary assistant tab and use the bridge's copy/return fallback if the site changed.")));
     }, timeoutMs);
 
     window.addEventListener("message", onMessage);
@@ -188,6 +189,6 @@ export async function interpretWithBrowserAssistant(
   signal?: AbortSignal,
 ): Promise<CoordinatorUnderstanding> {
   const prompt = buildBrowserAssistantPrompt(text, context);
-  const response = await bridgeRequest<string>("interpret", { provider, prompt }, signal);
+  const response = await bridgeRequest<string>("interpret", { provider, prompt, automation: true }, signal);
   return parseBrowserAssistantResponse(response);
 }
