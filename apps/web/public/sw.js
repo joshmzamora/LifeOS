@@ -1,4 +1,4 @@
-const CACHE_NAME = "lifeos-shell-v3";
+const CACHE_NAME = "lifeos-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -59,19 +59,52 @@ self.addEventListener("push", (event) => {
     body: payload.body,
     tag: payload.tag,
     data: payload.data,
+    actions: Array.isArray(payload.actions) ? payload.actions : [],
     icon: "/icon-192.png",
     badge: "/icon-192.png",
   }));
 });
 
+const NOTIFICATION_ACTIONS = new Set(["start", "complete", "skip", "move_later", "replan"]);
+
+function notificationHandoff(data, action) {
+  if (
+    !NOTIFICATION_ACTIONS.has(action) ||
+    typeof data?.workSessionId !== "string" ||
+    typeof data?.deliveryId !== "string"
+  ) return undefined;
+  return {
+    schemaVersion: 1,
+    action,
+    workSessionId: data.workSessionId,
+    deliveryId: data.deliveryId,
+  };
+}
+
+function notificationHandoffTarget(handoff) {
+  const target = new URL("/", self.location.origin);
+  target.searchParams.set("notificationAction", handoff.action);
+  target.searchParams.set("workSessionId", handoff.workSessionId);
+  target.searchParams.set("notificationDeliveryId", handoff.deliveryId);
+  return target.href;
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  const data = event.notification.data || {};
+  const handoff = notificationHandoff(data, event.action);
+  const target = handoff
+    ? notificationHandoffTarget(handoff)
+    : new URL(data.url || "/", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       const existing = clients.find((client) => client.url.startsWith(self.location.origin));
       if (existing) {
-        await existing.navigate(target);
+        if (handoff) {
+          existing.postMessage({ type: "lifeos-notification-action", handoff });
+        } else {
+          await existing.navigate(target);
+        }
         return existing.focus();
       }
       return self.clients.openWindow(target);

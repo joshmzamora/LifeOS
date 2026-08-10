@@ -964,6 +964,27 @@ textarea:focus-visible {
 
 .change-receipt button:disabled { cursor: wait; opacity: 0.6; }
 
+.notification-action-review { width: min(100%, 560px); }
+
+.notification-action-review .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notification-action-changes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px 12px 30px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .mobile-nav-wrap { display: none; }
 
 .mobile-quick-add { display: none; }

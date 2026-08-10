@@ -7,6 +7,10 @@ import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/
 import { taskEffortSummary } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import {
+  createNotificationActionCommand,
+  type NotificationAction,
+} from "@/lib/notifications/notification-actions";
+import {
   applyLifeChangeProposal,
   createLifeChangeProposal,
   stableStringify,
@@ -169,6 +173,19 @@ function fixedEvent(): Event {
     createdAt: "2026-08-01T00:00:00.000Z",
     updatedAt: "2026-08-01T00:00:00.000Z",
   };
+}
+
+function notificationCommand(
+  action: NotificationAction,
+  intent: AtomicLifeOSIntent,
+  receivedAt = RECEIVED_AT,
+): LifeOSCommand {
+  return createNotificationActionCommand({
+    schemaVersion: 1,
+    action,
+    workSessionId: "target",
+    deliveryId: `delivery:${action}`,
+  }, intent, `Handle ${action} from a notification.`, receivedAt);
 }
 
 describe("WorkSession proposal pipeline", () => {
@@ -387,6 +404,50 @@ describe("WorkSession proposal pipeline", () => {
       plannedEnd: planned.plannedEnd,
       actual: { startedAt: RECEIVED_AT, completedAt: "2026-08-10T12:45:00.000Z", actualMinutes: 45 },
     });
+  });
+
+  it.each([
+    ["start", "planned", "in_progress"],
+    ["complete", "in_progress", "completed"],
+    ["skip", "planned", "skipped"],
+  ] as const)("applies and exactly undoes notification %s through the proposal pipeline", async (action, beforeStatus, afterStatus) => {
+    const beforeSession = session("target", "work", {
+      status: beforeStatus,
+      ...(beforeStatus === "in_progress" ? { actual: { startedAt: "2026-08-10T11:30:00.000Z" } } : {}),
+    });
+    const before = { ...emptySnapshot(), tasks: [task("work")], workSessions: [beforeSession] };
+    const store = new MemoryProposalStore(before);
+    const intent: AtomicLifeOSIntent = action === "start"
+      ? { kind: "start_work_session", workSessionId: "target" }
+      : action === "complete"
+        ? { kind: "complete_work_session", workSessionId: "target" }
+        : { kind: "skip_work_session", workSessionId: "target" };
+    const record = await createLifeChangeProposal({ command: notificationCommand(action, intent) }, store);
+    const applied = await applyLifeChangeProposal(record.proposal.id, store, { createId: () => `notification-${action}-change` });
+    expect(store.getSnapshot().workSessions[0].status).toBe(afterStatus);
+    await undoChangeSet(applied.changeSetId, store, { now: () => new Date(UNDONE_AT) });
+    expect(store.getSnapshot()).toEqual(before);
+  });
+
+  it("deduplicates an identical notification action command and application", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [session("target", "work")] });
+    const input = notificationCommand("start", { kind: "start_work_session", workSessionId: "target" });
+    const first = await createLifeChangeProposal({ command: input }, store);
+    const duplicate = await createLifeChangeProposal({ command: input }, store);
+    expect(duplicate).toEqual(first);
+    const applied = await applyLifeChangeProposal(first.proposal.id, store, { createId: () => "notification-once" });
+    const appliedAgain = await applyLifeChangeProposal(duplicate.proposal.id, store);
+    expect(appliedAgain).toMatchObject({ status: "already_applied", changeSetId: applied.changeSetId });
+    expect(store.commitCalls).toBe(1);
+  });
+
+  it("rejects a notification action that is invalid for authoritative state", async () => {
+    const completed = session("target", "work", { status: "completed", actual: { completedAt: RECEIVED_AT, actualMinutes: 60 } });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [completed] });
+    await expect(createLifeChangeProposal({
+      command: notificationCommand("start", { kind: "start_work_session", workSessionId: "target" }),
+    }, store)).rejects.toThrow("A completed work session cannot be started.");
+    expect(store.getSnapshot().workSessions[0]).toEqual(completed);
   });
 
   it("exact Undo restores a multi-session schedule byte-for-byte", async () => {
