@@ -2,7 +2,7 @@
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   addDays,
   expandEvents,
@@ -54,9 +54,34 @@ type DeleteEventCandidate = {
   recurring: boolean;
 };
 
+const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
+
 function sessionStatusLabel(status: WorkSessionStatus): string {
   if (status === "in_progress") return "In progress";
   return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function standaloneApp(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true";
+}
+
+function loadStoredWeekAnchor(): Date | null {
+  try {
+    const stored = window.sessionStorage.getItem(WEEK_ANCHOR_STORAGE_KEY);
+    if (!stored) return null;
+    const date = new Date(stored);
+    return Number.isFinite(date.getTime()) ? date : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredWeekAnchor(date: Date): void {
+  try {
+    window.sessionStorage.setItem(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
+  } catch {
+    // Week restoration is a convenience; navigation should still work without storage.
+  }
 }
 
 export function WeekView({
@@ -70,6 +95,7 @@ export function WeekView({
 }: WeekViewProps) {
   const [deleteEvent, setDeleteEvent] = useState<DeleteEventCandidate | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const restoredAnchor = useRef(false);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(data.events, days[0], weekEnd);
@@ -79,6 +105,19 @@ export function WeekView({
     Date.parse(session.plannedStart) < weekEnd.getTime() &&
     Date.parse(session.plannedEnd) > days[0].getTime());
   const today = new Date();
+
+  useEffect(() => {
+    if (!standaloneApp()) return;
+    if (!restoredAnchor.current) {
+      restoredAnchor.current = true;
+      const stored = loadStoredWeekAnchor();
+      if (stored && !isSameLocalDay(stored, anchorDate)) {
+        onChangeAnchor(stored);
+        return;
+      }
+    }
+    saveStoredWeekAnchor(anchorDate);
+  }, [anchorDate, onChangeAnchor]);
 
   async function confirmDelete() {
     if (!deleteEvent || deleting) return;
