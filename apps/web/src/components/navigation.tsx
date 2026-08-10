@@ -1,7 +1,14 @@
 "use client";
 
 import { CalendarDays, Inbox, ListTodo, Settings } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import styles from "./navigation-liquid-glass.module.css";
 
 export type AppView = "today" | "week" | "inbox" | "settings";
 
@@ -14,6 +21,9 @@ const items: Array<{ id: AppView; label: string; icon: typeof ListTodo }> = [
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
+const HOLD_TO_SCRUB_MS = 110;
+const HORIZONTAL_SCRUB_THRESHOLD = 6;
+const VERTICAL_CANCEL_THRESHOLD = 14;
 
 interface NavigationProps {
   activeView: AppView;
@@ -24,6 +34,17 @@ interface TabTransition {
   key: number;
   from: number;
   to: number;
+}
+
+interface GlassGesture {
+  pointerId: number;
+  startIndex: number;
+  previewIndex: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastAt: number;
+  scrubbing: boolean;
 }
 
 type LensStyle = CSSProperties & {
@@ -97,8 +118,51 @@ function scrollCurrentTabToTop(): void {
   workspace.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
 }
 
+function navItemIndex(target: EventTarget | null): number | null {
+  if (!(target instanceof Element)) return null;
+  const button = target.closest<HTMLButtonElement>("button[data-index]");
+  if (!button) return null;
+  const index = Number(button.dataset.index);
+  return Number.isInteger(index) && index >= 0 && index < items.length ? index : null;
+}
+
+function markPreview(nav: HTMLElement, index: number | null): void {
+  nav.querySelectorAll<HTMLButtonElement>("button[data-index]").forEach((button) => {
+    if (index !== null && Number(button.dataset.index) === index) button.dataset.preview = "true";
+    else delete button.dataset.preview;
+  });
+}
+
+function setGlassPosition(
+  nav: HTMLElement,
+  clientX: number,
+  velocityX = 0,
+): number {
+  const rect = nav.getBoundingClientRect();
+  const tabSpan = 100 / items.length;
+  const position = Math.max(
+    0,
+    Math.min(items.length - 1, ((clientX - rect.left) / Math.max(1, rect.width)) * items.length - 0.5),
+  );
+  const previewIndex = Math.max(0, Math.min(items.length - 1, Math.round(position)));
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const stretch = reduceMotion ? 1 : 1 + Math.min(0.17, Math.abs(velocityX) * 0.12);
+  const skew = reduceMotion ? 0 : Math.max(-2.8, Math.min(2.8, velocityX * 1.8));
+
+  nav.style.setProperty("--glass-left", `${position * tabSpan}%`);
+  nav.style.setProperty("--glass-stretch", String(stretch));
+  nav.style.setProperty("--glass-skew", `${skew}deg`);
+  markPreview(nav, previewIndex);
+  return previewIndex;
+}
+
 export function Navigation({ activeView, onChange }: NavigationProps) {
   const [transition, setTransition] = useState<TabTransition | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const glassGesture = useRef<GlassGesture | null>(null);
+  const holdTimer = useRef<number | null>(null);
+  const settleTimer = useRef<number | null>(null);
+  const suppressClick = useRef(false);
   const clearTransitionTimer = useRef<number | null>(null);
   const transitionKey = useRef(0);
   const restoredInitialView = useRef(false);
@@ -113,9 +177,9 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   }, [activeView, onChange]);
 
   useEffect(() => () => {
-    if (clearTransitionTimer.current !== null) {
-      window.clearTimeout(clearTransitionTimer.current);
-    }
+    if (clearTransitionTimer.current !== null) window.clearTimeout(clearTransitionTimer.current);
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+    if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
   }, []);
 
   function selectView(nextView: AppView) {
@@ -140,9 +204,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     const from = Math.max(0, items.findIndex((item) => item.id === activeView));
     const to = Math.max(0, items.findIndex((item) => item.id === nextView));
 
-    if (clearTransitionTimer.current !== null) {
-      window.clearTimeout(clearTransitionTimer.current);
-    }
+    if (clearTransitionTimer.current !== null) window.clearTimeout(clearTransitionTimer.current);
 
     transitionKey.current += 1;
     setTransition({ key: transitionKey.current, from, to });
@@ -156,6 +218,143 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     if (nativeTabs) restoreViewScroll(nextView);
   }
 
+  function clearHoldTimer() {
+    if (holdTimer.current === null) return;
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+  }
+
+  function settleGlass(nav: HTMLElement, index: number, keepPreview = true) {
+    clearHoldTimer();
+    if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    nav.style.setProperty("--glass-left", `${index * (100 / items.length)}%`);
+    nav.style.setProperty("--glass-stretch", "0.98");
+    nav.style.setProperty("--glass-skew", "0deg");
+    nav.dataset.glassActive = "false";
+    if (keepPreview) markPreview(nav, index);
+    else markPreview(nav, null);
+
+    settleTimer.current = window.setTimeout(() => {
+      nav.style.removeProperty("--glass-left");
+      nav.style.removeProperty("--glass-stretch");
+      nav.style.removeProperty("--glass-skew");
+      markPreview(nav, null);
+      settleTimer.current = null;
+    }, 420);
+  }
+
+  function cancelGlass(nav: HTMLElement) {
+    const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeView));
+    settleGlass(nav, activeIndex, false);
+    glassGesture.current = null;
+  }
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (!standaloneApp() || !event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
+    const index = navItemIndex(event.target);
+    if (index === null) return;
+    const nav = navRef.current;
+    if (!nav) return;
+
+    if (settleTimer.current !== null) {
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = null;
+    }
+
+    const now = performance.now();
+    glassGesture.current = {
+      pointerId: event.pointerId,
+      startIndex: index,
+      previewIndex: index,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastAt: now,
+      scrubbing: false,
+    };
+
+    nav.dataset.glassActive = "true";
+    nav.style.setProperty("--glass-left", `${index * (100 / items.length)}%`);
+    nav.style.setProperty("--glass-stretch", "1.035");
+    nav.style.setProperty("--glass-skew", "0deg");
+    markPreview(nav, index);
+
+    try {
+      nav.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is a polish detail; the gesture can still complete without it.
+    }
+
+    clearHoldTimer();
+    holdTimer.current = window.setTimeout(() => {
+      const current = glassGesture.current;
+      if (!current || current.pointerId !== event.pointerId) return;
+      current.scrubbing = true;
+      nav.dataset.glassActive = "true";
+      holdTimer.current = null;
+    }, HOLD_TO_SCRUB_MS);
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = glassGesture.current;
+    const nav = navRef.current;
+    if (!gesture || !nav || gesture.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (
+      !gesture.scrubbing
+      && Math.abs(dy) > VERTICAL_CANCEL_THRESHOLD
+      && Math.abs(dy) > Math.abs(dx) * 1.2
+    ) {
+      cancelGlass(nav);
+      return;
+    }
+
+    if (!gesture.scrubbing && Math.abs(dx) >= HORIZONTAL_SCRUB_THRESHOLD) {
+      gesture.scrubbing = true;
+      clearHoldTimer();
+    }
+    if (!gesture.scrubbing) return;
+
+    if (event.cancelable) event.preventDefault();
+    const now = performance.now();
+    const velocityX = (event.clientX - gesture.lastX) / Math.max(8, now - gesture.lastAt);
+    gesture.previewIndex = setGlassPosition(nav, event.clientX, velocityX);
+    gesture.lastX = event.clientX;
+    gesture.lastAt = now;
+  }
+
+  function handlePointerUp(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = glassGesture.current;
+    const nav = navRef.current;
+    if (!gesture || !nav || gesture.pointerId !== event.pointerId) return;
+
+    clearHoldTimer();
+    const selectedIndex = gesture.scrubbing ? gesture.previewIndex : gesture.startIndex;
+    glassGesture.current = null;
+    suppressClick.current = true;
+    window.setTimeout(() => {
+      suppressClick.current = false;
+    }, 0);
+
+    settleGlass(nav, selectedIndex);
+    selectView(items[selectedIndex].id);
+
+    try {
+      nav.releasePointerCapture(event.pointerId);
+    } catch {
+      // The browser may have already released capture during pointerup.
+    }
+  }
+
+  function handlePointerCancel(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = glassGesture.current;
+    const nav = navRef.current;
+    if (!gesture || !nav || gesture.pointerId !== event.pointerId) return;
+    cancelGlass(nav);
+  }
+
   const lensStyle: LensStyle | undefined = transition
     ? {
         "--lens-from-x": `${transition.from * 100}%`,
@@ -166,11 +365,18 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
   return (
     <nav
-      className="primary-nav"
+      ref={navRef}
+      className={`primary-nav ${styles.liquidNav}`}
       data-active-view={activeView}
       data-transitioning={transition ? "true" : "false"}
+      data-glass-active="false"
       aria-label="Primary navigation"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
     >
+      <span className={styles.glassLens} aria-hidden="true" />
       {transition && (
         <span
           className="mobile-nav-transition-lens"
@@ -184,11 +390,17 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
         const active = activeView === item.id;
         return (
           <button
-            className="nav-item"
+            className={`nav-item ${styles.liquidNavItem}`}
             data-active={active}
             data-index={index}
             key={item.id}
-            onClick={() => selectView(item.id)}
+            onClick={(event) => {
+              if (suppressClick.current) {
+                event.preventDefault();
+                return;
+              }
+              selectView(item.id);
+            }}
             type="button"
             aria-current={active ? "page" : undefined}
           >
