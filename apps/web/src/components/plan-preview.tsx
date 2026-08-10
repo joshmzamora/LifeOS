@@ -166,7 +166,11 @@ export function CommittedPlan({
       </div>
       <ol className="timeline" aria-label="Committed task and routine blocks">
         {blocks.map((block) => (
-          <li key={block.id} className="timeline-item">
+          <li
+            key={block.id}
+            className="timeline-item"
+            data-work-session-id={block.entityType === "workSession" ? block.entityId : undefined}
+          >
             <time dateTime={block.start}>{formatTime(new Date(block.start), timeFormat)}</time>
             <div className="timeline-marker" data-type={block.schedulingType} />
             <div className="timeline-content">

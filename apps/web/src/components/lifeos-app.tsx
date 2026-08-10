@@ -1,13 +1,14 @@
 "use client";
 
-import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
+import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event, Routine, Task } from "@lifeos/core";
 import { Plus, RotateCcw, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { Navigation, type AppView } from "@/components/navigation";
+import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
@@ -26,6 +27,12 @@ import {
   parseWorkspaceBackup,
 } from "@/lib/storage/workspace-backup";
 import { getWorkspaceId, setWorkspaceId } from "@/lib/storage/workspace";
+import { handleNotificationAction } from "@/lib/notifications/notification-action-handler";
+import {
+  notificationActionSignature,
+  parseNotificationActionHandoff,
+  type NotificationActionHandoff,
+} from "@/lib/notifications/notification-actions";
 
 type EditingItem =
   | { kind: "event"; item: Event }
@@ -45,7 +52,15 @@ export function LifeOSApp() {
   const [lastChange, setLastChange] = useState<ApplyLifeChangeProposalResponse | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
+  const [notificationStatus, setNotificationStatus] = useState<string | null>(null);
+  const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
+  const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
+  const [notificationDeferRequest, setNotificationDeferRequest] = useState<{ sessionId: string; key: string } | null>(null);
+  const handledNotificationActions = useRef(new Set<string>());
   const store = useLifeOSStore();
+  const refreshStore = store.refresh;
+  const proposeStoreCommand = store.proposeCommand;
+  const applyStoreProposal = store.applyLifeChangeProposal;
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -61,6 +76,67 @@ export function LifeOSApp() {
       return next;
     });
   }, []);
+
+  const consumeNotificationAction = useCallback(async (handoff: NotificationActionHandoff) => {
+    const signature = notificationActionSignature(handoff);
+    if (handledNotificationActions.current.has(signature)) return;
+    handledNotificationActions.current.add(signature);
+    setChangeError(null);
+    setNotificationStatus(null);
+    try {
+      const snapshot = await refreshStore();
+      if (!snapshot) throw new Error("LifeOS could not refresh the current schedule for this notification.");
+      const outcome = await handleNotificationAction(handoff, {
+        snapshot,
+        preferences,
+        propose: proposeStoreCommand,
+        apply: applyStoreProposal,
+      });
+      if (outcome.session) {
+        setSelectedDate(new Date(outcome.session.plannedStart));
+        setWeekAnchor(new Date(outcome.session.plannedStart));
+      }
+      setActiveView("today");
+      if (outcome.kind === "applied") {
+        setLastChange(outcome.result);
+      } else if (outcome.kind === "review") {
+        setNotificationProposal(outcome.proposal);
+        setNotificationStatus(outcome.message);
+      } else if (outcome.kind === "defer") {
+        setNotificationDeferRequest({ sessionId: outcome.session.id, key: signature });
+        setNotificationStatus(outcome.message);
+      } else {
+        setNotificationStatus(outcome.message);
+      }
+    } catch (error) {
+      handledNotificationActions.current.delete(signature);
+      await refreshStore();
+      setChangeError(error instanceof Error ? error.message : "LifeOS could not handle that notification action.");
+      setActiveView("today");
+    }
+  }, [applyStoreProposal, preferences, proposeStoreCommand, refreshStore]);
+
+  useEffect(() => {
+    let initialFrame: number | undefined;
+    const initial = parseNotificationActionHandoff(new URL(window.location.href));
+    if (initial) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("notificationAction");
+      url.searchParams.delete("workSessionId");
+      url.searchParams.delete("notificationDeliveryId");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      initialFrame = window.requestAnimationFrame(() => void consumeNotificationAction(initial));
+    }
+    const receive = (event: MessageEvent<unknown>) => {
+      const handoff = parseNotificationActionHandoff(event.data);
+      if (handoff) void consumeNotificationAction(handoff);
+    };
+    navigator.serviceWorker?.addEventListener("message", receive);
+    return () => {
+      if (initialFrame !== undefined) window.cancelAnimationFrame(initialFrame);
+      navigator.serviceWorker?.removeEventListener("message", receive);
+    };
+  }, [consumeNotificationAction]);
 
   const downloadBackup = useCallback(() => {
     downloadWorkspaceBackup(createWorkspaceBackup(store.data, getWorkspaceId()));
@@ -139,6 +215,24 @@ export function LifeOSApp() {
     }
   }
 
+  async function applyNotificationProposal() {
+    if (!notificationProposal) return;
+    setNotificationProposalBusy(true);
+    setChangeError(null);
+    try {
+      const result = await store.applyLifeChangeProposal(notificationProposal.id);
+      setLastChange(result);
+      setNotificationProposal(null);
+      setNotificationStatus(null);
+    } catch (error) {
+      await store.refresh();
+      setNotificationProposal(null);
+      setChangeError(error instanceof Error ? error.message : "LifeOS could not apply that notification proposal.");
+    } finally {
+      setNotificationProposalBusy(false);
+    }
+  }
+
   if (store.loading) {
     return (
       <main className="app-loading">
@@ -180,6 +274,14 @@ export function LifeOSApp() {
           </div>
         )}
         {changeError && <div className="error-banner" role="alert">{changeError}</div>}
+        {notificationStatus && !notificationProposal && (
+          <div className="change-receipt" role="status">
+            <span>{notificationStatus}</span>
+            <button type="button" className="change-receipt-close" onClick={() => setNotificationStatus(null)} aria-label="Dismiss notification result">
+              <X aria-hidden="true" size={15} />
+            </button>
+          </div>
+        )}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
         {activeView === "today" && (
           <TodayView
@@ -203,6 +305,8 @@ export function LifeOSApp() {
               setLastChange(result);
               setChangeError(null);
             }}
+            requestedDeferSession={notificationDeferRequest}
+            onRequestedDeferHandled={() => setNotificationDeferRequest(null)}
             preferences={preferences}
           />
         )}
@@ -281,6 +385,18 @@ export function LifeOSApp() {
             setLastChange(result);
             setChangeError(null);
           }}
+        />
+      )}
+
+      {notificationProposal && (
+        <NotificationActionReview
+          proposal={notificationProposal}
+          busy={notificationProposalBusy}
+          onCancel={() => {
+            setNotificationProposal(null);
+            setNotificationStatus(null);
+          }}
+          onApply={() => void applyNotificationProposal()}
         />
       )}
     </main>

@@ -81,7 +81,21 @@ describe("notification coordination and schedule drift", () => {
     const item = notificationCandidates(snapshot(), state().preferences)[1];
     expect(notificationCopy(item, snapshot())).toMatchObject({
       title: "Still working on Physics?",
-      data: { kind: "session_missed", workSessionId: "session-1" },
+      data: { kind: "session_missed", workSessionId: "session-1", deliveryId: item.id },
+      actions: [
+        { action: "start", title: "Start" },
+        { action: "skip", title: "Skip" },
+        { action: "move_later", title: "Move Later" },
+        { action: "replan", title: "Replan" },
+      ],
     });
+  });
+
+  it("reconciles deliveries after an action is applied and exactly undone", () => {
+    const before = reconcileNotificationState(snapshot(), state(), NOW);
+    const applied = reconcileNotificationState(snapshot([session("in_progress")]), before, NOW);
+    expect(applied.deliveries.map((item) => item.kind)).toEqual(["session_running_late"]);
+    const undone = reconcileNotificationState(snapshot(), applied, NOW);
+    expect(undone.deliveries.map((item) => item.kind)).toEqual(["session_upcoming", "session_missed"]);
   });
 });

@@ -33,6 +33,7 @@ This repository begins with one complete personal loop: add real events, tasks, 
 - Requested-window Defer controls for later today, tonight, tomorrow, or an exact custom window
 - Deterministic schedule-drift detection with bounded replan previews
 - Durable Object alarm coordination and standards-based PWA Web Push delivery
+- Actionable WorkSession notifications for Start, Complete, Skip, Move Later, and bounded Replan through the normal proposal and exact-Undo pipeline
 - Editable routines, planning hours, week start, and time format
 - Downloadable workspace backup and recovery-key restore across browsers
 - Cloudflare Worker API with one SQLite-backed Durable Object per workspace
@@ -93,6 +94,8 @@ npx web-push generate-vapid-keys
 
 Configure production secrets with `wrangler secret put VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. `VAPID_SUBJECT` should be a `mailto:` or HTTPS contact. Once configured, **Settings → Coordinator → Enable notifications** subscribes the installed PWA. The Durable Object schedules the next reminder with one alarm, revalidates WorkSession state before delivery, removes expired subscriptions, and reschedules after every applied or undone plan change.
 
+Notification buttons carry only a non-secret action, WorkSession ID, and delivery ID into the installed app. The service worker never calls mutation APIs. Once LifeOS is active, the normal workspace-aware client refreshes authoritative state, creates a typed command, requests a proposal, applies only actions allowed by proposal risk, and exposes the resulting exact Undo. Move Later opens the existing defer controls; Replan always shows the deterministic bounded preview when confirmation is required.
+
 To exercise the exact production Worker bundle locally:
 
 ```bash
@@ -121,7 +124,7 @@ Import adapters belong in `packages/import`. Screenshot, PDF, and ICS readers sh
 - Attachment-backed screenshot, PDF, and ICS interpretation plus ICS export
 - MCP server over the same command/proposal contracts
 - Richer on-device model runtimes beyond compatible HTTP endpoints
-- Notification action buttons and user-defined automatic-execution policies
+- User-defined automatic-execution policies for additional reversible coordinator actions
 - Workspace authentication after the personal workflow is proven
 - Realtime cloud sync
 - Canvas integration

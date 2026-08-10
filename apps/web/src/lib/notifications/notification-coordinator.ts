@@ -1,4 +1,9 @@
 import type { LifeOSSnapshot, WorkSession } from "@lifeos/core";
+import {
+  notificationActionHandoffUrl,
+  notificationActionsForKind,
+  type NotificationActionButton,
+} from "./notification-actions";
 
 export interface StoredPushSubscription {
   id: string;
@@ -164,25 +169,46 @@ export function dueNotificationDeliveries(
 export function notificationCopy(
   delivery: NotificationDelivery,
   snapshot: LifeOSSnapshot,
-): { title: string; body: string; tag: string; data: Record<string, string> } {
+): {
+  title: string;
+  body: string;
+  tag: string;
+  data: Record<string, string>;
+  actions: NotificationActionButton[];
+} {
   const task = snapshot.tasks.find((item) => item.id === delivery.taskId);
   const title = task?.title ?? "Scheduled work";
+  const data = {
+    kind: delivery.kind,
+    workSessionId: delivery.workSessionId,
+    deliveryId: delivery.id,
+    url: notificationActionHandoffUrl({
+      schemaVersion: 1,
+      action: "open",
+      workSessionId: delivery.workSessionId,
+      deliveryId: delivery.id,
+    }),
+  };
+  const actions = notificationActionsForKind(delivery.kind);
   if (delivery.kind === "session_upcoming") return {
-    title: `${title} is coming up`,
-    body: "LifeOS has this work session scheduled soon.",
+    title: `${title} starts soon`,
+    body: "Start when you're ready or move it later.",
     tag: delivery.id,
-    data: { kind: delivery.kind, workSessionId: delivery.workSessionId, url: "/" },
+    data,
+    actions,
   };
   if (delivery.kind === "session_missed") return {
     title: `Still working on ${title}?`,
-    body: "This session has not started. Open LifeOS to start, skip, or replan it.",
+    body: "This session has not started. Start it, move it, or replan the remaining day.",
     tag: delivery.id,
-    data: { kind: delivery.kind, workSessionId: delivery.workSessionId, url: "/?coordinator=replan" },
+    data,
+    actions,
   };
   return {
     title: `${title} is running past plan`,
-    body: "LifeOS detected schedule drift. Open the app to finish or replan the remaining work.",
+    body: "Complete it now or ask LifeOS to replan the remaining work.",
     tag: delivery.id,
-    data: { kind: delivery.kind, workSessionId: delivery.workSessionId, url: "/?coordinator=replan" },
+    data,
+    actions,
   };
 }

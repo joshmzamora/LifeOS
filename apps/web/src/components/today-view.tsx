@@ -55,6 +55,8 @@ interface TodayViewProps {
   onApplyProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   onProposeCommand(command: LifeOSCommand): Promise<LifeChangeProposal>;
   onProposalApplied(result: ApplyLifeChangeProposalResponse): void;
+  requestedDeferSession?: { sessionId: string; key: string } | null;
+  onRequestedDeferHandled?(): void;
   preferences: LifeOSPreferences;
 }
 
@@ -124,6 +126,8 @@ export function TodayView({
   onApplyProposal,
   onProposeCommand,
   onProposalApplied,
+  requestedDeferSession,
+  onRequestedDeferHandled,
   preferences,
 }: TodayViewProps) {
   const occurrences = expandEvents(
@@ -162,6 +166,7 @@ export function TodayView({
     ? planPreviewState
     : { status: "idle" };
   const activePreviewPlan = previewDayKey === selectedDayKey ? previewPlan : null;
+  const activeDeferSessionId = requestedDeferSession?.sessionId ?? deferSessionId;
 
   async function planMyDay(notBefore?: string) {
     const requestId = ++requestSequence.current;
@@ -384,12 +389,18 @@ export function TodayView({
         </>
       )}
 
-      {deferSessionId && (
+      {activeDeferSessionId && (
         <DeferWorkSessionSheet
-          title={data.tasks.find((task) => task.id === data.workSessions.find((session) => session.id === deferSessionId)?.taskId)?.title ?? "this work session"}
+          title={data.tasks.find((task) => task.id === data.workSessions.find((session) => session.id === activeDeferSessionId)?.taskId)?.title ?? "this work session"}
           preferences={preferences}
-          onClose={() => setDeferSessionId(null)}
-          onSubmit={(selection) => void moveSession(deferSessionId, selection)}
+          onClose={() => {
+            setDeferSessionId(null);
+            onRequestedDeferHandled?.();
+          }}
+          onSubmit={(selection) => {
+            onRequestedDeferHandled?.();
+            void moveSession(activeDeferSessionId, selection);
+          }}
         />
       )}
     </div>

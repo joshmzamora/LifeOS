@@ -29,7 +29,7 @@ interface LifeOSStore {
   data: LifeOSSnapshot;
   loading: boolean;
   error: string | null;
-  refresh(): Promise<void>;
+  refresh(): Promise<LifeOSSnapshot | undefined>;
   proposeEvent(input: NewEventInput, eventId?: string): Promise<LifeChangeProposal>;
   proposeCommand(command: LifeOSCommand): Promise<LifeChangeProposal>;
   proposeTask(
@@ -70,13 +70,15 @@ export function useLifeOSStore(): LifeOSStore {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!repository.current) return;
+    if (!repository.current) return EMPTY_SNAPSHOT;
     try {
       const snapshot = await repository.current.getSnapshot();
       setData(snapshot);
       setError(null);
+      return snapshot;
     } catch {
       setError("Your schedule could not be opened. Check the Worker connection.");
+      return undefined;
     }
   }, []);
 
