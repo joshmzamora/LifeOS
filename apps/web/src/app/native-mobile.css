@@ -143,6 +143,13 @@
     -webkit-touch-callout: default;
   }
 
+  /* Remove the last obvious Safari affordances from app controls while keeping
+     normal scrolling gestures on content surfaces. */
+  html[data-lifeos-standalone="true"] .app-shell :where(button, [role="button"], a) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
   /* Keep all editable controls at or above iOS' no-auto-zoom threshold. */
   html[data-lifeos-standalone="true"] input,
   html[data-lifeos-standalone="true"] select,
@@ -170,6 +177,37 @@
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: auto;
+    scrollbar-width: none;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace::-webkit-scrollbar,
+  html[data-lifeos-standalone="true"] .add-sheet::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* When an editor owns focus, let the keyboard become the primary bottom
+     surface instead of stacking a web-style tab bar and floating action above
+     it. The existing spring transitions make these controls recede naturally. */
+  html[data-lifeos-standalone="true"] .app-shell:has(
+      input:focus,
+      textarea:focus,
+      select:focus,
+      [contenteditable="true"]:focus
+    ) .mobile-nav-wrap {
+    transform: translate3d(0, calc(100% + 28px), 0) scale(.96);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .app-shell:has(
+      input:focus,
+      textarea:focus,
+      select:focus,
+      [contenteditable="true"]:focus
+    ) .mobile-quick-add {
+    transform: translate3d(0, 34px, 0) scale(.72) rotate(18deg);
+    opacity: 0;
+    pointer-events: none;
   }
 
   html[data-lifeos-standalone="true"] .sheet-backdrop {
@@ -178,5 +216,22 @@
     width: 100vw;
     height: 100dvh;
     overscroll-behavior: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .app-shell:has(
+      input:focus,
+      textarea:focus,
+      select:focus,
+      [contenteditable="true"]:focus
+    ) .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"] .app-shell:has(
+      input:focus,
+      textarea:focus,
+      select:focus,
+      [contenteditable="true"]:focus
+    ) .mobile-quick-add {
+    transition: none !important;
   }
 }
