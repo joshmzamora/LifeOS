@@ -53,13 +53,22 @@ export function RoutineSheet({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const title = String(form.get("title") ?? "").trim();
     const daysOfWeek = form.getAll("daysOfWeek").map((value) => Number(value));
-    const preferredStart = String(form.get("preferredStart"));
-    const preferredEnd = String(form.get("preferredEnd"));
+    const preferredStart = String(form.get("preferredStart") ?? "");
+    const preferredEnd = String(form.get("preferredEnd") ?? "");
     const estimatedMinutes = Number(form.get("estimatedMinutes"));
 
+    if (!title) {
+      setFormError("Add a title for this routine.");
+      return;
+    }
     if (daysOfWeek.length === 0) {
       setFormError("Choose at least one day for this routine.");
+      return;
+    }
+    if (!preferredStart || !preferredEnd) {
+      setFormError("Choose a preferred start and end time.");
       return;
     }
     if (preferredEnd <= preferredStart) {
@@ -74,18 +83,18 @@ export function RoutineSheet({
     setSubmitting(true);
     setFormError(null);
     try {
-       const nextProposal = await onPropose({
-        title: String(form.get("title")).trim(),
+      const nextProposal = await onPropose({
+        title,
         active: form.get("active") === "on",
         daysOfWeek,
         preferredWindow: { start: preferredStart, end: preferredEnd },
         estimatedMinutes,
         schedulingType: String(form.get("schedulingType")) as SchedulingType,
         notes: String(form.get("notes") ?? "").trim() || undefined,
-       });
-       setProposal(nextProposal);
-     } catch (error) {
-       setFormError(error instanceof Error ? error.message : "This routine could not be saved. Try again.");
+      });
+      setProposal(nextProposal);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "This routine could not be saved. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -171,7 +180,7 @@ export function RoutineSheet({
           </button>
         </header>
 
-        <form className="item-form" onSubmit={handleSubmit} key={routine?.id ?? "new-routine"}>
+        <form className="item-form" onSubmit={handleSubmit} noValidate key={routine?.id ?? "new-routine"}>
           <label className="field field-title">
             <span>Title</span>
             <input

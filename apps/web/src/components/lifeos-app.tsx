@@ -47,6 +47,19 @@ type EditingItem =
   | { kind: "task"; item: Task }
   | null;
 
+const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
+const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
+
+function saveStandaloneSessionValue(key: string, value: string): void {
+  if (document.documentElement.dataset.lifeosStandalone !== "true") return;
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Restored navigation state is a convenience; the app remains usable without session storage.
+  }
+}
+
 export function LifeOSApp() {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
@@ -72,6 +85,21 @@ export function LifeOSApp() {
   const refreshStore = store.refresh;
   const proposeStoreCommand = store.proposeCommand;
   const applyStoreProposal = store.applyLifeChangeProposal;
+
+  const changeActiveView = useCallback((view: AppView) => {
+    setActiveView(view);
+    saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
+  }, []);
+
+  const changeSelectedDate = useCallback((date: Date) => {
+    setSelectedDate(date);
+    saveStandaloneSessionValue(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+  }, []);
+
+  const changeWeekAnchor = useCallback((date: Date) => {
+    setWeekAnchor(date);
+    saveStandaloneSessionValue(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -129,10 +157,11 @@ export function LifeOSApp() {
         apply: applyStoreProposal,
       });
       if (outcome.session) {
-        setSelectedDate(new Date(outcome.session.plannedStart));
-        setWeekAnchor(new Date(outcome.session.plannedStart));
+        const sessionDate = new Date(outcome.session.plannedStart);
+        changeSelectedDate(sessionDate);
+        changeWeekAnchor(sessionDate);
       }
-      setActiveView("today");
+      changeActiveView("today");
       if (outcome.kind === "applied") {
         setLastChange(outcome.result);
       } else if (outcome.kind === "review") {
@@ -148,9 +177,9 @@ export function LifeOSApp() {
       handledNotificationActions.current.delete(signature);
       await refreshStore();
       setChangeError(error instanceof Error ? error.message : "LifeOS could not handle that notification action.");
-      setActiveView("today");
+      changeActiveView("today");
     }
-  }, [applyStoreProposal, preferences, proposeStoreCommand, refreshStore]);
+  }, [applyStoreProposal, changeActiveView, changeSelectedDate, changeWeekAnchor, preferences, proposeStoreCommand, refreshStore]);
 
   useEffect(() => {
     if (!preferencesReady) return;
@@ -176,14 +205,21 @@ export function LifeOSApp() {
     downloadWorkspaceBackup(createWorkspaceBackup(store.data, getWorkspaceId()));
   }, [store.data]);
 
+  const inspectBackup = useCallback(async (file: File) => {
+    const backup = parseWorkspaceBackup(await file.text());
+    const itemCount = backup.snapshot.events.length
+      + backup.snapshot.tasks.length
+      + backup.snapshot.routines.length
+      + backup.snapshot.workSessions.length;
+    return {
+      itemCount,
+      changingWorkspace: backup.workspaceId !== getWorkspaceId(),
+    };
+  }, []);
+
   const restoreBackup = useCallback(async (file: File): Promise<boolean> => {
     const backup = parseWorkspaceBackup(await file.text());
-    const itemCount = backup.snapshot.events.length + backup.snapshot.tasks.length + backup.snapshot.routines.length + backup.snapshot.workSessions.length;
     const changingWorkspace = backup.workspaceId !== getWorkspaceId();
-    const confirmed = window.confirm(
-      `Reconnect this browser to the backed-up LifeOS workspace with ${itemCount} saved item${itemCount === 1 ? "" : "s"}?${changingWorkspace ? " Background notifications on this device will need to be enabled again for the restored workspace." : ""}`,
-    );
-    if (!confirmed) return false;
     if (changingWorkspace) {
       await disablePushNotifications().catch(() => {
         // The browser subscription is removed in the client's cleanup path even if the old workspace is offline.
@@ -237,8 +273,8 @@ export function LifeOSApp() {
   }
 
   function selectFromWeek(date: Date) {
-    setSelectedDate(date);
-    setActiveView("today");
+    changeSelectedDate(date);
+    changeActiveView("today");
   }
 
   async function undoLastChange() {
@@ -316,7 +352,7 @@ export function LifeOSApp() {
           <span className="brand-mark" aria-hidden="true">L</span>
           <strong>LifeOS</strong>
         </div>
-        <Navigation activeView={activeView} onChange={setActiveView} />
+        <Navigation activeView={activeView} onChange={changeActiveView} />
         <button className="sidebar-add" type="button" onClick={() => openAdd()}>
           <Plus aria-hidden="true" size={18} /> New item
         </button>
@@ -362,7 +398,7 @@ export function LifeOSApp() {
           <TodayView
             data={store.data}
             selectedDate={selectedDate}
-            onSelectDate={setSelectedDate}
+            onSelectDate={changeSelectedDate}
             onAdd={() => openAdd("event")}
             onAddTask={() => openAdd("task")}
             onAddRoutine={openNewRoutine}
@@ -392,7 +428,7 @@ export function LifeOSApp() {
           <WeekView
             data={store.data}
             anchorDate={weekAnchor}
-            onChangeAnchor={setWeekAnchor}
+            onChangeAnchor={changeWeekAnchor}
             onSelectDate={selectFromWeek}
             onEditEvent={openEditEvent}
             onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
@@ -419,13 +455,14 @@ export function LifeOSApp() {
             onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
             onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
             onDownloadBackup={downloadBackup}
+            onInspectBackup={inspectBackup}
             onRestoreBackup={restoreBackup}
           />
         )}
       </section>
 
       <div className="mobile-nav-wrap">
-        <Navigation activeView={activeView} onChange={setActiveView} />
+        <Navigation activeView={activeView} onChange={changeActiveView} />
       </div>
 
       <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd()}>

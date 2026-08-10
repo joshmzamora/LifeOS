@@ -13,6 +13,7 @@ const items: Array<{ id: AppView; label: string; icon: typeof ListTodo }> = [
 ];
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
+const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 
 interface NavigationProps {
   activeView: AppView;
@@ -56,6 +57,33 @@ function loadScrollPosition(view: AppView): number {
   }
 }
 
+function saveActiveView(view: AppView): void {
+  try {
+    window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, view);
+  } catch {
+    // View restoration is a convenience; navigation should still work without storage.
+  }
+}
+
+function loadActiveView(): AppView | null {
+  try {
+    const stored = window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY);
+    return items.some((item) => item.id === stored) ? stored as AppView : null;
+  } catch {
+    return null;
+  }
+}
+
+function restoreViewScroll(view: AppView): void {
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      const nextWorkspace = workspaceElement();
+      if (!nextWorkspace) return;
+      nextWorkspace.scrollTo({ top: loadScrollPosition(view), behavior: "auto" });
+    });
+  });
+}
+
 function dismissSoftwareKeyboard(): void {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return;
@@ -73,6 +101,16 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   const [transition, setTransition] = useState<TabTransition | null>(null);
   const clearTransitionTimer = useRef<number | null>(null);
   const transitionKey = useRef(0);
+  const restoredInitialView = useRef(false);
+
+  useEffect(() => {
+    if (restoredInitialView.current || !standaloneApp()) return;
+    restoredInitialView.current = true;
+    const storedView = loadActiveView();
+    if (!storedView || storedView === activeView) return;
+    onChange(storedView);
+    restoreViewScroll(storedView);
+  }, [activeView, onChange]);
 
   useEffect(() => () => {
     if (clearTransitionTimer.current !== null) {
@@ -85,6 +123,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
     if (nextView === activeView) {
       if (nativeTabs) {
+        saveActiveView(nextView);
         dismissSoftwareKeyboard();
         scrollCurrentTabToTop();
       }
@@ -93,7 +132,10 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
     const currentWorkspace = workspaceElement();
     if (nativeTabs && currentWorkspace) saveScrollPosition(activeView, currentWorkspace.scrollTop);
-    if (nativeTabs) dismissSoftwareKeyboard();
+    if (nativeTabs) {
+      saveActiveView(nextView);
+      dismissSoftwareKeyboard();
+    }
 
     const from = Math.max(0, items.findIndex((item) => item.id === activeView));
     const to = Math.max(0, items.findIndex((item) => item.id === nextView));
@@ -111,17 +153,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
     onChange(nextView);
 
-    if (nativeTabs) {
-      // React swaps the view immediately after onChange. Two frames lets the new
-      // tab own the workspace before restoring its independent scroll position.
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          const nextWorkspace = workspaceElement();
-          if (!nextWorkspace) return;
-          nextWorkspace.scrollTo({ top: loadScrollPosition(nextView), behavior: "auto" });
-        });
-      });
-    }
+    if (nativeTabs) restoreViewScroll(nextView);
   }
 
   const lensStyle: LensStyle | undefined = transition

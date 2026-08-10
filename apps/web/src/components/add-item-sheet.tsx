@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarClock, CalendarPlus, CheckSquare2, ShieldCheck, Tras
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
 import type { NewEventInput, NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { toDateInputValue } from "@/lib/dates/calendar";
+import { ConfirmActionSheet } from "./confirm-action-sheet";
 import styles from "./item-management.module.css";
 
 interface AddItemSheetProps {
@@ -67,6 +68,7 @@ export function AddItemSheet({
   const [kind, setKind] = useState<"event" | "task">(editingKind ?? initialKind);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
@@ -89,17 +91,34 @@ export function AddItemSheet({
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
+      if (deleteConfirmationOpen) return;
       if (event.key === "Escape" && !submitting && !deleting && !applying) onClose();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [applying, deleting, onClose, open, submitting]);
+  }, [applying, deleteConfirmationOpen, deleting, onClose, open, submitting]);
 
   if (!open) return null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const title = String(form.get("title") ?? "").trim();
+    if (!title) {
+      setFormError(`Add a title for this ${kind}.`);
+      return;
+    }
+
+    if (kind === "event") {
+      const date = String(form.get("date") ?? "");
+      const start = String(form.get("start") ?? "");
+      const end = String(form.get("end") ?? "");
+      if (!date || !start || !end) {
+        setFormError("Choose a date, start time, and end time for this event.");
+        return;
+      }
+    }
+
     setSubmitting(true);
     setFormError(null);
 
@@ -117,7 +136,7 @@ export function AddItemSheet({
         }
         const repeats = form.get("repeats") === "weekly";
         const nextProposal = await onProposeEvent({
-          title: String(form.get("title")).trim(),
+          title,
           start: startIso,
           end: endIso,
           category: String(form.get("category")),
@@ -137,7 +156,7 @@ export function AddItemSheet({
         const due = String(form.get("due") ?? "");
         const estimate = String(form.get("estimatedMinutes") ?? "");
         const taskInput: NewTaskInput = {
-          title: String(form.get("title")).trim(),
+          title,
           due: taskDueFromDateInput(due),
           estimatedMinutes: estimate ? Number(estimate) : undefined,
           priority: String(form.get("priority")) as TaskPriority,
@@ -181,11 +200,8 @@ export function AddItemSheet({
   }
 
   async function handleDelete() {
-    const label = editing?.title ?? `this ${kind}`;
-    const recurringSuffix = editingEvent?.recurrence ? " and all of its occurrences" : "";
-    if (!window.confirm(`Delete “${label}”${recurringSuffix}? This cannot be undone.`)) return;
     const action = kind === "event" ? onDeleteEvent : onDeleteTask;
-    if (!action) return;
+    if (!action || deleting) return;
     setDeleting(true);
     setFormError(null);
     try {
@@ -195,6 +211,7 @@ export function AddItemSheet({
       setFormError(`This ${kind} could not be deleted. Try again.`);
     } finally {
       setDeleting(false);
+      setDeleteConfirmationOpen(false);
     }
   }
 
@@ -205,6 +222,8 @@ export function AddItemSheet({
     ? [...ESTIMATES, currentEstimate].sort((a, b) => a - b)
     : ESTIMATES;
   const busy = submitting || deleting || applying;
+  const deleteLabel = editing?.title ?? `this ${kind}`;
+  const recurringDelete = Boolean(editingEvent?.recurrence);
 
   if (proposal) {
     const blocks = proposal.preview?.schedule.blocks ?? [];
@@ -303,165 +322,178 @@ export function AddItemSheet({
   }
 
   return (
-    <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
-      <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
-        <header className="sheet-header">
-          <div>
-            <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>
-            <h2 id="add-sheet-title">
-              {editing ? `Edit ${kind}` : kind === "event" ? "New event" : "New task"}
-            </h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" disabled={busy}>
-            <X aria-hidden="true" size={21} />
-          </button>
-        </header>
-
-        {!editing && (
-          <div className="kind-switch" aria-label="Item type">
-            <button type="button" data-active={kind === "event"} onClick={() => setKind("event")}>
-              <CalendarPlus aria-hidden="true" size={17} /> Event
+    <>
+      <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && !deleteConfirmationOpen && onClose()}>
+        <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
+          <header className="sheet-header">
+            <div>
+              <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>
+              <h2 id="add-sheet-title">
+                {editing ? `Edit ${kind}` : kind === "event" ? "New event" : "New task"}
+              </h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" disabled={busy || deleteConfirmationOpen}>
+              <X aria-hidden="true" size={21} />
             </button>
-            <button type="button" data-active={kind === "task"} onClick={() => setKind("task")}>
-              <CheckSquare2 aria-hidden="true" size={17} /> Task
-            </button>
-          </div>
-        )}
+          </header>
 
-        <form className="item-form" onSubmit={handleSubmit} key={`${kind}-${editing?.id ?? "new"}`}>
-          <label className="field field-title">
-            <span>Title</span>
-            <input
-              name="title"
-              autoFocus
-              required
-              defaultValue={editing?.title ?? ""}
-              placeholder={kind === "event" ? "Organic chemistry" : "Finish problem set"}
-            />
-          </label>
-
-          {kind === "event" ? (
-            <>
-              <div className="form-row form-row-three">
-                <label className="field">
-                  <span>Date</span>
-                  <input type="date" name="date" defaultValue={defaults.date} required />
-                </label>
-                <label className="field">
-                  <span>Starts</span>
-                  <input type="time" name="start" defaultValue={defaults.start} required />
-                </label>
-                <label className="field">
-                  <span>Ends</span>
-                  <input type="time" name="end" defaultValue={defaults.end} required />
-                </label>
-              </div>
-              <div className="form-row">
-                <label className="field">
-                  <span>Repeats</span>
-                  <select name="repeats" defaultValue={currentEvent?.recurrence ? "weekly" : "none"}>
-                    <option value="none">Does not repeat</option>
-                    <option value="weekly">Every week</option>
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Category</span>
-                  <select name="category" defaultValue={currentEvent?.category ?? "Class"}>
-                    <option>Class</option>
-                    <option>Work</option>
-                    <option>Appointment</option>
-                    <option>Workout</option>
-                    <option>Personal</option>
-                    <option>Other</option>
-                  </select>
-                </label>
-              </div>
-            </>
-          ) : (
-            <div className="form-row form-row-three">
-              <label className="field">
-                <span>Due</span>
-                <input
-                  type="date"
-                  name="due"
-                  defaultValue={currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : ""}
-                />
-              </label>
-              <label className="field">
-                <span>Estimate</span>
-                <select name="estimatedMinutes" defaultValue={currentEstimate?.toString() ?? ""}>
-                  <option value="">No estimate</option>
-                  {estimateOptions.map((minutes) => (
-                    <option key={minutes} value={minutes}>{minutes < 60 ? `${minutes} min` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>Priority</span>
-                <select name="priority" defaultValue={currentTask?.priority ?? "normal"}>
-                  <option value="low">Low</option>
-                  <option value="normal">Normal</option>
-                  <option value="high">High</option>
-                </select>
-              </label>
+          {!editing && (
+            <div className="kind-switch" aria-label="Item type">
+              <button type="button" data-active={kind === "event"} onClick={() => setKind("event")}>
+                <CalendarPlus aria-hidden="true" size={17} /> Event
+              </button>
+              <button type="button" data-active={kind === "task"} onClick={() => setKind("task")}>
+                <CheckSquare2 aria-hidden="true" size={17} /> Task
+              </button>
             </div>
           )}
 
-          {!editing && kind === "task" && (
-            <label className={styles.planOption}>
-              <input type="checkbox" name="planNow" defaultChecked />
-              <span>
-                <strong>Find time for this task</strong>
-                <small>LifeOS will show where it fits before saving anything.</small>
-              </span>
+          <form className="item-form" onSubmit={handleSubmit} noValidate key={`${kind}-${editing?.id ?? "new"}`}>
+            <label className="field field-title">
+              <span>Title</span>
+              <input
+                name="title"
+                autoFocus
+                required
+                defaultValue={editing?.title ?? ""}
+                placeholder={kind === "event" ? "Organic chemistry" : "Finish problem set"}
+              />
             </label>
-          )}
 
-          <fieldset className="scheduling-type">
-            <legend>How flexible is it?</legend>
-            {(["fixed", "flexible", "optional"] as SchedulingType[]).map((type) => (
-              <label key={type}>
-                <input
-                  type="radio"
-                  name="schedulingType"
-                  value={type}
-                  defaultChecked={(editing?.schedulingType ?? (kind === "event" ? "fixed" : "flexible")) === type}
-                />
+            {kind === "event" ? (
+              <>
+                <div className="form-row form-row-three">
+                  <label className="field">
+                    <span>Date</span>
+                    <input type="date" name="date" defaultValue={defaults.date} required />
+                  </label>
+                  <label className="field">
+                    <span>Starts</span>
+                    <input type="time" name="start" defaultValue={defaults.start} required />
+                  </label>
+                  <label className="field">
+                    <span>Ends</span>
+                    <input type="time" name="end" defaultValue={defaults.end} required />
+                  </label>
+                </div>
+                <div className="form-row">
+                  <label className="field">
+                    <span>Repeats</span>
+                    <select name="repeats" defaultValue={currentEvent?.recurrence ? "weekly" : "none"}>
+                      <option value="none">Does not repeat</option>
+                      <option value="weekly">Every week</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Category</span>
+                    <select name="category" defaultValue={currentEvent?.category ?? "Class"}>
+                      <option>Class</option>
+                      <option>Work</option>
+                      <option>Appointment</option>
+                      <option>Workout</option>
+                      <option>Personal</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+                </div>
+              </>
+            ) : (
+              <div className="form-row form-row-three">
+                <label className="field">
+                  <span>Due</span>
+                  <input
+                    type="date"
+                    name="due"
+                    defaultValue={currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : ""}
+                  />
+                </label>
+                <label className="field">
+                  <span>Estimate</span>
+                  <select name="estimatedMinutes" defaultValue={currentEstimate?.toString() ?? ""}>
+                    <option value="">No estimate</option>
+                    {estimateOptions.map((minutes) => (
+                      <option key={minutes} value={minutes}>{minutes < 60 ? `${minutes} min` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Priority</span>
+                  <select name="priority" defaultValue={currentTask?.priority ?? "normal"}>
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {!editing && kind === "task" && (
+              <label className={styles.planOption}>
+                <input type="checkbox" name="planNow" defaultChecked />
                 <span>
-                  <i data-type={type} />
-                  <strong>{type[0].toUpperCase() + type.slice(1)}</strong>
-                  <small>{type === "fixed" ? "Cannot move" : type === "flexible" ? "Can shift" : "Skip if full"}</small>
+                  <strong>Find time for this task</strong>
+                  <small>LifeOS will show where it fits before saving anything.</small>
                 </span>
               </label>
-            ))}
-          </fieldset>
-
-          <label className="field">
-            <span>Notes <small>optional</small></span>
-            <textarea
-              name="notes"
-              rows={3}
-              defaultValue={editing?.notes ?? ""}
-              placeholder="Room, context, or anything useful"
-            />
-          </label>
-
-          {formError && <p className={styles.formError} role="alert">{formError}</p>}
-
-          <div className="form-actions">
-            {editing && (
-              <button type="button" className={styles.deleteButton} onClick={() => void handleDelete()} disabled={busy}>
-                <Trash2 aria-hidden="true" size={15} /> {deleting ? "Deleting…" : "Delete"}
-              </button>
             )}
-            <span className={styles.spacer} />
-            <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>Cancel</button>
-            <button type="submit" className="button-primary" disabled={busy}>
-              {submitting ? "Saving…" : editing ? `Save ${kind}` : kind === "event" ? "Add event" : "Add task"}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+
+            <fieldset className="scheduling-type">
+              <legend>How flexible is it?</legend>
+              {(["fixed", "flexible", "optional"] as SchedulingType[]).map((type) => (
+                <label key={type}>
+                  <input
+                    type="radio"
+                    name="schedulingType"
+                    value={type}
+                    defaultChecked={(editing?.schedulingType ?? (kind === "event" ? "fixed" : "flexible")) === type}
+                  />
+                  <span>
+                    <i data-type={type} />
+                    <strong>{type[0].toUpperCase() + type.slice(1)}</strong>
+                    <small>{type === "fixed" ? "Cannot move" : type === "flexible" ? "Can shift" : "Skip if full"}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+
+            <label className="field">
+              <span>Notes <small>optional</small></span>
+              <textarea
+                name="notes"
+                rows={3}
+                defaultValue={editing?.notes ?? ""}
+                placeholder="Room, context, or anything useful"
+              />
+            </label>
+
+            {formError && <p className={styles.formError} role="alert">{formError}</p>}
+
+            <div className="form-actions">
+              {editing && (
+                <button type="button" className={styles.deleteButton} onClick={() => setDeleteConfirmationOpen(true)} disabled={busy}>
+                  <Trash2 aria-hidden="true" size={15} /> {deleting ? "Deleting…" : "Delete"}
+                </button>
+              )}
+              <span className={styles.spacer} />
+              <button type="button" className="button-secondary" onClick={onClose} disabled={busy || deleteConfirmationOpen}>Cancel</button>
+              <button type="submit" className="button-primary" disabled={busy || deleteConfirmationOpen}>
+                {submitting ? "Saving…" : editing ? `Save ${kind}` : kind === "event" ? "Add event" : "Add task"}
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <ConfirmActionSheet
+        open={deleteConfirmationOpen}
+        title={recurringDelete ? "Delete recurring event?" : `Delete ${kind}?`}
+        message={`“${deleteLabel}”${recurringDelete ? " and all of its occurrences" : ""} will be removed. This cannot be undone.`}
+        confirmLabel={kind === "event" ? "Delete Event" : "Delete Task"}
+        destructive
+        pending={deleting}
+        onCancel={() => setDeleteConfirmationOpen(false)}
+        onConfirm={() => void handleDelete()}
+      />
+    </>
   );
 }
