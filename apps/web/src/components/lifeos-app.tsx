@@ -15,6 +15,11 @@ import { TodayView } from "@/components/today-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import {
+  clearEditorRecoveryState,
+  readEditorRecoveryState,
+  writeEditorRecoveryState,
+} from "@/lib/pwa/editor-recovery";
+import {
   DEFAULT_PREFERENCES,
   loadPreferences,
   normalizePreferences,
@@ -81,6 +86,7 @@ export function LifeOSApp() {
   const [notificationDeferRequest, setNotificationDeferRequest] = useState<{ sessionId: string; key: string } | null>(null);
   const handledNotificationActions = useRef(new Set<string>());
   const authoritativeNotificationPreferencesReceived = useRef(false);
+  const restoredEditorRecovery = useRef(false);
   const store = useLifeOSStore();
   const refreshStore = store.refresh;
   const proposeStoreCommand = store.proposeCommand;
@@ -108,6 +114,56 @@ export function LifeOSApp() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    if (store.loading || restoredEditorRecovery.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (restoredEditorRecovery.current) return;
+      restoredEditorRecovery.current = true;
+      const recovery = readEditorRecoveryState();
+      if (!recovery) return;
+
+      if (recovery.type === "item") {
+        setInitialKind(recovery.kind);
+        if (!recovery.editingId) {
+          setEditingItem(null);
+          setSheetOpen(true);
+          return;
+        }
+        if (recovery.kind === "event") {
+          const item = store.data.events.find((event) => event.id === recovery.editingId);
+          if (item) {
+            setEditingItem({ kind: "event", item });
+            setSheetOpen(true);
+            return;
+          }
+        } else {
+          const item = store.data.tasks.find((task) => task.id === recovery.editingId);
+          if (item) {
+            setEditingItem({ kind: "task", item });
+            setSheetOpen(true);
+            return;
+          }
+        }
+        clearEditorRecoveryState();
+        return;
+      }
+
+      if (!recovery.editingId) {
+        setEditingRoutine(null);
+        setRoutineSheetOpen(true);
+        return;
+      }
+      const routine = store.data.routines.find((item) => item.id === recovery.editingId);
+      if (routine) {
+        setEditingRoutine(routine);
+        setRoutineSheetOpen(true);
+      } else {
+        clearEditorRecoveryState();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [store.data, store.loading]);
 
   useEffect(() => {
     const cachedDriftGraceMinutes = loadCachedNotificationPreferences().driftGraceMinutes;
@@ -234,6 +290,7 @@ export function LifeOSApp() {
     setEditingItem(null);
     setInitialKind(kind);
     setSheetOpen(true);
+    writeEditorRecoveryState({ type: "item", kind });
   }, []);
 
   function openEditEvent(id: string) {
@@ -242,6 +299,7 @@ export function LifeOSApp() {
     setEditingItem({ kind: "event", item: event });
     setInitialKind("event");
     setSheetOpen(true);
+    writeEditorRecoveryState({ type: "item", kind: "event", editingId: id });
   }
 
   function openEditTask(id: string) {
@@ -250,9 +308,11 @@ export function LifeOSApp() {
     setEditingItem({ kind: "task", item: task });
     setInitialKind("task");
     setSheetOpen(true);
+    writeEditorRecoveryState({ type: "item", kind: "task", editingId: id });
   }
 
   function closeItemSheet() {
+    clearEditorRecoveryState();
     setSheetOpen(false);
     setEditingItem(null);
   }
@@ -260,14 +320,17 @@ export function LifeOSApp() {
   function openNewRoutine() {
     setEditingRoutine(null);
     setRoutineSheetOpen(true);
+    writeEditorRecoveryState({ type: "routine" });
   }
 
   function openEditRoutine(routine: Routine) {
     setEditingRoutine(routine);
     setRoutineSheetOpen(true);
+    writeEditorRecoveryState({ type: "routine", editingId: routine.id });
   }
 
   function closeRoutineSheet() {
+    clearEditorRecoveryState();
     setRoutineSheetOpen(false);
     setEditingRoutine(null);
   }

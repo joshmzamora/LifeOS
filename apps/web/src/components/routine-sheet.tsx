@@ -3,8 +3,20 @@
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Routine, SchedulingType } from "@lifeos/core";
 import { ArrowLeft, Repeat2, ShieldCheck, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { NewRoutineInput } from "@/lib/hooks/use-lifeos-store";
+import {
+  clearFormDraft,
+  draftHas,
+  draftString,
+  draftStrings,
+  formDraftFromData,
+  isStandaloneLifeOS,
+  readFormDraft,
+  routineDraftStorageKey,
+  writeFormDraft,
+  type FormDraft,
+} from "@/lib/pwa/editor-recovery";
 import styles from "./routine-management.module.css";
 
 interface RoutineSheetProps {
@@ -38,20 +50,44 @@ export function RoutineSheet({
   const [applying, setApplying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
+  const [draft, setDraft] = useState<FormDraft | null>(null);
+  const [draftVersion, setDraftVersion] = useState(0);
+  const draftKey = routineDraftStorageKey(routine?.id);
+
+  const closeSheet = useCallback(() => {
+    clearFormDraft(draftKey);
+    onClose();
+  }, [draftKey, onClose]);
+
+  useEffect(() => {
+    if (!open || !isStandaloneLifeOS()) return;
+    const frame = window.requestAnimationFrame(() => {
+      setDraft(readFormDraft(draftKey));
+      setDraftVersion((current) => current + 1);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [draftKey, open]);
 
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !submitting && !applying) closeSheet();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose, open]);
+  }, [applying, closeSheet, open, submitting]);
 
   if (!open) return null;
 
+  function persistDraft(form: HTMLFormElement) {
+    const nextDraft = formDraftFromData(new FormData(form));
+    setDraft(nextDraft);
+    writeFormDraft(draftKey, nextDraft);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    persistDraft(event.currentTarget);
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
     const daysOfWeek = form.getAll("daysOfWeek").map((value) => Number(value));
@@ -107,7 +143,7 @@ export function RoutineSheet({
     try {
       const result = await onApplyProposal(proposal.id);
       onProposalApplied(result);
-      onClose();
+      closeSheet();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "This proposal could not be applied. Try again.");
     } finally {
@@ -115,7 +151,9 @@ export function RoutineSheet({
     }
   }
 
-  const selectedDays = new Set(routine?.daysOfWeek ?? [1, 2, 3, 4, 5]);
+  const fallbackDays = (routine?.daysOfWeek ?? [1, 2, 3, 4, 5]).map(String);
+  const selectedDays = new Set((draft ? draftStrings(draft, "daysOfWeek", []) : fallbackDays).map(Number));
+  const selectedSchedulingType = draftString(draft, "schedulingType", routine?.schedulingType ?? "fixed");
 
   if (proposal) {
     return (
@@ -126,7 +164,7 @@ export function RoutineSheet({
               <p className="eyebrow">Review</p>
               <h2 id="routine-proposal-title">Check routine changes</h2>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" disabled={applying}>
+            <button type="button" onClick={closeSheet} aria-label="Close" disabled={applying}>
               <X aria-hidden="true" size={21} />
             </button>
           </header>
@@ -154,7 +192,7 @@ export function RoutineSheet({
                 <ArrowLeft aria-hidden="true" size={15} /> Edit details
               </button>
               <span className={styles.spacer} />
-              <button type="button" className="button-secondary" onClick={onClose} disabled={applying}>Cancel</button>
+              <button type="button" className="button-secondary" onClick={closeSheet} disabled={applying}>Cancel</button>
               {proposal.status === "ready_for_review" && (
                 <button type="button" className="button-primary" onClick={() => void handleApply()} disabled={applying}>
                   {applying ? "Applying…" : "Apply changes"}
@@ -168,32 +206,38 @@ export function RoutineSheet({
   }
 
   return (
-    <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !submitting && closeSheet()}>
       <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="routine-sheet-title">
         <header className="sheet-header">
           <div>
             <p className="eyebrow">Routine</p>
             <h2 id="routine-sheet-title">{routine ? "Edit routine" : "New routine"}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close routine editor">
+          <button type="button" onClick={closeSheet} aria-label="Close routine editor" disabled={submitting}>
             <X aria-hidden="true" size={21} />
           </button>
         </header>
 
-        <form className="item-form" onSubmit={handleSubmit} noValidate key={routine?.id ?? "new-routine"}>
+        <form
+          className="item-form"
+          onSubmit={handleSubmit}
+          onChange={(event) => persistDraft(event.currentTarget)}
+          noValidate
+          key={`${routine?.id ?? "new-routine"}-${draftVersion}`}
+        >
           <label className="field field-title">
             <span>Title</span>
             <input
               name="title"
               autoFocus
               required
-              defaultValue={routine?.title ?? ""}
+              defaultValue={draftString(draft, "title", routine?.title ?? "")}
               placeholder="Morning reset"
             />
           </label>
 
           <label className={styles.activeToggle}>
-            <input type="checkbox" name="active" defaultChecked={routine?.active ?? true} />
+            <input type="checkbox" name="active" defaultChecked={draftHas(draft, "active", routine?.active ?? true)} />
             <span>
               <strong>Active</strong>
               <small>Only active routines are considered by Plan My Day.</small>
@@ -223,7 +267,7 @@ export function RoutineSheet({
               <input
                 type="time"
                 name="preferredStart"
-                defaultValue={routine?.preferredWindow.start ?? "07:00"}
+                defaultValue={draftString(draft, "preferredStart", routine?.preferredWindow.start ?? "07:00")}
                 required
               />
             </label>
@@ -232,7 +276,7 @@ export function RoutineSheet({
               <input
                 type="time"
                 name="preferredEnd"
-                defaultValue={routine?.preferredWindow.end ?? "08:00"}
+                defaultValue={draftString(draft, "preferredEnd", routine?.preferredWindow.end ?? "08:00")}
                 required
               />
             </label>
@@ -243,7 +287,7 @@ export function RoutineSheet({
                 name="estimatedMinutes"
                 min={5}
                 step={5}
-                defaultValue={routine?.estimatedMinutes ?? 30}
+                defaultValue={draftString(draft, "estimatedMinutes", String(routine?.estimatedMinutes ?? 30))}
                 required
               />
             </label>
@@ -257,7 +301,7 @@ export function RoutineSheet({
                   type="radio"
                   name="schedulingType"
                   value={type}
-                  defaultChecked={(routine?.schedulingType ?? "fixed") === type}
+                  defaultChecked={selectedSchedulingType === type}
                 />
                 <span>
                   <i data-type={type} />
@@ -275,7 +319,7 @@ export function RoutineSheet({
             <textarea
               name="notes"
               rows={3}
-              defaultValue={routine?.notes ?? ""}
+              defaultValue={draftString(draft, "notes", routine?.notes ?? "")}
               placeholder="Context or instructions for this routine"
             />
           </label>
@@ -283,7 +327,7 @@ export function RoutineSheet({
           {formError && <p className={styles.formError} role="alert">{formError}</p>}
 
           <div className="form-actions">
-            <button type="button" className="button-secondary" onClick={onClose}>Cancel</button>
+            <button type="button" className="button-secondary" onClick={closeSheet} disabled={submitting}>Cancel</button>
             <button type="submit" className="button-primary" disabled={submitting}>
               <Repeat2 aria-hidden="true" size={16} />
               {submitting ? "Saving…" : routine ? "Save routine" : "Add routine"}

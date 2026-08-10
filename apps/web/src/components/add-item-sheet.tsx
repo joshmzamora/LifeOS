@@ -3,9 +3,21 @@
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event, SchedulingType, Task, TaskPriority } from "@lifeos/core";
 import { ArrowLeft, CalendarClock, CalendarPlus, CheckSquare2, ShieldCheck, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
 import type { NewEventInput, NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { toDateInputValue } from "@/lib/dates/calendar";
+import {
+  clearFormDraft,
+  draftHas,
+  draftString,
+  formDraftFromData,
+  isStandaloneLifeOS,
+  itemDraftStorageKey,
+  readFormDraft,
+  writeEditorRecoveryState,
+  writeFormDraft,
+  type FormDraft,
+} from "@/lib/pwa/editor-recovery";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 import styles from "./item-management.module.css";
 
@@ -72,7 +84,10 @@ export function AddItemSheet({
   const [applying, setApplying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
+  const [draft, setDraft] = useState<FormDraft | null>(null);
+  const [draftVersion, setDraftVersion] = useState(0);
 
+  const draftKey = itemDraftStorageKey(kind, editing?.id);
   const defaults = useMemo(() => {
     if (editingEvent) {
       const start = new Date(editingEvent.start);
@@ -88,20 +103,57 @@ export function AddItemSheet({
     return { date: toDateInputValue(start), start: timeInputValue(start), end: timeInputValue(end) };
   }, [editingEvent]);
 
+  const clearDrafts = useCallback(() => {
+    clearFormDraft(draftKey);
+    if (!editing) {
+      clearFormDraft(itemDraftStorageKey("event"));
+      clearFormDraft(itemDraftStorageKey("task"));
+    }
+  }, [draftKey, editing]);
+
+  const closeSheet = useCallback(() => {
+    clearDrafts();
+    onClose();
+  }, [clearDrafts, onClose]);
+
+  useEffect(() => {
+    if (!open || !isStandaloneLifeOS()) return;
+    const frame = window.requestAnimationFrame(() => {
+      setDraft(readFormDraft(draftKey));
+      setDraftVersion((current) => current + 1);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [draftKey, open]);
+
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (deleteConfirmationOpen) return;
-      if (event.key === "Escape" && !submitting && !deleting && !applying) onClose();
+      if (event.key === "Escape" && !submitting && !deleting && !applying) closeSheet();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [applying, deleteConfirmationOpen, deleting, onClose, open, submitting]);
+  }, [applying, closeSheet, deleteConfirmationOpen, deleting, open, submitting]);
 
   if (!open) return null;
 
+  function persistDraft(form: HTMLFormElement) {
+    const nextDraft = formDraftFromData(new FormData(form));
+    setDraft(nextDraft);
+    writeFormDraft(draftKey, nextDraft);
+  }
+
+  function selectKind(nextKind: "event" | "task") {
+    if (nextKind === kind) return;
+    setKind(nextKind);
+    setProposal(null);
+    setFormError(null);
+    writeEditorRecoveryState({ type: "item", kind: nextKind });
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    persistDraft(event.currentTarget);
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
     if (!title) {
@@ -152,31 +204,28 @@ export function AddItemSheet({
         }, editingEvent?.id);
         setProposal(nextProposal);
         return;
-      } else {
-        const due = String(form.get("due") ?? "");
-        const estimate = String(form.get("estimatedMinutes") ?? "");
-        const taskInput: NewTaskInput = {
-          title,
-          due: taskDueFromDateInput(due),
-          estimatedMinutes: estimate ? Number(estimate) : undefined,
-          priority: String(form.get("priority")) as TaskPriority,
-          schedulingType: String(form.get("schedulingType")) as SchedulingType,
-          notes: String(form.get("notes") ?? "").trim() || undefined,
-        };
-        if (editingTask) {
-          const nextProposal = await onProposeTaskUpdate(editingTask.id, taskInput);
-          setProposal(nextProposal);
-          return;
-        } else {
-          const proposal = await onProposeTask(
-            taskInput,
-            form.get("planNow") === "on" ? "capture_and_schedule" : "capture",
-          );
-          setProposal(proposal);
-          return;
-        }
       }
-      onClose();
+
+      const due = String(form.get("due") ?? "");
+      const estimate = String(form.get("estimatedMinutes") ?? "");
+      const taskInput: NewTaskInput = {
+        title,
+        due: taskDueFromDateInput(due),
+        estimatedMinutes: estimate ? Number(estimate) : undefined,
+        priority: String(form.get("priority")) as TaskPriority,
+        schedulingType: String(form.get("schedulingType")) as SchedulingType,
+        notes: String(form.get("notes") ?? "").trim() || undefined,
+      };
+      if (editingTask) {
+        const nextProposal = await onProposeTaskUpdate(editingTask.id, taskInput);
+        setProposal(nextProposal);
+        return;
+      }
+      const nextProposal = await onProposeTask(
+        taskInput,
+        form.get("planNow") === "on" ? "capture_and_schedule" : "capture",
+      );
+      setProposal(nextProposal);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : `This ${kind} could not be saved. Try again.`);
     } finally {
@@ -191,7 +240,7 @@ export function AddItemSheet({
     try {
       const result = await onApplyProposal(proposal.id);
       onProposalApplied(result);
-      onClose();
+      closeSheet();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "This proposal could not be applied. Try again.");
     } finally {
@@ -206,7 +255,7 @@ export function AddItemSheet({
     setFormError(null);
     try {
       await action();
-      onClose();
+      closeSheet();
     } catch {
       setFormError(`This ${kind} could not be deleted. Try again.`);
     } finally {
@@ -224,6 +273,8 @@ export function AddItemSheet({
   const busy = submitting || deleting || applying;
   const deleteLabel = editing?.title ?? `this ${kind}`;
   const recurringDelete = Boolean(editingEvent?.recurrence);
+  const fallbackSchedulingType = editing?.schedulingType ?? (kind === "event" ? "fixed" : "flexible");
+  const selectedSchedulingType = draftString(draft, "schedulingType", fallbackSchedulingType);
 
   if (proposal) {
     const blocks = proposal.preview?.schedule.blocks ?? [];
@@ -235,14 +286,14 @@ export function AddItemSheet({
     }).format(new Date(value));
 
     return (
-      <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
+      <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && closeSheet()}>
         <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title">
           <header className="sheet-header">
             <div>
               <p className="eyebrow">Review</p>
               <h2 id="proposal-sheet-title">Check this change</h2>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" disabled={busy}>
+            <button type="button" onClick={closeSheet} aria-label="Close" disabled={busy}>
               <X aria-hidden="true" size={21} />
             </button>
           </header>
@@ -308,7 +359,7 @@ export function AddItemSheet({
                 <ArrowLeft aria-hidden="true" size={15} /> Edit details
               </button>
               <span className={styles.spacer} />
-              <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>Cancel</button>
+              <button type="button" className="button-secondary" onClick={closeSheet} disabled={busy}>Cancel</button>
               {proposal.status === "ready_for_review" && (
                 <button type="button" className="button-primary" onClick={() => void handleApplyProposal()} disabled={busy}>
                   {applying ? "Applying…" : "Apply changes"}
@@ -323,7 +374,7 @@ export function AddItemSheet({
 
   return (
     <>
-      <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && !deleteConfirmationOpen && onClose()}>
+      <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && !deleteConfirmationOpen && closeSheet()}>
         <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
           <header className="sheet-header">
             <div>
@@ -332,30 +383,36 @@ export function AddItemSheet({
                 {editing ? `Edit ${kind}` : kind === "event" ? "New event" : "New task"}
               </h2>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" disabled={busy || deleteConfirmationOpen}>
+            <button type="button" onClick={closeSheet} aria-label="Close" disabled={busy || deleteConfirmationOpen}>
               <X aria-hidden="true" size={21} />
             </button>
           </header>
 
           {!editing && (
             <div className="kind-switch" aria-label="Item type">
-              <button type="button" data-active={kind === "event"} onClick={() => setKind("event")}>
+              <button type="button" data-active={kind === "event"} onClick={() => selectKind("event")}>
                 <CalendarPlus aria-hidden="true" size={17} /> Event
               </button>
-              <button type="button" data-active={kind === "task"} onClick={() => setKind("task")}>
+              <button type="button" data-active={kind === "task"} onClick={() => selectKind("task")}>
                 <CheckSquare2 aria-hidden="true" size={17} /> Task
               </button>
             </div>
           )}
 
-          <form className="item-form" onSubmit={handleSubmit} noValidate key={`${kind}-${editing?.id ?? "new"}`}>
+          <form
+            className="item-form"
+            onSubmit={handleSubmit}
+            onChange={(event) => persistDraft(event.currentTarget)}
+            noValidate
+            key={`${kind}-${editing?.id ?? "new"}-${draftVersion}`}
+          >
             <label className="field field-title">
               <span>Title</span>
               <input
                 name="title"
                 autoFocus
                 required
-                defaultValue={editing?.title ?? ""}
+                defaultValue={draftString(draft, "title", editing?.title ?? "")}
                 placeholder={kind === "event" ? "Organic chemistry" : "Finish problem set"}
               />
             </label>
@@ -365,28 +422,28 @@ export function AddItemSheet({
                 <div className="form-row form-row-three">
                   <label className="field">
                     <span>Date</span>
-                    <input type="date" name="date" defaultValue={defaults.date} required />
+                    <input type="date" name="date" defaultValue={draftString(draft, "date", defaults.date)} required />
                   </label>
                   <label className="field">
                     <span>Starts</span>
-                    <input type="time" name="start" defaultValue={defaults.start} required />
+                    <input type="time" name="start" defaultValue={draftString(draft, "start", defaults.start)} required />
                   </label>
                   <label className="field">
                     <span>Ends</span>
-                    <input type="time" name="end" defaultValue={defaults.end} required />
+                    <input type="time" name="end" defaultValue={draftString(draft, "end", defaults.end)} required />
                   </label>
                 </div>
                 <div className="form-row">
                   <label className="field">
                     <span>Repeats</span>
-                    <select name="repeats" defaultValue={currentEvent?.recurrence ? "weekly" : "none"}>
+                    <select name="repeats" defaultValue={draftString(draft, "repeats", currentEvent?.recurrence ? "weekly" : "none")}>
                       <option value="none">Does not repeat</option>
                       <option value="weekly">Every week</option>
                     </select>
                   </label>
                   <label className="field">
                     <span>Category</span>
-                    <select name="category" defaultValue={currentEvent?.category ?? "Class"}>
+                    <select name="category" defaultValue={draftString(draft, "category", currentEvent?.category ?? "Class")}>
                       <option>Class</option>
                       <option>Work</option>
                       <option>Appointment</option>
@@ -404,12 +461,12 @@ export function AddItemSheet({
                   <input
                     type="date"
                     name="due"
-                    defaultValue={currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : ""}
+                    defaultValue={draftString(draft, "due", currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : "")}
                   />
                 </label>
                 <label className="field">
                   <span>Estimate</span>
-                  <select name="estimatedMinutes" defaultValue={currentEstimate?.toString() ?? ""}>
+                  <select name="estimatedMinutes" defaultValue={draftString(draft, "estimatedMinutes", currentEstimate?.toString() ?? "")}>
                     <option value="">No estimate</option>
                     {estimateOptions.map((minutes) => (
                       <option key={minutes} value={minutes}>{minutes < 60 ? `${minutes} min` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}</option>
@@ -418,7 +475,7 @@ export function AddItemSheet({
                 </label>
                 <label className="field">
                   <span>Priority</span>
-                  <select name="priority" defaultValue={currentTask?.priority ?? "normal"}>
+                  <select name="priority" defaultValue={draftString(draft, "priority", currentTask?.priority ?? "normal")}>
                     <option value="low">Low</option>
                     <option value="normal">Normal</option>
                     <option value="high">High</option>
@@ -429,7 +486,7 @@ export function AddItemSheet({
 
             {!editing && kind === "task" && (
               <label className={styles.planOption}>
-                <input type="checkbox" name="planNow" defaultChecked />
+                <input type="checkbox" name="planNow" defaultChecked={draftHas(draft, "planNow", true)} />
                 <span>
                   <strong>Find time for this task</strong>
                   <small>LifeOS will show where it fits before saving anything.</small>
@@ -445,7 +502,7 @@ export function AddItemSheet({
                     type="radio"
                     name="schedulingType"
                     value={type}
-                    defaultChecked={(editing?.schedulingType ?? (kind === "event" ? "fixed" : "flexible")) === type}
+                    defaultChecked={selectedSchedulingType === type}
                   />
                   <span>
                     <i data-type={type} />
@@ -461,7 +518,7 @@ export function AddItemSheet({
               <textarea
                 name="notes"
                 rows={3}
-                defaultValue={editing?.notes ?? ""}
+                defaultValue={draftString(draft, "notes", editing?.notes ?? "")}
                 placeholder="Room, context, or anything useful"
               />
             </label>
@@ -475,7 +532,7 @@ export function AddItemSheet({
                 </button>
               )}
               <span className={styles.spacer} />
-              <button type="button" className="button-secondary" onClick={onClose} disabled={busy || deleteConfirmationOpen}>Cancel</button>
+              <button type="button" className="button-secondary" onClick={closeSheet} disabled={busy || deleteConfirmationOpen}>Cancel</button>
               <button type="submit" className="button-primary" disabled={busy || deleteConfirmationOpen}>
                 {submitting ? "Saving…" : editing ? `Save ${kind}` : kind === "event" ? "Add event" : "Add task"}
               </button>
