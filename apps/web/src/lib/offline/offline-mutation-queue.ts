@@ -168,7 +168,7 @@ export function projectOfflineMutation(
 
   if (intent.kind === "skip_work_session") {
     const session = requireWorkSession(snapshot, intent.workSessionId);
-    const updated = skipWorkSessionEntity(session, intent.skippedAt ?? at, intent.reason);
+    const updated = skipWorkSessionEntity(session, at, intent.reason);
     return {
       ...snapshot,
       workSessions: snapshot.workSessions.map((item) => item.id === updated.id ? updated : item),
