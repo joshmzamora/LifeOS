@@ -11,6 +11,7 @@ import {
   mergeVoiceText,
   speechPlaybackErrorMessage,
   speechTranscriptFromEvent,
+  speechVoiceNameQuality,
   speechVoiceScore,
   voiceRecognitionErrorMessage,
 } from "./coordinator-composer";
@@ -95,6 +96,28 @@ describe("conversational coordinator UI", () => {
     expect(exactLocal).toBeGreaterThan(exactRemote);
     expect(exactRemote).toBeGreaterThan(sameLanguage);
     expect(unrelated).toBeLessThan(sameLanguage);
+  });
+
+  it("ranks natural and premium voices above compact synthetic fallbacks", () => {
+    expect(speechVoiceNameQuality("Microsoft Aria Online (Natural) - English (United States)"))
+      .toBeGreaterThan(speechVoiceNameQuality("Microsoft David Desktop"));
+    expect(speechVoiceNameQuality("Siri Voice 1")).toBeGreaterThan(0);
+    expect(speechVoiceNameQuality("Samantha")).toBeGreaterThan(0);
+    expect(speechVoiceNameQuality("English (US) Compact")).toBeLessThan(0);
+
+    const naturalRemote = speechVoiceScore({
+      lang: "en-US",
+      localService: false,
+      default: false,
+      name: "Microsoft Aria Online (Natural) - English (United States)",
+    }, "en-US");
+    const genericLocal = speechVoiceScore({
+      lang: "en-US",
+      localService: true,
+      default: true,
+      name: "Generic English",
+    }, "en-US");
+    expect(naturalRemote).toBeGreaterThan(genericLocal);
   });
 
   it("renders voice-first guidance and accessible microphone, reply, and hands-free controls", () => {

@@ -47,6 +47,8 @@ type VoiceState = "idle" | "listening" | "finishing";
 
 const VOICE_REPLY_STORAGE_KEY = "lifeos.coordinator.voice-replies.v1";
 const SPEECH_START_TIMEOUT_MS = 1800;
+const NATURAL_SPEECH_RATE = 0.96;
+const NATURAL_SPEECH_PITCH = 1.01;
 
 function speechRecognitionConstructor(): SpeechRecognitionConstructor | undefined {
   const browserWindow = window as typeof window & {
@@ -109,8 +111,21 @@ export function speechPlaybackErrorMessage(code?: string): string {
   return "LifeOS could not play that reply aloud. Check your media volume, then tap Voice replies off and back on.";
 }
 
+export function speechVoiceNameQuality(name: string): number {
+  const normalized = name.toLowerCase();
+  let score = 0;
+
+  if (/\b(premium|enhanced|natural|neural|siri)\b/.test(normalized)) score += 70;
+  if (/microsoft.*online.*natural/.test(normalized)) score += 35;
+  if (/\b(samantha|alex|ava|andrew|aria|jenny|guy|serena|daniel)\b/.test(normalized)) score += 28;
+  if (/google.*english/.test(normalized)) score += 20;
+  if (/\b(compact|espeak|festival|novelty)\b/.test(normalized)) score -= 90;
+
+  return score;
+}
+
 export function speechVoiceScore(
-  voice: Pick<SpeechSynthesisVoice, "lang" | "localService" | "default">,
+  voice: Pick<SpeechSynthesisVoice, "lang" | "localService" | "default"> & Partial<Pick<SpeechSynthesisVoice, "name">>,
   preferredLanguage: string,
 ): number {
   const preferred = preferredLanguage.toLowerCase();
@@ -118,11 +133,14 @@ export function speechVoiceScore(
   const preferredBase = preferred.split("-")[0];
   const candidateBase = candidate.split("-")[0];
   let score = 0;
-  if (candidate === preferred) score = 100;
-  else if (candidateBase && candidateBase === preferredBase) score = 60;
+
+  if (candidate === preferred) score += 120;
+  else if (candidateBase && candidateBase === preferredBase) score += 70;
   else return 0;
-  if (voice.localService) score += 12;
-  if (voice.default) score += 4;
+
+  score += speechVoiceNameQuality(voice.name ?? "");
+  if (voice.localService) score += 4;
+  if (voice.default) score += 8;
   return score;
 }
 
@@ -283,7 +301,8 @@ export function CoordinatorComposer({
 
     const primer = new SpeechSynthesisUtterance("\u200B");
     primer.volume = 1;
-    primer.rate = 1;
+    primer.rate = NATURAL_SPEECH_RATE;
+    primer.pitch = NATURAL_SPEECH_PITCH;
     primer.onstart = () => { speechUnlocked.current = true; };
     primer.onend = () => {
       if (activeUtterance.current === primer) activeUtterance.current = null;
@@ -337,8 +356,8 @@ export function CoordinatorComposer({
     const language = navigator.language || "en-US";
     let started = false;
     utterance.lang = language;
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    utterance.rate = NATURAL_SPEECH_RATE;
+    utterance.pitch = NATURAL_SPEECH_PITCH;
     utterance.volume = 1;
     const voice = preferredSpeechVoice(synth.getVoices(), language);
     if (voice) utterance.voice = voice;
@@ -422,8 +441,8 @@ export function CoordinatorComposer({
   async function submit(value = text) {
     const message = value.trim();
     if (!message || !beginCoordinatorSubmission(submissionInFlight)) return;
-    primeSpeechSynthesis();
     stopSpeaking(false);
+    primeSpeechSynthesis();
     setBusy(true);
     setError(null);
     setResult(null);
