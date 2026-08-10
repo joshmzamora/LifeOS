@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./native-mobile.css";
 import "./neural-voice.css";
+import "./ios26-glass.css";
 
 export const metadata: Metadata = {
   title: {
