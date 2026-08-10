@@ -89,9 +89,27 @@ export function useLifeOSStore(): LifeOSStore {
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
     refresh().finally(() => setLoading(false));
+
+    let resumeTimer: number | undefined;
+    const requestResumeRefresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        resumeTimer = undefined;
+        void refresh();
+      }, 120);
+    };
     const reconnect = () => { void refresh(); };
+
     window.addEventListener("online", reconnect);
-    return () => window.removeEventListener("online", reconnect);
+    window.addEventListener("pageshow", requestResumeRefresh);
+    document.addEventListener("visibilitychange", requestResumeRefresh);
+    return () => {
+      if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("pageshow", requestResumeRefresh);
+      document.removeEventListener("visibilitychange", requestResumeRefresh);
+    };
   }, [refresh]);
 
   const proposeEvent = useCallback((input: NewEventInput, eventId?: string) => {
