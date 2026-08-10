@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   liquidGlassMotion,
+  liquidGlassPixelOffset,
   liquidGlassPosition,
   shouldCancelLiquidGlassGesture,
   shouldStartLiquidGlassScrub,
+  smoothLiquidGlassVelocity,
 } from "./liquid-glass-tabs";
 
 describe("liquid glass tab scrubbing", () => {
@@ -25,25 +27,37 @@ describe("liquid glass tab scrubbing", () => {
     });
   });
 
+  it("converts continuous tab position into a compositor-friendly pixel offset", () => {
+    expect(liquidGlassPixelOffset(0, 400, 4)).toBe(0);
+    expect(liquidGlassPixelOffset(1.5, 400, 4)).toBe(150);
+    expect(liquidGlassPixelOffset(3, 400, 4)).toBe(300);
+    expect(liquidGlassPixelOffset(10, 400, 4)).toBe(300);
+  });
+
   it("clamps the lens to the first and last tabs when the finger drifts outside", () => {
     expect(liquidGlassPosition(-100, 0, 400, 4).previewIndex).toBe(0);
     expect(liquidGlassPosition(500, 0, 400, 4).previewIndex).toBe(3);
   });
 
+  it("smooths noisy pointer velocity before deforming the lens", () => {
+    expect(smoothLiquidGlassVelocity(0, 1)).toBeCloseTo(0.34);
+    expect(smoothLiquidGlassVelocity(1, -1)).toBeCloseTo(0.32);
+  });
+
   it("adds restrained stretch and skew from horizontal finger velocity", () => {
     expect(liquidGlassMotion(0, false)).toEqual({ stretch: 1, skewDegrees: 0 });
-    expect(liquidGlassMotion(1, false)).toEqual({ stretch: 1.12, skewDegrees: 1.8 });
-    expect(liquidGlassMotion(10, false)).toEqual({ stretch: 1.17, skewDegrees: 2.8 });
-    expect(liquidGlassMotion(-10, false)).toEqual({ stretch: 1.17, skewDegrees: -2.8 });
+    expect(liquidGlassMotion(1, false)).toEqual({ stretch: 1.085, skewDegrees: 1.35 });
+    expect(liquidGlassMotion(10, false)).toEqual({ stretch: 1.11, skewDegrees: 2.2 });
+    expect(liquidGlassMotion(-10, false)).toEqual({ stretch: 1.11, skewDegrees: -2.2 });
   });
 
   it("removes deformation for reduced-motion users while keeping direct tracking", () => {
     expect(liquidGlassMotion(10, true)).toEqual({ stretch: 1, skewDegrees: 0 });
   });
 
-  it("starts from horizontal intent and yields to clear vertical intent", () => {
-    expect(shouldStartLiquidGlassScrub(5)).toBe(false);
-    expect(shouldStartLiquidGlassScrub(6)).toBe(true);
+  it("starts from tiny horizontal thumb intent and yields to clear vertical intent", () => {
+    expect(shouldStartLiquidGlassScrub(2.9)).toBe(false);
+    expect(shouldStartLiquidGlassScrub(3)).toBe(true);
     expect(shouldCancelLiquidGlassGesture(3, 15)).toBe(true);
     expect(shouldCancelLiquidGlassGesture(18, 15)).toBe(false);
   });
