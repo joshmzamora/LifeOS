@@ -39,6 +39,7 @@ import { planningRulesForPreferences } from "@/lib/preferences/preferences";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import type { RoutineInput } from "@/lib/routines/routine-operations";
 import {
+  pruneSyncedOfflineMutations,
   readOfflineMutations,
   removeFailedOfflineMutations,
   removeOfflineMutation,
@@ -94,6 +95,8 @@ export type NewEventInput = EventInput;
 export type NewTaskInput = TaskInput;
 export type NewRoutineInput = RoutineInput;
 
+const SYNCED_MUTATION_RETENTION_MS = 7 * 24 * 60 * 60 * 1_000;
+
 function mutationErrorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim()
     ? error.message
@@ -118,6 +121,8 @@ export function useLifeOSStore(): LifeOSStore {
 
   const loadOfflineMutationState = useCallback(async (workspaceId: string) => {
     try {
+      const syncedBefore = new Date(Date.now() - SYNCED_MUTATION_RETENTION_MS).toISOString();
+      await pruneSyncedOfflineMutations(workspaceId, syncedBefore);
       const records = await readOfflineMutations(workspaceId);
       setOfflineMutations(records);
       return records;
@@ -205,10 +210,27 @@ export function useLifeOSStore(): LifeOSStore {
 
   const discardFailedOfflineMutations = useCallback(async () => {
     const workspaceId = getWorkspaceId();
+    const records = await readOfflineMutations(workspaceId);
+    const failed = records.filter((item) => item.status === "failed");
+    if (failed.length === 0) return;
+
     await removeFailedOfflineMutations(workspaceId);
+    const remaining = await readOfflineMutations(workspaceId);
+    const restored = projectPendingOfflineMutations(failed[0].snapshotBefore, remaining);
+    commitData(restored);
+    try {
+      await writeCachedSnapshot(workspaceId, restored);
+    } catch {
+      // The in-memory rollback is still correct when the browser denies persistent storage.
+    }
     await loadOfflineMutationState(workspaceId);
-    await refresh();
-  }, [loadOfflineMutationState, refresh]);
+    if (navigator.onLine) {
+      await refresh();
+    } else {
+      setConnection("cached");
+      setError(null);
+    }
+  }, [commitData, loadOfflineMutationState, refresh]);
 
   useEffect(() => {
     publishOfflineMutationStatus(offlineMutations, syncingMutations);
