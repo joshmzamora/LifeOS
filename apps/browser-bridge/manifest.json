@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "LifeOS Browser Bridge",
+  "version": "0.1.0",
+  "description": "Hands LifeOS interpretation requests to signed-in browser assistants without giving them direct write access to LifeOS.",
+  "permissions": ["tabs", "storage", "clipboardRead", "clipboardWrite"],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://lifeos.joshmzamora27.workers.dev/*",
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*",
+    "https://copilot.microsoft.com/*",
+    "https://*.perplexity.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "https://lifeos.joshmzamora27.workers.dev/*"
+      ],
+      "js": ["lifeos-content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://claude.ai/*",
+        "https://copilot.microsoft.com/*",
+        "https://*.perplexity.ai/*"
+      ],
+      "js": ["assistant-content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

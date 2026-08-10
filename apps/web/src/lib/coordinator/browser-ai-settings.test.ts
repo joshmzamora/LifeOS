@@ -72,6 +72,17 @@ describe("browser coordinator settings", () => {
     expect(validateBrowserModelSettings(connected)).toEqual({ valid: true, issues: {} });
   });
 
+  it("accepts supported signed-in assistant websites without an API model ID", () => {
+    for (const endpoint of ["https://chatgpt.com", "https://gemini.google.com/app"]) {
+      expect(validateBrowserModelSettings({
+        mode: "openai_compatible",
+        providerName: "Browser assistant",
+        endpoint,
+        model: "",
+      })).toEqual({ valid: true, issues: {} });
+    }
+  });
+
   it("falls back safely when stored settings are damaged", () => {
     const storage = memoryStorage();
     storage.setItem("lifeos-browser-model-v1", "not-json");
