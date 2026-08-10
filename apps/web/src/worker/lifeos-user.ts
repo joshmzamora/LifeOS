@@ -5,16 +5,35 @@ import { DurableObject } from "cloudflare:workers";
 import * as webpush from "web-push";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
-  dueNotificationDeliveries,
   EMPTY_NOTIFICATION_COORDINATOR_STATE,
+  NotificationAlarmRunGuard,
+  MAX_PUSH_INSTALLATIONS,
+  canInstallationSyncTimeZone,
+  canRegisterPushInstallation,
+  completeAuthoritativeMutationResponse,
+  mergeNotificationAlarmResult,
   nextNotificationAlarm,
-  notificationCopy,
+  notificationDeliveryPolicy,
+  normalizeNotificationPreferences,
+  normalizeStoredNotificationPreferences,
+  processNotificationAlarm,
+  queueTestNotification,
   reconcileNotificationState,
+  removePushInstallation,
+  isTestNotificationCoolingDown,
+  releaseNotificationClaimsForProcessing,
+  stampDueNotificationIssuance,
+  upsertPushSubscription,
+  withNextAlarmHealth,
   type NotificationCoordinatorState,
-  type NotificationDelivery,
   type NotificationPreferences,
   type StoredPushSubscription,
 } from "../lib/notifications/notification-coordinator";
+import { publicNotificationCoordinatorState } from "../lib/notifications/notification-coordination-response";
+import {
+  sanitizeStoredWebPushSubscriptions,
+  validateWebPushSubscription,
+} from "../lib/notifications/web-push-subscription-validation";
 import { handlePlanningRequest } from "../server/planning";
 import {
   handleApplyLifeChangeProposalRequest,
@@ -50,7 +69,15 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function boundedString(value: unknown, maximum: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.trim();
+  return normalized.length > 0 && normalized.length <= maximum ? normalized : undefined;
+}
+
 export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChangeProposalStore {
+  private readonly notificationAlarmRunGuard = new NotificationAlarmRunGuard();
+
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
 
@@ -140,12 +167,22 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
 
     const applyProposal = /^\/proposals\/([^/]+)\/apply$/.exec(url.pathname);
     if (request.method === "POST" && applyProposal) {
-      return handleApplyLifeChangeProposalRequest(request, decodeURIComponent(applyProposal[1]), this);
+      const response = await handleApplyLifeChangeProposalRequest(request, decodeURIComponent(applyProposal[1]), this);
+      return completeAuthoritativeMutationResponse(
+        response,
+        () => this.reconcileNotificationCoordination(),
+        (error) => this.recordNotificationReconciliationFailure(error),
+      );
     }
 
     const undoChangeSet = /^\/change-sets\/([^/]+)\/undo$/.exec(url.pathname);
     if (request.method === "POST" && undoChangeSet) {
-      return handleUndoChangeSetRequest(request, decodeURIComponent(undoChangeSet[1]), this);
+      const response = await handleUndoChangeSetRequest(request, decodeURIComponent(undoChangeSet[1]), this);
+      return completeAuthoritativeMutationResponse(
+        response,
+        () => this.reconcileNotificationCoordination(),
+        (error) => this.recordNotificationReconciliationFailure(error),
+      );
     }
 
     return json({ error: "Not found" }, 404);
@@ -276,7 +313,6 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       this.setWorkspaceRevision(changeSet.revisionAfter);
       return true;
     });
-    if (committed) this.ctx.waitUntil(this.reconcileNotificationCoordination());
     return committed;
   }
 
@@ -343,7 +379,6 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       this.setWorkspaceRevision(nextRevision);
       return nextRevision;
     });
-    if (revision !== undefined) this.ctx.waitUntil(this.reconcileNotificationCoordination());
     return revision;
   }
 
@@ -422,10 +457,16 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       try {
         const parsed = JSON.parse(row.payload) as Partial<NotificationCoordinatorState>;
         return {
-          preferences: { ...DEFAULT_NOTIFICATION_PREFERENCES, ...parsed.preferences },
-          subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
+          preferences: normalizeStoredNotificationPreferences(parsed.preferences),
+          subscriptions: sanitizeStoredWebPushSubscriptions(parsed.subscriptions, MAX_PUSH_INSTALLATIONS),
           deliveries: Array.isArray(parsed.deliveries) ? parsed.deliveries : [],
+          health: parsed.health && typeof parsed.health === "object"
+            ? { ...parsed.health, consecutiveFailures: parsed.health.consecutiveFailures ?? 0 }
+            : { consecutiveFailures: 0 },
           reconciledAt: parsed.reconciledAt,
+          revision: typeof parsed.revision === "number" && Number.isSafeInteger(parsed.revision)
+            ? Math.max(0, parsed.revision)
+            : 0,
         };
       } catch {
         return EMPTY_NOTIFICATION_COORDINATOR_STATE;
@@ -434,17 +475,26 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     return EMPTY_NOTIFICATION_COORDINATOR_STATE;
   }
 
-  private saveNotificationState(state: NotificationCoordinatorState, now: string): void {
+  private saveNotificationState(state: NotificationCoordinatorState, now: string): NotificationCoordinatorState {
+    const currentRevision = this.getNotificationState().revision ?? 0;
+    const saved = {
+      ...state,
+      revision: Math.max(currentRevision, state.revision ?? 0) + 1,
+    };
     this.ctx.storage.sql.exec(
       `INSERT INTO system_state (namespace, payload, updated_at)
        VALUES ('reminders', ?, ?)
        ON CONFLICT (namespace) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`,
-      JSON.stringify(state),
+      JSON.stringify(saved),
       now,
     );
+    return saved;
   }
 
-  private async scheduleNextNotificationAlarm(state: NotificationCoordinatorState): Promise<void> {
+  private async persistNotificationCoordination(
+    state: NotificationCoordinatorState,
+    now: string,
+  ): Promise<NotificationCoordinatorState> {
     const env = this.notificationEnv();
     if (
       !state.preferences.enabled ||
@@ -454,44 +504,75 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       !env.VAPID_SUBJECT
     ) {
       await this.ctx.storage.deleteAlarm();
-      return;
+      const stopped = withNextAlarmHealth(state, undefined);
+      return this.saveNotificationState(stopped, now);
     }
     const next = nextNotificationAlarm(state);
     if (next === undefined) {
       await this.ctx.storage.deleteAlarm();
-      return;
+      const idle = withNextAlarmHealth(state, undefined);
+      return this.saveNotificationState(idle, now);
     }
-    await this.ctx.storage.setAlarm(Math.max(Date.now() + 1_000, next));
+    const scheduled = Math.max(Date.now() + 1_000, next);
+    await this.ctx.storage.setAlarm(scheduled);
+    const active = withNextAlarmHealth(state, scheduled);
+    return this.saveNotificationState(active, now);
   }
 
   private async reconcileNotificationCoordination(): Promise<NotificationCoordinatorState> {
     const now = new Date().toISOString();
     const state = reconcileNotificationState(this.getSnapshot(), this.getNotificationState(), now);
-    this.saveNotificationState(state, now);
-    await this.scheduleNextNotificationAlarm(state);
-    return state;
+    return this.persistNotificationCoordination(state, now);
+  }
+
+  private async recordNotificationReconciliationFailure(error: unknown): Promise<void> {
+    const now = new Date().toISOString();
+    const retryAt = Date.now() + 30_000;
+    const current = this.getNotificationState();
+    const message = error instanceof Error ? error.message : "Background reminder reconciliation failed.";
+    const degraded = this.saveNotificationState({
+      ...current,
+      health: {
+        ...current.health,
+        lastFailureAt: now,
+        lastError: message,
+        consecutiveFailures: (current.health.consecutiveFailures ?? 0) + 1,
+        nextAlarmAt: new Date(retryAt).toISOString(),
+      },
+    }, now);
+    try {
+      await this.ctx.storage.setAlarm(retryAt);
+    } catch (scheduleError) {
+      const scheduleMessage = scheduleError instanceof Error
+        ? scheduleError.message
+        : "The retry alarm could not be scheduled.";
+      this.saveNotificationState({
+        ...degraded,
+        health: {
+          ...degraded.health,
+          lastError: `${message} Retry scheduling also failed: ${scheduleMessage}`,
+          nextAlarmAt: undefined,
+        },
+      }, now);
+      throw scheduleError;
+    }
   }
 
   private normalizedPreferences(value: unknown): NotificationPreferences {
-    const input = value && typeof value === "object" ? value as Partial<NotificationPreferences> : {};
-    const clamp = (candidate: unknown, fallback: number, minimum: number, maximum: number) =>
-      typeof candidate === "number" && Number.isFinite(candidate)
-        ? Math.min(maximum, Math.max(minimum, Math.round(candidate)))
-        : fallback;
-    return {
-      enabled: input.enabled === true,
-      upcomingLeadMinutes: clamp(input.upcomingLeadMinutes, 10, 0, 120),
-      driftGraceMinutes: clamp(input.driftGraceMinutes, 15, 5, 180),
-    };
+    return normalizeNotificationPreferences(value, DEFAULT_NOTIFICATION_PREFERENCES);
   }
 
-  private notificationResponse(state: NotificationCoordinatorState): Response {
+  private notificationResponse(
+    state: NotificationCoordinatorState,
+    currentInstallationId?: string,
+  ): Response {
     const env = this.notificationEnv();
     const configured = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
     return json({
       configured,
       ...(env.VAPID_PUBLIC_KEY ? { publicKey: env.VAPID_PUBLIC_KEY } : {}),
-      state,
+      operational: configured && state.preferences.enabled && state.subscriptions.length > 0,
+      state: publicNotificationCoordinatorState(state, currentInstallationId),
     });
   }
 
@@ -503,87 +584,151 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       return json({ error: "Notification request must be valid JSON." }, 400);
     }
     const action = body.action;
+    let responseInstallationId = boundedString(body.installationId, 128);
     let state = this.getNotificationState();
     const now = new Date().toISOString();
-    if (action === "get") return this.notificationResponse(state);
+    if (action === "get") {
+      if (
+        typeof body.timeZone === "string"
+        && canInstallationSyncTimeZone(state, responseInstallationId)
+      ) {
+        state = {
+          ...state,
+          preferences: this.normalizedPreferences({ ...state.preferences, timeZone: body.timeZone }),
+        };
+      }
+      state = reconcileNotificationState(this.getSnapshot(), state, now);
+      state = await this.persistNotificationCoordination(state, now);
+      return this.notificationResponse(state, responseInstallationId);
+    }
     if (action === "preferences") {
       state = { ...state, preferences: this.normalizedPreferences(body.preferences) };
     } else if (action === "subscribe") {
       const input = body.subscription as Partial<StoredPushSubscription> | undefined;
-      if (!input?.endpoint || !input.keys?.p256dh || !input.keys.auth) {
-        return json({ error: "A complete browser push subscription is required." }, 400);
+      const validated = validateWebPushSubscription(input);
+      const installationId = input?.installationId === undefined
+        ? undefined
+        : boundedString(input.installationId, 128);
+      if (!validated.ok) {
+        return json({ code: validated.code, error: validated.message }, 400);
       }
-      const existing = state.subscriptions.find((item) => item.endpoint === input.endpoint);
+      if (!input || (input.installationId !== undefined && !installationId)) {
+        return json({ code: "invalid_installation", error: "A valid browser installation identifier is required." }, 400);
+      }
+      const { endpoint, expirationTime, keys } = validated.value;
+      const existing = state.subscriptions.find((item) =>
+        item.endpoint === endpoint || (installationId && item.installationId === installationId));
+      if (!canRegisterPushInstallation(state.subscriptions, endpoint, installationId)) {
+        return json({
+          code: "installation_limit",
+          error: `LifeOS supports up to ${MAX_PUSH_INSTALLATIONS} connected installations for this workspace. Disconnect one before adding another.`,
+        }, 429);
+      }
       const subscription: StoredPushSubscription = {
         id: existing?.id ?? crypto.randomUUID(),
-        endpoint: input.endpoint,
-        expirationTime: input.expirationTime ?? null,
-        keys: { p256dh: input.keys.p256dh, auth: input.keys.auth },
-        userAgent: input.userAgent,
+        installationId: installationId ?? existing?.installationId,
+        endpoint,
+        expirationTime,
+        keys,
+        userAgent: boundedString(input.userAgent, 512),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       };
       state = {
         ...state,
         preferences: this.normalizedPreferences(body.preferences ?? { ...state.preferences, enabled: true }),
-        subscriptions: [...state.subscriptions.filter((item) => item.endpoint !== subscription.endpoint), subscription],
+        subscriptions: upsertPushSubscription(state.subscriptions, subscription),
       };
+      responseInstallationId ??= installationId;
     } else if (action === "unsubscribe") {
       const endpoint = typeof body.endpoint === "string" ? body.endpoint : "";
-      state = { ...state, subscriptions: state.subscriptions.filter((item) => item.endpoint !== endpoint) };
+      const installationId = responseInstallationId ?? "";
+      state = removePushInstallation(state, endpoint, installationId);
+    } else if (action === "test") {
+      const env = this.notificationEnv();
+      if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+        return json({ error: "Background delivery is not configured on this Worker." }, 503);
+      }
+      if (!state.preferences.enabled || state.subscriptions.length === 0) {
+        return json({ error: "Enable notifications on this installed app before sending a test." }, 409);
+      }
+      if (isTestNotificationCoolingDown(state, now)) {
+        return json({ error: "A test notification was already queued recently. Wait a minute before trying again." }, 429);
+      }
+      state = queueTestNotification(state, now, crypto.randomUUID());
     } else if (action !== "reconcile") {
       return json({ error: "Unknown notification coordination action." }, 400);
     }
     state = reconcileNotificationState(this.getSnapshot(), state, now);
-    this.saveNotificationState(state, now);
-    await this.scheduleNextNotificationAlarm(state);
-    return this.notificationResponse(state);
+    state = await this.persistNotificationCoordination(state, now);
+    return this.notificationResponse(state, responseInstallationId);
   }
 
-  async alarm(): Promise<void> {
-    const env = this.notificationEnv();
-    let state = reconcileNotificationState(this.getSnapshot(), this.getNotificationState(), new Date().toISOString());
-    if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT || !state.preferences.enabled) {
-      await this.scheduleNextNotificationAlarm(state);
+  async alarm(alarmInfo?: { retryCount: number; isRetry: boolean }): Promise<void> {
+    if (!this.notificationAlarmRunGuard.tryStart()) {
+      await this.ctx.storage.setAlarm(Date.now() + 30_000);
       return;
     }
-    webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
-    const snapshot = this.getSnapshot();
-    const now = new Date().toISOString();
-    const due = dueNotificationDeliveries(snapshot, state, now);
-    const updated = new Map<string, NotificationDelivery>();
-    const expiredEndpoints = new Set<string>();
-    for (const item of due) {
-      const copy = notificationCopy(item, snapshot);
-      let delivered = false;
-      let failure = "No active browser subscriptions.";
-      for (const subscription of state.subscriptions) {
-        try {
+    try {
+      const env = this.notificationEnv();
+      const snapshot = this.getSnapshot();
+      const now = new Date().toISOString();
+      const storedState = this.getNotificationState();
+      let baseline = reconcileNotificationState(snapshot, storedState, now);
+      let state = baseline;
+      if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT || !state.preferences.enabled) {
+        await this.persistNotificationCoordination(state, now);
+        return;
+      }
+      const prepared = stampDueNotificationIssuance(baseline, now);
+      if (prepared !== baseline) {
+        baseline = await this.persistNotificationCoordination(prepared, now);
+        state = releaseNotificationClaimsForProcessing(baseline, now);
+      }
+      const baselineRevision = baseline.revision ?? 0;
+      webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+      state = await processNotificationAlarm({
+        snapshot,
+        state,
+        now,
+        send: async (subscription, payload) => {
+          const validForSeconds = (Date.parse(payload.data.validUntil) - Date.now()) / 1_000;
+          const policy = notificationDeliveryPolicy(payload.data.kind, validForSeconds);
           await webpush.sendNotification(
             { endpoint: subscription.endpoint, expirationTime: subscription.expirationTime, keys: subscription.keys },
-            JSON.stringify(copy),
-            { TTL: 60 * 60 },
+            JSON.stringify(payload),
+            { TTL: policy.ttlSeconds, urgency: policy.urgency, timeout: 8_000 },
           );
-          delivered = true;
-        } catch (error) {
-          const statusCode = typeof error === "object" && error && "statusCode" in error
-            ? Number((error as { statusCode?: unknown }).statusCode)
-            : undefined;
-          if (statusCode === 404 || statusCode === 410) expiredEndpoints.add(subscription.endpoint);
-          failure = error instanceof Error ? error.message : "Push delivery failed.";
-        }
+        },
+      });
+      const finishedAt = new Date().toISOString();
+      const latest = this.getNotificationState();
+      if ((latest.revision ?? 0) !== baselineRevision) {
+        state = mergeNotificationAlarmResult(baseline, state, latest);
       }
-      updated.set(item.id, delivered
-        ? { ...item, status: "sent", sentAt: now, error: undefined }
-        : { ...item, status: "failed", failedAt: now, error: failure });
+      state = reconcileNotificationState(this.getSnapshot(), state, finishedAt);
+      await this.persistNotificationCoordination(state, finishedAt);
+    } catch (error) {
+      console.error("LifeOS notification alarm failed", error);
+      if ((alarmInfo?.retryCount ?? 0) < 5) throw error;
+      const retryAt = Date.now() + 5 * 60_000;
+      const now = new Date().toISOString();
+      const state = this.getNotificationState();
+      const recovered: NotificationCoordinatorState = {
+        ...state,
+        health: {
+          ...state.health,
+          lastFailureAt: now,
+          lastError: error instanceof Error ? error.message : "Background coordination failed.",
+          consecutiveFailures: (state.health.consecutiveFailures ?? 0) + 1,
+          nextAlarmAt: new Date(retryAt).toISOString(),
+        },
+      };
+      this.saveNotificationState(recovered, now);
+      await this.ctx.storage.setAlarm(retryAt);
+    } finally {
+      this.notificationAlarmRunGuard.finish();
     }
-    state = {
-      ...state,
-      subscriptions: state.subscriptions.filter((item) => !expiredEndpoints.has(item.endpoint)),
-      deliveries: state.deliveries.map((item) => updated.get(item.id) ?? item),
-    };
-    this.saveNotificationState(state, now);
-    await this.scheduleNextNotificationAlarm(state);
   }
 
 }

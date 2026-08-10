@@ -1,4 +1,4 @@
-const CACHE_NAME = "lifeos-shell-v4";
+const CACHE_NAME = "lifeos-shell-v5";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -31,16 +31,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (!response.ok) return response;
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return response;
-      })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/"))),
-  );
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(event.request);
+      if (response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(event.request, response.clone());
+      }
+      return response;
+    } catch {
+      return (await caches.match(event.request)) || (await caches.match("/"));
+    }
+  })());
 });
 
 self.addEventListener("push", (event) => {
@@ -55,14 +57,36 @@ self.addEventListener("push", (event) => {
   } catch {
     // The fallback remains user-visible when an older sender has no JSON payload.
   }
-  event.waitUntil(self.registration.showNotification(payload.title, {
-    body: payload.body,
-    tag: payload.tag,
-    data: payload.data,
-    actions: Array.isArray(payload.actions) ? payload.actions : [],
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
-  }));
+  event.waitUntil((async () => {
+    const validUntil = Date.parse(payload.data?.validUntil || "");
+    if (Number.isFinite(validUntil) && Date.now() >= validUntil) return;
+    await self.registration.showNotification(payload.title, {
+      body: payload.body,
+      tag: payload.tag,
+      data: payload.data,
+      actions: Array.isArray(payload.actions) ? payload.actions : [],
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      renotify: false,
+    });
+  })());
+});
+
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (clients.length > 0) {
+      for (const client of clients) client.postMessage({ type: "lifeos-push-subscription-changed" });
+      return;
+    }
+    await self.registration.showNotification("LifeOS notifications need reconnecting", {
+      body: "Open LifeOS once to restore background coordination on this device.",
+      tag: "lifeos-notification-repair",
+      data: { url: "/?notificationRepair=1" },
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+    });
+  })());
 });
 
 const NOTIFICATION_ACTIONS = new Set(["start", "complete", "skip", "move_later", "replan"]);
@@ -71,13 +95,25 @@ function notificationHandoff(data, action) {
   if (
     !NOTIFICATION_ACTIONS.has(action) ||
     typeof data?.workSessionId !== "string" ||
-    typeof data?.deliveryId !== "string"
+    typeof data?.deliveryId !== "string" ||
+    typeof data?.workSessionVersion !== "string" ||
+    data.workSessionVersion.length > 64 ||
+    typeof data?.kind !== "string" ||
+    typeof data?.notificationIssuedAt !== "string" ||
+    typeof data?.validUntil !== "string" ||
+    !Number.isFinite(Date.parse(data.validUntil)) ||
+    Date.now() >= Date.parse(data.validUntil)
   ) return undefined;
   return {
     schemaVersion: 1,
     action,
     workSessionId: data.workSessionId,
     deliveryId: data.deliveryId,
+    workSessionVersion: data.workSessionVersion,
+    notificationKind: data.kind,
+    notificationIssuedAt: data.notificationIssuedAt,
+    validUntil: data.validUntil,
+    ...(typeof data.contextVersion === "string" ? { contextVersion: data.contextVersion } : {}),
   };
 }
 
@@ -86,6 +122,11 @@ function notificationHandoffTarget(handoff) {
   target.searchParams.set("notificationAction", handoff.action);
   target.searchParams.set("workSessionId", handoff.workSessionId);
   target.searchParams.set("notificationDeliveryId", handoff.deliveryId);
+  target.searchParams.set("workSessionVersion", handoff.workSessionVersion);
+  target.searchParams.set("notificationKind", handoff.notificationKind);
+  target.searchParams.set("notificationIssuedAt", handoff.notificationIssuedAt);
+  target.searchParams.set("notificationValidUntil", handoff.validUntil);
+  if (handoff.contextVersion) target.searchParams.set("notificationContextVersion", handoff.contextVersion);
   return target.href;
 }
 
@@ -100,11 +141,7 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       const existing = clients.find((client) => client.url.startsWith(self.location.origin));
       if (existing) {
-        if (handoff) {
-          existing.postMessage({ type: "lifeos-notification-action", handoff });
-        } else {
-          await existing.navigate(target);
-        }
+        await existing.navigate(target);
         return existing.focus();
       }
       return self.clients.openWindow(target);

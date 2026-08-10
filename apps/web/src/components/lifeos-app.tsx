@@ -1,7 +1,7 @@
 "use client";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
-import type { Event, Routine, Task } from "@lifeos/core";
+import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
 import { Plus, RefreshCw, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
@@ -29,13 +29,21 @@ import {
 import { getWorkspaceId, setWorkspaceId } from "@/lib/storage/workspace";
 import { handleNotificationAction } from "@/lib/notifications/notification-action-handler";
 import {
+  disablePushNotifications,
+  getNotificationCoordination,
+  loadCachedNotificationPreferences,
+  NOTIFICATION_PREFERENCES_EVENT,
+} from "@/lib/notifications/notification-client";
+import type { NotificationPreferences } from "@/lib/notifications/notification-coordinator";
+import {
+  clearNotificationActionHandoff,
   notificationActionSignature,
   parseNotificationActionHandoff,
   type NotificationActionHandoff,
 } from "@/lib/notifications/notification-actions";
 
 type EditingItem =
-  | { kind: "event"; item: Event }
+  | { kind: "event"; item: LifeOSEvent }
   | { kind: "task"; item: Task }
   | null;
 
@@ -49,6 +57,8 @@ export function LifeOSApp() {
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
+  const [notificationDriftGraceMinutes, setNotificationDriftGraceMinutes] = useState(15);
+  const [preferencesReady, setPreferencesReady] = useState(false);
   const [lastChange, setLastChange] = useState<ApplyLifeChangeProposalResponse | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
@@ -57,6 +67,7 @@ export function LifeOSApp() {
   const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
   const [notificationDeferRequest, setNotificationDeferRequest] = useState<{ sessionId: string; key: string } | null>(null);
   const handledNotificationActions = useRef(new Set<string>());
+  const authoritativeNotificationPreferencesReceived = useRef(false);
   const store = useLifeOSStore();
   const refreshStore = store.refresh;
   const proposeStoreCommand = store.proposeCommand;
@@ -65,8 +76,33 @@ export function LifeOSApp() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       setPreferences(loadPreferences(window.localStorage));
+      setPreferencesReady(true);
     });
     return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const cachedDriftGraceMinutes = loadCachedNotificationPreferences().driftGraceMinutes;
+    const frame = window.requestAnimationFrame(() => {
+      if (!authoritativeNotificationPreferencesReceived.current) {
+        setNotificationDriftGraceMinutes(cachedDriftGraceMinutes);
+      }
+    });
+    const receivePreferences: EventListener = (event) => {
+      const preferences = (event as CustomEvent<NotificationPreferences>).detail;
+      if (preferences) {
+        authoritativeNotificationPreferencesReceived.current = true;
+        setNotificationDriftGraceMinutes(preferences.driftGraceMinutes);
+      }
+    };
+    window.addEventListener(NOTIFICATION_PREFERENCES_EVENT, receivePreferences);
+    void getNotificationCoordination().catch(() => {
+      // Today keeps the last workspace-scoped timing until the authoritative Worker is reachable.
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener(NOTIFICATION_PREFERENCES_EVENT, receivePreferences);
+    };
   }, []);
 
   const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
@@ -117,13 +153,11 @@ export function LifeOSApp() {
   }, [applyStoreProposal, preferences, proposeStoreCommand, refreshStore]);
 
   useEffect(() => {
+    if (!preferencesReady) return;
     let initialFrame: number | undefined;
     const initial = parseNotificationActionHandoff(new URL(window.location.href));
     if (initial) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("notificationAction");
-      url.searchParams.delete("workSessionId");
-      url.searchParams.delete("notificationDeliveryId");
+      const url = clearNotificationActionHandoff(new URL(window.location.href));
       window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
       initialFrame = window.requestAnimationFrame(() => void consumeNotificationAction(initial));
     }
@@ -136,7 +170,7 @@ export function LifeOSApp() {
       if (initialFrame !== undefined) window.cancelAnimationFrame(initialFrame);
       navigator.serviceWorker?.removeEventListener("message", receive);
     };
-  }, [consumeNotificationAction]);
+  }, [consumeNotificationAction, preferencesReady]);
 
   const downloadBackup = useCallback(() => {
     downloadWorkspaceBackup(createWorkspaceBackup(store.data, getWorkspaceId()));
@@ -145,10 +179,16 @@ export function LifeOSApp() {
   const restoreBackup = useCallback(async (file: File): Promise<boolean> => {
     const backup = parseWorkspaceBackup(await file.text());
     const itemCount = backup.snapshot.events.length + backup.snapshot.tasks.length + backup.snapshot.routines.length + backup.snapshot.workSessions.length;
+    const changingWorkspace = backup.workspaceId !== getWorkspaceId();
     const confirmed = window.confirm(
-      `Reconnect this browser to the backed-up LifeOS workspace with ${itemCount} saved item${itemCount === 1 ? "" : "s"}?`,
+      `Reconnect this browser to the backed-up LifeOS workspace with ${itemCount} saved item${itemCount === 1 ? "" : "s"}?${changingWorkspace ? " Background notifications on this device will need to be enabled again for the restored workspace." : ""}`,
     );
     if (!confirmed) return false;
+    if (changingWorkspace) {
+      await disablePushNotifications().catch(() => {
+        // The browser subscription is removed in the client's cleanup path even if the old workspace is offline.
+      });
+    }
     setWorkspaceId(backup.workspaceId);
     window.location.reload();
     return true;
@@ -345,6 +385,7 @@ export function LifeOSApp() {
             requestedDeferSession={notificationDeferRequest}
             onRequestedDeferHandled={() => setNotificationDeferRequest(null)}
             preferences={preferences}
+            notificationDriftGraceMinutes={notificationDriftGraceMinutes}
           />
         )}
         {activeView === "week" && (

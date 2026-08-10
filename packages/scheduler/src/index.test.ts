@@ -3,6 +3,7 @@ import type { Event, Routine, Task, WorkSession } from "@lifeos/core";
 import {
   chunkWorkMinutes,
   createSchedulePlan,
+  eventOccurrencesInWindow,
   eventOverlapsWindow,
   type SchedulerInput,
   type SchedulerRules,
@@ -385,6 +386,23 @@ describe("DeterministicTimeBlockScheduler", () => {
       start: "2026-03-09T16:00:00.000Z",
       end: "2026-03-09T17:00:00.000Z",
     }, "America/Chicago")).toBe(false);
+  });
+
+  it("exposes the concrete local occurrence for a recurring event", () => {
+    const weekly = event(
+      "weekly",
+      "2026-03-02T15:00:00.000Z",
+      "2026-03-02T16:00:00.000Z",
+      { recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [1] } },
+    );
+
+    expect(eventOccurrencesInWindow(weekly, {
+      start: "2026-03-09T00:00:00.000Z",
+      end: "2026-03-10T00:00:00.000Z",
+    }, "America/Chicago")).toEqual([{
+      start: "2026-03-09T14:00:00.000Z",
+      end: "2026-03-09T15:00:00.000Z",
+    }]);
   });
 
   it("returns byte-for-byte equivalent output for identical input", () => {

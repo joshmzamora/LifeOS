@@ -9,9 +9,12 @@ import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import { planningRulesForPreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import {
   createNotificationActionCommand,
+  isNotificationActionValidForKind,
   isNotificationActionValidForSession,
+  workSessionNotificationVersion,
   type NotificationActionHandoff,
 } from "./notification-actions";
+import { planAttentionFingerprint } from "./notification-coordinator";
 
 export type NotificationActionResult =
   | { kind: "context"; session: WorkSession; message: string }
@@ -42,8 +45,16 @@ function staleMessage(snapshot: LifeOSSnapshot, session: WorkSession | undefined
   return `${title} changed after this notification was sent. Current actions are shown below.`;
 }
 
-function replanIntent(now: Date, preferences: LifeOSPreferences): AtomicLifeOSIntent {
-  const window = planningWindowForDate(now);
+function replanIntent(
+  now: Date,
+  session: WorkSession,
+  preferences: LifeOSPreferences,
+): AtomicLifeOSIntent {
+  const currentWindow = planningWindowForDate(now);
+  const sessionStartMs = Date.parse(session.plannedStart);
+  const sessionStart = new Date(sessionStartMs);
+  const sessionIsFuture = sessionStartMs >= Date.parse(currentWindow.end);
+  const window = sessionIsFuture ? planningWindowForDate(sessionStart) : currentWindow;
   const current = now.toISOString();
   if (Date.parse(current) > Date.parse(window.start) && Date.parse(current) < Date.parse(window.end)) {
     window.start = current;
@@ -57,6 +68,7 @@ function replanIntent(now: Date, preferences: LifeOSPreferences): AtomicLifeOSIn
 
 function intentForAction(
   handoff: NotificationActionHandoff,
+  session: WorkSession,
   now: Date,
   preferences: LifeOSPreferences,
 ): { intent: AtomicLifeOSIntent; summary: string } | undefined {
@@ -73,7 +85,7 @@ function intentForAction(
     summary: "Skip this work session from its LifeOS notification.",
   };
   if (handoff.action === "replan") return {
-    intent: replanIntent(now, preferences),
+    intent: replanIntent(now, session, preferences),
     summary: "Replan the remaining bounded schedule after notification drift.",
   };
   return undefined;
@@ -83,8 +95,25 @@ export async function handleNotificationAction(
   handoff: NotificationActionHandoff,
   dependencies: NotificationActionDependencies,
 ): Promise<NotificationActionResult> {
+  const now = (dependencies.now ?? (() => new Date()))();
   const session = dependencies.snapshot.workSessions.find((item) => item.id === handoff.workSessionId);
   if (!session || !isNotificationActionValidForSession(handoff.action, session)) {
+    return { kind: "stale", session, message: staleMessage(dependencies.snapshot, session) };
+  }
+  if (
+    handoff.action !== "open"
+    && (
+      !handoff.notificationIssuedAt
+      || !handoff.validUntil
+      || now.getTime() >= Date.parse(handoff.validUntil)
+      || !isNotificationActionValidForKind(handoff.action, handoff.notificationKind)
+      || handoff.workSessionVersion !== workSessionNotificationVersion(session)
+      || (
+        handoff.notificationKind === "plan_attention"
+        && handoff.contextVersion !== planAttentionFingerprint(dependencies.snapshot)
+      )
+    )
+  ) {
     return { kind: "stale", session, message: staleMessage(dependencies.snapshot, session) };
   }
   const title = taskTitle(dependencies.snapshot, session);
@@ -99,8 +128,7 @@ export async function handleNotificationAction(
     message: `Choose when ${title} can happen. LifeOS will determine the exact placement.`,
   };
 
-  const now = (dependencies.now ?? (() => new Date()))();
-  const commandInput = intentForAction(handoff, now, dependencies.preferences);
+  const commandInput = intentForAction(handoff, session, now, dependencies.preferences);
   if (!commandInput) return { kind: "stale", session, message: staleMessage(dependencies.snapshot, session) };
   const proposal = await dependencies.propose(createNotificationActionCommand(
     handoff,

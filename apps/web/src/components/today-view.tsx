@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./item-management.module.css";
 import { DayStrip } from "@/components/day-strip";
 import { CoordinatorComposer } from "@/components/coordinator-composer";
+import { DailyBriefingCard } from "@/components/daily-briefing-card";
 import { DeferWorkSessionSheet, type DeferWorkSessionSelection } from "@/components/defer-work-session-sheet";
 import { Onboarding } from "@/components/onboarding";
 import {
@@ -27,7 +28,7 @@ import {
   createPlanPreviewViewModel,
 } from "@/lib/planning/plan-preview-client";
 import { getWhatNow } from "@/lib/planning/what-now";
-import { detectScheduleDrift } from "@/lib/notifications/notification-coordinator";
+import { createDailyBriefing, detectScheduleDrift } from "@/lib/notifications/notification-coordinator";
 import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 
@@ -59,6 +60,7 @@ interface TodayViewProps {
   requestedDeferSession?: { sessionId: string; key: string } | null;
   onRequestedDeferHandled?(): void;
   preferences: LifeOSPreferences;
+  notificationDriftGraceMinutes?: number;
 }
 
 function WhatNowCard({
@@ -132,15 +134,21 @@ export function TodayView({
   requestedDeferSession,
   onRequestedDeferHandled,
   preferences,
+  notificationDriftGraceMinutes = 15,
 }: TodayViewProps) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const occurrences = expandEvents(
     data.events,
     startOfLocalDay(selectedDate),
     endOfLocalDay(selectedDate),
   );
-  const now = new Date();
-  const driftSignals = isSameLocalDay(selectedDate, now)
-    ? detectScheduleDrift(data, now.toISOString()).filter((signal) => {
+  const isToday = isSameLocalDay(selectedDate, now);
+  const driftSignals = isToday
+    ? detectScheduleDrift(data, now.toISOString(), notificationDriftGraceMinutes).filter((signal) => {
         const session = data.workSessions.find((item) => item.id === signal.workSessionId);
         return session ? isSameLocalDay(new Date(session.plannedStart), selectedDate) : false;
       })
@@ -152,6 +160,17 @@ export function TodayView({
   const hasPlannableWork = data.tasks.some((task) => !task.completed && (task.estimatedMinutes ?? 0) > 0)
     || data.routines.some((routine) => routine.active);
   const selectedDayKey = startOfLocalDay(selectedDate).toISOString();
+  const briefingReference = isToday ? now : startOfLocalDay(selectedDate);
+  const briefingTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    || data.workSessions.find((session) => session.timeZone)?.timeZone
+    || "UTC";
+  const dailyBriefing = createDailyBriefing(
+    data,
+    briefingReference.toISOString(),
+    briefingTimeZone,
+    isToday && now.getHours() >= 17 ? "evening" : "morning",
+    notificationDriftGraceMinutes,
+  );
   const committedBlocks = createCommittedPlanViewModel(data, selectedDate);
   const focusFallback = [
     ...occurrences.map((item) => ({ title: item.title, start: item.start, end: item.end })),
@@ -274,7 +293,7 @@ export function TodayView({
       <header className="view-header">
         <div>
           <p className="eyebrow">
-            {isSameLocalDay(selectedDate, now) ? "Today" : selectedDate.toLocaleDateString("en", { weekday: "long" })}
+            {isToday ? "Today" : selectedDate.toLocaleDateString("en", { weekday: "long" })}
           </p>
           <h1>{selectedDate.toLocaleDateString("en", { month: "long", day: "numeric" })}</h1>
         </div>
@@ -317,6 +336,16 @@ export function TodayView({
       )}
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
+
+      {!isCompletelyEmpty && (
+        <DailyBriefingCard
+          briefing={dailyBriefing}
+          isToday={isToday}
+          onReviewReplan={dailyBriefing.replanAdvisable
+            ? () => void planMyDay(isToday ? now.toISOString() : undefined)
+            : undefined}
+        />
+      )}
 
       <CommittedPlan
         blocks={committedBlocks}

@@ -57,17 +57,56 @@ describe("LifeOS service-worker notification actions", () => {
       action: "start",
       notification: {
         close: vi.fn(),
-        data: { workSessionId: "session-1", deliveryId: "delivery-1", url: "/" },
+        data: {
+          kind: "session_upcoming",
+          workSessionId: "session-1",
+          deliveryId: "delivery-1",
+          workSessionVersion: "version-1",
+          notificationIssuedAt: "2026-08-10T13:50:00.000Z",
+          validUntil: "2099-08-10T14:00:00.000Z",
+          url: "/",
+        },
       },
       waitUntil: (promise: Promise<unknown>) => { work = promise; },
     });
     await work;
-    expect(client.postMessage).toHaveBeenCalledWith({
-      type: "lifeos-notification-action",
-      handoff: { schemaVersion: 1, action: "start", workSessionId: "session-1", deliveryId: "delivery-1" },
-    });
-    expect(client.navigate).not.toHaveBeenCalled();
+    expect(client.postMessage).not.toHaveBeenCalled();
+    expect(client.navigate).toHaveBeenCalledOnce();
+    expect(String(client.navigate.mock.calls[0][0])).toContain("notificationAction=start");
+    expect(String(client.navigate.mock.calls[0][0])).toContain("notificationValidUntil=2099-08-10T14%3A00%3A00.000Z");
     expect(client.focus).toHaveBeenCalled();
+  });
+
+  it("opens current context instead of acting on an already displayed expired notification", async () => {
+    const harness = serviceWorkerHarness();
+    const client = {
+      url: "https://lifeos.test/",
+      postMessage: vi.fn(),
+      navigate: vi.fn(),
+      focus: vi.fn(async () => undefined),
+    };
+    harness.clients.push(client);
+    let work: Promise<unknown> | undefined;
+    harness.listeners.get("notificationclick")?.({
+      action: "start",
+      notification: {
+        close: vi.fn(),
+        data: {
+          kind: "session_upcoming",
+          workSessionId: "session-1",
+          deliveryId: "delivery-1",
+          workSessionVersion: "version-1",
+          notificationIssuedAt: "2000-01-01T00:00:00.000Z",
+          validUntil: "2000-01-01T00:05:00.000Z",
+          url: "/?session=session-1",
+        },
+      },
+      waitUntil: (promise: Promise<unknown>) => { work = promise; },
+    });
+    await work;
+
+    expect(client.postMessage).not.toHaveBeenCalled();
+    expect(client.navigate).toHaveBeenCalledWith("https://lifeos.test/?session=session-1");
   });
 
   it("keeps default and unsupported clicks as safe app-opening fallbacks", async () => {
@@ -82,5 +121,45 @@ describe("LifeOS service-worker notification actions", () => {
       await work;
       expect(harness.openWindow).toHaveBeenCalledWith("https://lifeos.test/?notificationAction=open&workSessionId=session-1&notificationDeliveryId=delivery-1");
     }
+  });
+
+  it("asks an open app to repair a replaced push subscription without exposing workspace state", async () => {
+    const harness = serviceWorkerHarness();
+    const client = { postMessage: vi.fn() };
+    harness.clients.push(client);
+    let work: Promise<unknown> | undefined;
+    harness.listeners.get("pushsubscriptionchange")?.({
+      waitUntil: (promise: Promise<unknown>) => { work = promise; },
+    });
+    await work;
+    expect(client.postMessage).toHaveBeenCalledWith({ type: "lifeos-push-subscription-changed" });
+    expect(harness.showNotification).not.toHaveBeenCalled();
+  });
+
+  it("suppresses a push payload that expired while queued by the push service", async () => {
+    const harness = serviceWorkerHarness();
+    let work: Promise<unknown> | undefined;
+    harness.listeners.get("push")?.({
+      data: { json: () => ({
+        title: "Physics starts soon",
+        data: { validUntil: "2000-01-01T00:00:00.000Z" },
+      }) },
+      waitUntil: (promise: Promise<unknown>) => { work = promise; },
+    });
+    await work;
+    expect(harness.showNotification).not.toHaveBeenCalled();
+  });
+
+  it("uses a safe app-opening recovery notification when a subscription expires while closed", async () => {
+    const harness = serviceWorkerHarness();
+    let work: Promise<unknown> | undefined;
+    harness.listeners.get("pushsubscriptionchange")?.({
+      waitUntil: (promise: Promise<unknown>) => { work = promise; },
+    });
+    await work;
+    expect(harness.showNotification).toHaveBeenCalledWith(
+      "LifeOS notifications need reconnecting",
+      expect.objectContaining({ data: { url: "/?notificationRepair=1" } }),
+    );
   });
 });

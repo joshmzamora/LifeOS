@@ -1026,7 +1026,22 @@ export async function createLifeChangeProposal(
   const proposalId = generatedId(command.id, "proposal");
   const existing = await store.getLifeChangeProposal(proposalId);
   if (existing) {
-    if (stableStringify(existing.command) === stableStringify(command)) return existing;
+    const exactMatch = stableStringify(existing.command) === stableStringify(command);
+    const comparableNotificationCommand = (value: LifeOSCommand): LifeOSCommand => ({
+      ...value,
+      receivedAt: "notification-click-time",
+      intent: value.intent.kind === "replan_schedule"
+        ? {
+            kind: "replan_schedule",
+            window: { start: "notification-window", end: "notification-window" },
+          }
+        : value.intent,
+    });
+    const notificationRetry = existing.command.source.implementation === "pwa-notification-action"
+      && command.source.implementation === "pwa-notification-action"
+      && stableStringify(comparableNotificationCommand(existing.command))
+        === stableStringify(comparableNotificationCommand(command));
+    if (exactMatch || notificationRetry) return existing;
     throw new ProposalRequestError(
       "invalid_command",
       "This command id was already used for a different LifeOS request.",
