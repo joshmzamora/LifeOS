@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal, LifeOSCommand } from "@lifeos/commands";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { ArrowUp, BrainCircuit, Check, Mic, Sparkles, X } from "lucide-react";
+import { ArrowUp, BrainCircuit, Check, Headphones, Mic, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   loadBrowserModelApiKey,
@@ -44,6 +44,8 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 type VoiceState = "idle" | "listening" | "finishing";
+
+const VOICE_REPLY_STORAGE_KEY = "lifeos.coordinator.voice-replies.v1";
 
 function speechRecognitionConstructor(): SpeechRecognitionConstructor | undefined {
   const browserWindow = window as typeof window & {
@@ -98,6 +100,28 @@ export function voiceRecognitionErrorMessage(code?: string): string {
   }
 }
 
+export function speechVoiceScore(
+  voice: Pick<SpeechSynthesisVoice, "lang" | "localService" | "default">,
+  preferredLanguage: string,
+): number {
+  const preferred = preferredLanguage.toLowerCase();
+  const candidate = voice.lang.toLowerCase();
+  const preferredBase = preferred.split("-")[0];
+  const candidateBase = candidate.split("-")[0];
+  let score = 0;
+  if (candidate === preferred) score += 100;
+  else if (candidateBase && candidateBase === preferredBase) score += 60;
+  if (voice.localService) score += 12;
+  if (voice.default) score += 4;
+  return score;
+}
+
+function preferredSpeechVoice(voices: SpeechSynthesisVoice[], language: string): SpeechSynthesisVoice | undefined {
+  return [...voices]
+    .filter((voice) => speechVoiceScore(voice, language) > 0)
+    .sort((left, right) => speechVoiceScore(right, language) - speechVoiceScore(left, language))[0];
+}
+
 interface ConversationTurn {
   id: string;
   role: "user" | "lifeos";
@@ -105,6 +129,11 @@ interface ConversationTurn {
   message: string;
   tone?: "normal" | "success" | "error";
 }
+
+type LifeOSTurnOptions = Pick<ConversationTurn, "title" | "tone"> & {
+  speak?: boolean;
+  resumeHandsFree?: boolean;
+};
 
 interface CoordinatorSubmissionLock {
   current: boolean;
@@ -165,6 +194,9 @@ export function CoordinatorComposer({
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [voiceFinal, setVoiceFinal] = useState("");
   const [voiceInterim, setVoiceInterim] = useState("");
+  const [speakReplies, setSpeakReplies] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [result, setResult] = useState<CoordinatorResult | null>(null);
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
@@ -177,6 +209,8 @@ export function CoordinatorComposer({
   const voiceCaptured = useRef("");
   const voiceSubmitOnEnd = useRef(false);
   const voiceCancelled = useRef(false);
+  const handsFreeEnabled = useRef(false);
+  const speechToken = useRef(0);
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const conversation = useRef<HTMLDivElement | null>(null);
   const submissionInFlight = useRef(false);
@@ -189,17 +223,97 @@ export function CoordinatorComposer({
     if (element) element.scrollTop = element.scrollHeight;
   }, [busy, proposal, turns]);
 
+  useEffect(() => {
+    handsFreeEnabled.current = handsFree;
+  }, [handsFree]);
+
+  useEffect(() => {
+    try {
+      setSpeakReplies(window.localStorage.getItem(VOICE_REPLY_STORAGE_KEY) === "true");
+    } catch {
+      // Storage can be unavailable in private or restricted browser contexts.
+    }
+  }, []);
+
   useEffect(() => () => {
     voiceSubmitOnEnd.current = false;
     voiceCancelled.current = true;
     recognition.current?.abort();
+    speechToken.current += 1;
+    window.speechSynthesis?.cancel();
   }, []);
 
-  function addLifeOSTurn(message: string, options: Pick<ConversationTurn, "title" | "tone"> = {}) {
-    setTurns((current) => [...current, turn("lifeos", message, options)]);
+  function saveSpeakReplies(enabled: boolean) {
+    setSpeakReplies(enabled);
+    try {
+      window.localStorage.setItem(VOICE_REPLY_STORAGE_KEY, String(enabled));
+    } catch {
+      // Voice output still works for the current session when storage is blocked.
+    }
+  }
+
+  function stopSpeaking(resumeListening = false) {
+    speechToken.current += 1;
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);
+    if (resumeListening && handsFreeEnabled.current) {
+      window.setTimeout(() => {
+        if (handsFreeEnabled.current && !recognition.current && !submissionInFlight.current) startVoice();
+      }, 180);
+    }
+  }
+
+  function speakLifeOS(message: string, resumeHandsFree = true) {
+    const shouldResume = resumeHandsFree && handsFreeEnabled.current;
+    if (!speakReplies && !handsFreeEnabled.current) {
+      if (shouldResume) window.setTimeout(() => startVoice(), 180);
+      return;
+    }
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      setSpeaking(false);
+      if (shouldResume) window.setTimeout(() => startVoice(), 180);
+      return;
+    }
+
+    const token = speechToken.current + 1;
+    speechToken.current = token;
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(message);
+    const language = navigator.language || "en-US";
+    utterance.lang = language;
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    const voice = preferredSpeechVoice(window.speechSynthesis.getVoices(), language);
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => {
+      if (speechToken.current === token) setSpeaking(true);
+    };
+    const finish = () => {
+      if (speechToken.current !== token) return;
+      setSpeaking(false);
+      if (shouldResume && handsFreeEnabled.current) {
+        window.setTimeout(() => {
+          if (handsFreeEnabled.current && !recognition.current && !submissionInFlight.current) startVoice();
+        }, 220);
+      }
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function addLifeOSTurn(message: string, options: LifeOSTurnOptions = {}) {
+    const { speak = true, resumeHandsFree = true, title, tone } = options;
+    setTurns((current) => [...current, turn("lifeos", message, { title, tone })]);
+    if (speak) speakLifeOS(message, resumeHandsFree);
   }
 
   function resetConversation() {
+    handsFreeEnabled.current = false;
+    setHandsFree(false);
+    stopSpeaking(false);
     voiceSubmitOnEnd.current = false;
     voiceCancelled.current = true;
     recognition.current?.abort();
@@ -220,6 +334,7 @@ export function CoordinatorComposer({
   async function submit(value = text) {
     const message = value.trim();
     if (!message || !beginCoordinatorSubmission(submissionInFlight)) return;
+    stopSpeaking(false);
     setBusy(true);
     setError(null);
     setResult(null);
@@ -228,7 +343,7 @@ export function CoordinatorComposer({
     setTurns((current) => [...current, turn("user", message)]);
     try {
       if (pending && /^(?:cancel|never mind|nevermind|start over)[.!]?$/i.test(message)) {
-        setTurns((current) => [...current, turn("lifeos", "Okay, nothing changed. What would you like to do instead?")]);
+        addLifeOSTurn("Okay, nothing changed. What would you like to do instead?");
         setPending(null);
         return;
       }
@@ -275,13 +390,16 @@ export function CoordinatorComposer({
           addLifeOSTurn(applied.summary, { title: "Done", tone: "success" });
         } else {
           setProposal(proposed);
-          addLifeOSTurn("I worked out a valid change. Review the exact result below before I apply it.", { title: "Here’s the plan" });
+          addLifeOSTurn(
+            "I worked out a valid change. Review the exact result below before I apply it.",
+            { title: "Here’s the plan", resumeHandsFree: false },
+          );
         }
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "LifeOS could not understand that yet.";
       setError(message);
-      addLifeOSTurn(message, { title: "I couldn’t finish that", tone: "error" });
+      addLifeOSTurn(message, { title: "I couldn’t finish that", tone: "error", resumeHandsFree: false });
     } finally {
       endCoordinatorSubmission(submissionInFlight);
       setBusy(false);
@@ -289,14 +407,19 @@ export function CoordinatorComposer({
   }
 
   function startVoice() {
-    if (busy || voiceActive) return;
+    if (busy || voiceActive || recognition.current || submissionInFlight.current) return;
     const Recognition = speechRecognitionConstructor();
     if (!Recognition) {
       setError("Voice input is not available in this browser. You can still use your device keyboard's dictation microphone.");
+      if (handsFreeEnabled.current) {
+        handsFreeEnabled.current = false;
+        setHandsFree(false);
+      }
       textarea.current?.focus();
       return;
     }
 
+    if (speaking || window.speechSynthesis?.speaking) stopSpeaking(false);
     setError(null);
     setVoiceFinal("");
     setVoiceInterim("");
@@ -325,6 +448,10 @@ export function CoordinatorComposer({
       voiceCancelled.current = true;
       setVoiceState("idle");
       setError(voiceRecognitionErrorMessage(event.error));
+      if (handsFreeEnabled.current && (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture")) {
+        handsFreeEnabled.current = false;
+        setHandsFree(false);
+      }
     };
     instance.onend = () => {
       recognition.current = null;
@@ -342,6 +469,11 @@ export function CoordinatorComposer({
       } else if (shouldReportNoSpeech) {
         setText(voicePrefix.current);
         setError(voiceRecognitionErrorMessage("no-speech"));
+        if (handsFreeEnabled.current) {
+          window.setTimeout(() => {
+            if (handsFreeEnabled.current && !recognition.current && !submissionInFlight.current) startVoice();
+          }, 700);
+        }
       }
     };
 
@@ -354,6 +486,10 @@ export function CoordinatorComposer({
       voiceCancelled.current = true;
       setVoiceState("idle");
       setError("LifeOS could not start the microphone. Check microphone permission and try again.");
+      if (handsFreeEnabled.current) {
+        handsFreeEnabled.current = false;
+        setHandsFree(false);
+      }
     }
   }
 
@@ -388,6 +524,40 @@ export function CoordinatorComposer({
     else startVoice();
   }
 
+  function toggleSpeakReplies() {
+    const next = !speakReplies;
+    if (!next && handsFreeEnabled.current) {
+      handsFreeEnabled.current = false;
+      setHandsFree(false);
+      if (voiceActive) cancelVoice();
+    }
+    if (!next) stopSpeaking(false);
+    saveSpeakReplies(next);
+  }
+
+  function toggleHandsFree() {
+    if (handsFreeEnabled.current) {
+      handsFreeEnabled.current = false;
+      setHandsFree(false);
+      stopSpeaking(false);
+      if (voiceActive) cancelVoice();
+      return;
+    }
+    if (!speechRecognitionConstructor()) {
+      setError("Hands-free mode needs browser speech recognition. You can still use the microphone button or your keyboard's dictation microphone.");
+      return;
+    }
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      setError("Hands-free mode needs browser voice playback, which is not available here.");
+      return;
+    }
+    saveSpeakReplies(true);
+    handsFreeEnabled.current = true;
+    setHandsFree(true);
+    setError(null);
+    if (!busy && !proposal && !voiceActive) startVoice();
+  }
+
   async function applyProposal() {
     if (!proposal) return;
     setBusy(true);
@@ -413,6 +583,34 @@ export function CoordinatorComposer({
         <strong id="coordinator-title"><Sparkles aria-hidden="true" size={14} /> Tell LifeOS what changed</strong>
         <div><span>Type or speak naturally. I’ll ask only for what’s missing.</span>{turns.length > 0 && <button type="button" onClick={resetConversation} disabled={busy}>New conversation</button>}</div>
       </div>
+      <div className={styles.voiceModes} aria-label="Voice options">
+        <button
+          type="button"
+          className={styles.voiceModeButton}
+          data-active={speakReplies}
+          aria-pressed={speakReplies}
+          aria-label={speakReplies ? "Turn off LifeOS voice replies" : "Turn on LifeOS voice replies"}
+          onClick={toggleSpeakReplies}
+        >
+          {speakReplies ? <Volume2 aria-hidden="true" size={15} /> : <VolumeX aria-hidden="true" size={15} />}
+          <span>Voice replies</span>
+          <small>{speakReplies ? "On" : "Off"}</small>
+        </button>
+        <button
+          type="button"
+          className={styles.voiceModeButton}
+          data-active={handsFree}
+          aria-pressed={handsFree}
+          aria-label={handsFree ? "Turn off hands-free voice mode" : "Turn on hands-free voice mode"}
+          onClick={toggleHandsFree}
+          disabled={busy && !handsFree}
+        >
+          <Headphones aria-hidden="true" size={15} />
+          <span>Hands-free</span>
+          <small>{handsFree ? "Live" : "Off"}</small>
+        </button>
+        {handsFree && !speaking && !voiceActive && !busy && proposal && <span className={styles.voiceModeHint}>Paused for review</span>}
+      </div>
       {turns.length > 0 && (
         <div className={styles.conversation} aria-live="polite" aria-label="LifeOS conversation" ref={conversation}>
           {turns.map((item) => (
@@ -422,6 +620,16 @@ export function CoordinatorComposer({
             </div>
           ))}
           {busy && <div className={styles.thinking} role="status"><span /><span /><span /><em>LifeOS is checking your schedule</em></div>}
+        </div>
+      )}
+      {speaking && (
+        <div className={styles.speakingPanel} role="status" aria-live="polite">
+          <div className={styles.speakingPulse} aria-hidden="true"><span /><span /><span /><span /></div>
+          <div>
+            <strong>LifeOS is speaking</strong>
+            <small>{handsFree ? "Listening will resume when the reply finishes" : "Voice reply"}</small>
+          </div>
+          <button type="button" onClick={() => stopSpeaking(handsFree)}>Stop</button>
         </div>
       )}
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -447,14 +655,14 @@ export function CoordinatorComposer({
               data-active={voiceActive}
               type="button"
               onClick={toggleVoice}
-              disabled={busy}
+              disabled={busy || speaking}
               aria-pressed={voiceActive}
               aria-label={voiceActive ? "Finish voice request" : "Speak to LifeOS"}
               title={voiceActive ? "Finish voice request" : "Speak to LifeOS"}
             >
               <Mic aria-hidden="true" size={18} />
             </button>
-            <button className={styles.send} type="submit" disabled={busy || voiceActive || !text.trim()} aria-label="Send to LifeOS">
+            <button className={styles.send} type="submit" disabled={busy || speaking || voiceActive || !text.trim()} aria-label="Send to LifeOS">
               <ArrowUp aria-hidden="true" size={19} />
             </button>
           </div>
@@ -464,8 +672,8 @@ export function CoordinatorComposer({
             <div className={styles.voiceStatus} role="status" aria-live="polite">
               <span className={styles.voiceDot} aria-hidden="true" />
               <div>
-                <strong>{voiceState === "finishing" ? "Finishing…" : "Listening"}</strong>
-                <small>{voiceState === "finishing" ? "Sending your voice request to LifeOS" : "Pause when you’re done and LifeOS will send it automatically"}</small>
+                <strong>{voiceState === "finishing" ? "Finishing…" : handsFree ? "Hands-free listening" : "Listening"}</strong>
+                <small>{voiceState === "finishing" ? "Sending your voice request to LifeOS" : handsFree ? "Speak naturally. LifeOS will answer aloud, then listen again." : "Pause when you’re done and LifeOS will send it automatically"}</small>
               </div>
             </div>
             <p className={styles.voiceTranscript} aria-label="Live voice transcript">
