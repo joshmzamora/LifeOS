@@ -16,7 +16,8 @@ interface NavigationProps {
 
 export function Navigation({ activeView, onChange }: NavigationProps) {
   return (
-    <nav className="primary-nav" aria-label="Primary navigation">
+    <nav className="primary-nav" data-active-view={activeView} aria-label="Primary navigation">
+      <span className="mobile-nav-indicator" aria-hidden="true" />
       {items.map((item) => {
         const Icon = item.icon;
         const active = activeView === item.id;

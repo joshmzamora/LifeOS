@@ -1,0 +1,249 @@
+.mobile-nav-indicator {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    inset: auto 14px calc(10px + env(safe-area-inset-bottom));
+    height: 78px;
+    overflow: visible;
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    border-radius: 39px;
+    background:
+      linear-gradient(180deg, rgba(65, 72, 69, 0.62), rgba(35, 42, 39, 0.54)),
+      rgba(24, 31, 29, 0.34);
+    box-shadow:
+      0 18px 46px rgba(10, 18, 16, 0.24),
+      0 3px 12px rgba(10, 18, 16, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.31),
+      inset 0 -1px 0 rgba(178, 206, 191, 0.12);
+    backdrop-filter: blur(30px) saturate(145%) contrast(1.02);
+    -webkit-backdrop-filter: blur(30px) saturate(145%) contrast(1.02);
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+      radial-gradient(circle at 18% 0%, rgba(255,255,255,.20), transparent 34%),
+      linear-gradient(105deg, rgba(224,255,238,.08), transparent 34%, transparent 68%, rgba(225,255,238,.08));
+    opacity: .9;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: inherit;
+    border: 1px solid rgba(164, 194, 82, .30);
+    background: none;
+    mix-blend-mode: normal;
+    opacity: .8;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 78px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+    overflow: visible;
+    isolation: isolate;
+  }
+
+  /* Replaced by the real moving lens below. */
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav::before {
+    content: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-indicator {
+    --lens-x: 0%;
+    position: absolute;
+    z-index: 0;
+    top: -10px;
+    left: 0;
+    display: block;
+    width: 25%;
+    height: 92px;
+    pointer-events: none;
+    transform: translate3d(var(--lens-x), 0, 0);
+    transition:
+      transform 470ms cubic-bezier(.18, .88, .20, 1.12),
+      filter 280ms ease;
+    will-change: transform;
+  }
+
+  html[data-lifeos-standalone="true"] .primary-nav[data-active-view="today"] .mobile-nav-indicator { --lens-x: 0%; }
+  html[data-lifeos-standalone="true"] .primary-nav[data-active-view="week"] .mobile-nav-indicator { --lens-x: 100%; }
+  html[data-lifeos-standalone="true"] .primary-nav[data-active-view="inbox"] .mobile-nav-indicator { --lens-x: 200%; }
+  html[data-lifeos-standalone="true"] .primary-nav[data-active-view="settings"] .mobile-nav-indicator { --lens-x: 300%; }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-indicator::before {
+    content: "";
+    position: absolute;
+    inset: 0 -13px;
+    border-radius: 46px;
+    border: 1px solid rgba(255,255,255,.42);
+    background:
+      radial-gradient(circle at 50% -8%, rgba(255,255,255,.48), transparent 42%),
+      linear-gradient(180deg, rgba(111, 120, 117, .50), rgba(56, 64, 61, .50)),
+      rgba(46, 52, 50, .42);
+    box-shadow:
+      0 12px 28px rgba(8, 16, 14, .24),
+      0 1px 3px rgba(255,255,255,.22),
+      inset 0 1px 0 rgba(255,255,255,.55),
+      inset 0 -1px 0 rgba(0,0,0,.12);
+    backdrop-filter: blur(24px) saturate(180%) contrast(1.08);
+    -webkit-backdrop-filter: blur(24px) saturate(180%) contrast(1.08);
+  }
+
+  /* Tiny chromatic edge gives the selected bubble the refractive iOS-liquid-glass look. */
+  html[data-lifeos-standalone="true"] .mobile-nav-indicator::after {
+    content: "";
+    position: absolute;
+    inset: -2px -15px;
+    border-radius: 48px;
+    padding: 1.5px;
+    background: conic-gradient(
+      from 205deg,
+      rgba(163, 207, 84, .60),
+      rgba(255, 215, 91, .24),
+      rgba(96, 196, 255, .30),
+      rgba(225, 121, 255, .20),
+      rgba(163, 207, 84, .60)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    filter: blur(.2px);
+    opacity: .72;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+    min-height: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 1px 6px;
+    border-radius: 32px;
+    background: transparent !important;
+    color: rgba(250, 251, 249, .84);
+    text-shadow: 0 1px 2px rgba(0,0,0,.20);
+    transition:
+      color 220ms ease,
+      transform 260ms cubic-bezier(.2,.9,.2,1.1),
+      opacity 220ms ease,
+      filter 220ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item svg {
+    width: 23px;
+    height: 23px;
+    color: currentColor;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.18));
+    transition:
+      transform 420ms cubic-bezier(.18,.88,.2,1.16),
+      width 320ms cubic-bezier(.18,.88,.2,1.08),
+      height 320ms cubic-bezier(.18,.88,.2,1.08),
+      stroke-width 220ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 710;
+    letter-spacing: -.01em;
+    transition:
+      transform 380ms cubic-bezier(.18,.88,.2,1.12),
+      font-size 260ms ease,
+      opacity 220ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-active="true"] {
+    color: #fff;
+    transform: translateY(-5px) scale(1.06);
+    filter: saturate(1.05);
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-active="true"] svg {
+    width: 30px;
+    height: 30px;
+    transform: translateY(-1px) scale(1.02);
+    stroke-width: 2.15;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-active="true"] > span {
+    transform: translateY(1px);
+    font-size: 11px;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item:not([data-active="true"]):active {
+    transform: scale(.88);
+    opacity: .65;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-active="true"]:active {
+    transform: translateY(-4px) scale(.96);
+  }
+
+  /* Keep the primary action visually related to the new smoked-glass dock. */
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    right: 18px;
+    bottom: calc(103px + env(safe-area-inset-bottom));
+    border: 1px solid rgba(255,255,255,.36);
+    background:
+      radial-gradient(circle at 34% 17%, rgba(255,255,255,.28), transparent 40%),
+      linear-gradient(150deg, rgba(34,83,73,.94), rgba(14,54,48,.95));
+    box-shadow:
+      0 15px 34px rgba(12,42,36,.30),
+      inset 0 1px 0 rgba(255,255,255,.34),
+      0 0 0 1px rgba(158,196,82,.12);
+  }
+
+  /* Bar entrance mirrors the reference: it rises as one physical object, then the lens settles. */
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    animation: lifeos-dock-rise 460ms cubic-bezier(.18,.88,.2,1.08) both;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-indicator {
+    animation: lifeos-lens-settle 520ms 70ms cubic-bezier(.16,.9,.18,1.16) both;
+  }
+
+  @keyframes lifeos-dock-rise {
+    from { opacity: 0; transform: translateY(22px) scale(.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes lifeos-lens-settle {
+    0% { opacity: 0; filter: blur(8px); }
+    45% { opacity: 1; filter: blur(0); }
+    70% { transform: translate3d(var(--lens-x), -3px, 0) scale(1.025); }
+    100% { opacity: 1; transform: translate3d(var(--lens-x), 0, 0) scale(1); filter: blur(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"] .mobile-nav-indicator,
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item,
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item svg,
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item > span {
+    animation: none !important;
+    transition: none !important;
+  }
+}
