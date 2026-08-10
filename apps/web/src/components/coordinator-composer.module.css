@@ -7,7 +7,6 @@
 }
 
 .heading,
-.inputRow,
 .actions,
 .proposalHeading,
 .resultHeading {
@@ -27,6 +26,7 @@
   color: var(--muted);
   font-size: 11px;
 }
+
 .conversation {
   display: grid;
   gap: 10px;
@@ -57,23 +57,45 @@
 .thinking span:nth-child(3) { animation-delay: .3s; }
 .thinking em { margin-left: 5px; font-style: normal; }
 @keyframes coordinator-pulse { to { opacity: .25; transform: translateY(-2px); } }
-.inputRow { align-items: flex-end; gap: 10px; }
+
+.inputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid var(--line-dark);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.82);
+  box-shadow: 0 4px 16px rgba(25,45,39,.035);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.inputRow:focus-within {
+  border-color: color-mix(in srgb, var(--green) 50%, var(--line-dark));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 12%, transparent);
+}
+.inputRow[data-listening="true"] {
+  border-color: color-mix(in srgb, var(--green) 58%, var(--line-dark));
+  background: color-mix(in srgb, var(--green-soft) 32%, white);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 10%, transparent);
+}
 .inputRow textarea {
   width: 100%;
-  min-height: 52px;
-  max-height: 150px;
+  min-height: 54px;
+  max-height: 160px;
   resize: vertical;
-  padding: 13px 14px;
-  border: 1px solid var(--line-dark);
-  border-radius: 2px;
-  background: rgba(255,255,255,0.78);
+  padding: 9px 9px 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 16px;
-  line-height: 1.4;
+  line-height: 1.42;
 }
-.inputRow textarea:focus { outline: 2px solid color-mix(in srgb, var(--green) 30%, transparent); outline-offset: 1px; }
-.inputRow button,
+.inputRow textarea[readonly] { cursor: default; }
+.inputActions { display: flex; align-items: center; gap: 6px; }
+.inputActions button,
 .actions button,
 .example {
   min-height: 42px;
@@ -81,9 +103,107 @@
   background: transparent;
   color: var(--ink);
 }
-.inputRow > button { width: 44px; flex: 0 0 44px; display: grid; place-items: center; }
-.inputRow .send { background: var(--green); color: white; border-color: var(--green); }
-.inputRow button:disabled { opacity: .5; cursor: wait; }
+.inputActions button {
+  display: grid;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  touch-action: manipulation;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease, color .12s ease;
+}
+.inputActions button:not(:disabled):active { transform: scale(.94); }
+.voiceButton[data-active="true"] {
+  border-color: color-mix(in srgb, var(--green) 48%, var(--line-dark));
+  background: color-mix(in srgb, var(--green) 12%, white);
+  color: var(--green);
+}
+.inputActions .send { background: var(--green); color: white; border-color: var(--green); }
+.inputActions button:disabled { opacity: .45; cursor: wait; }
+
+.voicePanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  margin-top: 9px;
+  padding: 12px 13px;
+  border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--green-soft) 56%, white);
+  box-shadow: 0 8px 24px rgba(25,45,39,.055);
+}
+.voiceStatus { display: flex; align-items: center; min-width: 0; gap: 9px; }
+.voiceStatus > div { display: grid; min-width: 0; gap: 1px; }
+.voiceStatus strong { font-size: 12px; line-height: 1.2; }
+.voiceStatus small { overflow: hidden; color: var(--muted); font-size: 10px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.voiceDot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 24%, transparent);
+  animation: voice-ring 1.45s ease-out infinite;
+}
+.voicePanel[data-state="finishing"] .voiceDot { animation-duration: .8s; }
+@keyframes voice-ring {
+  55% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--green) 0%, transparent); }
+  100% { box-shadow: 0 0 0 7px transparent; }
+}
+.voiceTranscript {
+  grid-column: 1 / -1;
+  min-height: 34px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--green) 15%, var(--line));
+  border-radius: 8px;
+  background: rgba(255,255,255,.62);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.voiceTranscript span + em::before { content: " "; }
+.voiceTranscript em { color: var(--muted); font-style: normal; }
+.voiceControls {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.voiceWave { display: flex; height: 22px; align-items: center; gap: 2px; margin-right: auto; }
+.voiceWave span {
+  width: 3px;
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--green) 72%, white);
+  animation: voice-wave .78s ease-in-out infinite alternate;
+}
+.voiceWave span:nth-child(2) { height: 13px; animation-delay: -.4s; }
+.voiceWave span:nth-child(3) { height: 18px; animation-delay: -.2s; }
+.voiceWave span:nth-child(4) { height: 11px; animation-delay: -.55s; }
+.voiceWave span:nth-child(5) { height: 6px; animation-delay: -.3s; }
+.voicePanel[data-state="finishing"] .voiceWave span { animation-play-state: paused; opacity: .55; }
+@keyframes voice-wave { to { transform: scaleY(.45); opacity: .55; } }
+.voiceControls button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-dark);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+.voiceCancel { background: rgba(255,255,255,.48); color: var(--muted); }
+.voiceDone { background: var(--green); border-color: var(--green) !important; color: white; }
+.voiceControls button:disabled { opacity: .48; cursor: wait; }
+
 .examples { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .example { min-height: 30px; padding: 5px 9px; color: var(--muted); font-size: 11px; }
 .result,
@@ -108,17 +228,47 @@
 .actions { justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .actions button { padding: 8px 12px; }
 .actions .apply { background: var(--green); border-color: var(--green); color: white; }
+.errorBanner {
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, #8f322c 30%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, #8f322c 6%, white);
+  color: color-mix(in srgb, #8f322c 82%, var(--ink));
+  font-size: 11px;
+  line-height: 1.45;
+}
 .visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 @media (max-width: 720px) {
-  .composer { margin-inline: -4px; padding: 16px 14px; }
-  .heading { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .composer { margin-inline: -4px; padding: 15px 12px; }
+  .heading { align-items: flex-start; flex-direction: column; gap: 3px; }
   .heading > div { width: 100%; justify-content: space-between; }
   .turn { max-width: 94%; }
-  .inputRow { flex-wrap: wrap; }
-  .inputRow textarea { flex: 0 0 100%; min-height: 76px; resize: none; }
-  .inputRow > button:first-of-type { margin-left: auto; }
+  .inputRow { grid-template-columns: minmax(0, 1fr) auto; padding: 6px; border-radius: 16px; }
+  .inputRow textarea { min-height: 82px; max-height: 128px; resize: none; padding: 10px 8px 7px; }
+  .inputActions { align-self: end; padding-bottom: 1px; }
+  .inputActions button { width: 46px; min-width: 46px; height: 46px; min-height: 46px; }
+  .voicePanel { grid-template-columns: 1fr; gap: 9px; padding: 12px; border-radius: 14px; }
+  .voiceStatus small { white-space: normal; }
+  .voiceTranscript { grid-column: 1; min-height: 52px; font-size: 14px; }
+  .voiceControls { grid-column: 1; display: grid; grid-template-columns: auto 1fr 1fr; gap: 7px; }
+  .voiceWave { margin: 0 3px 0 0; }
+  .voiceControls button { min-height: 42px; padding-inline: 8px; font-size: 12px; }
   .examples { overflow-x: auto; flex-wrap: nowrap; margin-inline: -2px; padding: 0 2px 3px; scrollbar-width: none; }
   .examples::-webkit-scrollbar { display: none; }
   .example { flex: 0 0 auto; }
+}
+
+@media (max-width: 420px) {
+  .inputRow { grid-template-columns: 1fr; }
+  .inputActions { justify-content: flex-end; }
+  .inputRow textarea { min-height: 72px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking span,
+  .voiceDot,
+  .voiceWave span { animation: none; }
+  .inputActions button { transition: none; }
 }
