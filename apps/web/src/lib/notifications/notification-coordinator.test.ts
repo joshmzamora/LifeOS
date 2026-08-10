@@ -32,6 +32,7 @@ import {
 } from "./notification-coordinator";
 
 const NOW = "2026-08-10T14:30:00.000Z";
+const CANDIDATE_NOW = "2026-08-10T13:40:00.000Z";
 
 function task(overrides: Partial<Task> = {}): Task {
   return {
@@ -188,7 +189,7 @@ describe("notification coordination and schedule drift", () => {
   });
 
   it("creates deterministic upcoming and missed-session deliveries", () => {
-    const candidates = notificationCandidates(snapshot(), state().preferences, NOW);
+    const candidates = notificationCandidates(snapshot(), state().preferences, CANDIDATE_NOW);
     expect(candidates.map((item) => [item.kind, item.scheduledFor])).toEqual([
       ["session_upcoming", "2026-08-10T13:50:00.000Z"],
       ["session_missed", "2026-08-10T14:15:00.000Z"],
@@ -248,7 +249,7 @@ describe("notification coordination and schedule drift", () => {
   });
 
   it("preserves sent delivery state while reconciling the current schedule", () => {
-    const original = notificationCandidates(snapshot(), state().preferences, NOW);
+    const original = notificationCandidates(snapshot(), state().preferences, CANDIDATE_NOW);
     const current = state();
     current.deliveries = [{ ...original[0], status: "sent", sentAt: NOW }];
     const reconciled = reconcileNotificationState(snapshot(), current, NOW);
@@ -843,7 +844,7 @@ describe("notification coordination and schedule drift", () => {
   });
 
   it("builds actionable deterministic notification copy", () => {
-    const item = notificationCandidates(snapshot(), state().preferences, NOW)[1];
+    const item = notificationCandidates(snapshot(), state().preferences, CANDIDATE_NOW)[1];
     expect(notificationCopy(item, snapshot())).toMatchObject({
       title: "Still working on Physics?",
       data: { kind: "session_missed", workSessionId: "session-1", deliveryId: item.id },
@@ -859,7 +860,7 @@ describe("notification coordination and schedule drift", () => {
   it("bounds user-authored text so Web Push payloads remain deliverable", () => {
     const longTitle = `Physics ${"assignment ".repeat(2_000)}`;
     const longSnapshot = snapshot([session()], { tasks: [task({ title: longTitle })] });
-    const item = notificationCandidates(longSnapshot, state().preferences, NOW)[1];
+    const item = notificationCandidates(longSnapshot, state().preferences, CANDIDATE_NOW)[1];
     const payload = notificationCopy(item, longSnapshot);
 
     expect(Array.from(payload.title).length).toBeLessThanOrEqual(150);
