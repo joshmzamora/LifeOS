@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { addDays, isSameLocalDay, startOfLocalDay } from "@/lib/dates/calendar";
 import styles from "./day-strip.module.css";
 
@@ -15,20 +15,59 @@ interface SwipeState {
   startY: number;
 }
 
+const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+
 function dayDistance(a: Date, b: Date): number {
   return Math.round((startOfLocalDay(a).getTime() - startOfLocalDay(b).getTime()) / 86_400_000);
+}
+
+function standaloneApp(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true";
+}
+
+function loadStoredDate(): Date | null {
+  try {
+    const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+    if (!stored) return null;
+    const date = new Date(stored);
+    return Number.isFinite(date.getTime()) ? date : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredDate(date: Date): void {
+  try {
+    window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+  } catch {
+    // Date restoration is a convenience; Today should still work without storage.
+  }
 }
 
 export function DayStrip({ selectedDate, onSelect }: DayStripProps) {
   const today = new Date();
   const swipe = useRef<SwipeState | null>(null);
   const suppressClick = useRef(false);
+  const restoredDate = useRef(false);
   const selectedFromToday = dayDistance(selectedDate, today);
   const displayAnchor = selectedFromToday < -2 || selectedFromToday > 4 ? selectedDate : today;
   const days = Array.from({ length: 7 }, (_, index) => addDays(displayAnchor, index - 2));
 
+  useEffect(() => {
+    if (!standaloneApp()) return;
+    if (!restoredDate.current) {
+      restoredDate.current = true;
+      const stored = loadStoredDate();
+      if (stored && !isSameLocalDay(stored, selectedDate)) {
+        onSelect(stored);
+        return;
+      }
+    }
+    saveStoredDate(selectedDate);
+  }, [onSelect, selectedDate]);
+
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (document.documentElement.dataset.lifeosStandalone !== "true") return;
+    if (!standaloneApp()) return;
     if (event.pointerType === "mouse") return;
     swipe.current = {
       pointerId: event.pointerId,
