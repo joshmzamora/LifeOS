@@ -1,5 +1,5 @@
-export const HOLD_TO_SCRUB_MS = 110;
-export const HORIZONTAL_SCRUB_THRESHOLD = 6;
+export const HOLD_TO_SCRUB_MS = 70;
+export const HORIZONTAL_SCRUB_THRESHOLD = 3;
 export const VERTICAL_CANCEL_THRESHOLD = 14;
 
 export interface LiquidGlassPosition {
@@ -31,11 +31,22 @@ export function liquidGlassPosition(
   };
 }
 
+export function liquidGlassPixelOffset(position: number, width: number, itemCount: number): number {
+  const safeCount = Math.max(1, Math.floor(itemCount));
+  return Math.max(0, Math.min(safeCount - 1, position)) * (Math.max(0, width) / safeCount);
+}
+
+export function smoothLiquidGlassVelocity(previous: number, next: number): number {
+  if (!Number.isFinite(previous)) return Number.isFinite(next) ? next : 0;
+  if (!Number.isFinite(next)) return previous;
+  return previous * 0.66 + next * 0.34;
+}
+
 export function liquidGlassMotion(velocityX: number, reduceMotion: boolean): LiquidGlassMotion {
   if (reduceMotion) return { stretch: 1, skewDegrees: 0 };
   return {
-    stretch: 1 + Math.min(0.17, Math.abs(velocityX) * 0.12),
-    skewDegrees: Math.max(-2.8, Math.min(2.8, velocityX * 1.8)),
+    stretch: 1 + Math.min(0.11, Math.abs(velocityX) * 0.085),
+    skewDegrees: Math.max(-2.2, Math.min(2.2, velocityX * 1.35)),
   };
 }
 
