@@ -46,6 +46,7 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type VoiceState = "idle" | "listening" | "finishing";
 
 const VOICE_REPLY_STORAGE_KEY = "lifeos.coordinator.voice-replies.v1";
+const SPEECH_START_TIMEOUT_MS = 1800;
 
 function speechRecognitionConstructor(): SpeechRecognitionConstructor | undefined {
   const browserWindow = window as typeof window & {
@@ -100,6 +101,14 @@ export function voiceRecognitionErrorMessage(code?: string): string {
   }
 }
 
+export function speechPlaybackErrorMessage(code?: string): string {
+  if (code === "canceled" || code === "interrupted") return "";
+  if (code === "not-allowed") {
+    return "Your browser blocked voice playback. Tap Voice replies off and back on once to enable audio.";
+  }
+  return "LifeOS could not play that reply aloud. Check your media volume, then tap Voice replies off and back on.";
+}
+
 export function speechVoiceScore(
   voice: Pick<SpeechSynthesisVoice, "lang" | "localService" | "default">,
   preferredLanguage: string,
@@ -147,9 +156,6 @@ export function beginCoordinatorSubmission(lock: CoordinatorSubmissionLock): boo
 }
 
 export function endCoordinatorSubmission(lock: CoordinatorSubmissionLock): void {
-  // Keep the lock through the rest of the browser event. A textarea Enter can
-  // otherwise reach both its key handler and the surrounding form before React
-  // has rendered the busy state.
   queueMicrotask(() => {
     lock.current = false;
   });
@@ -210,8 +216,12 @@ export function CoordinatorComposer({
   const voiceCaptured = useRef("");
   const voiceSubmitOnEnd = useRef(false);
   const voiceCancelled = useRef(false);
+  const speakRepliesEnabled = useRef(false);
   const handsFreeEnabled = useRef(false);
+  const speechUnlocked = useRef(false);
   const speechToken = useRef(0);
+  const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
+  const speechStartTimer = useRef<number | null>(null);
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const conversation = useRef<HTMLDivElement | null>(null);
   const submissionInFlight = useRef(false);
@@ -235,6 +245,7 @@ export function CoordinatorComposer({
     } catch {
       // Storage can be unavailable in private or restricted browser contexts.
     }
+    speakRepliesEnabled.current = stored;
     const timer = window.setTimeout(() => setSpeakReplies(stored), 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -244,10 +255,13 @@ export function CoordinatorComposer({
     voiceCancelled.current = true;
     recognition.current?.abort();
     speechToken.current += 1;
+    if (speechStartTimer.current !== null) window.clearTimeout(speechStartTimer.current);
+    activeUtterance.current = null;
     window.speechSynthesis?.cancel();
   }, []);
 
   function saveSpeakReplies(enabled: boolean) {
+    speakRepliesEnabled.current = enabled;
     setSpeakReplies(enabled);
     try {
       window.localStorage.setItem(VOICE_REPLY_STORAGE_KEY, String(enabled));
@@ -256,9 +270,38 @@ export function CoordinatorComposer({
     }
   }
 
+  function clearSpeechStartTimer() {
+    if (speechStartTimer.current === null) return;
+    window.clearTimeout(speechStartTimer.current);
+    speechStartTimer.current = null;
+  }
+
+  function primeSpeechSynthesis() {
+    if (speechUnlocked.current || !speakRepliesEnabled.current) return;
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+
+    const primer = new SpeechSynthesisUtterance("\u200B");
+    primer.volume = 1;
+    primer.rate = 1;
+    primer.onstart = () => { speechUnlocked.current = true; };
+    primer.onend = () => {
+      if (activeUtterance.current === primer) activeUtterance.current = null;
+    };
+    primer.onerror = () => {
+      if (activeUtterance.current === primer) activeUtterance.current = null;
+    };
+    activeUtterance.current = primer;
+    window.speechSynthesis.resume();
+    window.speechSynthesis.speak(primer);
+  }
+
   function stopSpeaking(resumeListening = false) {
     speechToken.current += 1;
+    clearSpeechStartTimer();
     window.speechSynthesis?.cancel();
+    window.speechSynthesis?.resume();
+    activeUtterance.current = null;
     setSpeaking(false);
     if (resumeListening && handsFreeEnabled.current) {
       window.setTimeout(() => {
@@ -269,43 +312,84 @@ export function CoordinatorComposer({
 
   function speakLifeOS(message: string, resumeHandsFree = true) {
     const shouldResume = resumeHandsFree && handsFreeEnabled.current;
-    if (!speakReplies && !handsFreeEnabled.current) {
+    if (!speakRepliesEnabled.current && !handsFreeEnabled.current) {
       if (shouldResume) window.setTimeout(() => startVoice(), 180);
       return;
     }
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       setSpeaking(false);
-      if (shouldResume) window.setTimeout(() => startVoice(), 180);
+      setError("Voice playback is not available in this browser.");
+      if (handsFreeEnabled.current) {
+        handsFreeEnabled.current = false;
+        setHandsFree(false);
+      }
       return;
     }
 
+    const synth = window.speechSynthesis;
     const token = speechToken.current + 1;
     speechToken.current = token;
-    window.speechSynthesis.cancel();
+    clearSpeechStartTimer();
+    synth.cancel();
+    synth.resume();
 
     const utterance = new SpeechSynthesisUtterance(message);
     const language = navigator.language || "en-US";
+    let started = false;
     utterance.lang = language;
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.volume = 1;
-    const voice = preferredSpeechVoice(window.speechSynthesis.getVoices(), language);
+    const voice = preferredSpeechVoice(synth.getVoices(), language);
     if (voice) utterance.voice = voice;
+    activeUtterance.current = utterance;
+
     utterance.onstart = () => {
-      if (speechToken.current === token) setSpeaking(true);
+      if (speechToken.current !== token) return;
+      started = true;
+      speechUnlocked.current = true;
+      clearSpeechStartTimer();
+      setError(null);
+      setSpeaking(true);
     };
+
     const finish = () => {
       if (speechToken.current !== token) return;
+      clearSpeechStartTimer();
+      activeUtterance.current = null;
       setSpeaking(false);
       if (shouldResume && handsFreeEnabled.current) {
         window.setTimeout(() => {
           if (handsFreeEnabled.current && !recognition.current && !submissionInFlight.current) startVoice();
-        }, 220);
+        }, 260);
       }
     };
+
     utterance.onend = finish;
-    utterance.onerror = finish;
-    window.speechSynthesis.speak(utterance);
+    utterance.onerror = (event) => {
+      if (speechToken.current !== token) return;
+      const playbackError = speechPlaybackErrorMessage(event.error);
+      if (playbackError) {
+        setError(playbackError);
+        if (handsFreeEnabled.current) {
+          handsFreeEnabled.current = false;
+          setHandsFree(false);
+        }
+      }
+      finish();
+    };
+
+    synth.speak(utterance);
+    synth.resume();
+    speechStartTimer.current = window.setTimeout(() => {
+      if (speechToken.current !== token || started) return;
+      synth.resume();
+      setError("LifeOS is waiting for audio permission. Tap Voice replies off and back on once, then try again.");
+      if (handsFreeEnabled.current) {
+        handsFreeEnabled.current = false;
+        setHandsFree(false);
+      }
+    }, SPEECH_START_TIMEOUT_MS);
   }
 
   function addLifeOSTurn(message: string, options: LifeOSTurnOptions = {}) {
@@ -338,6 +422,7 @@ export function CoordinatorComposer({
   async function submit(value = text) {
     const message = value.trim();
     if (!message || !beginCoordinatorSubmission(submissionInFlight)) return;
+    primeSpeechSynthesis();
     stopSpeaking(false);
     setBusy(true);
     setError(null);
@@ -374,9 +459,7 @@ export function CoordinatorComposer({
         const [first, ...rest] = interpreted.questions;
         addLifeOSTurn(
           first?.question ?? "What else should I know?",
-          {
-            title: rest.length > 0 ? `I need ${interpreted.questions.length} details` : "One thing first",
-          },
+          { title: rest.length > 0 ? `I need ${interpreted.questions.length} details` : "One thing first" },
         );
       } else {
         setPending(null);
@@ -424,6 +507,7 @@ export function CoordinatorComposer({
     }
 
     if (speaking || window.speechSynthesis?.speaking) stopSpeaking(false);
+    primeSpeechSynthesis();
     setError(null);
     setVoiceFinal("");
     setVoiceInterim("");
@@ -529,14 +613,21 @@ export function CoordinatorComposer({
   }
 
   function toggleSpeakReplies() {
-    const next = !speakReplies;
+    const next = !speakRepliesEnabled.current;
     if (!next && handsFreeEnabled.current) {
       handsFreeEnabled.current = false;
       setHandsFree(false);
       if (voiceActive) cancelVoice();
     }
-    if (!next) stopSpeaking(false);
-    saveSpeakReplies(next);
+    if (!next) {
+      stopSpeaking(false);
+      saveSpeakReplies(false);
+      return;
+    }
+
+    saveSpeakReplies(true);
+    setError(null);
+    speakLifeOS("Voice replies on.", false);
   }
 
   function toggleHandsFree() {
@@ -555,11 +646,12 @@ export function CoordinatorComposer({
       setError("Hands-free mode needs browser voice playback, which is not available here.");
       return;
     }
+
     saveSpeakReplies(true);
     handsFreeEnabled.current = true;
     setHandsFree(true);
     setError(null);
-    if (!busy && !proposal && !voiceActive) startVoice();
+    speakLifeOS("Hands-free ready.", true);
   }
 
   async function applyProposal() {
