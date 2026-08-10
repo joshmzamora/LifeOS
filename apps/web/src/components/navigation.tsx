@@ -261,7 +261,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       settleTimer.current = null;
     }
 
-    const now = performance.now();
+    const now = event.timeStamp;
     glassGesture.current = {
       pointerId: event.pointerId,
       startIndex: index,
@@ -318,7 +318,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     if (!gesture.scrubbing) return;
 
     if (event.cancelable) event.preventDefault();
-    const now = performance.now();
+    const now = event.timeStamp;
     const velocityX = (event.clientX - gesture.lastX) / Math.max(8, now - gesture.lastAt);
     gesture.previewIndex = setGlassPosition(nav, event.clientX, velocityX);
     gesture.lastX = event.clientX;
