@@ -1,27 +1,25 @@
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) {
   transition:
-    background 180ms ease,
-    box-shadow 180ms ease,
-    backdrop-filter 180ms ease,
-    -webkit-backdrop-filter 180ms ease;
+    background 160ms ease,
+    box-shadow 160ms ease;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap):has(.liquidNav[data-glass-active="true"]) {
-  background: rgba(248, 248, 243, 0.68);
+  background: rgba(248, 248, 243, 0.7);
   box-shadow:
-    0 -16px 44px rgba(25, 32, 30, 0.12),
+    0 -14px 38px rgba(25, 32, 30, 0.11),
     inset 0 1px 0 rgba(255, 255, 255, 0.82);
-  backdrop-filter: saturate(190%) blur(30px);
-  -webkit-backdrop-filter: saturate(190%) blur(30px);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav {
   --glass-left: 0%;
+  --glass-x: 0px;
   --glass-stretch: 1;
   --glass-skew: 0deg;
   position: relative;
   isolation: isolate;
   touch-action: pan-y;
+  contain: layout style;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-active-view="today"] { --glass-left: 0%; }
@@ -55,16 +53,16 @@
   -webkit-backdrop-filter: blur(16px) saturate(170%);
   transform: translate3d(0, 0, 0) scaleX(var(--glass-stretch)) skewX(var(--glass-skew));
   transform-origin: center;
+  backface-visibility: hidden;
   pointer-events: none;
   transition:
-    left 430ms cubic-bezier(.18, .84, .2, 1.08),
-    transform 260ms cubic-bezier(.18, .84, .2, 1.08),
-    background 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    backdrop-filter 180ms ease,
-    -webkit-backdrop-filter 180ms ease;
-  will-change: left, transform;
+    left 360ms cubic-bezier(.18, .84, .2, 1.06),
+    transform 220ms cubic-bezier(.18, .84, .2, 1.06),
+    background 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+  will-change: transform;
+  contain: paint;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::before,
@@ -78,50 +76,55 @@
   inset: 0;
   border-radius: inherit;
   background:
-    radial-gradient(circle at 28% 14%, rgba(255, 255, 255, 0.88), transparent 28%),
-    linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.26) 44%, transparent 64%);
+    radial-gradient(circle at 28% 14%, rgba(255, 255, 255, 0.9), transparent 28%),
+    linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.28) 44%, transparent 64%);
   opacity: 0.62;
-  transform: translateX(-10%);
-  transition: opacity 160ms ease, transform 260ms cubic-bezier(.18, .84, .2, 1.08);
+  transform: translate3d(-10%, 0, 0);
+  transition: opacity 130ms ease, transform 180ms ease-out;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::after {
-  width: 46%;
-  height: 180%;
-  top: -40%;
-  left: 27%;
+  inset: -18% 12%;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  filter: blur(10px);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.34), transparent 62%);
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity 120ms ease;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens {
-  border-color: rgba(255, 255, 255, 0.86);
+  left: 3px;
+  border-color: rgba(255, 255, 255, 0.9);
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.14) 42%, rgba(210, 229, 221, 0.28)),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.73), rgba(255, 255, 255, 0.16) 40%, rgba(210, 229, 221, 0.3)),
     color-mix(in srgb, var(--green-soft) 42%, transparent);
   box-shadow:
-    0 10px 28px rgba(23, 63, 56, 0.14),
-    0 1px 6px rgba(255, 255, 255, 0.48),
+    0 9px 24px rgba(23, 63, 56, 0.13),
+    0 1px 5px rgba(255, 255, 255, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(23, 63, 56, 0.08);
-  backdrop-filter: blur(24px) saturate(205%);
-  -webkit-backdrop-filter: blur(24px) saturate(205%);
+    inset 0 -1px 0 rgba(23, 63, 56, 0.07);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform:
+    translate3d(var(--glass-x), 0, 0)
+    scaleX(var(--glass-stretch))
+    skewX(var(--glass-skew));
   transition:
-    left 55ms linear,
-    transform 70ms ease-out,
+    background 110ms ease,
+    border-color 110ms ease,
+    box-shadow 110ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"][data-glass-settling="true"] .glassLens {
+  transition:
+    transform 190ms cubic-bezier(.16, .86, .18, 1.08),
     background 120ms ease,
     border-color 120ms ease,
-    box-shadow 120ms ease,
-    backdrop-filter 120ms ease,
-    -webkit-backdrop-filter 120ms ease;
+    box-shadow 120ms ease;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens::before {
-  opacity: 0.9;
-  transform: translateX(8%);
+  opacity: 0.92;
+  transform: translate3d(5%, 0, 0);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens::after {
@@ -133,17 +136,24 @@
   z-index: 1;
   background: transparent !important;
   transition:
-    color 150ms ease,
-    transform 180ms cubic-bezier(.2, .9, .2, 1.08),
-    opacity 150ms ease;
+    color 130ms ease,
+    transform 150ms cubic-bezier(.2, .9, .2, 1.06),
+    opacity 120ms ease;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem svg,
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem span {
   transition:
-    transform 180ms cubic-bezier(.2, .9, .2, 1.08),
-    opacity 150ms ease,
-    color 150ms ease;
+    transform 150ms cubic-bezier(.2, .9, .2, 1.06),
+    opacity 120ms ease,
+    color 120ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem,
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem svg,
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem span {
+  transition-duration: 72ms;
+  transition-timing-function: ease-out;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-active="true"] {
@@ -151,20 +161,20 @@
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem:not([data-preview="true"]) {
-  opacity: 0.72;
+  opacity: 0.76;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] {
   color: var(--green);
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] svg {
-  transform: translateY(-2px) scale(1.11);
+  transform: translate3d(0, -2px, 0) scale(1.09);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] span {
-  transform: translateY(1px) scale(1.03);
+  transform: translate3d(0, 1px, 0) scale(1.025);
 }
 
 @media (prefers-reduced-motion: reduce) {
