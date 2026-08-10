@@ -11,6 +11,7 @@ import {
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
 import styles from "./item-management.module.css";
+import weekStyles from "./week-view.module.css";
 
 interface WeekViewProps {
   data: LifeOSSnapshot;
@@ -68,7 +69,7 @@ export function WeekView({
   const today = new Date();
 
   return (
-    <div className="view week-view">
+    <div className={`view week-view ${weekStyles.root}`}>
       <header className="view-header week-header">
         <div>
           <p className="eyebrow">Your maintained plan</p>
@@ -78,7 +79,7 @@ export function WeekView({
             {days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}
           </h1>
         </div>
-        <div className="week-controls">
+        <div className={`week-controls ${weekStyles.controls}`}>
           <button type="button" onClick={() => onChangeAnchor(addDays(anchorDate, -7))} aria-label="Previous week">
             <ChevronLeft aria-hidden="true" size={20} />
           </button>
@@ -91,13 +92,13 @@ export function WeekView({
         </div>
       </header>
 
-      <div className="week-legend" aria-label="Schedule flexibility">
+      <div className={`week-legend ${weekStyles.legend}`} aria-label="Schedule flexibility">
         <span><i data-type="fixed" />Fixed</span>
         <span><i data-type="flexible" />Flexible</span>
         <span><i data-type="optional" />Optional</span>
       </div>
 
-      <section className="week-board" aria-label="Week schedule">
+      <section className={`week-board ${weekStyles.board}`} aria-label="Week schedule">
         {days.map((day) => {
           const dayOccurrences = occurrences.filter((item) => isSameLocalDay(item.start, day));
           const daySessions = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day));
@@ -131,8 +132,8 @@ export function WeekView({
           ].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
 
           return (
-            <article className="week-day" data-today={isSameLocalDay(day, today)} key={day.toISOString()}>
-              <button className="week-day-heading" type="button" onClick={() => onSelectDate(day)}>
+            <article className={`week-day ${weekStyles.day}`} data-today={isSameLocalDay(day, today)} key={day.toISOString()}>
+              <button className={`week-day-heading ${weekStyles.dayHeading}`} type="button" onClick={() => onSelectDate(day)}>
                 <span>{day.toLocaleDateString("en", { weekday: "short" })}</span>
                 <strong>{day.getDate()}</strong>
                 <small>{openHours.toFixed(openHours % 1 === 0 ? 0 : 1)}h open</small>
@@ -141,7 +142,7 @@ export function WeekView({
                 {entries.length > 0 ? entries.map((entry) => (
                   <div className={styles.weekEventRow} key={entry.key}>
                     <button
-                      className="week-event"
+                      className={`week-event ${weekStyles.event}`}
                       data-type={entry.schedulingType}
                       data-status={entry.kind === "work" ? entry.status : undefined}
                       type="button"
@@ -154,7 +155,7 @@ export function WeekView({
                       <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : "Event"}</small>
                     </button>
                     {entry.kind === "event" && (
-                      <div className={`${styles.actions} ${styles.weekActions}`} aria-label={`Manage ${entry.title}`}>
+                      <div className={`${styles.actions} ${styles.weekActions} ${weekStyles.entryActions}`} aria-label={`Manage ${entry.title}`}>
                         <button type="button" onClick={() => onEditEvent(entry.eventId)} aria-label={`Edit ${entry.title}`}>
                           <Pencil aria-hidden="true" size={12} />
                         </button>
