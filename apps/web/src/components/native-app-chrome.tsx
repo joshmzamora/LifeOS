@@ -7,6 +7,68 @@ const COMPACT_EXIT_PX = 8;
 const KEYBOARD_ENTER_PX = 96;
 const KEYBOARD_EXIT_PX = 54;
 
+const RUNTIME_NATIVE_STYLES = `
+@media (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .view-header {
+    cursor: default;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header :where(h1, .eyebrow) {
+    cursor: pointer;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"] {
+    contain: layout paint;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop:has(.add-sheet[data-lifeos-dragging="true"]) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"] .sheet-header {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface);
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .sheet-backdrop {
+    padding-bottom: var(--lifeos-keyboard-inset, 0px);
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .add-sheet {
+    height: calc(var(--lifeos-visual-viewport-height, 100dvh) - max(env(safe-area-inset-top), 8px));
+    max-height: calc(var(--lifeos-visual-viewport-height, 100dvh) - max(env(safe-area-inset-top), 8px));
+    scroll-padding-bottom: 84px;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .add-sheet .form-actions {
+    padding-bottom: 12px;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add {
+    transform: translate3d(0, calc(100% + 36px), 0) scale(.96);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .workspace > .change-receipt {
+    transform: translate3d(0, 18px, 0) scale(.96);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add,
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .workspace > .change-receipt {
+    transition: none !important;
+  }
+}
+`;
+
 export function NativeAppChrome() {
   useEffect(() => {
     const root = document.documentElement;
@@ -145,5 +207,5 @@ export function NativeAppChrome() {
     };
   }, []);
 
-  return null;
+  return <style data-lifeos-native-runtime>{RUNTIME_NATIVE_STYLES}</style>;
 }
