@@ -357,9 +357,121 @@
   .proposalReview {
     padding: 4px 0 calc(8px + env(safe-area-inset-bottom));
   }
+
+  :global(html[data-lifeos-standalone="true"]) .settingsSectionHeading {
+    gap: 12px;
+    margin-bottom: 10px;
+    padding-inline: 4px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .settingsSectionHeading p {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .settingsSectionHeading :global(.add-button) {
+    min-height: 44px;
+    justify-self: start;
+    border-radius: 13px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineEmpty {
+    min-height: 76px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.46);
+    box-shadow:
+      0 6px 20px rgba(25, 32, 30, 0.045),
+      inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineList {
+    display: grid;
+    gap: 10px;
+    border-top: 0;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineList > li {
+    gap: 13px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.46);
+    box-shadow:
+      0 6px 20px rgba(25, 32, 30, 0.045),
+      inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    transition: transform 170ms cubic-bezier(.2,.9,.2,1.06), opacity 170ms ease, background 170ms ease;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineList > li:active {
+    transform: scale(.988);
+    background: rgba(255, 255, 255, 0.58);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineList > li[data-active="false"] {
+    opacity: .62;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineTitleRow strong {
+    font-size: 14px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineStatus {
+    padding: 3px 7px;
+    background: rgba(255, 255, 255, 0.4);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineActions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineActions button {
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+    padding-inline: 7px;
+    border-color: color-mix(in srgb, var(--line-dark) 74%, transparent);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.36);
+    font-size: 9.5px;
+    transition: transform 120ms ease, background 120ms ease;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineActions button:active {
+    transform: scale(.96);
+    background: rgba(255, 255, 255, 0.68);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .routineActions .danger {
+    border-color: color-mix(in srgb, var(--fixed) 25%, var(--line));
+    background: color-mix(in srgb, var(--fixed-soft) 34%, transparent);
+    color: #84452f;
+  }
 }
 
 @media (max-width: 390px) {
   .days > div { gap: 4px; }
   .days span { min-height: 40px; font-size: 7.5px; }
+
+  :global(html[data-lifeos-standalone="true"]) .routineActions button {
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: 8.8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-lifeos-standalone="true"]) .routineList > li,
+  :global(html[data-lifeos-standalone="true"]) .routineActions button {
+    transition: none !important;
+  }
 }
