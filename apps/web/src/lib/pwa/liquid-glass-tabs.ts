@@ -11,6 +11,10 @@ export interface LiquidGlassPosition {
 export interface LiquidGlassMotion {
   stretch: number;
   skewDegrees: number;
+  squashY: number;
+  highlightShift: number;
+  bulge: number;
+  direction: -1 | 0 | 1;
 }
 
 export function liquidGlassPosition(
@@ -43,10 +47,30 @@ export function smoothLiquidGlassVelocity(previous: number, next: number): numbe
 }
 
 export function liquidGlassMotion(velocityX: number, reduceMotion: boolean): LiquidGlassMotion {
-  if (reduceMotion) return { stretch: 1, skewDegrees: 0 };
+  if (reduceMotion) {
+    return {
+      stretch: 1,
+      skewDegrees: 0,
+      squashY: 1,
+      highlightShift: 0,
+      bulge: 0,
+      direction: 0,
+    };
+  }
+
+  const speed = Math.abs(velocityX);
+  const direction: -1 | 0 | 1 = velocityX > 0.08 ? 1 : velocityX < -0.08 ? -1 : 0;
+  const highlightShift = velocityX === 0
+    ? 0
+    : Math.max(-10, Math.min(10, velocityX * -7));
+
   return {
-    stretch: 1 + Math.min(0.11, Math.abs(velocityX) * 0.085),
-    skewDegrees: Math.max(-2.2, Math.min(2.2, velocityX * 1.35)),
+    stretch: 1 + Math.min(0.105, speed * 0.08),
+    skewDegrees: Math.max(-1.7, Math.min(1.7, velocityX * 1.05)),
+    squashY: 1 - Math.min(0.024, speed * 0.016),
+    highlightShift,
+    bulge: Math.min(0.055, speed * 0.04),
+    direction,
   };
 }
 

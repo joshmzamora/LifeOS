@@ -44,15 +44,50 @@ describe("liquid glass tab scrubbing", () => {
     expect(smoothLiquidGlassVelocity(1, -1)).toBeCloseTo(0.32);
   });
 
-  it("adds restrained stretch and skew from horizontal finger velocity", () => {
-    expect(liquidGlassMotion(0, false)).toEqual({ stretch: 1, skewDegrees: 0 });
-    expect(liquidGlassMotion(1, false)).toEqual({ stretch: 1.085, skewDegrees: 1.35 });
-    expect(liquidGlassMotion(10, false)).toEqual({ stretch: 1.11, skewDegrees: 2.2 });
-    expect(liquidGlassMotion(-10, false)).toEqual({ stretch: 1.11, skewDegrees: -2.2 });
+  it("pulls the glass toward travel while shifting its highlight the other way", () => {
+    expect(liquidGlassMotion(0, false)).toEqual({
+      stretch: 1,
+      skewDegrees: 0,
+      squashY: 1,
+      highlightShift: 0,
+      bulge: 0,
+      direction: 0,
+    });
+    expect(liquidGlassMotion(1, false)).toEqual({
+      stretch: 1.08,
+      skewDegrees: 1.05,
+      squashY: 0.984,
+      highlightShift: -7,
+      bulge: 0.04,
+      direction: 1,
+    });
+    expect(liquidGlassMotion(10, false)).toEqual({
+      stretch: 1.105,
+      skewDegrees: 1.7,
+      squashY: 0.976,
+      highlightShift: -10,
+      bulge: 0.055,
+      direction: 1,
+    });
+    expect(liquidGlassMotion(-10, false)).toEqual({
+      stretch: 1.105,
+      skewDegrees: -1.7,
+      squashY: 0.976,
+      highlightShift: 10,
+      bulge: 0.055,
+      direction: -1,
+    });
   });
 
-  it("removes deformation for reduced-motion users while keeping direct tracking", () => {
-    expect(liquidGlassMotion(10, true)).toEqual({ stretch: 1, skewDegrees: 0 });
+  it("removes optical deformation for reduced-motion users while keeping direct tracking", () => {
+    expect(liquidGlassMotion(10, true)).toEqual({
+      stretch: 1,
+      skewDegrees: 0,
+      squashY: 1,
+      highlightShift: 0,
+      bulge: 0,
+      direction: 0,
+    });
   });
 
   it("starts from tiny horizontal thumb intent and yields to clear vertical intent", () => {
