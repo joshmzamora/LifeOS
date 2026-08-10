@@ -1,0 +1,96 @@
+.strip,
+.chip {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  :global(html[data-lifeos-standalone="true"]) .strip {
+    position: sticky;
+    top: max(env(safe-area-inset-top), 8px);
+    z-index: 16;
+    gap: 3px;
+    margin: 16px -8px 26px;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--paper) 78%, transparent);
+    box-shadow:
+      0 10px 30px rgba(25, 32, 30, 0.09),
+      inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    touch-action: pan-y;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip {
+    min-height: 58px;
+    border-radius: 13px;
+    transition:
+      transform 120ms cubic-bezier(.2,.9,.2,1.05),
+      background 150ms ease,
+      box-shadow 150ms ease,
+      color 150ms ease;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip:hover {
+    background: transparent;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip:active {
+    transform: scale(.92);
+    background: rgba(255, 255, 255, 0.48);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip[data-selected="true"] {
+    background: color-mix(in srgb, var(--green-soft) 72%, rgba(255, 255, 255, 0.48));
+    color: var(--green);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--green) 22%, transparent),
+      0 5px 14px rgba(23, 63, 56, 0.08);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip[data-selected="true"]:active {
+    transform: scale(.95);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip span {
+    font-size: 9px;
+    letter-spacing: .055em;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip strong {
+    font-size: 22px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip i {
+    bottom: 5px;
+    width: 4px;
+    height: 4px;
+    background: var(--fixed);
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip[data-selected="true"] i {
+    background: var(--green);
+  }
+}
+
+@media (max-width: 390px) {
+  :global(html[data-lifeos-standalone="true"]) .strip {
+    margin-inline: -10px;
+    padding-inline: 4px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip {
+    min-height: 56px;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .chip strong {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-lifeos-standalone="true"]) .chip {
+    transition: none !important;
+  }
+}
