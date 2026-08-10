@@ -58,8 +58,7 @@ async function createProviderTab(provider) {
 async function deliverPending(provider, tabId) {
   const requests = await pendingRequests();
   const matches = requests.filter((request) =>
-    request.provider === provider &&
-    (typeof request.assistantTabId !== "number" || request.assistantTabId === tabId));
+    request.provider === provider && request.assistantTabId === tabId);
 
   for (const request of matches) {
     try {
@@ -71,7 +70,7 @@ async function deliverPending(provider, tabId) {
         automation: request.automation !== false,
       });
     } catch {
-      // The assistant page may still be hydrating. The content script announces
+      // The assistant page may still be hydrating. Its content script announces
       // readiness again and the persisted request remains available.
     }
   }
@@ -148,9 +147,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           },
         });
 
-        // Use a fresh assistant tab for each LifeOS request. That prevents an old
-        // conversation from changing the interpretation and lets the bridge close
-        // the temporary tab after it returns the validated JSON to LifeOS.
+        // A fresh assistant tab keeps old conversation context from changing the
+        // interpretation and can be closed automatically after the result returns.
         const tab = await createProviderTab(message.provider);
         if (typeof tab.id !== "number") throw new Error("The browser assistant tab could not be opened.");
 
@@ -167,7 +165,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           },
         });
 
-        if (tab.status === "complete") await deliverPending(message.provider, tab.id);
+        // Try immediately in case the content script is already ready. If it is
+        // still loading this is harmless; provider-ready will retry after hydration.
+        await deliverPending(message.provider, tab.id);
         sendResponse({ ok: true });
       } catch (error) {
         sendResponse({ ok: false, error: error instanceof Error ? error.message : "Browser bridge request failed." });
