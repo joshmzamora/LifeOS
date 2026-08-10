@@ -1,0 +1,49 @@
+export const HOLD_TO_SCRUB_MS = 110;
+export const HORIZONTAL_SCRUB_THRESHOLD = 6;
+export const VERTICAL_CANCEL_THRESHOLD = 14;
+
+export interface LiquidGlassPosition {
+  position: number;
+  previewIndex: number;
+  leftPercent: number;
+}
+
+export interface LiquidGlassMotion {
+  stretch: number;
+  skewDegrees: number;
+}
+
+export function liquidGlassPosition(
+  clientX: number,
+  left: number,
+  width: number,
+  itemCount: number,
+): LiquidGlassPosition {
+  const safeCount = Math.max(1, Math.floor(itemCount));
+  const position = Math.max(
+    0,
+    Math.min(safeCount - 1, ((clientX - left) / Math.max(1, width)) * safeCount - 0.5),
+  );
+  return {
+    position,
+    previewIndex: Math.max(0, Math.min(safeCount - 1, Math.round(position))),
+    leftPercent: position * (100 / safeCount),
+  };
+}
+
+export function liquidGlassMotion(velocityX: number, reduceMotion: boolean): LiquidGlassMotion {
+  if (reduceMotion) return { stretch: 1, skewDegrees: 0 };
+  return {
+    stretch: 1 + Math.min(0.17, Math.abs(velocityX) * 0.12),
+    skewDegrees: Math.max(-2.8, Math.min(2.8, velocityX * 1.8)),
+  };
+}
+
+export function shouldStartLiquidGlassScrub(deltaX: number): boolean {
+  return Math.abs(deltaX) >= HORIZONTAL_SCRUB_THRESHOLD;
+}
+
+export function shouldCancelLiquidGlassGesture(deltaX: number, deltaY: number): boolean {
+  return Math.abs(deltaY) > VERTICAL_CANCEL_THRESHOLD
+    && Math.abs(deltaY) > Math.abs(deltaX) * 1.2;
+}
