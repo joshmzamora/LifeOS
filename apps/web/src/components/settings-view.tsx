@@ -19,8 +19,15 @@ interface SettingsViewProps {
   onSetRoutineActive(id: string, active: boolean): void;
   onDeleteRoutine(id: string): void;
   onDownloadBackup(): void;
+  onInspectBackup(file: File): Promise<{ itemCount: number; changingWorkspace: boolean }>;
   onRestoreBackup(file: File): Promise<boolean>;
 }
+
+type RestoreRequest = {
+  file: File;
+  itemCount: number;
+  changingWorkspace: boolean;
+};
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -41,14 +48,35 @@ export function SettingsView({
   onSetRoutineActive,
   onDeleteRoutine,
   onDownloadBackup,
+  onInspectBackup,
   onRestoreBackup,
 }: SettingsViewProps) {
   const restoreInput = useRef<HTMLInputElement>(null);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
+  const [restoreRequest, setRestoreRequest] = useState<RestoreRequest | null>(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
+
+  async function confirmRestoreBackup() {
+    if (!restoreRequest || restoringBackup) return;
+    setRestoringBackup(true);
+    setBackupMessage("Restoring backup…");
+    try {
+      const restored = await onRestoreBackup(restoreRequest.file);
+      if (!restored) {
+        setBackupMessage("Restore cancelled. Nothing changed.");
+        setRestoreRequest(null);
+      }
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? error.message : "This backup could not be restored.");
+      setRestoreRequest(null);
+    } finally {
+      setRestoringBackup(false);
+    }
+  }
 
   return (
     <>
@@ -189,7 +217,7 @@ export function SettingsView({
               >
                 <Download aria-hidden="true" size={15} /> Download backup
               </button>
-              <button type="button" onClick={() => restoreInput.current?.click()}>
+              <button type="button" onClick={() => restoreInput.current?.click()} disabled={restoringBackup}>
                 <Upload aria-hidden="true" size={15} /> Restore backup
               </button>
               <input
@@ -204,8 +232,9 @@ export function SettingsView({
                   if (!file) return;
                   setBackupMessage("Checking backup…");
                   try {
-                    const restored = await onRestoreBackup(file);
-                    if (!restored) setBackupMessage("Restore cancelled. Nothing changed.");
+                    const preview = await onInspectBackup(file);
+                    setRestoreRequest({ file, ...preview });
+                    setBackupMessage(null);
                   } catch (error) {
                     setBackupMessage(error instanceof Error ? error.message : "This backup could not be restored.");
                   }
@@ -245,6 +274,21 @@ export function SettingsView({
           onDeleteRoutine(deleteRoutine.id);
           setDeleteRoutine(null);
         }}
+      />
+
+      <ConfirmActionSheet
+        open={restoreRequest !== null}
+        title="Restore LifeOS backup?"
+        message={restoreRequest
+          ? `Reconnect this device to the backed-up LifeOS workspace with ${restoreRequest.itemCount} saved item${restoreRequest.itemCount === 1 ? "" : "s"}.${restoreRequest.changingWorkspace ? " Background notifications on this device will need to be enabled again for the restored workspace." : ""}`
+          : ""}
+        confirmLabel="Restore Backup"
+        pending={restoringBackup}
+        onCancel={() => {
+          setRestoreRequest(null);
+          setBackupMessage("Restore cancelled. Nothing changed.");
+        }}
+        onConfirm={() => void confirmRestoreBackup()}
       />
     </>
   );
