@@ -10,6 +10,7 @@ window.addEventListener("message", (event) => {
         type: lastError || !response?.ok ? "error" : "pong",
         requestId: message.requestId,
         message: lastError?.message || response?.error,
+        providers: response?.providers,
       }, window.location.origin);
     });
     return;
@@ -21,6 +22,7 @@ window.addEventListener("message", (event) => {
       requestId: message.requestId,
       provider: message.provider,
       prompt: message.prompt,
+      automation: message.automation !== false,
     }, (response) => {
       const lastError = chrome.runtime.lastError;
       if (lastError || !response?.ok) {
@@ -42,6 +44,7 @@ chrome.runtime.onMessage.addListener((message) => {
       type: "response",
       requestId: message.requestId,
       text: message.text,
+      automated: Boolean(message.automated),
     }, window.location.origin);
   }
   if (message?.type === "lifeos:assistant-error") {

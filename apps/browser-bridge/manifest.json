@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "LifeOS Browser Bridge",
-  "version": "0.1.0",
-  "description": "Hands LifeOS interpretation requests to signed-in browser assistants without giving them direct write access to LifeOS.",
+  "version": "0.2.0",
+  "description": "Automates LifeOS interpretation requests through signed-in browser assistants in Chrome, Edge, and Brave while keeping LifeOS in control of writes.",
   "permissions": ["tabs", "storage", "clipboardRead", "clipboardWrite"],
   "host_permissions": [
     "http://localhost/*",
