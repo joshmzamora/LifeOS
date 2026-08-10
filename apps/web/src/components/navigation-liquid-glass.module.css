@@ -1,0 +1,180 @@
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) {
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease,
+    backdrop-filter 180ms ease,
+    -webkit-backdrop-filter 180ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap):has(.liquidNav[data-glass-active="true"]) {
+  background: rgba(248, 248, 243, 0.68);
+  box-shadow:
+    0 -16px 44px rgba(25, 32, 30, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(190%) blur(30px);
+  -webkit-backdrop-filter: saturate(190%) blur(30px);
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav {
+  --glass-left: 0%;
+  --glass-stretch: 1;
+  --glass-skew: 0deg;
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-active-view="today"] { --glass-left: 0%; }
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-active-view="week"] { --glass-left: 25%; }
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-active-view="inbox"] { --glass-left: 50%; }
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-active-view="settings"] { --glass-left: 75%; }
+
+.glassLens {
+  display: none;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: calc(var(--glass-left) + 3px);
+  width: calc(25% - 6px);
+  display: block;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 18px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.12) 44%, rgba(220, 231, 225, 0.34)),
+    color-mix(in srgb, var(--green-soft) 56%, transparent);
+  box-shadow:
+    0 6px 18px rgba(23, 63, 56, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(23, 63, 56, 0.08);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  transform: translate3d(0, 0, 0) scaleX(var(--glass-stretch)) skewX(var(--glass-skew));
+  transform-origin: center;
+  pointer-events: none;
+  transition:
+    left 430ms cubic-bezier(.18, .84, .2, 1.08),
+    transform 260ms cubic-bezier(.18, .84, .2, 1.08),
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    backdrop-filter 180ms ease,
+    -webkit-backdrop-filter 180ms ease;
+  will-change: left, transform;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::before,
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::before {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 28% 14%, rgba(255, 255, 255, 0.88), transparent 28%),
+    linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.26) 44%, transparent 64%);
+  opacity: 0.62;
+  transform: translateX(-10%);
+  transition: opacity 160ms ease, transform 260ms cubic-bezier(.18, .84, .2, 1.08);
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::after {
+  width: 46%;
+  height: 180%;
+  top: -40%;
+  left: 27%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  filter: blur(10px);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens {
+  border-color: rgba(255, 255, 255, 0.86);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.14) 42%, rgba(210, 229, 221, 0.28)),
+    color-mix(in srgb, var(--green-soft) 42%, transparent);
+  box-shadow:
+    0 10px 28px rgba(23, 63, 56, 0.14),
+    0 1px 6px rgba(255, 255, 255, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(23, 63, 56, 0.08);
+  backdrop-filter: blur(24px) saturate(205%);
+  -webkit-backdrop-filter: blur(24px) saturate(205%);
+  transition:
+    left 55ms linear,
+    transform 70ms ease-out,
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    backdrop-filter 120ms ease,
+    -webkit-backdrop-filter 120ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens::before {
+  opacity: 0.9;
+  transform: translateX(8%);
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens::after {
+  opacity: 1;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  transition:
+    color 150ms ease,
+    transform 180ms cubic-bezier(.2, .9, .2, 1.08),
+    opacity 150ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem svg,
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem span {
+  transition:
+    transform 180ms cubic-bezier(.2, .9, .2, 1.08),
+    opacity 150ms ease,
+    color 150ms ease;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-active="true"] {
+  color: var(--green);
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem:not([data-preview="true"]) {
+  opacity: 0.72;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] {
+  color: var(--green);
+  transform: translateY(-1px);
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] svg {
+  transform: translateY(-2px) scale(1.11);
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] span {
+  transform: translateY(1px) scale(1.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap),
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens,
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::before,
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::after,
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem,
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem svg,
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem span {
+    transition: none !important;
+  }
+}
