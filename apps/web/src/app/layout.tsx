@@ -54,6 +54,39 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             document.documentElement.dataset.lifeosStandalone = String(standalone);
           })();`}
         </Script>
+        <Script id="lifeos-standalone-viewport-lock" strategy="beforeInteractive">
+          {`(() => {
+            const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+            if (!standalone) return;
+
+            // Keep the installed app at a native-app-like 1x viewport. Modern
+            // iOS can ignore viewport zoom restrictions for accessibility, so
+            // touch/gesture interception below is the standalone-PWA fallback.
+            const viewport = document.querySelector('meta[name="viewport"]');
+            if (viewport) {
+              const preserved = (viewport.getAttribute("content") || "")
+                .split(",")
+                .map((part) => part.trim())
+                .filter(Boolean)
+                .filter((part) => !/^(?:minimum-scale|maximum-scale|user-scalable)\s*=/i.test(part));
+              viewport.setAttribute(
+                "content",
+                [...preserved, "minimum-scale=1", "maximum-scale=1", "user-scalable=no"].join(", "),
+              );
+            }
+
+            const blockZoomGesture = (event) => event.preventDefault();
+            document.addEventListener("gesturestart", blockZoomGesture, { passive: false });
+            document.addEventListener("gesturechange", blockZoomGesture, { passive: false });
+            document.addEventListener("gestureend", blockZoomGesture, { passive: false });
+
+            const blockMultiTouchZoom = (event) => {
+              if (event.touches && event.touches.length > 1) event.preventDefault();
+            };
+            document.addEventListener("touchstart", blockMultiTouchZoom, { passive: false });
+            document.addEventListener("touchmove", blockMultiTouchZoom, { passive: false });
+          })();`}
+        </Script>
         <Script id="lifeos-native-sheet-gestures" strategy="afterInteractive">
           {`(() => {
             if (window.__lifeosNativeSheetGestures) return;
