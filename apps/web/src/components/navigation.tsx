@@ -30,7 +30,8 @@ const items: Array<{ id: AppView; label: string; icon: typeof ListTodo }> = [
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
-const GLASS_SETTLE_MS = 190;
+const GLASS_SETTLE_MS = 220;
+const GLASS_REBOUND_MS = 82;
 
 interface NavigationProps {
   activeView: AppView;
@@ -52,6 +53,7 @@ interface GlassGesture {
   lastX: number;
   lastAt: number;
   velocityX: number;
+  direction: -1 | 0 | 1;
   rectLeft: number;
   rectWidth: number;
   reduceMotion: boolean;
@@ -142,6 +144,12 @@ function navItemIndex(target: EventTarget | null): number | null {
   return Number.isInteger(index) && index >= 0 && index < items.length ? index : null;
 }
 
+function directionName(direction: -1 | 0 | 1): "left" | "idle" | "right" {
+  if (direction < 0) return "left";
+  if (direction > 0) return "right";
+  return "idle";
+}
+
 export function Navigation({ activeView, onChange }: NavigationProps) {
   const [transition, setTransition] = useState<TabTransition | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -152,6 +160,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   const glassFrame = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
   const settleTimer = useRef<number | null>(null);
+  const reboundTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const clearTransitionTimer = useRef<number | null>(null);
   const transitionKey = useRef(0);
@@ -170,6 +179,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     if (clearTransitionTimer.current !== null) window.clearTimeout(clearTransitionTimer.current);
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
     if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    if (reboundTimer.current !== null) window.clearTimeout(reboundTimer.current);
     if (glassFrame.current !== null) window.cancelAnimationFrame(glassFrame.current);
   }, []);
 
@@ -252,6 +262,14 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     nav.style.setProperty("--glass-x", `${pixelOffset}px`);
     nav.style.setProperty("--glass-stretch", String(motion.stretch));
     nav.style.setProperty("--glass-skew", `${motion.skewDegrees}deg`);
+    nav.style.setProperty("--glass-squash-y", String(motion.squashY));
+    nav.style.setProperty("--glass-highlight-x", `${motion.highlightShift}px`);
+    nav.style.setProperty("--glass-bulge", String(motion.bulge));
+
+    if (gesture.direction !== motion.direction) {
+      gesture.direction = motion.direction;
+      nav.dataset.glassDirection = directionName(motion.direction);
+    }
 
     if (gesture.previewIndex !== position.previewIndex) {
       gesture.previewIndex = position.previewIndex;
@@ -287,23 +305,42 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     clearHoldTimer();
     clearGlassFrame();
     if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    if (reboundTimer.current !== null) window.clearTimeout(reboundTimer.current);
 
+    const reduceMotion = glassGesture.current?.reduceMotion ?? false;
     const width = glassGesture.current?.rectWidth ?? nav.getBoundingClientRect().width;
     const targetX = liquidGlassPixelOffset(index, width, items.length);
     nav.style.setProperty("--glass-left", `${index * (100 / items.length)}%`);
     nav.style.setProperty("--glass-x", `${targetX}px`);
-    nav.style.setProperty("--glass-stretch", "0.985");
+    nav.style.setProperty("--glass-stretch", reduceMotion ? "1" : "0.972");
     nav.style.setProperty("--glass-skew", "0deg");
+    nav.style.setProperty("--glass-squash-y", reduceMotion ? "1" : "1.018");
+    nav.style.setProperty("--glass-highlight-x", "0px");
+    nav.style.setProperty("--glass-bulge", "0");
+    nav.dataset.glassDirection = "idle";
     nav.dataset.glassSettling = "true";
     if (keepPreview) markPreview(index);
     else markPreview(null);
 
+    if (!reduceMotion) {
+      reboundTimer.current = window.setTimeout(() => {
+        if (nav.dataset.glassSettling !== "true") return;
+        nav.style.setProperty("--glass-stretch", "1");
+        nav.style.setProperty("--glass-squash-y", "1");
+        reboundTimer.current = null;
+      }, GLASS_REBOUND_MS);
+    }
+
     settleTimer.current = window.setTimeout(() => {
       nav.dataset.glassActive = "false";
       nav.dataset.glassSettling = "false";
+      nav.dataset.glassDirection = "idle";
       nav.style.removeProperty("--glass-x");
       nav.style.removeProperty("--glass-stretch");
       nav.style.removeProperty("--glass-skew");
+      nav.style.removeProperty("--glass-squash-y");
+      nav.style.removeProperty("--glass-highlight-x");
+      nav.style.removeProperty("--glass-bulge");
       markPreview(null);
       settleTimer.current = null;
     }, GLASS_SETTLE_MS);
@@ -326,6 +363,10 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       window.clearTimeout(settleTimer.current);
       settleTimer.current = null;
     }
+    if (reboundTimer.current !== null) {
+      window.clearTimeout(reboundTimer.current);
+      reboundTimer.current = null;
+    }
     clearGlassFrame();
 
     const rect = nav.getBoundingClientRect();
@@ -338,6 +379,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       lastX: event.clientX,
       lastAt: event.timeStamp,
       velocityX: 0,
+      direction: 0,
       rectLeft: rect.left,
       rectWidth: rect.width,
       reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -346,9 +388,13 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
     nav.dataset.glassActive = "true";
     nav.dataset.glassSettling = "false";
+    nav.dataset.glassDirection = "idle";
     nav.style.setProperty("--glass-x", `${liquidGlassPixelOffset(index, rect.width, items.length)}px`);
     nav.style.setProperty("--glass-stretch", "1.025");
     nav.style.setProperty("--glass-skew", "0deg");
+    nav.style.setProperty("--glass-squash-y", "1");
+    nav.style.setProperty("--glass-highlight-x", "0px");
+    nav.style.setProperty("--glass-bulge", "0");
     markPreview(index);
 
     try {
@@ -436,6 +482,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       data-transitioning={transition ? "true" : "false"}
       data-glass-active="false"
       data-glass-settling="false"
+      data-glass-direction="idle"
       aria-label="Primary navigation"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
