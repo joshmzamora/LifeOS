@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  BROWSER_ASSISTANT_NAMES,
+  browserAssistantProviderFromEndpoint,
+  interpretWithBrowserAssistant,
+  pingBrowserAssistantBridge,
+} from "./browser-assistant-bridge";
 import type { BrowserCommandAdapter, BrowserModelSettings, CoordinatorUnderstanding } from "./types";
 
 const understandingSchema = z.object({
@@ -33,10 +39,29 @@ export class OpenAICompatibleBrowserAdapter implements BrowserCommandAdapter {
     private readonly settings: BrowserModelSettings,
     private readonly apiKey: string,
   ) {
-    this.id = `browser:${settings.providerName || "openai-compatible"}`;
+    const browserAssistant = browserAssistantProviderFromEndpoint(settings.endpoint);
+    this.id = browserAssistant
+      ? `browser-assistant:${browserAssistant}`
+      : `browser:${settings.providerName || "openai-compatible"}`;
   }
 
   async interpret(text: string, context: string, signal?: AbortSignal): Promise<CoordinatorUnderstanding> {
+    const browserAssistant = browserAssistantProviderFromEndpoint(this.settings.endpoint);
+    if (browserAssistant) {
+      if (context.includes('"connectionCheck":true')) {
+        const bridge = await pingBrowserAssistantBridge(signal);
+        if (!bridge.available) {
+          throw new Error("LifeOS Browser Bridge is not installed or enabled in this browser.");
+        }
+        return {
+          kind: "unknown",
+          summary: `${BROWSER_ASSISTANT_NAMES[browserAssistant]} is ready through LifeOS Browser Bridge.`,
+          confidence: 1,
+        };
+      }
+      return interpretWithBrowserAssistant(browserAssistant, text, context, signal);
+    }
+
     if (!this.settings.endpoint.trim() || !this.settings.model.trim()) {
       throw new Error("A compatible endpoint and model are required.");
     }
