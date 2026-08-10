@@ -100,7 +100,11 @@ describe("notification action handling", () => {
   it("opens the existing defer flow without choosing a hidden time", async () => {
     const propose = vi.fn();
     const result = await handleNotificationAction(handoff("move_later"), {
-      snapshot: snapshot(), preferences: DEFAULT_PREFERENCES, propose, apply: vi.fn(),
+      snapshot: snapshot(),
+      preferences: DEFAULT_PREFERENCES,
+      now: () => new Date(NOW),
+      propose,
+      apply: vi.fn(),
     });
     expect(result).toMatchObject({ kind: "defer", session: { id: "session-1" } });
     expect(propose).not.toHaveBeenCalled();
