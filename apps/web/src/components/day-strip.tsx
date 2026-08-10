@@ -23,6 +23,7 @@ export function DayStrip({ selectedDate, onSelect }: DayStripProps) {
   const today = new Date();
   const [anchorDate, setAnchorDate] = useState(() => today);
   const swipe = useRef<SwipeState | null>(null);
+  const suppressClick = useRef(false);
   const days = Array.from({ length: 7 }, (_, index) => addDays(anchorDate, index - 2));
 
   useEffect(() => {
@@ -49,7 +50,17 @@ export function DayStrip({ selectedDate, onSelect }: DayStripProps) {
     const deltaY = event.clientY - current.startY;
     if (Math.abs(deltaX) < 44 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
 
+    suppressClick.current = true;
+    window.setTimeout(() => { suppressClick.current = false; }, 0);
     onSelect(addDays(selectedDate, deltaX < 0 ? 1 : -1));
+  }
+
+  function selectDay(day: Date) {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    onSelect(day);
   }
 
   return (
@@ -69,7 +80,7 @@ export function DayStrip({ selectedDate, onSelect }: DayStripProps) {
             key={day.toISOString()}
             className={`day-chip ${styles.chip}`}
             data-selected={selected}
-            onClick={() => onSelect(day)}
+            onClick={() => selectDay(day)}
             aria-pressed={selected}
             aria-current={isToday ? "date" : undefined}
             aria-label={day.toLocaleDateString("en", {
