@@ -23,10 +23,11 @@ import type { EventInput, TaskInput } from "@/lib/items/item-operations";
 import {
   createOfflineMutationRecord,
   isTransientOfflineMutationError,
+  offlineCommandIdFromChangeSet,
+  optimisticOfflineApplyResponse,
   projectOfflineMutation,
   projectPendingOfflineMutations,
   type OfflineMutationRecord,
-  type QueuedLifeOSMutationResult,
 } from "@/lib/offline/offline-mutation-queue";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
@@ -41,14 +42,6 @@ import {
 } from "@/lib/storage/indexed-db-snapshot-cache";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
-
-export type LifeOSMutationResult = ApplyLifeChangeProposalResponse | QueuedLifeOSMutationResult;
-
-export function isQueuedLifeOSMutationResult(
-  result: LifeOSMutationResult,
-): result is QueuedLifeOSMutationResult {
-  return "queued" in result && result.queued === true;
-}
 
 interface LifeOSStore {
   data: LifeOSSnapshot;
@@ -76,20 +69,20 @@ interface LifeOSStore {
   proposeReplan(date: Date, preferences: LifeOSPreferences, notBefore?: string): Promise<LifeChangeProposal>;
   applyLifeChangeProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   undoChangeSet(changeSetId: string): Promise<UndoChangeSetResponse>;
-  deleteEvent(id: string): Promise<LifeOSMutationResult>;
-  deleteTask(id: string): Promise<LifeOSMutationResult>;
-  startWorkSession(id: string): Promise<LifeOSMutationResult>;
-  completeWorkSession(id: string): Promise<LifeOSMutationResult>;
-  skipWorkSession(id: string): Promise<LifeOSMutationResult>;
+  deleteEvent(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  deleteTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  startWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  completeWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  skipWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
   proposeDeferWorkSession(
     id: string,
     window: SchedulerWindow,
     preferences: LifeOSPreferences,
     notBefore?: string,
   ): Promise<LifeChangeProposal>;
-  toggleTask(id: string): Promise<LifeOSMutationResult>;
-  setRoutineActive(id: string, active: boolean): Promise<LifeOSMutationResult>;
-  deleteRoutine(id: string): Promise<LifeOSMutationResult>;
+  toggleTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  setRoutineActive(id: string, active: boolean): Promise<ApplyLifeChangeProposalResponse>;
+  deleteRoutine(id: string): Promise<ApplyLifeChangeProposalResponse>;
 }
 
 export type NewEventInput = EventInput;
@@ -156,11 +149,20 @@ export function useLifeOSStore(): LifeOSStore {
       try {
         const queued = await readOfflineMutations(workspaceId);
         for (const record of queued) {
+          if (record.status === "synced") continue;
           if (record.status === "failed" && !retryFailed) continue;
           try {
             const proposal = await requestLifeChangeProposal(record.command, { workspaceId });
-            await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
-            await removeOfflineMutation(record.id);
+            const result = await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+            await writeOfflineMutation({
+              ...record,
+              status: "synced",
+              attemptCount: record.attemptCount + 1,
+              lastAttemptAt: new Date().toISOString(),
+              lastError: undefined,
+              syncedAt: new Date().toISOString(),
+              appliedResult: result,
+            });
           } catch (syncError) {
             const transient = isTransientOfflineMutationError(syncError);
             await writeOfflineMutation({
@@ -284,16 +286,53 @@ export function useLifeOSStore(): LifeOSStore {
     return result;
   }, [refresh]);
 
-  const undoChangeSet = useCallback(async (changeSetId: string) => {
-    const result = await requestUndoChangeSet(changeSetId);
-    await refresh();
-    return result;
-  }, [refresh]);
+  const undoChangeSet = useCallback(async (changeSetId: string): Promise<UndoChangeSetResponse> => {
+    const offlineCommandId = offlineCommandIdFromChangeSet(changeSetId);
+    if (!offlineCommandId) {
+      const result = await requestUndoChangeSet(changeSetId);
+      await refresh();
+      return result;
+    }
 
-  const enqueueRoutineMutation = useCallback(async (command: LifeOSCommand): Promise<QueuedLifeOSMutationResult> => {
     const workspaceId = getWorkspaceId();
-    const projected = projectOfflineMutation(dataRef.current, command.intent, command.receivedAt);
-    const record = createOfflineMutationRecord(workspaceId, command);
+    const queued = await readOfflineMutations(workspaceId);
+    const record = queued.find((item) => item.id === offlineCommandId);
+    if (!record) throw new Error("That offline change is no longer available to undo.");
+
+    if (record.status === "synced" && record.appliedResult) {
+      const result = await requestUndoChangeSet(record.appliedResult.changeSetId, { workspaceId });
+      await removeOfflineMutation(record.id);
+      await refresh();
+      return result;
+    }
+
+    await removeOfflineMutation(record.id);
+    const remaining = (await readOfflineMutations(workspaceId)).filter((item) => item.id !== record.id);
+    const restored = projectPendingOfflineMutations(record.snapshotBefore, remaining);
+    commitData(restored);
+    try {
+      await writeCachedSnapshot(workspaceId, restored);
+    } catch {
+      // In-memory rollback remains useful when persistent browser storage is denied.
+    }
+    await loadOfflineMutationState(workspaceId);
+    return {
+      status: "undone",
+      changeSetId,
+      proposalId: `offline-proposal:${record.id}`,
+      undoneAt: new Date().toISOString(),
+      revision: 0,
+      summary: `${record.summary} Undone before sync.`,
+    };
+  }, [commitData, loadOfflineMutationState, refresh]);
+
+  const enqueueRoutineMutation = useCallback(async (
+    command: LifeOSCommand,
+  ): Promise<ApplyLifeChangeProposalResponse> => {
+    const workspaceId = getWorkspaceId();
+    const snapshotBefore = dataRef.current;
+    const projected = projectOfflineMutation(snapshotBefore, command.intent, command.receivedAt);
+    const record = createOfflineMutationRecord(workspaceId, command, snapshotBefore);
     await writeOfflineMutation(record);
     commitData(projected);
     try {
@@ -304,13 +343,13 @@ export function useLifeOSStore(): LifeOSStore {
     await loadOfflineMutationState(workspaceId);
     setConnection("cached");
     setError(null);
-    return { queued: true, queueId: record.id, summary: record.summary };
+    return optimisticOfflineApplyResponse(record);
   }, [commitData, loadOfflineMutationState]);
 
   const executeRoutineMutation = useCallback(async (
     intent: AtomicLifeOSIntent,
     summary: string,
-  ): Promise<LifeOSMutationResult> => {
+  ): Promise<ApplyLifeChangeProposalResponse> => {
     const command = createManualCommand(intent, summary);
     if (!navigator.onLine) return enqueueRoutineMutation(command);
     try {
