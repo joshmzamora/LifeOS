@@ -12,6 +12,7 @@ import type { SchedulerWindow } from "@lifeos/scheduler";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  createManualCommand,
   requestApplyLifeChangeProposal,
   requestManualProposal,
   requestLifeChangeProposal,
@@ -19,18 +20,49 @@ import {
   requestUndoChangeSet,
 } from "@/lib/commands/life-change-client";
 import type { EventInput, TaskInput } from "@/lib/items/item-operations";
+import {
+  createOfflineMutationRecord,
+  isTransientOfflineMutationError,
+  projectOfflineMutation,
+  projectPendingOfflineMutations,
+  type OfflineMutationRecord,
+  type QueuedLifeOSMutationResult,
+} from "@/lib/offline/offline-mutation-queue";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import type { RoutineInput } from "@/lib/routines/routine-operations";
+import {
+  readOfflineMutations,
+  removeFailedOfflineMutations,
+  removeOfflineMutation,
+  writeCachedSnapshot,
+  writeOfflineMutation,
+} from "@/lib/storage/indexed-db-snapshot-cache";
+import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
+
+export type LifeOSMutationResult = ApplyLifeChangeProposalResponse | QueuedLifeOSMutationResult;
+
+export function isQueuedLifeOSMutationResult(
+  result: LifeOSMutationResult,
+): result is QueuedLifeOSMutationResult {
+  return "queued" in result && result.queued === true;
+}
 
 interface LifeOSStore {
   data: LifeOSSnapshot;
   loading: boolean;
   connection: "online" | "cached" | "unavailable";
   error: string | null;
+  pendingMutationCount: number;
+  failedMutationCount: number;
+  syncingMutations: boolean;
+  failedMutationMessage: string | null;
   refresh(): Promise<LifeOSSnapshot | undefined>;
+  syncOfflineMutations(): Promise<void>;
+  retryFailedOfflineMutations(): Promise<void>;
+  discardFailedOfflineMutations(): Promise<void>;
   proposeEvent(input: NewEventInput, eventId?: string): Promise<LifeChangeProposal>;
   proposeCommand(command: LifeOSCommand): Promise<LifeChangeProposal>;
   proposeTask(
@@ -44,51 +76,138 @@ interface LifeOSStore {
   proposeReplan(date: Date, preferences: LifeOSPreferences, notBefore?: string): Promise<LifeChangeProposal>;
   applyLifeChangeProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   undoChangeSet(changeSetId: string): Promise<UndoChangeSetResponse>;
-  deleteEvent(id: string): Promise<ApplyLifeChangeProposalResponse>;
-  deleteTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
-  startWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
-  completeWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
-  skipWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  deleteEvent(id: string): Promise<LifeOSMutationResult>;
+  deleteTask(id: string): Promise<LifeOSMutationResult>;
+  startWorkSession(id: string): Promise<LifeOSMutationResult>;
+  completeWorkSession(id: string): Promise<LifeOSMutationResult>;
+  skipWorkSession(id: string): Promise<LifeOSMutationResult>;
   proposeDeferWorkSession(
     id: string,
     window: SchedulerWindow,
     preferences: LifeOSPreferences,
     notBefore?: string,
   ): Promise<LifeChangeProposal>;
-  toggleTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
-  setRoutineActive(id: string, active: boolean): Promise<ApplyLifeChangeProposalResponse>;
-  deleteRoutine(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  toggleTask(id: string): Promise<LifeOSMutationResult>;
+  setRoutineActive(id: string, active: boolean): Promise<LifeOSMutationResult>;
+  deleteRoutine(id: string): Promise<LifeOSMutationResult>;
 }
 
 export type NewEventInput = EventInput;
 export type NewTaskInput = TaskInput;
 export type NewRoutineInput = RoutineInput;
 
+function mutationErrorMessage(error: unknown): string {
+  return error instanceof Error && error.message.trim()
+    ? error.message
+    : "LifeOS could not sync this saved change.";
+}
+
 export function useLifeOSStore(): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
+  const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
+  const syncInFlight = useRef<Promise<void> | null>(null);
   const [data, setData] = useState<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [connection, setConnection] = useState<LifeOSStore["connection"]>("online");
   const [error, setError] = useState<string | null>(null);
+  const [offlineMutations, setOfflineMutations] = useState<OfflineMutationRecord[]>([]);
+  const [syncingMutations, setSyncingMutations] = useState(false);
+
+  const commitData = useCallback((snapshot: LifeOSSnapshot) => {
+    dataRef.current = snapshot;
+    setData(snapshot);
+  }, []);
+
+  const loadOfflineMutationState = useCallback(async (workspaceId: string) => {
+    try {
+      const records = await readOfflineMutations(workspaceId);
+      setOfflineMutations(records);
+      return records;
+    } catch {
+      setOfflineMutations([]);
+      return [];
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!repository.current) return EMPTY_SNAPSHOT;
+    const workspaceId = getWorkspaceId();
     try {
       const snapshot = await repository.current.getSnapshot();
-      setData(snapshot);
+      const queued = await loadOfflineMutationState(workspaceId);
+      const projected = projectPendingOfflineMutations(snapshot, queued);
+      commitData(projected);
       setConnection(repository.current.lastReadSource === "cache" ? "cached" : "online");
       setError(null);
-      return snapshot;
+      return projected;
     } catch {
+      await loadOfflineMutationState(workspaceId);
       setConnection("unavailable");
       setError("LifeOS can’t reach your workspace yet. Check your connection and try again.");
       return undefined;
     }
-  }, []);
+  }, [commitData, loadOfflineMutationState]);
+
+  const syncOfflineMutationsInternal = useCallback(async (retryFailed: boolean) => {
+    if (syncInFlight.current) return syncInFlight.current;
+    const workspaceId = getWorkspaceId();
+    const run = (async () => {
+      setSyncingMutations(true);
+      try {
+        const queued = await readOfflineMutations(workspaceId);
+        for (const record of queued) {
+          if (record.status === "failed" && !retryFailed) continue;
+          try {
+            const proposal = await requestLifeChangeProposal(record.command, { workspaceId });
+            await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+            await removeOfflineMutation(record.id);
+          } catch (syncError) {
+            const transient = isTransientOfflineMutationError(syncError);
+            await writeOfflineMutation({
+              ...record,
+              status: transient ? "pending" : "failed",
+              attemptCount: record.attemptCount + 1,
+              lastAttemptAt: new Date().toISOString(),
+              lastError: mutationErrorMessage(syncError),
+            });
+            if (transient) break;
+          }
+        }
+      } finally {
+        await loadOfflineMutationState(workspaceId);
+        await refresh();
+        setSyncingMutations(false);
+      }
+    })();
+    syncInFlight.current = run.finally(() => {
+      syncInFlight.current = null;
+    });
+    return syncInFlight.current;
+  }, [loadOfflineMutationState, refresh]);
+
+  const syncOfflineMutations = useCallback(
+    () => syncOfflineMutationsInternal(false),
+    [syncOfflineMutationsInternal],
+  );
+
+  const retryFailedOfflineMutations = useCallback(
+    () => syncOfflineMutationsInternal(true),
+    [syncOfflineMutationsInternal],
+  );
+
+  const discardFailedOfflineMutations = useCallback(async () => {
+    const workspaceId = getWorkspaceId();
+    await removeFailedOfflineMutations(workspaceId);
+    await loadOfflineMutationState(workspaceId);
+    await refresh();
+  }, [loadOfflineMutationState, refresh]);
 
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
-    refresh().finally(() => setLoading(false));
+    refresh().finally(() => {
+      setLoading(false);
+      if (navigator.onLine) void syncOfflineMutations();
+    });
 
     let resumeTimer: number | undefined;
     const requestResumeRefresh = () => {
@@ -96,10 +215,11 @@ export function useLifeOSStore(): LifeOSStore {
       if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
       resumeTimer = window.setTimeout(() => {
         resumeTimer = undefined;
-        void refresh();
+        if (navigator.onLine) void syncOfflineMutations();
+        else void refresh();
       }, 120);
     };
-    const reconnect = () => { void refresh(); };
+    const reconnect = () => { void syncOfflineMutations(); };
 
     window.addEventListener("online", reconnect);
     window.addEventListener("pageshow", requestResumeRefresh);
@@ -110,7 +230,7 @@ export function useLifeOSStore(): LifeOSStore {
       window.removeEventListener("pageshow", requestResumeRefresh);
       document.removeEventListener("visibilitychange", requestResumeRefresh);
     };
-  }, [refresh]);
+  }, [refresh, syncOfflineMutations]);
 
   const proposeEvent = useCallback((input: NewEventInput, eventId?: string) => {
     const intent: AtomicLifeOSIntent = eventId
@@ -170,15 +290,39 @@ export function useLifeOSStore(): LifeOSStore {
     return result;
   }, [refresh]);
 
+  const enqueueRoutineMutation = useCallback(async (command: LifeOSCommand): Promise<QueuedLifeOSMutationResult> => {
+    const workspaceId = getWorkspaceId();
+    const projected = projectOfflineMutation(dataRef.current, command.intent, command.receivedAt);
+    const record = createOfflineMutationRecord(workspaceId, command);
+    await writeOfflineMutation(record);
+    commitData(projected);
+    try {
+      await writeCachedSnapshot(workspaceId, projected);
+    } catch {
+      // The durable queue is authoritative for pending writes even if snapshot caching is denied.
+    }
+    await loadOfflineMutationState(workspaceId);
+    setConnection("cached");
+    setError(null);
+    return { queued: true, queueId: record.id, summary: record.summary };
+  }, [commitData, loadOfflineMutationState]);
+
   const executeRoutineMutation = useCallback(async (
     intent: AtomicLifeOSIntent,
     summary: string,
-  ) => {
-    const proposal = await requestManualProposal(intent, summary);
-    const result = await requestApplyLifeChangeProposal(proposal.id);
-    await refresh();
-    return result;
-  }, [refresh]);
+  ): Promise<LifeOSMutationResult> => {
+    const command = createManualCommand(intent, summary);
+    if (!navigator.onLine) return enqueueRoutineMutation(command);
+    try {
+      const proposal = await requestLifeChangeProposal(command);
+      const result = await requestApplyLifeChangeProposal(proposal.id);
+      await refresh();
+      return result;
+    } catch (mutationError) {
+      if (!isTransientOfflineMutationError(mutationError)) throw mutationError;
+      return enqueueRoutineMutation(command);
+    }
+  }, [enqueueRoutineMutation, refresh]);
 
   const deleteEntity = useCallback(async (entityType: EntityType, id: string) => {
     return executeRoutineMutation(
@@ -223,25 +367,35 @@ export function useLifeOSStore(): LifeOSStore {
   ), []);
 
   const toggleTask = useCallback((id: string) => {
-    const task = data.tasks.find((item) => item.id === id);
+    const task = dataRef.current.tasks.find((item) => item.id === id);
     if (!task) return Promise.reject(new Error("That task no longer exists. LifeOS refreshed your current plan."));
     return executeRoutineMutation(
       { kind: "set_task_status", taskId: id, status: task.completed ? "open" : "completed" },
       task.completed ? "Reopen this task." : "Complete this task.",
     );
-  }, [data.tasks, executeRoutineMutation]);
+  }, [executeRoutineMutation]);
 
   const setRoutineActive = useCallback((id: string, active: boolean) => executeRoutineMutation(
     { kind: "set_routine_active", routineId: id, active },
     active ? "Activate this routine." : "Pause this routine.",
   ), [executeRoutineMutation]);
 
+  const pendingMutationCount = offlineMutations.filter((item) => item.status === "pending").length;
+  const failedMutations = offlineMutations.filter((item) => item.status === "failed");
+
   return {
     data,
     loading,
     connection,
     error,
+    pendingMutationCount,
+    failedMutationCount: failedMutations.length,
+    syncingMutations,
+    failedMutationMessage: failedMutations[0]?.lastError ?? null,
     refresh,
+    syncOfflineMutations,
+    retryFailedOfflineMutations,
+    discardFailedOfflineMutations,
     proposeEvent,
     proposeCommand,
     proposeTask,
