@@ -57,9 +57,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             document.documentElement.dataset.lifeosMobileBrowser = String((appleMobile || androidOrTablet) && !standalone);
             document.documentElement.dataset.lifeosStandalone = String(standalone);
 
-            // The server ships a locked viewport so an installed PWA never gets
-            // one bad legacy-layout frame. Restore normal zoom immediately when
-            // LifeOS is opened as a regular browser tab.
             if (!standalone) {
               const viewport = document.querySelector('meta[name="viewport"]');
               viewport?.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
@@ -112,9 +109,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               repairing = true;
               if (repairTimer) window.clearTimeout(repairTimer);
 
-              // WebKit has an active standalone-PWA bug where resume can fall
-              // back to a 980px legacy viewport. Mutating the viewport twice
-              // forces WebKit to recalculate the native device-width viewport.
               viewport?.setAttribute("content", NUDGE_VIEWPORT);
               document.documentElement.getBoundingClientRect();
               requestAnimationFrame(() => {
@@ -189,16 +183,20 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               return active instanceof HTMLElement && active.matches(EDITABLE) ? active : null;
             };
 
+            const latestPointerSample = (event) => {
+              const coalesced = event.getCoalescedEvents?.();
+              return coalesced?.length ? coalesced[coalesced.length - 1] : event;
+            };
+
             const snapBack = (current) => {
-              const backdrop = current.sheet.closest(".sheet-backdrop");
               const distance = Math.max(0, current.lastY - current.startY);
               const duration = reducedMotion ? 0 : Math.min(360, 220 + distance * .55);
               current.sheet.style.transition = "transform " + duration + "ms cubic-bezier(.2,.9,.2,1.08)";
               current.sheet.style.transform = "translate3d(0,0,0) scale(1)";
               current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "0");
-              if (backdrop) {
-                backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(240, duration)) + "ms ease";
-                backdrop.style.opacity = "1";
+              if (current.backdrop) {
+                current.backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(240, duration)) + "ms ease";
+                current.backdrop.style.opacity = "1";
               }
               window.setTimeout(() => reset(current.sheet), duration + 12);
             };
@@ -207,10 +205,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               if (document.documentElement.dataset.lifeosStandalone !== "true") return;
               if (event.pointerType === "mouse" && event.button !== 0) return;
 
-              // Match iOS scrollDismissesKeyboard behavior: once a finger starts
-              // scrolling app content outside the active editor, a short vertical
-              // drag yields the screen back to content instead of keeping the
-              // software keyboard pinned open.
               const editor = focusedEditor();
               const target = event.target;
               const scrollSurface = target?.closest?.(".workspace, .add-sheet");
@@ -233,6 +227,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               const now = performance.now();
               drag = {
                 sheet,
+                backdrop: sheet.closest(".sheet-backdrop"),
+                sheetHeight: Math.max(1, bounds.height),
                 pointerId: event.pointerId,
                 startX: event.clientX,
                 startY: event.clientY,
@@ -248,9 +244,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             }, { passive: true });
 
             document.addEventListener("pointermove", (event) => {
+              const sample = latestPointerSample(event);
+
               if (keyboardDrag && keyboardDrag.pointerId === event.pointerId) {
-                const deltaY = Math.abs(event.clientY - keyboardDrag.startY);
-                const deltaX = Math.abs(event.clientX - keyboardDrag.startX);
+                const deltaY = Math.abs(sample.clientY - keyboardDrag.startY);
+                const deltaX = Math.abs(sample.clientX - keyboardDrag.startX);
                 if (deltaY > 12 && deltaY > deltaX * 1.08) {
                   keyboardDrag.editor.blur();
                   keyboardDrag = null;
@@ -258,8 +256,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               }
 
               if (!drag || drag.pointerId !== event.pointerId) return;
-              const totalX = event.clientX - drag.startX;
-              const totalY = event.clientY - drag.startY;
+              const totalX = sample.clientX - drag.startX;
+              const totalY = sample.clientY - drag.startY;
               if (Math.abs(totalX) > 10 && Math.abs(totalX) > Math.abs(totalY) * 1.15) {
                 const current = drag;
                 drag = null;
@@ -271,23 +269,21 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               const now = performance.now();
               drag.previousY = drag.lastY;
               drag.previousAt = drag.lastAt;
-              drag.lastX = event.clientX;
-              drag.lastY = event.clientY;
+              drag.lastX = sample.clientX;
+              drag.lastY = sample.clientY;
               drag.lastAt = now;
 
-              const rawDelta = event.clientY - drag.startY;
+              const rawDelta = sample.clientY - drag.startY;
               const resisted = rawDelta < 0
                 ? Math.max(-14, rawDelta * .12)
                 : rawDelta < 160
                   ? rawDelta
                   : 160 + (rawDelta - 160) * .35;
               const downward = Math.max(0, resisted);
-              const sheetHeight = Math.max(1, drag.sheet.getBoundingClientRect().height);
-              const progress = Math.min(1, downward / Math.max(300, sheetHeight * .45));
+              const progress = Math.min(1, downward / Math.max(300, drag.sheetHeight * .45));
               drag.sheet.style.setProperty("--lifeos-sheet-drag-progress", String(progress));
               drag.sheet.style.transform = "translate3d(0," + resisted + "px,0) scale(" + Math.max(.978, 1 - downward / 16000) + ")";
-              const backdrop = drag.sheet.closest(".sheet-backdrop");
-              if (backdrop) backdrop.style.opacity = String(Math.max(.14, 1 - progress * .86));
+              if (drag.backdrop) drag.backdrop.style.opacity = String(Math.max(.14, 1 - progress * .86));
             }, { passive: false });
 
             const finish = (event) => {
@@ -299,11 +295,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               const delta = Math.max(0, current.lastY - current.startY);
               const sampleMs = Math.max(1, current.lastAt - current.previousAt);
               const velocity = Math.max(0, (current.lastY - current.previousY) / sampleMs);
-              const sheetHeight = Math.max(1, current.sheet.getBoundingClientRect().height);
-              const threshold = Math.min(190, Math.max(112, sheetHeight * .18));
+              const threshold = Math.min(190, Math.max(112, current.sheetHeight * .18));
               const projected = delta + velocity * 190;
               const dismiss = projected >= threshold || (delta >= 48 && velocity >= .55);
-              const backdrop = current.sheet.closest(".sheet-backdrop");
 
               if (!dismiss) {
                 snapBack(current);
@@ -314,9 +308,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               current.sheet.style.transition = "transform " + duration + "ms cubic-bezier(.32,.72,.2,1)";
               current.sheet.style.transform = "translate3d(0,105dvh,0) scale(.975)";
               current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "1");
-              if (backdrop) {
-                backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(190, duration)) + "ms ease";
-                backdrop.style.opacity = "0";
+              if (current.backdrop) {
+                current.backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(190, duration)) + "ms ease";
+                current.backdrop.style.opacity = "0";
               }
               window.setTimeout(() => {
                 window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
