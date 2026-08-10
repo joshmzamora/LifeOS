@@ -26,21 +26,6 @@
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav {
   --glass-left: 0%;
-  --glass-x: 0px;
-  --glass-stretch: 1;
-  --glass-squash-y: 1;
-  --glass-skew: 0deg;
-  --glass-highlight-x: 0px;
-  --glass-bulge: 0;
-  --glass-proximity: 0;
-  --glass-icon-parallax-x: 0px;
-  --glass-refraction-x: 0px;
-  --glass-neighbor-shift: 0px;
-  --glass-neighbor-shift-inverse: 0px;
-  --glass-frost-opacity: 1;
-  --glass-shadow-x: 0px;
-  --glass-aura-scale: 1.1;
-  --glass-aura-opacity: 0;
   position: relative;
   isolation: isolate;
   touch-action: pan-y;
@@ -70,16 +55,19 @@
     radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, 0.33) 0 32%, rgba(217, 232, 224, 0.22) 53%, transparent 78%),
     radial-gradient(ellipse at 50% 72%, rgba(23, 63, 56, 0.075), transparent 66%);
   opacity: 0;
-  transform: translate3d(var(--glass-x), 0, 0) scaleX(var(--glass-aura-scale));
+  transform: translate3d(0, 0, 0) scaleX(1.1);
   transform-origin: center;
   backface-visibility: hidden;
   pointer-events: none;
   will-change: transform, opacity;
-  transition: opacity 80ms ease-out;
+  contain: paint;
+  transition:
+    transform 28ms linear,
+    opacity 70ms ease-out;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassAura {
-  opacity: var(--glass-aura-opacity);
+  opacity: 0.42;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"][data-glass-settling="true"] .glassAura {
@@ -108,11 +96,7 @@
     inset 0 -1px 0 rgba(23, 63, 56, 0.065);
   backdrop-filter: blur(14px) saturate(166%);
   -webkit-backdrop-filter: blur(14px) saturate(166%);
-  transform:
-    translate3d(0, 0, 0)
-    scaleX(var(--glass-stretch))
-    scaleY(var(--glass-squash-y))
-    skewX(var(--glass-skew));
+  transform: translate3d(0, 0, 0);
   transform-origin: center;
   backface-visibility: hidden;
   pointer-events: none;
@@ -142,10 +126,9 @@
     radial-gradient(circle at 30% 13%, rgba(255, 255, 255, 0.96), transparent 25%),
     linear-gradient(112deg, transparent 20%, rgba(255, 255, 255, 0.3) 43%, rgba(255, 255, 255, 0.08) 54%, transparent 67%);
   opacity: 0.68;
-  transform: translate3d(var(--glass-highlight-x), 0, 0) scaleX(calc(1 + var(--glass-bulge)));
+  transform: translate3d(-4%, 0, 0);
   transform-origin: center;
-  transition: opacity 110ms ease;
-  will-change: transform;
+  transition: opacity 70ms ease-out;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::after {
@@ -157,15 +140,14 @@
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.09) 42%, transparent 70%);
   opacity: 0.16;
-  transform: translate3d(-50%, 0, 0) scaleX(calc(1 + var(--glass-bulge)));
-  will-change: transform;
+  transform: translate3d(-50%, 0, 0);
 }
 
 .glassFrost,
+.glassHighlight,
 .glassRim,
 .glassSweep {
   position: absolute;
-  inset: 0;
   border-radius: inherit;
   pointer-events: none;
 }
@@ -176,13 +158,34 @@
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.05) 47%, rgba(214, 231, 222, 0.14)),
     radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.13), transparent 68%);
-  opacity: var(--glass-frost-opacity);
-  transform: translate3d(var(--glass-refraction-x), 0, 0) scale(1.015);
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1.015);
+  backface-visibility: hidden;
   will-change: transform, opacity;
+  transition:
+    transform 30ms linear,
+    opacity 60ms ease-out;
+}
+
+.glassHighlight {
+  z-index: 2;
+  inset: -12% 7%;
+  background:
+    radial-gradient(circle at 30% 13%, rgba(255, 255, 255, 0.9), transparent 24%),
+    linear-gradient(112deg, transparent 22%, rgba(255, 255, 255, 0.23) 44%, transparent 66%);
+  opacity: 0.82;
+  transform: translate3d(0, 0, 0) scaleX(1);
+  transform-origin: center;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition:
+    transform 30ms linear,
+    opacity 55ms ease-out;
 }
 
 .glassRim {
   z-index: 3;
+  inset: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.94);
   border-right: 1px solid rgba(255, 255, 255, 0.54);
   border-bottom: 1px solid rgba(23, 63, 56, 0.09);
@@ -212,32 +215,36 @@
     linear-gradient(145deg, rgba(255, 255, 255, 0.57), rgba(255, 255, 255, 0.08) 39%, rgba(211, 230, 222, 0.2)),
     color-mix(in srgb, var(--green-soft) 34%, transparent);
   box-shadow:
-    var(--glass-shadow-x) 5px 14px rgba(23, 63, 56, 0.095),
+    0 5px 14px rgba(23, 63, 56, 0.095),
     0 1px 3px rgba(255, 255, 255, 0.34),
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
     inset 0 -1px 0 rgba(23, 63, 56, 0.055);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  transform:
-    translate3d(var(--glass-x), 0, 0)
-    scaleX(var(--glass-stretch))
-    scaleY(var(--glass-squash-y))
-    skewX(var(--glass-skew));
   transition:
     border-radius 74ms ease-out,
     background 105ms ease,
-    border-color 105ms ease,
-    box-shadow 105ms ease;
+    border-color 105ms ease;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="right"] .glassLens {
   border-radius: 16px 23px 23px 16px;
   transform-origin: 41% 50%;
+  box-shadow:
+    -1.2px 5px 14px rgba(23, 63, 56, 0.095),
+    0 1px 3px rgba(255, 255, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(23, 63, 56, 0.055);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="left"] .glassLens {
   border-radius: 23px 16px 16px 23px;
   transform-origin: 59% 50%;
+  box-shadow:
+    1.2px 5px 14px rgba(23, 63, 56, 0.095),
+    0 1px 3px rgba(255, 255, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(23, 63, 56, 0.055);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="right"] .glassRim {
@@ -260,7 +267,7 @@
   right: -3%;
   left: auto;
   opacity: 0.36;
-  transform: translate3d(0, 0, 0) scaleX(calc(1 + var(--glass-bulge)));
+  transform: translate3d(0, 0, 0);
   transform-origin: right center;
 }
 
@@ -268,8 +275,24 @@
   right: auto;
   left: -3%;
   opacity: 0.36;
-  transform: translate3d(0, 0, 0) scaleX(calc(1 + var(--glass-bulge)));
+  transform: translate3d(0, 0, 0);
   transform-origin: left center;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-fast="true"] .glassLens::before {
+  opacity: 0.42;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-fast="true"] .glassFrost {
+  opacity: 0.58 !important;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-fast="true"] .glassHighlight {
+  opacity: 0.38 !important;
+}
+
+:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-fast="true"] .liquidNavItem::before {
+  opacity: 0 !important;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"][data-glass-settling="true"] .glassLens {
@@ -288,7 +311,7 @@
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .glassLens::before {
-  opacity: 0.92;
+  opacity: 0.88;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"][data-glass-settling="true"] .glassLens::before {
@@ -312,6 +335,7 @@
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem {
+  --preview-proximity: 0;
   position: relative;
   z-index: 1;
   overflow: visible;
@@ -339,16 +363,17 @@
   position: relative;
   z-index: 1;
   transition:
-    transform 82ms ease-out,
+    transform 46ms ease-out,
     opacity 100ms ease,
     color 100ms ease;
   will-change: transform;
+  backface-visibility: hidden;
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem,
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem svg,
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem span {
-  transition-duration: 58ms;
+  transition-duration: 46ms;
   transition-timing-function: ease-out;
 }
 
@@ -361,7 +386,7 @@
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-active="true"] .liquidNavItem[data-preview="true"]::before {
-  opacity: var(--glass-proximity);
+  opacity: var(--preview-proximity);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] {
@@ -370,22 +395,12 @@
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] svg {
-  transform: translate3d(var(--glass-icon-parallax-x), -2px, 0) scale(1.052);
+  transform: translate3d(0, -2px, 0) scale(1.052);
 }
 
 :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem[data-preview="true"] span {
-  transform: translate3d(var(--glass-refraction-x), 0.4px, 0);
+  transform: translate3d(0, 0.4px, 0);
   opacity: 1;
-}
-
-:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="right"] .liquidNavItem[data-glass-neighbor="before"],
-:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="right"] .liquidNavItem[data-glass-neighbor="after"] {
-  transform: translate3d(var(--glass-neighbor-shift), 0, 0);
-}
-
-:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="left"] .liquidNavItem[data-glass-neighbor="before"],
-:global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNav[data-glass-direction="left"] .liquidNavItem[data-glass-neighbor="after"] {
-  transform: translate3d(var(--glass-neighbor-shift-inverse), 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -395,6 +410,7 @@
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::before,
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassLens::after,
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassFrost,
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassHighlight,
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassRim,
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .glassSweep,
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) .liquidNavItem,
