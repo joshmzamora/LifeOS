@@ -34,9 +34,10 @@
     z-index: 8;
     display: block;
     margin: -18px auto 14px;
-    transform: none;
+    transform: scaleX(calc(1 + var(--lifeos-sheet-drag-progress, 0) * .16));
+    transform-origin: center;
     pointer-events: none;
-    transition: width 170ms ease, opacity 170ms ease, background 170ms ease;
+    transition: width 170ms ease, opacity 170ms ease, background 170ms ease, transform 120ms ease;
   }
 
   .add-sheet[data-lifeos-dragging="true"]::before {
@@ -54,6 +55,7 @@
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+    touch-action: none;
   }
 
   .add-sheet .sheet-header > button {

@@ -165,6 +165,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             if (window.__lifeosNativeSheetGestures) return;
             window.__lifeosNativeSheetGestures = true;
             const EDITABLE = "input, textarea, select, [contenteditable='true']";
+            const INTERACTIVE = "button, input, select, textarea, a, [contenteditable='true']";
+            const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
             let drag = null;
             let keyboardDrag = null;
 
@@ -172,6 +174,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               sheet.removeAttribute("data-lifeos-dragging");
               sheet.style.removeProperty("transform");
               sheet.style.removeProperty("transition");
+              sheet.style.removeProperty("--lifeos-sheet-drag-progress");
               const backdrop = sheet.closest(".sheet-backdrop");
               if (backdrop) {
                 backdrop.style.removeProperty("opacity");
@@ -182,6 +185,20 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             const focusedEditor = () => {
               const active = document.activeElement;
               return active instanceof HTMLElement && active.matches(EDITABLE) ? active : null;
+            };
+
+            const snapBack = (current) => {
+              const backdrop = current.sheet.closest(".sheet-backdrop");
+              const distance = Math.max(0, current.lastY - current.startY);
+              const duration = reducedMotion ? 0 : Math.min(360, 220 + distance * .55);
+              current.sheet.style.transition = "transform " + duration + "ms cubic-bezier(.2,.9,.2,1.08)";
+              current.sheet.style.transform = "translate3d(0,0,0) scale(1)";
+              current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "0");
+              if (backdrop) {
+                backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(240, duration)) + "ms ease";
+                backdrop.style.opacity = "1";
+              }
+              window.setTimeout(() => reset(current.sheet), duration + 12);
             };
 
             document.addEventListener("pointerdown", (event) => {
@@ -204,14 +221,28 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                 };
               }
 
+              const sheet = target?.closest?.(".add-sheet");
+              if (!sheet || target?.closest?.(INTERACTIVE)) return;
               const header = target?.closest?.(".add-sheet .sheet-header");
-              if (!header || target?.closest?.("button, input, select, textarea, a")) return;
-              const sheet = header.closest(".add-sheet");
-              if (!sheet) return;
-              drag = { sheet, pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, startAt: performance.now() };
+              const bounds = sheet.getBoundingClientRect();
+              const inGrabZone = event.clientY >= bounds.top && event.clientY <= bounds.top + 48;
+              if (!header && !inGrabZone) return;
+
+              const now = performance.now();
+              drag = {
+                sheet,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                lastX: event.clientX,
+                lastY: event.clientY,
+                previousY: event.clientY,
+                previousAt: now,
+                lastAt: now,
+              };
               sheet.setAttribute("data-lifeos-dragging", "true");
               sheet.style.transition = "none";
-              header.setPointerCapture?.(event.pointerId);
+              sheet.setPointerCapture?.(event.pointerId);
             }, { passive: true });
 
             document.addEventListener("pointermove", (event) => {
@@ -225,50 +256,82 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               }
 
               if (!drag || drag.pointerId !== event.pointerId) return;
-              const delta = Math.max(0, event.clientY - drag.startY);
+              const totalX = event.clientX - drag.startX;
+              const totalY = event.clientY - drag.startY;
+              if (Math.abs(totalX) > 10 && Math.abs(totalX) > Math.abs(totalY) * 1.15) {
+                const current = drag;
+                drag = null;
+                snapBack(current);
+                return;
+              }
+
+              event.preventDefault();
+              const now = performance.now();
+              drag.previousY = drag.lastY;
+              drag.previousAt = drag.lastAt;
+              drag.lastX = event.clientX;
               drag.lastY = event.clientY;
-              const eased = delta < 140 ? delta : 140 + (delta - 140) * .42;
-              drag.sheet.style.transform = "translate3d(0," + eased + "px,0) scale(" + Math.max(.982, 1 - eased / 18000) + ")";
+              drag.lastAt = now;
+
+              const rawDelta = event.clientY - drag.startY;
+              const resisted = rawDelta < 0
+                ? Math.max(-14, rawDelta * .12)
+                : rawDelta < 160
+                  ? rawDelta
+                  : 160 + (rawDelta - 160) * .35;
+              const downward = Math.max(0, resisted);
+              const sheetHeight = Math.max(1, drag.sheet.getBoundingClientRect().height);
+              const progress = Math.min(1, downward / Math.max(300, sheetHeight * .45));
+              drag.sheet.style.setProperty("--lifeos-sheet-drag-progress", String(progress));
+              drag.sheet.style.transform = "translate3d(0," + resisted + "px,0) scale(" + Math.max(.978, 1 - downward / 16000) + ")";
               const backdrop = drag.sheet.closest(".sheet-backdrop");
-              if (backdrop) backdrop.style.opacity = String(Math.max(.18, 1 - eased / 430));
-            }, { passive: true });
+              if (backdrop) backdrop.style.opacity = String(Math.max(.14, 1 - progress * .86));
+            }, { passive: false });
 
             const finish = (event) => {
               if (keyboardDrag?.pointerId === event.pointerId) keyboardDrag = null;
               if (!drag || drag.pointerId !== event.pointerId) return;
               const current = drag;
               drag = null;
+
               const delta = Math.max(0, current.lastY - current.startY);
-              const elapsed = Math.max(1, performance.now() - current.startAt);
-              const velocity = delta / elapsed;
-              const dismiss = delta > 96 || velocity > .7;
+              const sampleMs = Math.max(1, current.lastAt - current.previousAt);
+              const velocity = Math.max(0, (current.lastY - current.previousY) / sampleMs);
+              const sheetHeight = Math.max(1, current.sheet.getBoundingClientRect().height);
+              const threshold = Math.min(190, Math.max(112, sheetHeight * .18));
+              const projected = delta + velocity * 190;
+              const dismiss = projected >= threshold || (delta >= 48 && velocity >= .55);
               const backdrop = current.sheet.closest(".sheet-backdrop");
 
               if (!dismiss) {
-                current.sheet.style.transition = "transform 320ms cubic-bezier(.2,.9,.2,1.08)";
-                current.sheet.style.transform = "translate3d(0,0,0) scale(1)";
-                if (backdrop) {
-                  backdrop.style.transition = "opacity 220ms ease";
-                  backdrop.style.opacity = "1";
-                }
-                window.setTimeout(() => reset(current.sheet), 330);
+                snapBack(current);
                 return;
               }
 
-              current.sheet.style.transition = "transform 230ms cubic-bezier(.32,.72,.2,1)";
-              current.sheet.style.transform = "translate3d(0,105dvh,0) scale(.98)";
+              const duration = reducedMotion ? 0 : Math.max(165, Math.min(245, 235 - velocity * 45));
+              current.sheet.style.transition = "transform " + duration + "ms cubic-bezier(.32,.72,.2,1)";
+              current.sheet.style.transform = "translate3d(0,105dvh,0) scale(.975)";
+              current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "1");
               if (backdrop) {
-                backdrop.style.transition = "opacity 190ms ease";
+                backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(190, duration)) + "ms ease";
                 backdrop.style.opacity = "0";
               }
               window.setTimeout(() => {
                 window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
                 reset(current.sheet);
-              }, 205);
+              }, duration + 4);
+            };
+
+            const cancel = (event) => {
+              if (keyboardDrag?.pointerId === event.pointerId) keyboardDrag = null;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              const current = drag;
+              drag = null;
+              snapBack(current);
             };
 
             document.addEventListener("pointerup", finish, { passive: true });
-            document.addEventListener("pointercancel", finish, { passive: true });
+            document.addEventListener("pointercancel", cancel, { passive: true });
           })();`}
         </Script>
         {children}
