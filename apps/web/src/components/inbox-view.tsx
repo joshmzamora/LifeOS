@@ -1,5 +1,9 @@
+"use client";
+
 import { taskEffortSummary, type Task, type WorkSession } from "@lifeos/core";
 import { Inbox, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ConfirmActionSheet } from "./confirm-action-sheet";
 import styles from "./item-management.module.css";
 
 interface InboxViewProps {
@@ -68,6 +72,8 @@ export function InboxView({
   onEditTask,
   onDeleteTask,
 }: InboxViewProps) {
+  const [deleteTask, setDeleteTask] = useState<Task | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const needsAttention = tasks
     .filter((task) => !task.completed)
     .map((task) => ({ task, attention: attentionForTask(task, workSessions) }))
@@ -78,6 +84,17 @@ export function InboxView({
       if (dueA !== dueB) return dueA - dueB;
       return priorityRank(b.task.priority) - priorityRank(a.task.priority) || a.task.title.localeCompare(b.task.title);
     });
+
+  async function confirmDelete() {
+    if (!deleteTask || deleting) return;
+    setDeleting(true);
+    try {
+      await onDeleteTask(deleteTask.id);
+      setDeleteTask(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="view inbox-view">
@@ -128,11 +145,7 @@ export function InboxView({
                     <button
                       type="button"
                       className={styles.danger}
-                      onClick={() => {
-                        if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) {
-                          void onDeleteTask(task.id);
-                        }
-                      }}
+                      onClick={() => setDeleteTask(task)}
                       aria-label={`Delete ${task.title}`}
                     >
                       <Trash2 aria-hidden="true" size={14} />
@@ -155,6 +168,17 @@ export function InboxView({
           <button type="button" onClick={onAdd}>{tasks.length === 0 ? "Add your first task" : "Add another task"}</button>
         </div>
       )}
+
+      <ConfirmActionSheet
+        open={deleteTask !== null}
+        title="Delete task?"
+        message={deleteTask ? `“${deleteTask.title}” will be removed. This cannot be undone.` : ""}
+        confirmLabel="Delete Task"
+        destructive
+        pending={deleting}
+        onCancel={() => setDeleteTask(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }
