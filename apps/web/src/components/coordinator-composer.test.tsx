@@ -8,6 +8,9 @@ import {
   CoordinatorComposer,
   coordinatorExamples,
   endCoordinatorSubmission,
+  mergeVoiceText,
+  speechTranscriptFromEvent,
+  voiceRecognitionErrorMessage,
 } from "./coordinator-composer";
 
 const EMPTY: LifeOSSnapshot = { schemaVersion: 2, events: [], tasks: [], routines: [], workSessions: [] };
@@ -54,7 +57,27 @@ describe("conversational coordinator UI", () => {
     expect(examples.join(" ")).not.toContain("physics");
   });
 
-  it("renders conversational guidance instead of claiming every phrase is already understood", () => {
+  it("combines final and interim speech without losing dictated words", () => {
+    expect(speechTranscriptFromEvent({
+      results: [
+        { 0: { transcript: "Move my lab" }, isFinal: true },
+        { 0: { transcript: "to tomorrow afternoon" }, isFinal: false },
+      ],
+    })).toEqual({
+      finalTranscript: "Move my lab",
+      interimTranscript: "to tomorrow afternoon",
+      transcript: "Move my lab to tomorrow afternoon",
+    });
+  });
+
+  it("appends dictation to a typed prefix and keeps useful microphone errors", () => {
+    expect(mergeVoiceText("Also", "move calculus to Friday")).toBe("Also move calculus to Friday");
+    expect(mergeVoiceText("", "replan tonight")).toBe("replan tonight");
+    expect(voiceRecognitionErrorMessage("not-allowed")).toContain("Microphone access is blocked");
+    expect(voiceRecognitionErrorMessage("no-speech")).toContain("did not catch any speech");
+  });
+
+  it("renders voice-first guidance and accessible microphone controls", () => {
     const html = renderToStaticMarkup(createElement(CoordinatorComposer, {
       snapshot: EMPTY,
       preferences: DEFAULT_PREFERENCES,
@@ -62,7 +85,8 @@ describe("conversational coordinator UI", () => {
       onApply: async () => { throw new Error("not applied"); },
       onApplied: () => undefined,
     }));
-    expect(html).toContain("Talk naturally. I’ll ask only for what’s missing.");
+    expect(html).toContain("Type or speak naturally. I’ll ask only for what’s missing.");
+    expect(html).toContain("aria-label=\"Speak to LifeOS\"");
     expect(html).not.toContain("Understands here");
     expect(html).toContain("safety report");
   });
