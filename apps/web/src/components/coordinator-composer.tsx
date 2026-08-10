@@ -3,7 +3,7 @@
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal, LifeOSCommand } from "@lifeos/commands";
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { ArrowUp, BrainCircuit, Check, Headphones, Mic, Sparkles, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   loadBrowserModelApiKey,
   loadBrowserModelSettings,
@@ -46,9 +46,16 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type VoiceState = "idle" | "listening" | "finishing";
 
 const VOICE_REPLY_STORAGE_KEY = "lifeos.coordinator.voice-replies.v1";
+const VOICE_NAME_STORAGE_KEY = "lifeos.coordinator.voice-name.v1";
+const VOICE_RATE_STORAGE_KEY = "lifeos.coordinator.voice-rate.v1";
 const SPEECH_START_TIMEOUT_MS = 1800;
-const NATURAL_SPEECH_RATE = 0.96;
-const NATURAL_SPEECH_PITCH = 1.01;
+const DEFAULT_SPEECH_RATE = 0.94;
+const NATURAL_SPEECH_PITCH = 1;
+const SPEECH_RATE_OPTIONS = [
+  { label: "Relaxed", rate: 0.88 },
+  { label: "Natural", rate: DEFAULT_SPEECH_RATE },
+  { label: "Quick", rate: 1.02 },
+] as const;
 
 function speechRecognitionConstructor(): SpeechRecognitionConstructor | undefined {
   const browserWindow = window as typeof window & {
@@ -87,6 +94,17 @@ export function mergeVoiceText(prefix: string, transcript: string): string {
   return [prefix.trim(), transcript.trim()].filter(Boolean).join(" ");
 }
 
+export function speechFriendlyText(message: string): string {
+  return message
+    .replace(/[`*_#]/g, "")
+    .replace(/[•·]/g, ", ")
+    .replace(/[–—]/g, ", ")
+    .replace(/\n+/g, ". ")
+    .replace(/\s+/g, " ")
+    .replace(/\.{2,}/g, ".")
+    .trim();
+}
+
 export function voiceRecognitionErrorMessage(code?: string): string {
   switch (code) {
     case "not-allowed":
@@ -108,18 +126,18 @@ export function speechPlaybackErrorMessage(code?: string): string {
   if (code === "not-allowed") {
     return "Your browser blocked voice playback. Tap Voice replies off and back on once to enable audio.";
   }
-  return "LifeOS could not play that reply aloud. Check your media volume, then tap Voice replies off and back on.";
+  return "LifeOS could not play that reply aloud. Check your media volume, then try Preview in Voice sound.";
 }
 
 export function speechVoiceNameQuality(name: string): number {
   const normalized = name.toLowerCase();
   let score = 0;
 
-  if (/\b(premium|enhanced|natural|neural|siri)\b/.test(normalized)) score += 70;
-  if (/microsoft.*online.*natural/.test(normalized)) score += 35;
-  if (/\b(samantha|alex|ava|andrew|aria|jenny|guy|serena|daniel)\b/.test(normalized)) score += 28;
-  if (/google.*english/.test(normalized)) score += 20;
-  if (/\b(compact|espeak|festival|novelty)\b/.test(normalized)) score -= 90;
+  if (/\b(premium|enhanced|natural|neural|siri)\b/.test(normalized)) score += 90;
+  if (/microsoft.*online.*natural/.test(normalized)) score += 45;
+  if (/\b(samantha|ava|allison|serena|aria|jenny|andrew|guy|zoe|nathan|aaron|daniel|alex)\b/.test(normalized)) score += 36;
+  if (/google.*english/.test(normalized)) score += 24;
+  if (/\b(compact|espeak|festival|novelty|whisper|organ|bells|zarvox)\b/.test(normalized)) score -= 120;
 
   return score;
 }
@@ -134,20 +152,37 @@ export function speechVoiceScore(
   const candidateBase = candidate.split("-")[0];
   let score = 0;
 
-  if (candidate === preferred) score += 120;
-  else if (candidateBase && candidateBase === preferredBase) score += 70;
+  if (candidate === preferred) score += 140;
+  else if (candidateBase && candidateBase === preferredBase) score += 80;
   else return 0;
 
   score += speechVoiceNameQuality(voice.name ?? "");
-  if (voice.localService) score += 4;
-  if (voice.default) score += 8;
+  if (voice.default) score += 12;
+  if (voice.localService) score += 3;
   return score;
 }
 
-function preferredSpeechVoice(voices: SpeechSynthesisVoice[], language: string): SpeechSynthesisVoice | undefined {
+export function rankSpeechVoices(voices: SpeechSynthesisVoice[], language: string): SpeechSynthesisVoice[] {
   return [...voices]
     .filter((voice) => speechVoiceScore(voice, language) > 0)
-    .sort((left, right) => speechVoiceScore(right, language) - speechVoiceScore(left, language))[0];
+    .sort((left, right) => {
+      const scoreDifference = speechVoiceScore(right, language) - speechVoiceScore(left, language);
+      if (scoreDifference !== 0) return scoreDifference;
+      return left.name.localeCompare(right.name);
+    });
+}
+
+function preferredSpeechVoice(
+  voices: SpeechSynthesisVoice[],
+  language: string,
+  requestedName?: string,
+): SpeechSynthesisVoice | undefined {
+  const ranked = rankSpeechVoices(voices, language);
+  if (requestedName) {
+    const requested = ranked.find((voice) => voice.name === requestedName);
+    if (requested) return requested;
+  }
+  return ranked[0];
 }
 
 interface ConversationTurn {
@@ -222,6 +257,10 @@ export function CoordinatorComposer({
   const [speakReplies, setSpeakReplies] = useState(false);
   const [handsFree, setHandsFree] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [voiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceName, setSelectedVoiceName] = useState("");
+  const [speechRate, setSpeechRate] = useState(DEFAULT_SPEECH_RATE);
   const [result, setResult] = useState<CoordinatorResult | null>(null);
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
@@ -236,6 +275,8 @@ export function CoordinatorComposer({
   const voiceCancelled = useRef(false);
   const speakRepliesEnabled = useRef(false);
   const handsFreeEnabled = useRef(false);
+  const selectedVoiceNameRef = useRef("");
+  const speechRateRef = useRef(DEFAULT_SPEECH_RATE);
   const speechUnlocked = useRef(false);
   const speechToken = useRef(0);
   const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
@@ -246,6 +287,15 @@ export function CoordinatorComposer({
 
   const examples = coordinatorExamples(snapshot);
   const voiceActive = voiceState !== "idle";
+  const bestAvailableVoiceName = availableVoices[0]?.name ?? "Best available";
+  const selectedVoiceAvailable = Boolean(selectedVoiceName && availableVoices.some((voice) => voice.name === selectedVoiceName));
+  const currentVoiceLabel = selectedVoiceAvailable ? selectedVoiceName : bestAvailableVoiceName;
+  const paceLabel = useMemo(
+    () => SPEECH_RATE_OPTIONS.reduce((closest, option) =>
+      Math.abs(option.rate - speechRate) < Math.abs(closest.rate - speechRate) ? option : closest,
+    SPEECH_RATE_OPTIONS[1]).label,
+    [speechRate],
+  );
 
   useEffect(() => {
     const element = conversation.current;
@@ -257,15 +307,39 @@ export function CoordinatorComposer({
   }, [handsFree]);
 
   useEffect(() => {
-    let stored = false;
+    let storedReplies = false;
+    let storedVoice = "";
+    let storedRate = DEFAULT_SPEECH_RATE;
     try {
-      stored = window.localStorage.getItem(VOICE_REPLY_STORAGE_KEY) === "true";
+      storedReplies = window.localStorage.getItem(VOICE_REPLY_STORAGE_KEY) === "true";
+      storedVoice = window.localStorage.getItem(VOICE_NAME_STORAGE_KEY) ?? "";
+      const candidateRate = Number(window.localStorage.getItem(VOICE_RATE_STORAGE_KEY));
+      if (Number.isFinite(candidateRate) && candidateRate >= 0.8 && candidateRate <= 1.12) storedRate = candidateRate;
     } catch {
       // Storage can be unavailable in private or restricted browser contexts.
     }
-    speakRepliesEnabled.current = stored;
-    const timer = window.setTimeout(() => setSpeakReplies(stored), 0);
+    speakRepliesEnabled.current = storedReplies;
+    selectedVoiceNameRef.current = storedVoice;
+    speechRateRef.current = storedRate;
+    const timer = window.setTimeout(() => {
+      setSpeakReplies(storedReplies);
+      setSelectedVoiceName(storedVoice);
+      setSpeechRate(storedRate);
+    }, 0);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const refreshVoices = () => setAvailableVoices(rankSpeechVoices(synth.getVoices(), navigator.language || "en-US"));
+    refreshVoices();
+    synth.addEventListener("voiceschanged", refreshVoices);
+    const retry = window.setTimeout(refreshVoices, 250);
+    return () => {
+      window.clearTimeout(retry);
+      synth.removeEventListener("voiceschanged", refreshVoices);
+    };
   }, []);
 
   useEffect(() => () => {
@@ -288,6 +362,27 @@ export function CoordinatorComposer({
     }
   }
 
+  function saveVoiceName(name: string) {
+    selectedVoiceNameRef.current = name;
+    setSelectedVoiceName(name);
+    try {
+      if (name) window.localStorage.setItem(VOICE_NAME_STORAGE_KEY, name);
+      else window.localStorage.removeItem(VOICE_NAME_STORAGE_KEY);
+    } catch {
+      // Keep the in-memory selection when storage is blocked.
+    }
+  }
+
+  function saveSpeechRate(rate: number) {
+    speechRateRef.current = rate;
+    setSpeechRate(rate);
+    try {
+      window.localStorage.setItem(VOICE_RATE_STORAGE_KEY, String(rate));
+    } catch {
+      // Keep the in-memory pace when storage is blocked.
+    }
+  }
+
   function clearSpeechStartTimer() {
     if (speechStartTimer.current === null) return;
     window.clearTimeout(speechStartTimer.current);
@@ -301,7 +396,7 @@ export function CoordinatorComposer({
 
     const primer = new SpeechSynthesisUtterance("\u200B");
     primer.volume = 1;
-    primer.rate = NATURAL_SPEECH_RATE;
+    primer.rate = speechRateRef.current;
     primer.pitch = NATURAL_SPEECH_PITCH;
     primer.onstart = () => { speechUnlocked.current = true; };
     primer.onend = () => {
@@ -329,9 +424,9 @@ export function CoordinatorComposer({
     }
   }
 
-  function speakLifeOS(message: string, resumeHandsFree = true) {
+  function speakLifeOS(message: string, resumeHandsFree = true, force = false) {
     const shouldResume = resumeHandsFree && handsFreeEnabled.current;
-    if (!speakRepliesEnabled.current && !handsFreeEnabled.current) {
+    if (!force && !speakRepliesEnabled.current && !handsFreeEnabled.current) {
       if (shouldResume) window.setTimeout(() => startVoice(), 180);
       return;
     }
@@ -352,14 +447,14 @@ export function CoordinatorComposer({
     synth.cancel();
     synth.resume();
 
-    const utterance = new SpeechSynthesisUtterance(message);
+    const utterance = new SpeechSynthesisUtterance(speechFriendlyText(message));
     const language = navigator.language || "en-US";
     let started = false;
     utterance.lang = language;
-    utterance.rate = NATURAL_SPEECH_RATE;
+    utterance.rate = speechRateRef.current;
     utterance.pitch = NATURAL_SPEECH_PITCH;
     utterance.volume = 1;
-    const voice = preferredSpeechVoice(synth.getVoices(), language);
+    const voice = preferredSpeechVoice(synth.getVoices(), language, selectedVoiceNameRef.current);
     if (voice) utterance.voice = voice;
     activeUtterance.current = utterance;
 
@@ -403,7 +498,7 @@ export function CoordinatorComposer({
     speechStartTimer.current = window.setTimeout(() => {
       if (speechToken.current !== token || started) return;
       synth.resume();
-      setError("LifeOS is waiting for audio permission. Tap Voice replies off and back on once, then try again.");
+      setError("LifeOS is waiting for audio permission. Tap Voice replies once, then try Preview in Voice sound.");
       if (handsFreeEnabled.current) {
         handsFreeEnabled.current = false;
         setHandsFree(false);
@@ -695,9 +790,13 @@ export function CoordinatorComposer({
   return (
     <section className={styles.composer} aria-labelledby="coordinator-title">
       <div className={styles.heading}>
-        <strong id="coordinator-title"><Sparkles aria-hidden="true" size={14} /> Tell LifeOS what changed</strong>
-        <div><span>Type or speak naturally. I’ll ask only for what’s missing.</span>{turns.length > 0 && <button type="button" onClick={resetConversation} disabled={busy}>New conversation</button>}</div>
+        <div className={styles.headingCopy}>
+          <strong id="coordinator-title"><Sparkles aria-hidden="true" size={15} /> Tell LifeOS what changed</strong>
+          <span>Type or speak naturally. I’ll ask only for what’s missing.</span>
+        </div>
+        {turns.length > 0 && <button type="button" className={styles.newConversation} onClick={resetConversation} disabled={busy}>New</button>}
       </div>
+
       <div className={styles.voiceModes} aria-label="Voice options">
         <button
           type="button"
@@ -708,7 +807,7 @@ export function CoordinatorComposer({
           onClick={toggleSpeakReplies}
         >
           {speakReplies ? <Volume2 aria-hidden="true" size={15} /> : <VolumeX aria-hidden="true" size={15} />}
-          <span>Voice replies</span>
+          <span>Voice</span>
           <small>{speakReplies ? "On" : "Off"}</small>
         </button>
         <button
@@ -724,8 +823,63 @@ export function CoordinatorComposer({
           <span>Hands-free</span>
           <small>{handsFree ? "Live" : "Off"}</small>
         </button>
+        <button
+          type="button"
+          className={styles.voiceTuneButton}
+          data-active={voiceSettingsOpen}
+          aria-expanded={voiceSettingsOpen}
+          aria-controls="lifeos-voice-sound"
+          onClick={() => setVoiceSettingsOpen((current) => !current)}
+        >
+          <Sparkles aria-hidden="true" size={13} /> Sound
+        </button>
         {handsFree && !speaking && !voiceActive && !busy && proposal && <span className={styles.voiceModeHint}>Paused for review</span>}
       </div>
+
+      {voiceSettingsOpen && (
+        <div className={styles.voiceStudio} id="lifeos-voice-sound">
+          <div className={styles.voiceStudioHeader}>
+            <div>
+              <strong>Voice sound</strong>
+              <span>{currentVoiceLabel} · {paceLabel}</span>
+            </div>
+            <button type="button" onClick={() => speakLifeOS("Sounds good. I’m ready when you are.", false, true)} disabled={speaking}>Preview</button>
+          </div>
+          <label className={styles.voiceSelectRow}>
+            <span>Voice</span>
+            <select
+              aria-label="LifeOS voice"
+              value={selectedVoiceAvailable ? selectedVoiceName : ""}
+              onChange={(event) => saveVoiceName(event.currentTarget.value)}
+            >
+              <option value="">Automatic · best available</option>
+              {availableVoices.map((voice, index) => (
+                <option key={`${voice.name}:${voice.lang}`} value={voice.name}>
+                  {voice.name}{index === 0 ? " · recommended" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className={styles.paceRow}>
+            <span>Pace</span>
+            <div className={styles.paceOptions} role="group" aria-label="LifeOS voice pace">
+              {SPEECH_RATE_OPTIONS.map((option) => (
+                <button
+                  type="button"
+                  key={option.label}
+                  data-active={Math.abs(speechRate - option.rate) < 0.001}
+                  aria-pressed={Math.abs(speechRate - option.rate) < 0.001}
+                  onClick={() => saveSpeechRate(option.rate)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p>LifeOS prefers higher-quality natural, neural, premium, Siri, Microsoft, and Google voices when your device exposes them.</p>
+        </div>
+      )}
+
       {turns.length > 0 && (
         <div className={styles.conversation} aria-live="polite" aria-label="LifeOS conversation" ref={conversation}>
           {turns.map((item) => (
@@ -737,16 +891,18 @@ export function CoordinatorComposer({
           {busy && <div className={styles.thinking} role="status"><span /><span /><span /><em>LifeOS is checking your schedule</em></div>}
         </div>
       )}
+
       {speaking && (
         <div className={styles.speakingPanel} role="status" aria-live="polite">
           <div className={styles.speakingPulse} aria-hidden="true"><span /><span /><span /><span /></div>
           <div>
-            <strong>LifeOS is speaking</strong>
-            <small>{handsFree ? "Listening will resume when the reply finishes" : "Voice reply"}</small>
+            <strong>Speaking</strong>
+            <small>{handsFree ? "Listening again when finished" : currentVoiceLabel}</small>
           </div>
           <button type="button" onClick={() => stopSpeaking(handsFree)}>Stop</button>
         </div>
       )}
+
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <div className={styles.inputRow} data-listening={voiceActive}>
           <textarea
@@ -761,7 +917,7 @@ export function CoordinatorComposer({
                 void submit();
               }
             }}
-            placeholder={pending ? "Reply with the missing detail…" : "I need to finish the safety report before Friday. It’ll take two hours."}
+            placeholder={pending ? "Reply with the missing detail…" : "Tell LifeOS what changed…"}
             rows={2}
           />
           <div className={styles.inputActions}>
@@ -787,8 +943,8 @@ export function CoordinatorComposer({
             <div className={styles.voiceStatus} role="status" aria-live="polite">
               <span className={styles.voiceDot} aria-hidden="true" />
               <div>
-                <strong>{voiceState === "finishing" ? "Finishing…" : handsFree ? "Hands-free listening" : "Listening"}</strong>
-                <small>{voiceState === "finishing" ? "Sending your voice request to LifeOS" : handsFree ? "Speak naturally. LifeOS will answer aloud, then listen again." : "Pause when you’re done and LifeOS will send it automatically"}</small>
+                <strong>{voiceState === "finishing" ? "Finishing…" : handsFree ? "Listening hands-free" : "Listening"}</strong>
+                <small>{voiceState === "finishing" ? "Sending now" : "Pause when you’re done"}</small>
               </div>
             </div>
             <p className={styles.voiceTranscript} aria-label="Live voice transcript">
@@ -808,9 +964,11 @@ export function CoordinatorComposer({
           </div>
         )}
       </form>
+
       {!pending && turns.length === 0 && <div className={styles.examples} aria-label="Example requests">
         {examples.map((example) => <button className={styles.example} type="button" key={example} onClick={() => { setText(example); void submit(example); }}>{example}</button>)}
       </div>}
+
       {proposal && (
         <div className={styles.proposal}>
           <div className={styles.proposalHeading}>
