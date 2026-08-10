@@ -76,3 +76,21 @@ export async function removeFailedOfflineMutations(workspaceId: string): Promise
   }
   await transaction.done;
 }
+
+export async function pruneSyncedOfflineMutations(
+  workspaceId: string,
+  syncedBefore: string,
+): Promise<void> {
+  const database = await cacheDatabase();
+  const transaction = database.transaction("offlineMutations", "readwrite");
+  const index = transaction.store.index("by-workspace");
+  let cursor = await index.openCursor(workspaceId);
+  while (cursor) {
+    const value = cursor.value;
+    if (value.status === "synced" && value.syncedAt && value.syncedAt < syncedBefore) {
+      await cursor.delete();
+    }
+    cursor = await cursor.continue();
+  }
+  await transaction.done;
+}
