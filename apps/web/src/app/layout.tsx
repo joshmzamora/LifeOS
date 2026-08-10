@@ -36,6 +36,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#f4f1e8",
 };
@@ -52,6 +54,14 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
             document.documentElement.dataset.lifeosMobileBrowser = String((appleMobile || androidOrTablet) && !standalone);
             document.documentElement.dataset.lifeosStandalone = String(standalone);
+
+            // The server ships a locked viewport so an installed PWA never gets
+            // one bad legacy-layout frame. Restore normal zoom immediately when
+            // LifeOS is opened as a regular browser tab.
+            if (!standalone) {
+              const viewport = document.querySelector('meta[name="viewport"]');
+              viewport?.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
+            }
           })();`}
         </Script>
         <Script id="lifeos-standalone-viewport-lock" strategy="beforeInteractive">
@@ -59,32 +69,95 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
             if (!standalone) return;
 
-            // Keep the installed app at a native-app-like 1x viewport. Modern
-            // iOS can ignore viewport zoom restrictions for accessibility, so
-            // touch/gesture interception below is the standalone-PWA fallback.
+            const LOCKED_VIEWPORT = "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+            const NUDGE_VIEWPORT = "width=device-width, initial-scale=1.0001, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
             const viewport = document.querySelector('meta[name="viewport"]');
-            if (viewport) {
-              const preserved = (viewport.getAttribute("content") || "")
-                .split(",")
-                .map((part) => part.trim())
-                .filter(Boolean)
-                .filter((part) => !/^(?:minimum-scale|maximum-scale|user-scalable)\s*=/i.test(part));
-              viewport.setAttribute(
-                "content",
-                [...preserved, "minimum-scale=1", "maximum-scale=1", "user-scalable=no"].join(", "),
-              );
-            }
+            viewport?.setAttribute("content", LOCKED_VIEWPORT);
+
+            let healthyWidth = window.innerWidth;
+            let repairing = false;
+            let repairTimer = 0;
+            const RELOAD_GUARD = "lifeos:viewport-reload-at";
+
+            const visualScale = () => window.visualViewport?.scale || 1;
+            const visualWidth = () => window.visualViewport?.width || window.innerWidth;
+            const isHealthy = () => {
+              const scale = visualScale();
+              const widthDrift = window.innerWidth > healthyWidth + 24;
+              const visualDrift = visualWidth() > healthyWidth + 24;
+              return scale > 0.985 && scale < 1.015 && !widthDrift && !visualDrift;
+            };
+
+            const rememberHealthyWidth = () => {
+              if (!isHealthy()) return;
+              healthyWidth = window.innerWidth;
+              document.documentElement.style.setProperty("--lifeos-healthy-viewport-width", healthyWidth + "px");
+            };
+
+            const hardReloadOnce = () => {
+              const now = Date.now();
+              const previous = Number(sessionStorage.getItem(RELOAD_GUARD) || 0);
+              if (now - previous < 8000) return;
+              sessionStorage.setItem(RELOAD_GUARD, String(now));
+              location.reload();
+            };
+
+            const repairViewport = () => {
+              if (repairing || isHealthy()) {
+                rememberHealthyWidth();
+                return;
+              }
+              repairing = true;
+              if (repairTimer) window.clearTimeout(repairTimer);
+
+              // WebKit has an active standalone-PWA bug where resume can fall
+              // back to a 980px legacy viewport. Mutating the viewport twice
+              // forces WebKit to recalculate the native device-width viewport.
+              viewport?.setAttribute("content", NUDGE_VIEWPORT);
+              document.documentElement.getBoundingClientRect();
+              requestAnimationFrame(() => {
+                viewport?.setAttribute("content", LOCKED_VIEWPORT);
+                window.scrollTo(0, 0);
+                repairTimer = window.setTimeout(() => {
+                  viewport?.setAttribute("content", LOCKED_VIEWPORT);
+                  repairing = false;
+                  if (isHealthy()) rememberHealthyWidth();
+                  else hardReloadOnce();
+                }, 140);
+              });
+            };
 
             const blockZoomGesture = (event) => event.preventDefault();
-            document.addEventListener("gesturestart", blockZoomGesture, { passive: false });
-            document.addEventListener("gesturechange", blockZoomGesture, { passive: false });
-            document.addEventListener("gestureend", blockZoomGesture, { passive: false });
+            document.addEventListener("gesturestart", blockZoomGesture, { passive: false, capture: true });
+            document.addEventListener("gesturechange", blockZoomGesture, { passive: false, capture: true });
+            document.addEventListener("gestureend", blockZoomGesture, { passive: false, capture: true });
 
             const blockMultiTouchZoom = (event) => {
               if (event.touches && event.touches.length > 1) event.preventDefault();
             };
-            document.addEventListener("touchstart", blockMultiTouchZoom, { passive: false });
-            document.addEventListener("touchmove", blockMultiTouchZoom, { passive: false });
+            document.addEventListener("touchstart", blockMultiTouchZoom, { passive: false, capture: true });
+            document.addEventListener("touchmove", blockMultiTouchZoom, { passive: false, capture: true });
+            document.addEventListener("touchend", () => window.setTimeout(repairViewport, 0), { passive: true, capture: true });
+
+            const checkSoon = () => window.setTimeout(repairViewport, 40);
+            window.addEventListener("pageshow", checkSoon);
+            window.addEventListener("resize", checkSoon);
+            window.addEventListener("orientationchange", () => window.setTimeout(() => {
+              if (isHealthy()) rememberHealthyWidth();
+              else repairViewport();
+            }, 260));
+            document.addEventListener("visibilitychange", () => {
+              if (document.visibilityState === "visible") {
+                window.setTimeout(repairViewport, 60);
+                window.setTimeout(repairViewport, 320);
+              }
+            });
+            window.visualViewport?.addEventListener("resize", checkSoon);
+
+            requestAnimationFrame(() => {
+              rememberHealthyWidth();
+              repairViewport();
+            });
           })();`}
         </Script>
         <Script id="lifeos-native-sheet-gestures" strategy="afterInteractive">
