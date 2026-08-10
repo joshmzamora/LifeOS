@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   HOLD_TO_SCRUB_MS,
+  liquidGlassDepth,
   liquidGlassMotion,
   liquidGlassPixelOffset,
   liquidGlassPosition,
@@ -156,6 +157,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const glassGesture = useRef<GlassGesture | null>(null);
   const previewIndexRef = useRef<number | null>(null);
+  const neighborIndicesRef = useRef<number[]>([]);
   const pendingGlassMove = useRef<PendingGlassMove | null>(null);
   const glassFrame = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
@@ -233,12 +235,32 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     pendingGlassMove.current = null;
   }
 
+  function markNeighbors(index: number | null) {
+    for (const previous of neighborIndicesRef.current) {
+      delete buttonRefs.current[previous]?.dataset.glassNeighbor;
+    }
+    neighborIndicesRef.current = [];
+    if (index === null) return;
+
+    const before = index - 1;
+    const after = index + 1;
+    if (before >= 0) {
+      buttonRefs.current[before]?.setAttribute("data-glass-neighbor", "before");
+      neighborIndicesRef.current.push(before);
+    }
+    if (after < items.length) {
+      buttonRefs.current[after]?.setAttribute("data-glass-neighbor", "after");
+      neighborIndicesRef.current.push(after);
+    }
+  }
+
   function markPreview(index: number | null) {
     const previous = previewIndexRef.current;
     if (previous === index) return;
     if (previous !== null) delete buttonRefs.current[previous]?.dataset.preview;
     if (index !== null) buttonRefs.current[index]?.setAttribute("data-preview", "true");
     previewIndexRef.current = index;
+    markNeighbors(index);
   }
 
   function applyGlassSample(sample: PendingGlassMove) {
@@ -257,7 +279,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       items.length,
     );
     const motion = liquidGlassMotion(gesture.velocityX, gesture.reduceMotion);
-    const pixelOffset = liquidGlassPixelOffset(position.position, gesture.rectWidth, items.length);
+    const depth = liquidGlassDepth(
+      position.position,
+      position.previewIndex,
+      gesture.rectWidth,
+      items.length,
+      gesture.velocityX,
+      gesture.reduceMotion,
+    );
+    const pixelOffset = liquidGlassPixelOffset(depth.magnetizedPosition, gesture.rectWidth, items.length);
 
     nav.style.setProperty("--glass-x", `${pixelOffset}px`);
     nav.style.setProperty("--glass-stretch", String(motion.stretch));
@@ -265,6 +295,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     nav.style.setProperty("--glass-squash-y", String(motion.squashY));
     nav.style.setProperty("--glass-highlight-x", `${motion.highlightShift}px`);
     nav.style.setProperty("--glass-bulge", String(motion.bulge));
+    nav.style.setProperty("--glass-proximity", String(depth.proximity));
+    nav.style.setProperty("--glass-icon-parallax-x", `${depth.iconParallaxX}px`);
+    nav.style.setProperty("--glass-refraction-x", `${depth.refractionX}px`);
+    nav.style.setProperty("--glass-neighbor-shift", `${depth.neighborShift}px`);
+    nav.style.setProperty("--glass-neighbor-shift-inverse", `${-depth.neighborShift}px`);
+    nav.style.setProperty("--glass-frost-opacity", String(depth.frostOpacity));
+    nav.style.setProperty("--glass-shadow-x", `${depth.shadowBiasX}px`);
+    nav.style.setProperty("--glass-aura-scale", String(depth.auraScale));
+    nav.style.setProperty("--glass-aura-opacity", String(depth.auraOpacity));
 
     if (gesture.direction !== motion.direction) {
       gesture.direction = motion.direction;
@@ -317,6 +356,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     nav.style.setProperty("--glass-squash-y", reduceMotion ? "1" : "1.018");
     nav.style.setProperty("--glass-highlight-x", "0px");
     nav.style.setProperty("--glass-bulge", "0");
+    nav.style.setProperty("--glass-proximity", "1");
+    nav.style.setProperty("--glass-icon-parallax-x", "0px");
+    nav.style.setProperty("--glass-refraction-x", "0px");
+    nav.style.setProperty("--glass-neighbor-shift", "0px");
+    nav.style.setProperty("--glass-neighbor-shift-inverse", "0px");
+    nav.style.setProperty("--glass-frost-opacity", "1");
+    nav.style.setProperty("--glass-shadow-x", "0px");
+    nav.style.setProperty("--glass-aura-scale", reduceMotion ? "1.1" : "1.18");
+    nav.style.setProperty("--glass-aura-opacity", reduceMotion ? "0.34" : "0.48");
     nav.dataset.glassDirection = "idle";
     nav.dataset.glassSettling = "true";
     if (keepPreview) markPreview(index);
@@ -327,6 +375,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
         if (nav.dataset.glassSettling !== "true") return;
         nav.style.setProperty("--glass-stretch", "1");
         nav.style.setProperty("--glass-squash-y", "1");
+        nav.style.setProperty("--glass-aura-scale", "1.11");
         reboundTimer.current = null;
       }, GLASS_REBOUND_MS);
     }
@@ -341,6 +390,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       nav.style.removeProperty("--glass-squash-y");
       nav.style.removeProperty("--glass-highlight-x");
       nav.style.removeProperty("--glass-bulge");
+      nav.style.removeProperty("--glass-proximity");
+      nav.style.removeProperty("--glass-icon-parallax-x");
+      nav.style.removeProperty("--glass-refraction-x");
+      nav.style.removeProperty("--glass-neighbor-shift");
+      nav.style.removeProperty("--glass-neighbor-shift-inverse");
+      nav.style.removeProperty("--glass-frost-opacity");
+      nav.style.removeProperty("--glass-shadow-x");
+      nav.style.removeProperty("--glass-aura-scale");
+      nav.style.removeProperty("--glass-aura-opacity");
       markPreview(null);
       settleTimer.current = null;
     }, GLASS_SETTLE_MS);
@@ -395,6 +453,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     nav.style.setProperty("--glass-squash-y", "1");
     nav.style.setProperty("--glass-highlight-x", "0px");
     nav.style.setProperty("--glass-bulge", "0");
+    nav.style.setProperty("--glass-proximity", "1");
+    nav.style.setProperty("--glass-icon-parallax-x", "0px");
+    nav.style.setProperty("--glass-refraction-x", "0px");
+    nav.style.setProperty("--glass-neighbor-shift", "0px");
+    nav.style.setProperty("--glass-neighbor-shift-inverse", "0px");
+    nav.style.setProperty("--glass-frost-opacity", "1");
+    nav.style.setProperty("--glass-shadow-x", "0px");
+    nav.style.setProperty("--glass-aura-scale", "1.15");
+    nav.style.setProperty("--glass-aura-opacity", "0.46");
     markPreview(index);
 
     try {
@@ -489,7 +556,12 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
     >
-      <span className={styles.glassLens} aria-hidden="true" />
+      <span className={styles.glassAura} aria-hidden="true" />
+      <span className={styles.glassLens} aria-hidden="true">
+        <span className={styles.glassFrost} />
+        <span className={styles.glassRim} />
+        <span className={styles.glassSweep} />
+      </span>
       {transition && (
         <span
           className="mobile-nav-transition-lens"

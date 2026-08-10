@@ -17,6 +17,19 @@ export interface LiquidGlassMotion {
   direction: -1 | 0 | 1;
 }
 
+export interface LiquidGlassDepth {
+  magnetizedPosition: number;
+  magnetOffsetPixels: number;
+  proximity: number;
+  iconParallaxX: number;
+  refractionX: number;
+  neighborShift: number;
+  frostOpacity: number;
+  shadowBiasX: number;
+  auraScale: number;
+  auraOpacity: number;
+}
+
 export function liquidGlassPosition(
   clientX: number,
   left: number,
@@ -71,6 +84,61 @@ export function liquidGlassMotion(velocityX: number, reduceMotion: boolean): Liq
     highlightShift,
     bulge: Math.min(0.055, speed * 0.04),
     direction,
+  };
+}
+
+export function liquidGlassDepth(
+  position: number,
+  previewIndex: number,
+  width: number,
+  itemCount: number,
+  velocityX: number,
+  reduceMotion: boolean,
+): LiquidGlassDepth {
+  const safeCount = Math.max(1, Math.floor(itemCount));
+  const safeWidth = Math.max(1, width);
+  const tabWidth = safeWidth / safeCount;
+  const clampedPosition = Math.max(0, Math.min(safeCount - 1, position));
+  const clampedPreview = Math.max(0, Math.min(safeCount - 1, previewIndex));
+  const centerDeltaPixels = (clampedPreview - clampedPosition) * tabWidth;
+  const proximity = Math.max(0, 1 - Math.min(1, Math.abs(centerDeltaPixels) / Math.max(1, tabWidth * 0.5)));
+
+  if (reduceMotion) {
+    return {
+      magnetizedPosition: clampedPosition,
+      magnetOffsetPixels: 0,
+      proximity: 0,
+      iconParallaxX: 0,
+      refractionX: 0,
+      neighborShift: 0,
+      frostOpacity: 1,
+      shadowBiasX: 0,
+      auraScale: 1.1,
+      auraOpacity: 0.34,
+    };
+  }
+
+  const magnetOffsetPixels = Math.max(
+    -1.8,
+    Math.min(1.8, centerDeltaPixels * 0.14 * proximity * proximity),
+  );
+  const magnetizedPosition = Math.max(
+    0,
+    Math.min(safeCount - 1, clampedPosition + magnetOffsetPixels / tabWidth),
+  );
+  const speed = Math.abs(velocityX);
+
+  return {
+    magnetizedPosition,
+    magnetOffsetPixels,
+    proximity,
+    iconParallaxX: Math.max(-1.1, Math.min(1.1, velocityX * -0.55)),
+    refractionX: Math.max(-0.7, Math.min(0.7, velocityX * -0.3)),
+    neighborShift: Math.min(1.15, proximity * 1.15),
+    frostOpacity: Math.max(0.78, 1 - speed * 0.14),
+    shadowBiasX: Math.max(-1.4, Math.min(1.4, velocityX * -0.75)),
+    auraScale: 1.1 + proximity * 0.05,
+    auraOpacity: 0.3 + proximity * 0.18,
   };
 }
 
