@@ -61,8 +61,11 @@ export function RoutineSheet({
 
   useEffect(() => {
     if (!open || !isStandaloneLifeOS()) return;
-    setDraft(readFormDraft(draftKey));
-    setDraftVersion((current) => current + 1);
+    const frame = window.requestAnimationFrame(() => {
+      setDraft(readFormDraft(draftKey));
+      setDraftVersion((current) => current + 1);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [draftKey, open]);
 
   useEffect(() => {
