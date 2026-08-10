@@ -1,7 +1,7 @@
-import type { AtomicLifeOSIntent, LifeOSCommand } from "@lifeos/commands";
+import type { ApplyLifeChangeProposalResponse, AtomicLifeOSIntent, LifeOSCommand } from "@lifeos/commands";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { removeEventFromSnapshot, removeTaskFromSnapshot, setTaskCompletedEntity } from "@/lib/items/item-operations";
 import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
+import { removeEventFromSnapshot, removeTaskFromSnapshot, setTaskCompletedEntity } from "@/lib/items/item-operations";
 import { setRoutineActiveEntity } from "@/lib/routines/routine-operations";
 import {
   completeWorkSessionEntity,
@@ -9,7 +9,7 @@ import {
   startWorkSessionEntity,
 } from "@/lib/work-sessions/work-session-operations";
 
-export type OfflineMutationStatus = "pending" | "failed";
+export type OfflineMutationStatus = "pending" | "failed" | "synced";
 
 export interface OfflineMutationRecord {
   id: string;
@@ -19,19 +19,17 @@ export interface OfflineMutationRecord {
   status: OfflineMutationStatus;
   enqueuedAt: string;
   attemptCount: number;
+  snapshotBefore: LifeOSSnapshot;
   lastAttemptAt?: string;
   lastError?: string;
-}
-
-export interface QueuedLifeOSMutationResult {
-  queued: true;
-  queueId: string;
-  summary: string;
+  syncedAt?: string;
+  appliedResult?: ApplyLifeChangeProposalResponse;
 }
 
 export function createOfflineMutationRecord(
   workspaceId: string,
   command: LifeOSCommand,
+  snapshotBefore: LifeOSSnapshot,
 ): OfflineMutationRecord {
   return {
     id: command.id,
@@ -41,6 +39,39 @@ export function createOfflineMutationRecord(
     status: "pending",
     enqueuedAt: command.receivedAt,
     attemptCount: 0,
+    snapshotBefore,
+  };
+}
+
+export function offlineChangeSetId(commandId: string): string {
+  return `offline:${commandId}`;
+}
+
+export function offlineCommandIdFromChangeSet(changeSetId: string): string | undefined {
+  return changeSetId.startsWith("offline:") ? changeSetId.slice("offline:".length) || undefined : undefined;
+}
+
+export function optimisticOfflineApplyResponse(
+  record: OfflineMutationRecord,
+): ApplyLifeChangeProposalResponse {
+  const intent = record.command.intent;
+  const entityIds = "entityId" in intent
+    ? [intent.entityId]
+    : "taskId" in intent
+      ? [intent.taskId]
+      : "routineId" in intent
+        ? [intent.routineId]
+        : "workSessionId" in intent
+          ? [intent.workSessionId]
+          : [];
+  return {
+    status: "applied",
+    proposalId: `offline-proposal:${record.id}`,
+    changeSetId: offlineChangeSetId(record.id),
+    appliedAt: record.command.receivedAt,
+    revision: 0,
+    entityIds,
+    summary: `${record.summary} Saved offline and waiting to sync.`,
   };
 }
 
