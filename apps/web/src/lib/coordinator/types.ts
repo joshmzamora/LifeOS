@@ -4,6 +4,7 @@ export type CoordinatorIntentKind =
   | "create_task"
   | "create_event"
   | "replan_schedule"
+  | "clear_schedule_window"
   | "defer_work_session"
   | "skip_work_session"
   | "start_work_session"
@@ -20,7 +21,7 @@ export interface CoordinatorUnderstanding {
   estimatedMinutes?: number;
   start?: string;
   end?: string;
-  dateHint?: "today" | "tomorrow" | "tonight" | "afternoon";
+  dateHint?: "today" | "tomorrow" | "tonight" | "morning" | "afternoon" | "evening";
   notBefore?: string;
   confidence: number;
 }
@@ -30,6 +31,12 @@ export interface BrowserModelSettings {
   providerName: string;
   endpoint: string;
   model: string;
+}
+
+export interface CoordinatorPendingClarification {
+  conversationId: string;
+  originalText: string;
+  understanding: CoordinatorUnderstanding;
 }
 
 export type CoordinatorResult =
@@ -44,12 +51,14 @@ export type CoordinatorResult =
       title: string;
       message: string;
       adapter: string;
+      referencedWorkSessionId?: string;
     }
   | {
       kind: "clarification";
       summary: string;
       questions: ClarificationQuestion[];
       adapter: string;
+      pending: CoordinatorPendingClarification;
     };
 
 export interface BrowserCommandAdapter {

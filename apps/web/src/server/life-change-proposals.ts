@@ -170,6 +170,7 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
     "defer_work_session",
     "set_routine_active",
     "replan_schedule",
+    "clear_schedule_window",
     "make_room",
   ];
   if (!supported.includes(kind)) {
@@ -195,6 +196,9 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
   }
   if (kind === "delete_entity" && !["event", "task", "routine", "workSession"].includes(String(value.entityType))) {
     throw new ProposalRequestError("invalid_command", "delete_entity requires a supported entity type.", 400);
+  }
+  if (kind === "clear_schedule_window" && !isRecord(value.protectedWindow)) {
+    throw new ProposalRequestError("invalid_command", "clear_schedule_window requires a protected window.", 400);
   }
   return value as unknown as AtomicLifeOSIntent;
 }
@@ -769,7 +773,7 @@ function boundedReplan(
 function riskFor(intent: AtomicLifeOSIntent, changes: ProposedEntityChange[]): LifeChangeProposal["risk"] {
   let level: ProposalRiskLevel = "routine_reversible";
   if (intent.kind === "delete_entity") level = "destructive";
-  else if (intent.kind === "replan_schedule" || intent.kind === "make_room" ||
+  else if (intent.kind === "replan_schedule" || intent.kind === "clear_schedule_window" || intent.kind === "make_room" ||
       intent.kind === "defer_work_session" ||
       intent.kind === "create_event" || intent.kind === "update_event" ||
       changes.some((change) => change.entityType === "workSession" || change.entityType === "routine")) {
@@ -960,6 +964,40 @@ function buildChanges(
     changes = result.changes;
     schedule = result.schedule;
     schedulerActions.push(result.action);
+  } else if (intent.kind === "clear_schedule_window") {
+    const planning = parsePlanning(intent);
+    const protectedWindow = parsePlanning({ window: intent.protectedWindow, rules: intent.rules }).window;
+    const movable = snapshot.workSessions.filter((session) =>
+      session.status === "planned" &&
+      timingOverlaps({ start: session.plannedStart, end: session.plannedEnd }, protectedWindow));
+    if (movable.length > 0) {
+      const blocker: Event = {
+        id: generatedId(command.id, "protected-window"),
+        title: "Protected free time",
+        start: protectedWindow.start,
+        end: protectedWindow.end,
+        category: "LifeOS",
+        schedulingType: "fixed",
+        createdAt: command.receivedAt,
+        updatedAt: command.receivedAt,
+        source: sourceFor(command),
+      };
+      const taskIds = new Set(movable.map((session) => session.taskId));
+      const result = boundedReplan(
+        snapshot,
+        { ...snapshot, events: [...snapshot.events, blocker] },
+        planning,
+        command,
+        {
+          taskIds,
+          movableSessionIds: new Set(movable.map((session) => session.id)),
+          provenanceKind: "replan",
+        },
+      );
+      changes = result.changes;
+      schedule = result.schedule;
+      schedulerActions.push(result.action);
+    }
   } else if (intent.kind === "make_room") {
     const task = createTask(intent.task, command, generatedId(command.id, "task"), proposalId, missing, clarifications, defaultedFields);
     if (task.estimatedMinutes === undefined) {

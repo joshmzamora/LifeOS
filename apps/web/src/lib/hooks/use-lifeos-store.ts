@@ -28,6 +28,7 @@ import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 interface LifeOSStore {
   data: LifeOSSnapshot;
   loading: boolean;
+  connection: "online" | "cached" | "unavailable";
   error: string | null;
   refresh(): Promise<LifeOSSnapshot | undefined>;
   proposeEvent(input: NewEventInput, eventId?: string): Promise<LifeChangeProposal>;
@@ -43,20 +44,20 @@ interface LifeOSStore {
   proposeReplan(date: Date, preferences: LifeOSPreferences, notBefore?: string): Promise<LifeChangeProposal>;
   applyLifeChangeProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   undoChangeSet(changeSetId: string): Promise<UndoChangeSetResponse>;
-  deleteEvent(id: string): Promise<void>;
-  deleteTask(id: string): Promise<void>;
-  startWorkSession(id: string): Promise<void>;
-  completeWorkSession(id: string): Promise<void>;
-  skipWorkSession(id: string): Promise<void>;
+  deleteEvent(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  deleteTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  startWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  completeWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  skipWorkSession(id: string): Promise<ApplyLifeChangeProposalResponse>;
   proposeDeferWorkSession(
     id: string,
     window: SchedulerWindow,
     preferences: LifeOSPreferences,
     notBefore?: string,
   ): Promise<LifeChangeProposal>;
-  toggleTask(id: string): Promise<void>;
-  setRoutineActive(id: string, active: boolean): Promise<void>;
-  deleteRoutine(id: string): Promise<void>;
+  toggleTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  setRoutineActive(id: string, active: boolean): Promise<ApplyLifeChangeProposalResponse>;
+  deleteRoutine(id: string): Promise<ApplyLifeChangeProposalResponse>;
 }
 
 export type NewEventInput = EventInput;
@@ -67,6 +68,7 @@ export function useLifeOSStore(): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
   const [data, setData] = useState<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
+  const [connection, setConnection] = useState<LifeOSStore["connection"]>("online");
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -74,10 +76,12 @@ export function useLifeOSStore(): LifeOSStore {
     try {
       const snapshot = await repository.current.getSnapshot();
       setData(snapshot);
+      setConnection(repository.current.lastReadSource === "cache" ? "cached" : "online");
       setError(null);
       return snapshot;
     } catch {
-      setError("Your schedule could not be opened. Check the Worker connection.");
+      setConnection("unavailable");
+      setError("LifeOS can’t reach your workspace yet. Check your connection and try again.");
       return undefined;
     }
   }, []);
@@ -85,6 +89,9 @@ export function useLifeOSStore(): LifeOSStore {
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
     refresh().finally(() => setLoading(false));
+    const reconnect = () => { void refresh(); };
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
   }, [refresh]);
 
   const proposeEvent = useCallback((input: NewEventInput, eventId?: string) => {
@@ -150,12 +157,13 @@ export function useLifeOSStore(): LifeOSStore {
     summary: string,
   ) => {
     const proposal = await requestManualProposal(intent, summary);
-    await requestApplyLifeChangeProposal(proposal.id);
+    const result = await requestApplyLifeChangeProposal(proposal.id);
     await refresh();
+    return result;
   }, [refresh]);
 
   const deleteEntity = useCallback(async (entityType: EntityType, id: string) => {
-    await executeRoutineMutation(
+    return executeRoutineMutation(
       { kind: "delete_entity", entityType, entityId: id },
       `Delete this ${entityType}.`,
     );
@@ -198,7 +206,7 @@ export function useLifeOSStore(): LifeOSStore {
 
   const toggleTask = useCallback((id: string) => {
     const task = data.tasks.find((item) => item.id === id);
-    if (!task) return Promise.resolve();
+    if (!task) return Promise.reject(new Error("That task no longer exists. LifeOS refreshed your current plan."));
     return executeRoutineMutation(
       { kind: "set_task_status", taskId: id, status: task.completed ? "open" : "completed" },
       task.completed ? "Reopen this task." : "Complete this task.",
@@ -213,6 +221,7 @@ export function useLifeOSStore(): LifeOSStore {
   return {
     data,
     loading,
+    connection,
     error,
     refresh,
     proposeEvent,

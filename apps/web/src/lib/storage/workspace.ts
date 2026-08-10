@@ -1,8 +1,10 @@
+import { WORKSPACE_ID_PATTERN } from "./workspace-identity";
+
 const WORKSPACE_KEY = "lifeos.workspace";
 const WORKSPACE_BRIDGE_COOKIE = "lifeos_workspace_bridge";
 const WORKSPACE_BRIDGE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
-export const WORKSPACE_HEADER = "x-lifeos-workspace";
-export const WORKSPACE_ID_PATTERN = /^[a-zA-Z0-9_-]{8,128}$/;
+export { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
+let volatileWorkspaceId: string | null = null;
 
 interface WorkspaceEnvironment {
   storage: Pick<Storage, "getItem" | "setItem">;
@@ -26,7 +28,11 @@ function bridgeCookie(workspaceId: string, maxAge: number): string {
 }
 
 function syncWorkspaceBridge(environment: WorkspaceEnvironment, workspaceId: string): void {
-  environment.setCookie(bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS));
+  try {
+    environment.setCookie(bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS));
+  } catch {
+    // Storage-restricted browsers can still use the active in-memory workspace.
+  }
 }
 
 export function resolveWorkspaceId(environment: WorkspaceEnvironment): string {
@@ -54,21 +60,55 @@ function browserEnvironment(): WorkspaceEnvironment {
     storage: window.localStorage,
     cookie: document.cookie,
     setCookie: (value) => {
-      document.cookie = value;
+      document.cookie = window.location.protocol === "https:"
+        ? value
+        : value.replace(/; Secure$/, "");
     },
     createId: () => crypto.randomUUID(),
   };
 }
 
 export function getWorkspaceId(): string {
-  return resolveWorkspaceId(browserEnvironment());
+  try {
+    const resolved = resolveWorkspaceId(browserEnvironment());
+    volatileWorkspaceId = resolved;
+    return resolved;
+  } catch {
+    if (volatileWorkspaceId) return volatileWorkspaceId;
+    let bridged: string | null = null;
+    try {
+      bridged = readCookie(document.cookie, WORKSPACE_BRIDGE_COOKIE);
+    } catch {
+      // Some embedded and privacy-restricted browsers deny all persistent storage.
+    }
+    volatileWorkspaceId = bridged && WORKSPACE_ID_PATTERN.test(bridged)
+      ? bridged
+      : crypto.randomUUID();
+    try {
+      const value = bridgeCookie(volatileWorkspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS);
+      document.cookie = window.location.protocol === "https:"
+        ? value
+        : value.replace(/; Secure$/, "");
+    } catch {
+      // The app remains usable for this tab even if every browser store is denied.
+    }
+    return volatileWorkspaceId;
+  }
 }
 
 export function setWorkspaceId(workspaceId: string): void {
   if (!WORKSPACE_ID_PATTERN.test(workspaceId)) {
     throw new Error("Backup contains an invalid workspace recovery key.");
   }
-  const environment = browserEnvironment();
-  environment.storage.setItem(WORKSPACE_KEY, workspaceId);
-  syncWorkspaceBridge(environment, workspaceId);
+  volatileWorkspaceId = workspaceId;
+  try {
+    const environment = browserEnvironment();
+    environment.storage.setItem(WORKSPACE_KEY, workspaceId);
+    syncWorkspaceBridge(environment, workspaceId);
+  } catch {
+    const value = bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS);
+    document.cookie = window.location.protocol === "https:"
+      ? value
+      : value.replace(/; Secure$/, "");
+  }
 }

@@ -114,8 +114,8 @@ export function RoutineSheet({
         <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="routine-proposal-title">
           <header className="sheet-header">
             <div>
-              <p className="eyebrow">Life change proposal</p>
-              <h2 id="routine-proposal-title">Review routine changes</h2>
+              <p className="eyebrow">Review</p>
+              <h2 id="routine-proposal-title">Check routine changes</h2>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" disabled={applying}>
               <X aria-hidden="true" size={21} />
@@ -124,7 +124,7 @@ export function RoutineSheet({
           <div className={styles.proposalReview}>
             <div className={styles.proposalSafety}>
               <ShieldCheck aria-hidden="true" size={18} />
-              <span>Nothing has changed yet. LifeOS will apply this proposal atomically.</span>
+              <span>Nothing has changed yet. LifeOS will apply only what you see here.</span>
             </div>
             {proposal.mutations.map((change) => (
               <div className={styles.proposalChange} key={`${change.entityType}:${change.entityId}`}>

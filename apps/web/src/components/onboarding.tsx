@@ -1,42 +1,53 @@
-import { Bot, CalendarPlus, FileText, ImageUp, Link2 } from "lucide-react";
+import { CalendarPlus, CheckSquare2, Repeat2 } from "lucide-react";
 
 interface OnboardingProps {
-  onManualEntry(): void;
+  onAddEvent(): void;
+  onAddTask(): void;
+  onAddRoutine(): void;
 }
 
-const futureOptions = [
-  { label: "Upload screenshot", icon: ImageUp },
-  { label: "Upload PDF", icon: FileText },
-  { label: "Import ICS", icon: Link2 },
-  { label: "Tell an AI", icon: Bot },
-];
-
-export function Onboarding({ onManualEntry }: OnboardingProps) {
+export function Onboarding({ onAddEvent, onAddTask, onAddRoutine }: OnboardingProps) {
   return (
     <section className="onboarding" aria-labelledby="onboarding-title">
       <div className="onboarding-copy">
-        <p className="eyebrow">Your schedule starts here</p>
-        <h2 id="onboarding-title">Build your week</h2>
-        <p>Add the things that already have a place in your life. Your schedule lives in your LifeOS Worker.</p>
+        <p className="eyebrow">Start with what is real</p>
+        <h2 id="onboarding-title">Give LifeOS something to hold</h2>
+        <p>
+          Tell LifeOS about a deadline, commitment, or routine above. It will ask for any missing
+          detail and show you a proposal before anything changes.
+        </p>
       </div>
 
-      <div className="onboarding-options">
-        <button className="import-option import-option-primary" type="button" onClick={onManualEntry}>
-          <CalendarPlus aria-hidden="true" size={20} />
-          <span>
-            <strong>Enter manually</strong>
-            <small>Add a class, appointment, or task</small>
-          </span>
-        </button>
-        {futureOptions.map(({ label, icon: Icon }) => (
-          <button className="import-option" type="button" key={label} disabled>
-            <Icon aria-hidden="true" size={19} />
+      <div>
+        <p className="onboarding-form-label">Or add one directly</p>
+        <div className="onboarding-options">
+          <button className="import-option import-option-primary" type="button" onClick={onAddTask}>
+            <CheckSquare2 aria-hidden="true" size={20} />
             <span>
-              <strong>{label}</strong>
-              <small>Planned</small>
+              <strong>Add a task</strong>
+              <small>Work that needs time</small>
             </span>
           </button>
-        ))}
+          <button className="import-option" type="button" onClick={onAddEvent}>
+            <CalendarPlus aria-hidden="true" size={20} />
+            <span>
+              <strong>Add an event</strong>
+              <small>Something with a set time</small>
+            </span>
+          </button>
+          <button className="import-option" type="button" onClick={onAddRoutine}>
+            <Repeat2 aria-hidden="true" size={20} />
+            <span>
+              <strong>Add a routine</strong>
+              <small>A repeating part of your week</small>
+            </span>
+          </button>
+        </div>
+        <div className="onboarding-steps" aria-label="How LifeOS gets started">
+          <span><strong>1</strong><small>Capture what is true</small></span>
+          <span><strong>2</strong><small>Review the change</small></span>
+          <span><strong>3</strong><small>Let LifeOS place the work</small></span>
+        </div>
       </div>
     </section>
   );
