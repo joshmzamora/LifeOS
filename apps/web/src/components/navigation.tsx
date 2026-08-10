@@ -32,6 +32,7 @@ type LensStyle = CSSProperties & {
 export function Navigation({ activeView, onChange }: NavigationProps) {
   const [transition, setTransition] = useState<TabTransition | null>(null);
   const clearTransitionTimer = useRef<number | null>(null);
+  const transitionKey = useRef(0);
 
   useEffect(() => () => {
     if (clearTransitionTimer.current !== null) {
@@ -49,7 +50,8 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       window.clearTimeout(clearTransitionTimer.current);
     }
 
-    setTransition({ key: Date.now(), from, to });
+    transitionKey.current += 1;
+    setTransition({ key: transitionKey.current, from, to });
     clearTransitionTimer.current = window.setTimeout(() => {
       setTransition(null);
       clearTransitionTimer.current = null;
