@@ -5,6 +5,7 @@ import type { LifeOSSnapshot, Task } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
 import { AlertTriangle, CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import styles from "./item-management.module.css";
 import { DayStrip } from "@/components/day-strip";
 import { CoordinatorComposer } from "@/components/coordinator-composer";
@@ -137,6 +138,8 @@ export function TodayView({
   notificationDriftGraceMinutes = 15,
 }: TodayViewProps) {
   const [now, setNow] = useState(() => new Date());
+  const [deleteEvent, setDeleteEvent] = useState<{ eventId: string; title: string; recurring: boolean } | null>(null);
+  const [deletingEvent, setDeletingEvent] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
@@ -286,6 +289,17 @@ export function TodayView({
     }
   }
 
+  async function confirmDeleteEvent() {
+    if (!deleteEvent || deletingEvent) return;
+    setDeletingEvent(true);
+    try {
+      await onDeleteEvent(deleteEvent.eventId);
+      setDeleteEvent(null);
+    } finally {
+      setDeletingEvent(false);
+    }
+  }
+
   const busy = activePlanPreviewState.status === "loading" || activePlanPreviewState.status === "applying";
 
   return (
@@ -393,12 +407,11 @@ export function TodayView({
                           <button
                             type="button"
                             className={styles.danger}
-                            onClick={() => {
-                              const suffix = occurrence.recurrence ? " and all of its occurrences" : "";
-                              if (window.confirm(`Delete “${occurrence.title}”${suffix}? This cannot be undone.`)) {
-                                void onDeleteEvent(occurrence.eventId);
-                              }
-                            }}
+                            onClick={() => setDeleteEvent({
+                              eventId: occurrence.eventId,
+                              title: occurrence.title,
+                              recurring: Boolean(occurrence.recurrence),
+                            })}
                             aria-label={`Delete ${occurrence.title}`}
                           >
                             <Trash2 aria-hidden="true" size={14} />
@@ -427,6 +440,19 @@ export function TodayView({
           )}
         </>
       )}
+
+      <ConfirmActionSheet
+        open={deleteEvent !== null}
+        title={deleteEvent?.recurring ? "Delete recurring event?" : "Delete event?"}
+        message={deleteEvent
+          ? `“${deleteEvent.title}”${deleteEvent.recurring ? " and all of its occurrences" : ""} will be removed. This cannot be undone.`
+          : ""}
+        confirmLabel="Delete Event"
+        destructive
+        pending={deletingEvent}
+        onCancel={() => setDeleteEvent(null)}
+        onConfirm={() => void confirmDeleteEvent()}
+      />
 
       {activeDeferSessionId && (
         <DeferWorkSessionSheet
@@ -457,6 +483,20 @@ function TaskList({
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
 }) {
+  const [deleteTask, setDeleteTask] = useState<Task | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDeleteTask() {
+    if (!deleteTask || deleting) return;
+    setDeleting(true);
+    try {
+      await onDeleteTask(deleteTask.id);
+      setDeleteTask(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <section className="task-section" aria-labelledby="due-today-title">
       <div className="section-heading">
@@ -490,11 +530,7 @@ function TaskList({
                 <button
                   type="button"
                   className={styles.danger}
-                  onClick={() => {
-                    if (window.confirm(`Delete “${task.title}”? This cannot be undone.`)) {
-                      void onDeleteTask(task.id);
-                    }
-                  }}
+                  onClick={() => setDeleteTask(task)}
                   aria-label={`Delete ${task.title}`}
                 >
                   <Trash2 aria-hidden="true" size={14} />
@@ -504,6 +540,16 @@ function TaskList({
           </li>
         ))}
       </ul>
+      <ConfirmActionSheet
+        open={deleteTask !== null}
+        title="Delete task?"
+        message={deleteTask ? `“${deleteTask.title}” will be removed. This cannot be undone.` : ""}
+        confirmLabel="Delete Task"
+        destructive
+        pending={deleting}
+        onCancel={() => setDeleteTask(null)}
+        onConfirm={() => void confirmDeleteTask()}
+      />
     </section>
   );
 }
