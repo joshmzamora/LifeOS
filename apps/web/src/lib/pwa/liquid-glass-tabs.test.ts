@@ -5,6 +5,7 @@ import {
   liquidGlassPixelOffset,
   liquidGlassPosition,
   shouldCancelLiquidGlassGesture,
+  shouldSimplifyLiquidGlass,
   shouldStartLiquidGlassScrub,
   smoothLiquidGlassVelocity,
 } from "./liquid-glass-tabs";
@@ -75,6 +76,13 @@ describe("liquid glass tab scrubbing", () => {
     expect(boundary.refractionX).toBe(-0.7);
     expect(boundary.frostOpacity).toBe(0.78);
     expect(boundary.shadowBiasX).toBe(-1.4);
+  });
+
+  it("switches rich optics out of the hot path only at fast thumb speeds", () => {
+    expect(shouldSimplifyLiquidGlass(0.54, false)).toBe(false);
+    expect(shouldSimplifyLiquidGlass(0.55, false)).toBe(true);
+    expect(shouldSimplifyLiquidGlass(-0.8, false)).toBe(true);
+    expect(shouldSimplifyLiquidGlass(10, true)).toBe(false);
   });
 
   it("removes optical deformation and depth motion for reduced-motion users", () => {

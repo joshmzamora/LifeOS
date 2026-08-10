@@ -1,6 +1,7 @@
 export const HOLD_TO_SCRUB_MS = 70;
 export const HORIZONTAL_SCRUB_THRESHOLD = 3;
 export const VERTICAL_CANCEL_THRESHOLD = 14;
+export const LIQUID_GLASS_FAST_SPEED = 0.55;
 
 export interface LiquidGlassPosition {
   position: number;
@@ -140,6 +141,10 @@ export function liquidGlassDepth(
     auraScale: 1.1 + proximity * 0.05,
     auraOpacity: 0.3 + proximity * 0.18,
   };
+}
+
+export function shouldSimplifyLiquidGlass(velocityX: number, reduceMotion: boolean): boolean {
+  return !reduceMotion && Math.abs(velocityX) >= LIQUID_GLASS_FAST_SPEED;
 }
 
 export function shouldStartLiquidGlassScrub(deltaX: number): boolean {
