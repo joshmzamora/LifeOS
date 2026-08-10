@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { addDays, isSameLocalDay, startOfLocalDay } from "@/lib/dates/calendar";
 import styles from "./day-strip.module.css";
 
@@ -21,15 +21,11 @@ function dayDistance(a: Date, b: Date): number {
 
 export function DayStrip({ selectedDate, onSelect }: DayStripProps) {
   const today = new Date();
-  const [anchorDate, setAnchorDate] = useState(() => today);
   const swipe = useRef<SwipeState | null>(null);
   const suppressClick = useRef(false);
-  const days = Array.from({ length: 7 }, (_, index) => addDays(anchorDate, index - 2));
-
-  useEffect(() => {
-    const distance = dayDistance(selectedDate, anchorDate);
-    if (distance < -2 || distance > 4) setAnchorDate(selectedDate);
-  }, [selectedDate, anchorDate]);
+  const selectedFromToday = dayDistance(selectedDate, today);
+  const displayAnchor = selectedFromToday < -2 || selectedFromToday > 4 ? selectedDate : today;
+  const days = Array.from({ length: 7 }, (_, index) => addDays(displayAnchor, index - 2));
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (document.documentElement.dataset.lifeosStandalone !== "true") return;
