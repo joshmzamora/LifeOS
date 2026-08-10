@@ -1,0 +1,25 @@
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .add-sheet .sheet-header {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"] {
+    animation: none !important;
+    cursor: grabbing;
+    will-change: transform;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"] .sheet-header {
+    cursor: grabbing;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"]::before {
+    background: rgba(45,56,52,.48);
+    transform: scaleX(1.08);
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    transition: transform 180ms cubic-bezier(.2,.9,.2,1.08), background 180ms ease;
+  }
+}
