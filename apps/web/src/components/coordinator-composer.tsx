@@ -109,8 +109,9 @@ export function speechVoiceScore(
   const preferredBase = preferred.split("-")[0];
   const candidateBase = candidate.split("-")[0];
   let score = 0;
-  if (candidate === preferred) score += 100;
-  else if (candidateBase && candidateBase === preferredBase) score += 60;
+  if (candidate === preferred) score = 100;
+  else if (candidateBase && candidateBase === preferredBase) score = 60;
+  else return 0;
   if (voice.localService) score += 12;
   if (voice.default) score += 4;
   return score;
@@ -228,11 +229,14 @@ export function CoordinatorComposer({
   }, [handsFree]);
 
   useEffect(() => {
+    let stored = false;
     try {
-      setSpeakReplies(window.localStorage.getItem(VOICE_REPLY_STORAGE_KEY) === "true");
+      stored = window.localStorage.getItem(VOICE_REPLY_STORAGE_KEY) === "true";
     } catch {
       // Storage can be unavailable in private or restricted browser contexts.
     }
+    const timer = window.setTimeout(() => setSpeakReplies(stored), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => () => {
