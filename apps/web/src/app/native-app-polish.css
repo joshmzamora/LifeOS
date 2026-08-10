@@ -1,0 +1,275 @@
+/* Final standalone-only polish: prioritize native app chrome and touch behavior
+   without adding work to the liquid-glass scrub hot path. */
+
+@media (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] body,
+  html[data-lifeos-standalone="true"] .app-shell {
+    background: var(--paper);
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    scroll-padding-top: calc(env(safe-area-inset-top) + 76px);
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 108px);
+  }
+
+  /* The system surface itself floats above the home-indicator safe area. Move
+     the existing static blur from the full-width footer into the compact tab
+     control so content still reads through it without increasing scrub cost. */
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap {
+    border-top-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap::before {
+    opacity: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap .primary-nav {
+    border-radius: 27px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(245, 246, 241, .47)),
+      rgba(244, 246, 241, .68);
+    box-shadow:
+      0 10px 28px rgba(25, 32, 30, .13),
+      0 1px 2px rgba(25, 32, 30, .05),
+      inset 0 1px 0 rgba(255, 255, 255, .92),
+      inset 0 0 0 1px rgba(255, 255, 255, .5);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    transition:
+      background 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap:has(.primary-nav[data-glass-active="true"]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap .primary-nav[data-glass-active="true"] {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .68), rgba(242, 245, 239, .51)),
+      rgba(244, 246, 241, .72);
+    box-shadow:
+      0 12px 32px rgba(25, 32, 30, .145),
+      0 1px 3px rgba(25, 32, 30, .055),
+      inset 0 1px 0 rgba(255, 255, 255, .96),
+      inset 0 0 0 1px rgba(255, 255, 255, .56);
+  }
+
+  /* A native tab screen feels immediate. Keep the transition short and calm
+     instead of replaying a conspicuous web-page entrance animation. */
+  html[data-lifeos-standalone="true"] .view {
+    animation: lifeos-native-screen-in 170ms cubic-bezier(.22,.72,.2,1) both;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header h1 {
+    animation: none;
+    transform-origin: left top;
+    will-change: transform;
+    transition:
+      transform 210ms cubic-bezier(.2,.9,.2,1.04),
+      opacity 150ms ease;
+  }
+
+  /* Large-title -> compact-title behavior. The header only becomes a material
+     surface after the content has actually scrolled, matching native navigation
+     bars without paying for a live blur while the list is moving. */
+  html[data-lifeos-standalone="true"] .view-header {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 19;
+    margin-inline: -10px;
+    padding: 4px 10px 8px;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    transform: translateZ(0);
+    transition:
+      background 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .eyebrow {
+    transform-origin: left center;
+    transition:
+      opacity 130ms ease,
+      transform 190ms cubic-bezier(.2,.9,.2,1.04);
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .add-button {
+    transform-origin: right top;
+    transition:
+      opacity 120ms ease,
+      transform 190ms cubic-bezier(.2,.9,.2,1.06),
+      box-shadow 150ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header {
+    border-bottom-color: color-mix(in srgb, var(--line-dark) 58%, transparent);
+    background:
+      linear-gradient(180deg, rgba(244, 241, 232, .985), rgba(244, 241, 232, .94));
+    box-shadow: 0 8px 22px rgba(25, 32, 30, .055);
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header h1 {
+    transform: translate3d(0, 5px, 0) scale(.7);
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header .eyebrow {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(.96);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header .add-button {
+    transform: translate3d(0, 2px, 0) scale(.92);
+    box-shadow: 0 4px 12px rgba(23, 63, 56, .14), inset 0 1px 0 rgba(255, 255, 255, .2);
+  }
+
+  /* Individual blurred list cells are expensive during inertial scrolling and
+     visually busier than native grouped lists. Keep the depth, drop the live
+     per-row filtering. */
+  html[data-lifeos-standalone="true"] .task-list li,
+  html[data-lifeos-standalone="true"] .inbox-list li {
+    background: rgba(255, 255, 255, .62);
+    box-shadow:
+      0 4px 14px rgba(25, 32, 30, .04),
+      inset 0 1px 0 rgba(255, 255, 255, .82);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Forms should inherit the system accent/caret and still retain iOS' native
+     text editing behavior. */
+  html[data-lifeos-standalone="true"] :where(input, select, textarea) {
+    accent-color: var(--green);
+    caret-color: var(--green);
+  }
+
+  html[data-lifeos-standalone="true"] :where(input, textarea)::selection {
+    background: color-mix(in srgb, var(--green-soft) 84%, transparent);
+    color: var(--ink);
+  }
+
+  /* The sheet itself supplies the motion. Staggering every form row makes a
+     web modal feel choreographed, so all content settles together. */
+  html[data-lifeos-standalone="true"] .add-sheet .sheet-header,
+  html[data-lifeos-standalone="true"] .add-sheet .kind-switch,
+  html[data-lifeos-standalone="true"] .add-sheet .item-form > *,
+  html[data-lifeos-standalone="true"] .add-sheet .form-actions {
+    animation-delay: 0ms !important;
+    animation-duration: 190ms !important;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    border-color: rgba(255, 255, 255, .34);
+    box-shadow:
+      0 10px 24px rgba(23, 63, 56, .22),
+      inset 0 1px 0 rgba(255, 255, 255, .22);
+    transition:
+      transform 150ms cubic-bezier(.2,.9,.2,1.1),
+      opacity 120ms ease,
+      box-shadow 150ms ease;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header h1 {
+    transform: translate3d(0, 6px, 0) scale(.66);
+  }
+}
+
+/* Touch screens should never retain desktop hover colors after a tap. */
+@media (hover: none) and (pointer: coarse) {
+  html[data-lifeos-standalone="true"] .nav-item:not([data-active="true"]):hover {
+    background: transparent;
+    color: var(--ink-soft);
+  }
+
+  html[data-lifeos-standalone="true"] .day-chip:not([data-selected="true"]):hover {
+    background: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] .add-button:hover,
+  html[data-lifeos-standalone="true"] .button-primary:hover {
+    background:
+      radial-gradient(circle at 35% 10%, rgba(255,255,255,.18), transparent 46%),
+      var(--green);
+  }
+
+  html[data-lifeos-standalone="true"] .import-option:hover {
+    padding-left: 4px;
+    color: var(--ink-soft);
+  }
+
+  html[data-lifeos-standalone="true"] .import-option:hover strong {
+    color: var(--ink);
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type > button:hover {
+    border-color: var(--line);
+    background: transparent;
+  }
+
+  /* iOS-style press feedback: immediate opacity response without fighting the
+     transforms used by sheets, nav scrubbing, or task completion controls. */
+  html[data-lifeos-standalone="true"] :where(
+      .add-button,
+      .button-primary,
+      .button-secondary,
+      .kind-switch button,
+      .sheet-header > button,
+      .scheduling-type > button,
+      .form-actions button,
+      .quiet-empty button,
+      .connection-banner button,
+      .change-receipt button
+    ):active {
+    opacity: .68;
+    transition-duration: 45ms;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add:active {
+    transform: scale(.91);
+    box-shadow: 0 5px 14px rgba(23, 63, 56, .19);
+  }
+}
+
+@keyframes lifeos-native-screen-in {
+  from {
+    opacity: .72;
+    transform: translate3d(0, 3px, 0) scale(.998);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .view,
+  html[data-lifeos-standalone="true"] .view-header,
+  html[data-lifeos-standalone="true"] .view-header h1,
+  html[data-lifeos-standalone="true"] .view-header .eyebrow,
+  html[data-lifeos-standalone="true"] .view-header .add-button,
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    animation: none !important;
+    transition: none !important;
+  }
+}
