@@ -117,48 +117,52 @@ export function LifeOSApp() {
 
   useEffect(() => {
     if (store.loading || restoredEditorRecovery.current) return;
-    restoredEditorRecovery.current = true;
-    const recovery = readEditorRecoveryState();
-    if (!recovery) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (restoredEditorRecovery.current) return;
+      restoredEditorRecovery.current = true;
+      const recovery = readEditorRecoveryState();
+      if (!recovery) return;
 
-    if (recovery.type === "item") {
-      setInitialKind(recovery.kind);
-      if (!recovery.editingId) {
-        setEditingItem(null);
-        setSheetOpen(true);
+      if (recovery.type === "item") {
+        setInitialKind(recovery.kind);
+        if (!recovery.editingId) {
+          setEditingItem(null);
+          setSheetOpen(true);
+          return;
+        }
+        if (recovery.kind === "event") {
+          const item = store.data.events.find((event) => event.id === recovery.editingId);
+          if (item) {
+            setEditingItem({ kind: "event", item });
+            setSheetOpen(true);
+            return;
+          }
+        } else {
+          const item = store.data.tasks.find((task) => task.id === recovery.editingId);
+          if (item) {
+            setEditingItem({ kind: "task", item });
+            setSheetOpen(true);
+            return;
+          }
+        }
+        clearEditorRecoveryState();
         return;
       }
-      if (recovery.kind === "event") {
-        const item = store.data.events.find((event) => event.id === recovery.editingId);
-        if (item) {
-          setEditingItem({ kind: "event", item });
-          setSheetOpen(true);
-          return;
-        }
-      } else {
-        const item = store.data.tasks.find((task) => task.id === recovery.editingId);
-        if (item) {
-          setEditingItem({ kind: "task", item });
-          setSheetOpen(true);
-          return;
-        }
-      }
-      clearEditorRecoveryState();
-      return;
-    }
 
-    if (!recovery.editingId) {
-      setEditingRoutine(null);
-      setRoutineSheetOpen(true);
-      return;
-    }
-    const routine = store.data.routines.find((item) => item.id === recovery.editingId);
-    if (routine) {
-      setEditingRoutine(routine);
-      setRoutineSheetOpen(true);
-    } else {
-      clearEditorRecoveryState();
-    }
+      if (!recovery.editingId) {
+        setEditingRoutine(null);
+        setRoutineSheetOpen(true);
+        return;
+      }
+      const routine = store.data.routines.find((item) => item.id === recovery.editingId);
+      if (routine) {
+        setEditingRoutine(routine);
+        setRoutineSheetOpen(true);
+      } else {
+        clearEditorRecoveryState();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [store.data, store.loading]);
 
   useEffect(() => {
