@@ -14,7 +14,7 @@
   align-items: center;
 }
 
-.heading { justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.heading { justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .heading strong { font-size: 14px; letter-spacing: 0.01em; }
 .heading span { color: var(--muted); font-size: 11px; }
 .heading > div { display: flex; align-items: center; gap: 8px; }
@@ -26,6 +26,49 @@
   color: var(--muted);
   font-size: 11px;
 }
+
+.voiceModes {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin-bottom: 11px;
+}
+.voiceModeButton {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.48);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  touch-action: manipulation;
+  transition: border-color .14s ease, background .14s ease, color .14s ease, transform .12s ease;
+}
+.voiceModeButton span { font-weight: 650; }
+.voiceModeButton small {
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(0,0,0,.045);
+  color: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.voiceModeButton[data-active="true"] {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  background: color-mix(in srgb, var(--green-soft) 66%, white);
+  color: var(--green);
+}
+.voiceModeButton:not(:disabled):active { transform: scale(.97); }
+.voiceModeButton:disabled { opacity: .45; cursor: wait; }
+.voiceModeHint { margin-left: auto; color: var(--muted); font-size: 10px; }
 
 .conversation {
   display: grid;
@@ -57,6 +100,44 @@
 .thinking span:nth-child(3) { animation-delay: .3s; }
 .thinking em { margin-left: 5px; font-style: normal; }
 @keyframes coordinator-pulse { to { opacity: .25; transform: translateY(-2px); } }
+
+.speakingPanel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 9px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--green-soft) 52%, white);
+}
+.speakingPanel > div:nth-child(2) { display: grid; min-width: 0; gap: 1px; }
+.speakingPanel strong { font-size: 11px; }
+.speakingPanel small { overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.speakingPanel button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 8px;
+  background: rgba(255,255,255,.62);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+}
+.speakingPulse { display: flex; width: 24px; height: 20px; align-items: center; justify-content: center; gap: 2px; }
+.speakingPulse span {
+  width: 3px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--green);
+  animation: speaking-wave .68s ease-in-out infinite alternate;
+}
+.speakingPulse span:nth-child(2) { height: 14px; animation-delay: -.42s; }
+.speakingPulse span:nth-child(3) { height: 18px; animation-delay: -.2s; }
+.speakingPulse span:nth-child(4) { height: 10px; animation-delay: -.55s; }
+@keyframes speaking-wave { to { transform: scaleY(.42); opacity: .48; } }
 
 .inputRow {
   display: grid;
@@ -244,7 +325,14 @@
   .composer { margin-inline: -4px; padding: 15px 12px; }
   .heading { align-items: flex-start; flex-direction: column; gap: 3px; }
   .heading > div { width: 100%; justify-content: space-between; }
+  .voiceModes { gap: 6px; overflow-x: auto; margin-inline: -2px; padding: 1px 2px 3px; scrollbar-width: none; }
+  .voiceModes::-webkit-scrollbar { display: none; }
+  .voiceModeButton { min-height: 34px; flex: 0 0 auto; padding-inline: 9px; }
+  .voiceModeHint { flex: 0 0 auto; margin-left: 2px; }
   .turn { max-width: 94%; }
+  .speakingPanel { grid-template-columns: auto minmax(0, 1fr) auto; padding: 10px; }
+  .speakingPanel small { white-space: normal; }
+  .speakingPanel button { min-height: 38px; }
   .inputRow { grid-template-columns: minmax(0, 1fr) auto; padding: 6px; border-radius: 16px; }
   .inputRow textarea { min-height: 82px; max-height: 128px; resize: none; padding: 10px 8px 7px; }
   .inputActions { align-self: end; padding-bottom: 1px; }
@@ -264,11 +352,15 @@
   .inputRow { grid-template-columns: 1fr; }
   .inputActions { justify-content: flex-end; }
   .inputRow textarea { min-height: 72px; }
+  .speakingPanel { grid-template-columns: auto 1fr; }
+  .speakingPanel button { grid-column: 1 / -1; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .thinking span,
   .voiceDot,
-  .voiceWave span { animation: none; }
-  .inputActions button { transition: none; }
+  .voiceWave span,
+  .speakingPulse span { animation: none; }
+  .inputActions button,
+  .voiceModeButton { transition: none; }
 }

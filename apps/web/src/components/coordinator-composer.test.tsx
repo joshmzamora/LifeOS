@@ -10,6 +10,7 @@ import {
   endCoordinatorSubmission,
   mergeVoiceText,
   speechTranscriptFromEvent,
+  speechVoiceScore,
   voiceRecognitionErrorMessage,
 } from "./coordinator-composer";
 
@@ -77,7 +78,18 @@ describe("conversational coordinator UI", () => {
     expect(voiceRecognitionErrorMessage("no-speech")).toContain("did not catch any speech");
   });
 
-  it("renders voice-first guidance and accessible microphone controls", () => {
+  it("prefers an exact local speech voice over weaker language matches", () => {
+    const exactLocal = speechVoiceScore({ lang: "en-US", localService: true, default: false }, "en-US");
+    const exactRemote = speechVoiceScore({ lang: "en-US", localService: false, default: false }, "en-US");
+    const sameLanguage = speechVoiceScore({ lang: "en-GB", localService: true, default: true }, "en-US");
+    const unrelated = speechVoiceScore({ lang: "fr-FR", localService: true, default: true }, "en-US");
+
+    expect(exactLocal).toBeGreaterThan(exactRemote);
+    expect(exactRemote).toBeGreaterThan(sameLanguage);
+    expect(unrelated).toBeLessThan(sameLanguage);
+  });
+
+  it("renders voice-first guidance and accessible microphone, reply, and hands-free controls", () => {
     const html = renderToStaticMarkup(createElement(CoordinatorComposer, {
       snapshot: EMPTY,
       preferences: DEFAULT_PREFERENCES,
@@ -87,6 +99,8 @@ describe("conversational coordinator UI", () => {
     }));
     expect(html).toContain("Type or speak naturally. I’ll ask only for what’s missing.");
     expect(html).toContain("aria-label=\"Speak to LifeOS\"");
+    expect(html).toContain("aria-label=\"Turn on LifeOS voice replies\"");
+    expect(html).toContain("aria-label=\"Turn on hands-free voice mode\"");
     expect(html).not.toContain("Understands here");
     expect(html).toContain("safety report");
   });
