@@ -164,7 +164,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {`(() => {
             if (window.__lifeosNativeSheetGestures) return;
             window.__lifeosNativeSheetGestures = true;
+            const EDITABLE = "input, textarea, select, [contenteditable='true']";
             let drag = null;
+            let keyboardDrag = null;
 
             const reset = (sheet) => {
               sheet.removeAttribute("data-lifeos-dragging");
@@ -177,11 +179,33 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               }
             };
 
+            const focusedEditor = () => {
+              const active = document.activeElement;
+              return active instanceof HTMLElement && active.matches(EDITABLE) ? active : null;
+            };
+
             document.addEventListener("pointerdown", (event) => {
               if (document.documentElement.dataset.lifeosStandalone !== "true") return;
               if (event.pointerType === "mouse" && event.button !== 0) return;
-              const header = event.target.closest?.(".add-sheet .sheet-header");
-              if (!header || event.target.closest?.("button, input, select, textarea, a")) return;
+
+              // Match iOS scrollDismissesKeyboard behavior: once a finger starts
+              // scrolling app content outside the active editor, a short vertical
+              // drag yields the screen back to content instead of keeping the
+              // software keyboard pinned open.
+              const editor = focusedEditor();
+              const target = event.target;
+              const scrollSurface = target?.closest?.(".workspace, .add-sheet");
+              if (editor && scrollSurface && !target?.closest?.(EDITABLE)) {
+                keyboardDrag = {
+                  editor,
+                  pointerId: event.pointerId,
+                  startX: event.clientX,
+                  startY: event.clientY,
+                };
+              }
+
+              const header = target?.closest?.(".add-sheet .sheet-header");
+              if (!header || target?.closest?.("button, input, select, textarea, a")) return;
               const sheet = header.closest(".add-sheet");
               if (!sheet) return;
               drag = { sheet, pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, startAt: performance.now() };
@@ -191,6 +215,15 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             }, { passive: true });
 
             document.addEventListener("pointermove", (event) => {
+              if (keyboardDrag && keyboardDrag.pointerId === event.pointerId) {
+                const deltaY = Math.abs(event.clientY - keyboardDrag.startY);
+                const deltaX = Math.abs(event.clientX - keyboardDrag.startX);
+                if (deltaY > 12 && deltaY > deltaX * 1.08) {
+                  keyboardDrag.editor.blur();
+                  keyboardDrag = null;
+                }
+              }
+
               if (!drag || drag.pointerId !== event.pointerId) return;
               const delta = Math.max(0, event.clientY - drag.startY);
               drag.lastY = event.clientY;
@@ -201,6 +234,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             }, { passive: true });
 
             const finish = (event) => {
+              if (keyboardDrag?.pointerId === event.pointerId) keyboardDrag = null;
               if (!drag || drag.pointerId !== event.pointerId) return;
               const current = drag;
               drag = null;

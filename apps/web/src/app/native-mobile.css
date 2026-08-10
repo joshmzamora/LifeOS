@@ -36,6 +36,13 @@
     margin: -18px auto 14px;
     transform: none;
     pointer-events: none;
+    transition: width 170ms ease, opacity 170ms ease, background 170ms ease;
+  }
+
+  .add-sheet[data-lifeos-dragging="true"]::before {
+    width: 50px;
+    opacity: 0.82;
+    background: color-mix(in srgb, var(--ink-soft) 72%, var(--line-dark));
   }
 
   .add-sheet .sheet-header {
@@ -66,6 +73,18 @@
     border-radius: 13px;
     background: color-mix(in srgb, white 82%, var(--surface));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  }
+
+  .add-sheet .field input:focus,
+  .add-sheet .field select:focus,
+  .add-sheet .field textarea:focus {
+    outline: 0;
+    border-color: color-mix(in srgb, var(--green) 66%, var(--line-dark));
+    background: color-mix(in srgb, white 91%, var(--surface));
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--green-soft) 72%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.76);
   }
 
   .add-sheet .field-title input {
@@ -116,6 +135,32 @@
     inset: 0;
     /* Allow normal one-finger panning, but do not opt back into pinch zoom. */
     touch-action: pan-x pan-y;
+  }
+
+  /* Give the in-app loading state the same quiet, centered composition as a
+     native launch transition instead of a generic web spinner/splash. */
+  html[data-lifeos-standalone="true"] .app-loading {
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+    background:
+      radial-gradient(circle at 50% 42%, rgba(23, 63, 56, 0.07), transparent 34%),
+      var(--paper);
+  }
+
+  html[data-lifeos-standalone="true"] .app-loading .brand-mark {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px 16px 16px 5px;
+    font-size: 34px;
+    box-shadow: 0 12px 28px rgba(23, 63, 56, 0.16);
+    animation: lifeos-native-launch-mark 620ms cubic-bezier(.2,.9,.2,1.06) both;
+  }
+
+  html[data-lifeos-standalone="true"] .app-loading p {
+    opacity: 0.68;
+    animation: lifeos-native-launch-copy 520ms 100ms ease both;
   }
 
   /* Native apps don't let routine labels, dates, cards, or navigation text
@@ -185,6 +230,72 @@
     display: none;
   }
 
+  /* Successful mutations become a floating frosted action pill above the tab
+     bar, much closer to native transient feedback than a document-flow banner.
+     It stays persistent until LifeOS or the user dismisses it so exact Undo is
+     never weakened for appearance alone. */
+  html[data-lifeos-standalone="true"] .workspace > .change-receipt {
+    width: auto;
+    max-width: min(520px, calc(100vw - 24px));
+    min-height: 52px;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(94px + env(safe-area-inset-bottom));
+    z-index: 38;
+    margin: 0 auto;
+    padding: 8px 8px 8px 14px;
+    border-color: rgba(255, 255, 255, 0.6);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--surface) 76%, transparent);
+    box-shadow:
+      0 14px 40px rgba(25, 32, 30, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    animation: lifeos-native-toast-in 360ms cubic-bezier(.2,.9,.2,1.08) both;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace > .change-receipt ~ .change-receipt {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .workspace > .change-receipt button {
+    min-height: 34px;
+    border-radius: 11px;
+    background: color-mix(in srgb, white 32%, transparent);
+  }
+
+  html[data-lifeos-standalone="true"] .workspace > .change-receipt .change-receipt-close {
+    width: 34px;
+    background: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] .error-banner,
+  html[data-lifeos-standalone="true"] .connection-banner {
+    border-radius: 15px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  }
+
+  html[data-lifeos-standalone="true"] .connection-banner button {
+    min-height: 34px;
+    border-radius: 10px;
+  }
+
+  /* A modal or software keyboard should own the foreground. The receipt waits
+     behind it instead of competing with the current task. */
+  html[data-lifeos-standalone="true"] .app-shell:has(.sheet-backdrop) .workspace > .change-receipt,
+  html[data-lifeos-standalone="true"] .app-shell:has(
+      input:focus,
+      textarea:focus,
+      select:focus,
+      [contenteditable="true"]:focus
+    ) .workspace > .change-receipt {
+    transform: translate3d(0, 18px, 0) scale(.96);
+    opacity: 0;
+    pointer-events: none;
+  }
+
   /* When an editor owns focus, let the keyboard become the primary bottom
      surface instead of stacking a web-style tab bar and floating action above
      it. The existing spring transitions make these controls recede naturally. */
@@ -219,7 +330,31 @@
   }
 }
 
+@keyframes lifeos-native-toast-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.94); }
+  68% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.01); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes lifeos-native-launch-mark {
+  from { opacity: 0; transform: scale(.84); }
+  66% { opacity: 1; transform: scale(1.035); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes lifeos-native-launch-copy {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: .68; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .app-loading .brand-mark,
+  html[data-lifeos-standalone="true"] .app-loading p,
+  html[data-lifeos-standalone="true"] .workspace > .change-receipt,
+  html[data-lifeos-standalone="true"] .add-sheet::before,
+  html[data-lifeos-standalone="true"] .add-sheet .field input,
+  html[data-lifeos-standalone="true"] .add-sheet .field select,
+  html[data-lifeos-standalone="true"] .add-sheet .field textarea,
   html[data-lifeos-standalone="true"] .app-shell:has(
       input:focus,
       textarea:focus,
@@ -232,6 +367,7 @@
       select:focus,
       [contenteditable="true"]:focus
     ) .mobile-quick-add {
+    animation: none !important;
     transition: none !important;
   }
 }
