@@ -9,6 +9,7 @@ import {
   coordinatorExamples,
   endCoordinatorSubmission,
   mergeVoiceText,
+  speechPlaybackErrorMessage,
   speechTranscriptFromEvent,
   speechVoiceScore,
   voiceRecognitionErrorMessage,
@@ -76,6 +77,13 @@ describe("conversational coordinator UI", () => {
     expect(mergeVoiceText("", "replan tonight")).toBe("replan tonight");
     expect(voiceRecognitionErrorMessage("not-allowed")).toContain("Microphone access is blocked");
     expect(voiceRecognitionErrorMessage("no-speech")).toContain("did not catch any speech");
+  });
+
+  it("turns speech playback failures into actionable guidance without treating cancellations as errors", () => {
+    expect(speechPlaybackErrorMessage("not-allowed")).toContain("Tap Voice replies off and back on");
+    expect(speechPlaybackErrorMessage("audio-busy")).toContain("media volume");
+    expect(speechPlaybackErrorMessage("canceled")).toBe("");
+    expect(speechPlaybackErrorMessage("interrupted")).toBe("");
   });
 
   it("prefers an exact local speech voice over weaker language matches", () => {
