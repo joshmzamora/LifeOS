@@ -293,6 +293,205 @@
   font-weight: 650;
 }
 
+.watchPanel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 78%, white);
+}
+
+.watchStatus {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 11px;
+  align-items: start;
+  padding: 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.watchPulse {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--green-soft) 72%, white);
+  color: var(--green);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--green-soft) 32%, transparent);
+}
+
+.watchPanel[data-tone="warning"] .watchPulse {
+  background: #f4e4cf;
+  color: #8b5b20;
+  box-shadow: 0 0 0 5px rgba(139, 91, 32, 0.08);
+}
+
+.watchPanel[data-tone="off"] .watchPulse {
+  background: color-mix(in srgb, var(--line) 72%, white);
+  color: var(--ink-soft);
+  box-shadow: none;
+}
+
+.watchStatus small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.watchStatus strong {
+  display: block;
+  font-size: 13px;
+}
+
+.watchStatus p {
+  margin: 3px 0 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.healthGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.healthGrid > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border-right: 1px solid var(--line);
+}
+
+.healthGrid > div:last-child {
+  border-right: 0;
+}
+
+.healthGrid dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.healthGrid dd {
+  overflow: hidden;
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 680;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.healthGrid [data-warning="true"] dd {
+  color: #8b5b20;
+}
+
+.healthError {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid #ead4b9;
+  background: #fff9ef;
+  color: #75501f;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.briefingGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.briefingCard {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 86%, white);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.briefingCard[data-enabled="true"] {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  background: color-mix(in srgb, var(--green-soft) 38%, var(--surface));
+}
+
+.briefingIcon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: white;
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.briefingCopy {
+  min-width: 0;
+}
+
+.briefingCopy strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.briefingCopy small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.briefingCard > input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+}
+
+.briefingCard .timeInput {
+  grid-column: 2 / -1;
+  justify-self: start;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.briefingCard .timeInput:disabled {
+  opacity: 0.45;
+}
+
+.timeZoneNote {
+  margin: -2px 0 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.timeZoneNote strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -341,8 +540,21 @@
 
 @media (max-width: 720px) {
   .modeGrid,
-  .fields {
+  .fields,
+  .briefingGrid {
     grid-template-columns: 1fr;
+  }
+
+  .healthGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .healthGrid > div:nth-child(2) {
+    border-right: 0;
+  }
+
+  .healthGrid > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
   }
 
   .fullField {
@@ -383,5 +595,19 @@
 
   .actions button {
     width: 100%;
+  }
+
+  .healthGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .healthGrid > div,
+  .healthGrid > div:nth-child(2) {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .healthGrid > div:last-child {
+    border-bottom: 0;
   }
 }

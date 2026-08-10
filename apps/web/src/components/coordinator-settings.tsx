@@ -1,16 +1,21 @@
 "use client";
 
 import {
+  Activity,
   Bell,
   BellOff,
   BrainCircuit,
   CheckCircle2,
   KeyRound,
+  MoonStar,
   Network,
   Save,
+  Send,
   ShieldCheck,
+  Smartphone,
+  SunMedium,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_BROWSER_MODEL_SETTINGS,
   loadBrowserModelApiKey,
@@ -27,33 +32,144 @@ import {
   disablePushNotifications,
   enablePushNotifications,
   getNotificationCoordination,
+  isCurrentNotificationInstallationConnected,
+  sendTestNotification,
   updateNotificationPreferences,
 } from "@/lib/notifications/notification-client";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   type NotificationPreferences,
 } from "@/lib/notifications/notification-coordinator";
+import {
+  EMPTY_PUBLIC_NOTIFICATION_COORDINATOR_STATE,
+  type PublicNotificationCoordinatorState,
+} from "@/lib/notifications/notification-coordination-response";
 import styles from "./coordinator-settings.module.css";
+
+export interface NotificationStatusView {
+  label: string;
+  description: string;
+  tone: "active" | "off" | "warning";
+}
+
+export function notificationStatusView(
+  configured: boolean,
+  operational: boolean,
+  state: PublicNotificationCoordinatorState,
+  unavailable = false,
+  browserPermission?: NotificationPermission | "unsupported",
+  currentInstallationConnected = state.currentInstallationConnected,
+): NotificationStatusView {
+  if (unavailable) return {
+    label: "Status unavailable",
+    description: "LifeOS could not confirm background coordination. Reopen Settings when you are online.",
+    tone: "warning",
+  };
+  if (!configured) return {
+    label: "Delivery needs setup",
+    description: "This LifeOS deployment is missing its notification delivery setup.",
+    tone: "warning",
+  };
+  if (!state.preferences.enabled) return {
+    label: "Background coordination is off",
+    description: "LifeOS is not currently watching your plan while the app is closed.",
+    tone: "off",
+  };
+  if (browserPermission === "denied") return {
+    label: "Notifications are blocked on this device",
+    description: "Allow notifications for LifeOS in this device's app or browser settings, then reconnect here.",
+    tone: "warning",
+  };
+  if (browserPermission === "unsupported") return {
+    label: "Notifications are not available here",
+    description: "Use an installed LifeOS app on a device that supports web notifications.",
+    tone: "warning",
+  };
+  if (state.subscriptionCount > 0 && !currentInstallationConnected) return {
+    label: "This device is disconnected",
+    description: "Other LifeOS installations can stay active. Enable this device when you want notifications here again.",
+    tone: "off",
+  };
+  if (!operational || state.subscriptionCount === 0) return {
+    label: "Background coordination needs attention",
+    description: state.subscriptionCount === 0
+      ? "Enable notifications on this device so LifeOS has somewhere to reach you."
+      : "LifeOS could not confirm that background delivery is ready.",
+    tone: "warning",
+  };
+  const pendingRetry = state.deliveries.some((delivery) =>
+    delivery.status === "pending" && Boolean(delivery.nextAttemptAt) && Boolean(delivery.error));
+  if (pendingRetry) return {
+    label: "Retrying a notification",
+    description: "A delivery attempt failed, and LifeOS has another automatic attempt scheduled.",
+    tone: "warning",
+  };
+  const exhaustedRetry = state.health.consecutiveFailures > 0
+    && state.deliveries.some((delivery) => delivery.status === "failed");
+  if (exhaustedRetry) return {
+    label: "Notification delivery needs a check",
+    description: "LifeOS exhausted its automatic retries for a recent notification. Send a test notification, then reconnect this installation if it does not arrive.",
+    tone: "warning",
+  };
+  if (state.health.consecutiveFailures > 0) return {
+    label: "Background coordination needs attention",
+    description: "LifeOS recently had trouble with background delivery. Check the latest problem below and send a test notification.",
+    tone: "warning",
+  };
+  return {
+    label: "Watching in the background",
+    description: "LifeOS is checking the maintained plan and will notify you when it needs your attention.",
+    tone: "active",
+  };
+}
+
+function formatCoordinationTime(value: string | undefined, timeZone: string): string {
+  if (!value) return "None yet";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unavailable";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
 
 export function CoordinatorSettings() {
   const [model, setModel] = useState<BrowserModelSettings>(DEFAULT_BROWSER_MODEL_SETTINGS);
   const [apiKey, setApiKey] = useState("");
   const [modelIssues, setModelIssues] = useState<BrowserModelSettingsValidation["issues"]>({});
   const [notifications, setNotifications] = useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES);
+  const [notificationState, setNotificationState] = useState<PublicNotificationCoordinatorState>(EMPTY_PUBLIC_NOTIFICATION_COORDINATOR_STATE);
   const [notificationConfigured, setNotificationConfigured] = useState(false);
+  const [notificationOperational, setNotificationOperational] = useState(false);
+  const [currentInstallationConnected, setCurrentInstallationConnected] = useState(false);
+  const [notificationUnavailable, setNotificationUnavailable] = useState(false);
+  const [notificationLoading, setNotificationLoading] = useState(true);
+  const [browserPermission, setBrowserPermission] = useState<NotificationPermission | "unsupported">("default");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
+  const notificationPreferenceRevision = useRef(0);
+  const notificationPreferenceQueue = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       setModel(loadBrowserModelSettings(window.localStorage));
       setApiKey(loadBrowserModelApiKey(window.sessionStorage));
+      setBrowserPermission("Notification" in window ? Notification.permission : "unsupported");
       void getNotificationCoordination().then((result) => {
         setNotifications(result.state.preferences);
+        setNotificationState(result.state);
         setNotificationConfigured(result.configured);
-      }).catch(() => undefined);
+        setNotificationOperational(result.operational);
+        setCurrentInstallationConnected(isCurrentNotificationInstallationConnected(result.state));
+        setNotificationUnavailable(false);
+      }).catch(() => {
+        setNotificationUnavailable(true);
+      }).finally(() => setNotificationLoading(false));
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -131,14 +247,21 @@ export function CoordinatorSettings() {
     setMessage(null);
     setError(false);
     try {
-      const result = notifications.enabled
+      const result = currentInstallationConnected
         ? await disablePushNotifications()
         : await enablePushNotifications({ ...notifications, enabled: true });
+      setBrowserPermission("Notification" in window ? Notification.permission : "unsupported");
       setNotifications(result.state.preferences);
+      setNotificationState(result.state);
       setNotificationConfigured(result.configured);
-      setMessage(result.state.preferences.enabled
-        ? "Notifications are active for this installed app."
-        : "Notifications are off.");
+      setNotificationOperational(result.operational);
+      setCurrentInstallationConnected(isCurrentNotificationInstallationConnected(result.state));
+      setNotificationUnavailable(false);
+      setMessage(currentInstallationConnected
+        ? result.state.subscriptionCount > 0
+          ? "This installation is disconnected. Other connected LifeOS installations remain active."
+          : "Background notifications are off."
+        : "Notifications are active for this installed app.");
     } catch (caught) {
       setError(true);
       setMessage(caught instanceof Error ? caught.message : "LifeOS could not update notifications.");
@@ -149,16 +272,56 @@ export function CoordinatorSettings() {
 
   async function saveNotificationTiming(next: NotificationPreferences) {
     setNotifications(next);
+    const revision = ++notificationPreferenceRevision.current;
+    const operation = notificationPreferenceQueue.current.then(() => updateNotificationPreferences(next));
+    notificationPreferenceQueue.current = operation.catch(() => undefined);
     try {
-      const result = await updateNotificationPreferences(next);
+      const result = await operation;
+      if (revision !== notificationPreferenceRevision.current) return;
       setNotifications(result.state.preferences);
+      setNotificationState(result.state);
+      setNotificationConfigured(result.configured);
+      setNotificationOperational(result.operational);
+      setCurrentInstallationConnected(isCurrentNotificationInstallationConnected(result.state));
+      setNotificationUnavailable(false);
       setError(false);
-      setMessage("Reminder timing saved.");
+      setMessage("Background coordination preferences saved.");
     } catch (caught) {
+      if (revision !== notificationPreferenceRevision.current) return;
       setError(true);
       setMessage(caught instanceof Error ? caught.message : "Reminder timing could not be saved.");
     }
   }
+
+  async function testNotifications() {
+    setBusy(true);
+    setMessage(null);
+    setError(false);
+    try {
+      const result = await sendTestNotification();
+      setNotifications(result.state.preferences);
+      setNotificationState(result.state);
+      setNotificationConfigured(result.configured);
+      setNotificationOperational(result.operational);
+      setCurrentInstallationConnected(isCurrentNotificationInstallationConnected(result.state));
+      setNotificationUnavailable(false);
+      setMessage("Test notification queued. It should arrive shortly on connected devices; if it does not, check notification permission and delivery health.");
+    } catch (caught) {
+      setError(true);
+      setMessage(caught instanceof Error ? caught.message : "LifeOS could not send a test notification.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const notificationStatus = notificationStatusView(
+    notificationConfigured,
+    notificationOperational,
+    notificationState,
+    notificationUnavailable,
+    browserPermission,
+    currentInstallationConnected,
+  );
 
   return (
     <section className="settings-section" aria-labelledby="coordinator-settings">
@@ -314,25 +477,124 @@ export function CoordinatorSettings() {
               <p>LifeOS reminds you before work and notices missed or over-running sessions without asking a model.</p>
             </div>
           </div>
+
+          <div className={styles.watchPanel} data-tone={notificationLoading ? "off" : notificationStatus.tone}>
+            <div className={styles.watchStatus}>
+              <span className={styles.watchPulse} aria-hidden="true"><Activity size={16} /></span>
+              <div>
+                <small>{notificationLoading ? "Checking background coordination" : "Background status"}</small>
+                <strong>{notificationLoading ? "Checking…" : notificationStatus.label}</strong>
+                <p>{notificationLoading
+                  ? "LifeOS is confirming this installation and its next check."
+                  : notificationStatus.description}</p>
+              </div>
+            </div>
+            <dl className={styles.healthGrid}>
+              <div>
+                <dt><Smartphone aria-hidden="true" size={13} /> Connected installations</dt>
+                <dd>{notificationState.subscriptionCount}</dd>
+              </div>
+              <div>
+                <dt>Next background check</dt>
+                <dd>{notificationState.health.nextAlarmAt
+                  ? formatCoordinationTime(notificationState.health.nextAlarmAt, notifications.timeZone)
+                  : "Not scheduled"}</dd>
+              </div>
+              <div>
+                <dt>Last successful delivery</dt>
+                <dd>{formatCoordinationTime(notificationState.health.lastSuccessAt, notifications.timeZone)}</dd>
+              </div>
+              <div data-warning={Boolean(notificationState.health.lastFailureAt)}>
+                <dt>Last delivery problem</dt>
+                <dd>{notificationState.health.lastFailureAt
+                  ? formatCoordinationTime(notificationState.health.lastFailureAt, notifications.timeZone)
+                  : "None"}</dd>
+              </div>
+            </dl>
+            {notificationState.health.lastError && (
+              <p className={styles.healthError}>Most recent problem: {notificationState.health.lastError}</p>
+            )}
+          </div>
+
           <div className={styles.fields}>
             <label>Remind me before a session
-              <select value={notifications.upcomingLeadMinutes} onChange={(event) => void saveNotificationTiming({ ...notifications, upcomingLeadMinutes: Number(event.currentTarget.value) })}>
+              <select disabled={notificationLoading} value={notifications.upcomingLeadMinutes} onChange={(event) => void saveNotificationTiming({ ...notifications, upcomingLeadMinutes: Number(event.currentTarget.value) })}>
                 <option value={0}>At start time</option><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option>
               </select>
             </label>
             <label>Consider the plan behind after
-              <select value={notifications.driftGraceMinutes} onChange={(event) => void saveNotificationTiming({ ...notifications, driftGraceMinutes: Number(event.currentTarget.value) })}>
+              <select disabled={notificationLoading} value={notifications.driftGraceMinutes} onChange={(event) => void saveNotificationTiming({ ...notifications, driftGraceMinutes: Number(event.currentTarget.value) })}>
                 <option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={60}>1 hour</option>
               </select>
             </label>
           </div>
+
+          <div className={styles.briefingGrid}>
+            <label className={styles.briefingCard} data-enabled={notifications.morningBriefingEnabled}>
+              <span className={styles.briefingIcon}><SunMedium aria-hidden="true" size={17} /></span>
+              <span className={styles.briefingCopy}>
+                <strong>Morning outlook</strong>
+                <small>Today’s work, fixed commitments, and deadlines that need attention.</small>
+              </span>
+              <input
+                type="checkbox"
+                disabled={notificationLoading}
+                checked={notifications.morningBriefingEnabled}
+                aria-label="Morning outlook"
+                onChange={(event) => void saveNotificationTiming({ ...notifications, morningBriefingEnabled: event.currentTarget.checked })}
+              />
+              <input
+                className={styles.timeInput}
+                type="time"
+                aria-label="Morning outlook time"
+                value={notifications.morningBriefingTime}
+                disabled={notificationLoading || !notifications.morningBriefingEnabled}
+                onChange={(event) => void saveNotificationTiming({ ...notifications, morningBriefingTime: event.currentTarget.value })}
+              />
+            </label>
+            <label className={styles.briefingCard} data-enabled={notifications.eveningBriefingEnabled}>
+              <span className={styles.briefingIcon}><MoonStar aria-hidden="true" size={17} /></span>
+              <span className={styles.briefingCopy}>
+                <strong>Evening recap</strong>
+                <small>Completed effort, unfinished work, and whether tomorrow needs a replan.</small>
+              </span>
+              <input
+                type="checkbox"
+                disabled={notificationLoading}
+                checked={notifications.eveningBriefingEnabled}
+                aria-label="Evening recap"
+                onChange={(event) => void saveNotificationTiming({ ...notifications, eveningBriefingEnabled: event.currentTarget.checked })}
+              />
+              <input
+                className={styles.timeInput}
+                type="time"
+                aria-label="Evening recap time"
+                value={notifications.eveningBriefingTime}
+                disabled={notificationLoading || !notifications.eveningBriefingEnabled}
+                onChange={(event) => void saveNotificationTiming({ ...notifications, eveningBriefingTime: event.currentTarget.value })}
+              />
+            </label>
+          </div>
+
+          <p className={styles.timeZoneNote}>
+            Times follow <strong>{notifications.timeZone.replaceAll("_", " ")}</strong>, based on the LifeOS installation opened most recently. Open this installation after traveling to refresh the time zone.
+          </p>
           <div className={styles.actions}>
-            <button className={notifications.enabled ? undefined : styles.primary} type="button" onClick={() => void toggleNotifications()} disabled={busy}>
-              {notifications.enabled ? <BellOff aria-hidden="true" size={14} /> : <Bell aria-hidden="true" size={14} />}
-              {busy ? "Updating..." : notifications.enabled ? "Turn off notifications" : "Enable notifications"}
+            <button className={currentInstallationConnected ? undefined : styles.primary} type="button" onClick={() => void toggleNotifications()} disabled={busy || notificationLoading}>
+              {currentInstallationConnected ? <BellOff aria-hidden="true" size={14} /> : <Bell aria-hidden="true" size={14} />}
+              {busy ? "Updating..." : currentInstallationConnected ? "Disconnect this device" : "Enable on this device"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void testNotifications()}
+              disabled={busy || !notificationConfigured || !notifications.enabled || !currentInstallationConnected}
+            >
+              <Send aria-hidden="true" size={14} /> Send test notification
             </button>
           </div>
-          {!notificationConfigured && <p className={styles.status}>Background notifications are not available on this deployment yet. LifeOS can still notice schedule drift while the app is open.</p>}
+          {!notificationLoading && !notificationConfigured && !notificationUnavailable && (
+            <p className={styles.status}>Background delivery is not configured on this deployment. LifeOS can still notice schedule drift while the app is open.</p>
+          )}
         </div>
       </div>
       {message && <p className={styles.status} data-error={error} role="status" aria-live="polite">{message}</p>}

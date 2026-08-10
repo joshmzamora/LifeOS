@@ -34,6 +34,8 @@ This repository begins with one complete personal loop: add real events, tasks, 
 - Deterministic schedule-drift detection with bounded replan previews
 - Durable Object alarm coordination and standards-based PWA Web Push delivery
 - Actionable WorkSession notifications for Start, Complete, Skip, Move Later, and bounded Replan through the normal proposal and exact-Undo pipeline
+- Deterministic morning and evening briefings for commitments, planned/completed effort, carry-forward work, and deadline risk
+- Background-delivery health, test pushes, retry/backoff, expired-endpoint cleanup, and automatic installation recovery
 - Editable routines, planning hours, week start, and time format
 - Downloadable workspace backup and recovery-key restore across browsers
 - Cloudflare Worker API with one SQLite-backed Durable Object per workspace
@@ -92,9 +94,13 @@ Background notifications require VAPID keys. Generate one key pair once, copy `.
 npx web-push generate-vapid-keys
 ```
 
-Configure production secrets with `wrangler secret put VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. `VAPID_SUBJECT` should be a `mailto:` or HTTPS contact. Once configured, **Settings → Coordinator → Enable notifications** subscribes the installed PWA. The Durable Object schedules the next reminder with one alarm, revalidates WorkSession state before delivery, removes expired subscriptions, and reschedules after every applied or undone plan change.
+Configure production secrets with `wrangler secret put VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. `VAPID_SUBJECT` should be a `mailto:` or HTTPS contact. Once configured, **Settings → Coordinator → Enable on this device** subscribes the installed PWA. Disconnecting one installation does not disable other connected devices. The Durable Object maintains one next alarm, revalidates authoritative state before every delivery, retries transient failures with bounded backoff, removes expired endpoints, and reconciles reminders as part of each applied or undone plan-change request. If alarm reconciliation itself fails, LifeOS preserves the exact Apply/Undo receipt, records the degraded state, and schedules a durable retry. The installed app refreshes a replaced browser subscription when it next opens; Settings shows whether delivery is operational, the next background check, and recent delivery failures.
 
-Notification buttons carry only a non-secret action, WorkSession ID, and delivery ID into the installed app. The service worker never calls mutation APIs. Once LifeOS is active, the normal workspace-aware client refreshes authoritative state, creates a typed command, requests a proposal, applies only actions allowed by proposal risk, and exposes the resulting exact Undo. Move Later opens the existing defer controls; Replan always shows the deterministic bounded preview when confirmation is required.
+Background delivery is deliberately bounded for this single-user phase: each workspace supports up to five connected installations, only recognized browser Web Push services are accepted, test pushes have a short cooldown, and each alarm processes a bounded batch. These limits keep a workspace from becoming an open outbound-request relay while authentication remains deferred.
+
+Morning and evening briefings are generated from LifeOS facts rather than a model. Their local clock times follow the IANA time zone of the most recently opened connected LifeOS installation and are reconciled when that app resumes in a different time zone. The single-user workspace currently maintains one background time zone, so opening connected installations in different zones is last-active-device wins. A briefing may recommend reviewing a replan, but no notification or alarm silently moves work.
+
+Notification buttons carry only bounded, non-secret action context into the installed app: notification kind, WorkSession ID, delivery ID, issuance time, and state/version fingerprints used to reject stale clicks. The service worker never calls mutation APIs. Once LifeOS is active, the normal workspace-aware client refreshes authoritative state, creates a typed command, requests a proposal, applies only actions allowed by proposal risk, and exposes the resulting exact Undo. Move Later opens the existing defer controls; Replan always shows the deterministic bounded preview when confirmation is required.
 
 To exercise the exact production Worker bundle locally:
 

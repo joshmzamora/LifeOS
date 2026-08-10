@@ -411,6 +411,19 @@ export function eventOverlapsWindow(
   return eventIntervals(event, bounds, timeZone).length > 0;
 }
 
+export function eventOccurrencesInWindow(
+  event: Event,
+  window: SchedulerWindow,
+  timeZone = "UTC",
+): SchedulerWindow[] {
+  const bounds = { start: parseInstant(window.start, "window start"), end: parseInstant(window.end, "window end") };
+  if (bounds.end <= bounds.start) return [];
+  return eventIntervals(event, bounds, timeZone).map((interval) => ({
+    start: new Date(interval.start).toISOString(),
+    end: new Date(interval.end).toISOString(),
+  }));
+}
+
 function workSessionIntervals(session: WorkSession, bounds: Interval): Interval[] {
   if (session.status !== "planned" && session.status !== "in_progress") return [];
   const start = parseInstant(session.plannedStart, `work session ${session.id} planned start`);

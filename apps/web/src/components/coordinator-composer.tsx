@@ -43,6 +43,25 @@ interface ConversationTurn {
   tone?: "normal" | "success" | "error";
 }
 
+interface CoordinatorSubmissionLock {
+  current: boolean;
+}
+
+export function beginCoordinatorSubmission(lock: CoordinatorSubmissionLock): boolean {
+  if (lock.current) return false;
+  lock.current = true;
+  return true;
+}
+
+export function endCoordinatorSubmission(lock: CoordinatorSubmissionLock): void {
+  // Keep the lock through the rest of the browser event. A textarea Enter can
+  // otherwise reach both its key handler and the surrounding form before React
+  // has rendered the busy state.
+  queueMicrotask(() => {
+    lock.current = false;
+  });
+}
+
 export function coordinatorExamples(snapshot: LifeOSSnapshot): string[] {
   const planned = snapshot.workSessions
     .filter((session) => session.status === "planned")
@@ -90,6 +109,7 @@ export function CoordinatorComposer({
   const [error, setError] = useState<string | null>(null);
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const conversation = useRef<HTMLDivElement | null>(null);
+  const submissionInFlight = useRef(false);
 
   const examples = coordinatorExamples(snapshot);
 
@@ -115,13 +135,7 @@ export function CoordinatorComposer({
 
   async function submit(value = text) {
     const message = value.trim();
-    if (!message || busy) return;
-    if (pending && /^(?:cancel|never mind|nevermind|start over)[.!]?$/i.test(message)) {
-      setTurns((current) => [...current, turn("user", message), turn("lifeos", "Okay—nothing changed. What would you like to do instead?")]);
-      setPending(null);
-      setText("");
-      return;
-    }
+    if (!message || !beginCoordinatorSubmission(submissionInFlight)) return;
     setBusy(true);
     setError(null);
     setResult(null);
@@ -129,6 +143,11 @@ export function CoordinatorComposer({
     setText("");
     setTurns((current) => [...current, turn("user", message)]);
     try {
+      if (pending && /^(?:cancel|never mind|nevermind|start over)[.!]?$/i.test(message)) {
+        setTurns((current) => [...current, turn("lifeos", "Okay—nothing changed. What would you like to do instead?")]);
+        setPending(null);
+        return;
+      }
       const settings = loadBrowserModelSettings(window.localStorage);
       const adapter = settings.mode === "openai_compatible"
         ? new OpenAICompatibleBrowserAdapter(settings, loadBrowserModelApiKey(window.sessionStorage))
@@ -180,6 +199,7 @@ export function CoordinatorComposer({
       setError(message);
       addLifeOSTurn(message, { title: "I couldn’t finish that", tone: "error" });
     } finally {
+      endCoordinatorSubmission(submissionInFlight);
       setBusy(false);
     }
   }

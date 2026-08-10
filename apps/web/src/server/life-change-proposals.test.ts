@@ -185,6 +185,8 @@ function notificationCommand(
     action,
     workSessionId: "target",
     deliveryId: `delivery:${action}`,
+    notificationKind: action === "complete" ? "session_running_late" : "session_upcoming",
+    notificationIssuedAt: receivedAt,
   }, intent, `Handle ${action} from a notification.`, receivedAt);
 }
 
@@ -493,6 +495,59 @@ describe("WorkSession proposal pipeline", () => {
     const appliedAgain = await applyLifeChangeProposal(duplicate.proposal.id, store);
     expect(appliedAgain).toMatchObject({ status: "already_applied", changeSetId: applied.changeSetId });
     expect(store.commitCalls).toBe(1);
+  });
+
+  it("deduplicates the same notification action across devices while preserving its first timestamp", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [session("target", "work")] });
+    const firstInput = notificationCommand("start", { kind: "start_work_session", workSessionId: "target" });
+    const secondInput = { ...firstInput, receivedAt: "2026-08-10T12:00:05.000Z" };
+
+    const first = await createLifeChangeProposal({ command: firstInput }, store);
+    const duplicate = await createLifeChangeProposal({ command: secondInput }, store);
+
+    expect(duplicate).toEqual(first);
+    expect(duplicate.command.receivedAt).toBe(RECEIVED_AT);
+  });
+
+  it("deduplicates notification replan clicks across a day boundary", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [session("target", "work")] });
+    const firstInput = notificationCommand("replan", { kind: "replan_schedule", window: WINDOW, rules: RULES });
+    const secondInput: LifeOSCommand = {
+      ...firstInput,
+      receivedAt: "2026-08-11T00:05:00.000Z",
+      intent: {
+        kind: "replan_schedule",
+        window: { start: "2026-08-11T00:05:00.000Z", end: "2026-08-11T19:00:00.000Z" },
+        rules: { ...RULES, dayStartsAt: "00:05" },
+      },
+    };
+
+    const first = await createLifeChangeProposal({ command: firstInput }, store);
+    const duplicate = await createLifeChangeProposal({ command: secondInput }, store);
+
+    expect(duplicate).toEqual(first);
+  });
+
+  it("allows a newly issued notification action after exact Undo", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [session("target", "work")] });
+    const first = await createLifeChangeProposal({
+      command: notificationCommand("start", { kind: "start_work_session", workSessionId: "target" }),
+    }, store);
+    const applied = await applyLifeChangeProposal(first.proposal.id, store, { createId: () => "first-notification-action" });
+    await undoChangeSet(applied.changeSetId, store, { now: () => new Date(UNDONE_AT) });
+
+    const second = await createLifeChangeProposal({
+      command: notificationCommand(
+        "start",
+        { kind: "start_work_session", workSessionId: "target" },
+        "2026-08-10T12:03:00.000Z",
+      ),
+    }, store);
+    await applyLifeChangeProposal(second.proposal.id, store, { createId: () => "second-notification-action" });
+
+    expect(second.proposal.id).not.toBe(first.proposal.id);
+    expect(store.getSnapshot().workSessions[0].status).toBe("in_progress");
+    expect(store.commitCalls).toBe(2);
   });
 
   it("rejects a notification action that is invalid for authoritative state", async () => {

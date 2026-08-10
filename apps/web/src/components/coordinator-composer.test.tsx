@@ -3,11 +3,35 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
-import { CoordinatorComposer, coordinatorExamples } from "./coordinator-composer";
+import {
+  beginCoordinatorSubmission,
+  CoordinatorComposer,
+  coordinatorExamples,
+  endCoordinatorSubmission,
+} from "./coordinator-composer";
 
 const EMPTY: LifeOSSnapshot = { schemaVersion: 2, events: [], tasks: [], routines: [], workSessions: [] };
 
 describe("conversational coordinator UI", () => {
+  it("accepts only one submission when Enter and the form submit in the same event", () => {
+    const submission = { current: false };
+
+    expect(beginCoordinatorSubmission(submission)).toBe(true);
+    expect(beginCoordinatorSubmission(submission)).toBe(false);
+  });
+
+  it("keeps the submission locked through the event, then accepts the next turn", async () => {
+    const submission = { current: false };
+
+    expect(beginCoordinatorSubmission(submission)).toBe(true);
+    endCoordinatorSubmission(submission);
+    expect(beginCoordinatorSubmission(submission)).toBe(false);
+
+    await Promise.resolve();
+
+    expect(beginCoordinatorSubmission(submission)).toBe(true);
+  });
+
   it("offers an immediately actionable example in an empty workspace", () => {
     expect(coordinatorExamples(EMPTY)).toContain("I need to finish the safety report before Friday. It’ll take two hours.");
   });

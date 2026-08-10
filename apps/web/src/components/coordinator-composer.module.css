@@ -115,6 +115,10 @@
   .heading { align-items: flex-start; flex-direction: column; gap: 2px; }
   .heading > div { width: 100%; justify-content: space-between; }
   .turn { max-width: 94%; }
-  .examples { overflow-x: auto; flex-wrap: nowrap; margin-inline: -2px; padding: 0 2px 3px; }
+  .inputRow { flex-wrap: wrap; }
+  .inputRow textarea { flex: 0 0 100%; min-height: 76px; resize: none; }
+  .inputRow > button:first-of-type { margin-left: auto; }
+  .examples { overflow-x: auto; flex-wrap: nowrap; margin-inline: -2px; padding: 0 2px 3px; scrollbar-width: none; }
+  .examples::-webkit-scrollbar { display: none; }
   .example { flex: 0 0 auto; }
 }
