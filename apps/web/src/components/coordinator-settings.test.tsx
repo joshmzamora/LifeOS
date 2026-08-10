@@ -5,7 +5,11 @@ import {
   EMPTY_PUBLIC_NOTIFICATION_COORDINATOR_STATE,
   type PublicNotificationCoordinatorState,
 } from "@/lib/notifications/notification-coordination-response";
-import { CoordinatorSettings, notificationStatusView } from "./coordinator-settings";
+import {
+  CoordinatorSettings,
+  notificationStatusView,
+  notificationTimeZoneView,
+} from "./coordinator-settings";
 
 describe("coordinator settings", () => {
   it("presents an understandable safe default and an optional replaceable model", () => {
@@ -23,7 +27,7 @@ describe("coordinator settings", () => {
     expect(html).toContain("Evening recap");
     expect(html).toContain("Enable on this device");
     expect(html).toContain("Send test notification");
-    expect(html).toContain("based on the LifeOS installation opened most recently");
+    expect(html).toContain("When you enable this device, reminders will use");
   });
 
   it("does not render connection secrets or imply that a model owns reminders", () => {
@@ -33,6 +37,19 @@ describe("coordinator settings", () => {
     expect(html).not.toContain("workspace recovery key");
     expect(html).toContain("without asking a model");
     expect(html).toContain("Checking background coordination");
+  });
+
+  it("shows the local setup zone before connection and the authoritative zone afterward", () => {
+    expect(notificationTimeZoneView(0, "UTC", "America/Chicago")).toEqual({
+      intro: "When you enable this device, reminders will use ",
+      timeZone: "America/Chicago",
+      outro: ". Open LifeOS after traveling to refresh the time zone.",
+    });
+    expect(notificationTimeZoneView(1, "America/New_York", "America/Chicago")).toEqual({
+      intro: "Times follow ",
+      timeZone: "America/New_York",
+      outro: ", based on the connected LifeOS installation opened most recently. Open this installation after traveling to refresh the time zone.",
+    });
   });
 
   it("explains off, degraded, and operational background states", () => {
