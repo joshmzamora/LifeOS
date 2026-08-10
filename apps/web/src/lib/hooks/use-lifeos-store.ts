@@ -21,6 +21,11 @@ import {
 } from "@/lib/commands/life-change-client";
 import type { EventInput, TaskInput } from "@/lib/items/item-operations";
 import {
+  OFFLINE_MUTATION_DISCARD_FAILED_EVENT,
+  OFFLINE_MUTATION_RETRY_EVENT,
+  publishOfflineMutationStatus,
+} from "@/lib/offline/offline-mutation-events";
+import {
   createOfflineMutationRecord,
   isTransientOfflineMutationError,
   offlineCommandIdFromChangeSet,
@@ -154,13 +159,14 @@ export function useLifeOSStore(): LifeOSStore {
           try {
             const proposal = await requestLifeChangeProposal(record.command, { workspaceId });
             const result = await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+            const syncedAt = new Date().toISOString();
             await writeOfflineMutation({
               ...record,
               status: "synced",
               attemptCount: record.attemptCount + 1,
-              lastAttemptAt: new Date().toISOString(),
+              lastAttemptAt: syncedAt,
               lastError: undefined,
-              syncedAt: new Date().toISOString(),
+              syncedAt,
               appliedResult: result,
             });
           } catch (syncError) {
@@ -203,6 +209,21 @@ export function useLifeOSStore(): LifeOSStore {
     await loadOfflineMutationState(workspaceId);
     await refresh();
   }, [loadOfflineMutationState, refresh]);
+
+  useEffect(() => {
+    publishOfflineMutationStatus(offlineMutations, syncingMutations);
+  }, [offlineMutations, syncingMutations]);
+
+  useEffect(() => {
+    const retry = () => { void retryFailedOfflineMutations(); };
+    const discard = () => { void discardFailedOfflineMutations(); };
+    window.addEventListener(OFFLINE_MUTATION_RETRY_EVENT, retry);
+    window.addEventListener(OFFLINE_MUTATION_DISCARD_FAILED_EVENT, discard);
+    return () => {
+      window.removeEventListener(OFFLINE_MUTATION_RETRY_EVENT, retry);
+      window.removeEventListener(OFFLINE_MUTATION_DISCARD_FAILED_EVENT, discard);
+    };
+  }, [discardFailedOfflineMutations, retryFailedOfflineMutations]);
 
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
