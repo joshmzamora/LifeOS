@@ -1,6 +1,5 @@
-import type { LifeOSSnapshot, PlannedTiming, SchedulingType } from "@lifeos/core";
+import type { LifeOSSnapshot, PlannedTiming, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import type {
-  ProposedTimeBlock,
   SchedulePlan,
   SchedulerRules,
   SchedulerWindow,
@@ -13,7 +12,8 @@ import { TIME_ZONE_HEADER } from "./time-zone";
 export interface PlanPreviewBlock {
   id: string;
   entityId: string;
-  entityType: "task" | "routine";
+  entityType: "workSession" | "routine";
+  taskId?: string;
   title: string;
   schedulingType: SchedulingType;
   start: string;
@@ -25,6 +25,7 @@ export interface CommittedPlanBlock extends PlanPreviewBlock {
   appliedAt: string;
   planFingerprint: string;
   startedAt?: string;
+  status?: WorkSessionStatus;
 }
 
 export interface PlanPreviewWarning {
@@ -48,25 +49,6 @@ export interface PlanPreviewClientOptions {
   workspaceId?: string;
   signal?: AbortSignal;
   schedulerRules?: Pick<SchedulerRules, "dayStartsAt" | "dayEndsAt">;
-}
-
-export interface ApplyPlanClientResponse {
-  status: "applied" | "already_applied";
-  inputFingerprint: string;
-  acceptedBlockIds: string[];
-  appliedAt: string;
-  blocks: ProposedTimeBlock[];
-}
-
-export class PlanApplyRequestError extends Error {
-  constructor(
-    message: string,
-    readonly code?: string,
-    readonly status?: number,
-  ) {
-    super(message);
-    this.name = "PlanApplyRequestError";
-  }
 }
 
 function nextLocalDayStart(date: Date): Date {
@@ -121,39 +103,6 @@ export async function requestPlanPreview(
   return (await response.json()) as SchedulePlan;
 }
 
-export async function requestApplyPlan(
-  selectedDate: Date,
-  plan: SchedulePlan,
-  acceptedBlockIds: string[] = plan.blocks.map((block) => block.id),
-  options: PlanPreviewClientOptions = {},
-): Promise<ApplyPlanClientResponse> {
-  const response = await (options.fetcher ?? fetch)("/api/plan/apply", {
-    ...requestOptions(options),
-    method: "POST",
-    body: JSON.stringify({
-      window: planningWindowForDate(selectedDate),
-      ...(options.schedulerRules ? { rules: options.schedulerRules } : {}),
-      inputFingerprint: plan.inputFingerprint,
-      acceptedBlockIds,
-    }),
-  });
-
-  if (!response.ok) {
-    let detail = `Apply plan request failed with ${response.status}`;
-    let code: string | undefined;
-    try {
-      const body = (await response.json()) as { code?: unknown; error?: unknown };
-      if (typeof body.code === "string") code = body.code;
-      if (typeof body.error === "string" && body.error.trim()) detail = body.error;
-    } catch {
-      // Keep the stable status-based fallback when the server body is unavailable.
-    }
-    throw new PlanApplyRequestError(detail, code, response.status);
-  }
-
-  return (await response.json()) as ApplyPlanClientResponse;
-}
-
 function titleFor(
   snapshot: LifeOSSnapshot,
   entityType: "task" | "routine",
@@ -163,6 +112,21 @@ function titleFor(
     return snapshot.tasks.find((task) => task.id === entityId)?.title ?? "Untitled task";
   }
   return snapshot.routines.find((routine) => routine.id === entityId)?.title ?? "Untitled routine";
+}
+
+function titleForBlock(snapshot: LifeOSSnapshot, block: SchedulePlan["blocks"][number]): string {
+  return block.entityType === "workSession"
+    ? titleFor(snapshot, "task", block.taskId ?? "")
+    : titleFor(snapshot, "routine", block.entityId);
+}
+
+function schedulingTypeForBlock(
+  snapshot: LifeOSSnapshot,
+  block: SchedulePlan["blocks"][number],
+): SchedulingType {
+  return block.entityType === "workSession"
+    ? schedulingTypeFor(snapshot, "task", block.taskId ?? "")
+    : schedulingTypeFor(snapshot, "routine", block.entityId);
 }
 
 function schedulingTypeFor(
@@ -183,8 +147,8 @@ export function createPlanPreviewViewModel(
   const blocks = plan.blocks
     .map((block) => ({
       ...block,
-      title: titleFor(snapshot, block.entityType, block.entityId),
-      schedulingType: schedulingTypeFor(snapshot, block.entityType, block.entityId),
+      title: titleForBlock(snapshot, block),
+      schedulingType: schedulingTypeForBlock(snapshot, block),
     }))
     .sort(
       (a, b) =>
@@ -217,23 +181,26 @@ export function createCommittedPlanViewModel(
   const window = planningWindowForDate(selectedDate);
   const blocks: CommittedPlanBlock[] = [];
 
-  for (const task of snapshot.tasks) {
-    for (const timing of task.planned ?? []) {
-      if (!timingInWindow(timing, window)) continue;
-      blocks.push({
-        id: timing.blockId,
-        entityId: task.id,
-        entityType: "task",
-        title: task.title,
-        schedulingType: task.schedulingType,
-        start: timing.start,
-        end: timing.end,
-        reason: "Committed from an applied LifeOS plan.",
-        appliedAt: timing.appliedAt,
-        planFingerprint: timing.planFingerprint,
-        startedAt: task.actual?.startedAt,
-      });
-    }
+  const tasksById = new Map(snapshot.tasks.map((task) => [task.id, task]));
+  for (const session of snapshot.workSessions) {
+    if (session.status === "cancelled") continue;
+    if (!(session.plannedStart < window.end && session.plannedEnd > window.start)) continue;
+    const task = tasksById.get(session.taskId);
+    blocks.push({
+      id: session.id,
+      entityId: session.id,
+      entityType: "workSession",
+      taskId: session.taskId,
+      title: task?.title ?? "Untitled task",
+      schedulingType: task?.schedulingType ?? "flexible",
+      start: session.plannedStart,
+      end: session.plannedEnd,
+      reason: session.schedulerReason,
+      appliedAt: session.createdAt,
+      planFingerprint: session.planFingerprint,
+      startedAt: session.actual?.startedAt,
+      status: session.status,
+    });
   }
 
   for (const routine of snapshot.routines) {

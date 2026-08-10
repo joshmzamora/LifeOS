@@ -1,11 +1,14 @@
 "use client";
 
+import type { ApplyLifeChangeProposalResponse, LifeChangeProposal, LifeOSCommand } from "@lifeos/commands";
 import type { LifeOSSnapshot, Task } from "@lifeos/core";
 import type { SchedulePlan } from "@lifeos/scheduler";
-import { CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import styles from "./item-management.module.css";
 import { DayStrip } from "@/components/day-strip";
+import { CoordinatorComposer } from "@/components/coordinator-composer";
+import { DeferWorkSessionSheet, type DeferWorkSessionSelection } from "@/components/defer-work-session-sheet";
 import { Onboarding } from "@/components/onboarding";
 import {
   CommittedPlan,
@@ -23,11 +26,11 @@ import {
 import {
   createCommittedPlanViewModel,
   createPlanPreviewViewModel,
-  PlanApplyRequestError,
-  requestApplyPlan,
-  requestPlanPreview,
 } from "@/lib/planning/plan-preview-client";
-import { planningRulesForPreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
+import { getWhatNow } from "@/lib/planning/what-now";
+import { detectScheduleDrift } from "@/lib/notifications/notification-coordinator";
+import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
+import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 
 interface TodayViewProps {
   data: LifeOSSnapshot;
@@ -39,17 +42,68 @@ interface TodayViewProps {
   onDeleteEvent(id: string): Promise<void>;
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
-  onStartTask(id: string): void;
-  onReload(): Promise<void>;
+  onStartSession(id: string): void;
+  onCompleteSession(id: string): void;
+  onSkipSession(id: string): void;
+  onProposeDeferSession(
+    id: string,
+    window: import("@lifeos/scheduler").SchedulerWindow,
+    preferences: LifeOSPreferences,
+    notBefore?: string,
+  ): Promise<LifeChangeProposal>;
+  onProposeReplan(date: Date, preferences: LifeOSPreferences, notBefore?: string): Promise<LifeChangeProposal>;
+  onApplyProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
+  onProposeCommand(command: LifeOSCommand): Promise<LifeChangeProposal>;
+  onProposalApplied(result: ApplyLifeChangeProposalResponse): void;
   preferences: LifeOSPreferences;
 }
 
-function statusLabel(occurrence: EventOccurrence, selectedDate: Date): string {
-  if (!isSameLocalDay(selectedDate, new Date())) return "First up";
-  const now = new Date();
-  if (occurrence.start <= now && occurrence.end > now) return "Now";
-  if (occurrence.start > now) return "Next";
-  return "Earlier";
+function WhatNowCard({
+  data,
+  selectedDate,
+  preferences,
+  fallback,
+}: {
+  data: LifeOSSnapshot;
+  selectedDate: Date;
+  preferences: LifeOSPreferences;
+  fallback?: EventOccurrence;
+}) {
+  if (!isSameLocalDay(selectedDate, new Date())) {
+    return (
+      <section className="focus-strip" aria-label="First scheduled item">
+        <div className="focus-time"><Clock3 aria-hidden="true" size={18} /><span>{fallback ? "First up" : "Open"}</span></div>
+        <div className="focus-copy">
+          <h2>{fallback?.title ?? "No scheduled blocks"}</h2>
+          <p>{fallback
+            ? `${formatTime(fallback.start, preferences.timeFormat)} to ${formatTime(fallback.end, preferences.timeFormat)}`
+            : "This day is yours to shape."}</p>
+        </div>
+      </section>
+    );
+  }
+
+  const result = getWhatNow(data, new Date());
+  const label = result.kind === "current_event"
+    ? "Now"
+    : result.kind === "in_progress_session"
+      ? "In progress"
+      : result.kind === "planned_session"
+        ? "Scheduled now"
+        : result.kind === "next_item"
+          ? "Next"
+          : "Open";
+  return (
+    <section className="focus-strip" aria-label="What should I do now">
+      <div className="focus-time"><Clock3 aria-hidden="true" size={18} /><span>{label}</span></div>
+      <div className="focus-copy">
+        <h2>{result.kind === "open" ? "Nothing scheduled" : result.title}</h2>
+        <p>{result.kind === "open"
+          ? result.message
+          : `${formatTime(new Date(result.start), preferences.timeFormat)} to ${formatTime(new Date(result.end), preferences.timeFormat)}`}</p>
+      </div>
+    </section>
+  );
 }
 
 export function TodayView({
@@ -62,8 +116,14 @@ export function TodayView({
   onDeleteEvent,
   onEditTask,
   onDeleteTask,
-  onStartTask,
-  onReload,
+  onStartSession,
+  onCompleteSession,
+  onSkipSession,
+  onProposeDeferSession,
+  onProposeReplan,
+  onApplyProposal,
+  onProposeCommand,
+  onProposalApplied,
   preferences,
 }: TodayViewProps) {
   const occurrences = expandEvents(
@@ -72,19 +132,27 @@ export function TodayView({
     endOfLocalDay(selectedDate),
   );
   const now = new Date();
+  const driftSignals = isSameLocalDay(selectedDate, now)
+    ? detectScheduleDrift(data, now.toISOString()).filter((signal) => {
+        const session = data.workSessions.find((item) => item.id === signal.workSessionId);
+        return session ? isSameLocalDay(new Date(session.plannedStart), selectedDate) : false;
+      })
+    : [];
   const focusOccurrence = isSameLocalDay(selectedDate, now)
     ? occurrences.find((item) => item.end > now)
     : occurrences[0];
   const dueTasks = data.tasks.filter(
     (task) => task.due && isSameLocalDay(new Date(task.due), selectedDate),
   );
-  const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0;
+  const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0 && data.workSessions.length === 0;
   const selectedDayKey = startOfLocalDay(selectedDate).toISOString();
   const committedBlocks = createCommittedPlanViewModel(data, selectedDate);
   const requestSequence = useRef(0);
   const [planPreviewState, setPlanPreviewState] = useState<PlanPreviewState>({ status: "idle" });
   const [previewPlan, setPreviewPlan] = useState<SchedulePlan | null>(null);
+  const [lifeChangeProposal, setLifeChangeProposal] = useState<LifeChangeProposal | null>(null);
   const [previewDayKey, setPreviewDayKey] = useState(selectedDayKey);
+  const [deferSessionId, setDeferSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     requestSequence.current += 1;
@@ -95,17 +163,26 @@ export function TodayView({
     : { status: "idle" };
   const activePreviewPlan = previewDayKey === selectedDayKey ? previewPlan : null;
 
-  async function planMyDay() {
+  async function planMyDay(notBefore?: string) {
     const requestId = ++requestSequence.current;
     setPreviewDayKey(selectedDayKey);
     setPreviewPlan(null);
+    setLifeChangeProposal(null);
     setPlanPreviewState({ status: "loading" });
 
     try {
-      const plan = await requestPlanPreview(selectedDate, {
-        schedulerRules: planningRulesForPreferences(preferences),
-      });
+      const proposal = await onProposeReplan(selectedDate, preferences, notBefore);
       if (requestId !== requestSequence.current) return;
+      const schedule = proposal.preview?.schedule;
+      if (!schedule) throw new Error("LifeOS did not return a replan preview.");
+      const plan: SchedulePlan = {
+        generatedAt: selectedDayKey,
+        inputFingerprint: schedule.inputFingerprint,
+        blocks: schedule.blocks,
+        unscheduled: schedule.unscheduled,
+        unscheduledEntityIds: [...new Set(schedule.unscheduled.map((item) => item.entityId))],
+      };
+      setLifeChangeProposal(proposal);
       setPreviewPlan(plan);
       setPlanPreviewState({
         status: "ready",
@@ -120,28 +197,54 @@ export function TodayView({
     }
   }
 
+  async function moveSession(sessionId: string, selection: DeferWorkSessionSelection) {
+    const requestId = ++requestSequence.current;
+    setPreviewDayKey(selectedDayKey);
+    setPreviewPlan(null);
+    setLifeChangeProposal(null);
+    setPlanPreviewState({ status: "loading" });
+    try {
+      const proposal = await onProposeDeferSession(sessionId, selection.window, preferences, selection.notBefore);
+      if (requestId !== requestSequence.current) return;
+      const schedule = proposal.preview?.schedule;
+      if (!schedule) throw new Error("LifeOS did not return a move preview.");
+      const plan: SchedulePlan = {
+        generatedAt: selectedDayKey,
+        inputFingerprint: schedule.inputFingerprint,
+        blocks: schedule.blocks,
+        unscheduled: schedule.unscheduled,
+        unscheduledEntityIds: [...new Set(schedule.unscheduled.map((item) => item.entityId))],
+      };
+      setLifeChangeProposal(proposal);
+      setDeferSessionId(null);
+      setPreviewPlan(plan);
+      setPlanPreviewState({ status: "ready", preview: createPlanPreviewViewModel(plan, data) });
+    } catch {
+      if (requestId !== requestSequence.current) return;
+      setPlanPreviewState({ status: "error", message: "LifeOS could not find a valid later slot. Nothing changed." });
+    }
+  }
+
   async function applyCurrentPlan() {
-    if (!activePreviewPlan || activePlanPreviewState.status !== "ready") return;
+    if (!activePreviewPlan || !lifeChangeProposal || activePlanPreviewState.status !== "ready") return;
     const preview = activePlanPreviewState.preview;
     const requestId = ++requestSequence.current;
     setPlanPreviewState({ status: "applying", preview });
 
     try {
-      const result = await requestApplyPlan(selectedDate, activePreviewPlan, undefined, {
-        schedulerRules: planningRulesForPreferences(preferences),
-      });
+      const result = await onApplyProposal(lifeChangeProposal.id);
       if (requestId !== requestSequence.current) return;
-      await onReload();
-      if (requestId !== requestSequence.current) return;
+      onProposalApplied(result);
       setPreviewPlan(null);
+      setLifeChangeProposal(null);
       setPlanPreviewState({
         status: "applied",
-        count: result.blocks.length,
+        count: activePreviewPlan.blocks.length,
         duplicate: result.status === "already_applied",
       });
     } catch (error) {
       if (requestId !== requestSequence.current) return;
-      const stale = error instanceof PlanApplyRequestError && error.code === "stale_plan";
+      const stale = error instanceof LifeChangeRequestError && error.code === "stale_proposal";
       setPlanPreviewState({
         status: "error",
         message: stale
@@ -179,13 +282,34 @@ export function TodayView({
         </div>
       </header>
 
+      <CoordinatorComposer
+        snapshot={data}
+        preferences={preferences}
+        onPropose={onProposeCommand}
+        onApply={onApplyProposal}
+        onApplied={onProposalApplied}
+      />
+
+      {driftSignals.length > 0 && (
+        <section className="drift-alert" aria-labelledby="drift-title">
+          <AlertTriangle aria-hidden="true" size={18} />
+          <div>
+            <strong id="drift-title">Your plan has drifted</strong>
+            <p>{driftSignals.length === 1 ? driftSignals[0].message : `${driftSignals.length} work sessions need attention.`}</p>
+          </div>
+          <button type="button" onClick={() => void planMyDay(now.toISOString())}>Preview replan</button>
+        </section>
+      )}
+
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
 
       <CommittedPlan
         blocks={committedBlocks}
         timeFormat={preferences.timeFormat}
-        onStartTask={onStartTask}
-        onCompleteTask={onToggleTask}
+        onStartSession={onStartSession}
+        onCompleteSession={onCompleteSession}
+        onSkipSession={onSkipSession}
+        onDeferSession={setDeferSessionId}
       />
       <PlanPreview state={activePlanPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
 
@@ -193,27 +317,7 @@ export function TodayView({
         <Onboarding onManualEntry={onAdd} />
       ) : (
         <>
-          <section className="focus-strip" aria-label="Current or next scheduled item">
-            <div className="focus-time">
-              <Clock3 aria-hidden="true" size={18} />
-              <span>{focusOccurrence ? statusLabel(focusOccurrence, selectedDate) : "Open"}</span>
-            </div>
-            {focusOccurrence ? (
-              <div className="focus-copy">
-                <h2>{focusOccurrence.title}</h2>
-                <p>
-                  {formatTime(focusOccurrence.start, preferences.timeFormat)} to {formatTime(focusOccurrence.end, preferences.timeFormat)}
-                  <span aria-hidden="true"> · </span>
-                  <span>{focusOccurrence.category}</span>
-                </p>
-              </div>
-            ) : (
-              <div className="focus-copy">
-                <h2>No scheduled blocks</h2>
-                <p>This day is yours to shape.</p>
-              </div>
-            )}
-          </section>
+          <WhatNowCard data={data} selectedDate={selectedDate} preferences={preferences} fallback={focusOccurrence} />
 
           <section className="timeline-section" aria-labelledby="timeline-title">
             <div className="section-heading">
@@ -278,6 +382,15 @@ export function TodayView({
             />
           )}
         </>
+      )}
+
+      {deferSessionId && (
+        <DeferWorkSessionSheet
+          title={data.tasks.find((task) => task.id === data.workSessions.find((session) => session.id === deferSessionId)?.taskId)?.title ?? "this work session"}
+          preferences={preferences}
+          onClose={() => setDeferSessionId(null)}
+          onSubmit={(selection) => void moveSession(deferSessionId, selection)}
+        />
       )}
     </div>
   );

@@ -1,0 +1,18 @@
+.panel { display: grid; gap: 16px; }
+.group { display: grid; gap: 10px; padding: 15px 0; border-top: 1px solid var(--line); }
+.group:first-child { padding-top: 0; border-top: 0; }
+.groupHeader { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.groupHeader strong { display: block; font-size: 14px; }
+.groupHeader p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fields label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+.fields label:first-child { grid-column: 1 / -1; }
+.fields input,
+.fields select { min-height: 42px; padding: 8px 10px; border: 1px solid var(--line-dark); background: white; color: var(--ink); font: inherit; font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-dark); background: transparent; color: var(--ink); }
+.actions .primary { border-color: var(--green); background: var(--green); color: white; }
+.status { margin: 0; color: var(--muted); font-size: 12px; }
+.status[data-error="true"] { color: #8f322c; }
+
+@media (max-width: 720px) { .fields { grid-template-columns: 1fr; } .fields label:first-child { grid-column: auto; } }

@@ -28,11 +28,3 @@ async function forward(request: Request, path: string): Promise<Response> {
 export function GET(request: Request) {
   return forward(request, "/snapshot");
 }
-
-export function PUT(request: Request) {
-  return forward(request, "/entity");
-}
-
-export function DELETE(request: Request) {
-  return forward(request, "/entity");
-}

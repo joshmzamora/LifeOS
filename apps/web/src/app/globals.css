@@ -922,6 +922,48 @@ textarea:focus-visible {
   font-size: 12px;
 }
 
+.change-receipt {
+  width: min(100%, 1080px);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 18px;
+  padding: 8px 9px 8px 13px;
+  border: 1px solid color-mix(in srgb, var(--green) 34%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.change-receipt > span { flex: 1; }
+
+.change-receipt button {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--green);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.change-receipt .change-receipt-close {
+  width: 30px;
+  padding: 0;
+  border-color: transparent;
+  color: var(--ink-soft);
+}
+
+.change-receipt button:disabled { cursor: wait; opacity: 0.6; }
+
 .mobile-nav-wrap { display: none; }
 
 .mobile-quick-add { display: none; }
@@ -1086,6 +1128,17 @@ textarea:focus-visible {
 .scheduling-type i { grid-row: span 2; margin-top: 3px; }
 .scheduling-type strong { font-size: 11px; }
 .scheduling-type small { margin-top: 2px; color: var(--ink-soft); font-size: 9px; }
+.scheduling-type > button {
+  min-height: 48px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+.scheduling-type > button:hover { border-color: var(--green); background: var(--green-soft); }
 
 .form-actions {
   display: flex;
@@ -1106,6 +1159,21 @@ textarea:focus-visible {
 .button-secondary { border: 1px solid var(--line-dark); background: transparent; }
 .button-primary { border: 1px solid var(--green); background: var(--green); color: white; }
 .button-primary:disabled { cursor: wait; opacity: 0.65; }
+
+.drift-alert {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin: -14px 0 24px;
+  padding: 13px 15px;
+  border: 1px solid #cfaa70;
+  background: #fff6e7;
+  color: #60451f;
+}
+.drift-alert strong { display: block; font-size: 13px; }
+.drift-alert p { margin: 2px 0 0; font-size: 12px; }
+.drift-alert button { min-height: 36px; padding: 7px 10px; border: 1px solid currentColor; background: transparent; color: inherit; }
 
 @media (max-width: 960px) {
   .sidebar { width: 204px; }
@@ -1260,6 +1328,8 @@ textarea:focus-visible {
   .field textarea { min-height: 48px; font-size: 16px; }
   .form-actions button { min-height: 48px; }
   .task-check { width: 28px; height: 28px; }
+  .drift-alert { grid-template-columns: 20px 1fr; }
+  .drift-alert button { grid-column: 2; justify-self: start; }
 }
 
 @media (min-width: 721px) and (max-width: 1024px) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "lifeos-shell-v2";
+const CACHE_NAME = "lifeos-shell-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -40,5 +40,41 @@ self.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/"))),
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "LifeOS",
+    body: "Your schedule needs attention.",
+    tag: "lifeos-reminder",
+    data: { url: "/" },
+  };
+  try {
+    if (event.data) payload = { ...payload, ...event.data.json() };
+  } catch {
+    // The fallback remains user-visible when an older sender has no JSON payload.
+  }
+  event.waitUntil(self.registration.showNotification(payload.title, {
+    body: payload.body,
+    tag: payload.tag,
+    data: payload.data,
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+      const existing = clients.find((client) => client.url.startsWith(self.location.origin));
+      if (existing) {
+        await existing.navigate(target);
+        return existing.focus();
+      }
+      return self.clients.openWindow(target);
+    }),
   );
 });

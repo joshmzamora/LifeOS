@@ -1,4 +1,4 @@
-import type { Event, LifeOSSnapshot, Routine, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, Task } from "@lifeos/core";
 
 export type EventInput = Pick<
   Event,
@@ -9,12 +9,6 @@ export type TaskInput = Pick<
   Task,
   "title" | "due" | "estimatedMinutes" | "priority" | "schedulingType" | "notes"
 >;
-
-export interface PlannedTimingInvalidation {
-  snapshot: LifeOSSnapshot;
-  tasks: Task[];
-  routines: Routine[];
-}
 
 function normalizeOptionalText(value: string | undefined): string | undefined {
   return value?.trim() || undefined;
@@ -49,39 +43,6 @@ export function taskPlanningChanged(task: Task, candidate: Task): boolean {
   );
 }
 
-function invalidateEntityPlans<T extends Task | Routine>(entity: T, now: string): T | null {
-  if (!entity.planned?.length) return null;
-  return {
-    ...entity,
-    planned: undefined,
-    updatedAt: now,
-  };
-}
-
-export function invalidateCommittedPlannedTimings(
-  snapshot: LifeOSSnapshot,
-  now: string,
-): PlannedTimingInvalidation {
-  const taskUpdates: Task[] = [];
-  const routineUpdates: Routine[] = [];
-  const tasks = snapshot.tasks.map((task) => {
-    const updated = invalidateEntityPlans(task, now);
-    if (updated) taskUpdates.push(updated);
-    return updated ?? task;
-  });
-  const routines = snapshot.routines.map((routine) => {
-    const updated = invalidateEntityPlans(routine, now);
-    if (updated) routineUpdates.push(updated);
-    return updated ?? routine;
-  });
-
-  return {
-    snapshot: { ...snapshot, tasks, routines },
-    tasks: taskUpdates,
-    routines: routineUpdates,
-  };
-}
-
 export function editEventEntity(event: Event, input: EventInput, now: string): Event {
   return {
     ...event,
@@ -102,18 +63,6 @@ export function editTaskEntity(task: Task, input: TaskInput, now: string): Task 
   };
 }
 
-export function startTaskEntity(task: Task, now: string): Task {
-  if (task.completed || task.actual?.startedAt) return task;
-  return {
-    ...task,
-    updatedAt: now,
-    actual: {
-      ...task.actual,
-      startedAt: now,
-    },
-  };
-}
-
 export function setTaskCompletedEntity(task: Task, completed: boolean, now: string): Task {
   if (task.completed === completed) return task;
   if (!completed) {
@@ -121,23 +70,14 @@ export function setTaskCompletedEntity(task: Task, completed: boolean, now: stri
       ...task,
       completed: false,
       updatedAt: now,
-      actual: undefined,
+      completedAt: undefined,
     };
   }
-
-  const startedAt = task.actual?.startedAt;
-  const elapsedMinutes = startedAt
-    ? Math.max(1, Math.round((Date.parse(now) - Date.parse(startedAt)) / 60000))
-    : undefined;
   return {
     ...task,
     completed: true,
     updatedAt: now,
-    actual: {
-      ...task.actual,
-      completedAt: now,
-      actualMinutes: Number.isFinite(elapsedMinutes) ? elapsedMinutes : undefined,
-    },
+    completedAt: now,
   };
 }
 
@@ -152,5 +92,6 @@ export function removeTaskFromSnapshot(snapshot: LifeOSSnapshot, id: string): Li
   return {
     ...snapshot,
     tasks: snapshot.tasks.filter((task) => task.id !== id),
+    workSessions: snapshot.workSessions.filter((session) => session.taskId !== id),
   };
 }

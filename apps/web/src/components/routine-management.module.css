@@ -206,6 +206,52 @@
   font-size: 11px;
 }
 
+.proposalReview {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.proposalSafety,
+.proposalChange {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper-deep);
+}
+
+.proposalSafety {
+  border-color: #a9c2b2;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.proposalChange div {
+  display: grid;
+  gap: 3px;
+}
+
+.proposalChange small,
+.proposalChange p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.proposalChange strong {
+  font-size: 13px;
+}
+
+.spacer {
+  flex: 1;
+}
+
 @media (max-width: 720px) {
   .settingsSectionHeading,
   .routineList > li {

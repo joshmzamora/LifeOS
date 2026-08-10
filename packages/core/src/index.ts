@@ -1,6 +1,6 @@
 export type SchedulingType = "fixed" | "flexible" | "optional";
 
-export type EntityType = "event" | "task" | "routine";
+export type EntityType = "event" | "task" | "routine" | "workSession";
 
 export interface SourceMetadata {
   kind: "manual" | "import" | "integration" | "ai";
@@ -30,6 +30,7 @@ export interface PlannedTiming {
   planFingerprint: string;
   appliedAt: string;
   occurrenceDate?: string;
+  timeZone?: string;
 }
 
 export interface BaseEntity {
@@ -38,8 +39,6 @@ export interface BaseEntity {
   updatedAt: string;
   source?: SourceMetadata;
   auditTrail?: AuditEntry[];
-  planned?: PlannedTiming[];
-  actual?: ActualTiming;
 }
 
 export interface RecurrenceRule {
@@ -68,6 +67,7 @@ export interface Task extends BaseEntity {
   priority: TaskPriority;
   schedulingType: SchedulingType;
   completed: boolean;
+  completedAt?: string;
   notes?: string;
 }
 
@@ -81,27 +81,114 @@ export interface Routine extends BaseEntity {
   estimatedMinutes: number;
   schedulingType: SchedulingType;
   active: boolean;
+  planned?: PlannedTiming[];
   notes?: string;
+}
+
+export type WorkSessionStatus =
+  | "planned"
+  | "in_progress"
+  | "completed"
+  | "skipped"
+  | "cancelled";
+
+export interface WorkSessionProvenance {
+  kind: "scheduler" | "replan" | "defer" | "manual";
+  commandId?: string;
+  proposalId?: string;
+  derivedFromSessionId?: string;
+}
+
+export interface WorkSession extends BaseEntity {
+  taskId: string;
+  plannedStart: string;
+  plannedEnd: string;
+  status: WorkSessionStatus;
+  actual?: ActualTiming;
+  planFingerprint: string;
+  planningWindow: {
+    start: string;
+    end: string;
+  };
+  timeZone?: string;
+  chunk: {
+    index: number;
+    count: number;
+    plannedMinutes: number;
+  };
+  schedulerReason: string;
+  provenance: WorkSessionProvenance;
+  statusReason?: string;
 }
 
 export interface LifeOSSnapshot {
   events: Event[];
   tasks: Task[];
   routines: Routine[];
+  workSessions: WorkSession[];
   schemaVersion: number;
 }
 
 export interface LifeOSRepository {
   getSnapshot(): Promise<LifeOSSnapshot>;
-  saveEvent(event: Event): Promise<void>;
-  saveTask(task: Task): Promise<void>;
-  saveRoutine(routine: Routine): Promise<void>;
-  delete(entityType: EntityType, id: string): Promise<void>;
 }
 
 export const EMPTY_SNAPSHOT: LifeOSSnapshot = {
   events: [],
   tasks: [],
   routines: [],
-  schemaVersion: 1,
+  workSessions: [],
+  schemaVersion: 2,
 };
+
+export function normalizeLifeOSSnapshot(
+  snapshot: Omit<LifeOSSnapshot, "workSessions"> & { workSessions?: WorkSession[] },
+): LifeOSSnapshot {
+  return {
+    ...snapshot,
+    workSessions: Array.isArray(snapshot.workSessions) ? snapshot.workSessions : [],
+    schemaVersion: 2,
+  };
+}
+
+export function plannedWorkSessionMinutes(session: WorkSession): number {
+  const start = Date.parse(session.plannedStart);
+  const end = Date.parse(session.plannedEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  return Math.round((end - start) / 60_000);
+}
+
+export function completedWorkSessionMinutes(session: WorkSession): number {
+  if (session.status !== "completed") return 0;
+  const actual = session.actual?.actualMinutes;
+  return typeof actual === "number" && Number.isFinite(actual) && actual > 0
+    ? Math.round(actual)
+    : plannedWorkSessionMinutes(session);
+}
+
+export interface TaskEffortSummary {
+  estimatedMinutes: number;
+  completedMinutes: number;
+  committedMinutes: number;
+  remainingUnscheduledMinutes: number;
+}
+
+export function taskEffortSummary(task: Task, sessions: WorkSession[]): TaskEffortSummary {
+  const estimatedMinutes = Math.max(0, task.estimatedMinutes ?? 0);
+  const related = sessions.filter((session) => session.taskId === task.id);
+  const completedMinutes = related.reduce(
+    (total, session) => total + completedWorkSessionMinutes(session),
+    0,
+  );
+  const committedMinutes = related
+    .filter((session) => session.status === "planned" || session.status === "in_progress")
+    .reduce((total, session) => total + plannedWorkSessionMinutes(session), 0);
+  return {
+    estimatedMinutes,
+    completedMinutes,
+    committedMinutes,
+    remainingUnscheduledMinutes: task.completed
+      ? 0
+      : Math.max(0, estimatedMinutes - completedMinutes - committedMinutes),
+  };
+}

@@ -14,8 +14,9 @@ function snapshot(overrides: Partial<LifeOSSnapshot> = {}): LifeOSSnapshot {
     events: [],
     tasks: [],
     routines: [],
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...overrides,
+    workSessions: overrides.workSessions ?? [],
   };
 }
 
@@ -102,8 +103,8 @@ describe("read-only backend planning", () => {
 
     const plan = await planFrom(response);
     expect(plan.generatedAt).toBe(WINDOW.start);
-    expect(plan.blocks.map((block) => block.entityId)).toEqual(["task-1", "routine-1"]);
-    expect(plan.blocks.some((block) => block.entityId === "task-complete")).toBe(false);
+    expect(plan.blocks.map((block) => block.taskId ?? block.entityId)).toEqual(["task-1", "routine-1"]);
+    expect(plan.blocks.some((block) => block.taskId === "task-complete")).toBe(false);
     expect(plan.blocks.some((block) => block.entityId === "routine-inactive")).toBe(false);
     expect(plan.unscheduledEntityIds).toEqual([]);
     expect(plan.unscheduled).toEqual([]);
@@ -207,7 +208,8 @@ describe("read-only backend planning", () => {
     const plan = await planFrom(response);
     expect(plan.blocks).toEqual([
       expect.objectContaining({
-        entityId: "task-1",
+        taskId: "task-1",
+        entityType: "workSession",
         start: "2026-08-10T12:00:00.000Z",
         end: "2026-08-10T13:00:00.000Z",
       }),

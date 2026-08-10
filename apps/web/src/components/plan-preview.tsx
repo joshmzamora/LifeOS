@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, CheckCircle2, Clock3, Play } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, CheckCircle2, Clock3, Play, SkipForward } from "lucide-react";
 import { formatTime } from "../lib/dates/calendar";
 import type { TimeFormat } from "../lib/preferences/preferences";
 import type {
@@ -95,7 +95,7 @@ export function PlanPreview({ state, timeFormat = "12-hour", onApply }: PlanPrev
                 <div>
                   <h3>{block.title}</h3>
                   <p>
-                    {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "task" ? "Task" : "Routine"} preview
+                    {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "workSession" ? "Work session" : "Routine"} preview
                   </p>
                 </div>
                 <span className="type-label" data-type={block.schedulingType}>Preview</span>
@@ -144,13 +144,17 @@ export function PlanPreview({ state, timeFormat = "12-hour", onApply }: PlanPrev
 export function CommittedPlan({
   blocks,
   timeFormat = "12-hour",
-  onStartTask,
-  onCompleteTask,
+  onStartSession,
+  onCompleteSession,
+  onSkipSession,
+  onDeferSession,
 }: {
   blocks: CommittedPlanBlock[];
   timeFormat?: TimeFormat;
-  onStartTask?(id: string): void;
-  onCompleteTask?(id: string): void;
+  onStartSession?(id: string): void;
+  onCompleteSession?(id: string): void;
+  onSkipSession?(id: string): void;
+  onDeferSession?(id: string): void;
 }) {
   if (blocks.length === 0) return null;
 
@@ -169,26 +173,44 @@ export function CommittedPlan({
               <div>
                 <h3>{block.title}</h3>
                 <p>
-                  {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "task" ? "Task" : "Routine"}
+                  {formatTime(new Date(block.end), timeFormat)} · {block.entityType === "workSession" ? "Work session" : "Routine"}
                 </p>
               </div>
               <div className={executionStyles.actions}>
-                {block.entityType === "task" && !block.startedAt && onStartTask && (
-                  <button type="button" onClick={() => onStartTask(block.entityId)}>
+                {block.entityType === "workSession" && block.status === "planned" && onStartSession && (
+                  <button type="button" onClick={() => onStartSession(block.entityId)}>
                     <Play aria-hidden="true" size={13} fill="currentColor" /> Start
                   </button>
                 )}
-                {block.entityType === "task" && block.startedAt && onCompleteTask && (
+                {block.entityType === "workSession" && block.status === "in_progress" && onCompleteSession && (
                   <button
                     type="button"
                     className={executionStyles.complete}
-                    onClick={() => onCompleteTask(block.entityId)}
+                    onClick={() => onCompleteSession(block.entityId)}
                   >
                     <Check aria-hidden="true" size={14} /> Complete
                   </button>
                 )}
+                {block.entityType === "workSession" && block.status === "planned" && onSkipSession && (
+                  <button type="button" onClick={() => onSkipSession(block.entityId)}>
+                    <SkipForward aria-hidden="true" size={13} /> Skip
+                  </button>
+                )}
+                {block.entityType === "workSession" && block.status === "planned" && onDeferSession && (
+                  <button type="button" onClick={() => onDeferSession(block.entityId)}>
+                    <CalendarClock aria-hidden="true" size={13} /> Move
+                  </button>
+                )}
                 <span className="type-label" data-type={block.schedulingType}>
-                  {block.startedAt ? "In progress" : "Committed"}
+                  {block.entityType === "routine"
+                    ? "Committed"
+                    : block.status === "in_progress"
+                      ? "In progress"
+                      : block.status === "completed"
+                        ? "Completed"
+                        : block.status === "skipped"
+                          ? "Skipped"
+                          : "Planned"}
                 </span>
               </div>
             </div>

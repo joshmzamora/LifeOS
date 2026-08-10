@@ -17,8 +17,9 @@ function render(state: PlanPreviewState, onApply?: () => void): string {
 
 const taskPreviewBlock = {
   id: "block-1",
-  entityId: "task-1",
-  entityType: "task" as const,
+  entityId: "session-1",
+  entityType: "workSession" as const,
+  taskId: "task-1",
   title: "Write project brief",
   schedulingType: "flexible" as const,
   start: "2026-08-10T09:00:00.000Z",
@@ -50,7 +51,7 @@ describe("PlanPreview", () => {
 
     expect(html).toContain("2 proposed · Not applied");
     expect(html.indexOf("Write project brief")).toBeLessThan(html.indexOf("Evening reset"));
-    expect(html).toContain("Task preview");
+    expect(html).toContain("Work session preview");
     expect(html).toContain("Routine preview");
     expect(html).toContain("preview only until you explicitly apply it");
     expect(html).toContain("Apply Plan");
@@ -130,18 +131,20 @@ describe("PlanPreview", () => {
   it("offers start and complete actions for committed task execution", () => {
     const committed = {
       ...taskPreviewBlock,
+      status: "planned" as const,
       appliedAt: "2026-08-09T18:40:00.000Z",
       planFingerprint: "1234567890abcdef",
     };
     const readyHtml = renderToStaticMarkup(createElement(CommittedPlan, {
       blocks: [committed],
-      onStartTask: () => undefined,
-      onCompleteTask: () => undefined,
+      onStartSession: () => undefined,
+      onCompleteSession: () => undefined,
+      onSkipSession: () => undefined,
     }));
     const startedHtml = renderToStaticMarkup(createElement(CommittedPlan, {
-      blocks: [{ ...committed, startedAt: "2026-08-10T09:02:00.000Z" }],
-      onStartTask: () => undefined,
-      onCompleteTask: () => undefined,
+      blocks: [{ ...committed, status: "in_progress" as const, startedAt: "2026-08-10T09:02:00.000Z" }],
+      onStartSession: () => undefined,
+      onCompleteSession: () => undefined,
     }));
 
     expect(readyHtml).toContain("Start");

@@ -1,7 +1,8 @@
 "use client";
 
+import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event, SchedulingType, Task, TaskPriority } from "@lifeos/core";
-import { CalendarPlus, CheckSquare2, Trash2, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarPlus, CheckSquare2, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
 import type { NewEventInput, NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { toDateInputValue } from "@/lib/dates/calendar";
@@ -13,8 +14,14 @@ interface AddItemSheetProps {
   editingEvent?: Event | null;
   editingTask?: Task | null;
   onClose(): void;
-  onSaveEvent(input: NewEventInput): Promise<void>;
-  onSaveTask(input: NewTaskInput): Promise<void>;
+  onProposeEvent(input: NewEventInput, eventId?: string): Promise<LifeChangeProposal>;
+  onProposeTask(
+    input: NewTaskInput,
+    requestedOutcome: "capture" | "capture_and_schedule",
+  ): Promise<LifeChangeProposal>;
+  onProposeTaskUpdate(id: string, input: NewTaskInput): Promise<LifeChangeProposal>;
+  onApplyProposal(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
+  onProposalApplied(result: ApplyLifeChangeProposalResponse): void;
   onDeleteEvent?(): Promise<void>;
   onDeleteTask?(): Promise<void>;
 }
@@ -35,7 +42,7 @@ function localDateTime(date: string, time: string): string {
   return new Date(`${date}T${time}:00`).toISOString();
 }
 
-const ESTIMATES = [15, 30, 45, 60, 90, 120];
+const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
 
 export function AddItemSheet({
   open,
@@ -43,8 +50,11 @@ export function AddItemSheet({
   editingEvent,
   editingTask,
   onClose,
-  onSaveEvent,
-  onSaveTask,
+  onProposeEvent,
+  onProposeTask,
+  onProposeTaskUpdate,
+  onApplyProposal,
+  onProposalApplied,
   onDeleteEvent,
   onDeleteTask,
 }: AddItemSheetProps) {
@@ -53,7 +63,9 @@ export function AddItemSheet({
   const [kind, setKind] = useState<"event" | "task">(editingKind ?? initialKind);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
 
   const defaults = useMemo(() => {
     if (editingEvent) {
@@ -73,11 +85,11 @@ export function AddItemSheet({
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !submitting && !deleting) onClose();
+      if (event.key === "Escape" && !submitting && !deleting && !applying) onClose();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [deleting, onClose, open, submitting]);
+  }, [applying, deleting, onClose, open, submitting]);
 
   if (!open) return null;
 
@@ -100,7 +112,7 @@ export function AddItemSheet({
           endIso = nextDay.toISOString();
         }
         const repeats = form.get("repeats") === "weekly";
-        await onSaveEvent({
+        const nextProposal = await onProposeEvent({
           title: String(form.get("title")).trim(),
           start: startIso,
           end: endIso,
@@ -114,24 +126,53 @@ export function AddItemSheet({
               }
             : undefined,
           notes: String(form.get("notes") ?? "").trim() || undefined,
-        });
+        }, editingEvent?.id);
+        setProposal(nextProposal);
+        return;
       } else {
         const due = String(form.get("due") ?? "");
         const estimate = String(form.get("estimatedMinutes") ?? "");
-        await onSaveTask({
+        const taskInput: NewTaskInput = {
           title: String(form.get("title")).trim(),
           due: due ? new Date(`${due}T12:00:00`).toISOString() : undefined,
           estimatedMinutes: estimate ? Number(estimate) : undefined,
           priority: String(form.get("priority")) as TaskPriority,
           schedulingType: String(form.get("schedulingType")) as SchedulingType,
           notes: String(form.get("notes") ?? "").trim() || undefined,
-        });
+        };
+        if (editingTask) {
+          const nextProposal = await onProposeTaskUpdate(editingTask.id, taskInput);
+          setProposal(nextProposal);
+          return;
+        } else {
+          const proposal = await onProposeTask(
+            taskInput,
+            form.get("planNow") === "on" ? "capture_and_schedule" : "capture",
+          );
+          setProposal(proposal);
+          return;
+        }
       }
       onClose();
-    } catch {
-      setFormError(`This ${kind} could not be saved. Try again.`);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : `This ${kind} could not be saved. Try again.`);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleApplyProposal() {
+    if (!proposal || proposal.status !== "ready_for_review") return;
+    setApplying(true);
+    setFormError(null);
+    try {
+      const result = await onApplyProposal(proposal.id);
+      onProposalApplied(result);
+      onClose();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "This proposal could not be applied. Try again.");
+    } finally {
+      setApplying(false);
     }
   }
 
@@ -159,7 +200,103 @@ export function AddItemSheet({
   const estimateOptions = currentEstimate && !ESTIMATES.includes(currentEstimate)
     ? [...ESTIMATES, currentEstimate].sort((a, b) => a - b)
     : ESTIMATES;
-  const busy = submitting || deleting;
+  const busy = submitting || deleting || applying;
+
+  if (proposal) {
+    const blocks = proposal.preview?.schedule.blocks ?? [];
+    const warning = proposal.preview?.schedule.unscheduled[0];
+    const formatTime = (value: string) => new Intl.DateTimeFormat(undefined, {
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(value));
+
+    return (
+      <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
+        <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title">
+          <header className="sheet-header">
+            <div>
+              <p className="eyebrow">Life change proposal</p>
+              <h2 id="proposal-sheet-title">Review before LifeOS changes</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" disabled={busy}>
+              <X aria-hidden="true" size={21} />
+            </button>
+          </header>
+
+          <div className={styles.proposalReview}>
+            <div className={styles.proposalSafety}>
+              <ShieldCheck aria-hidden="true" size={18} />
+              <span>Nothing has changed yet. LifeOS will only apply what is shown here.</span>
+            </div>
+
+            {proposal.mutations.map((change) => {
+              const item = change.after ?? change.before;
+              const action = change.before === null ? "New" : change.after === null ? "Delete" : "Update";
+              return (
+                <div className={styles.proposalTask} key={`${change.entityType}:${change.entityId}`}>
+                  <span className={styles.proposalIcon}>
+                    {change.entityType === "event"
+                      ? <CalendarPlus aria-hidden="true" size={19} />
+                      : <CheckSquare2 aria-hidden="true" size={19} />}
+                  </span>
+                  <div>
+                    <small>{action} {change.entityType}</small>
+                    <strong>{item && "title" in item ? item.title : "Scheduled work session"}</strong>
+                    <p>{change.reason}</p>
+                  </div>
+                </div>
+              );
+            })}
+
+            {blocks.map((block, index) => (
+              <div className={styles.proposalSchedule} key={block.id}>
+                <CalendarClock aria-hidden="true" size={18} />
+                <div>
+                  <small>Deterministic schedule {blocks.length > 1 ? `${index + 1} of ${blocks.length}` : ""}</small>
+                  <strong>{formatTime(block.start)}–{new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(block.end))}</strong>
+                  <p>{block.reason}</p>
+                </div>
+              </div>
+            ))}
+
+            {warning && (
+              <div className={styles.proposalWarning} role="status">
+                LifeOS can add the task, but it could not reserve time: {warning.detail}
+              </div>
+            )}
+
+            {proposal.status === "needs_clarification" && (
+              <div className={styles.proposalQuestions} role="status">
+                <strong>One detail is still needed</strong>
+                {proposal.clarifications.map((item) => <p key={item.id}>{item.question}</p>)}
+              </div>
+            )}
+
+            {formError && <p className={styles.formError} role="alert">{formError}</p>}
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => { setProposal(null); setFormError(null); }}
+                disabled={busy}
+              >
+                <ArrowLeft aria-hidden="true" size={15} /> Edit details
+              </button>
+              <span className={styles.spacer} />
+              <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>Cancel</button>
+              {proposal.status === "ready_for_review" && (
+                <button type="button" className="button-primary" onClick={() => void handleApplyProposal()} disabled={busy}>
+                  {applying ? "Applying…" : "Apply changes"}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
@@ -264,6 +401,16 @@ export function AddItemSheet({
                 </select>
               </label>
             </div>
+          )}
+
+          {!editing && kind === "task" && (
+            <label className={styles.planOption}>
+              <input type="checkbox" name="planNow" defaultChecked />
+              <span>
+                <strong>Find time for this task</strong>
+                <small>LifeOS will show a deterministic schedule preview before saving anything.</small>
+              </span>
+            </label>
           )}
 
           <fieldset className="scheduling-type">

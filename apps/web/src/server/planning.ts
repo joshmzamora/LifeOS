@@ -1,4 +1,4 @@
-import type { Event, LifeOSSnapshot, PlannedTiming, Routine, Task } from "@lifeos/core";
+import type { Event, LifeOSSnapshot, PlannedTiming, Routine } from "@lifeos/core";
 import {
   createSchedulePlan,
   DEFAULT_SCHEDULER_RULES,
@@ -187,33 +187,26 @@ function timingOverlapsWindow(timing: PlannedTiming, window: SchedulerWindow): b
   return Number.isFinite(start) && Number.isFinite(end) && start < windowEnd && end > windowStart;
 }
 
-function committedTimings(snapshot: LifeOSSnapshot, window: SchedulerWindow): Array<{
-  entityType: "task" | "routine";
-  entity: Task | Routine;
+function committedRoutineTimings(snapshot: LifeOSSnapshot, window: SchedulerWindow): Array<{
+  entity: Routine;
   timing: PlannedTiming;
 }> {
   const result: Array<{
-    entityType: "task" | "routine";
-    entity: Task | Routine;
+    entity: Routine;
     timing: PlannedTiming;
   }> = [];
 
-  for (const task of snapshot.tasks) {
-    for (const timing of task.planned ?? []) {
-      if (timingOverlapsWindow(timing, window)) result.push({ entityType: "task", entity: task, timing });
-    }
-  }
   for (const routine of snapshot.routines) {
     for (const timing of routine.planned ?? []) {
-      if (timingOverlapsWindow(timing, window)) result.push({ entityType: "routine", entity: routine, timing });
+      if (timingOverlapsWindow(timing, window)) result.push({ entity: routine, timing });
     }
   }
   return result;
 }
 
 function committedAsEvents(snapshot: LifeOSSnapshot, window: SchedulerWindow): Event[] {
-  return committedTimings(snapshot, window).map(({ entityType, entity, timing }) => ({
-    id: `planned:${entityType}:${entity.id}:${timing.blockId}`,
+  return committedRoutineTimings(snapshot, window).map(({ entity, timing }) => ({
+    id: `planned:routine:${entity.id}:${timing.blockId}`,
     title: entity.title,
     start: timing.start,
     end: timing.end,
@@ -223,10 +216,6 @@ function committedAsEvents(snapshot: LifeOSSnapshot, window: SchedulerWindow): E
     updatedAt: timing.appliedAt,
     source: { kind: "manual", provider: "lifeos-plan" },
   }));
-}
-
-function taskAlreadyPlanned(task: Task, window: SchedulerWindow): boolean {
-  return (task.planned ?? []).some((timing) => timingOverlapsWindow(timing, window));
 }
 
 function weekdayInTimeZone(instant: string, timeZone: string): number {
@@ -273,11 +262,12 @@ export function buildSchedulerInput(
   return {
     window: body.window,
     events: [...snapshot.events, ...committedAsEvents(snapshot, body.window)],
-    tasks: snapshot.tasks.filter((task) => !task.completed && !taskAlreadyPlanned(task, body.window)),
+    tasks: snapshot.tasks.filter((task) => !task.completed),
     routines: snapshot.routines
       .filter((routine) => routine.active)
       .map((routine) => routineForWindow(routine, body.window, rules.timeZone))
       .filter((routine): routine is Routine => Boolean(routine)),
+    workSessions: snapshot.workSessions,
     rules,
   };
 }
