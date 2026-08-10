@@ -52,7 +52,7 @@ export function SettingsView({
     <div className="view settings-view">
       <header className="view-header">
         <div>
-          <p className="eyebrow">Preferences</p>
+          <p className="eyebrow">Your LifeOS</p>
           <h1>Settings</h1>
         </div>
       </header>
@@ -61,7 +61,7 @@ export function SettingsView({
         <div className={styles.settingsSectionHeading}>
           <div>
             <h2 id="routine-settings">Routines</h2>
-            <p>Reusable blocks that Plan My Day can place around fixed commitments.</p>
+            <p>Repeating parts of your week. Active routines are considered whenever you preview a day.</p>
           </div>
           <button className="add-button" type="button" onClick={onAddRoutine}>
             <Plus aria-hidden="true" size={16} /> <span>Add routine</span>
@@ -70,7 +70,7 @@ export function SettingsView({
 
         {orderedRoutines.length === 0 ? (
           <div className={styles.routineEmpty}>
-            <p>No routines yet. Add one for recurring habits, preparation blocks, or daily resets.</p>
+            <p>No routines yet. Add a repeating habit, preparation block, or daily reset.</p>
           </div>
         ) : (
           <ul className={styles.routineList} aria-label="Saved routines">
@@ -90,7 +90,7 @@ export function SettingsView({
                     {daysLabel(routine.daysOfWeek)} · {formatClockTime(routine.preferredWindow.start, preferences.timeFormat)}–{formatClockTime(routine.preferredWindow.end, preferences.timeFormat)} · {routine.estimatedMinutes} min
                   </p>
                   {routine.planned && routine.planned.length > 0 && (
-                    <small>{routine.planned.length} committed block{routine.planned.length === 1 ? "" : "s"}</small>
+                    <small>{routine.planned.length} scheduled session{routine.planned.length === 1 ? "" : "s"}</small>
                   )}
                 </div>
                 <div className={styles.routineActions} aria-label={`Manage ${routine.title}`}>
@@ -166,7 +166,7 @@ export function SettingsView({
           </label>
         </div>
         <p className={preferenceStyles.preferenceNote}>
-          Calendar preferences are saved in this browser and immediately affect Week and Plan My Day.
+          These preferences stay on this device and immediately affect Week and day planning.
         </p>
       </section>
 
@@ -176,8 +176,8 @@ export function SettingsView({
           <div>
             <strong>Keep your personal workspace recoverable</strong>
             <p>
-              The backup includes your private recovery key and a readable copy of your current schedule.
-              Restoring it reconnects another browser to the same LifeOS Worker.
+              Your backup includes the private recovery key and a copy of your current LifeOS data.
+              Restore it to reconnect this or another device to the same workspace.
             </p>
           </div>
           <div className={preferenceStyles.backupActions}>
@@ -218,15 +218,15 @@ export function SettingsView({
         <div className="architecture-notes">
           <div>
             <Database aria-hidden="true" size={20} />
-            <span><strong>Worker stays authoritative</strong><small>Your schedule lives in one SQLite Durable Object; this browser keeps a last-known copy.</small></span>
+            <span><strong>Saved automatically</strong><small>Changes are stored in your private LifeOS workspace, with a recent copy kept on this device.</small></span>
           </div>
           <div>
             <ShieldCheck aria-hidden="true" size={20} />
-            <span><strong>Recovery key stays private</strong><small>Anyone with the backup can open this workspace, so treat the file like a password.</small></span>
+            <span><strong>Keep the backup private</strong><small>Anyone with that file can open this workspace, so treat it like a password.</small></span>
           </div>
           <div>
             <Laptop aria-hidden="true" size={20} />
-            <span><strong>AI stays replaceable</strong><small>No model is required to open or manage your schedule.</small></span>
+            <span><strong>Your plan works without AI</strong><small>Forms, your saved data, and deterministic scheduling keep working when no model is connected.</small></span>
           </div>
         </div>
       </section>

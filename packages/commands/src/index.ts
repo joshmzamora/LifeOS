@@ -116,6 +116,7 @@ export type AtomicLifeOSIntent =
   | ({ kind: "defer_work_session"; workSessionId: string; notBefore?: string } & ScheduleRequest)
   | { kind: "set_routine_active"; routineId: string; active: boolean }
   | ({ kind: "replan_schedule" } & ScheduleRequest)
+  | ({ kind: "clear_schedule_window"; protectedWindow: SchedulerWindow } & ScheduleRequest)
   | ({ kind: "make_room"; task: TaskDraft } & ScheduleRequest);
 
 export interface LifeOSCommand {

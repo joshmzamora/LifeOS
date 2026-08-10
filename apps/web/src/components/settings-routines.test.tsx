@@ -48,7 +48,7 @@ describe("routine management UI", () => {
     expect(html).toContain("Backup and recovery");
     expect(html).toContain("Download backup");
     expect(html).toContain("Restore backup");
-    expect(html).toContain("treat the file like a password");
+    expect(html).toContain("treat it like a password");
   });
 
   it("renders active and inactive routines with edit, toggle, and delete controls", () => {
@@ -69,7 +69,7 @@ describe("routine management UI", () => {
 
     expect(html).toContain("Morning reset");
     expect(html).toContain("Weekdays");
-    expect(html).toContain("1 committed block");
+    expect(html).toContain("1 scheduled session");
     expect(html).toContain("Deactivate");
     expect(html).toContain("Evening reset");
     expect(html).toContain("Inactive");

@@ -21,7 +21,6 @@ import {
   formatTime,
   isSameLocalDay,
   startOfLocalDay,
-  type EventOccurrence,
 } from "@/lib/dates/calendar";
 import {
   createCommittedPlanViewModel,
@@ -37,6 +36,8 @@ interface TodayViewProps {
   selectedDate: Date;
   onSelectDate(date: Date): void;
   onAdd(): void;
+  onAddTask(): void;
+  onAddRoutine(): void;
   onToggleTask(id: string): void;
   onEditEvent(id: string): void;
   onDeleteEvent(id: string): Promise<void>;
@@ -69,7 +70,7 @@ function WhatNowCard({
   data: LifeOSSnapshot;
   selectedDate: Date;
   preferences: LifeOSPreferences;
-  fallback?: EventOccurrence;
+  fallback?: { title: string; start: Date; end: Date };
 }) {
   if (!isSameLocalDay(selectedDate, new Date())) {
     return (
@@ -113,6 +114,8 @@ export function TodayView({
   selectedDate,
   onSelectDate,
   onAdd,
+  onAddTask,
+  onAddRoutine,
   onToggleTask,
   onEditEvent,
   onDeleteEvent,
@@ -142,15 +145,20 @@ export function TodayView({
         return session ? isSameLocalDay(new Date(session.plannedStart), selectedDate) : false;
       })
     : [];
-  const focusOccurrence = isSameLocalDay(selectedDate, now)
-    ? occurrences.find((item) => item.end > now)
-    : occurrences[0];
   const dueTasks = data.tasks.filter(
     (task) => task.due && isSameLocalDay(new Date(task.due), selectedDate),
   );
-  const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0 && data.workSessions.length === 0;
+  const isCompletelyEmpty = data.events.length === 0 && data.tasks.length === 0 && data.routines.length === 0 && data.workSessions.length === 0;
+  const hasPlannableWork = data.tasks.some((task) => !task.completed && (task.estimatedMinutes ?? 0) > 0)
+    || data.routines.some((routine) => routine.active);
   const selectedDayKey = startOfLocalDay(selectedDate).toISOString();
   const committedBlocks = createCommittedPlanViewModel(data, selectedDate);
+  const focusFallback = [
+    ...occurrences.map((item) => ({ title: item.title, start: item.start, end: item.end })),
+    ...committedBlocks
+      .filter((block) => block.entityType !== "workSession" || block.status === "planned")
+      .map((block) => ({ title: block.title, start: new Date(block.start), end: new Date(block.end) })),
+  ].sort((a, b) => a.start.getTime() - b.start.getTime())[0];
   const requestSequence = useRef(0);
   const [planPreviewState, setPlanPreviewState] = useState<PlanPreviewState>({ status: "idle" });
   const [previewPlan, setPreviewPlan] = useState<SchedulePlan | null>(null);
@@ -197,7 +205,7 @@ export function TodayView({
       if (requestId !== requestSequence.current) return;
       setPlanPreviewState({
         status: "error",
-        message: "We couldn’t build a plan preview. Check the Worker connection and try again.",
+        message: "LifeOS couldn’t build this plan preview. Your current schedule is unchanged; try again.",
       });
     }
   }
@@ -254,7 +262,7 @@ export function TodayView({
         status: "error",
         message: stale
           ? "This preview is stale because your workspace changed. Build a new plan before applying it."
-          : "We couldn’t apply this plan. Nothing was committed; try again after checking the Worker connection.",
+          : "LifeOS couldn’t apply this plan. Nothing changed; refresh and try again.",
       });
     }
   }
@@ -271,18 +279,20 @@ export function TodayView({
           <h1>{selectedDate.toLocaleDateString("en", { month: "long", day: "numeric" })}</h1>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-          <button
-            className="add-button"
-            type="button"
-            onClick={() => void planMyDay()}
-            disabled={busy}
-          >
-            <CalendarClock aria-hidden="true" size={18} />
-            <span>{activePlanPreviewState.status === "loading" ? "Planning…" : "Plan My Day"}</span>
-          </button>
+          {(hasPlannableWork || activePlanPreviewState.status !== "idle") && (
+            <button
+              className="add-button"
+              type="button"
+              onClick={() => void planMyDay()}
+              disabled={busy}
+            >
+              <CalendarClock aria-hidden="true" size={18} />
+              <span>{activePlanPreviewState.status === "loading" ? "Planning…" : "Plan my day"}</span>
+            </button>
+          )}
           <button className="add-button" type="button" onClick={onAdd} disabled={busy}>
             <Plus aria-hidden="true" size={18} />
-            <span>Add</span>
+            <span>Add item</span>
           </button>
         </div>
       </header>
@@ -319,15 +329,15 @@ export function TodayView({
       <PlanPreview state={activePlanPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
 
       {isCompletelyEmpty ? (
-        <Onboarding onManualEntry={onAdd} />
+        <Onboarding onAddEvent={onAdd} onAddTask={onAddTask} onAddRoutine={onAddRoutine} />
       ) : (
         <>
-          <WhatNowCard data={data} selectedDate={selectedDate} preferences={preferences} fallback={focusOccurrence} />
+          <WhatNowCard data={data} selectedDate={selectedDate} preferences={preferences} fallback={focusFallback} />
 
           <section className="timeline-section" aria-labelledby="timeline-title">
             <div className="section-heading">
               <h2 id="timeline-title">Timeline</h2>
-              <span>{occurrences.length} scheduled</span>
+              <span>{occurrences.length} event{occurrences.length === 1 ? "" : "s"}</span>
             </div>
             {occurrences.length > 0 ? (
               <ol className="timeline">
@@ -373,7 +383,7 @@ export function TodayView({
             ) : (
               <div className="empty-line">
                 <span />
-                <p>No events on this day.</p>
+                <p>No events on this day. Planned task sessions still appear above.</p>
               </div>
             )}
           </section>

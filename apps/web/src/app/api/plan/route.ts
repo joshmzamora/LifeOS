@@ -1,12 +1,10 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { TIME_ZONE_HEADER } from "@/lib/planning/time-zone";
-
-const WORKSPACE_HEADER = "x-lifeos-workspace";
-const WORKSPACE_PATTERN = /^[a-zA-Z0-9_-]{20,64}$/;
+import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
 
 function getUserStub(request: Request): DurableObjectStub | Response {
   const workspaceId = request.headers.get(WORKSPACE_HEADER);
-  if (!workspaceId || !WORKSPACE_PATTERN.test(workspaceId)) {
+  if (!workspaceId || !WORKSPACE_ID_PATTERN.test(workspaceId)) {
     return Response.json(
       { error: "A valid workspace key is required" },
       { status: 400, headers: { "cache-control": "no-store" } },

@@ -325,6 +325,60 @@ describe("WorkSession proposal pipeline", () => {
     expect(store.getSnapshot().workSessions[0]).toEqual(tomorrow);
   });
 
+  it("clears a requested period by moving only overlapping planned WorkSessions", async () => {
+    const protectedWindow = { start: "2026-08-10T16:00:00.000Z", end: "2026-08-10T19:00:00.000Z" };
+    const target = session("target", "work", {
+      plannedStart: "2026-08-10T17:00:00.000Z",
+      plannedEnd: "2026-08-10T18:00:00.000Z",
+    });
+    const unrelatedTask = task("unrelated");
+    const unrelated = session("unrelated-session", unrelatedTask.id, {
+      plannedStart: "2026-08-11T13:00:00.000Z",
+      plannedEnd: "2026-08-11T14:00:00.000Z",
+    });
+    const store = new MemoryProposalStore({
+      ...emptySnapshot(),
+      tasks: [task("work"), unrelatedTask],
+      workSessions: [target, unrelated],
+    });
+    const record = await createLifeChangeProposal({
+      command: command("clear-night", {
+        kind: "clear_schedule_window",
+        protectedWindow,
+        window: { start: WINDOW.start, end: TOMORROW.end },
+        rules: RULES,
+      }),
+    }, store);
+    const changed = record.proposal.mutations.find((change) => change.entityId === target.id);
+    expect(changed).toBeDefined();
+    expect(record.proposal.mutations.some((change) => change.entityId === unrelated.id)).toBe(false);
+    const moved = changed?.after as WorkSession;
+    expect(Date.parse(moved.plannedEnd) <= Date.parse(protectedWindow.start) || Date.parse(moved.plannedStart) >= Date.parse(protectedWindow.end)).toBe(true);
+    expect(record.proposal.risk).toMatchObject({ level: "schedule_impacting", confirmation: "required" });
+    expect(record.proposal.mutations.some((change) => change.entityType === "event")).toBe(false);
+  });
+
+  it("returns a structured no-change result when a protected period cannot be cleared", async () => {
+    const protectedWindow = { start: "2026-08-10T16:00:00.000Z", end: "2026-08-10T19:00:00.000Z" };
+    const target = session("target", "work", {
+      plannedStart: "2026-08-10T17:00:00.000Z",
+      plannedEnd: "2026-08-10T18:00:00.000Z",
+    });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [target] });
+    const record = await createLifeChangeProposal({
+      command: command("clear-impossible", {
+        kind: "clear_schedule_window",
+        protectedWindow,
+        window: protectedWindow,
+        rules: RULES,
+      }),
+    }, store);
+    expect(record.proposal.mutations).toEqual([]);
+    expect(record.proposal.preview?.schedule.unscheduled).toEqual([
+      expect.objectContaining({ entityId: "work", reason: "insufficient_capacity" }),
+    ]);
+  });
+
   it("Skip preserves history and returns its effort to scheduling demand", async () => {
     const planned = session("today", "work");
     const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work")], workSessions: [planned] });

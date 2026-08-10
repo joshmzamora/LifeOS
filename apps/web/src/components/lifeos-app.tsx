@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event, Routine, Task } from "@lifeos/core";
-import { Plus, RotateCcw, X } from "lucide-react";
+import { Plus, RefreshCw, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
@@ -215,6 +215,28 @@ export function LifeOSApp() {
     }
   }
 
+  const applyTrackedMutation = useCallback(async (
+    action: () => Promise<ApplyLifeChangeProposalResponse>,
+    fallback: string,
+  ): Promise<void> => {
+    setChangeError(null);
+    try {
+      const result = await action();
+      setLastChange(result);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : fallback;
+      setChangeError(message);
+      throw error;
+    }
+  }, []);
+
+  const runTrackedMutation = useCallback((
+    action: () => Promise<ApplyLifeChangeProposalResponse>,
+    fallback: string,
+  ) => {
+    void applyTrackedMutation(action, fallback).catch(() => undefined);
+  }, [applyTrackedMutation]);
+
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
     setNotificationProposalBusy(true);
@@ -258,7 +280,14 @@ export function LifeOSApp() {
         <button className="sidebar-add" type="button" onClick={() => openAdd()}>
           <Plus aria-hidden="true" size={18} /> New item
         </button>
-        <p className="local-note"><span />Saved to your LifeOS Worker</p>
+        <p className="local-note" data-connection={store.connection}>
+          <span />
+          {store.connection === "online"
+            ? "Your workspace is up to date"
+            : store.connection === "cached"
+              ? "Offline · showing your saved plan"
+              : "Workspace unavailable"}
+        </p>
       </aside>
 
       <section className="workspace">
@@ -274,6 +303,12 @@ export function LifeOSApp() {
           </div>
         )}
         {changeError && <div className="error-banner" role="alert">{changeError}</div>}
+        {store.connection === "cached" && (
+          <div className="connection-banner" role="status">
+            <span>You’re offline. You can read your last saved plan; changes will resume when LifeOS reconnects.</span>
+            <button type="button" onClick={() => void store.refresh()}><RefreshCw aria-hidden="true" size={14} /> Try again</button>
+          </div>
+        )}
         {notificationStatus && !notificationProposal && (
           <div className="change-receipt" role="status">
             <span>{notificationStatus}</span>
@@ -289,14 +324,16 @@ export function LifeOSApp() {
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             onAdd={() => openAdd("event")}
-            onToggleTask={(id) => void store.toggleTask(id)}
+            onAddTask={() => openAdd("task")}
+            onAddRoutine={openNewRoutine}
+            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
             onEditEvent={openEditEvent}
-            onDeleteEvent={(id) => store.deleteEvent(id)}
+            onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
             onEditTask={openEditTask}
-            onDeleteTask={(id) => store.deleteTask(id)}
-            onStartSession={(id) => void store.startWorkSession(id)}
-            onCompleteSession={(id) => void store.completeWorkSession(id)}
-            onSkipSession={(id) => void store.skipWorkSession(id)}
+            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
+            onStartSession={(id) => runTrackedMutation(() => store.startWorkSession(id), "LifeOS couldn’t start that work session.")}
+            onCompleteSession={(id) => runTrackedMutation(() => store.completeWorkSession(id), "LifeOS couldn’t complete that work session.")}
+            onSkipSession={(id) => runTrackedMutation(() => store.skipWorkSession(id), "LifeOS couldn’t skip that work session.")}
             onProposeDeferSession={store.proposeDeferWorkSession}
             onProposeReplan={store.proposeReplan}
             onApplyProposal={store.applyLifeChangeProposal}
@@ -317,17 +354,18 @@ export function LifeOSApp() {
             onChangeAnchor={setWeekAnchor}
             onSelectDate={selectFromWeek}
             onEditEvent={openEditEvent}
-            onDeleteEvent={(id) => store.deleteEvent(id)}
+            onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
             preferences={preferences}
           />
         )}
         {activeView === "inbox" && (
           <InboxView
             tasks={store.data.tasks}
+            workSessions={store.data.workSessions}
             onAdd={() => openAdd("task")}
-            onToggleTask={(id) => void store.toggleTask(id)}
+            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
             onEditTask={openEditTask}
-            onDeleteTask={(id) => store.deleteTask(id)}
+            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
           />
         )}
         {activeView === "settings" && (
@@ -337,8 +375,8 @@ export function LifeOSApp() {
             onChangePreferences={updatePreferences}
             onAddRoutine={openNewRoutine}
             onEditRoutine={openEditRoutine}
-            onSetRoutineActive={(id, active) => void store.setRoutineActive(id, active)}
-            onDeleteRoutine={(id) => void store.deleteRoutine(id)}
+            onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
+            onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
             onDownloadBackup={downloadBackup}
             onRestoreBackup={restoreBackup}
           />
@@ -369,8 +407,8 @@ export function LifeOSApp() {
             setLastChange(result);
             setChangeError(null);
           }}
-          onDeleteEvent={editingEvent ? () => store.deleteEvent(editingEvent.id) : undefined}
-          onDeleteTask={editingTask ? () => store.deleteTask(editingTask.id) : undefined}
+          onDeleteEvent={editingEvent ? () => applyTrackedMutation(() => store.deleteEvent(editingEvent.id), "LifeOS couldn’t delete that event.") : undefined}
+          onDeleteTask={editingTask ? () => applyTrackedMutation(() => store.deleteTask(editingTask.id), "LifeOS couldn’t delete that task.") : undefined}
         />
       )}
 

@@ -42,6 +42,10 @@ function localDateTime(date: string, time: string): string {
   return new Date(`${date}T${time}:00`).toISOString();
 }
 
+export function taskDueFromDateInput(due: string): string | undefined {
+  return due ? new Date(`${due}T23:59:59.999`).toISOString() : undefined;
+}
+
 const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
 
 export function AddItemSheet({
@@ -134,7 +138,7 @@ export function AddItemSheet({
         const estimate = String(form.get("estimatedMinutes") ?? "");
         const taskInput: NewTaskInput = {
           title: String(form.get("title")).trim(),
-          due: due ? new Date(`${due}T12:00:00`).toISOString() : undefined,
+          due: taskDueFromDateInput(due),
           estimatedMinutes: estimate ? Number(estimate) : undefined,
           priority: String(form.get("priority")) as TaskPriority,
           schedulingType: String(form.get("schedulingType")) as SchedulingType,
@@ -216,8 +220,8 @@ export function AddItemSheet({
         <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title">
           <header className="sheet-header">
             <div>
-              <p className="eyebrow">Life change proposal</p>
-              <h2 id="proposal-sheet-title">Review before LifeOS changes</h2>
+              <p className="eyebrow">Review</p>
+              <h2 id="proposal-sheet-title">Check this change</h2>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" disabled={busy}>
               <X aria-hidden="true" size={21} />
@@ -227,7 +231,7 @@ export function AddItemSheet({
           <div className={styles.proposalReview}>
             <div className={styles.proposalSafety}>
               <ShieldCheck aria-hidden="true" size={18} />
-              <span>Nothing has changed yet. LifeOS will only apply what is shown here.</span>
+              <span>Nothing has changed yet. LifeOS will apply only what you see here.</span>
             </div>
 
             {proposal.mutations.map((change) => {
@@ -253,7 +257,7 @@ export function AddItemSheet({
               <div className={styles.proposalSchedule} key={block.id}>
                 <CalendarClock aria-hidden="true" size={18} />
                 <div>
-                  <small>Deterministic schedule {blocks.length > 1 ? `${index + 1} of ${blocks.length}` : ""}</small>
+                  <small>Time LifeOS found {blocks.length > 1 ? `${index + 1} of ${blocks.length}` : ""}</small>
                   <strong>{formatTime(block.start)}–{new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(block.end))}</strong>
                   <p>{block.reason}</p>
                 </div>
@@ -408,20 +412,20 @@ export function AddItemSheet({
               <input type="checkbox" name="planNow" defaultChecked />
               <span>
                 <strong>Find time for this task</strong>
-                <small>LifeOS will show a deterministic schedule preview before saving anything.</small>
+                <small>LifeOS will show where it fits before saving anything.</small>
               </span>
             </label>
           )}
 
           <fieldset className="scheduling-type">
-            <legend>Scheduling type</legend>
+            <legend>How flexible is it?</legend>
             {(["fixed", "flexible", "optional"] as SchedulingType[]).map((type) => (
               <label key={type}>
                 <input
                   type="radio"
                   name="schedulingType"
                   value={type}
-                  defaultChecked={(editing?.schedulingType ?? "fixed") === type}
+                  defaultChecked={(editing?.schedulingType ?? (kind === "event" ? "fixed" : "flexible")) === type}
                 />
                 <span>
                   <i data-type={type} />
