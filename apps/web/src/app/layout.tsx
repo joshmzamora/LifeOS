@@ -6,6 +6,7 @@ import "./native-mobile.css";
 import "./neural-voice.css";
 import "./ios26-glass.css";
 import "./ios26-interactions.css";
+import "./ios26-gestures.css";
 
 export const metadata: Metadata = {
   title: {
