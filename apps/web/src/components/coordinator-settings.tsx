@@ -136,6 +136,24 @@ function formatCoordinationTime(value: string | undefined, timeZone: string): st
   }).format(date);
 }
 
+export function notificationTimeZoneView(
+  subscriptionCount: number,
+  storedTimeZone: string,
+  localTimeZone: string,
+): { intro: string; timeZone: string; outro: string } {
+  return subscriptionCount === 0
+    ? {
+        intro: "When you enable this device, reminders will use ",
+        timeZone: localTimeZone,
+        outro: ". Open LifeOS after traveling to refresh the time zone.",
+      }
+    : {
+        intro: "Times follow ",
+        timeZone: storedTimeZone,
+        outro: ", based on the connected LifeOS installation opened most recently. Open this installation after traveling to refresh the time zone.",
+      };
+}
+
 export function CoordinatorSettings() {
   const [model, setModel] = useState<BrowserModelSettings>(DEFAULT_BROWSER_MODEL_SETTINGS);
   const [apiKey, setApiKey] = useState("");
@@ -147,6 +165,7 @@ export function CoordinatorSettings() {
   const [currentInstallationConnected, setCurrentInstallationConnected] = useState(false);
   const [notificationUnavailable, setNotificationUnavailable] = useState(false);
   const [notificationLoading, setNotificationLoading] = useState(true);
+  const [localTimeZone, setLocalTimeZone] = useState("UTC");
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission | "unsupported">("default");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -159,6 +178,7 @@ export function CoordinatorSettings() {
     const frame = window.requestAnimationFrame(() => {
       setModel(loadBrowserModelSettings(window.localStorage));
       setApiKey(loadBrowserModelApiKey(window.sessionStorage));
+      setLocalTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
       setBrowserPermission("Notification" in window ? Notification.permission : "unsupported");
       void getNotificationCoordination().then((result) => {
         setNotifications(result.state.preferences);
@@ -321,6 +341,11 @@ export function CoordinatorSettings() {
     notificationUnavailable,
     browserPermission,
     currentInstallationConnected,
+  );
+  const timeZoneView = notificationTimeZoneView(
+    notificationState.subscriptionCount,
+    notifications.timeZone,
+    localTimeZone,
   );
 
   return (
@@ -577,7 +602,7 @@ export function CoordinatorSettings() {
           </div>
 
           <p className={styles.timeZoneNote}>
-            Times follow <strong>{notifications.timeZone.replaceAll("_", " ")}</strong>, based on the LifeOS installation opened most recently. Open this installation after traveling to refresh the time zone.
+            {timeZoneView.intro}<strong>{timeZoneView.timeZone.replaceAll("_", " ")}</strong>{timeZoneView.outro}
           </p>
           <div className={styles.actions}>
             <button className={currentInstallationConnected ? undefined : styles.primary} type="button" onClick={() => void toggleNotifications()} disabled={busy || notificationLoading}>
