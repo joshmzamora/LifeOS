@@ -43,7 +43,7 @@ describe("LifeOS service-worker notification actions", () => {
     }));
   });
 
-  it("posts a non-secret action handoff to an open LifeOS app", async () => {
+  it("posts a non-secret action handoff to an open LifeOS app without reloading it", async () => {
     const harness = serviceWorkerHarness();
     const client = {
       url: "https://lifeos.test/",
@@ -70,11 +70,46 @@ describe("LifeOS service-worker notification actions", () => {
       waitUntil: (promise: Promise<unknown>) => { work = promise; },
     });
     await work;
-    expect(client.postMessage).not.toHaveBeenCalled();
-    expect(client.navigate).toHaveBeenCalledOnce();
-    expect(String(client.navigate.mock.calls[0][0])).toContain("notificationAction=start");
-    expect(String(client.navigate.mock.calls[0][0])).toContain("notificationValidUntil=2099-08-10T14%3A00%3A00.000Z");
+    expect(client.postMessage).toHaveBeenCalledWith({
+      type: "lifeos-notification-action",
+      handoff: {
+        schemaVersion: 1,
+        action: "start",
+        workSessionId: "session-1",
+        deliveryId: "delivery-1",
+        workSessionVersion: "version-1",
+        notificationKind: "session_upcoming",
+        notificationIssuedAt: "2026-08-10T13:50:00.000Z",
+        validUntil: "2099-08-10T14:00:00.000Z",
+      },
+    });
+    expect(client.navigate).not.toHaveBeenCalled();
     expect(client.focus).toHaveBeenCalled();
+  });
+
+  it("opens a URL handoff when no LifeOS app is already running", async () => {
+    const harness = serviceWorkerHarness();
+    let work: Promise<unknown> | undefined;
+    harness.listeners.get("notificationclick")?.({
+      action: "start",
+      notification: {
+        close: vi.fn(),
+        data: {
+          kind: "session_upcoming",
+          workSessionId: "session-1",
+          deliveryId: "delivery-1",
+          workSessionVersion: "version-1",
+          notificationIssuedAt: "2026-08-10T13:50:00.000Z",
+          validUntil: "2099-08-10T14:00:00.000Z",
+          url: "/",
+        },
+      },
+      waitUntil: (promise: Promise<unknown>) => { work = promise; },
+    });
+    await work;
+    expect(harness.openWindow).toHaveBeenCalledOnce();
+    expect(harness.openWindow).toHaveBeenCalledWith(expect.stringContaining("notificationAction=start"));
+    expect(harness.openWindow).toHaveBeenCalledWith(expect.stringContaining("notificationValidUntil=2099-08-10T14%3A00%3A00.000Z"));
   });
 
   it("opens current context instead of acting on an already displayed expired notification", async () => {

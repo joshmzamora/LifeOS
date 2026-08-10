@@ -90,6 +90,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 });
 
 const NOTIFICATION_ACTIONS = new Set(["start", "complete", "skip", "move_later", "replan"]);
+const NOTIFICATION_ACTION_MESSAGE = "lifeos-notification-action";
 
 function notificationHandoff(data, action) {
   if (
@@ -141,7 +142,11 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       const existing = clients.find((client) => client.url.startsWith(self.location.origin));
       if (existing) {
-        await existing.navigate(target);
+        if (handoff) {
+          existing.postMessage({ type: NOTIFICATION_ACTION_MESSAGE, handoff });
+        } else if (existing.url !== target) {
+          await existing.navigate(target);
+        }
         return existing.focus();
       }
       return self.clients.openWindow(target);
