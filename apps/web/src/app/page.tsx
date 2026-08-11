@@ -7,6 +7,7 @@ import { UtdAppLayer } from "@/components/utd-app-layer";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
 import { UtdNextTierLayer } from "@/components/utd-next-tier-layer";
 import "./native-tablet.css";
+import "./utd-next-tier-nav.css";
 
 export default function Home() {
   return (
