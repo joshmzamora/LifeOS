@@ -3,7 +3,6 @@
 import type { LifeOSCommand } from "@lifeos/commands";
 import {
   BookOpen,
-  Bus,
   CalendarDays,
   ChevronRight,
   ExternalLink,
@@ -11,7 +10,8 @@ import {
   MapPin,
   Search,
 } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { requestApplyLifeChangeProposal, requestLifeChangeProposal } from "@/lib/commands/life-change-client";
 import type { UtdCourseBookClass } from "@/lib/integrations/utd/coursebook";
@@ -179,13 +179,14 @@ export function UtdNextTierLayer() {
   }, []);
 
   useEffect(() => {
-    if (!appHost) return;
-    if (section) appHost.dataset.lifeosUtdSecondaryView = "true";
-    else delete appHost.dataset.lifeosUtdSecondaryView;
+    const host = document.querySelector<HTMLElement>("[data-lifeos-utd-app-layer]");
+    if (!host) return;
+    if (section) host.dataset.lifeosUtdSecondaryView = "true";
+    else delete host.dataset.lifeosUtdSecondaryView;
     return () => {
-      delete appHost.dataset.lifeosUtdSecondaryView;
+      delete host.dataset.lifeosUtdSecondaryView;
     };
-  }, [appHost, section]);
+  }, [section]);
 
   useEffect(() => {
     const handlePrimaryNavigation = (event: MouseEvent) => {
