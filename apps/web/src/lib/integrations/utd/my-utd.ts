@@ -1,0 +1,147 @@
+import type { LifeOSSnapshot } from "@lifeos/core";
+
+export type UtdHomeModuleId = "dining" | "parking" | "transit" | "library" | "recreation";
+export type UtdFavoriteId =
+  | "campus-map"
+  | "coursebook"
+  | "elearning"
+  | "galaxy"
+  | "dining"
+  | "parking"
+  | "events"
+  | "transit"
+  | "library"
+  | "urec"
+  | "ecsw";
+
+export interface UtdHomePreferences {
+  moduleOrder: UtdHomeModuleId[];
+  hiddenModules: UtdHomeModuleId[];
+  favorites: UtdFavoriteId[];
+}
+
+export interface UtdNextCommitment {
+  kind: "event" | "work-session";
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  location?: string;
+}
+
+export const UTD_HOME_STORAGE_KEY = "lifeos.utd-home.v1";
+
+export const DEFAULT_UTD_HOME_PREFERENCES: UtdHomePreferences = {
+  moduleOrder: ["dining", "parking", "transit", "library", "recreation"],
+  hiddenModules: [],
+  favorites: ["campus-map", "coursebook", "elearning", "galaxy"],
+};
+
+const MODULE_IDS = new Set<UtdHomeModuleId>(DEFAULT_UTD_HOME_PREFERENCES.moduleOrder);
+const FAVORITE_IDS = new Set<UtdFavoriteId>([
+  "campus-map",
+  "coursebook",
+  "elearning",
+  "galaxy",
+  "dining",
+  "parking",
+  "events",
+  "transit",
+  "library",
+  "urec",
+  "ecsw",
+]);
+
+function uniqueKnown<T extends string>(value: unknown, known: Set<T>): T[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is T => typeof item === "string" && known.has(item as T)))];
+}
+
+export function normalizeUtdHomePreferences(value: unknown): UtdHomePreferences {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ...DEFAULT_UTD_HOME_PREFERENCES };
+  }
+  const record = value as Partial<UtdHomePreferences>;
+  const storedOrder = uniqueKnown(record.moduleOrder, MODULE_IDS);
+  const moduleOrder = [
+    ...storedOrder,
+    ...DEFAULT_UTD_HOME_PREFERENCES.moduleOrder.filter((id) => !storedOrder.includes(id)),
+  ];
+  return {
+    moduleOrder,
+    hiddenModules: uniqueKnown(record.hiddenModules, MODULE_IDS),
+    favorites: uniqueKnown(record.favorites, FAVORITE_IDS).slice(0, 8),
+  };
+}
+
+export function readUtdHomePreferences(storage: Pick<Storage, "getItem">): UtdHomePreferences {
+  try {
+    const raw = storage.getItem(UTD_HOME_STORAGE_KEY);
+    return raw ? normalizeUtdHomePreferences(JSON.parse(raw)) : { ...DEFAULT_UTD_HOME_PREFERENCES };
+  } catch {
+    return { ...DEFAULT_UTD_HOME_PREFERENCES };
+  }
+}
+
+export function saveUtdHomePreferences(
+  storage: Pick<Storage, "setItem">,
+  value: UtdHomePreferences,
+): UtdHomePreferences {
+  const normalized = normalizeUtdHomePreferences(value);
+  storage.setItem(UTD_HOME_STORAGE_KEY, JSON.stringify(normalized));
+  return normalized;
+}
+
+function eventLocation(notes: string | undefined): string | undefined {
+  const match = notes?.match(/(?:^|\n)Location:\s*([^\n]+)/i);
+  return match?.[1]?.trim() || undefined;
+}
+
+export function nextUtdLifeCommitment(
+  snapshot: LifeOSSnapshot,
+  now = new Date(),
+): UtdNextCommitment | null {
+  const nowMs = now.getTime();
+  const events: UtdNextCommitment[] = snapshot.events
+    .filter((event) => Date.parse(event.end) >= nowMs)
+    .map((event) => ({
+      kind: "event" as const,
+      id: event.id,
+      title: event.title,
+      start: event.start,
+      end: event.end,
+      ...(eventLocation(event.notes) ? { location: eventLocation(event.notes) } : {}),
+    }));
+
+  const tasks = new Map(snapshot.tasks.map((task) => [task.id, task]));
+  const sessions: UtdNextCommitment[] = snapshot.workSessions
+    .filter((session) => (session.status === "planned" || session.status === "in_progress") && Date.parse(session.plannedEnd) >= nowMs)
+    .map((session) => ({
+      kind: "work-session" as const,
+      id: session.id,
+      title: tasks.get(session.taskId)?.title ?? "Work session",
+      start: session.plannedStart,
+      end: session.plannedEnd,
+    }));
+
+  return [...events, ...sessions]
+    .filter((item) => Number.isFinite(Date.parse(item.start)) && Number.isFinite(Date.parse(item.end)))
+    .sort((left, right) => {
+      const leftStart = Math.max(nowMs, Date.parse(left.start));
+      const rightStart = Math.max(nowMs, Date.parse(right.start));
+      return leftStart - rightStart || Date.parse(left.end) - Date.parse(right.end);
+    })[0] ?? null;
+}
+
+export function moveUtdHomeModule(
+  preferences: UtdHomePreferences,
+  id: UtdHomeModuleId,
+  direction: -1 | 1,
+): UtdHomePreferences {
+  const order = [...preferences.moduleOrder];
+  const index = order.indexOf(id);
+  const nextIndex = index + direction;
+  if (index < 0 || nextIndex < 0 || nextIndex >= order.length) return preferences;
+  [order[index], order[nextIndex]] = [order[nextIndex], order[index]];
+  return { ...preferences, moduleOrder: order };
+}
