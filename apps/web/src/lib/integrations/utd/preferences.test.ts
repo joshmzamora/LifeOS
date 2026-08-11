@@ -3,7 +3,9 @@ import {
   DEFAULT_UTD_INTEGRATION_PREFERENCES,
   loadUtdIntegrationPreferences,
   normalizeUtdIntegrationPreferences,
+  PUBLIC_UTD_INTEGRATION_IDS,
   saveUtdIntegrationPreferences,
+  setUtdIntegrationEnabled,
   toggleUtdIntegrationSource,
 } from "./preferences";
 
@@ -18,6 +20,29 @@ function storage(initial: string | null = null) {
 describe("UTD integration preferences", () => {
   it("stays fully opt in by default", () => {
     expect(loadUtdIntegrationPreferences(storage())).toEqual(DEFAULT_UTD_INTEGRATION_PREFERENCES);
+  });
+
+  it("turns on every public source when the user opts in", () => {
+    expect(setUtdIntegrationEnabled(DEFAULT_UTD_INTEGRATION_PREFERENCES, true)).toEqual({
+      enabled: true,
+      sourceIds: PUBLIC_UTD_INTEGRATION_IDS,
+    });
+  });
+
+  it("restores all public sources when the master integration is re-enabled", () => {
+    const customized = { enabled: false, sourceIds: ["dining", "career-events"] };
+    expect(setUtdIntegrationEnabled(customized, true)).toEqual({
+      enabled: true,
+      sourceIds: PUBLIC_UTD_INTEGRATION_IDS,
+    });
+  });
+
+  it("keeps source choices while the master integration is off", () => {
+    const customized = { enabled: true, sourceIds: ["dining", "career-events"] };
+    expect(setUtdIntegrationEnabled(customized, false)).toEqual({
+      enabled: false,
+      sourceIds: ["dining", "career-events"],
+    });
   });
 
   it("drops unknown integrations from persisted state", () => {
