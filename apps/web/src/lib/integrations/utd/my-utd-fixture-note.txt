@@ -1,1 +1,0 @@
-My UTD dashboard validation is covered by apps/web/src/lib/integrations/utd/my-utd.test.ts and repository CI.
