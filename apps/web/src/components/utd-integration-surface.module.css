@@ -1,0 +1,258 @@
+.settingsPanel,
+.campusCard {
+  margin-top: 38px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-dark);
+}
+
+.headingRow,
+.cardHeader,
+.sourceRow,
+.eventTop,
+.diningRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.headingCopy h2,
+.cardHeader h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.headingCopy p,
+.cardHeader p,
+.sourceCopy p,
+.eventCard p,
+.empty,
+.note {
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.masterSwitch,
+.sourceSwitch {
+  flex: 0 0 auto;
+  min-width: 48px;
+  height: 30px;
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  background: var(--paper-deep);
+  cursor: pointer;
+}
+
+.masterSwitch::after,
+.sourceSwitch::after {
+  content: "";
+  width: 24px;
+  height: 24px;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 7px rgba(25, 32, 30, .18);
+  transition: transform 150ms ease;
+}
+
+.masterSwitch[data-active="true"],
+.sourceSwitch[data-active="true"] {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.masterSwitch[data-active="true"]::after,
+.sourceSwitch[data-active="true"]::after {
+  transform: translateX(18px);
+}
+
+.sourceSwitch:disabled {
+  cursor: default;
+  opacity: .45;
+}
+
+.group {
+  margin-top: 22px;
+}
+
+.groupTitle {
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.sourceList {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255,255,255,.35);
+}
+
+.sourceRow {
+  min-height: 66px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sourceRow:last-child { border-bottom: 0; }
+.sourceCopy { min-width: 0; flex: 1; }
+.sourceCopy strong { display: block; font-size: 12px; }
+.sourceMeta { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 740;
+}
+
+.badge[data-kind="link"] { background: var(--optional-soft); color: #6f5b3f; }
+.badge[data-kind="requires-netid"] { background: var(--flexible-soft); color: #315e70; }
+
+.officialLink,
+.portalLink,
+.eventActions a,
+.eventActions button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--line-dark);
+  border-radius: 9px;
+  background: rgba(255,255,255,.46);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quickActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.quickActions button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.campusCard {
+  margin: 0 0 30px;
+  padding: 16px;
+  border: 1px solid var(--line-dark);
+  border-radius: 18px;
+  background: rgba(255,255,255,.46);
+  box-shadow: 0 10px 30px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.8);
+}
+
+.cardHeader h2 { font-size: 14px; letter-spacing: -.01em; text-transform: none; }
+.cardHeader p { margin-top: 2px; }
+
+.section {
+  margin-top: 18px;
+}
+
+.section h3 {
+  margin: 0 0 8px;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.eventList,
+.diningList {
+  display: grid;
+  gap: 8px;
+}
+
+.eventCard {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.52);
+}
+
+.eventTop { align-items: flex-start; }
+.eventTop strong { font-size: 12px; line-height: 1.35; }
+.eventTime { flex: 0 0 auto; color: var(--green); font-size: 10px; font-weight: 720; white-space: nowrap; }
+.eventLocation { margin-top: 3px; color: var(--ink-soft); font-size: 10px; }
+.eventActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.eventActions button { border-color: var(--green); background: var(--green); color: white; }
+.eventActions button:disabled { opacity: .58; cursor: default; }
+
+.diningRow {
+  min-height: 48px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.diningRow:last-child { border-bottom: 0; }
+.diningRow strong { display: block; font-size: 11px; }
+.diningRow small { display: block; margin-top: 2px; color: var(--ink-soft); font-size: 9px; }
+.diningHours { flex: 0 0 auto; color: var(--ink-soft); font-size: 10px; text-align: right; }
+.diningHours[data-closing="true"] { color: var(--fixed); font-weight: 720; }
+
+@media (max-width: 720px) {
+  .settingsPanel,
+  .campusCard {
+    border-top: 0;
+  }
+
+  .settingsPanel {
+    margin-top: 26px;
+    padding-top: 0;
+  }
+
+  .sourceList,
+  .campusCard {
+    border-color: rgba(255,255,255,.62);
+    background: rgba(255,255,255,.48);
+    box-shadow: 0 7px 24px rgba(25,32,30,.05), inset 0 1px 0 rgba(255,255,255,.78);
+  }
+
+  .sourceRow { min-height: 72px; }
+  .officialLink { display: none; }
+  .eventTop { display: block; }
+  .eventTime { display: block; margin-top: 5px; }
+  .diningRow { align-items: flex-start; }
+}
+
+@media (min-width: 721px) and (max-width: 1366px) {
+  :global(html[data-lifeos-standalone="true"]) .sourceList,
+  :global(html[data-lifeos-standalone="true"]) .campusCard {
+    border-color: rgba(255,255,255,.7);
+    background: rgba(255,255,255,.5);
+    box-shadow: 0 10px 30px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.82);
+  }
+}
