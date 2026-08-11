@@ -8,8 +8,10 @@ export type UtdFavoriteId =
   | "galaxy"
   | "dining"
   | "parking"
+  | "ps3"
   | "events"
   | "transit"
+  | "883-west"
   | "library"
   | "urec"
   | "ecsw";
@@ -45,8 +47,10 @@ const FAVORITE_IDS = new Set<UtdFavoriteId>([
   "galaxy",
   "dining",
   "parking",
+  "ps3",
   "events",
   "transit",
+  "883-west",
   "library",
   "urec",
   "ecsw",
@@ -104,14 +108,17 @@ export function nextUtdLifeCommitment(
   const nowMs = now.getTime();
   const events: UtdNextCommitment[] = snapshot.events
     .filter((event) => Date.parse(event.end) >= nowMs)
-    .map((event) => ({
-      kind: "event" as const,
-      id: event.id,
-      title: event.title,
-      start: event.start,
-      end: event.end,
-      ...(eventLocation(event.notes) ? { location: eventLocation(event.notes) } : {}),
-    }));
+    .map((event) => {
+      const location = eventLocation(event.notes);
+      return {
+        kind: "event" as const,
+        id: event.id,
+        title: event.title,
+        start: event.start,
+        end: event.end,
+        ...(location ? { location } : {}),
+      };
+    });
 
   const tasks = new Map(snapshot.tasks.map((task) => [task.id, task]));
   const sessions: UtdNextCommitment[] = snapshot.workSessions
