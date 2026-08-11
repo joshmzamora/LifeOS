@@ -457,7 +457,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       </main>}
 
       {section === "academics" && <main className={styles.sectionView}>
-        <div className={styles.viewTitle}><div><span className={styles.sectionEyebrow}>Academic hub</span><h2>Academics</h2></div><p>LifeOS shows deadlines that matter to your schedule. Detailed academic tools stay on UTD's official sites.</p></div>
+        <div className={styles.viewTitle}><div><span className={styles.sectionEyebrow}>Academic hub</span><h2>Academics</h2></div><p>LifeOS shows deadlines that matter to your schedule. Detailed academic tools stay on UTD’s official sites.</p></div>
         <section className={styles.moduleSection}>
           <div className={styles.sectionHeader}><div><span className={styles.sectionEyebrow}>Official tools</span><h2>Open the real thing</h2></div></div>
           <div className={styles.actionGrid}>
