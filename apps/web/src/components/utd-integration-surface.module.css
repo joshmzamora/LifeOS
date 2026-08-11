@@ -9,11 +9,17 @@
 .cardHeader,
 .sourceRow,
 .eventTop,
-.diningRow {
+.diningRow,
+.serviceNotice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+}
+
+.headingRow,
+.cardHeader {
+  align-items: flex-start;
 }
 
 .headingCopy h2,
@@ -30,11 +36,47 @@
 .sourceCopy p,
 .eventCard p,
 .empty,
-.note {
+.note,
+.serviceNotice p {
   margin: 5px 0 0;
   color: var(--ink-soft);
   font-size: 11px;
   line-height: 1.5;
+}
+
+.integrationSummary,
+.cardStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.integrationSummary span,
+.cardStatus span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.48);
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 740;
+}
+
+.integrationSummary span[data-active="true"],
+.cardStatus span[data-live="true"] {
+  border-color: rgba(36, 119, 89, .18);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.integrationSummary small {
+  color: var(--ink-soft);
+  font-size: 9px;
 }
 
 .masterSwitch,
@@ -168,21 +210,32 @@
 
 .campusCard {
   margin: 0 0 30px;
-  padding: 16px;
+  padding: 17px;
   border: 1px solid var(--line-dark);
-  border-radius: 18px;
-  background: rgba(255,255,255,.46);
-  box-shadow: 0 10px 30px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.8);
+  border-radius: 20px;
+  background: rgba(255,255,255,.52);
+  box-shadow: 0 12px 34px rgba(25,32,30,.06), inset 0 1px 0 rgba(255,255,255,.86);
 }
 
-.cardHeader h2 { font-size: 14px; letter-spacing: -.01em; text-transform: none; }
-.cardHeader p { margin-top: 2px; }
+.cardHeader h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  letter-spacing: -.01em;
+  text-transform: none;
+}
+.cardHeader p { margin-top: 3px; max-width: 620px; }
 
 .section {
-  margin-top: 18px;
+  margin-top: 20px;
+  padding-top: 2px;
 }
 
 .section h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin: 0 0 8px;
   font-size: 10px;
   font-weight: 760;
@@ -200,7 +253,7 @@
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255,255,255,.52);
+  background: rgba(255,255,255,.58);
 }
 
 .eventTop { align-items: flex-start; }
@@ -223,6 +276,18 @@
 .diningHours { flex: 0 0 auto; color: var(--ink-soft); font-size: 10px; text-align: right; }
 .diningHours[data-closing="true"] { color: var(--fixed); font-weight: 720; }
 
+.serviceNotice {
+  min-height: 66px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.42);
+}
+
+.serviceNotice > div { min-width: 0; }
+.serviceNotice strong { display: block; font-size: 11px; }
+.serviceNotice p { max-width: 520px; }
+
 @media (max-width: 720px) {
   .settingsPanel,
   .campusCard {
@@ -237,22 +302,27 @@
   .sourceList,
   .campusCard {
     border-color: rgba(255,255,255,.62);
-    background: rgba(255,255,255,.48);
+    background: rgba(255,255,255,.52);
     box-shadow: 0 7px 24px rgba(25,32,30,.05), inset 0 1px 0 rgba(255,255,255,.78);
   }
 
+  .headingRow { gap: 10px; }
   .sourceRow { min-height: 72px; }
   .officialLink { display: none; }
+  .cardHeader .officialLink { display: inline-flex; }
   .eventTop { display: block; }
   .eventTime { display: block; margin-top: 5px; }
-  .diningRow { align-items: flex-start; }
+  .diningRow,
+  .serviceNotice { align-items: flex-start; }
+  .serviceNotice { flex-direction: column; }
+  .serviceNotice .portalLink { width: 100%; }
 }
 
 @media (min-width: 721px) and (max-width: 1366px) {
   :global(html[data-lifeos-standalone="true"]) .sourceList,
   :global(html[data-lifeos-standalone="true"]) .campusCard {
     border-color: rgba(255,255,255,.7);
-    background: rgba(255,255,255,.5);
+    background: rgba(255,255,255,.54);
     box-shadow: 0 10px 30px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.82);
   }
 }
