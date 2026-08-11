@@ -42,7 +42,7 @@ const CLASSIFIER_IDS = new Map(
 const CLASSIFIERS: Array<[string, RegExp]> = [
   ["academic", /academic calendar|registrar|registration|census|withdraw|drop a class|add\/swap|final exam|grades available|classes begin|commencement/i],
   ["ecs", /engineering|computer science|jonsson|\becs\b|\bece\b|mechanical engineering|biomedical engineering|systems engineering/i],
-  ["honors", /honors college|hobson wildenthal|collegium v|national merit/i],
+  ["honors", /\bhonors\b|hobson wildenthal|collegium v|national merit/i],
   ["career", /career center|career and professional|career fair|job fair|internship|recruit|employer|comet trek|12twenty/i],
   ["student-orgs", /student organization|\bsoc\b|student org|organization fair|club fair/i],
   ["urec", /university recreation|\burec\b|intramural|fitness|rec center|activity center|sports & recreation/i],
