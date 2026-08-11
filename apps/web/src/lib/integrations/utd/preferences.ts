@@ -18,6 +18,9 @@ export interface UtdIntegrationStorage {
 }
 
 const KNOWN_IDS = new Set(UTD_INTEGRATIONS.map((item) => item.id));
+export const PUBLIC_UTD_INTEGRATION_IDS = UTD_INTEGRATIONS
+  .filter((item) => item.availability !== "requires-netid")
+  .map((item) => item.id);
 
 export function normalizeUtdIntegrationPreferences(value: unknown): UtdIntegrationPreferences {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -50,6 +53,17 @@ export function saveUtdIntegrationPreferences(
   const normalized = normalizeUtdIntegrationPreferences(preferences);
   storage.setItem(UTD_INTEGRATIONS_STORAGE_KEY, JSON.stringify(normalized));
   return normalized;
+}
+
+export function setUtdIntegrationEnabled(
+  preferences: UtdIntegrationPreferences,
+  enabled: boolean,
+): UtdIntegrationPreferences {
+  if (!enabled) return { ...preferences, enabled: false };
+  return {
+    enabled: true,
+    sourceIds: [...PUBLIC_UTD_INTEGRATION_IDS],
+  };
 }
 
 export function toggleUtdIntegrationSource(
