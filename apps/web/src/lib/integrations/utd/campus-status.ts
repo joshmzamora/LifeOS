@@ -171,11 +171,10 @@ function formatClock(minutes: number): string {
 }
 
 const TIME = "(?:Noon|Midnight|\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?m\\.?)";
-const DAY = "(?:Sun(?:day)?|Mon(?:day)?|Tue(?:s|sday|sday)?|Tuesday|Wed(?:nesday)?|Thu(?:r|rs|rsday|rsday)?|Thursday|Fri(?:day)?|Sat(?:urday)?)";
+const DAY = "(?:Sun(?:day)?|Mon(?:day)?|Tue(?:s|sday)?|Wed(?:nesday)?|Thu(?:r|rs|rsday)?|Fri(?:day)?|Sat(?:urday)?)";
 
 function extractHoursRules(value: string): HoursRule[] {
-  const text = blockText(value)
-    .replace(new RegExp(`\\s+(?=${DAY}(?:\\s|$))`, "gi"), "\n");
+  const text = blockText(value);
   const pattern = new RegExp(`^\\s*(${DAY}(?:\\s*(?:[–—-]|to|through|and|&|,)\\s*${DAY})*)\\s*(?:\\|)?\\s*(${TIME})\\s*[–—-]\\s*(${TIME})`, "gim");
   return [...text.matchAll(pattern)].flatMap((match) => {
     const days = parseDays(match[1]);
