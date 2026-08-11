@@ -215,7 +215,6 @@ export function UtdAppLayer() {
   const eventSourceIds = useMemo(() => UTD_INTEGRATIONS
     .filter((item) => preferences.sourceIds.includes(item.id) && item.kind === "events" && item.availability === "live")
     .map((item) => item.id), [preferences.sourceIds]);
-  const eventSourceKey = eventSourceIds.join("|");
   const diningEnabled = preferences.sourceIds.includes("dining");
   const activityCenter = campus.recreation?.find((item) => item.id === "activity-center") ?? null;
   const reportedSpaces = campus.parking?.reduce((sum, garage) => sum + garage.available, 0) ?? 0;
@@ -297,7 +296,7 @@ export function UtdAppLayer() {
     });
 
     return () => controller.abort();
-  }, [active, diningEnabled, eventSourceKey, refreshToken]);
+  }, [active, diningEnabled, eventSourceIds, refreshToken]);
 
   const changePreferences = useCallback((next: UtdIntegrationPreferences) => {
     const saved = saveUtdIntegrationPreferences(window.localStorage, next);
