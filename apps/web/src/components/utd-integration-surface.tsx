@@ -278,13 +278,7 @@ function UtdCampusHub({
   const eventLimit = showAllEvents ? 18 : 6;
 
   useEffect(() => {
-    if (!preferences.enabled || !eventKey) {
-      setEvents([]);
-      setLoadedEventKey(eventKey);
-      setEventsUnavailable(false);
-      setEventsMessage(null);
-      return;
-    }
+    if (!preferences.enabled || !eventKey) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ days: "60" });
     eventSourceIds.forEach((id) => params.append("source", id));
@@ -313,13 +307,7 @@ function UtdCampusHub({
   }, [eventKey, eventSourceIds, preferences.enabled]);
 
   useEffect(() => {
-    if (!preferences.enabled || !diningEnabled) {
-      setDining([]);
-      setDiningLoaded(false);
-      setDiningUnavailable(false);
-      setDiningMessage(null);
-      return;
-    }
+    if (!preferences.enabled || !diningEnabled) return;
     const controller = new AbortController();
     void fetch("/api/integrations/utd/dining", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
@@ -358,6 +346,8 @@ function UtdCampusHub({
         return next;
       });
       window.dispatchEvent(new Event("pageshow"));
+    } catch {
+      // The event remains discoverable and can be retried without changing LifeOS state.
     } finally {
       setAdding(null);
     }
@@ -579,11 +569,17 @@ export function UtdIntegrationSurface() {
     if (restoredUtdView.current) return;
     restoredUtdView.current = true;
     if (!preferences.enabled) return;
+    let frame: number | null = null;
     try {
-      if (window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) === "utd") openUtdView();
+      if (window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) === "utd") {
+        frame = window.requestAnimationFrame(openUtdView);
+      }
     } catch {
       // Tab restoration is a convenience.
     }
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
   }, [openUtdView, preferences.enabled]);
 
   useEffect(() => {
