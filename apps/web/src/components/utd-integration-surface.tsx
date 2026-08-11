@@ -394,7 +394,7 @@ export function UtdIntegrationSurface() {
       if (settings && !nextSettings) {
         nextSettings = document.createElement("div");
         nextSettings.dataset.lifeosUtdSettingsHost = "true";
-        settings.append(nextSettings);
+        settings.appendChild(nextSettings);
       }
 
       const today = document.querySelector<HTMLElement>(".today-view");
@@ -402,9 +402,9 @@ export function UtdIntegrationSurface() {
       if (today && !nextToday) {
         nextToday = document.createElement("div");
         nextToday.dataset.lifeosUtdTodayHost = "true";
-        const dayStrip = today.querySelector(".day-strip");
-        if (dayStrip?.parentElement) dayStrip.insertAdjacentElement("afterend", nextToday);
-        else today.prepend(nextToday);
+        const dayStrip = today.querySelector<HTMLElement>(".day-strip");
+        if (dayStrip?.parentElement) dayStrip.parentElement.insertBefore(nextToday, dayStrip.nextSibling);
+        else today.insertBefore(nextToday, today.firstChild);
       }
 
       setSettingsHost((current) => current === nextSettings ? current : nextSettings);
