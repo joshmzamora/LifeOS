@@ -1,0 +1,117 @@
+nav[aria-label="UT Dallas campus sections"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+nav[aria-label="UT Dallas campus sections"]::-webkit-scrollbar {
+  display: none;
+}
+
+/* Campus keeps only the glanceable pieces in LifeOS. The official UTD/DART tools stay one tap away. */
+[data-lifeos-utd-app-layer] main > section:first-of-type article {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255,255,255,.42);
+}
+
+[data-lifeos-utd-app-layer] main > section:first-of-type article > span,
+[data-lifeos-utd-app-layer] main > section:first-of-type article > strong,
+[data-lifeos-utd-app-layer] main > section:first-of-type article > small {
+  display: block;
+}
+
+[data-lifeos-utd-app-layer] main > section:first-of-type article > span {
+  color: #e87500;
+  font-size: 9px;
+  font-weight: 760;
+}
+
+[data-lifeos-utd-app-layer] main > section:first-of-type article > strong {
+  margin-top: 5px;
+  color: #154734;
+  font-family: var(--display);
+  font-size: 25px;
+  font-weight: 500;
+}
+
+[data-lifeos-utd-app-layer] main > section:first-of-type article > small {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 8px;
+}
+
+[data-lifeos-utd-app-layer] main > section:first-of-type article > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+[data-lifeos-utd-app-layer] main > section:first-of-type article b {
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(21,71,52,.06);
+  color: #154734;
+  font-size: 8px;
+  font-weight: 720;
+}
+
+[data-lifeos-utd-app-layer] main > section:nth-of-type(2) > div:last-child > a {
+  min-width: 0;
+  min-height: 62px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255,255,255,.38);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+[data-lifeos-utd-app-layer] main > section:nth-of-type(2) > div:last-child > a > span {
+  min-width: 35px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 9px;
+  background: rgba(21,71,52,.07);
+  color: #154734;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+@media (min-width: 721px) {
+  [data-lifeos-utd-app-layer] main > section:first-of-type > div:nth-of-type(2) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  [data-lifeos-utd-app-layer] main > section:nth-of-type(2) > div:last-child {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  nav[aria-label="UT Dallas campus sections"] {
+    grid-template-columns: repeat(6, minmax(76px, 1fr));
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  nav[aria-label="UT Dallas campus sections"] > button {
+    scroll-snap-align: center;
+  }
+
+  [data-lifeos-utd-app-layer] main > section:first-of-type article {
+    padding: 12px;
+  }
+}
