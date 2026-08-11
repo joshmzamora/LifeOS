@@ -1,0 +1,97 @@
+import type { LifeOSSnapshot } from "@lifeos/core";
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_UTD_HOME_PREFERENCES,
+  moveUtdHomeModule,
+  nextUtdLifeCommitment,
+  normalizeUtdHomePreferences,
+} from "./my-utd";
+
+const NOW = new Date("2026-08-11T17:30:00-05:00");
+
+function snapshot(overrides: Partial<LifeOSSnapshot> = {}): LifeOSSnapshot {
+  return {
+    events: [],
+    tasks: [],
+    routines: [],
+    workSessions: [],
+    schemaVersion: 2,
+    ...overrides,
+  };
+}
+
+describe("My UTD preferences", () => {
+  it("preserves a stored order and appends newly known modules", () => {
+    const normalized = normalizeUtdHomePreferences({
+      moduleOrder: ["parking", "dining"],
+      hiddenModules: ["recreation", "fake"],
+      favorites: ["ecsw", "coursebook", "fake"],
+    });
+    expect(normalized.moduleOrder).toEqual(["parking", "dining", "transit", "library", "recreation"]);
+    expect(normalized.hiddenModules).toEqual(["recreation"]);
+    expect(normalized.favorites).toEqual(["ecsw", "coursebook"]);
+  });
+
+  it("moves modules without losing the rest of the layout", () => {
+    const moved = moveUtdHomeModule(DEFAULT_UTD_HOME_PREFERENCES, "transit", -1);
+    expect(moved.moduleOrder).toEqual(["dining", "transit", "parking", "library", "recreation"]);
+  });
+});
+
+describe("nextUtdLifeCommitment", () => {
+  it("chooses the next fixed event and extracts a location note", () => {
+    const next = nextUtdLifeCommitment(snapshot({
+      events: [{
+        id: "class",
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+        title: "ENGR 2300",
+        start: "2026-08-11T18:15:00-05:00",
+        end: "2026-08-11T19:15:00-05:00",
+        category: "Class",
+        schedulingType: "fixed",
+        notes: "Location: ECSW 1.315\nBring notes",
+      }],
+    }), NOW);
+    expect(next).toMatchObject({ kind: "event", title: "ENGR 2300", location: "ECSW 1.315" });
+  });
+
+  it("uses the task title for a nearer planned work session", () => {
+    const next = nextUtdLifeCommitment(snapshot({
+      events: [{
+        id: "later",
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+        title: "Dinner",
+        start: "2026-08-11T20:00:00-05:00",
+        end: "2026-08-11T21:00:00-05:00",
+        category: "Personal",
+        schedulingType: "fixed",
+      }],
+      tasks: [{
+        id: "task",
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+        title: "Review statics",
+        priority: "normal",
+        schedulingType: "flexible",
+        completed: false,
+      }],
+      workSessions: [{
+        id: "session",
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+        taskId: "task",
+        plannedStart: "2026-08-11T18:00:00-05:00",
+        plannedEnd: "2026-08-11T18:45:00-05:00",
+        status: "planned",
+        planFingerprint: "plan",
+        planningWindow: { start: "2026-08-11T17:00:00-05:00", end: "2026-08-11T22:00:00-05:00" },
+        chunk: { index: 1, count: 1, plannedMinutes: 45 },
+        schedulerReason: "planned",
+        provenance: { kind: "scheduler" },
+      }],
+    }), NOW);
+    expect(next).toMatchObject({ kind: "work-session", title: "Review statics" });
+  });
+});
