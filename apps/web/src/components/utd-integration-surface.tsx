@@ -6,7 +6,6 @@ import {
   ExternalLink,
   MapPin,
   School,
-  Utensils,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -29,11 +28,11 @@ import {
   UTD_INTEGRATIONS,
   type UtdIntegrationDefinition,
 } from "@/lib/integrations/utd/registry";
+import { UtdDiningPanel } from "./utd-dining-panel";
 import styles from "./utd-integration-surface.module.css";
 
 const ADDED_EVENTS_KEY = "lifeos.utd-added-events.v1";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
-const DINING_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "dining");
 const CALENDAR_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "comet-calendar");
 const MAP_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "campus-map");
 
@@ -439,49 +438,14 @@ function UtdCampusHub({
           )}
         </section>
 
-        <section className={`${styles.panel} ${styles.diningPanel}`}>
-          <div className={styles.panelHeader}>
-            <div>
-              <span className={styles.panelKicker}>Right now</span>
-              <h2><Utensils aria-hidden="true" size={16} /> Dining</h2>
-            </div>
-            {DINING_SOURCE && (
-              <a className={styles.iconLink} href={DINING_SOURCE.officialUrl} target="_blank" rel="noreferrer" aria-label="Open UT Dallas Dining">
-                <ExternalLink aria-hidden="true" size={15} />
-              </a>
-            )}
-          </div>
-
-          {!diningEnabled ? (
-            <p className={styles.emptyState}>Dining is off in your campus sources.</p>
-          ) : diningUnavailable && diningLoaded ? (
-            <div className={styles.serviceNotice} role="status">
-              <div>
-                <strong>Live hours temporarily unavailable</strong>
-                <p>{diningMessage ?? "UT Dallas Dining is not publishing live hours right now."}</p>
-              </div>
-              {DINING_SOURCE && (
-                <a href={DINING_SOURCE.officialUrl} target="_blank" rel="noreferrer">
-                  Open Dining <ExternalLink aria-hidden="true" size={12} />
-                </a>
-              )}
-            </div>
-          ) : diningLoaded && dining.length === 0 ? (
-            <p className={styles.emptyState}>No dining locations are listed as open right now.</p>
-          ) : (
-            <div className={styles.diningList}>
-              {dining.slice(0, 7).map((location) => (
-                <div className={styles.diningRow} key={`${location.area}:${location.venue}:${location.hours}`}>
-                  <div>
-                    <strong>{location.venue}</strong>
-                    <small>{location.area}{location.boost ? " · Boost" : ""}{location.deliveryRobot ? " · Robot" : ""}</small>
-                  </div>
-                  <span data-closing={location.closingSoon}>{location.hours}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <UtdDiningPanel
+          className={`${styles.panel} ${styles.diningPanel}`}
+          enabled={diningEnabled}
+          loaded={diningLoaded}
+          unavailable={diningUnavailable}
+          message={diningMessage}
+          locations={dining}
+        />
       </div>
 
       <ToolSection title="Academics & career" sources={groups.academics} />
