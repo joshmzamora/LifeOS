@@ -25,7 +25,13 @@ import styles from "./utd-integration-surface.module.css";
 
 const ADDED_EVENTS_KEY = "lifeos.utd-added-events.v1";
 
+function initialPreferences(): UtdIntegrationPreferences {
+  if (typeof window === "undefined") return DEFAULT_UTD_INTEGRATION_PREFERENCES;
+  return loadUtdIntegrationPreferences(window.localStorage);
+}
+
 function readAddedEvents(): Set<string> {
+  if (typeof window === "undefined") return new Set();
   try {
     const parsed = JSON.parse(window.localStorage.getItem(ADDED_EVENTS_KEY) ?? "[]");
     return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : []);
@@ -38,7 +44,7 @@ function saveAddedEvents(ids: Set<string>): void {
   try {
     window.localStorage.setItem(ADDED_EVENTS_KEY, JSON.stringify([...ids].slice(-500)));
   } catch {
-    // The authoritative LifeOS event remains saved even if this convenience cache is unavailable.
+    // LifeOS remains authoritative even if this convenience cache is unavailable.
   }
 }
 
@@ -52,15 +58,11 @@ function eventNotes(event: UtdEventCandidate): string {
 
 function integrationCommand(event: UtdEventCandidate): LifeOSCommand {
   const receivedAt = new Date().toISOString();
-  const id = `utd-event:${event.externalId}`;
   return {
     schemaVersion: 1,
-    id,
+    id: `utd-event:${event.externalId}`,
     receivedAt,
-    input: {
-      modality: "external",
-      text: `Add UT Dallas event: ${event.title}`,
-    },
+    input: { modality: "external", text: `Add UT Dallas event: ${event.title}` },
     source: {
       clientId: "lifeos-utd-campus",
       clientKind: "integration",
@@ -107,13 +109,6 @@ function UtdSettings({
   const publicSources = UTD_INTEGRATIONS.filter((item) => item.availability !== "requires-netid");
   const portalSources = UTD_INTEGRATIONS.filter((item) => item.availability === "requires-netid");
 
-  const setAllPublic = (active: boolean) => {
-    onChange({
-      ...preferences,
-      sourceIds: active ? publicSources.map((item) => item.id) : [],
-    });
-  };
-
   return (
     <section className={styles.settingsPanel} aria-labelledby="utd-integrations-title">
       <div className={styles.headingRow}>
@@ -133,8 +128,20 @@ function UtdSettings({
       </div>
 
       <div className={styles.quickActions}>
-        <button type="button" disabled={!preferences.enabled} onClick={() => setAllPublic(true)}>Select all public</button>
-        <button type="button" disabled={!preferences.enabled} onClick={() => setAllPublic(false)}>Clear public</button>
+        <button
+          type="button"
+          disabled={!preferences.enabled}
+          onClick={() => onChange({ ...preferences, sourceIds: publicSources.map((item) => item.id) })}
+        >
+          Select all public
+        </button>
+        <button
+          type="button"
+          disabled={!preferences.enabled}
+          onClick={() => onChange({ ...preferences, sourceIds: [] })}
+        >
+          Clear public
+        </button>
       </div>
 
       <div className={styles.group}>
@@ -178,9 +185,7 @@ function UtdSettings({
               <div className={styles.sourceCopy}>
                 <strong>{source.name}</strong>
                 <p>{source.description}</p>
-                <div className={styles.sourceMeta}>
-                  <span className={styles.badge} data-kind={source.availability}>{availabilityLabel(source)}</span>
-                </div>
+                <span className={styles.badge} data-kind={source.availability}>{availabilityLabel(source)}</span>
               </div>
               <a className={styles.portalLink} href={source.officialUrl} target="_blank" rel="noreferrer">
                 Open <ExternalLink aria-hidden="true" size={12} />
@@ -188,7 +193,7 @@ function UtdSettings({
             </div>
           ))}
         </div>
-        <p className={styles.note}>LifeOS does not ask for or store your NetID password. Portal-only sources stay links until UT Dallas exposes a supported authorization path.</p>
+        <p className={styles.note}>LifeOS never asks for or stores your NetID password. These remain official portal links until UT Dallas exposes a supported authorization path.</p>
       </div>
     </section>
   );
@@ -202,11 +207,13 @@ function formatEventTime(event: UtdEventCandidate): string {
 
 function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences }) {
   const [events, setEvents] = useState<UtdEventCandidate[]>([]);
+  const [loadedEventKey, setLoadedEventKey] = useState("");
   const [dining, setDining] = useState<UtdDiningLocation[]>([]);
+  const [diningLoaded, setDiningLoaded] = useState(false);
   const [eventError, setEventError] = useState<string | null>(null);
   const [diningError, setDiningError] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
-  const [added, setAdded] = useState<Set<string>>(() => new Set());
+  const [added, setAdded] = useState<Set<string>>(readAddedEvents);
   const [expanded, setExpanded] = useState(false);
 
   const selected = useMemo(
@@ -217,17 +224,14 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
     () => selected.filter((item) => item.kind === "events" && item.availability === "live").map((item) => item.id),
     [selected],
   );
+  const eventKey = eventSourceIds.join("|");
   const diningEnabled = preferences.sourceIds.includes("dining");
   const quickLinks = selected.filter((item) => item.kind !== "events" && item.id !== "dining");
-
-  useEffect(() => setAdded(readAddedEvents()), []);
+  const visibleEvents = loadedEventKey === eventKey ? events : [];
+  const visibleDining = diningEnabled && diningLoaded ? dining : [];
 
   useEffect(() => {
-    if (!preferences.enabled || eventSourceIds.length === 0) {
-      setEvents([]);
-      setEventError(null);
-      return;
-    }
+    if (!preferences.enabled || !eventKey) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ days: "60" });
     eventSourceIds.forEach((id) => params.append("source", id));
@@ -236,35 +240,35 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
         const body = await response.json() as { events?: UtdEventCandidate[]; error?: string };
         if (!response.ok) throw new Error(body.error || "UTD events are unavailable.");
         setEvents(body.events ?? []);
+        setLoadedEventKey(eventKey);
         setEventError(null);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
+        setLoadedEventKey(eventKey);
         setEventError(error instanceof Error ? error.message : "UTD events are unavailable.");
       });
     return () => controller.abort();
-  }, [preferences.enabled, eventSourceIds]);
+  }, [eventKey, eventSourceIds, preferences.enabled]);
 
   useEffect(() => {
-    if (!preferences.enabled || !diningEnabled) {
-      setDining([]);
-      setDiningError(null);
-      return;
-    }
+    if (!preferences.enabled || !diningEnabled) return;
     const controller = new AbortController();
     void fetch("/api/integrations/utd/dining", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const body = await response.json() as { openNow?: UtdDiningLocation[]; error?: string };
         if (!response.ok) throw new Error(body.error || "UTD Dining is unavailable.");
         setDining(body.openNow ?? []);
+        setDiningLoaded(true);
         setDiningError(null);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
+        setDiningLoaded(true);
         setDiningError(error instanceof Error ? error.message : "UTD Dining is unavailable.");
       });
     return () => controller.abort();
-  }, [preferences.enabled, diningEnabled]);
+  }, [diningEnabled, preferences.enabled]);
 
   const addEvent = useCallback(async (event: UtdEventCandidate) => {
     if (adding) return;
@@ -297,7 +301,7 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
           <h2 id="utd-campus-title"><School aria-hidden="true" size={15} /> UT Dallas</h2>
           <p>Your selected campus sources. Nothing below blocks your schedule until you add it.</p>
         </div>
-        {(events.length > eventLimit || dining.length > diningLimit) && (
+        {(visibleEvents.length > eventLimit || visibleDining.length > diningLimit) && (
           <button className={styles.officialLink} type="button" onClick={() => setExpanded((value) => !value)}>
             {expanded ? "Show less" : "Browse more"}
           </button>
@@ -307,10 +311,10 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
       {eventSourceIds.length > 0 && (
         <div className={styles.section}>
           <h3><CalendarDays aria-hidden="true" size={12} /> Campus events</h3>
-          {eventError && <p className={styles.empty} role="status">{eventError}</p>}
-          {!eventError && events.length === 0 && <p className={styles.empty}>No matching upcoming events right now.</p>}
+          {eventError && loadedEventKey === eventKey && <p className={styles.empty} role="status">{eventError}</p>}
+          {!eventError && loadedEventKey === eventKey && visibleEvents.length === 0 && <p className={styles.empty}>No matching upcoming events right now.</p>}
           <div className={styles.eventList}>
-            {events.slice(0, eventLimit).map((event) => {
+            {visibleEvents.slice(0, eventLimit).map((event) => {
               const alreadyAdded = added.has(event.externalId);
               return (
                 <article className={styles.eventCard} key={event.externalId}>
@@ -339,10 +343,10 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
       {diningEnabled && (
         <div className={styles.section}>
           <h3><Utensils aria-hidden="true" size={12} /> Dining open now</h3>
-          {diningError && <p className={styles.empty} role="status">{diningError}</p>}
-          {!diningError && dining.length === 0 && <p className={styles.empty}>No dining locations are listed as open right now.</p>}
+          {diningError && diningLoaded && <p className={styles.empty} role="status">{diningError}</p>}
+          {!diningError && diningLoaded && visibleDining.length === 0 && <p className={styles.empty}>No dining locations are listed as open right now.</p>}
           <div className={styles.diningList}>
-            {dining.slice(0, diningLimit).map((location) => (
+            {visibleDining.slice(0, diningLimit).map((location) => (
               <div className={styles.diningRow} key={`${location.area}:${location.venue}:${location.hours}`}>
                 <div>
                   <strong>{location.venue}</strong>
@@ -372,13 +376,9 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
 }
 
 export function UtdIntegrationSurface() {
-  const [preferences, setPreferences] = useState<UtdIntegrationPreferences>(DEFAULT_UTD_INTEGRATION_PREFERENCES);
+  const [preferences, setPreferences] = useState<UtdIntegrationPreferences>(initialPreferences);
   const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
   const [todayHost, setTodayHost] = useState<HTMLElement | null>(null);
-
-  useEffect(() => {
-    setPreferences(loadUtdIntegrationPreferences(window.localStorage));
-  }, []);
 
   const changePreferences = useCallback((next: UtdIntegrationPreferences) => {
     const saved = saveUtdIntegrationPreferences(window.localStorage, next);
