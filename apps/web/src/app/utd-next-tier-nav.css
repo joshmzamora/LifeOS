@@ -1,0 +1,5 @@
+[data-lifeos-utd-app-layer][data-lifeos-utd-secondary-view="true"] nav[aria-label="UT Dallas campus sections"] > button:not([data-lifeos-utd-next-nav])[data-active="true"] {
+  background: transparent !important;
+  color: var(--ink-soft) !important;
+  box-shadow: none !important;
+}
