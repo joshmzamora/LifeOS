@@ -10,6 +10,8 @@ export function NativeTabletChrome() {
     const root = document.documentElement;
     if (root.dataset.lifeosStandalone !== "true") return;
 
+    let observer: MutationObserver | null = null;
+
     const syncTabletState = () => {
       const width = Math.round(window.visualViewport?.width ?? window.innerWidth);
       const tablet = isNativeTabletViewport(width, navigator.maxTouchPoints);
@@ -22,12 +24,16 @@ export function NativeTabletChrome() {
     };
 
     const annotateShortcuts = () => {
+      const navButtons = document.querySelectorAll<HTMLElement>(".primary-nav button[data-index]");
+      if (navButtons.length === 0) return false;
+
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="0"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+1"));
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="1"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+2"));
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="2"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+3"));
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="3"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+4"));
       document.querySelector<HTMLElement>(".sidebar-add")?.setAttribute("aria-keyshortcuts", "Meta+N");
       document.querySelector<HTMLElement>(".mobile-quick-add")?.setAttribute("aria-keyshortcuts", "Meta+N");
+      return true;
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -53,17 +59,22 @@ export function NativeTabletChrome() {
       document.querySelector<HTMLButtonElement>(`.primary-nav button[data-index="${shortcut.index}"]`)?.click();
     };
 
-    const observer = new MutationObserver(annotateShortcuts);
-    observer.observe(document.body, { childList: true, subtree: true });
     syncTabletState();
-    annotateShortcuts();
+    if (!annotateShortcuts()) {
+      observer = new MutationObserver(() => {
+        if (!annotateShortcuts()) return;
+        observer?.disconnect();
+        observer = null;
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
 
     window.addEventListener("resize", syncTabletState, { passive: true });
     window.visualViewport?.addEventListener("resize", syncTabletState, { passive: true });
     document.addEventListener("keydown", handleKeyDown, true);
 
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       window.removeEventListener("resize", syncTabletState);
       window.visualViewport?.removeEventListener("resize", syncTabletState);
       document.removeEventListener("keydown", handleKeyDown, true);
