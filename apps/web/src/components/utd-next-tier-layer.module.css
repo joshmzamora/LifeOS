@@ -1,0 +1,606 @@
+:global(nav[aria-label="UT Dallas campus sections"]) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+:global([data-lifeos-utd-app-layer][data-lifeos-utd-secondary-view="true"] > main:not([data-lifeos-utd-next-panel])) {
+  display: none !important;
+}
+
+.panel {
+  --utd-green: #154734;
+  --utd-green-deep: #0d3728;
+  --utd-orange: #e87500;
+  min-width: 0;
+  padding-top: 18px;
+}
+
+.titleRow,
+.blockHeader,
+.routeTop,
+.courseResults article,
+.deadlineList article,
+.destinationGrid article,
+.academicLinks a {
+  display: flex;
+  align-items: center;
+}
+
+.titleRow {
+  justify-content: space-between;
+  gap: 18px;
+  padding: 4px 2px 16px;
+}
+
+.titleRow > div {
+  min-width: 0;
+}
+
+.titleRow > div > span,
+.blockHeader > div > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--utd-orange);
+  font-size: 8px;
+  font-weight: 820;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.titleRow h2,
+.blockHeader h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+
+.titleRow h2 {
+  font-size: 26px;
+}
+
+.titleRow p {
+  max-width: 660px;
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.titleRow > a,
+.blockHeader > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--paper-deep) 78%, white);
+  color: var(--utd-green);
+  font-size: 9px;
+  font-weight: 760;
+  text-decoration: none;
+}
+
+.block {
+  margin-top: 10px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--paper) 95%, white);
+  box-shadow: 0 8px 24px rgba(26, 34, 31, .035);
+}
+
+.blockHeader {
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.blockHeader h3 {
+  font-size: 18px;
+}
+
+.routeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.routeGrid > article {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(21,71,52,.11);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(21,71,52,.055), rgba(255,255,255,.7));
+}
+
+.routeTop {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.routeTop > span {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--utd-green);
+  color: white;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.routeTop small,
+.serviceWindow,
+.disclaimer,
+.searchHint {
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.routeGrid article > strong {
+  display: block;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+.routeGrid article > p {
+  margin: 5px 0 11px;
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.departures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.departures span {
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.72);
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 720;
+  box-shadow: inset 0 0 0 1px rgba(21,71,52,.07);
+}
+
+.disclaimer {
+  margin: 11px 1px 0;
+  line-height: 1.45;
+}
+
+.destinationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.destinationGrid article {
+  min-width: 0;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--paper-deep) 72%, white);
+}
+
+.destinationGrid article > span {
+  min-width: 40px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(232,117,0,.09);
+  color: var(--utd-orange);
+  font-size: 8px;
+  font-weight: 850;
+  text-align: center;
+}
+
+.destinationGrid article > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.destinationGrid strong,
+.destinationGrid small {
+  display: block;
+}
+
+.destinationGrid strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destinationGrid small {
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 8px;
+}
+
+.destinationGrid a {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  background: rgba(21,71,52,.06);
+  color: var(--utd-green);
+}
+
+.sourceOff,
+.notice,
+.loadingCard,
+.inlineNotice {
+  border-radius: 13px;
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.sourceOff,
+.loadingCard,
+.notice {
+  padding: 13px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper-deep) 75%, white);
+}
+
+.sourceOff strong,
+.sourceOff span,
+.notice strong,
+.notice span {
+  display: block;
+}
+
+.sourceOff strong,
+.notice strong {
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.notice > div {
+  display: flex;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.notice a,
+.inlineNotice a {
+  color: var(--utd-green);
+  font-weight: 760;
+  text-decoration: none;
+}
+
+.courseSearch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 11px;
+  border: 1px solid rgba(21,71,52,.13);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--paper-deep) 76%, white);
+  color: var(--ink-soft);
+}
+
+.courseSearch input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.courseSearch input::placeholder {
+  color: color-mix(in srgb, var(--ink-soft) 70%, transparent);
+}
+
+.courseSearch button,
+.deadlineList button {
+  border: 0;
+  border-radius: 10px;
+  background: var(--utd-green);
+  color: white;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 760;
+}
+
+.courseSearch button {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.courseSearch button:disabled,
+.deadlineList button:disabled {
+  opacity: .48;
+  cursor: default;
+}
+
+.inlineNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  padding: 9px 11px;
+  background: rgba(232,117,0,.055);
+}
+
+.courseResults,
+.deadlineList {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.courseResults article,
+.deadlineList article {
+  min-width: 0;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper-deep) 69%, white);
+}
+
+.courseStatus {
+  min-width: 44px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(21,71,52,.07);
+  color: var(--utd-green);
+  font-size: 8px;
+  font-weight: 820;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.courseStatus[data-status="full"],
+.courseStatus[data-status="closed"] {
+  background: rgba(157,48,48,.07);
+  color: #8e3838;
+}
+
+.courseCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.courseCopy strong,
+.courseCopy span,
+.courseCopy small {
+  display: block;
+}
+
+.courseCopy strong {
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.courseCopy span {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.courseCopy small {
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.courseResults article > a {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  color: var(--utd-green);
+}
+
+.searchHint {
+  margin: 10px 2px 0;
+  line-height: 1.45;
+}
+
+.deadlineList article time {
+  width: 62px;
+  flex: 0 0 auto;
+  color: var(--utd-orange);
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.deadlineList article > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.deadlineList strong,
+.deadlineList small {
+  display: block;
+}
+
+.deadlineList strong {
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.deadlineList small {
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 8px;
+}
+
+.deadlineList button {
+  min-width: 48px;
+  min-height: 30px;
+  padding: 0 8px;
+}
+
+.academicLinks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.academicLinks a {
+  min-width: 0;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--paper-deep) 72%, white);
+  color: var(--utd-green);
+  text-decoration: none;
+}
+
+.academicLinks a > span {
+  min-width: 0;
+}
+
+.academicLinks strong,
+.academicLinks small {
+  display: block;
+}
+
+.academicLinks strong {
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.academicLinks small {
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 8px;
+}
+
+@media (max-width: 720px) {
+  :global(nav[aria-label="UT Dallas campus sections"]) {
+    display: flex !important;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :global(nav[aria-label="UT Dallas campus sections"]::-webkit-scrollbar) {
+    display: none;
+  }
+
+  :global(nav[aria-label="UT Dallas campus sections"] > button) {
+    min-width: 72px;
+    flex: 0 0 auto;
+  }
+
+  .panel {
+    padding-top: 13px;
+  }
+
+  .titleRow {
+    align-items: flex-start;
+    padding-bottom: 11px;
+  }
+
+  .titleRow h2 {
+    font-size: 23px;
+  }
+
+  .titleRow p {
+    font-size: 10px;
+  }
+
+  .titleRow > a {
+    min-height: 32px;
+    padding: 0 9px;
+  }
+
+  .block {
+    padding: 12px;
+    border-radius: 15px;
+  }
+
+  .blockHeader {
+    align-items: flex-start;
+  }
+
+  .routeGrid,
+  .destinationGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .academicLinks {
+    grid-template-columns: 1fr;
+  }
+
+  .courseResults article,
+  .deadlineList article {
+    gap: 8px;
+  }
+
+  .deadlineList article time {
+    width: 52px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1366px) {
+  .panel {
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+
+  .routeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .destinationGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .destinationGrid article:hover,
+  .academicLinks a:hover,
+  .courseResults article:hover,
+  .deadlineList article:hover {
+    border-color: rgba(21,71,52,.17);
+    background: color-mix(in srgb, var(--paper-deep) 62%, white);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel *,
+  .panel *::before,
+  .panel *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
