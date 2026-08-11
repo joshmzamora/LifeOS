@@ -1,8 +1,14 @@
 "use client";
 
 import type { LifeOSCommand } from "@lifeos/commands";
-import { CalendarDays, ExternalLink, School, Utensils } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CalendarDays,
+  ExternalLink,
+  MapPin,
+  School,
+  Utensils,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   requestApplyLifeChangeProposal,
@@ -26,7 +32,42 @@ import {
 import styles from "./utd-integration-surface.module.css";
 
 const ADDED_EVENTS_KEY = "lifeos.utd-added-events.v1";
+const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 const DINING_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "dining");
+const CALENDAR_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "comet-calendar");
+const MAP_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "campus-map");
+
+const ACADEMIC_TOOL_IDS = new Set([
+  "academic-calendar",
+  "ecs-events",
+  "honors-events",
+  "career-events",
+  "research-events",
+  "innovation-events",
+  "coursebook",
+  "catalog",
+  "student-success",
+  "registrar",
+  "financial-aid",
+  "bursar",
+]);
+
+const CAMPUS_TOOL_IDS = new Set([
+  "student-organizations",
+  "urec-events",
+  "urec-hours",
+  "library-events",
+  "library-hours",
+  "health-events",
+  "arts-events",
+  "athletics-events",
+  "dining",
+  "parking",
+  "transit",
+  "housing",
+  "bookstore",
+  "campus-map",
+]);
 
 function initialPreferences(): UtdIntegrationPreferences {
   if (typeof window === "undefined") return DEFAULT_UTD_INTEGRATION_PREFERENCES;
@@ -98,8 +139,28 @@ function integrationCommand(event: UtdEventCandidate): LifeOSCommand {
 
 function availabilityLabel(source: UtdIntegrationDefinition): string {
   if (source.availability === "live") return "Live";
-  if (source.availability === "requires-netid") return "NetID portal";
-  return "Official link";
+  if (source.availability === "requires-netid") return "NetID";
+  return "Official";
+}
+
+function formatEventTime(event: UtdEventCandidate): string {
+  const start = new Date(event.start);
+  if (event.allDay) {
+    return start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+  return `${start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+}
+
+function sameElements(current: HTMLElement[], next: HTMLElement[]): boolean {
+  return current.length === next.length && current.every((item, index) => item === next[index]);
+}
+
+function toolGroups(sources: UtdIntegrationDefinition[]) {
+  return {
+    academics: sources.filter((source) => ACADEMIC_TOOL_IDS.has(source.id)),
+    campus: sources.filter((source) => CAMPUS_TOOL_IDS.has(source.id)),
+    technology: sources.filter((source) => !ACADEMIC_TOOL_IDS.has(source.id) && !CAMPUS_TOOL_IDS.has(source.id) && source.id !== "comet-calendar"),
+  };
 }
 
 function UtdSettings({
@@ -109,20 +170,17 @@ function UtdSettings({
   preferences: UtdIntegrationPreferences;
   onChange(next: UtdIntegrationPreferences): void;
 }) {
-  const publicSources = UTD_INTEGRATIONS.filter((item) => item.availability !== "requires-netid");
-  const portalSources = UTD_INTEGRATIONS.filter((item) => item.availability === "requires-netid");
   const selectedPublicCount = preferences.sourceIds.filter((id) => PUBLIC_UTD_INTEGRATION_IDS.includes(id)).length;
 
   return (
     <section className={styles.settingsPanel} aria-labelledby="utd-integrations-title">
-      <div className={styles.headingRow}>
-        <div className={styles.headingCopy}>
+      <div className={styles.settingsTop}>
+        <div>
+          <p className={styles.eyebrow}>Campus</p>
           <h2 id="utd-integrations-title">UT Dallas</h2>
-          <p>One opt-in turns on every public campus source. Turn off anything you do not want below.</p>
-          <div className={styles.integrationSummary}>
-            <span data-active={preferences.enabled}>{preferences.enabled ? "Campus hub on" : "Off by default"}</span>
-            {preferences.enabled && <small>{selectedPublicCount} of {PUBLIC_UTD_INTEGRATION_IDS.length} public sources enabled</small>}
-          </div>
+          <p className={styles.settingsDescription}>
+            Turn this on once and LifeOS adds a dedicated UTD tab with every public campus source enabled.
+          </p>
         </div>
         <button
           type="button"
@@ -136,95 +194,73 @@ function UtdSettings({
       </div>
 
       {preferences.enabled && (
-        <div className={styles.quickActions}>
-          <button
-            type="button"
-            onClick={() => onChange({ ...preferences, sourceIds: [...PUBLIC_UTD_INTEGRATION_IDS] })}
-          >
-            Turn all on
-          </button>
-          <button
-            type="button"
-            onClick={() => onChange({ ...preferences, sourceIds: [] })}
-          >
-            Turn all off
-          </button>
+        <div className={styles.settingsEnabled}>
+          <div>
+            <strong>UTD tab enabled</strong>
+            <span>{selectedPublicCount} of {PUBLIC_UTD_INTEGRATION_IDS.length} public sources on</span>
+          </div>
+          <div className={styles.settingsActions}>
+            <button type="button" onClick={() => onChange({ ...preferences, sourceIds: [...PUBLIC_UTD_INTEGRATION_IDS] })}>
+              All on
+            </button>
+            <button type="button" onClick={() => onChange({ ...preferences, sourceIds: [] })}>
+              All off
+            </button>
+          </div>
         </div>
       )}
 
-      <div className={styles.group}>
-        <h3 className={styles.groupTitle}>Public campus sources</h3>
-        <div className={styles.sourceList}>
-          {publicSources.map((source) => {
-            const active = preferences.sourceIds.includes(source.id);
-            return (
-              <div className={styles.sourceRow} key={source.id}>
-                <div className={styles.sourceCopy}>
-                  <strong>{source.name}</strong>
-                  <p>{source.description}</p>
-                  <div className={styles.sourceMeta}>
-                    <span className={styles.badge} data-kind={source.availability}>{availabilityLabel(source)}</span>
-                    <a className={styles.officialLink} href={source.officialUrl} target="_blank" rel="noreferrer">
-                      Official <ExternalLink aria-hidden="true" size={11} />
-                    </a>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={styles.sourceSwitch}
-                  role="switch"
-                  aria-checked={active}
-                  aria-label={`${active ? "Disable" : "Enable"} ${source.name}`}
-                  data-active={active}
-                  disabled={!preferences.enabled}
-                  onClick={() => onChange(toggleUtdIntegrationSource(preferences, source.id, !active))}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <p className={styles.settingsNote}>
+        Campus events still use discover → choose → Add to LifeOS. NetID systems open the official UTD portal and LifeOS never stores your password.
+      </p>
+    </section>
+  );
+}
 
-      <div className={styles.group}>
-        <h3 className={styles.groupTitle}>NetID systems</h3>
-        <div className={styles.sourceList}>
-          {portalSources.map((source) => (
-            <div className={styles.sourceRow} key={source.id}>
-              <div className={styles.sourceCopy}>
-                <strong>{source.name}</strong>
-                <p>{source.description}</p>
-                <span className={styles.badge} data-kind={source.availability}>{availabilityLabel(source)}</span>
-              </div>
-              <a className={styles.portalLink} href={source.officialUrl} target="_blank" rel="noreferrer">
-                Open <ExternalLink aria-hidden="true" size={12} />
-              </a>
+function ToolSection({ title, sources }: { title: string; sources: UtdIntegrationDefinition[] }) {
+  if (sources.length === 0) return null;
+  return (
+    <section className={styles.toolSection}>
+      <div className={styles.sectionTitleRow}>
+        <h2>{title}</h2>
+        <span>{sources.length}</span>
+      </div>
+      <div className={styles.toolGrid}>
+        {sources.map((source) => (
+          <a className={styles.toolCard} key={source.id} href={source.officialUrl} target="_blank" rel="noreferrer">
+            <div>
+              <strong>{source.name}</strong>
+              <p>{source.description}</p>
             </div>
-          ))}
-        </div>
-        <p className={styles.note}>LifeOS never asks for or stores your NetID password. These remain official portal links until UT Dallas exposes a supported authorization path.</p>
+            <div className={styles.toolMeta}>
+              <span data-kind={source.availability}>{availabilityLabel(source)}</span>
+              <ExternalLink aria-hidden="true" size={13} />
+            </div>
+          </a>
+        ))}
       </div>
     </section>
   );
 }
 
-function formatEventTime(event: UtdEventCandidate): string {
-  const start = new Date(event.start);
-  if (event.allDay) return start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  return `${start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-}
-
-function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences }) {
+function UtdCampusHub({
+  preferences,
+  onChange,
+}: {
+  preferences: UtdIntegrationPreferences;
+  onChange(next: UtdIntegrationPreferences): void;
+}) {
   const [events, setEvents] = useState<UtdEventCandidate[]>([]);
   const [loadedEventKey, setLoadedEventKey] = useState("");
+  const [eventsUnavailable, setEventsUnavailable] = useState(false);
+  const [eventsMessage, setEventsMessage] = useState<string | null>(null);
   const [dining, setDining] = useState<UtdDiningLocation[]>([]);
   const [diningLoaded, setDiningLoaded] = useState(false);
   const [diningUnavailable, setDiningUnavailable] = useState(false);
   const [diningMessage, setDiningMessage] = useState<string | null>(null);
-  const [eventError, setEventError] = useState<string | null>(null);
-  const [diningError, setDiningError] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(readAddedEvents);
-  const [expanded, setExpanded] = useState(false);
+  const [showAllEvents, setShowAllEvents] = useState(false);
 
   const selected = useMemo(
     () => UTD_INTEGRATIONS.filter((item) => preferences.sourceIds.includes(item.id)),
@@ -236,34 +272,54 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
   );
   const eventKey = eventSourceIds.join("|");
   const diningEnabled = preferences.sourceIds.includes("dining");
-  const quickLinks = selected.filter((item) => item.kind !== "events" && item.id !== "dining");
-  const visibleEvents = loadedEventKey === eventKey ? events : [];
-  const visibleDining = diningEnabled && diningLoaded ? dining : [];
-  const liveSourceCount = selected.filter((item) => item.availability === "live").length;
+  const publicTools = selected.filter((item) => item.availability !== "requires-netid");
+  const groups = toolGroups(publicTools);
+  const portalSources = UTD_INTEGRATIONS.filter((item) => item.availability === "requires-netid");
+  const eventLimit = showAllEvents ? 18 : 6;
 
   useEffect(() => {
-    if (!preferences.enabled || !eventKey) return;
+    if (!preferences.enabled || !eventKey) {
+      setEvents([]);
+      setLoadedEventKey(eventKey);
+      setEventsUnavailable(false);
+      setEventsMessage(null);
+      return;
+    }
     const controller = new AbortController();
     const params = new URLSearchParams({ days: "60" });
     eventSourceIds.forEach((id) => params.append("source", id));
     void fetch(`/api/integrations/utd/events?${params}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
-        const body = await response.json() as { events?: UtdEventCandidate[]; error?: string };
+        const body = await response.json() as {
+          events?: UtdEventCandidate[];
+          unavailable?: boolean;
+          message?: string;
+          error?: string;
+        };
         if (!response.ok) throw new Error(body.error || "UTD events are unavailable.");
         setEvents(body.events ?? []);
         setLoadedEventKey(eventKey);
-        setEventError(null);
+        setEventsUnavailable(body.unavailable === true);
+        setEventsMessage(body.message ?? null);
       })
-      .catch((error) => {
+      .catch(() => {
         if (controller.signal.aborted) return;
+        setEvents([]);
         setLoadedEventKey(eventKey);
-        setEventError(error instanceof Error ? error.message : "UTD events are unavailable.");
+        setEventsUnavailable(true);
+        setEventsMessage("Live Comet Calendar events are temporarily unavailable.");
       });
     return () => controller.abort();
   }, [eventKey, eventSourceIds, preferences.enabled]);
 
   useEffect(() => {
-    if (!preferences.enabled || !diningEnabled) return;
+    if (!preferences.enabled || !diningEnabled) {
+      setDining([]);
+      setDiningLoaded(false);
+      setDiningUnavailable(false);
+      setDiningMessage(null);
+      return;
+    }
     const controller = new AbortController();
     void fetch("/api/integrations/utd/dining", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
@@ -278,15 +334,13 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
         setDiningLoaded(true);
         setDiningUnavailable(body.unavailable === true);
         setDiningMessage(body.message ?? null);
-        setDiningError(null);
       })
-      .catch((error) => {
+      .catch(() => {
         if (controller.signal.aborted) return;
         setDining([]);
         setDiningLoaded(true);
         setDiningUnavailable(true);
         setDiningMessage("Live dining hours are temporarily unavailable.");
-        setDiningError(error instanceof Error ? error.message : "UTD Dining is unavailable.");
       });
     return () => controller.abort();
   }, [diningEnabled, preferences.enabled]);
@@ -294,7 +348,6 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
   const addEvent = useCallback(async (event: UtdEventCandidate) => {
     if (adding) return;
     setAdding(event.externalId);
-    setEventError(null);
     try {
       const proposal = await requestLifeChangeProposal(integrationCommand(event));
       await requestApplyLifeChangeProposal(proposal.id);
@@ -305,153 +358,256 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
         return next;
       });
       window.dispatchEvent(new Event("pageshow"));
-    } catch (error) {
-      setEventError(error instanceof Error ? error.message : "LifeOS could not add that UTD event.");
     } finally {
       setAdding(null);
     }
   }, [adding]);
 
-  const eventLimit = expanded ? 12 : 4;
-  const diningLimit = expanded ? 10 : 4;
-  const quickLinkLimit = expanded ? 20 : 6;
-  const hasExpandableContent = visibleEvents.length > 4 || visibleDining.length > 4 || quickLinks.length > 6;
-
   return (
-    <section className={styles.campusCard} aria-labelledby="utd-campus-title">
-      <div className={styles.cardHeader}>
-        <div>
-          <h2 id="utd-campus-title"><School aria-hidden="true" size={15} /> UT Dallas</h2>
-          <p>Live campus info and things worth knowing. Events affect your schedule only after you add them.</p>
-          <div className={styles.cardStatus} aria-label="UT Dallas integration status">
-            <span>{selected.length} sources on</span>
-            <span data-live="true">{liveSourceCount} live</span>
+    <div className={styles.hub}>
+      <header className={styles.hubHeader}>
+        <div className={styles.hubTitle}>
+          <p className={styles.eyebrow}>Campus hub</p>
+          <h1><span className={styles.utdMark}>U</span> UT Dallas</h1>
+          <p>Events, campus services, academic resources and student portals in one place.</p>
+          <div className={styles.hubStatus}>
+            <span>{preferences.sourceIds.length} public sources on</span>
+            <span>{portalSources.length} student portals</span>
           </div>
         </div>
-        {hasExpandableContent && (
-          <button className={styles.officialLink} type="button" onClick={() => setExpanded((value) => !value)}>
-            {expanded ? "Show less" : "See more"}
-          </button>
-        )}
-      </div>
-
-      {eventSourceIds.length > 0 && (
-        <div className={styles.section}>
-          <h3><CalendarDays aria-hidden="true" size={12} /> Coming up at UTD</h3>
-          {eventError && loadedEventKey === eventKey && <p className={styles.empty} role="status">{eventError}</p>}
-          {!eventError && loadedEventKey === eventKey && visibleEvents.length === 0 && <p className={styles.empty}>No matching upcoming events right now.</p>}
-          <div className={styles.eventList}>
-            {visibleEvents.slice(0, eventLimit).map((event) => {
-              const alreadyAdded = added.has(event.externalId);
-              return (
-                <article className={styles.eventCard} key={event.externalId}>
-                  <div className={styles.eventTop}>
-                    <strong>{event.title}</strong>
-                    <span className={styles.eventTime}>{formatEventTime(event)}</span>
-                  </div>
-                  {event.location && <div className={styles.eventLocation}>{event.location}</div>}
-                  <div className={styles.eventActions}>
-                    <button
-                      type="button"
-                      disabled={alreadyAdded || adding === event.externalId}
-                      onClick={() => void addEvent(event)}
-                    >
-                      {alreadyAdded ? "Added" : adding === event.externalId ? "Adding…" : "Add to LifeOS"}
-                    </button>
-                    <a href={event.url} target="_blank" rel="noreferrer">Details <ExternalLink aria-hidden="true" size={11} /></a>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+        <div className={styles.hubHeaderActions}>
+          {CALENDAR_SOURCE && (
+            <a href={CALENDAR_SOURCE.officialUrl} target="_blank" rel="noreferrer">
+              <CalendarDays aria-hidden="true" size={16} /> Calendar
+            </a>
+          )}
+          {MAP_SOURCE && (
+            <a href={MAP_SOURCE.officialUrl} target="_blank" rel="noreferrer">
+              <MapPin aria-hidden="true" size={16} /> Map
+            </a>
+          )}
         </div>
-      )}
+      </header>
 
-      {diningEnabled && (
-        <div className={styles.section}>
-          <h3><Utensils aria-hidden="true" size={12} /> Dining open now</h3>
-          {diningUnavailable && diningLoaded ? (
+      <div className={styles.dashboardGrid}>
+        <section className={`${styles.panel} ${styles.eventsPanel}`}>
+          <div className={styles.panelHeader}>
+            <div>
+              <span className={styles.panelKicker}>Discover</span>
+              <h2>Coming up at UTD</h2>
+            </div>
+            {events.length > 6 && (
+              <button type="button" onClick={() => setShowAllEvents((value) => !value)}>
+                {showAllEvents ? "Show less" : "See all"}
+              </button>
+            )}
+          </div>
+
+          {eventSourceIds.length === 0 ? (
+            <p className={styles.emptyState}>Turn on a campus event source below to see upcoming events.</p>
+          ) : eventsUnavailable && loadedEventKey === eventKey ? (
+            <div className={styles.serviceNotice} role="status">
+              <div>
+                <strong>Calendar temporarily unavailable</strong>
+                <p>{eventsMessage ?? "UT Dallas is not publishing live calendar data right now."}</p>
+              </div>
+              {CALENDAR_SOURCE && (
+                <a href={CALENDAR_SOURCE.officialUrl} target="_blank" rel="noreferrer">
+                  Open Calendar <ExternalLink aria-hidden="true" size={12} />
+                </a>
+              )}
+            </div>
+          ) : loadedEventKey === eventKey && events.length === 0 ? (
+            <p className={styles.emptyState}>No matching upcoming events right now.</p>
+          ) : (
+            <div className={styles.eventList}>
+              {events.slice(0, eventLimit).map((event) => {
+                const alreadyAdded = added.has(event.externalId);
+                return (
+                  <article className={styles.eventRow} key={event.externalId}>
+                    <div className={styles.eventCopy}>
+                      <span>{formatEventTime(event)}</span>
+                      <strong>{event.title}</strong>
+                      {event.location && <small>{event.location}</small>}
+                    </div>
+                    <div className={styles.eventActions}>
+                      <button
+                        type="button"
+                        disabled={alreadyAdded || adding === event.externalId}
+                        onClick={() => void addEvent(event)}
+                      >
+                        {alreadyAdded ? "Added" : adding === event.externalId ? "Adding…" : "Add"}
+                      </button>
+                      <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} details`}>
+                        <ExternalLink aria-hidden="true" size={15} />
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className={`${styles.panel} ${styles.diningPanel}`}>
+          <div className={styles.panelHeader}>
+            <div>
+              <span className={styles.panelKicker}>Right now</span>
+              <h2><Utensils aria-hidden="true" size={16} /> Dining</h2>
+            </div>
+            {DINING_SOURCE && (
+              <a className={styles.iconLink} href={DINING_SOURCE.officialUrl} target="_blank" rel="noreferrer" aria-label="Open UT Dallas Dining">
+                <ExternalLink aria-hidden="true" size={15} />
+              </a>
+            )}
+          </div>
+
+          {!diningEnabled ? (
+            <p className={styles.emptyState}>Dining is off in your campus sources.</p>
+          ) : diningUnavailable && diningLoaded ? (
             <div className={styles.serviceNotice} role="status">
               <div>
                 <strong>Live hours temporarily unavailable</strong>
                 <p>{diningMessage ?? "UT Dallas Dining is not publishing live hours right now."}</p>
               </div>
               {DINING_SOURCE && (
-                <a className={styles.portalLink} href={DINING_SOURCE.officialUrl} target="_blank" rel="noreferrer">
-                  Open Dining <ExternalLink aria-hidden="true" size={11} />
+                <a href={DINING_SOURCE.officialUrl} target="_blank" rel="noreferrer">
+                  Open Dining <ExternalLink aria-hidden="true" size={12} />
                 </a>
               )}
             </div>
+          ) : diningLoaded && dining.length === 0 ? (
+            <p className={styles.emptyState}>No dining locations are listed as open right now.</p>
           ) : (
-            <>
-              {diningError && diningLoaded && <p className={styles.empty} role="status">{diningError}</p>}
-              {!diningError && diningLoaded && visibleDining.length === 0 && <p className={styles.empty}>No dining locations are listed as open right now.</p>}
-              <div className={styles.diningList}>
-                {visibleDining.slice(0, diningLimit).map((location) => (
-                  <div className={styles.diningRow} key={`${location.area}:${location.venue}:${location.hours}`}>
-                    <div>
-                      <strong>{location.venue}</strong>
-                      <small>{location.area}{location.boost ? " · Boost" : ""}{location.deliveryRobot ? " · Robot delivery" : ""}</small>
-                    </div>
-                    <span className={styles.diningHours} data-closing={location.closingSoon}>{location.hours}</span>
+            <div className={styles.diningList}>
+              {dining.slice(0, 7).map((location) => (
+                <div className={styles.diningRow} key={`${location.area}:${location.venue}:${location.hours}`}>
+                  <div>
+                    <strong>{location.venue}</strong>
+                    <small>{location.area}{location.boost ? " · Boost" : ""}{location.deliveryRobot ? " · Robot" : ""}</small>
                   </div>
-                ))}
-              </div>
-            </>
+                  <span data-closing={location.closingSoon}>{location.hours}</span>
+                </div>
+              ))}
+            </div>
           )}
-        </div>
-      )}
+        </section>
+      </div>
 
-      {quickLinks.length > 0 && (
-        <div className={styles.section}>
-          <h3>Campus tools</h3>
-          <div className={styles.quickActions}>
-            {quickLinks.slice(0, quickLinkLimit).map((source) => (
-              <a className={styles.portalLink} key={source.id} href={source.officialUrl} target="_blank" rel="noreferrer">
-                {source.name} <ExternalLink aria-hidden="true" size={11} />
-              </a>
-            ))}
-          </div>
+      <ToolSection title="Academics & career" sources={groups.academics} />
+      <ToolSection title="Campus life" sources={groups.campus} />
+      <ToolSection title="Technology & services" sources={groups.technology} />
+      <ToolSection title="Student portals" sources={portalSources} />
+
+      <details className={styles.sourceManager}>
+        <summary>
+          <span>
+            <School aria-hidden="true" size={16} />
+            Customize campus sources
+          </span>
+          <small>{preferences.sourceIds.length} on</small>
+        </summary>
+        <div className={styles.sourceManagerActions}>
+          <button type="button" onClick={() => onChange({ ...preferences, sourceIds: [...PUBLIC_UTD_INTEGRATION_IDS] })}>All on</button>
+          <button type="button" onClick={() => onChange({ ...preferences, sourceIds: [] })}>All off</button>
         </div>
-      )}
-    </section>
+        <div className={styles.sourceChipGrid}>
+          {UTD_INTEGRATIONS.filter((source) => source.availability !== "requires-netid").map((source) => {
+            const active = preferences.sourceIds.includes(source.id);
+            return (
+              <button
+                type="button"
+                key={source.id}
+                data-active={active}
+                aria-pressed={active}
+                onClick={() => onChange(toggleUtdIntegrationSource(preferences, source.id, !active))}
+              >
+                <span>{source.name}</span>
+                <small>{active ? "On" : "Off"}</small>
+              </button>
+            );
+          })}
+        </div>
+      </details>
+
+      <p className={styles.securityNote}>
+        NetID links always open UT Dallas directly. LifeOS does not request, scrape or store your UTD password.
+      </p>
+    </div>
   );
 }
 
 export function UtdIntegrationSurface() {
   const [preferences, setPreferences] = useState<UtdIntegrationPreferences>(initialPreferences);
   const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
-  const [todayHost, setTodayHost] = useState<HTMLElement | null>(null);
+  const [workspaceHost, setWorkspaceHost] = useState<HTMLElement | null>(null);
+  const [navHosts, setNavHosts] = useState<HTMLElement[]>([]);
+  const [utdActive, setUtdActive] = useState(false);
+  const restoredUtdView = useRef(false);
+
+  const openUtdView = useCallback(() => {
+    setUtdActive(true);
+    document.documentElement.dataset.lifeosUtdView = "true";
+    try {
+      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "utd");
+    } catch {
+      // Tab restoration is a convenience.
+    }
+    document.querySelector<HTMLElement>(".workspace")?.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  const closeUtdView = useCallback(() => {
+    setUtdActive(false);
+    delete document.documentElement.dataset.lifeosUtdView;
+  }, []);
 
   const changePreferences = useCallback((next: UtdIntegrationPreferences) => {
     const saved = saveUtdIntegrationPreferences(window.localStorage, next);
     setPreferences(saved);
-  }, []);
+    if (!saved.enabled) closeUtdView();
+  }, [closeUtdView]);
+
+  useEffect(() => {
+    if (preferences.enabled) document.documentElement.dataset.lifeosUtdEnabled = "true";
+    else delete document.documentElement.dataset.lifeosUtdEnabled;
+    return () => {
+      delete document.documentElement.dataset.lifeosUtdEnabled;
+    };
+  }, [preferences.enabled]);
+
+  useEffect(() => {
+    if (restoredUtdView.current) return;
+    restoredUtdView.current = true;
+    if (!preferences.enabled) return;
+    try {
+      if (window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) === "utd") openUtdView();
+    } catch {
+      // Tab restoration is a convenience.
+    }
+  }, [openUtdView, preferences.enabled]);
+
+  useEffect(() => {
+    const handleNavigationClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>(".primary-nav .nav-item");
+      if (!button || button.dataset.lifeosUtdNav === "true") return;
+      closeUtdView();
+    };
+    document.addEventListener("click", handleNavigationClick, true);
+    return () => document.removeEventListener("click", handleNavigationClick, true);
+  }, [closeUtdView]);
 
   useEffect(() => {
     let frame = 0;
     const syncHosts = () => {
       frame = 0;
-      const settings = document.querySelector<HTMLElement>(".settings-view");
-      let nextSettings = settings?.querySelector<HTMLElement>("[data-lifeos-utd-settings-host]") ?? null;
-      if (settings && !nextSettings) {
-        nextSettings = document.createElement("div");
-        nextSettings.dataset.lifeosUtdSettingsHost = "true";
-        settings.appendChild(nextSettings);
-      }
-
-      const today = document.querySelector<HTMLElement>(".today-view");
-      let nextToday = today?.querySelector<HTMLElement>("[data-lifeos-utd-today-host]") ?? null;
-      if (today && !nextToday) {
-        nextToday = document.createElement("div");
-        nextToday.dataset.lifeosUtdTodayHost = "true";
-        const dayStrip = today.querySelector<HTMLElement>(".day-strip");
-        if (dayStrip?.parentElement) dayStrip.parentElement.insertBefore(nextToday, dayStrip.nextSibling);
-        else today.insertBefore(nextToday, today.firstChild);
-      }
-
+      const nextSettings = document.querySelector<HTMLElement>(".settings-view");
+      const nextWorkspace = document.querySelector<HTMLElement>(".workspace");
+      const nextNavHosts = [...document.querySelectorAll<HTMLElement>(".primary-nav")];
       setSettingsHost((current) => current === nextSettings ? current : nextSettings);
-      setTodayHost((current) => current === nextToday ? current : nextToday);
+      setWorkspaceHost((current) => current === nextWorkspace ? current : nextWorkspace);
+      setNavHosts((current) => sameElements(current, nextNavHosts) ? current : nextNavHosts);
     };
 
     const scheduleSync = () => {
@@ -473,9 +629,28 @@ export function UtdIntegrationSurface() {
         <UtdSettings preferences={preferences} onChange={changePreferences} />,
         settingsHost,
       )}
-      {todayHost && preferences.enabled && preferences.sourceIds.length > 0 && createPortal(
-        <UtdCampusCard preferences={preferences} />,
-        todayHost,
+
+      {preferences.enabled && navHosts.map((host, index) => createPortal(
+        <button
+          type="button"
+          className={`nav-item ${styles.utdNavItem}`}
+          data-active={utdActive}
+          data-lifeos-utd-nav="true"
+          aria-current={utdActive ? "page" : undefined}
+          onClick={openUtdView}
+        >
+          <span className={styles.utdTabGlyph} aria-hidden="true">U</span>
+          <span>UTD</span>
+        </button>,
+        host,
+        `utd-nav-${index}`,
+      ))}
+
+      {workspaceHost && createPortal(
+        <section className={`view ${styles.utdViewHost}`} data-lifeos-utd-view-host="true">
+          <UtdCampusHub preferences={preferences} onChange={changePreferences} />
+        </section>,
+        workspaceHost,
       )}
     </>
   );
