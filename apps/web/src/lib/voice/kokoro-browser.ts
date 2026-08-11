@@ -38,8 +38,14 @@ type WebkitAudioWindow = typeof window & {
   webkitAudioContext?: typeof AudioContext;
 };
 
+type IdleWindow = typeof window & {
+  requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
+};
+
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const KOKORO_MODULE = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
+const AUTO_PREPARE_FALLBACK_MS = 1_200;
+const AUTO_PREPARE_IDLE_TIMEOUT_MS = 2_500;
 
 const WORKER_SOURCE = `
 import { KokoroTTS } from ${JSON.stringify(KOKORO_MODULE)};
@@ -109,21 +115,153 @@ self.onmessage = async (event) => {
 };
 `;
 
+let sharedWorker: Worker | null = null;
+let sharedReady = false;
+let sharedRequestId = 0;
+let sharedLoadPromise: Promise<void> | null = null;
+let sharedLoadRequestId: number | null = null;
+let autoPrepareScheduled = false;
+const sharedPending = new Map<number, PendingRequest>();
+const sharedProgressListeners = new Map<number, (progress: NeuralVoiceProgress) => void>();
+const sharedLoadProgressListeners = new Set<(progress: NeuralVoiceProgress) => void>();
+
 export function neuralVoiceSupported(): boolean {
   if (typeof window === "undefined") return false;
   const browserWindow = window as WebkitAudioWindow;
   return typeof Worker !== "undefined" && typeof Blob !== "undefined" && Boolean(window.AudioContext ?? browserWindow.webkitAudioContext);
 }
 
+function resetSharedWorker(error: Error): void {
+  for (const pending of sharedPending.values()) pending.reject(error);
+  sharedPending.clear();
+  sharedProgressListeners.clear();
+  sharedLoadProgressListeners.clear();
+  sharedWorker?.terminate();
+  sharedWorker = null;
+  sharedReady = false;
+  sharedLoadPromise = null;
+  sharedLoadRequestId = null;
+}
+
+function handleSharedWorkerReply(message: WorkerReply): void {
+  const requestId = message.requestId;
+  if (message.type === "progress" && requestId !== undefined) {
+    const progress = {
+      progress: typeof message.progress === "number" ? Math.round(message.progress) : null,
+      label: message.label || "Preparing neural voice",
+    } satisfies NeuralVoiceProgress;
+    sharedProgressListeners.get(requestId)?.(progress);
+    if (requestId === sharedLoadRequestId) {
+      for (const listener of sharedLoadProgressListeners) listener(progress);
+    }
+    return;
+  }
+  if (requestId === undefined) return;
+  const pending = sharedPending.get(requestId);
+  if (!pending) return;
+
+  if (message.type === "error") {
+    sharedPending.delete(requestId);
+    sharedProgressListeners.delete(requestId);
+    pending.reject(new Error(message.message || "Neural voice failed."));
+    return;
+  }
+  if (message.type === "ready") {
+    sharedReady = true;
+    sharedPending.delete(requestId);
+    sharedProgressListeners.delete(requestId);
+    pending.resolve();
+    return;
+  }
+  if (message.type === "audio" && message.buffer) {
+    sharedReady = true;
+    sharedPending.delete(requestId);
+    sharedProgressListeners.delete(requestId);
+    pending.resolve(message.buffer);
+  }
+}
+
+function getSharedWorker(): Worker {
+  if (sharedWorker) return sharedWorker;
+  if (!neuralVoiceSupported()) throw new Error("Neural voice playback is not supported in this browser.");
+  const workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
+  try {
+    sharedWorker = new Worker(workerUrl, { type: "module", name: "lifeos-neural-voice" });
+  } finally {
+    URL.revokeObjectURL(workerUrl);
+  }
+  sharedWorker.onmessage = (event: MessageEvent<WorkerReply>) => handleSharedWorkerReply(event.data);
+  sharedWorker.onerror = (event) => {
+    resetSharedWorker(new Error(event.message || "Neural voice worker failed to start."));
+  };
+  return sharedWorker;
+}
+
+function loadSharedModel(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
+  if (sharedReady) return Promise.resolve();
+  if (onProgress) sharedLoadProgressListeners.add(onProgress);
+  if (sharedLoadPromise) return sharedLoadPromise;
+
+  const requestId = ++sharedRequestId;
+  sharedLoadRequestId = requestId;
+  const load = new Promise<void>((resolve, reject) => {
+    sharedPending.set(requestId, { resolve: () => resolve(), reject });
+    getSharedWorker().postMessage({ type: "load", requestId });
+  });
+  sharedLoadPromise = load.finally(() => {
+    if (sharedLoadRequestId === requestId) {
+      sharedLoadRequestId = null;
+      sharedLoadPromise = null;
+      sharedLoadProgressListeners.clear();
+    }
+  });
+  return sharedLoadPromise;
+}
+
+function generateSharedAudio(
+  text: string,
+  voice: LifeOSNeuralVoiceId,
+  speed: number,
+  onProgress?: (progress: NeuralVoiceProgress) => void,
+): Promise<ArrayBuffer> {
+  const requestId = ++sharedRequestId;
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    sharedPending.set(requestId, {
+      resolve: (value) => value ? resolve(value) : reject(new Error("Neural voice returned no audio.")),
+      reject,
+    });
+    if (onProgress) sharedProgressListeners.set(requestId, onProgress);
+    getSharedWorker().postMessage({
+      type: "generate",
+      requestId,
+      text,
+      voice,
+      speed,
+    });
+  });
+}
+
+export function autoPrepareNeuralVoice(): void {
+  if (autoPrepareScheduled || !neuralVoiceSupported()) return;
+  autoPrepareScheduled = true;
+  const prepare = () => {
+    void loadSharedModel().catch(() => {
+      // A later explicit voice action can retry and use the existing system fallback if needed.
+      autoPrepareScheduled = false;
+    });
+  };
+  const browserWindow = window as IdleWindow;
+  if (browserWindow.requestIdleCallback) {
+    browserWindow.requestIdleCallback(prepare, { timeout: AUTO_PREPARE_IDLE_TIMEOUT_MS });
+  } else {
+    window.setTimeout(prepare, AUTO_PREPARE_FALLBACK_MS);
+  }
+}
+
 export class LifeOSNeuralVoice {
-  private worker: Worker | null = null;
   private audioContext: AudioContext | null = null;
   private source: AudioBufferSourceNode | null = null;
-  private requestId = 0;
   private activeGeneration = 0;
-  private pending = new Map<number, PendingRequest>();
-  private progressListeners = new Map<number, (progress: NeuralVoiceProgress) => void>();
-  private ready = false;
 
   async unlock(): Promise<void> {
     if (!neuralVoiceSupported()) throw new Error("Neural voice playback is not supported in this browser.");
@@ -137,13 +275,7 @@ export class LifeOSNeuralVoice {
   }
 
   async load(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
-    if (this.ready) return;
-    const requestId = ++this.requestId;
-    await new Promise<void>((resolve, reject) => {
-      this.pending.set(requestId, { resolve: () => resolve(), reject });
-      if (onProgress) this.progressListeners.set(requestId, onProgress);
-      this.getWorker().postMessage({ type: "load", requestId });
-    });
+    await loadSharedModel(onProgress);
   }
 
   async speak(text: string, options: NeuralVoiceSpeakOptions): Promise<void> {
@@ -153,18 +285,8 @@ export class LifeOSNeuralVoice {
     const generation = ++this.activeGeneration;
     this.stopSource();
 
-    const requestId = ++this.requestId;
-    const wav = await new Promise<ArrayBuffer>((resolve, reject) => {
-      this.pending.set(requestId, { resolve: (value) => value ? resolve(value) : reject(new Error("Neural voice returned no audio.")), reject });
-      if (options.onProgress) this.progressListeners.set(requestId, options.onProgress);
-      this.getWorker().postMessage({
-        type: "generate",
-        requestId,
-        text: clean,
-        voice: options.voice,
-        speed: options.speed,
-      });
-    });
+    await loadSharedModel(options.onProgress);
+    const wav = await generateSharedAudio(clean, options.voice, options.speed, options.onProgress);
 
     if (generation !== this.activeGeneration) return;
     await this.unlock();
@@ -194,14 +316,8 @@ export class LifeOSNeuralVoice {
 
   dispose(): void {
     this.stop();
-    this.worker?.terminate();
-    this.worker = null;
-    for (const pending of this.pending.values()) pending.reject(new Error("Neural voice stopped."));
-    this.pending.clear();
-    this.progressListeners.clear();
     void this.audioContext?.close();
     this.audioContext = null;
-    this.ready = false;
   }
 
   private stopSource(): void {
@@ -214,60 +330,6 @@ export class LifeOSNeuralVoice {
     this.source.disconnect();
     this.source = null;
   }
-
-  private getWorker(): Worker {
-    if (this.worker) return this.worker;
-    if (!neuralVoiceSupported()) throw new Error("Neural voice playback is not supported in this browser.");
-    const workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
-    try {
-      this.worker = new Worker(workerUrl, { type: "module", name: "lifeos-neural-voice" });
-    } finally {
-      URL.revokeObjectURL(workerUrl);
-    }
-    this.worker.onmessage = (event: MessageEvent<WorkerReply>) => this.handleWorkerReply(event.data);
-    this.worker.onerror = (event) => {
-      const error = new Error(event.message || "Neural voice worker failed to start.");
-      for (const pending of this.pending.values()) pending.reject(error);
-      this.pending.clear();
-      this.progressListeners.clear();
-      this.worker?.terminate();
-      this.worker = null;
-      this.ready = false;
-    };
-    return this.worker;
-  }
-
-  private handleWorkerReply(message: WorkerReply): void {
-    const requestId = message.requestId;
-    if (message.type === "progress" && requestId !== undefined) {
-      this.progressListeners.get(requestId)?.({
-        progress: typeof message.progress === "number" ? Math.round(message.progress) : null,
-        label: message.label || "Preparing neural voice",
-      });
-      return;
-    }
-    if (requestId === undefined) return;
-    const pending = this.pending.get(requestId);
-    if (!pending) return;
-
-    if (message.type === "error") {
-      this.pending.delete(requestId);
-      this.progressListeners.delete(requestId);
-      pending.reject(new Error(message.message || "Neural voice failed."));
-      return;
-    }
-    if (message.type === "ready") {
-      this.ready = true;
-      this.pending.delete(requestId);
-      this.progressListeners.delete(requestId);
-      pending.resolve();
-      return;
-    }
-    if (message.type === "audio" && message.buffer) {
-      this.ready = true;
-      this.pending.delete(requestId);
-      this.progressListeners.delete(requestId);
-      pending.resolve(message.buffer);
-    }
-  }
 }
+
+if (typeof window !== "undefined") autoPrepareNeuralVoice();
