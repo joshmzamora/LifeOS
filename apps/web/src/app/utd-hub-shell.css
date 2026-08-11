@@ -1,0 +1,21 @@
+nav[aria-label="UT Dallas campus sections"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+nav[aria-label="UT Dallas campus sections"]::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  nav[aria-label="UT Dallas campus sections"] {
+    grid-template-columns: repeat(6, minmax(76px, 1fr));
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  nav[aria-label="UT Dallas campus sections"] > button {
+    scroll-snap-align: center;
+  }
+}
