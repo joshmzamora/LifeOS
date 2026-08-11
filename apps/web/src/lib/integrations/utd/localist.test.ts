@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { normalizeUtdLocalistResponse } from "./localist";
+
+const NOW = Date.parse("2026-08-10T12:00:00-05:00");
+
+describe("UTD Localist normalization", () => {
+  it("normalizes and classifies an ECS recruiting event", () => {
+    const [event] = normalizeUtdLocalistResponse({
+      events: [{
+        event: {
+          id: 42,
+          title: "Jonsson School Engineering Internship Fair",
+          localist_url: "https://calendar.utdallas.edu/event/example",
+          location_name: "ECSW",
+          description_text: "Meet recruiting employers.",
+          departments: [{ name: "Erik Jonsson School of Engineering and Computer Science" }],
+          topics: [{ name: "Career and Professional Development" }],
+          event_instances: [{
+            event_instance: {
+              id: 420,
+              start: "2026-08-20T13:00:00-05:00",
+              end: "2026-08-20T16:00:00-05:00",
+              all_day: false,
+            },
+          }],
+        },
+      }],
+    }, NOW);
+
+    expect(event.externalId).toBe("localist:42:420");
+    expect(event.sourceIds).toEqual(expect.arrayContaining(["comet-calendar", "ecs-events", "career-events"]));
+    expect(event.location).toBe("ECSW");
+  });
+
+  it("uses a one-hour fallback when Localist omits an end time", () => {
+    const [event] = normalizeUtdLocalistResponse({
+      events: [{
+        event: {
+          id: 7,
+          title: "Honors Book Party",
+          event_instances: [{ event_instance: { id: 70, start: "2026-08-21T18:00:00-05:00" } }],
+        },
+      }],
+    }, NOW);
+    expect(Date.parse(event.end) - Date.parse(event.start)).toBe(60 * 60 * 1_000);
+    expect(event.sourceIds).toContain("honors-events");
+  });
+
+  it("deduplicates repeated instances returned by an upstream page", () => {
+    const event = {
+      id: 9,
+      title: "Campus Event",
+      event_instances: [{ event_instance: { id: 90, start: "2026-08-21T18:00:00-05:00" } }],
+    };
+    expect(normalizeUtdLocalistResponse({ events: [{ event }, { event }] }, NOW)).toHaveLength(1);
+  });
+});
