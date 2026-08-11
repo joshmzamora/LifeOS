@@ -12,8 +12,10 @@ import type { UtdDiningLocation } from "@/lib/integrations/utd/dining";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
   DEFAULT_UTD_INTEGRATION_PREFERENCES,
+  PUBLIC_UTD_INTEGRATION_IDS,
   loadUtdIntegrationPreferences,
   saveUtdIntegrationPreferences,
+  setUtdIntegrationEnabled,
   toggleUtdIntegrationSource,
   type UtdIntegrationPreferences,
 } from "@/lib/integrations/utd/preferences";
@@ -24,6 +26,7 @@ import {
 import styles from "./utd-integration-surface.module.css";
 
 const ADDED_EVENTS_KEY = "lifeos.utd-added-events.v1";
+const DINING_SOURCE = UTD_INTEGRATIONS.find((item) => item.id === "dining");
 
 function initialPreferences(): UtdIntegrationPreferences {
   if (typeof window === "undefined") return DEFAULT_UTD_INTEGRATION_PREFERENCES;
@@ -108,13 +111,18 @@ function UtdSettings({
 }) {
   const publicSources = UTD_INTEGRATIONS.filter((item) => item.availability !== "requires-netid");
   const portalSources = UTD_INTEGRATIONS.filter((item) => item.availability === "requires-netid");
+  const selectedPublicCount = preferences.sourceIds.filter((id) => PUBLIC_UTD_INTEGRATION_IDS.includes(id)).length;
 
   return (
     <section className={styles.settingsPanel} aria-labelledby="utd-integrations-title">
       <div className={styles.headingRow}>
         <div className={styles.headingCopy}>
           <h2 id="utd-integrations-title">UT Dallas</h2>
-          <p>Campus data is opt in. Suggestions never become LifeOS commitments until you add them.</p>
+          <p>One opt-in turns on every public campus source. Turn off anything you do not want below.</p>
+          <div className={styles.integrationSummary}>
+            <span data-active={preferences.enabled}>{preferences.enabled ? "Campus hub on" : "Off by default"}</span>
+            {preferences.enabled && <small>{selectedPublicCount} of {PUBLIC_UTD_INTEGRATION_IDS.length} public sources enabled</small>}
+          </div>
         </div>
         <button
           type="button"
@@ -123,26 +131,26 @@ function UtdSettings({
           aria-checked={preferences.enabled}
           aria-label="Enable UT Dallas integrations"
           data-active={preferences.enabled}
-          onClick={() => onChange({ ...preferences, enabled: !preferences.enabled })}
+          onClick={() => onChange(setUtdIntegrationEnabled(preferences, !preferences.enabled))}
         />
       </div>
 
-      <div className={styles.quickActions}>
-        <button
-          type="button"
-          disabled={!preferences.enabled}
-          onClick={() => onChange({ ...preferences, sourceIds: publicSources.map((item) => item.id) })}
-        >
-          Select all public
-        </button>
-        <button
-          type="button"
-          disabled={!preferences.enabled}
-          onClick={() => onChange({ ...preferences, sourceIds: [] })}
-        >
-          Clear public
-        </button>
-      </div>
+      {preferences.enabled && (
+        <div className={styles.quickActions}>
+          <button
+            type="button"
+            onClick={() => onChange({ ...preferences, sourceIds: [...PUBLIC_UTD_INTEGRATION_IDS] })}
+          >
+            Turn all on
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ ...preferences, sourceIds: [] })}
+          >
+            Turn all off
+          </button>
+        </div>
+      )}
 
       <div className={styles.group}>
         <h3 className={styles.groupTitle}>Public campus sources</h3>
@@ -210,6 +218,8 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
   const [loadedEventKey, setLoadedEventKey] = useState("");
   const [dining, setDining] = useState<UtdDiningLocation[]>([]);
   const [diningLoaded, setDiningLoaded] = useState(false);
+  const [diningUnavailable, setDiningUnavailable] = useState(false);
+  const [diningMessage, setDiningMessage] = useState<string | null>(null);
   const [eventError, setEventError] = useState<string | null>(null);
   const [diningError, setDiningError] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
@@ -229,6 +239,7 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
   const quickLinks = selected.filter((item) => item.kind !== "events" && item.id !== "dining");
   const visibleEvents = loadedEventKey === eventKey ? events : [];
   const visibleDining = diningEnabled && diningLoaded ? dining : [];
+  const liveSourceCount = selected.filter((item) => item.availability === "live").length;
 
   useEffect(() => {
     if (!preferences.enabled || !eventKey) return;
@@ -256,15 +267,25 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
     const controller = new AbortController();
     void fetch("/api/integrations/utd/dining", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
-        const body = await response.json() as { openNow?: UtdDiningLocation[]; error?: string };
+        const body = await response.json() as {
+          openNow?: UtdDiningLocation[];
+          unavailable?: boolean;
+          message?: string;
+          error?: string;
+        };
         if (!response.ok) throw new Error(body.error || "UTD Dining is unavailable.");
         setDining(body.openNow ?? []);
         setDiningLoaded(true);
+        setDiningUnavailable(body.unavailable === true);
+        setDiningMessage(body.message ?? null);
         setDiningError(null);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
+        setDining([]);
         setDiningLoaded(true);
+        setDiningUnavailable(true);
+        setDiningMessage("Live dining hours are temporarily unavailable.");
         setDiningError(error instanceof Error ? error.message : "UTD Dining is unavailable.");
       });
     return () => controller.abort();
@@ -293,24 +314,30 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
 
   const eventLimit = expanded ? 12 : 4;
   const diningLimit = expanded ? 10 : 4;
+  const quickLinkLimit = expanded ? 20 : 6;
+  const hasExpandableContent = visibleEvents.length > 4 || visibleDining.length > 4 || quickLinks.length > 6;
 
   return (
     <section className={styles.campusCard} aria-labelledby="utd-campus-title">
       <div className={styles.cardHeader}>
         <div>
           <h2 id="utd-campus-title"><School aria-hidden="true" size={15} /> UT Dallas</h2>
-          <p>Your selected campus sources. Nothing below blocks your schedule until you add it.</p>
+          <p>Live campus info and things worth knowing. Events affect your schedule only after you add them.</p>
+          <div className={styles.cardStatus} aria-label="UT Dallas integration status">
+            <span>{selected.length} sources on</span>
+            <span data-live="true">{liveSourceCount} live</span>
+          </div>
         </div>
-        {(visibleEvents.length > eventLimit || visibleDining.length > diningLimit) && (
+        {hasExpandableContent && (
           <button className={styles.officialLink} type="button" onClick={() => setExpanded((value) => !value)}>
-            {expanded ? "Show less" : "Browse more"}
+            {expanded ? "Show less" : "See more"}
           </button>
         )}
       </div>
 
       {eventSourceIds.length > 0 && (
         <div className={styles.section}>
-          <h3><CalendarDays aria-hidden="true" size={12} /> Campus events</h3>
+          <h3><CalendarDays aria-hidden="true" size={12} /> Coming up at UTD</h3>
           {eventError && loadedEventKey === eventKey && <p className={styles.empty} role="status">{eventError}</p>}
           {!eventError && loadedEventKey === eventKey && visibleEvents.length === 0 && <p className={styles.empty}>No matching upcoming events right now.</p>}
           <div className={styles.eventList}>
@@ -343,27 +370,43 @@ function UtdCampusCard({ preferences }: { preferences: UtdIntegrationPreferences
       {diningEnabled && (
         <div className={styles.section}>
           <h3><Utensils aria-hidden="true" size={12} /> Dining open now</h3>
-          {diningError && diningLoaded && <p className={styles.empty} role="status">{diningError}</p>}
-          {!diningError && diningLoaded && visibleDining.length === 0 && <p className={styles.empty}>No dining locations are listed as open right now.</p>}
-          <div className={styles.diningList}>
-            {visibleDining.slice(0, diningLimit).map((location) => (
-              <div className={styles.diningRow} key={`${location.area}:${location.venue}:${location.hours}`}>
-                <div>
-                  <strong>{location.venue}</strong>
-                  <small>{location.area}{location.boost ? " · Boost" : ""}{location.deliveryRobot ? " · Robot delivery" : ""}</small>
-                </div>
-                <span className={styles.diningHours} data-closing={location.closingSoon}>{location.hours}</span>
+          {diningUnavailable && diningLoaded ? (
+            <div className={styles.serviceNotice} role="status">
+              <div>
+                <strong>Live hours temporarily unavailable</strong>
+                <p>{diningMessage ?? "UT Dallas Dining is not publishing live hours right now."}</p>
               </div>
-            ))}
-          </div>
+              {DINING_SOURCE && (
+                <a className={styles.portalLink} href={DINING_SOURCE.officialUrl} target="_blank" rel="noreferrer">
+                  Open Dining <ExternalLink aria-hidden="true" size={11} />
+                </a>
+              )}
+            </div>
+          ) : (
+            <>
+              {diningError && diningLoaded && <p className={styles.empty} role="status">{diningError}</p>}
+              {!diningError && diningLoaded && visibleDining.length === 0 && <p className={styles.empty}>No dining locations are listed as open right now.</p>}
+              <div className={styles.diningList}>
+                {visibleDining.slice(0, diningLimit).map((location) => (
+                  <div className={styles.diningRow} key={`${location.area}:${location.venue}:${location.hours}`}>
+                    <div>
+                      <strong>{location.venue}</strong>
+                      <small>{location.area}{location.boost ? " · Boost" : ""}{location.deliveryRobot ? " · Robot delivery" : ""}</small>
+                    </div>
+                    <span className={styles.diningHours} data-closing={location.closingSoon}>{location.hours}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {quickLinks.length > 0 && (
         <div className={styles.section}>
-          <h3>Campus shortcuts</h3>
+          <h3>Campus tools</h3>
           <div className={styles.quickActions}>
-            {quickLinks.map((source) => (
+            {quickLinks.slice(0, quickLinkLimit).map((source) => (
               <a className={styles.portalLink} key={source.id} href={source.officialUrl} target="_blank" rel="noreferrer">
                 {source.name} <ExternalLink aria-hidden="true" size={11} />
               </a>
