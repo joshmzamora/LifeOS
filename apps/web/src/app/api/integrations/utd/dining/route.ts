@@ -27,6 +27,10 @@ function localDateInDallas(now = new Date()): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+function withDisplayNames(locations: UtdDiningLocation[]): UtdDiningLocation[] {
+  return locations.map((location) => ({ ...location, name: location.venue }));
+}
+
 async function fetchDineOnCampus(date: string): Promise<DiningSourceResult> {
   try {
     const response = await fetch(DINE_ON_CAMPUS_URL, {
@@ -80,8 +84,8 @@ export async function GET(): Promise<Response> {
   ]);
 
   const dineOpen = dineOnCampus.locations.filter((location) => location.open === true);
-  const openNow = mergeUtdDiningLocations(auxiliary.locations, dineOpen);
-  const allLocations = mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations);
+  const openNow = withDisplayNames(mergeUtdDiningLocations(auxiliary.locations, dineOpen));
+  const allLocations = withDisplayNames(mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations));
   const unavailable = !dineOnCampus.ok && !auxiliary.ok;
   const sourceIds = [
     ...(dineOnCampus.ok ? ["dine-on-campus"] : []),
