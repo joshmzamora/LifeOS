@@ -218,23 +218,23 @@ function canonical(value: string): string {
     .trim();
 }
 
+function canonicalArea(value: string): string {
+  return canonical(value.replace(/\([^)]*\)/g, " "));
+}
+
 function locationKey(location: UtdDiningLocation): string {
-  return `${canonical(location.area)}|${canonical(location.venue)}`;
+  return `${canonicalArea(location.area)}|${canonical(location.venue)}`;
 }
 
 export function mergeUtdDiningLocations(...groups: UtdDiningLocation[][]): UtdDiningLocation[] {
   const merged = new Map<string, UtdDiningLocation>();
-  const venueKeys = new Map<string, string>();
 
   for (const group of groups) {
     for (const location of group) {
       const key = locationKey(location);
-      const venueKey = canonical(location.venue);
-      const existingKey = merged.has(key) ? key : venueKeys.get(venueKey);
-      const existing = existingKey ? merged.get(existingKey) : undefined;
+      const existing = merged.get(key);
       if (!existing) {
         merged.set(key, { ...location, sourceIds: [...new Set(location.sourceIds)] });
-        if (venueKey) venueKeys.set(venueKey, key);
         continue;
       }
 
@@ -253,7 +253,7 @@ export function mergeUtdDiningLocations(...groups: UtdDiningLocation[][]): UtdDi
         deliveryRobot: existing.deliveryRobot || location.deliveryRobot,
         sourceIds: [...new Set([...existing.sourceIds, ...location.sourceIds])],
       };
-      merged.set(existingKey as string, next);
+      merged.set(key, next);
     }
   }
 
