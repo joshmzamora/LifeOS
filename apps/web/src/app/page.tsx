@@ -8,6 +8,7 @@ import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
 import "./native-tablet.css";
 import "./utd-hub-shell.css";
 import "./mobile-polish.css";
+import "./phone-final.css";
 
 export default function Home() {
   return (
