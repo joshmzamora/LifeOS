@@ -35,11 +35,33 @@ describe("personal LifeOS profiles", () => {
     expect(JOSH_PROFILE.events.every((event) => event.schedulingType === "fixed")).toBe(true);
   });
 
+  it("adds asynchronous Dallas College Calculus III without inventing a class meeting", () => {
+    const coursework = JOSH_PROFILE.routines.find((routine) => routine.title === "Dallas College Calculus III · Online coursework");
+    const catchUp = JOSH_PROFILE.routines.find((routine) => routine.title === "Dallas College Calculus III · Weekly catch-up");
+
+    expect(JOSH_PROFILE.version).toBe(2);
+    expect(JOSH_PROFILE.events.some((event) => event.title.includes("Dallas College Calculus III"))).toBe(false);
+    expect(coursework).toMatchObject({
+      active: true,
+      daysOfWeek: [1, 3, 5],
+      preferredWindow: { start: "08:00", end: "09:40" },
+      estimatedMinutes: 90,
+      schedulingType: "flexible",
+    });
+    expect(catchUp).toMatchObject({
+      active: true,
+      daysOfWeek: [0],
+      preferredWindow: { start: "12:30", end: "14:30" },
+      schedulingType: "optional",
+    });
+  });
+
   it("includes meals, study, lifting, cardio, and weekly planning as normal routines", () => {
     const titles = JOSH_PROFILE.routines.map((routine) => routine.title);
     expect(titles).toEqual(expect.arrayContaining([
       "Lunch",
       "Dinner",
+      "Dallas College Calculus III · Online coursework",
       "Engineering study · MWF",
       "Engineering study · Tue/Thu",
       "Gym · Upper A",
