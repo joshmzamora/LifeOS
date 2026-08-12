@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { requestApplyLifeChangeProposal, requestManualProposal } from "@/lib/commands/life-change-client";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { getWorkspaceId } from "@/lib/storage/workspace";
+import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
+
+function seedStorageKey(workspaceId: string, profileId: string, version: number): string {
+  return `lifeos.personal-profile.seed.${workspaceId}.${profileId}.v${version}`;
+}
+
+function readSeedComplete(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === "done";
+  } catch {
+    return false;
+  }
+}
+
+function writeSeedComplete(key: string): void {
+  try {
+    window.localStorage.setItem(key, "done");
+  } catch {
+    // Entity-title checks keep the bootstrap idempotent when local storage is unavailable.
+  }
+}
+
+export function PersonalProfileBootstrap() {
+  const running = useRef(false);
+
+  useEffect(() => {
+    if (running.current) return;
+
+    const profile = (() => {
+      try {
+        return resolvePersonalProfile(window.localStorage);
+      } catch {
+        return resolvePersonalProfile();
+      }
+    })();
+    if (!profile) return;
+
+    const workspaceId = getWorkspaceId();
+    const storageKey = seedStorageKey(workspaceId, profile.id, profile.version);
+    if (readSeedComplete(storageKey)) return;
+
+    running.current = true;
+    const repository = new WorkerLifeOSRepository();
+
+    void (async () => {
+      const snapshot = await repository.getSnapshot();
+      const existingEventTitles = new Set(snapshot.events.map((event) => event.title));
+      const existingRoutineTitles = new Set(snapshot.routines.map((routine) => routine.title));
+
+      for (const event of profile.events) {
+        if (existingEventTitles.has(event.title)) continue;
+        const proposal = await requestManualProposal(
+          { kind: "create_event", event },
+          `Add “${event.title}” from the ${profile.label} profile.`,
+          { workspaceId },
+        );
+        await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+        existingEventTitles.add(event.title);
+      }
+
+      for (const routine of profile.routines) {
+        if (existingRoutineTitles.has(routine.title)) continue;
+        const proposal = await requestManualProposal(
+          { kind: "create_routine", routine },
+          `Add routine “${routine.title}” from the ${profile.label} profile.`,
+          { workspaceId },
+        );
+        await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+        existingRoutineTitles.add(routine.title);
+      }
+
+      writeSeedComplete(storageKey);
+      window.dispatchEvent(new Event("pageshow"));
+    })()
+      .catch((error) => {
+        console.warn(`LifeOS could not finish the ${profile.label} profile bootstrap.`, error);
+      })
+      .finally(() => {
+        running.current = false;
+      });
+  }, []);
+
+  return null;
+}
