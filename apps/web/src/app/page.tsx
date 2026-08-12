@@ -7,6 +7,7 @@ import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
 import "./native-tablet.css";
 import "./utd-hub-shell.css";
+import "./mobile-polish.css";
 
 export default function Home() {
   return (
