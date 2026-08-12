@@ -1,0 +1,224 @@
+/* Final phone UI pass. Keep this small and authoritative: these rules resolve
+   conflicts between the older native layers and the current mobile presentation. */
+
+:root {
+  --muted: var(--ink-soft);
+  --font-display: var(--display);
+  --canvas: var(--surface);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --phone-hit: 44px;
+    --phone-row-radius: 15px;
+  }
+
+  /* Restore the native large-title model. The header is visually part of the
+     page at rest and only becomes chrome after the user actually scrolls. */
+  html[data-lifeos-standalone="true"] body .app-shell .workspace .view-header {
+    min-height: 70px;
+    top: env(safe-area-inset-top);
+    margin-inline: -8px;
+    padding: 5px 8px 9px;
+    border-bottom-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] body .app-shell .workspace[data-lifeos-scrolled="true"] .view-header {
+    border-bottom-color: color-mix(in srgb, var(--line-dark) 54%, transparent);
+    background: rgba(244, 241, 232, .955);
+    box-shadow: 0 7px 20px rgba(25, 32, 30, .05);
+    backdrop-filter: blur(18px) saturate(132%);
+    -webkit-backdrop-filter: blur(18px) saturate(132%);
+  }
+
+  .view-header h1 {
+    font-size: clamp(31px, 8.8vw, 38px);
+    letter-spacing: -.042em;
+  }
+
+  /* Let ordinary content read like native grouped lists instead of making every
+     section another floating glass card. */
+  .timeline,
+  .task-list,
+  .inbox-list {
+    border-radius: var(--phone-row-radius);
+    box-shadow: 0 3px 12px rgba(25, 32, 30, .025);
+  }
+
+  .timeline {
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+  }
+
+  .task-list,
+  .inbox-list {
+    background: rgba(255,255,255,.42);
+  }
+
+  html[data-lifeos-standalone="true"] .task-list li,
+  html[data-lifeos-standalone="true"] .inbox-list li {
+    box-shadow: none;
+  }
+
+  .focus-strip {
+    margin-bottom: 20px;
+    padding: 16px 17px 17px;
+    border-radius: 18px;
+    box-shadow: 0 6px 22px rgba(25, 32, 30, .035);
+  }
+
+  .focus-copy h2 {
+    font-size: clamp(25px, 7vw, 30px);
+  }
+
+  .timeline-section,
+  .task-section,
+  .settings-section {
+    margin-top: 26px;
+  }
+
+  /* Make the weekly strip feel lighter and preserve more vertical room for the
+     actual day plan. */
+  .day-strip {
+    min-width: 0;
+    margin: 10px 0 18px;
+    padding: 4px;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .day-chip {
+    min-width: 0;
+    min-height: 54px;
+    padding-inline: 0;
+  }
+
+  .day-chip strong { font-size: 19px; }
+
+  /* Phone actions: no important action should require precision tapping. */
+  .add-button,
+  .quiet-empty button,
+  .connection-banner button,
+  .change-receipt button,
+  .kind-switch button,
+  .sheet-header > button,
+  .form-actions button,
+  .week-controls button,
+  .eventActions button,
+  .eventActions a,
+  .serviceNotice a,
+  .settingsActions button,
+  .sourceManagerActions button,
+  .sourceChipGrid > button {
+    min-height: var(--phone-hit);
+  }
+
+  .task-check {
+    width: 32px;
+    height: 32px;
+  }
+
+  .week-event button,
+  .task-list button:not(.task-check),
+  .inbox-list button:not(.task-check) {
+    min-width: var(--phone-hit);
+    min-height: var(--phone-hit);
+  }
+
+  /* More readable metadata. Several older phone rules pushed secondary copy
+     below comfortable reading size on small iPhones. */
+  .timeline-content p,
+  .task-list small,
+  .inbox-task-copy .inbox-guidance,
+  .view-intro {
+    font-size: max(11px, .72rem);
+  }
+
+  .section-heading h2,
+  .settings-section > h2 {
+    font-size: 11px;
+    letter-spacing: .075em;
+  }
+
+  /* Sheets should feel like one continuous native surface, with clear controls
+     rather than a card embedded inside another card. */
+  .add-sheet {
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -14px 46px rgba(25, 32, 30, .16);
+  }
+
+  .add-sheet .sheet-header {
+    border-bottom-color: color-mix(in srgb, var(--line) 52%, transparent);
+  }
+
+  .add-sheet .field input,
+  .add-sheet .field select,
+  .add-sheet .field textarea {
+    min-height: 48px;
+    border-radius: 12px;
+  }
+
+  .add-sheet .field-title input {
+    min-height: 54px;
+    font-size: 18px;
+  }
+
+  /* Keep the bottom system controls compact and comfortably separated from the
+     home indicator while leaving more visible content above them. */
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  /* UTD mobile density. Preserve the information, but stop tiny secondary text
+     from reading like desktop metadata squeezed onto a phone. */
+  [data-lifeos-utd-view-host="true"] :where(p, small) {
+    line-height: 1.42;
+  }
+}
+
+@media (max-width: 390px) {
+  .workspace {
+    padding-inline: max(13px, env(safe-area-inset-left));
+  }
+
+  .view-header h1 { font-size: 31px; }
+
+  .day-chip span { font-size: 8.5px; }
+  .day-chip strong { font-size: 17px; }
+
+  .timeline-item {
+    grid-template-columns: 46px 13px minmax(0, 1fr);
+  }
+
+  .timeline-content {
+    padding-left: 8px;
+  }
+
+  .task-list strong,
+  .inbox-task-heading strong {
+    font-size: 13px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :where(button, a):active {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .view-header {
+    transition: none !important;
+  }
+}
