@@ -51,7 +51,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([1, 3]),
-      notes: "Fall 2026 · ECSW 1.315.",
+      notes: "Location: ECSW 1.315\nFall 2026.",
     },
     {
       title: "PHYS 2325 · Mechanics",
@@ -60,7 +60,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([2, 4]),
-      notes: "Fall 2026 · SCI 1.220 · Professor Mustapha Ishak-Boushaki.",
+      notes: "Location: SCI 1.220\nFall 2026 · Professor Mustapha Ishak-Boushaki.",
     },
     {
       title: "ECS 1100 · Introduction to Engineering and CS",
@@ -69,7 +69,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([3]),
-      notes: "Fall 2026 · ECSW 1.315.",
+      notes: "Location: ECSW 1.315\nFall 2026.",
     },
     {
       title: "PHYS 2125 · Physics Laboratory I",
@@ -78,7 +78,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([4]),
-      notes: "Fall 2026 · SCI 1.119.",
+      notes: "Location: SCI 1.119\nFall 2026.",
     },
     {
       title: "HONS 3199 · Honors College",
@@ -87,7 +87,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([5]),
-      notes: "Fall 2026 · JO 3.536 · Katrina Rushing.",
+      notes: "Location: JO 3.536\nFall 2026 · Katrina Rushing.",
     },
     {
       title: "PHYS 2325 · Friday meeting",
@@ -96,7 +96,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([5]),
-      notes: "Fall 2026 · SCI 1.210.",
+      notes: "Location: SCI 1.210\nFall 2026.",
     },
     {
       title: "ENTP 4V00.502 · Innovation & Entrepreneurship Scholars I",
@@ -105,7 +105,7 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       category: "UT Dallas",
       schedulingType: "fixed",
       recurrence: weekly([1]),
-      notes: "Fall 2026 · JSOM 2.804 · Class #90385.",
+      notes: "Location: JSOM 2.804\nFall 2026 · Class #90385.",
     },
   ],
   routines: [
