@@ -24,7 +24,7 @@ function weekly(daysOfWeek: number[]) {
 export const JOSH_PROFILE: PersonalLifeOSProfile = {
   id: "josh",
   label: "Josh",
-  version: 1,
+  version: 2,
   events: [
     {
       title: "ECS 1210 · Foundations of Engineering and CS I",
@@ -126,6 +126,24 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       estimatedMinutes: 60,
       schedulingType: "flexible",
       notes: "Move around evening classes when needed.",
+    },
+    {
+      title: "Dallas College Calculus III · Online coursework",
+      active: true,
+      daysOfWeek: [1, 3, 5],
+      preferredWindow: { start: "08:00", end: "09:40" },
+      estimatedMinutes: 90,
+      schedulingType: "flexible",
+      notes: "Fall 2026 · asynchronous online Dallas College course. Use this block for lectures, notes, homework, and problem practice before UTD classes.",
+    },
+    {
+      title: "Dallas College Calculus III · Weekly catch-up",
+      active: true,
+      daysOfWeek: [0],
+      preferredWindow: { start: "12:30", end: "14:30" },
+      estimatedMinutes: 90,
+      schedulingType: "optional",
+      notes: "Use when needed for longer assignments, exam review, or anything left from the asynchronous Calc III week.",
     },
     {
       title: "Engineering study · MWF",
