@@ -32,12 +32,13 @@ export function PersonalProfileBootstrap() {
   useEffect(() => {
     if (running.current) return;
 
-    let profile;
-    try {
-      profile = resolvePersonalProfile(window.localStorage);
-    } catch {
-      profile = resolvePersonalProfile();
-    }
+    const profile = (() => {
+      try {
+        return resolvePersonalProfile(window.localStorage);
+      } catch {
+        return resolvePersonalProfile();
+      }
+    })();
     if (!profile) return;
 
     const workspaceId = getWorkspaceId();
