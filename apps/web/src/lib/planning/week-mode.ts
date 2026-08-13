@@ -12,8 +12,12 @@ export interface WeekWorkloadSummary {
   openDeadlines: number;
 }
 
-export function createWeekWorkloadSummary(snapshot: LifeOSSnapshot, anchor: Date): WeekWorkloadSummary {
-  const days = summarizeWeekLoad(snapshot, anchor);
+export function createWeekWorkloadSummary(
+  snapshot: LifeOSSnapshot,
+  anchor: Date,
+  weekStartsOn: 0 | 1 = 0,
+): WeekWorkloadSummary {
+  const days = summarizeWeekLoad(snapshot, anchor, weekStartsOn);
   return {
     days,
     overloadedDays: days.filter((day) => day.load === "overloaded").length,
