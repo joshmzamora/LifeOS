@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarClock, Check, Clock3, MapPin, SkipForward, Sparkles } from "lucide-react";
+import type { LifeChangeProposal } from "@lifeos/commands";
+import { AlertCircle, CalendarClock, Check, Clock3, Hourglass, MapPin, SkipForward, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatTime, isSameLocalDay } from "@/lib/dates/calendar";
@@ -12,6 +13,7 @@ import { DEFAULT_PREFERENCES, loadPreferences } from "@/lib/preferences/preferen
 import styles from "./proactive-what-now-surface.module.css";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const INTERRUPTION_MINUTES = 15;
 
 function selectedDate(): Date {
   try {
@@ -46,6 +48,10 @@ export function ProactiveWhatNowSurface() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [clock, setClock] = useState(() => new Date());
   const [selectionVersion, setSelectionVersion] = useState(0);
+  const [interruptionProposal, setInterruptionProposal] = useState<LifeChangeProposal | null>(null);
+  const [interruptionLabel, setInterruptionLabel] = useState<string | null>(null);
+  const [interruptionPending, setInterruptionPending] = useState(false);
+  const [interruptionError, setInterruptionError] = useState<string | null>(null);
   const [preferences] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_PREFERENCES;
     return loadPreferences(window.localStorage);
@@ -123,6 +129,9 @@ export function ProactiveWhatNowSurface() {
     : nowResult.kind === "next_item" && nowResult.itemType === "workSession"
       ? nowResult.id
       : undefined;
+  const currentSession = sessionId
+    ? store.data.workSessions.find((session) => session.id === sessionId)
+    : undefined;
   const isInProgress = nowResult.kind === "in_progress_session";
   const isPlannedSession = nowResult.kind === "planned_session"
     || (nowResult.kind === "next_item" && nowResult.itemType === "workSession");
@@ -137,6 +146,51 @@ export function ProactiveWhatNowSurface() {
       window.setTimeout(() => void store.refresh(), 350);
     }
   }
+
+  async function previewInterruption(kind: "late" | "more_time") {
+    if (interruptionPending) return;
+    setInterruptionPending(true);
+    setInterruptionError(null);
+    setInterruptionProposal(null);
+    const nowPlus = clock.getTime() + INTERRUPTION_MINUTES * 60_000;
+    const plannedEnd = currentSession ? Date.parse(currentSession.plannedEnd) : Number.NaN;
+    const notBeforeMs = kind === "more_time" && Number.isFinite(plannedEnd)
+      ? Math.max(nowPlus, plannedEnd + INTERRUPTION_MINUTES * 60_000)
+      : nowPlus;
+    const label = kind === "late"
+      ? `Running ${INTERRUPTION_MINUTES} minutes late`
+      : `Need ${INTERRUPTION_MINUTES} more minutes`;
+    try {
+      const proposal = await store.proposeReplan(
+        chosenDate,
+        preferences,
+        new Date(notBeforeMs).toISOString(),
+      );
+      setInterruptionProposal(proposal);
+      setInterruptionLabel(label);
+    } catch (error) {
+      setInterruptionError(error instanceof Error ? error.message : "LifeOS could not preview that replan.");
+    } finally {
+      setInterruptionPending(false);
+    }
+  }
+
+  async function applyInterruptionReplan() {
+    if (!interruptionProposal || interruptionProposal.status !== "ready_for_review" || interruptionPending) return;
+    setInterruptionPending(true);
+    setInterruptionError(null);
+    try {
+      await store.applyLifeChangeProposal(interruptionProposal.id);
+      setInterruptionProposal(null);
+      setInterruptionLabel(null);
+    } catch (error) {
+      setInterruptionError(error instanceof Error ? error.message : "LifeOS could not apply that replan.");
+    } finally {
+      setInterruptionPending(false);
+    }
+  }
+
+  const previewBlocks = interruptionProposal?.preview?.schedule.blocks ?? [];
 
   return createPortal(
     <section className={styles.card} aria-labelledby="proactive-what-now-title">
@@ -179,10 +233,66 @@ export function ProactiveWhatNowSurface() {
             </button>
           </>
         )}
+        {(nowResult.kind !== "open" || nextContext.kind === "next") && (
+          <button type="button" disabled={interruptionPending} onClick={() => void previewInterruption("late")}>
+            <AlertCircle aria-hidden="true" size={15} />15 min late
+          </button>
+        )}
+        {isInProgress && currentSession && (
+          <button type="button" disabled={interruptionPending} onClick={() => void previewInterruption("more_time")}>
+            <Hourglass aria-hidden="true" size={15} />+15 min
+          </button>
+        )}
         <button type="button" onClick={() => clickPlanMyDay()}>
           <Sparkles aria-hidden="true" size={15} />Replan
         </button>
       </div>
+
+      {(interruptionProposal || interruptionError) && (
+        <div className={styles.replanReview} role="region" aria-label="Interruption replan preview">
+          <div className={styles.replanHeading}>
+            <div>
+              <span>Preview only</span>
+              <strong>{interruptionLabel ?? "Interruption replan"}</strong>
+            </div>
+            <p>Nothing changes until you apply this preview.</p>
+          </div>
+          {interruptionError && <p className={styles.replanError} role="alert">{interruptionError}</p>}
+          {interruptionProposal && (
+            <>
+              <div className={styles.replanBlocks}>
+                {previewBlocks.length === 0 ? (
+                  <p>No flexible blocks need a new time after this interruption.</p>
+                ) : previewBlocks.slice(0, 4).map((block) => {
+                  const task = block.taskId ? store.data.tasks.find((item) => item.id === block.taskId) : undefined;
+                  const routine = block.entityType === "routine"
+                    ? store.data.routines.find((item) => item.id === block.entityId)
+                    : undefined;
+                  return (
+                    <div key={block.id}>
+                      <strong>{task?.title ?? routine?.title ?? "Planned block"}</strong>
+                      <span>{formatTime(new Date(block.start), preferences.timeFormat)} to {formatTime(new Date(block.end), preferences.timeFormat)}</span>
+                    </div>
+                  );
+                })}
+                {previewBlocks.length > 4 && <small>+{previewBlocks.length - 4} more planned blocks</small>}
+              </div>
+              <div className={styles.replanActions}>
+                <button type="button" disabled={interruptionPending} onClick={() => {
+                  setInterruptionProposal(null);
+                  setInterruptionLabel(null);
+                  setInterruptionError(null);
+                }}>Cancel</button>
+                {interruptionProposal.status === "ready_for_review" && (
+                  <button type="button" className={styles.apply} disabled={interruptionPending} onClick={() => void applyInterruptionReplan()}>
+                    {interruptionPending ? "Applying…" : "Apply replan"}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </section>,
     host,
   );
