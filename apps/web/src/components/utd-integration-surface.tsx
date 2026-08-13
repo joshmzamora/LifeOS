@@ -10,6 +10,7 @@ import {
   setUtdIntegrationEnabled,
   type UtdIntegrationPreferences,
 } from "@/lib/integrations/utd/preferences";
+import { AcademicOverview } from "./academic-overview";
 import { UtdHub } from "./utd-hub";
 import styles from "./utd-integration-surface.module.css";
 
@@ -196,6 +197,7 @@ export function UtdIntegrationSurface() {
       {workspaceHost && createPortal(
         <section className={`view ${styles.utdViewHost}`} data-lifeos-utd-view-host="true">
           <UtdHub preferences={preferences} onChangePreferences={changePreferences} />
+          <AcademicOverview />
         </section>,
         workspaceHost,
       )}
