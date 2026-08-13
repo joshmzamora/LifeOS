@@ -33,17 +33,26 @@ function dayWindow(day: number) {
   };
 }
 
+const mondayCommitted = {
+  blockId: "m",
+  start: "2026-08-24T21:00:00.000Z",
+  end: "2026-08-24T22:15:00.000Z",
+  appliedAt: "2026-08-24T12:00:00.000Z",
+  planFingerprint: "a",
+};
+
 describe("adaptive routine planning", () => {
-  it("tries preferred weekdays first", () => {
+  it("tries preferred weekdays first as the week progresses", () => {
     expect(adaptiveRoutineDecision(routine(), dayWindow(0), TIME_ZONE).includeToday).toBe(true); // Mon
-    expect(adaptiveRoutineDecision(routine(), dayWindow(1), TIME_ZONE).includeToday).toBe(false); // Tue
-    expect(adaptiveRoutineDecision(routine(), dayWindow(2), TIME_ZONE).includeToday).toBe(true); // Wed
+    const afterMonday = routine({ planned: [mondayCommitted] });
+    expect(adaptiveRoutineDecision(afterMonday, dayWindow(1), TIME_ZONE).includeToday).toBe(false); // Tue
+    expect(adaptiveRoutineDecision(afterMonday, dayWindow(2), TIME_ZONE).includeToday).toBe(true); // Wed
   });
 
   it("subtracts committed occurrences from the weekly target", () => {
     const withThreeCommitted = routine({
       planned: [
-        { blockId: "m", start: "2026-08-24T21:00:00.000Z", end: "2026-08-24T22:15:00.000Z", appliedAt: "2026-08-24T12:00:00.000Z", planFingerprint: "a" },
+        mondayCommitted,
         { blockId: "w", start: "2026-08-26T21:00:00.000Z", end: "2026-08-26T22:15:00.000Z", appliedAt: "2026-08-26T12:00:00.000Z", planFingerprint: "b" },
         { blockId: "f", start: "2026-08-28T21:00:00.000Z", end: "2026-08-28T22:15:00.000Z", appliedAt: "2026-08-28T12:00:00.000Z", planFingerprint: "c" },
       ],
@@ -68,9 +77,7 @@ describe("adaptive routine planning", () => {
 
   it("respects recovery from a committed occurrence", () => {
     const tuesday = adaptiveRoutineDecision(routine({
-      planned: [
-        { blockId: "m", start: "2026-08-24T21:00:00.000Z", end: "2026-08-24T22:15:00.000Z", appliedAt: "2026-08-24T12:00:00.000Z", planFingerprint: "a" },
-      ],
+      planned: [mondayCommitted],
     }), dayWindow(1), TIME_ZONE);
     expect(tuesday.includeToday).toBe(false);
     expect(tuesday.reason).toContain("Recovery");
