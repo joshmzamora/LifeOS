@@ -22,6 +22,25 @@
     gap: 16px;
   }
 
+  /* Today is action-first on a phone. The current/next commitment and the
+     actual schedule come before the heavier planning and AI surfaces. */
+  .today-view {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .today-view > * { order: 6; }
+  .today-view > .view-header { order: 0; }
+  .today-view > .drift-alert { order: 1; }
+  .today-view > .day-strip { order: 2; }
+  .today-view > .focus-strip { order: 3; }
+  .today-view > .timeline-section { order: 4; }
+  .today-view > .task-section { order: 5; }
+  .today-view > section[aria-labelledby="coordinator-title"] {
+    order: 8;
+    margin-top: 8px;
+  }
+
   /* Large titles belong to the content until the page scrolls. Only then does
      the header become navigation chrome. */
   html[data-lifeos-standalone="true"] body .app-shell .workspace .view-header {

@@ -4,6 +4,7 @@ import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
+import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
 import "./native-tablet.css";
 import "./utd-hub-shell.css";
@@ -18,6 +19,7 @@ export default function Home() {
       <NativeContextInteractions />
       <NativeTabletChrome />
       <UtdIntegrationSurface />
+      <UniversalCommand />
       <OfflineMutationStatus />
       <ServiceWorkerRegistrar />
     </>
