@@ -1,8 +1,8 @@
 "use client";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
-import type { Routine, SchedulingType } from "@lifeos/core";
-import { ArrowLeft, Repeat2, ShieldCheck, X } from "lucide-react";
+import type { AdaptiveRoutinePolicy, Routine, SchedulingType } from "@lifeos/core";
+import { ArrowLeft, Repeat2, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { NewRoutineInput } from "@/lib/hooks/use-lifeos-store";
 import {
@@ -37,6 +37,12 @@ const DAYS = [
   { value: 5, short: "Fri", long: "Friday" },
   { value: 6, short: "Sat", long: "Saturday" },
 ];
+
+function uniqueDays(values: FormDataEntryValue[]): number[] {
+  return [...new Set(values.map((value) => Number(value)))]
+    .filter((value) => Number.isInteger(value) && value >= 0 && value <= 6)
+    .sort((a, b) => a - b);
+}
 
 export function RoutineSheet({
   open,
@@ -90,17 +96,18 @@ export function RoutineSheet({
     persistDraft(event.currentTarget);
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
-    const daysOfWeek = form.getAll("daysOfWeek").map((value) => Number(value));
+    const daysOfWeek = uniqueDays(form.getAll("daysOfWeek"));
     const preferredStart = String(form.get("preferredStart") ?? "");
     const preferredEnd = String(form.get("preferredEnd") ?? "");
     const estimatedMinutes = Number(form.get("estimatedMinutes"));
+    const adaptiveEnabled = form.get("adaptiveEnabled") === "on";
 
     if (!title) {
       setFormError("Add a title for this routine.");
       return;
     }
     if (daysOfWeek.length === 0) {
-      setFormError("Choose at least one day for this routine.");
+      setFormError("Choose at least one eligible day for this routine.");
       return;
     }
     if (!preferredStart || !preferredEnd) {
@@ -116,6 +123,32 @@ export function RoutineSheet({
       return;
     }
 
+    let adaptive: AdaptiveRoutinePolicy | undefined;
+    if (adaptiveEnabled) {
+      const timesPerWeek = Number(form.get("timesPerWeek"));
+      const recoveryHours = Number(form.get("recoveryHours"));
+      const preferredDays = uniqueDays(form.getAll("preferredDays"));
+      const avoidDays = uniqueDays(form.getAll("avoidDays"));
+      if (!Number.isFinite(timesPerWeek) || timesPerWeek < 1 || timesPerWeek > 7) {
+        setFormError("Weekly target must be between 1 and 7 times.");
+        return;
+      }
+      if (!Number.isFinite(recoveryHours) || recoveryHours < 0 || recoveryHours > 168) {
+        setFormError("Recovery spacing must be between 0 and 168 hours.");
+        return;
+      }
+      if (preferredDays.some((day) => avoidDays.includes(day))) {
+        setFormError("A day cannot be both preferred and avoided.");
+        return;
+      }
+      adaptive = {
+        timesPerWeek: Math.round(timesPerWeek),
+        ...(preferredDays.length > 0 ? { preferredDays } : {}),
+        ...(avoidDays.length > 0 ? { avoidDays } : {}),
+        ...(recoveryHours > 0 ? { recoveryHours } : {}),
+      };
+    }
+
     setSubmitting(true);
     setFormError(null);
     try {
@@ -126,6 +159,7 @@ export function RoutineSheet({
         preferredWindow: { start: preferredStart, end: preferredEnd },
         estimatedMinutes,
         schedulingType: String(form.get("schedulingType")) as SchedulingType,
+        adaptive,
         notes: String(form.get("notes") ?? "").trim() || undefined,
       });
       setProposal(nextProposal);
@@ -154,6 +188,13 @@ export function RoutineSheet({
   const fallbackDays = (routine?.daysOfWeek ?? [1, 2, 3, 4, 5]).map(String);
   const selectedDays = new Set((draft ? draftStrings(draft, "daysOfWeek", []) : fallbackDays).map(Number));
   const selectedSchedulingType = draftString(draft, "schedulingType", routine?.schedulingType ?? "fixed");
+  const adaptiveDefault = draftHas(draft, "adaptiveEnabled", Boolean(routine?.adaptive));
+  const preferredDayDefaults = new Set(
+    (draft ? draftStrings(draft, "preferredDays", []) : (routine?.adaptive?.preferredDays ?? []).map(String)).map(Number),
+  );
+  const avoidDayDefaults = new Set(
+    (draft ? draftStrings(draft, "avoidDays", []) : (routine?.adaptive?.avoidDays ?? []).map(String)).map(Number),
+  );
 
   if (proposal) {
     return (
@@ -232,7 +273,7 @@ export function RoutineSheet({
               autoFocus
               required
               defaultValue={draftString(draft, "title", routine?.title ?? "")}
-              placeholder="Morning reset"
+              placeholder="Upper body workout"
             />
           </label>
 
@@ -245,7 +286,7 @@ export function RoutineSheet({
           </label>
 
           <fieldset className={styles.days}>
-            <legend>Days of week</legend>
+            <legend>Eligible days</legend>
             <div>
               {DAYS.map((day) => (
                 <label key={day.value} title={day.long}>
@@ -313,6 +354,77 @@ export function RoutineSheet({
               </label>
             ))}
           </fieldset>
+
+          <section className={styles.adaptivePanel} aria-labelledby="adaptive-routine-title">
+            <label className={styles.activeToggle}>
+              <input type="checkbox" name="adaptiveEnabled" defaultChecked={adaptiveDefault} />
+              <span>
+                <strong id="adaptive-routine-title"><Sparkles aria-hidden="true" size={14} /> Smart weekly placement</strong>
+                <small>Use a weekly target and recovery spacing instead of treating every eligible day as required.</small>
+              </span>
+            </label>
+
+            <div className={styles.adaptiveFields}>
+              <div className="form-row">
+                <label className="field">
+                  <span>Target per week</span>
+                  <input
+                    type="number"
+                    name="timesPerWeek"
+                    min={1}
+                    max={7}
+                    step={1}
+                    defaultValue={draftString(draft, "timesPerWeek", String(routine?.adaptive?.timesPerWeek ?? 3))}
+                  />
+                </label>
+                <label className="field">
+                  <span>Recovery hours</span>
+                  <input
+                    type="number"
+                    name="recoveryHours"
+                    min={0}
+                    max={168}
+                    step={1}
+                    defaultValue={draftString(draft, "recoveryHours", String(routine?.adaptive?.recoveryHours ?? 24))}
+                  />
+                </label>
+              </div>
+
+              <fieldset className={styles.days}>
+                <legend>Prefer these days</legend>
+                <div>
+                  {DAYS.map((day) => (
+                    <label key={`preferred-${day.value}`} title={`Prefer ${day.long}`}>
+                      <input
+                        type="checkbox"
+                        name="preferredDays"
+                        value={day.value}
+                        defaultChecked={preferredDayDefaults.has(day.value)}
+                      />
+                      <span>{day.short}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className={`${styles.days} ${styles.avoidDays}`}>
+                <legend>Avoid these days</legend>
+                <div>
+                  {DAYS.map((day) => (
+                    <label key={`avoid-${day.value}`} title={`Avoid ${day.long}`}>
+                      <input
+                        type="checkbox"
+                        name="avoidDays"
+                        value={day.value}
+                        defaultChecked={avoidDayDefaults.has(day.value)}
+                      />
+                      <span>{day.short}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          </section>
 
           <label className="field">
             <span>Notes <small>optional</small></span>
