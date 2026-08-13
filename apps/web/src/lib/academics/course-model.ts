@@ -18,6 +18,7 @@ export interface CourseWorkItem {
   difficulty?: 1 | 2 | 3 | 4 | 5;
   priority?: "low" | "medium" | "high" | "critical";
   completed?: boolean;
+  lifeosTaskId?: string;
 }
 
 export interface AcademicCourse {
