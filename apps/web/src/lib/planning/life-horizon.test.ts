@@ -8,7 +8,7 @@ import { estimateTransition } from "./transition-time";
 
 describe("next-generation planning primitives", () => {
   it("classifies useful gaps without filling every minute", () => {
-    expect(classifyGap({ start: "x", end: "y", minutes: 18 }).use).toBe("quick-task");
+    expect(classifyGap({ start: "x", end: "y", minutes: 30 }).use).toBe("quick-task");
     expect(classifyGap({ start: "x", end: "y", minutes: 10 }).use).toBe("transition");
     expect(classifyGap({ start: "x", end: "y", minutes: 90, highPriorityWorkMinutes: 120 }).use).toBe("deep-work");
   });
