@@ -8,6 +8,7 @@ import {
   type SchedulerWindow,
 } from "@lifeos/scheduler";
 import { shouldScheduleAdaptiveRoutineInWindow } from "./adaptive-routine-planning";
+import { paceTasksForPlanning } from "./deadline-pacing";
 
 type PlanningErrorCode =
   | "invalid_planning_window"
@@ -273,7 +274,7 @@ export function buildSchedulerInput(
   return {
     window: body.window,
     events: [...snapshot.events, ...committedAsEvents(snapshot, body.window)],
-    tasks: snapshot.tasks.filter((task) => !task.completed),
+    tasks: paceTasksForPlanning(snapshot, body.window, rules.timeZone),
     routines: snapshot.routines
       .filter((routine) => routine.active)
       .map((routine) => routineForWindow(routine, body.window, rules.timeZone))
