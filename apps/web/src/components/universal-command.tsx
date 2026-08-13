@@ -9,11 +9,11 @@ import styles from "./universal-command.module.css";
 
 export function UniversalCommand() {
   const [open, setOpen] = useState(false);
-  const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
+  const [preferences] = useState<LifeOSPreferences>(() =>
+    typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(window.localStorage));
   const store = useLifeOSStore();
 
   useEffect(() => {
-    setPreferences(loadPreferences(window.localStorage));
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
