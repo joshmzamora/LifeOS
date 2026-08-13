@@ -71,6 +71,13 @@ export interface Task extends BaseEntity {
   notes?: string;
 }
 
+export interface AdaptiveRoutinePolicy {
+  timesPerWeek: number;
+  preferredDays?: number[];
+  avoidDays?: number[];
+  recoveryHours?: number;
+}
+
 export interface Routine extends BaseEntity {
   title: string;
   preferredWindow: {
@@ -81,6 +88,7 @@ export interface Routine extends BaseEntity {
   estimatedMinutes: number;
   schedulingType: SchedulingType;
   active: boolean;
+  adaptive?: AdaptiveRoutinePolicy;
   planned?: PlannedTiming[];
   notes?: string;
 }
