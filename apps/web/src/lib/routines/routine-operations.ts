@@ -1,4 +1,4 @@
-import type { Routine } from "@lifeos/core";
+import type { AdaptiveRoutinePolicy, Routine } from "@lifeos/core";
 
 export type RoutineInput = Pick<
   Routine,
@@ -8,6 +8,7 @@ export type RoutineInput = Pick<
   | "preferredWindow"
   | "estimatedMinutes"
   | "schedulingType"
+  | "adaptive"
   | "notes"
 >;
 
@@ -22,11 +23,26 @@ function normalizeDays(daysOfWeek: number[]): number[] {
     .sort((a, b) => a - b);
 }
 
+function normalizeAdaptive(policy?: AdaptiveRoutinePolicy): AdaptiveRoutinePolicy | undefined {
+  if (!policy) return undefined;
+  const preferredDays = normalizeDays(policy.preferredDays ?? []);
+  const avoidDays = normalizeDays(policy.avoidDays ?? []);
+  return {
+    timesPerWeek: Math.max(1, Math.min(7, Math.round(policy.timesPerWeek))),
+    ...(preferredDays.length > 0 ? { preferredDays } : {}),
+    ...(avoidDays.length > 0 ? { avoidDays } : {}),
+    ...(policy.recoveryHours !== undefined
+      ? { recoveryHours: Math.max(0, Math.min(168, policy.recoveryHours)) }
+      : {}),
+  };
+}
+
 function normalizeInput(input: RoutineInput): RoutineInput {
   return {
     ...input,
     title: input.title.trim(),
     daysOfWeek: normalizeDays(input.daysOfWeek),
+    adaptive: normalizeAdaptive(input.adaptive),
     notes: input.notes?.trim() || undefined,
   };
 }
