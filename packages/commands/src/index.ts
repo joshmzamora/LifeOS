@@ -1,4 +1,5 @@
 import type {
+  AdaptiveRoutinePolicy,
   EntityType,
   Event,
   RecurrenceRule,
@@ -80,6 +81,7 @@ export interface RoutineDraft {
   estimatedMinutes?: number;
   schedulingType?: SchedulingType;
   active?: boolean;
+  adaptive?: AdaptiveRoutinePolicy;
   notes?: string;
 }
 
