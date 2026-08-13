@@ -89,7 +89,10 @@ export function ProactiveWhatNowSurface() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const chosenDate = useMemo(() => selectedDate(), [selectionVersion]);
+  const chosenDate = useMemo(() => {
+    void selectionVersion;
+    return selectedDate();
+  }, [selectionVersion]);
   const isToday = isSameLocalDay(chosenDate, clock);
 
   useEffect(() => {
