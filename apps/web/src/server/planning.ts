@@ -9,6 +9,7 @@ import {
 } from "@lifeos/scheduler";
 import { shouldScheduleAdaptiveRoutineInWindow } from "./adaptive-routine-planning";
 import { paceTasksForPlanning } from "./deadline-pacing";
+import { transitionReservations } from "./transition-reservations";
 
 type PlanningErrorCode =
   | "invalid_planning_window"
@@ -270,10 +271,19 @@ export function buildSchedulerInput(
     ...body.rules,
     workingWindows: body.rules?.workingWindows ?? DEFAULT_SCHEDULER_RULES.workingWindows,
   };
+  const transitionEvents = transitionReservations(
+    snapshot.events,
+    body.window,
+    rules.timeZone,
+  );
 
   return {
     window: body.window,
-    events: [...snapshot.events, ...committedAsEvents(snapshot, body.window)],
+    events: [
+      ...snapshot.events,
+      ...committedAsEvents(snapshot, body.window),
+      ...transitionEvents,
+    ],
     tasks: paceTasksForPlanning(snapshot, body.window, rules.timeZone),
     routines: snapshot.routines
       .filter((routine) => routine.active)
