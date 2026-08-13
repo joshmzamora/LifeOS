@@ -182,7 +182,7 @@ export function adaptiveRoutineDecision(
     remainingTarget,
     committedThisWeek,
     reason: mustUseToday
-      ? "Later eligible days are insufficient, so today is needed to meet the weekly target."
+      ? "Today is a fallback day because later eligible days are insufficient to meet the weekly target."
       : canWaitForPreferred
         ? "Enough preferred days remain later this week."
         : "Today is a fallback day needed because preferred days alone cannot meet the target.",
