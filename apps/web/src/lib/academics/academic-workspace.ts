@@ -2,6 +2,7 @@ import type { AcademicCourse, CourseWorkItem } from "./course-model";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 
 const ACADEMIC_WORKSPACE_KEY = "lifeos.academics.v1";
+export const ACADEMIC_WORKSPACE_CHANGED_EVENT = "lifeos:academics-changed";
 
 export interface AcademicWorkspace {
   version: 1;
@@ -40,6 +41,9 @@ export function saveAcademicWorkspace(
     work: [...workspace.work],
   };
   storage.setItem(ACADEMIC_WORKSPACE_KEY, JSON.stringify(normalized));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent<AcademicWorkspace>(ACADEMIC_WORKSPACE_CHANGED_EVENT, { detail: normalized }));
+  }
   return normalized;
 }
 
