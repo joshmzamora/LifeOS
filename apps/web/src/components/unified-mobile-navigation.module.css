@@ -11,6 +11,7 @@
     z-index: 72;
     display: block;
     pointer-events: none;
+    transition: opacity 150ms ease, transform 180ms ease;
   }
 
   :global(html[data-lifeos-unified-mobile-nav="true"]) :global(.mobile-nav-wrap) {
@@ -101,6 +102,14 @@
 
   .item:active svg {
     transform: scale(.9);
+  }
+
+  /* Quick Add and Ask LifeOS sit above opposite sides of the unified tab bar.
+     This keeps both one-thumb actions without stacking floating controls. */
+  :global(html[data-lifeos-unified-mobile-nav="true"]) :global(.mobile-quick-add) {
+    left: 16px !important;
+    right: auto !important;
+    bottom: calc(76px + max(8px, env(safe-area-inset-bottom))) !important;
   }
 
   :global(html[data-lifeos-keyboard="true"]) :global(.mobile-quick-add),
