@@ -68,6 +68,7 @@ describe("routine planning integration", () => {
         preferredWindow: { start: "09:00", end: "10:00" },
         estimatedMinutes: 45,
         schedulingType: "fixed",
+        adaptive: undefined,
         notes: undefined,
       },
       "2026-08-09T19:00:00.000Z",
@@ -83,5 +84,65 @@ describe("routine planning integration", () => {
         end: "2026-08-10T09:45:00.000Z",
       }),
     ]);
+  });
+
+  it("plans an adaptive routine on a preferred day while the weekly target remains open", () => {
+    const plan = createWorkspaceSchedulePlan(
+      snapshot([
+        routine({
+          title: "Gym",
+          schedulingType: "flexible",
+          daysOfWeek: [1, 2, 3, 4, 5, 6],
+          preferredWindow: { start: "08:00", end: "10:00" },
+          estimatedMinutes: 60,
+          adaptive: {
+            timesPerWeek: 3,
+            preferredDays: [1, 3, 5],
+            recoveryHours: 36,
+          },
+        }),
+      ]),
+      { window: WINDOW },
+    );
+
+    expect(plan.blocks).toEqual([
+      expect.objectContaining({
+        entityId: "routine-active",
+        entityType: "routine",
+        start: "2026-08-10T08:00:00.000Z",
+        end: "2026-08-10T09:00:00.000Z",
+      }),
+    ]);
+  });
+
+  it("does not add an adaptive occurrence after the weekly target is already committed", () => {
+    const plan = createWorkspaceSchedulePlan(
+      snapshot([
+        routine({
+          title: "Gym",
+          schedulingType: "flexible",
+          daysOfWeek: [1, 2, 3, 4, 5, 6],
+          adaptive: { timesPerWeek: 1, preferredDays: [1, 3, 5] },
+          planned: [
+            {
+              blockId: "monday-gym",
+              start: "2026-08-10T08:00:00.000Z",
+              end: "2026-08-10T08:30:00.000Z",
+              planFingerprint: "abcdef1234567890",
+              appliedAt: CREATED_AT,
+              occurrenceDate: "2026-08-10",
+            },
+          ],
+        }),
+      ]),
+      {
+        window: {
+          start: "2026-08-12T07:00:00.000Z",
+          end: "2026-08-12T12:00:00.000Z",
+        },
+      },
+    );
+
+    expect(plan.blocks).toEqual([]);
   });
 });
