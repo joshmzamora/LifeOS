@@ -1,5 +1,5 @@
-/* Final phone UI pass. Keep this small and authoritative: these rules resolve
-   conflicts between the older native layers and the current mobile presentation. */
+/* Final phone UI authority layer. Keep phone-specific visual decisions here so
+   older native behavior layers can focus on gestures, keyboard and viewport. */
 
 :root {
   --muted: var(--ink-soft);
@@ -10,16 +10,25 @@
 @media (max-width: 720px) {
   :root {
     --phone-hit: 44px;
-    --phone-row-radius: 15px;
+    --phone-row-radius: 17px;
+    --phone-page-gutter: 15px;
   }
 
-  /* Restore the native large-title model. The header is visually part of the
-     page at rest and only becomes chrome after the user actually scrolls. */
+  .workspace {
+    padding-inline: var(--phone-page-gutter);
+  }
+
+  .view {
+    gap: 16px;
+  }
+
+  /* Large titles belong to the content until the page scrolls. Only then does
+     the header become navigation chrome. */
   html[data-lifeos-standalone="true"] body .app-shell .workspace .view-header {
-    min-height: 70px;
+    min-height: 74px;
     top: env(safe-area-inset-top);
-    margin-inline: -8px;
-    padding: 5px 8px 9px;
+    margin-inline: -7px;
+    padding: 6px 7px 10px;
     border-bottom-color: transparent;
     background: transparent;
     box-shadow: none;
@@ -28,8 +37,8 @@
   }
 
   html[data-lifeos-standalone="true"] body .app-shell .workspace[data-lifeos-scrolled="true"] .view-header {
-    border-bottom-color: color-mix(in srgb, var(--line-dark) 54%, transparent);
-    background: rgba(244, 241, 232, .955);
+    border-bottom-color: color-mix(in srgb, var(--line-dark) 52%, transparent);
+    background: rgba(244, 241, 232, .96);
     box-shadow: 0 7px 20px rgba(25, 32, 30, .05);
     backdrop-filter: blur(18px) saturate(132%);
     -webkit-backdrop-filter: blur(18px) saturate(132%);
@@ -37,104 +46,136 @@
 
   .view-header h1 {
     font-size: clamp(31px, 8.8vw, 38px);
-    letter-spacing: -.042em;
+    line-height: .98;
+    letter-spacing: -.045em;
   }
 
-  /* Let ordinary content read like native grouped lists instead of making every
-     section another floating glass card. */
-  .timeline,
-  .task-list,
-  .inbox-list {
-    border-radius: var(--phone-row-radius);
-    box-shadow: 0 3px 12px rgba(25, 32, 30, .025);
+  .view-header .eyebrow {
+    margin-bottom: 3px;
   }
 
-  .timeline {
-    background: color-mix(in srgb, var(--surface) 60%, transparent);
-  }
-
-  .task-list,
-  .inbox-list {
-    background: rgba(255,255,255,.42);
-  }
-
-  html[data-lifeos-standalone="true"] .task-list li,
-  html[data-lifeos-standalone="true"] .inbox-list li {
-    box-shadow: none;
-  }
-
-  .focus-strip {
-    margin-bottom: 20px;
-    padding: 16px 17px 17px;
-    border-radius: 18px;
-    box-shadow: 0 6px 22px rgba(25, 32, 30, .035);
-  }
-
-  .focus-copy h2 {
-    font-size: clamp(25px, 7vw, 30px);
-  }
-
-  .timeline-section,
-  .task-section,
-  .settings-section {
-    margin-top: 26px;
-  }
-
-  /* Make the weekly strip feel lighter and preserve more vertical room for the
-     actual day plan. */
+  /* Keep the first viewport about the actual day. */
   .day-strip {
     min-width: 0;
-    margin: 10px 0 18px;
-    padding: 4px;
-    border-radius: 16px;
+    margin: 6px 0 12px;
+    padding: 5px;
+    gap: 4px;
+    border-radius: 17px;
     box-shadow: none;
   }
 
   .day-chip {
     min-width: 0;
-    min-height: 54px;
-    padding-inline: 0;
+    min-height: 52px;
+    padding: 5px 1px;
+    border-radius: 13px;
   }
 
-  .day-chip strong { font-size: 19px; }
-
-  /* Phone actions: no important action should require precision tapping. */
-  .add-button,
-  .quiet-empty button,
-  .connection-banner button,
-  .change-receipt button,
-  .kind-switch button,
-  .sheet-header > button,
-  .form-actions button,
-  .week-controls button,
-  .eventActions button,
-  .eventActions a,
-  .serviceNotice a,
-  .settingsActions button,
-  .sourceManagerActions button,
-  .sourceChipGrid > button {
-    min-height: var(--phone-hit);
+  .day-chip span {
+    font-size: 9px;
+    letter-spacing: .035em;
   }
 
-  .task-check {
-    width: 32px;
-    height: 32px;
+  .day-chip strong {
+    font-size: 17px;
+    line-height: 1;
   }
 
-  .week-event button,
-  .task-list button:not(.task-check),
-  .inbox-list button:not(.task-check) {
-    min-width: var(--phone-hit);
-    min-height: var(--phone-hit);
+  .focus-strip {
+    min-height: 92px;
+    gap: 14px;
+    margin: 0 0 8px;
+    padding: 15px 16px 16px;
+    border-radius: 20px;
+    box-shadow:
+      0 8px 24px rgba(25, 32, 30, .055),
+      inset 0 1px 0 rgba(255,255,255,.72);
   }
 
-  /* More readable metadata. Several older phone rules pushed secondary copy
-     below comfortable reading size on small iPhones. */
+  .focus-time {
+    min-width: 54px;
+  }
+
+  .focus-copy h2 {
+    font-size: clamp(21px, 6vw, 27px);
+    line-height: 1.06;
+  }
+
+  .focus-copy p {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  /* Ordinary content is a grouped list. Elevation is reserved for the current
+     focus, alerts and actions that genuinely need emphasis. */
+  .timeline,
+  .task-list,
+  .inbox-list {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--phone-row-radius);
+    background: rgba(255,255,255,.35);
+    box-shadow: none;
+  }
+
+  .timeline {
+    gap: 0;
+    padding-inline: 11px;
+  }
+
+  .timeline-item {
+    min-height: 72px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .timeline-item:last-child {
+    border-bottom: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .task-list li,
+  html[data-lifeos-standalone="true"] .inbox-list li {
+    min-height: 62px;
+    margin: 0;
+    padding-block: 9px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  html[data-lifeos-standalone="true"] .task-list li:last-child,
+  html[data-lifeos-standalone="true"] .inbox-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .timeline-content h3,
+  .task-list strong,
+  .inbox-task-heading strong {
+    font-size: 14px;
+    line-height: 1.28;
+  }
+
   .timeline-content p,
   .task-list small,
   .inbox-task-copy .inbox-guidance,
   .view-intro {
     font-size: max(11px, .72rem);
+    line-height: 1.42;
+  }
+
+  .timeline-section,
+  .task-section,
+  .settings-section {
+    margin-top: 20px;
+  }
+
+  .section-heading {
+    min-height: 34px;
+    margin-bottom: 7px;
   }
 
   .section-heading h2,
@@ -143,15 +184,49 @@
     letter-spacing: .075em;
   }
 
-  /* Sheets should feel like one continuous native surface, with clear controls
-     rather than a card embedded inside another card. */
+  /* Important phone actions should never require precision tapping. */
+  .add-button,
+  .quiet-empty button,
+  .connection-banner button,
+  .change-receipt button,
+  .kind-switch button,
+  .sheet-header > button,
+  .form-actions button,
+  .week-controls button,
+  .plan-actions button,
+  .session-actions button {
+    min-height: var(--phone-hit);
+  }
+
+  .task-check {
+    width: var(--phone-hit);
+    height: var(--phone-hit);
+    min-width: var(--phone-hit);
+    min-height: var(--phone-hit);
+    margin: -6px 0 -6px -6px;
+  }
+
+  .week-event button,
+  .task-list button:not(.task-check),
+  .inbox-list button:not(.task-check),
+  [class*="actions"] button {
+    min-width: var(--phone-hit);
+    min-height: var(--phone-hit);
+  }
+
+  /* Sheets should be one continuous native surface instead of nested cards. */
   .add-sheet {
-    border-radius: 24px 24px 0 0;
+    border-radius: 26px 26px 0 0;
     box-shadow: 0 -14px 46px rgba(25, 32, 30, .16);
   }
 
   .add-sheet .sheet-header {
     border-bottom-color: color-mix(in srgb, var(--line) 52%, transparent);
+  }
+
+  .add-sheet .sheet-header > button {
+    width: var(--phone-hit);
+    height: var(--phone-hit);
   }
 
   .add-sheet .field input,
@@ -166,36 +241,62 @@
     font-size: 18px;
   }
 
-  /* Keep the bottom system controls compact and comfortably separated from the
-     home indicator while leaving more visible content above them. */
+  .add-sheet .form-actions .button-primary,
+  .add-sheet .form-actions .button-secondary {
+    min-height: 48px;
+  }
+
+  /* Keep system controls clear of the home indicator without wasting visible
+     content height. */
   html[data-lifeos-standalone="true"] .workspace {
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
 
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
-    bottom: max(8px, env(safe-area-inset-bottom));
-  }
-
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap,
   html[data-lifeos-standalone="true"] .mobile-quick-add {
     bottom: max(8px, env(safe-area-inset-bottom));
   }
 
-  /* UTD mobile density. Preserve the information, but stop tiny secondary text
-     from reading like desktop metadata squeezed onto a phone. */
+  /* UTD copy gets a little more breathing room on a phone while keeping the
+     information density that makes the campus hub useful. */
   [data-lifeos-utd-view-host="true"] :where(p, small) {
-    line-height: 1.42;
+    line-height: 1.45;
   }
 }
 
 @media (max-width: 390px) {
-  .workspace {
-    padding-inline: max(13px, env(safe-area-inset-left));
+  :root {
+    --phone-page-gutter: 13px;
   }
 
-  .view-header h1 { font-size: 31px; }
+  .workspace {
+    padding-inline: max(var(--phone-page-gutter), env(safe-area-inset-left));
+  }
 
-  .day-chip span { font-size: 8.5px; }
-  .day-chip strong { font-size: 17px; }
+  .view-header h1 {
+    font-size: 31px;
+  }
+
+  .view-header .add-button span {
+    display: none;
+  }
+
+  .view-header .add-button {
+    width: 44px;
+    padding-inline: 0;
+  }
+
+  .day-chip {
+    min-height: 49px;
+  }
+
+  .day-chip span {
+    font-size: 8.5px;
+  }
+
+  .day-chip strong {
+    font-size: 16px;
+  }
 
   .timeline-item {
     grid-template-columns: 46px 13px minmax(0, 1fr);
@@ -205,15 +306,26 @@
     padding-left: 8px;
   }
 
+  .timeline-content h3,
   .task-list strong,
   .inbox-task-heading strong {
-    font-size: 13px;
+    font-size: 13.5px;
+  }
+
+  .routine-controls :where(label, span, button) {
+    font-size: 10px !important;
   }
 }
 
 @media (hover: none) and (pointer: coarse) {
   :where(button, a):active {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .timeline-item:active,
+  .task-list > li:active,
+  .inbox-list > li:active {
+    background: color-mix(in srgb, var(--green-soft) 24%, transparent) !important;
   }
 }
 
