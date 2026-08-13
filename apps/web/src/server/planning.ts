@@ -7,6 +7,7 @@ import {
   type SchedulerRules,
   type SchedulerWindow,
 } from "@lifeos/scheduler";
+import { shouldScheduleAdaptiveRoutineInWindow } from "./adaptive-routine-planning";
 
 type PlanningErrorCode =
   | "invalid_planning_window"
@@ -246,7 +247,17 @@ function routineForWindow(
       .map((timing) => weekdayInTimeZone(timing.start, timeZone)),
   );
   const daysOfWeek = routine.daysOfWeek.filter((weekday) => !plannedWeekdays.has(weekday));
-  return daysOfWeek.length > 0 ? { ...routine, daysOfWeek } : null;
+  if (daysOfWeek.length === 0) return null;
+
+  if (routine.adaptive) {
+    if (!shouldScheduleAdaptiveRoutineInWindow(routine, window, timeZone)) return null;
+    const currentWeekday = weekdayInTimeZone(window.start, timeZone);
+    return daysOfWeek.includes(currentWeekday)
+      ? { ...routine, daysOfWeek: [currentWeekday] }
+      : null;
+  }
+
+  return { ...routine, daysOfWeek };
 }
 
 export function buildSchedulerInput(
