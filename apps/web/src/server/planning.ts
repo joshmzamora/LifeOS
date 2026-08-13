@@ -7,6 +7,7 @@ import {
   type SchedulerRules,
   type SchedulerWindow,
 } from "@lifeos/scheduler";
+import { routineForAdaptiveWindow } from "./adaptive-routine-planning";
 
 type PlanningErrorCode =
   | "invalid_planning_window"
@@ -240,13 +241,15 @@ function routineForWindow(
   window: SchedulerWindow,
   timeZone: string,
 ): Routine | null {
+  const adaptiveRoutine = routineForAdaptiveWindow(routine, window, timeZone);
+  if (!adaptiveRoutine) return null;
   const plannedWeekdays = new Set(
-    (routine.planned ?? [])
+    (adaptiveRoutine.planned ?? [])
       .filter((timing) => timingOverlapsWindow(timing, window))
       .map((timing) => weekdayInTimeZone(timing.start, timeZone)),
   );
-  const daysOfWeek = routine.daysOfWeek.filter((weekday) => !plannedWeekdays.has(weekday));
-  return daysOfWeek.length > 0 ? { ...routine, daysOfWeek } : null;
+  const daysOfWeek = adaptiveRoutine.daysOfWeek.filter((weekday) => !plannedWeekdays.has(weekday));
+  return daysOfWeek.length > 0 ? { ...adaptiveRoutine, daysOfWeek } : null;
 }
 
 export function buildSchedulerInput(
