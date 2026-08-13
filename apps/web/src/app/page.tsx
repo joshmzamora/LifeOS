@@ -3,6 +3,7 @@ import { NativeContextInteractions } from "@/components/native-context-interacti
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
+import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
@@ -21,6 +22,7 @@ export default function Home() {
       <NativeTabletChrome />
       <UtdIntegrationSurface />
       <UnifiedMobileNavigation />
+      <ProactiveWhatNowSurface />
       <UniversalCommand />
       <OfflineMutationStatus />
       <ServiceWorkerRegistrar />
