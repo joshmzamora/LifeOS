@@ -1,7 +1,14 @@
 "use client";
 
 import { CalendarDays, Inbox, ListTodo, School, Settings } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "settings";
@@ -62,7 +69,11 @@ export function UnifiedMobileNavigation() {
       attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view"],
     });
     const bodyObserver = new MutationObserver(sync);
-    bodyObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-active-view", "data-active"] });
+    bodyObserver.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-active-view", "data-active"],
+    });
     sync();
     return () => {
       observer.disconnect();
@@ -100,13 +111,18 @@ export function UnifiedMobileNavigation() {
     try { navRef.current?.releasePointerCapture(event.pointerId); } catch { /* optional */ }
   }
 
+  const navStyle = {
+    "--tab-count": items.length,
+    "--active-index": visualIndex,
+  } as CSSProperties;
+
   return (
-    <div className={styles.wrap} aria-hidden={false}>
+    <div className={styles.wrap}>
       <nav
         ref={navRef}
         className={styles.nav}
         aria-label="Primary navigation"
-        style={{ "--tab-count": items.length, "--active-index": visualIndex } as React.CSSProperties}
+        style={navStyle}
         data-previewing={previewIndex !== null}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
