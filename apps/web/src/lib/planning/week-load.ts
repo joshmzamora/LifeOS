@@ -1,5 +1,5 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { endOfLocalDay, startOfLocalDay } from "@/lib/dates/calendar";
+import { endOfLocalDay, expandEvents, startOfLocalDay } from "@/lib/dates/calendar";
 
 export interface DayLoad {
   date: string;
@@ -23,25 +23,33 @@ function classify(totalMinutes: number, dueTasks: number): DayLoad["load"] {
   return "light";
 }
 
-export function summarizeWeekLoad(snapshot: LifeOSSnapshot, anchor: Date): DayLoad[] {
+export function summarizeWeekLoad(
+  snapshot: LifeOSSnapshot,
+  anchor: Date,
+  weekStartsOn: 0 | 1 = 0,
+): DayLoad[] {
   const start = startOfLocalDay(anchor);
-  start.setDate(start.getDate() - start.getDay());
+  const day = start.getDay();
+  const distance = weekStartsOn === 1 ? (day === 0 ? 6 : day - 1) : day;
+  start.setDate(start.getDate() - distance);
+  const weekEnd = endOfLocalDay(new Date(start));
+  weekEnd.setDate(weekEnd.getDate() + 6);
+  const occurrences = expandEvents(snapshot.events, start, weekEnd);
 
   return Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(start);
-    day.setDate(start.getDate() + index);
-    const dayStart = startOfLocalDay(day);
-    const dayEnd = endOfLocalDay(day);
-    const fixedMinutes = snapshot.events.reduce((sum, event) => {
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
-      return sum + overlapMinutes(eventStart, eventEnd, dayStart, dayEnd);
-    }, 0);
-    const plannedMinutes = snapshot.workSessions.reduce((sum, session) => {
-      const sessionStart = new Date(session.plannedStart);
-      const sessionEnd = new Date(session.plannedEnd);
-      return sum + overlapMinutes(sessionStart, sessionEnd, dayStart, dayEnd);
-    }, 0);
+    const current = new Date(start);
+    current.setDate(start.getDate() + index);
+    const dayStart = startOfLocalDay(current);
+    const dayEnd = endOfLocalDay(current);
+    const fixedMinutes = occurrences.reduce((sum, event) =>
+      sum + overlapMinutes(event.start, event.end, dayStart, dayEnd), 0);
+    const plannedMinutes = snapshot.workSessions
+      .filter((session) => session.status !== "cancelled" && session.status !== "skipped")
+      .reduce((sum, session) => {
+        const sessionStart = new Date(session.plannedStart);
+        const sessionEnd = new Date(session.plannedEnd);
+        return sum + overlapMinutes(sessionStart, sessionEnd, dayStart, dayEnd);
+      }, 0);
     const dueTasks = snapshot.tasks.filter((task) => {
       if (!task.due || task.completed) return false;
       const due = new Date(task.due);
