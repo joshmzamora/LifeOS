@@ -1,4 +1,5 @@
 import { LifeOSApp } from "@/components/lifeos-app";
+import { MobileSheetGestures } from "@/components/mobile-sheet-gestures";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
@@ -12,6 +13,8 @@ import "./native-tablet.css";
 import "./utd-hub-shell.css";
 import "./mobile-polish.css";
 import "./phone-final.css";
+import "./simple-native-mobile.css";
+import "./simple-native-composer.css";
 
 export default function Home() {
   return (
@@ -19,6 +22,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <LifeOSApp />
       <NativeContextInteractions />
+      <MobileSheetGestures />
       <NativeTabletChrome />
       <UtdIntegrationSurface />
       <UnifiedMobileNavigation />

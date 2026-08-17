@@ -1,0 +1,300 @@
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"],
+  html[data-lifeos-standalone="true"] body {
+    min-height: 100%;
+    background: #f2f2f7;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  }
+
+  html[data-lifeos-standalone="true"] .app-shell {
+    min-height: 100dvh;
+    background: #f2f2f7;
+  }
+
+  html[data-lifeos-standalone="true"] .sidebar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    width: 100%;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 112px);
+    background: #f2f2f7;
+    overscroll-behavior-y: contain;
+    scroll-padding-top: calc(env(safe-area-inset-top) + 12px);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] .view {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header {
+    min-height: 58px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+    padding: 0 2px;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .eyebrow {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(31px, 9vw, 38px);
+    font-weight: 760;
+    letter-spacing: -.035em;
+    line-height: 1;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .add-button {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .82);
+    box-shadow: 0 1px 0 rgba(0,0,0,.05);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header > div:last-child .add-button:last-child {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    display: grid !important;
+    place-items: center;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--green) !important;
+    color: white !important;
+    box-shadow: 0 7px 20px rgba(25, 67, 57, .26) !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add:active {
+    transform: scale(.92);
+  }
+
+  html[data-lifeos-standalone="true"] .focus-strip,
+  html[data-lifeos-standalone="true"] .drift-alert,
+  html[data-lifeos-standalone="true"] .timeline-section,
+  html[data-lifeos-standalone="true"] .task-section,
+  html[data-lifeos-standalone="true"] .connection-banner,
+  html[data-lifeos-standalone="true"] .error-banner,
+  html[data-lifeos-standalone="true"] .change-receipt {
+    border: 0;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: 0 .5px 0 rgba(0,0,0,.04), 0 4px 18px rgba(0,0,0,.035);
+  }
+
+  html[data-lifeos-standalone="true"] .focus-strip {
+    margin: 12px 0 14px;
+    padding: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .focus-copy h2 {
+    font-size: 18px;
+    letter-spacing: -.012em;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading {
+    min-height: 40px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading h2 {
+    font-size: 20px;
+    font-weight: 720;
+    letter-spacing: -.018em;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading > span {
+    color: color-mix(in srgb, var(--ink) 44%, transparent);
+    font-size: 12px;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-section,
+  html[data-lifeos-standalone="true"] .task-section {
+    margin-top: 14px;
+    padding: 10px 12px 12px;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item,
+  html[data-lifeos-standalone="true"] .task-list > li,
+  html[data-lifeos-standalone="true"] .inbox-list > li {
+    min-height: 60px;
+    border-radius: 14px;
+    touch-action: pan-y;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item h3,
+  html[data-lifeos-standalone="true"] .task-list strong,
+  html[data-lifeos-standalone="true"] .inbox-list strong {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item button[aria-label^="Edit "],
+  html[data-lifeos-standalone="true"] .timeline-item button[aria-label^="Delete "],
+  html[data-lifeos-standalone="true"] .task-list button[aria-label^="Edit "],
+  html[data-lifeos-standalone="true"] .task-list button[aria-label^="Delete "],
+  html[data-lifeos-standalone="true"] .inbox-list button[aria-label^="Edit "],
+  html[data-lifeos-standalone="true"] .inbox-list button[aria-label^="Delete "] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .type-label,
+  html[data-lifeos-standalone="true"] .type-dot {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-lifeos-proactive-what-now-host="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(0, 0, 0, .24);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet {
+    width: 100%;
+    max-width: none;
+    max-height: 93dvh;
+    margin: 0;
+    padding-top: 10px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    background: #f9f9fb;
+    box-shadow: 0 -10px 36px rgba(0,0,0,.16);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 5px;
+    margin: 0 auto 7px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, .25);
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header {
+    min-height: 52px;
+    position: sticky;
+    top: -10px;
+    z-index: 3;
+    padding: 8px 16px 10px;
+    background: rgba(249,249,251,.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header .eyebrow {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 720;
+    letter-spacing: -.02em;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header > button {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(118,118,128,.12);
+  }
+
+  html[data-lifeos-standalone="true"] .kind-switch,
+  html[data-lifeos-standalone="true"] .item-form,
+  html[data-lifeos-standalone="true"] .form-actions {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .field input,
+  html[data-lifeos-standalone="true"] .field select,
+  html[data-lifeos-standalone="true"] .field textarea {
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .field textarea {
+    min-height: 92px;
+  }
+
+  html[data-lifeos-standalone="true"] .button-primary,
+  html[data-lifeos-standalone="true"] .button-secondary,
+  html[data-lifeos-standalone="true"] .form-actions button {
+    min-height: 46px;
+    border-radius: 13px;
+    font-size: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 10px 0 calc(4px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(249,249,251,0), rgba(249,249,251,.96) 25%);
+  }
+
+  html[data-lifeos-standalone="true"] .change-receipt {
+    position: sticky;
+    top: 2px;
+    z-index: 20;
+    margin: 0 0 10px;
+  }
+
+  html[data-lifeos-standalone="true"] button,
+  html[data-lifeos-standalone="true"] [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    transition: none !important;
+  }
+}
