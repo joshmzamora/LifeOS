@@ -1,14 +1,7 @@
 "use client";
 
 import { CalendarDays, Inbox, ListTodo, School, Settings } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "settings";
@@ -26,7 +19,7 @@ const BASE_ITEMS = [
   { id: "inbox" as const, label: "Inbox", icon: Inbox },
 ];
 const UTD_ITEM = { id: "utd" as const, label: "UTD", icon: School };
-const SETTINGS_ITEM = { id: "settings" as const, label: "Settings", icon: Settings };
+const SETTINGS_ITEM = { id: "settings" as const, label: "More", icon: Settings };
 
 function readActiveView(): UnifiedView {
   if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
@@ -35,104 +28,121 @@ function readActiveView(): UnifiedView {
   return "today";
 }
 
-function activateView(view: UnifiedView) {
+function activateView(view: UnifiedView): void {
   if (view === "utd") {
     document.querySelector<HTMLButtonElement>('[data-lifeos-utd-nav="true"]')?.click();
     return;
   }
-  const index = CORE_INDEX[view];
-  document.querySelector<HTMLButtonElement>(`.mobile-nav-wrap .nav-item[data-index="${index}"]`)?.click();
+  document.querySelector<HTMLButtonElement>(`.mobile-nav-wrap .nav-item[data-index="${CORE_INDEX[view]}"]`)?.click();
+}
+
+function shouldIgnoreSwipe(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return true;
+  return Boolean(target.closest(
+    "button, a, input, select, textarea, [role='button'], [contenteditable='true'], .day-strip, .task-list > li, .inbox-list > li, .timeline-item, [data-work-session-id]",
+  ));
 }
 
 export function UnifiedMobileNavigation() {
   const [utdEnabled, setUtdEnabled] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-  const pointerId = useRef<number | null>(null);
-  const navRef = useRef<HTMLElement | null>(null);
   const items = useMemo(() => utdEnabled
     ? [...BASE_ITEMS, UTD_ITEM, SETTINGS_ITEM]
     : [...BASE_ITEMS, SETTINGS_ITEM], [utdEnabled]);
-  const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeView));
-  const visualIndex = previewIndex ?? activeIndex;
 
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.lifeosUnifiedMobileNav = "true";
+
     const sync = () => {
       setUtdEnabled(root.dataset.lifeosUtdEnabled === "true");
       setActiveView(readActiveView());
     };
-    const observer = new MutationObserver(sync);
-    observer.observe(root, {
+
+    const rootObserver = new MutationObserver(sync);
+    rootObserver.observe(root, {
       attributes: true,
       attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view"],
     });
+
     const bodyObserver = new MutationObserver(sync);
     bodyObserver.observe(document.body, {
       subtree: true,
       attributes: true,
       attributeFilter: ["data-active-view", "data-active"],
     });
+
     sync();
     return () => {
-      observer.disconnect();
+      rootObserver.disconnect();
       bodyObserver.disconnect();
       delete root.dataset.lifeosUnifiedMobileNav;
     };
   }, []);
 
-  function indexFromX(clientX: number): number {
-    const rect = navRef.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0) return activeIndex;
-    const normalized = Math.min(0.9999, Math.max(0, (clientX - rect.left) / rect.width));
-    return Math.min(items.length - 1, Math.floor(normalized * items.length));
-  }
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const media = window.matchMedia("(max-width: 720px)");
+    if (!media.matches || document.documentElement.dataset.lifeosStandalone !== "true") return;
 
-  function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
-    if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
-    pointerId.current = event.pointerId;
-    setPreviewIndex(indexFromX(event.clientX));
-    try { navRef.current?.setPointerCapture(event.pointerId); } catch { /* optional */ }
-  }
+    let pointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let startedAt = 0;
 
-  function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
-    if (pointerId.current !== event.pointerId) return;
-    setPreviewIndex(indexFromX(event.clientX));
-  }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
+      if (shouldIgnoreSwipe(event.target)) return;
+      if (!(event.target instanceof Element) || !event.target.closest(".workspace")) return;
+      pointerId = event.pointerId;
+      startX = lastX = event.clientX;
+      startY = lastY = event.clientY;
+      startedAt = event.timeStamp;
+    };
 
-  function handlePointerEnd(event: ReactPointerEvent<HTMLElement>) {
-    if (pointerId.current !== event.pointerId) return;
-    const selected = indexFromX(event.clientX);
-    pointerId.current = null;
-    setPreviewIndex(null);
-    const next = items[selected]?.id;
-    if (next) activateView(next);
-    try { navRef.current?.releasePointerCapture(event.pointerId); } catch { /* optional */ }
-  }
+    const onPointerMove = (event: PointerEvent) => {
+      if (pointerId !== event.pointerId) return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+    };
 
-  const navStyle = {
-    "--tab-count": items.length,
-    "--active-index": visualIndex,
-  } as CSSProperties;
+    const finish = (event: PointerEvent) => {
+      if (pointerId !== event.pointerId) return;
+      const dx = lastX - startX;
+      const dy = lastY - startY;
+      const elapsed = Math.max(1, event.timeStamp - startedAt);
+      pointerId = null;
+
+      const horizontal = Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.35;
+      const quickFlick = Math.abs(dx) > 42 && Math.abs(dx / elapsed) > 0.42 && Math.abs(dx) > Math.abs(dy) * 1.5;
+      if (!horizontal && !quickFlick) return;
+
+      const current = readActiveView();
+      const index = items.findIndex((item) => item.id === current);
+      if (index < 0) return;
+      const nextIndex = dx < 0 ? index + 1 : index - 1;
+      const next = items[nextIndex]?.id;
+      if (next) activateView(next);
+    };
+
+    const cancel = () => { pointerId = null; };
+    document.addEventListener("pointerdown", onPointerDown, { passive: true });
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerup", finish, { passive: true });
+    document.addEventListener("pointercancel", cancel, { passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerup", finish);
+      document.removeEventListener("pointercancel", cancel);
+    };
+  }, [items]);
 
   return (
     <div className={styles.wrap}>
-      <nav
-        ref={navRef}
-        className={styles.nav}
-        aria-label="Primary navigation"
-        style={navStyle}
-        data-previewing={previewIndex !== null}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={() => {
-          pointerId.current = null;
-          setPreviewIndex(null);
-        }}
-      >
-        <span className={styles.glass} aria-hidden="true" />
+      <nav className={styles.nav} aria-label="Primary navigation">
         {items.map((item) => {
           const Icon = item.icon;
           const active = activeView === item.id;
@@ -145,7 +155,7 @@ export function UnifiedMobileNavigation() {
               aria-current={active ? "page" : undefined}
               onClick={() => activateView(item.id)}
             >
-              <Icon aria-hidden="true" size={19} strokeWidth={1.8} />
+              <Icon aria-hidden="true" size={21} strokeWidth={active ? 2.25 : 1.9} />
               <span>{item.label}</span>
             </button>
           );
