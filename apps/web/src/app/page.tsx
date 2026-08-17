@@ -14,6 +14,7 @@ import "./utd-hub-shell.css";
 import "./mobile-polish.css";
 import "./phone-final.css";
 import "./simple-native-mobile.css";
+import "./simple-native-composer.css";
 
 export default function Home() {
   return (
