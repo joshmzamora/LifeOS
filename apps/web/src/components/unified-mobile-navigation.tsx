@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Inbox, ListTodo, School, Settings } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "settings";
@@ -49,6 +49,11 @@ export function UnifiedMobileNavigation() {
   const items = useMemo(() => utdEnabled
     ? [...BASE_ITEMS, UTD_ITEM, SETTINGS_ITEM]
     : [...BASE_ITEMS, SETTINGS_ITEM], [utdEnabled]);
+  const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeView));
+  const navStyle = {
+    "--tab-count": items.length,
+    "--active-index": activeIndex,
+  } as CSSProperties;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -143,7 +148,8 @@ export function UnifiedMobileNavigation() {
 
   return (
     <div className={styles.wrap}>
-      <nav className={styles.nav} aria-label="Primary navigation">
+      <nav className={styles.nav} aria-label="Primary navigation" style={navStyle}>
+        <span className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
           const Icon = item.icon;
           const active = activeView === item.id;
@@ -156,7 +162,7 @@ export function UnifiedMobileNavigation() {
               aria-current={active ? "page" : undefined}
               onClick={() => activateView(item.id)}
             >
-              <Icon aria-hidden="true" size={21} strokeWidth={active ? 2.25 : 1.9} />
+              <Icon aria-hidden="true" size={20} strokeWidth={active ? 2.1 : 1.8} />
               <span>{item.label}</span>
             </button>
           );
