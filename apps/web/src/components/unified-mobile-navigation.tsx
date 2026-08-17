@@ -94,6 +94,7 @@ export function UnifiedMobileNavigation() {
 
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
+      if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
       if (shouldIgnoreSwipe(event.target)) return;
       if (!(event.target instanceof Element) || !event.target.closest(".workspace")) return;
       pointerId = event.pointerId;
