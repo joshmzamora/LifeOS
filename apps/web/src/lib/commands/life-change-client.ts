@@ -84,6 +84,29 @@ function extractedValues(intent: AtomicLifeOSIntent): ExtractedValue[] {
     .map(([key, value]) => ({ path: `${root}.${key}`, value }));
 }
 
+export function reviewSummaryForIntent(intent: AtomicLifeOSIntent, fallback: string): string {
+  if (
+    intent.kind !== "create_event" ||
+    !intent.event.title ||
+    !intent.event.start ||
+    !intent.event.end
+  ) return fallback;
+
+  const start = new Date(intent.event.start);
+  const end = new Date(intent.event.end);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return fallback;
+
+  const startLabel = start.toLocaleString([], {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const endLabel = end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return `Add ${intent.event.title} · ${startLabel}–${endLabel}.`;
+}
+
 export function createManualCommand(
   intent: AtomicLifeOSIntent,
   summary: string,
@@ -101,7 +124,7 @@ export function createManualCommand(
     },
     intent,
     interpretation: {
-      summary,
+      summary: reviewSummaryForIntent(intent, summary),
       extracted: extractedValues(intent),
       missing: [],
       clarifications: [],
