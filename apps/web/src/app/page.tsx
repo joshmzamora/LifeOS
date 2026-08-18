@@ -5,6 +5,7 @@ import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSheetGestures } from "@/components/mobile-sheet-gestures";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
+import { NotesSurface } from "@/components/notes-surface";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
@@ -35,6 +36,7 @@ export default function Home() {
       <NativeTabletChrome />
       <UtdIntegrationSurface />
       <GymSurface />
+      <NotesSurface />
       <UnifiedMobileNavigation />
       <ProactiveWhatNowSurface />
       <UniversalCommand />
