@@ -51,14 +51,12 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 type VoiceState = "idle" | "listening" | "finishing";
-type NeuralVoiceStatus = "idle" | "loading" | "ready" | "fallback";
+type NeuralVoiceStatus = "idle" | "loading" | "ready" | "error";
 
 const VOICE_REPLY_STORAGE_KEY = "lifeos.coordinator.voice-replies.v1";
 const NEURAL_VOICE_STORAGE_KEY = "lifeos.coordinator.neural-voice.v1";
 const VOICE_RATE_STORAGE_KEY = "lifeos.coordinator.voice-rate.v1";
-const SPEECH_START_TIMEOUT_MS = 1800;
 const DEFAULT_SPEECH_RATE = 1;
-const NATURAL_SPEECH_PITCH = 1;
 const DEFAULT_NEURAL_VOICE: LifeOSNeuralVoiceId = "af_heart";
 const SPEECH_RATE_OPTIONS = [
   { label: "Relaxed", rate: 0.92 },
@@ -181,13 +179,6 @@ export function rankSpeechVoices(voices: SpeechSynthesisVoice[], language: strin
     });
 }
 
-function preferredSpeechVoice(
-  voices: SpeechSynthesisVoice[],
-  language: string,
-): SpeechSynthesisVoice | undefined {
-  return rankSpeechVoices(voices, language)[0];
-}
-
 function isNeuralVoiceId(value: string): value is LifeOSNeuralVoiceId {
   return LIFEOS_NEURAL_VOICES.some((voice) => voice.id === value);
 }
@@ -286,10 +277,7 @@ export function CoordinatorComposer({
   const handsFreeEnabled = useRef(false);
   const selectedNeuralVoiceRef = useRef<LifeOSNeuralVoiceId>(DEFAULT_NEURAL_VOICE);
   const speechRateRef = useRef(DEFAULT_SPEECH_RATE);
-  const speechUnlocked = useRef(false);
   const speechToken = useRef(0);
-  const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
-  const speechStartTimer = useRef<number | null>(null);
   const neuralVoice = useRef<LifeOSNeuralVoice | null>(null);
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const conversation = useRef<HTMLDivElement | null>(null);
@@ -344,9 +332,6 @@ export function CoordinatorComposer({
     voiceCancelled.current = true;
     recognition.current?.abort();
     speechToken.current += 1;
-    if (speechStartTimer.current !== null) window.clearTimeout(speechStartTimer.current);
-    activeUtterance.current = null;
-    window.speechSynthesis?.cancel();
     neuralVoice.current?.dispose();
     neuralVoice.current = null;
   }, []);
@@ -386,33 +371,6 @@ export function CoordinatorComposer({
     }
   }
 
-  function clearSpeechStartTimer() {
-    if (speechStartTimer.current === null) return;
-    window.clearTimeout(speechStartTimer.current);
-    speechStartTimer.current = null;
-  }
-
-  function primeSpeechSynthesis() {
-    if (speechUnlocked.current || !speakRepliesEnabled.current) return;
-    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
-
-    const primer = new SpeechSynthesisUtterance("\u200B");
-    primer.volume = 1;
-    primer.rate = speechRateRef.current;
-    primer.pitch = NATURAL_SPEECH_PITCH;
-    primer.onstart = () => { speechUnlocked.current = true; };
-    primer.onend = () => {
-      if (activeUtterance.current === primer) activeUtterance.current = null;
-    };
-    primer.onerror = () => {
-      if (activeUtterance.current === primer) activeUtterance.current = null;
-    };
-    activeUtterance.current = primer;
-    window.speechSynthesis.resume();
-    window.speechSynthesis.speak(primer);
-  }
-
   function updateNeuralProgress(progress: NeuralVoiceProgress) {
     setNeuralVoiceStatus("loading");
     setNeuralVoiceProgress(progress.progress);
@@ -436,11 +394,7 @@ export function CoordinatorComposer({
 
   function stopSpeaking(resumeListening = false) {
     speechToken.current += 1;
-    clearSpeechStartTimer();
     neuralVoice.current?.stop();
-    window.speechSynthesis?.cancel();
-    window.speechSynthesis?.resume();
-    activeUtterance.current = null;
     setVoicePreparing(false);
     setSpeaking(false);
     if (resumeListening && handsFreeEnabled.current) {
@@ -448,80 +402,6 @@ export function CoordinatorComposer({
         if (handsFreeEnabled.current && !recognition.current && !submissionInFlight.current) startVoice();
       }, 180);
     }
-  }
-
-  function speakWithSystemVoice(message: string, shouldResume: boolean, token: number) {
-    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      setSpeaking(false);
-      setVoicePreparing(false);
-      setError("Voice playback is not available in this browser.");
-      if (handsFreeEnabled.current) {
-        handsFreeEnabled.current = false;
-        setHandsFree(false);
-      }
-      return;
-    }
-
-    const synth = window.speechSynthesis;
-    clearSpeechStartTimer();
-    synth.cancel();
-    synth.resume();
-
-    const utterance = new SpeechSynthesisUtterance(speechFriendlyText(message));
-    const language = navigator.language || "en-US";
-    let started = false;
-    utterance.lang = language;
-    utterance.rate = speechRateRef.current;
-    utterance.pitch = NATURAL_SPEECH_PITCH;
-    utterance.volume = 1;
-    const voice = preferredSpeechVoice(synth.getVoices(), language);
-    if (voice) utterance.voice = voice;
-    activeUtterance.current = utterance;
-
-    utterance.onstart = () => {
-      if (speechToken.current !== token) return;
-      started = true;
-      speechUnlocked.current = true;
-      clearSpeechStartTimer();
-      setError(null);
-      setVoicePreparing(false);
-      setSpeaking(true);
-    };
-
-    const finish = () => {
-      if (speechToken.current !== token) return;
-      clearSpeechStartTimer();
-      activeUtterance.current = null;
-      setVoicePreparing(false);
-      setSpeaking(false);
-      resumeHandsFreeAfterSpeech(shouldResume);
-    };
-
-    utterance.onend = finish;
-    utterance.onerror = (event) => {
-      if (speechToken.current !== token) return;
-      const playbackError = speechPlaybackErrorMessage(event.error);
-      if (playbackError) {
-        setError(playbackError);
-        if (handsFreeEnabled.current) {
-          handsFreeEnabled.current = false;
-          setHandsFree(false);
-        }
-      }
-      finish();
-    };
-
-    synth.speak(utterance);
-    synth.resume();
-    speechStartTimer.current = window.setTimeout(() => {
-      if (speechToken.current !== token || started) return;
-      synth.resume();
-      setError("LifeOS is waiting for audio permission. Tap Voice replies once, then try Preview in Voice sound.");
-      if (handsFreeEnabled.current) {
-        handsFreeEnabled.current = false;
-        setHandsFree(false);
-      }
-    }, SPEECH_START_TIMEOUT_MS);
   }
 
   function speakLifeOS(message: string, resumeHandsFree = true, force = false) {
@@ -533,9 +413,7 @@ export function CoordinatorComposer({
 
     const token = speechToken.current + 1;
     speechToken.current = token;
-    clearSpeechStartTimer();
     neuralVoice.current?.stop();
-    window.speechSynthesis?.cancel();
     setError(null);
     setVoicePreparing(true);
     setSpeaking(false);
@@ -561,10 +439,15 @@ export function CoordinatorComposer({
         resumeHandsFreeAfterSpeech(shouldResume);
       } catch {
         if (speechToken.current !== token) return;
-        setNeuralVoiceStatus("fallback");
+        setNeuralVoiceStatus("error");
         setNeuralVoiceProgress(null);
-        setVoicePreparing(true);
-        speakWithSystemVoice(message, shouldResume, token);
+        setVoicePreparing(false);
+        setSpeaking(false);
+        setError("Neural voice couldn’t start. LifeOS will not switch voices. Tap Voice or Preview to retry.");
+        if (handsFreeEnabled.current) {
+          handsFreeEnabled.current = false;
+          setHandsFree(false);
+        }
       }
     })();
   }
@@ -601,7 +484,6 @@ export function CoordinatorComposer({
     if (!message || !beginCoordinatorSubmission(submissionInFlight)) return;
     stopSpeaking(false);
     if (speakRepliesEnabled.current && neuralVoiceSupported()) void getNeuralVoice().unlock().catch(() => undefined);
-    primeSpeechSynthesis();
     setBusy(true);
     setError(null);
     setResult(null);
@@ -684,9 +566,8 @@ export function CoordinatorComposer({
       return;
     }
 
-    if (speaking || voicePreparing || window.speechSynthesis?.speaking) stopSpeaking(false);
+    if (speaking || voicePreparing) stopSpeaking(false);
     if (speakRepliesEnabled.current && neuralVoiceSupported()) void getNeuralVoice().unlock().catch(() => undefined);
-    primeSpeechSynthesis();
     setError(null);
     setVoiceFinal("");
     setVoiceInterim("");
@@ -822,8 +703,8 @@ export function CoordinatorComposer({
       setError("Hands-free mode needs browser speech recognition. You can still use the microphone button or your keyboard's dictation microphone.");
       return;
     }
-    if (!neuralVoiceSupported() && (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined")) {
-      setError("Hands-free mode needs voice playback, which is not available here.");
+    if (!neuralVoiceSupported()) {
+      setError("Hands-free mode needs LifeOS neural voice playback, which is not available here.");
       return;
     }
 
@@ -831,7 +712,7 @@ export function CoordinatorComposer({
     handsFreeEnabled.current = true;
     setHandsFree(true);
     setError(null);
-    if (neuralVoiceSupported()) void getNeuralVoice().unlock().catch(() => undefined);
+    void getNeuralVoice().unlock().catch(() => undefined);
     speakLifeOS("Hands-free ready.", true);
   }
 
@@ -864,9 +745,9 @@ export function CoordinatorComposer({
     ? "Neural voice ready · generated locally in this browser"
     : neuralVoiceStatus === "loading"
       ? `Preparing neural voice${neuralVoiceProgress !== null ? ` · ${neuralVoiceProgress}%` : "…"}`
-      : neuralVoiceStatus === "fallback"
-        ? "Neural voice could not load here · using the best system fallback"
-        : "First use downloads the neural voice model once, then your browser can reuse its cache.";
+      : neuralVoiceStatus === "error"
+        ? "Neural voice needs a retry · LifeOS will never switch to a system voice"
+        : "LifeOS warms the neural model in the background so voice replies are ready when you need them.";
 
   return (
     <section className={styles.composer} aria-labelledby="coordinator-title">
@@ -889,7 +770,7 @@ export function CoordinatorComposer({
         >
           {speakReplies ? <Volume2 aria-hidden="true" size={15} /> : <VolumeX aria-hidden="true" size={15} />}
           <span>Voice</span>
-          <small>{speakReplies ? neuralVoiceStatus === "loading" ? "Loading" : "Neural" : "Off"}</small>
+          <small>{speakReplies ? neuralVoiceStatus === "loading" ? "Loading" : neuralVoiceStatus === "error" ? "Retry" : "Neural" : "Off"}</small>
         </button>
         <button
           type="button"
@@ -924,7 +805,7 @@ export function CoordinatorComposer({
               <strong>Neural voice</strong>
               <span>{currentVoiceLabel} · {paceLabel}</span>
             </div>
-            <button type="button" onClick={previewVoice} disabled={speaking || voicePreparing}>{voicePreparing ? "Preparing…" : "Preview"}</button>
+            <button type="button" onClick={previewVoice} disabled={speaking || voicePreparing}>{voicePreparing ? "Preparing…" : neuralVoiceStatus === "error" ? "Retry" : "Preview"}</button>
           </div>
           <label className={styles.voiceSelectRow}>
             <span>Voice</span>
