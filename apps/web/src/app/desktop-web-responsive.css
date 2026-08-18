@@ -1,0 +1,20 @@
+@media (min-width: 1121px) {
+  html[data-lifeos-desktop-web="true"] section[aria-label="Active workout"] > aside {
+    left: calc(50% + 134px) !important;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1120px) {
+  html[data-lifeos-desktop-web="true"] .sheet-backdrop {
+    left: 232px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet {
+    width: min(440px, calc(100vw - 248px));
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="Gym navigation"],
+  html[data-lifeos-desktop-web="true"] section[aria-label="Active workout"] > aside {
+    left: calc(50% + 116px) !important;
+  }
+}
