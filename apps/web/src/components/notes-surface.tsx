@@ -372,7 +372,9 @@ export function NotesSurface() {
     const root = document.documentElement;
     if (open) root.dataset.lifeosNotesView = "true";
     else delete root.dataset.lifeosNotesView;
-    return () => delete root.dataset.lifeosNotesView;
+    return () => {
+      delete root.dataset.lifeosNotesView;
+    };
   }, [open]);
 
   useEffect(() => {
@@ -722,7 +724,7 @@ export function NotesSurface() {
         options.push({ kind: "event", id: event.id, label: event.title });
       }
       for (const routine of snapshot.routines.slice(0, 4)) {
-        options.push({ kind: "routine", id: routine.id, label: routine.name });
+        options.push({ kind: "routine", id: routine.id, label: routine.title });
       }
     } catch {
       // Today remains available when the schedule itself is offline.
