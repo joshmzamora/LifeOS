@@ -513,7 +513,7 @@ export function GymSurface() {
       }),
       restEndsAt: hasLaterSupersetExercise ? workout.restEndsAt : Date.now() + workout.restSeconds * 1_000,
     }));
-    setClock(Date.now());
+    setClock((current) => current + 1);
     if (message) setPrToast(message);
     navigator.vibrate?.(message ? [45, 35, 75] : 35);
   };
@@ -631,11 +631,11 @@ export function GymSurface() {
   const openPlateCalculator = (exerciseId: string, setId: string) => {
     const exercise = active?.exercises.find((item) => item.id === exerciseId);
     const set = exercise?.sets.find((item) => item.id === setId);
-    const target = set?.weight ?? (focusedSet?.setId === setId ? set?.weight : null) ?? (state.unit === "lb" ? 135 : 60);
+    const target = set?.weight ?? (state.unit === "lb" ? 135 : 60);
     setPlateCalc({
       exerciseId,
       setId,
-      target: target ?? (state.unit === "lb" ? 135 : 60),
+      target,
       bar: state.unit === "lb" ? 45 : 20,
     });
     setExerciseMenuId(null);
@@ -694,7 +694,7 @@ export function GymSurface() {
     const exercise = active?.exercises.find((item) => item.id === exerciseId);
     const next = exercise?.sets[setIndex + 1];
     if (next) window.setTimeout(() => inputRefs.current[`${next.id}-weight`]?.focus(), 0);
-    else if (lastSet) (event.currentTarget as HTMLInputElement).blur();
+    else if (lastSet) event.currentTarget.blur();
   };
 
   const openExercisePicker = (target: ExerciseTarget) => {
