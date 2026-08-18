@@ -203,6 +203,14 @@ function looksDateLike(line: string): boolean {
     || MONTH_NAME_PATTERN.test(line);
 }
 
+function hasExplicitYear(line: string): boolean {
+  if (ISO_DATE_PATTERN.test(line)) return true;
+  const named = MONTH_NAME_PATTERN.exec(line);
+  if (named?.[3]) return true;
+  const numeric = NUMERIC_DATE_PATTERN.exec(line);
+  return Boolean(numeric?.[3]);
+}
+
 export function parseSyllabusText(text: string, options: SyllabusImportOptions): SyllabusImportReview {
   const rawLines = text.split(/\r?\n/);
   const lines = rawLines.map((line) => line.trim()).filter(Boolean);
@@ -216,7 +224,8 @@ export function parseSyllabusText(text: string, options: SyllabusImportOptions):
     const extracted = extractDate(line, options.defaultYear);
     if (!extracted) {
       if (looksDateLike(line)) {
-        warnings.push(`Line ${index + 1}: date could not be resolved${options.defaultYear ? "" : " without a year"}.`);
+        const missingYear = options.defaultYear === undefined && !hasExplicitYear(line);
+        warnings.push(`Line ${index + 1}: date could not be resolved${missingYear ? " without a year" : ""}.`);
       }
       return;
     }
