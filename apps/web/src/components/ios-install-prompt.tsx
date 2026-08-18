@@ -11,14 +11,6 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const APPLE_STEPS = [
-  { label: "Open Safari menu", detail: "Tap ••• in Safari.", icon: MoreHorizontal },
-  { label: "Tap Share", detail: "Choose Share from the menu.", icon: Share },
-  { label: "Add to Home Screen", detail: "If needed, tap View More first.", icon: Plus },
-  { label: "Keep Open as Web App on", detail: "Then tap Add.", icon: Smartphone },
-  { label: "Open LifeOS", detail: "Launch it from the new Home Screen icon.", icon: Check },
-];
-
 function standaloneApp(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true"
     || window.matchMedia("(display-mode: standalone)").matches
@@ -78,9 +70,7 @@ export function MobileInstallGate() {
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="mobile-install-title">
       <div className={styles.stage}>
         <div className={styles.brand} aria-hidden="true">
-          <span className={styles.appIcon}>
-            <i />
-          </span>
+          <span className={styles.appIcon}><i /></span>
         </div>
 
         <section className={styles.sheet}>
@@ -96,37 +86,29 @@ export function MobileInstallGate() {
             <>
               <div className={styles.installHeading}>
                 <p className={styles.eyebrow}>Install LifeOS</p>
-                <h1 id="mobile-install-title">Add it to your Home Screen</h1>
+                <h1 id="mobile-install-title">Add LifeOS to your Home Screen</h1>
                 <div className={styles.syncBadge}><Check aria-hidden="true" size={13} /> Workspace linked</div>
               </div>
 
-              <ol className={styles.progressSteps} aria-label="Installation steps">
-                {APPLE_STEPS.map((step) => {
-                  const Icon = step.icon;
-                  return (
-                    <li key={step.label}>
-                      <div
-                        style={{
-                          minHeight: 58,
-                          display: "grid",
-                          gridTemplateColumns: "32px minmax(0, 1fr)",
-                          alignItems: "center",
-                          gap: 9,
-                          padding: "7px 10px",
-                        }}
-                      >
-                        <span className={styles.progressIcon}><Icon aria-hidden="true" size={15} /></span>
-                        <span style={{ minWidth: 0, display: "grid", gap: 2 }}>
-                          <strong>{step.label}</strong>
-                          <small>{step.detail}</small>
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+              <div className={styles.installPath} aria-label="Safari install path">
+                <div className={styles.pathRow}>
+                  <span className={styles.pathItem}><MoreHorizontal aria-hidden="true" size={17} /><strong>•••</strong></span>
+                  <span className={styles.pathArrow}>›</span>
+                  <span className={styles.pathItem}><Share aria-hidden="true" size={17} /><strong>Share</strong></span>
+                  <span className={styles.pathArrow}>›</span>
+                  <span className={styles.pathItem}><Plus aria-hidden="true" size={17} /><strong>Add to Home Screen</strong></span>
+                </div>
 
-              <p className={styles.installFootnote}>Follow these steps in Safari, then open LifeOS from the new Home Screen icon.</p>
+                <div className={styles.finalRow}>
+                  <span className={styles.finalIcon}><Smartphone aria-hidden="true" size={19} /></span>
+                  <span>
+                    <strong>On the final screen</strong>
+                    <small>Keep Open as Web App on, then tap Add.</small>
+                  </span>
+                </div>
+              </div>
+
+              <p className={styles.installFootnote}>If Add to Home Screen is hidden, tap View More. After adding it, open LifeOS from the new icon.</p>
             </>
           ) : (
             <>

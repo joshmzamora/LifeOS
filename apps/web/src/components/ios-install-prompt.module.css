@@ -19,43 +19,43 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-top: max(20px, calc(env(safe-area-inset-top) + 10px));
+  padding-top: max(18px, calc(env(safe-area-inset-top) + 8px));
 }
 
 .brand {
-  min-height: 24dvh;
+  min-height: 22dvh;
   display: grid;
   place-content: center;
   justify-items: center;
-  padding: 22px 24px 28px;
+  padding: 18px 24px 24px;
 }
 
 .appIcon {
-  width: 82px;
-  height: 82px;
+  width: 78px;
+  height: 78px;
   position: relative;
   display: block;
   border: 1px solid rgba(244, 241, 232, .22);
   border-radius: 21px;
   background: #173f38;
-  box-shadow: 0 22px 50px rgba(5, 22, 19, .32), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  box-shadow: 0 20px 48px rgba(5, 22, 19, .32), inset 0 0 0 1px rgba(255, 255, 255, .04);
 }
 
 .appIcon::before {
   content: "";
   position: absolute;
-  inset: 21px 19px 19px 24px;
-  border-left: 7px solid #f4f1e8;
-  border-bottom: 7px solid #f4f1e8;
+  inset: 20px 18px 18px 22px;
+  border-left: 6px solid #f4f1e8;
+  border-bottom: 6px solid #f4f1e8;
   border-radius: 0 0 0 5px;
 }
 
 .appIcon i {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   position: absolute;
-  top: 24px;
-  right: 22px;
+  top: 22px;
+  right: 21px;
   border-radius: 50%;
   background: #d16f4a;
 }
@@ -74,7 +74,7 @@
   width: 38px;
   height: 4px;
   display: block;
-  margin: -8px auto 19px;
+  margin: -8px auto 18px;
   border-radius: 999px;
   background: #cbc5b8;
 }
@@ -97,7 +97,7 @@
   max-width: 350px;
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(31px, 8.7vw, 42px);
+  font-size: clamp(30px, 8.4vw, 41px);
   font-weight: 500;
   letter-spacing: -.042em;
   line-height: .98;
@@ -121,169 +121,96 @@
   white-space: nowrap;
 }
 
-.liveCoach {
-  margin: 20px 0 12px;
-  padding: 15px;
-  border: 1px solid rgba(23, 63, 56, .13);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, .8);
-  box-shadow: 0 9px 28px rgba(25, 32, 30, .055), inset 0 1px 0 rgba(255, 255, 255, .88);
-}
-
-.liveCoach[data-followed="true"] {
-  border-color: rgba(63, 120, 144, .24);
-  background: #f8fbfc;
-}
-
-.liveCoachTop {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 10px;
-}
-
-.liveNumber {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #173f38;
-  color: white;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.liveCoachTop > div {
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.liveCoachTop small {
-  color: #7b817e;
-  font-size: 8.5px;
-  font-weight: 740;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-}
-
-.liveCoachTop strong {
+.installPath {
+  margin-top: 18px;
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 760;
-  text-overflow: ellipsis;
+  border: 1px solid #dfdbd0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .66);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+
+.pathRow {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pathRow::-webkit-scrollbar {
+  display: none;
+}
+
+.pathItem {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #173f38;
   white-space: nowrap;
 }
 
-.liveIcon {
-  width: 40px;
-  height: 40px;
+.pathItem svg {
+  flex: 0 0 auto;
+}
+
+.pathItem strong {
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.pathArrow {
+  flex: 0 0 auto;
+  color: #9a9f9c;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.finalRow {
+  min-height: 62px;
   display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: #e2ebe6;
-  color: #173f38;
-}
-
-.liveCoach > p {
-  margin: 12px 0 0 44px;
-  color: #59615d;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.liveCoach .secondaryHint {
-  margin-top: 7px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #efede6;
-  color: #4e5652;
-  font-size: 10px;
-}
-
-.progressSteps {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #dfdbd0;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, .54);
-  list-style: none;
-}
-
-.progressSteps li {
-  border-bottom: 1px solid #e3dfd5;
-}
-
-.progressSteps li:last-child {
-  border-bottom: 0;
-}
-
-.progressSteps button {
-  width: 100%;
-  min-height: 58px;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 18px;
+  grid-template-columns: 38px minmax(0, 1fr);
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  border: 0;
-  background: transparent;
-  color: #19201e;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid #e3dfd5;
+  background: rgba(226, 235, 230, .58);
 }
 
-.progressSteps li[data-active="true"] button {
-  background: rgba(23, 63, 56, .055);
-}
-
-.progressSteps li[data-complete="true"] button {
-  color: #59615d;
-}
-
-.progressIcon {
-  width: 30px;
-  height: 30px;
+.finalIcon {
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: #ebe8df;
-  color: #59615d;
-}
-
-.progressSteps li[data-active="true"] .progressIcon,
-.progressSteps li[data-complete="true"] .progressIcon {
+  border-radius: 12px;
   background: #dce7e1;
   color: #173f38;
 }
 
-.progressSteps button > span:nth-child(2) {
+.finalRow > span:last-child {
   min-width: 0;
   display: grid;
   gap: 2px;
 }
 
-.progressSteps strong,
-.progressSteps small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.finalRow strong,
+.finalRow small {
+  display: block;
+  margin: 0;
 }
 
-.progressSteps strong {
-  font-size: 11.5px;
-  font-weight: 720;
+.finalRow strong {
+  font-size: 12px;
+  font-weight: 760;
 }
 
-.progressSteps small {
-  color: #737a76;
-  font-size: 9px;
-}
-
-.progressSteps button > svg {
-  color: #a0a49f;
+.finalRow small {
+  color: #59615d;
+  font-size: 10px;
+  line-height: 1.35;
 }
 
 .installFootnote {
@@ -386,25 +313,25 @@
 
 @media (max-width: 390px) {
   .brand {
-    min-height: 20dvh;
-    padding-bottom: 22px;
+    min-height: 18dvh;
+    padding-bottom: 18px;
   }
 
   .appIcon {
-    width: 72px;
-    height: 72px;
+    width: 68px;
+    height: 68px;
     border-radius: 19px;
   }
 
   .appIcon::before {
-    inset: 19px 17px 17px 21px;
-    border-left-width: 6px;
-    border-bottom-width: 6px;
+    inset: 18px 16px 16px 19px;
+    border-left-width: 5px;
+    border-bottom-width: 5px;
   }
 
   .appIcon i {
-    top: 21px;
-    right: 20px;
+    top: 19px;
+    right: 18px;
   }
 
   .sheet {
@@ -418,15 +345,21 @@
   .syncBadge {
     position: static;
     width: fit-content;
-    margin-top: 10px;
+    margin-top: 9px;
   }
 
-  .liveCoach {
-    margin-top: 14px;
+  .pathRow {
+    min-height: 64px;
+    gap: 5px;
+    padding-inline: 10px;
   }
 
-  .progressSteps button {
-    min-height: 54px;
+  .pathItem {
+    gap: 4px;
+  }
+
+  .pathItem strong {
+    font-size: 10px;
   }
 }
 
