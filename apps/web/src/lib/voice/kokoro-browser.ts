@@ -46,6 +46,8 @@ const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const KOKORO_MODULE = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
 const AUTO_PREPARE_FALLBACK_MS = 1_200;
 const AUTO_PREPARE_IDLE_TIMEOUT_MS = 2_500;
+const MODEL_LOAD_TIMEOUT_MS = 45_000;
+const AUDIO_GENERATION_TIMEOUT_MS = 30_000;
 
 const WORKER_SOURCE = `
 import { KokoroTTS } from ${JSON.stringify(KOKORO_MODULE)};
@@ -125,8 +127,22 @@ const sharedPending = new Map<number, PendingRequest>();
 const sharedProgressListeners = new Map<number, (progress: NeuralVoiceProgress) => void>();
 const sharedLoadProgressListeners = new Set<(progress: NeuralVoiceProgress) => void>();
 
+export function isAppleMobileDeviceForNeuralVoice(
+  userAgent: string,
+  platform: string,
+  maxTouchPoints: number,
+): boolean {
+  return /iPad|iPhone|iPod/i.test(userAgent)
+    || (platform === "MacIntel" && maxTouchPoints > 1);
+}
+
 export function neuralVoiceSupported(): boolean {
   if (typeof window === "undefined") return false;
+  if (typeof navigator !== "undefined" && isAppleMobileDeviceForNeuralVoice(
+    navigator.userAgent,
+    navigator.platform,
+    navigator.maxTouchPoints,
+  )) return false;
   const browserWindow = window as WebkitAudioWindow;
   return typeof Worker !== "undefined" && typeof Blob !== "undefined" && Boolean(window.AudioContext ?? browserWindow.webkitAudioContext);
 }
@@ -205,7 +221,28 @@ function loadSharedModel(onProgress?: (progress: NeuralVoiceProgress) => void): 
   const requestId = ++sharedRequestId;
   sharedLoadRequestId = requestId;
   const load = new Promise<void>((resolve, reject) => {
-    sharedPending.set(requestId, { resolve: () => resolve(), reject });
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      const error = new Error("Neural voice model took too long to prepare.");
+      resetSharedWorker(error);
+      reject(error);
+    }, MODEL_LOAD_TIMEOUT_MS);
+    sharedPending.set(requestId, {
+      resolve: () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve();
+      },
+      reject: (error) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        reject(error);
+      },
+    });
     getSharedWorker().postMessage({ type: "load", requestId });
   });
   sharedLoadPromise = load.finally(() => {
@@ -226,9 +263,27 @@ function generateSharedAudio(
 ): Promise<ArrayBuffer> {
   const requestId = ++sharedRequestId;
   return new Promise<ArrayBuffer>((resolve, reject) => {
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      sharedPending.delete(requestId);
+      sharedProgressListeners.delete(requestId);
+      reject(new Error("Neural voice generation took too long."));
+    }, AUDIO_GENERATION_TIMEOUT_MS);
     sharedPending.set(requestId, {
-      resolve: (value) => value ? resolve(value) : reject(new Error("Neural voice returned no audio.")),
-      reject,
+      resolve: (value) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        value ? resolve(value) : reject(new Error("Neural voice returned no audio."));
+      },
+      reject: (error) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        reject(error);
+      },
     });
     if (onProgress) sharedProgressListeners.set(requestId, onProgress);
     getSharedWorker().postMessage({
