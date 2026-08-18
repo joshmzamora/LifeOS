@@ -19,7 +19,8 @@
     pointer-events: none !important;
   }
 
-  :global(html[data-lifeos-keyboard="true"]) .wrap {
+  :global(html[data-lifeos-keyboard="true"]) .wrap,
+  :global(html[data-lifeos-sheet-open="true"]) .wrap {
     opacity: 0;
     pointer-events: none;
     transform: translateY(16px);
@@ -141,7 +142,8 @@
   }
 
   :global(html[data-lifeos-keyboard="true"]) :global(.mobile-quick-add),
-  :global(html[data-lifeos-utd-view="true"]) :global(.mobile-quick-add) {
+  :global(html[data-lifeos-utd-view="true"]) :global(.mobile-quick-add),
+  :global(html[data-lifeos-sheet-open="true"]) :global(.mobile-quick-add) {
     opacity: 0;
     pointer-events: none;
   }

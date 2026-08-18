@@ -96,11 +96,15 @@
     min-height: 42px;
     padding-inline: 12px;
     box-shadow: 0 8px 24px rgba(25, 32, 30, .1);
+    transition: opacity 140ms ease, transform 160ms ease;
   }
 
   html[data-lifeos-keyboard="true"] .launcher,
-  html[data-lifeos-utd-view="true"] .launcher {
-    display: none;
+  html[data-lifeos-utd-view="true"] .launcher,
+  html[data-lifeos-sheet-open="true"] .launcher {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
   }
 
   .backdrop {

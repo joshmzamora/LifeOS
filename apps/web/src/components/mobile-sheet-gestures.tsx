@@ -31,7 +31,18 @@ export function MobileSheetGestures() {
   useEffect(() => {
     if (!standalonePhone()) return;
 
+    const root = document.documentElement;
     let gesture: ActiveSheetGesture | null = null;
+
+    const syncSheetState = () => {
+      const open = Boolean(document.querySelector(".sheet-backdrop .add-sheet"));
+      if (open) root.dataset.lifeosSheetOpen = "true";
+      else delete root.dataset.lifeosSheetOpen;
+    };
+
+    const sheetObserver = new MutationObserver(syncSheetState);
+    sheetObserver.observe(document.body, { childList: true, subtree: true });
+    syncSheetState();
 
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
@@ -105,6 +116,8 @@ export function MobileSheetGestures() {
     document.addEventListener("pointerup", finish, { passive: true });
     document.addEventListener("pointercancel", cancel, { passive: true });
     return () => {
+      sheetObserver.disconnect();
+      delete root.dataset.lifeosSheetOpen;
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerup", finish);
