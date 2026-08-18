@@ -53,7 +53,7 @@ export function UnifiedMobileNavigation() {
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [moreOpen, setMoreOpen] = useState(false);
   const activePrimary = primaryView(activeView);
-  const activeIndex = Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
+  const activeIndex = moreOpen ? 2 : Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
   const navStyle = {
     "--tab-count": ITEMS.length,
     "--active-index": activeIndex,
