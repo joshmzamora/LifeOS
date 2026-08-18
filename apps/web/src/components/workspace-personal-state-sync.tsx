@@ -38,9 +38,23 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
     return payload as GymState;
   }
   if (namespace === "academics") {
-    const state = payload as Partial<AcademicWorkspace>;
-    if (state.version !== 1 || !Array.isArray(state.courses) || !Array.isArray(state.work)) return null;
-    return payload as AcademicWorkspace;
+    const state = payload as {
+      version?: number;
+      courses?: unknown;
+      sections?: unknown;
+      work?: unknown;
+      syllabus?: unknown;
+      grades?: unknown;
+    };
+    if ((state.version !== 1 && state.version !== 2) || !Array.isArray(state.courses) || !Array.isArray(state.work)) return null;
+    return {
+      version: 2,
+      courses: state.courses as AcademicWorkspace["courses"],
+      sections: Array.isArray(state.sections) ? state.sections as AcademicWorkspace["sections"] : [],
+      work: state.work as AcademicWorkspace["work"],
+      syllabus: Array.isArray(state.syllabus) ? state.syllabus as AcademicWorkspace["syllabus"] : [],
+      grades: Array.isArray(state.grades) ? state.grades as AcademicWorkspace["grades"] : [],
+    } satisfies AcademicWorkspace;
   }
   return normalizePreferences(payload) satisfies LifeOSPreferences;
 }
