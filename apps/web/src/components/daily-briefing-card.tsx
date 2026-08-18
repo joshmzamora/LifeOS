@@ -1,5 +1,5 @@
 import type { DailyBriefing } from "@/lib/notifications/notification-coordinator";
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, RefreshCw } from "lucide-react";
 import styles from "./daily-briefing-card.module.css";
 
 interface DailyBriefingCardProps {
@@ -25,64 +25,82 @@ function commitmentTime(briefing: DailyBriefing): string | undefined {
 }
 
 function deadlineRiskLabel(item: DailyBriefing["deadlinesAtRisk"][number]): string {
-  if (item.estimateMissing) return `${item.title} (estimate needed)`;
-  return `${item.title} (${minutesLabel(item.remainingMinutes)} at risk)`;
+  if (item.estimateMissing) return `${item.title} needs an estimate`;
+  return `${item.title} · ${minutesLabel(item.remainingMinutes)} at risk`;
 }
 
 export function DailyBriefingCard({ briefing, isToday, onReviewReplan }: DailyBriefingCardProps) {
   const nextCommitmentTime = commitmentTime(briefing);
-  const heading = isToday
-    ? briefing.period === "evening" ? "Today’s progress" : "Today at a glance"
-    : "Day outlook";
+  const metrics = [
+    briefing.plannedSessions > 0
+      ? `${briefing.plannedSessions} work session${briefing.plannedSessions === 1 ? "" : "s"}`
+      : null,
+    briefing.plannedMinutes > 0 ? `${minutesLabel(briefing.plannedMinutes)} planned` : null,
+    briefing.completedMinutes > 0 ? `${minutesLabel(briefing.completedMinutes)} done` : null,
+    briefing.fixedCommitments > 0
+      ? `${briefing.fixedCommitments} fixed commitment${briefing.fixedCommitments === 1 ? "" : "s"}`
+      : null,
+  ].filter((value): value is string => Boolean(value));
+  const hasConcreteRisk = briefing.deadlinesAtRisk.length > 0
+    || briefing.carriedForward.length > 0
+    || briefing.remainingUnscheduledMinutes > 0;
+  const heading = briefing.replanAdvisable
+    ? "Needs a quick review"
+    : isToday && briefing.period === "evening"
+      ? "Today’s progress"
+      : isToday
+        ? "On track"
+        : "Day outlook";
 
   return (
     <section className={styles.briefing} data-attention={briefing.replanAdvisable} aria-labelledby="daily-briefing-title">
       <div className={styles.heading}>
         <div>
-          <span className={styles.kicker}><CalendarDays aria-hidden="true" size={13} /> Daily briefing</span>
+          <span className={styles.kicker}>Day summary</span>
           <h2 id="daily-briefing-title">{heading}</h2>
         </div>
         <span className={styles.planState}>
           {briefing.replanAdvisable
-            ? <><AlertTriangle aria-hidden="true" size={13} /> Plan needs attention</>
-            : <><CheckCircle2 aria-hidden="true" size={13} /> Plan looks steady</>}
+            ? <><AlertTriangle aria-hidden="true" size={12} /> Review</>
+            : <><CheckCircle2 aria-hidden="true" size={12} /> Steady</>}
         </span>
       </div>
 
-      <dl className={styles.metrics}>
-        <div><dt>Work sessions</dt><dd>{briefing.plannedSessions}</dd></div>
-        <div><dt>Planned effort</dt><dd>{minutesLabel(briefing.plannedMinutes)}</dd></div>
-        <div><dt>Completed</dt><dd>{minutesLabel(briefing.completedMinutes)}</dd></div>
-        <div><dt>Fixed commitments</dt><dd>{briefing.fixedCommitments}</dd></div>
-      </dl>
+      <div className={styles.metrics} aria-label="Day totals">
+        {(metrics.length > 0 ? metrics : ["No scheduled blocks yet"]).map((metric) => (
+          <span key={metric}>{metric}</span>
+        ))}
+      </div>
 
       <div className={styles.outlook}>
-        {briefing.reasons.length > 0 && (
+        {briefing.deadlinesAtRisk.length > 0 && (
           <p data-warning="true">
-            <AlertTriangle aria-hidden="true" size={14} />
-            <span>Why LifeOS flagged this: {briefing.reasons.join(" · ")}</span>
+            <AlertTriangle aria-hidden="true" size={13} />
+            <span>{briefing.deadlinesAtRisk.map(deadlineRiskLabel).join(" · ")}</span>
           </p>
         )}
-        {briefing.nextFixedCommitment && nextCommitmentTime && (
-          <p><Clock3 aria-hidden="true" size={14} /><span>Next fixed: <strong>{briefing.nextFixedCommitment.title}</strong> at {nextCommitmentTime}</span></p>
-        )}
-        {briefing.deadlinesAtRisk.length > 0 && (
-          <p data-warning="true"><AlertTriangle aria-hidden="true" size={14} /><span>Deadline risk: {briefing.deadlinesAtRisk.map(deadlineRiskLabel).join(", ")}</span></p>
-        )}
         {briefing.carriedForward.length > 0 && (
-          <p><RefreshCw aria-hidden="true" size={14} /><span>Carried forward: {briefing.carriedForward.map((item) => `${item.title} (${minutesLabel(item.remainingMinutes)})`).join(", ")}</span></p>
+          <p data-warning="true">
+            <RefreshCw aria-hidden="true" size={13} />
+            <span>Carried forward: {briefing.carriedForward.map((item) => `${item.title} · ${minutesLabel(item.remainingMinutes)}`).join(", ")}</span>
+          </p>
         )}
         {briefing.remainingUnscheduledMinutes > 0 && briefing.deadlinesAtRisk.length === 0 && (
-          <p><Clock3 aria-hidden="true" size={14} /><span>{minutesLabel(briefing.remainingUnscheduledMinutes)} of open task effort still needs a place.</span></p>
+          <p><Clock3 aria-hidden="true" size={13} /><span>{minutesLabel(briefing.remainingUnscheduledMinutes)} still needs a place.</span></p>
         )}
-        {!briefing.replanAdvisable && !briefing.nextFixedCommitment && briefing.deadlinesAtRisk.length === 0 && briefing.carriedForward.length === 0 && briefing.remainingUnscheduledMinutes === 0 && (
-          <p><CheckCircle2 aria-hidden="true" size={14} /><span>No deadline, carry-forward, or scheduling alerts.</span></p>
+        {briefing.replanAdvisable && !hasConcreteRisk && briefing.reasons.length > 0 && (
+          <p data-warning="true"><AlertTriangle aria-hidden="true" size={13} /><span>{briefing.reasons.join(" · ")}</span></p>
+        )}
+        {briefing.nextFixedCommitment && nextCommitmentTime && (
+          <p><Clock3 aria-hidden="true" size={13} /><span>Next fixed: <strong>{briefing.nextFixedCommitment.title}</strong> at {nextCommitmentTime}</span></p>
+        )}
+        {!briefing.replanAdvisable && !briefing.nextFixedCommitment && !hasConcreteRisk && (
+          <p><CheckCircle2 aria-hidden="true" size={13} /><span>No scheduling alerts.</span></p>
         )}
       </div>
 
       {briefing.replanAdvisable && onReviewReplan && (
         <div className={styles.reviewRow}>
-          <small>Nothing moves until you review and apply a deterministic replan.</small>
           <button type="button" onClick={onReviewReplan}><RefreshCw aria-hidden="true" size={13} /> Preview replan</button>
         </div>
       )}
