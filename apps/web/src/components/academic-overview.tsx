@@ -20,6 +20,7 @@ import { DEFAULT_PREFERENCES, loadPreferences } from "@/lib/preferences/preferen
 import styles from "./academic-overview.module.css";
 
 const WORK_KINDS: CourseWorkKind[] = ["assignment", "exam", "project", "reading", "lab", "study"];
+const ACADEMIC_VIEW_REFERENCE_TIME = Date.now();
 
 function initialWorkspace(): AcademicWorkspace {
   if (typeof window === "undefined") return { version: 1, courses: [], work: [] };
@@ -78,7 +79,7 @@ export function AcademicOverview() {
     0,
   );
   const upcomingSyllabus = useMemo(() => [...(workspace.syllabus ?? [])]
-    .filter((item) => Date.parse(item.at) >= Date.now() - 12 * 60 * 60 * 1000)
+    .filter((item) => Date.parse(item.at) >= ACADEMIC_VIEW_REFERENCE_TIME - 12 * 60 * 60 * 1000)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
     .slice(0, 8), [workspace.syllabus]);
 
