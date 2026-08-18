@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ListTodo, MoreHorizontal } from "lucide-react";
+import { CalendarDays, Inbox, ListTodo, MoreHorizontal, School, Settings, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
@@ -32,11 +32,7 @@ function primaryView(view: UnifiedView): PrimaryView {
   return "more";
 }
 
-function activateView(view: UnifiedView | PrimaryView): void {
-  if (view === "more") {
-    activateView("settings");
-    return;
-  }
+function activateView(view: UnifiedView): void {
   if (view === "utd") {
     document.querySelector<HTMLButtonElement>('[data-lifeos-utd-nav="true"]')?.click();
     return;
@@ -52,8 +48,10 @@ function shouldIgnoreSwipe(target: EventTarget | null): boolean {
 }
 
 export function UnifiedMobileNavigation() {
-  const navRef = useRef<HTMLElement | null>(null);
+  const chromeRef = useRef<HTMLDivElement | null>(null);
+  const [utdEnabled, setUtdEnabled] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
+  const [moreOpen, setMoreOpen] = useState(false);
   const activePrimary = primaryView(activeView);
   const activeIndex = Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
   const navStyle = {
@@ -66,11 +64,14 @@ export function UnifiedMobileNavigation() {
     const root = document.documentElement;
     root.dataset.lifeosUnifiedMobileNav = "true";
 
-    const sync = () => setActiveView(readActiveView());
+    const sync = () => {
+      setUtdEnabled(root.dataset.lifeosUtdEnabled === "true");
+      setActiveView(readActiveView());
+    };
     const rootObserver = new MutationObserver(sync);
     rootObserver.observe(root, {
       attributes: true,
-      attributeFilter: ["data-lifeos-utd-view"],
+      attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view"],
     });
 
     const bodyObserver = new MutationObserver(sync);
@@ -89,30 +90,39 @@ export function UnifiedMobileNavigation() {
   }, []);
 
   useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
+    const chrome = chromeRef.current;
+    if (!chrome) return;
 
     const blockSelection = (event: Event) => event.preventDefault();
-    const selectionTouchesNav = (node: Node | null) => {
+    const selectionTouchesChrome = (node: Node | null) => {
       if (!node) return false;
       const element = node instanceof Element ? node : node.parentElement;
-      return Boolean(element && nav.contains(element));
+      return Boolean(element && chrome.contains(element));
     };
-    const clearNavSelection = () => {
+    const clearChromeSelection = () => {
       const selection = window.getSelection();
       if (!selection || selection.rangeCount === 0) return;
-      if (selectionTouchesNav(selection.anchorNode) || selectionTouchesNav(selection.focusNode)) {
+      if (selectionTouchesChrome(selection.anchorNode) || selectionTouchesChrome(selection.focusNode)) {
         selection.removeAllRanges();
       }
     };
 
-    nav.addEventListener("selectstart", blockSelection);
-    document.addEventListener("selectionchange", clearNavSelection);
+    chrome.addEventListener("selectstart", blockSelection);
+    document.addEventListener("selectionchange", clearChromeSelection);
     return () => {
-      nav.removeEventListener("selectstart", blockSelection);
-      document.removeEventListener("selectionchange", clearNavSelection);
+      chrome.removeEventListener("selectstart", blockSelection);
+      document.removeEventListener("selectionchange", clearChromeSelection);
     };
   }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [moreOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -127,6 +137,7 @@ export function UnifiedMobileNavigation() {
     let startedAt = 0;
 
     const onPointerDown = (event: PointerEvent) => {
+      if (moreOpen) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
       if (shouldIgnoreSwipe(event.target)) return;
@@ -159,7 +170,8 @@ export function UnifiedMobileNavigation() {
       if (index < 0) return;
       const nextIndex = dx < 0 ? index + 1 : index - 1;
       const next = items[nextIndex]?.id;
-      if (next) activateView(next);
+      if (next === "today" || next === "week") activateView(next);
+      if (next === "more") setMoreOpen(true);
     };
 
     const cancel = () => { pointerId = null; };
@@ -173,23 +185,54 @@ export function UnifiedMobileNavigation() {
       document.removeEventListener("pointerup", finish);
       document.removeEventListener("pointercancel", cancel);
     };
-  }, [items]);
+  }, [items, moreOpen]);
+
+  const openMoreDestination = (view: UnifiedView) => {
+    setMoreOpen(false);
+    activateView(view);
+  };
 
   return (
-    <div className={styles.wrap}>
-      <nav
-        ref={navRef}
-        className={styles.nav}
-        aria-label="Primary navigation"
-        style={navStyle}
-        onContextMenu={(event) => event.preventDefault()}
-        onDragStart={(event) => event.preventDefault()}
-        onPointerDown={() => window.getSelection()?.removeAllRanges()}
-      >
+    <div
+      ref={chromeRef}
+      className={styles.wrap}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
+      onPointerDown={() => window.getSelection()?.removeAllRanges()}
+    >
+      {moreOpen && (
+        <>
+          <button className={styles.moreBackdrop} type="button" aria-label="Close More" onClick={() => setMoreOpen(false)} />
+          <section className={styles.moreSheet} aria-label="More destinations">
+            <header className={styles.moreHeader}>
+              <div><span>LifeOS</span><strong>More</strong></div>
+              <button type="button" aria-label="Close More" onClick={() => setMoreOpen(false)}><X aria-hidden="true" size={19} /></button>
+            </header>
+            <div className={styles.moreItems}>
+              <button type="button" onClick={() => openMoreDestination("inbox")}>
+                <span className={styles.moreIcon}><Inbox aria-hidden="true" size={21} /></span>
+                <span><strong>Inbox</strong><small>Tasks waiting for you</small></span>
+              </button>
+              {utdEnabled && (
+                <button type="button" onClick={() => openMoreDestination("utd")}>
+                  <span className={styles.moreIcon}><School aria-hidden="true" size={21} /></span>
+                  <span><strong>UTD</strong><small>Campus, classes, dining, and more</small></span>
+                </button>
+              )}
+              <button type="button" onClick={() => openMoreDestination("settings")}>
+                <span className={styles.moreIcon}><Settings aria-hidden="true" size={21} /></span>
+                <span><strong>Settings</strong><small>Routines, coordinator, and backups</small></span>
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+
+      <nav className={styles.nav} aria-label="Primary navigation" style={navStyle}>
         <span className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
           const Icon = item.icon;
-          const active = activePrimary === item.id;
+          const active = item.id === "more" ? moreOpen || activePrimary === "more" : activePrimary === item.id;
           return (
             <button
               key={item.id}
@@ -197,7 +240,13 @@ export function UnifiedMobileNavigation() {
               className={styles.item}
               data-active={active}
               aria-current={active ? "page" : undefined}
-              onClick={() => activateView(item.id)}
+              onClick={() => {
+                if (item.id === "more") setMoreOpen((current) => !current);
+                else {
+                  setMoreOpen(false);
+                  activateView(item.id);
+                }
+              }}
             >
               <Icon aria-hidden="true" size={21} strokeWidth={active ? 2.1 : 1.8} />
               <span>{item.label}</span>
