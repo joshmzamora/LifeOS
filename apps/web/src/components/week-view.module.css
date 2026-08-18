@@ -9,6 +9,10 @@
   min-width: 0;
 }
 
+.quickAdd {
+  display: none;
+}
+
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .root :global(.week-header) {
     gap: 14px;
@@ -58,9 +62,6 @@
     font-size: 9px;
   }
 
-  /* A seven-column desktop calendar is awkward on a phone. In installed mode
-     the week becomes a native schedule-style stack: one readable day section
-     after another, while the same week controls still move by whole weeks. */
   :global(html[data-lifeos-standalone="true"]) .board {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -71,6 +72,7 @@
   :global(html[data-lifeos-standalone="true"]) .day {
     min-width: 0;
     min-height: 0;
+    position: relative;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--line-dark) 58%, transparent);
     border-radius: 17px;
@@ -94,7 +96,7 @@
     grid-template-columns: auto auto 1fr;
     gap: 9px;
     align-items: center;
-    padding: 9px 12px;
+    padding: 9px 94px 9px 12px;
     border-bottom-color: color-mix(in srgb, var(--line) 72%, transparent);
     text-align: left;
     transition: background 120ms ease, transform 110ms ease;
@@ -127,10 +129,35 @@
   }
 
   :global(html[data-lifeos-standalone="true"]) .dayHeading small {
-    justify-self: end;
-    align-self: center;
-    margin-top: 0;
-    font-size: 9px;
+    display: none;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .quickAdd {
+    min-width: 76px;
+    min-height: 38px;
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--green);
+    color: white;
+    box-shadow: 0 5px 14px rgba(23, 63, 56, .16);
+    font-size: 12px;
+    font-weight: 740;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) .quickAdd:active {
+    transform: scale(.94);
   }
 
   :global(html[data-lifeos-standalone="true"]) .day :global(.week-day-items) {
@@ -195,6 +222,7 @@
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-lifeos-standalone="true"]) .controls button,
   :global(html[data-lifeos-standalone="true"]) .dayHeading,
+  :global(html[data-lifeos-standalone="true"]) .quickAdd,
   :global(html[data-lifeos-standalone="true"]) .event,
   :global(html[data-lifeos-standalone="true"]) .entryActions button {
     transition: none !important;
