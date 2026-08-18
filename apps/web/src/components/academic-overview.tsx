@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, CirclePlus, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, ChevronDown, CirclePlus, GraduationCap, MapPin, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   loadAcademicWorkspace,
@@ -9,6 +9,7 @@ import {
   upsertCourseWorkItem,
   type AcademicWorkspace,
 } from "@/lib/academics/academic-workspace";
+import { summarizeCourseGrade, syllabusToWorkItems, type SyllabusMilestone } from "@/lib/academics/academic-record";
 import {
   summarizeCourseLoad,
   type CourseWorkItem,
@@ -48,6 +49,11 @@ function taskPriority(priority: CourseWorkItem["priority"]): "low" | "normal" | 
   return "normal";
 }
 
+function gradeLabel(weighted?: number, points?: number): string | null {
+  const value = weighted ?? points;
+  return value === undefined ? null : `${value.toFixed(value % 1 === 0 ? 0 : 1)}%`;
+}
+
 export function AcademicOverview() {
   const [workspace, setWorkspace] = useState<AcademicWorkspace>(initialWorkspace);
   const [adding, setAdding] = useState(false);
@@ -71,6 +77,10 @@ export function AcademicOverview() {
     (sum, course) => sum + summarizeCourseLoad(course.id, workspace.work).urgentMinutes,
     0,
   );
+  const upcomingSyllabus = useMemo(() => [...(workspace.syllabus ?? [])]
+    .filter((item) => Date.parse(item.at) >= Date.now() - 12 * 60 * 60 * 1000)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .slice(0, 8), [workspace.syllabus]);
 
   function persist(next: AcademicWorkspace) {
     const saved = saveAcademicWorkspace(window.localStorage, next);
@@ -129,6 +139,36 @@ export function AcademicOverview() {
       setMessage("Added to the course and to LifeOS planning.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "LifeOS could not add this course work yet.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function addSyllabusMilestone(milestone: SyllabusMilestone) {
+    const [plannedItem] = syllabusToWorkItems([milestone], milestone.kind === "exam" ? 120 : 60);
+    if (!plannedItem || workspace.work.some((item) => item.id === plannedItem.id)) return;
+    const course = workspace.courses.find((item) => item.id === milestone.courseId);
+    if (!course) return;
+    const dueDate = new Date(plannedItem.due);
+    if (!Number.isFinite(dueDate.getTime())) return;
+
+    setPending(true);
+    setMessage(null);
+    try {
+      const proposal = await store.proposeTask({
+        title: `${course.code}: ${plannedItem.title}`,
+        due: dueDate.toISOString(),
+        estimatedMinutes: plannedItem.estimatedMinutes,
+        priority: taskPriority(plannedItem.priority),
+        schedulingType: "flexible",
+        notes: `Academic course: ${course.code} · ${course.institution}\nImported from syllabus · ${milestone.kind}`,
+      }, "capture", dueDate, preferences);
+      const applied = await store.applyLifeChangeProposal(proposal.id);
+      persist(upsertCourseWorkItem(workspace, { ...plannedItem, lifeosTaskId: applied.entityIds[0] }));
+      await store.refresh();
+      setMessage(`${plannedItem.title} is now in LifeOS planning.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "LifeOS could not add that syllabus item yet.");
     } finally {
       setPending(false);
     }
@@ -237,6 +277,9 @@ export function AcademicOverview() {
         {workspace.courses.map((course) => {
           const load = summarizeCourseLoad(course.id, workspace.work);
           const next = load.nextDeadline ? formatDeadline(load.nextDeadline) : "No open deadline";
+          const section = (workspace.sections ?? []).find((item) => item.courseId === course.id);
+          const grade = summarizeCourseGrade(course.id, workspace.grades ?? []);
+          const gradeText = gradeLabel(grade.weightedPercent, grade.pointsPercent);
           return (
             <article className={styles.course} key={course.id}>
               <div className={styles.courseTop}>
@@ -247,7 +290,14 @@ export function AcademicOverview() {
                 <em>{course.asynchronous ? "Async" : `${course.meetings.length} meeting${course.meetings.length === 1 ? "" : "s"}`}</em>
               </div>
               <h3>{course.title}</h3>
-              <p>{course.professor ?? course.term}</p>
+              <p>{section?.professor ?? course.professor ?? course.term}</p>
+              {(section?.sectionCode || section?.location || gradeText) && (
+                <div className={styles.courseMeta}>
+                  {section?.sectionCode && <span><GraduationCap aria-hidden="true" size={12} />{section.sectionCode}</span>}
+                  {section?.location && <span><MapPin aria-hidden="true" size={12} />{section.location}</span>}
+                  {gradeText && <strong>{gradeText}<small>{grade.gradedItems} graded</small></strong>}
+                </div>
+              )}
               <div className={styles.courseLoad}>
                 <span><strong>{formatMinutes(load.remainingMinutes)}</strong> remaining</span>
                 <span data-urgent={load.urgentMinutes > 0}><strong>{formatMinutes(load.urgentMinutes)}</strong> urgent</span>
@@ -257,6 +307,34 @@ export function AcademicOverview() {
           );
         })}
       </div>
+
+      {upcomingSyllabus.length > 0 && (
+        <div className={styles.syllabusList}>
+          <div className={styles.workHeading}>
+            <h3>Upcoming syllabus</h3>
+            <span>{upcomingSyllabus.length} upcoming</span>
+          </div>
+          {upcomingSyllabus.map((milestone) => {
+            const course = workspace.courses.find((item) => item.id === milestone.courseId);
+            const workId = `syllabus:${milestone.id}`;
+            const inPlan = workspace.work.some((item) => item.id === workId);
+            return (
+              <div className={styles.syllabusItem} key={milestone.id}>
+                <span className={styles.syllabusIcon}><CalendarPlus aria-hidden="true" size={16} /></span>
+                <div>
+                  <strong>{milestone.title}</strong>
+                  <span>{course?.code ?? "Course"} · {milestone.kind} · {formatDeadline(milestone.at)}</span>
+                </div>
+                {milestone.kind !== "other" && (
+                  <button type="button" disabled={pending || inPlan} onClick={() => void addSyllabusMilestone(milestone)}>
+                    {inPlan ? "In plan" : "Add to plan"}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className={styles.workList}>
         <div className={styles.workHeading}>
