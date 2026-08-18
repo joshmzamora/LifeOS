@@ -3,6 +3,7 @@ import {
   LifeChangeRequestError,
   createManualCommand,
   requestLifeChangeProposal,
+  reviewSummaryForIntent,
 } from "./life-change-client";
 
 describe("life change client connection errors", () => {
@@ -49,5 +50,33 @@ describe("life change client connection errors", () => {
         message: "The workspace changed.",
       });
     }
+  });
+});
+
+describe("proposal review summaries", () => {
+  it("shows the exact event and time instead of a generic calendar summary", () => {
+    const fallback = "Add a fixed calendar event.";
+    const summary = reviewSummaryForIntent({
+      kind: "create_event",
+      event: {
+        title: "physics",
+        start: "2026-08-19T20:00:00.000Z",
+        end: "2026-08-19T21:00:00.000Z",
+        category: "Personal",
+        schedulingType: "fixed",
+      },
+    }, fallback);
+
+    expect(summary).not.toBe(fallback);
+    expect(summary).toContain("Add physics");
+    expect(summary).toContain("Aug 19");
+    expect(summary).toContain("–");
+  });
+
+  it("keeps the supplied summary when event details are incomplete", () => {
+    expect(reviewSummaryForIntent({
+      kind: "create_event",
+      event: { title: "physics" },
+    }, "Add a fixed calendar event.")).toBe("Add a fixed calendar event.");
   });
 });

@@ -44,11 +44,14 @@ type IdleWindow = typeof window & {
 
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const KOKORO_MODULE = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
+const REMOTE_NEURAL_ENDPOINT = "/api/neural-voice";
 const AUTO_PREPARE_FALLBACK_MS = 350;
 const AUTO_PREPARE_IDLE_TIMEOUT_MS = 900;
 const APPLE_MOBILE_PREPARE_MS = 80;
 const MODEL_LOAD_TIMEOUT_MS = 45_000;
 const AUDIO_GENERATION_TIMEOUT_MS = 30_000;
+const REMOTE_WARM_TIMEOUT_MS = 4_000;
+const REMOTE_GENERATION_TIMEOUT_MS = 18_000;
 
 const WORKER_SOURCE = `
 import { KokoroTTS } from ${JSON.stringify(KOKORO_MODULE)};
@@ -137,10 +140,73 @@ export function isAppleMobileDeviceForNeuralVoice(
     || (platform === "MacIntel" && maxTouchPoints > 1);
 }
 
+function appleMobileNow(): boolean {
+  return typeof navigator !== "undefined" && isAppleMobileDeviceForNeuralVoice(
+    navigator.userAgent,
+    navigator.platform,
+    navigator.maxTouchPoints,
+  );
+}
+
 export function neuralVoiceSupported(): boolean {
   if (typeof window === "undefined") return false;
   const browserWindow = window as WebkitAudioWindow;
-  return typeof Worker !== "undefined" && typeof Blob !== "undefined" && Boolean(window.AudioContext ?? browserWindow.webkitAudioContext);
+  const audioSupported = Boolean(window.AudioContext ?? browserWindow.webkitAudioContext);
+  if (!audioSupported) return false;
+  if (appleMobileNow()) return typeof fetch === "function";
+  return typeof Worker !== "undefined" && typeof Blob !== "undefined";
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+async function warmRemoteNeuralVoice(): Promise<void> {
+  const response = await fetchWithTimeout(
+    REMOTE_NEURAL_ENDPOINT,
+    { method: "HEAD", cache: "no-store" },
+    REMOTE_WARM_TIMEOUT_MS,
+  );
+  if (!response.ok) throw new Error("LifeOS neural voice service is not ready.");
+}
+
+async function generateRemoteNeuralAudio(
+  text: string,
+  voice: LifeOSNeuralVoiceId,
+): Promise<ArrayBuffer> {
+  const response = await fetchWithTimeout(
+    REMOTE_NEURAL_ENDPOINT,
+    {
+      method: "POST",
+      cache: "no-store",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, voice }),
+    },
+    REMOTE_GENERATION_TIMEOUT_MS,
+  );
+  if (!response.ok) {
+    let message = `Neural voice failed with status ${response.status}.`;
+    try {
+      const payload = await response.json() as { error?: unknown };
+      if (typeof payload.error === "string" && payload.error.trim()) message = payload.error;
+    } catch {
+      // Keep the status-based error when the response was not JSON.
+    }
+    throw new Error(message);
+  }
+  const buffer = await response.arrayBuffer();
+  if (!buffer.byteLength) throw new Error("Neural voice returned no audio.");
+  return buffer;
 }
 
 function resetSharedWorker(error: Error): void {
@@ -195,7 +261,9 @@ function handleSharedWorkerReply(message: WorkerReply): void {
 
 function getSharedWorker(): Worker {
   if (sharedWorker) return sharedWorker;
-  if (!neuralVoiceSupported()) throw new Error("Neural voice playback is not supported in this browser.");
+  if (!neuralVoiceSupported() || appleMobileNow()) {
+    throw new Error("Local neural voice playback is not supported in this browser.");
+  }
   const workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
   try {
     sharedWorker = new Worker(workerUrl, { type: "module", name: "lifeos-neural-voice" });
@@ -321,21 +389,22 @@ async function generateSharedAudioWithRetry(
 export function autoPrepareNeuralVoice(): void {
   if (autoPrepareScheduled || !neuralVoiceSupported()) return;
   autoPrepareScheduled = true;
+
+  if (appleMobileNow()) {
+    window.setTimeout(() => {
+      void warmRemoteNeuralVoice().catch(() => {
+        autoPrepareScheduled = false;
+      });
+    }, APPLE_MOBILE_PREPARE_MS);
+    return;
+  }
+
   const prepare = () => {
     void loadSharedModelWithRetry().catch(() => {
       // Keep neural-only playback retryable after a failed background warm-up.
       autoPrepareScheduled = false;
     });
   };
-  const appleMobile = typeof navigator !== "undefined" && isAppleMobileDeviceForNeuralVoice(
-    navigator.userAgent,
-    navigator.platform,
-    navigator.maxTouchPoints,
-  );
-  if (appleMobile) {
-    window.setTimeout(prepare, APPLE_MOBILE_PREPARE_MS);
-    return;
-  }
   const browserWindow = window as IdleWindow;
   if (browserWindow.requestIdleCallback) {
     browserWindow.requestIdleCallback(prepare, { timeout: AUTO_PREPARE_IDLE_TIMEOUT_MS });
@@ -361,6 +430,12 @@ export class LifeOSNeuralVoice {
   }
 
   async load(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
+    if (appleMobileNow()) {
+      onProgress?.({ progress: null, label: "Connecting neural voice" });
+      await warmRemoteNeuralVoice();
+      onProgress?.({ progress: 100, label: "Neural voice ready" });
+      return;
+    }
     await loadSharedModelWithRetry(onProgress);
   }
 
@@ -371,12 +446,19 @@ export class LifeOSNeuralVoice {
     const generation = ++this.activeGeneration;
     this.stopSource();
 
-    const wav = await generateSharedAudioWithRetry(clean, options.voice, options.speed, options.onProgress);
+    const remote = appleMobileNow();
+    let audioBytes: ArrayBuffer;
+    if (remote) {
+      options.onProgress?.({ progress: null, label: "Generating neural voice" });
+      audioBytes = await generateRemoteNeuralAudio(clean, options.voice);
+    } else {
+      audioBytes = await generateSharedAudioWithRetry(clean, options.voice, options.speed, options.onProgress);
+    }
 
     if (generation !== this.activeGeneration) return;
     await this.unlock();
     if (!this.audioContext) throw new Error("Audio playback is not available in this browser.");
-    const decoded = await this.audioContext.decodeAudioData(wav.slice(0));
+    const decoded = await this.audioContext.decodeAudioData(audioBytes.slice(0));
     if (generation !== this.activeGeneration) return;
 
     await new Promise<void>((resolve) => {
@@ -384,6 +466,7 @@ export class LifeOSNeuralVoice {
       const source = this.audioContext.createBufferSource();
       this.source = source;
       source.buffer = decoded;
+      if (remote) source.playbackRate.value = options.speed;
       source.connect(this.audioContext.destination);
       source.onended = () => {
         if (this.source === source) this.source = null;
