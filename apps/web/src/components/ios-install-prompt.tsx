@@ -12,11 +12,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const APPLE_STEPS = [
-  { label: "Open Safari menu", detail: "Tap ••• in Safari.", icon: MoreHorizontal },
-  { label: "Tap Share", detail: "Choose Share from the menu.", icon: Share },
-  { label: "Add to Home Screen", detail: "If needed, tap View More first.", icon: Plus },
-  { label: "Keep Open as Web App on", detail: "Then tap Add.", icon: Smartphone },
-  { label: "Open LifeOS", detail: "Launch it from the new Home Screen icon.", icon: Check },
+  { label: "Open Share", detail: "Tap ••• in Safari, then Share.", icon: MoreHorizontal },
+  { label: "Add to Home Screen", detail: "Tap View More first if you do not see it.", icon: Plus },
 ];
 
 function standaloneApp(): boolean {
@@ -77,10 +74,25 @@ export function MobileInstallGate() {
   return (
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="mobile-install-title">
       <div className={styles.stage}>
-        <div className={styles.brand} aria-hidden="true">
-          <span className={styles.appIcon}>
-            <i />
-          </span>
+        <div className={styles.brand}>
+          <div className={styles.brandRow}>
+            <span className={styles.appIcon} aria-hidden="true"><i /></span>
+            <div className={styles.brandName}>
+              <small>LifeOS</small>
+              <strong>One thing to remember</strong>
+            </div>
+          </div>
+
+          {appleDevice && !installed && (
+            <div className={styles.finalReminder}>
+              <span className={styles.reminderIcon}><Smartphone aria-hidden="true" size={18} /></span>
+              <div>
+                <small>On the final iOS screen</small>
+                <strong>Keep Open as Web App ON</strong>
+                <span>Then tap <b>Add</b> in the top-right.</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <section className={styles.sheet}>
@@ -95,38 +107,35 @@ export function MobileInstallGate() {
           ) : appleDevice ? (
             <>
               <div className={styles.installHeading}>
-                <p className={styles.eyebrow}>Install LifeOS</p>
-                <h1 id="mobile-install-title">Add it to your Home Screen</h1>
+                <div>
+                  <p className={styles.eyebrow}>Install LifeOS</p>
+                  <h1 id="mobile-install-title">Add it to your Home Screen</h1>
+                </div>
                 <div className={styles.syncBadge}><Check aria-hidden="true" size={13} /> Workspace linked</div>
               </div>
 
+              <p className={styles.intro}>Get to the Add to Home Screen page. The final setting you need is already shown above.</p>
+
               <ol className={styles.progressSteps} aria-label="Installation steps">
-                {APPLE_STEPS.map((step) => {
+                {APPLE_STEPS.map((step, index) => {
                   const Icon = step.icon;
                   return (
                     <li key={step.label}>
-                      <div
-                        style={{
-                          minHeight: 58,
-                          display: "grid",
-                          gridTemplateColumns: "32px minmax(0, 1fr)",
-                          alignItems: "center",
-                          gap: 9,
-                          padding: "7px 10px",
-                        }}
-                      >
-                        <span className={styles.progressIcon}><Icon aria-hidden="true" size={15} /></span>
-                        <span style={{ minWidth: 0, display: "grid", gap: 2 }}>
-                          <strong>{step.label}</strong>
-                          <small>{step.detail}</small>
-                        </span>
-                      </div>
+                      <span className={styles.stepNumber}>{index + 1}</span>
+                      <span className={styles.progressIcon}><Icon aria-hidden="true" size={16} /></span>
+                      <span className={styles.stepCopy}>
+                        <strong>{step.label}</strong>
+                        <small>{step.detail}</small>
+                      </span>
                     </li>
                   );
                 })}
               </ol>
 
-              <p className={styles.installFootnote}>Follow these steps in Safari, then open LifeOS from the new Home Screen icon.</p>
+              <div className={styles.lastStepEcho}>
+                <Share aria-hidden="true" size={16} />
+                <span>After that: <strong>Open as Web App ON → Add</strong></span>
+              </div>
             </>
           ) : (
             <>
