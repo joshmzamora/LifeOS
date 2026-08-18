@@ -8,9 +8,9 @@ describe("mobile installation gate", () => {
     const html = renderToStaticMarkup(createElement(MobileInstallGate));
 
     expect(html).toContain('role="dialog"');
-    expect(html).toContain("Install to continue");
+    expect(html).toContain("Install LifeOS");
+    expect(html).toContain("Add it to your device");
     expect(html).toContain("Install app or Add to Home Screen");
-    expect(html).toContain("No account is required");
     expect(html).not.toContain("Use in Safari");
     expect(html).not.toContain("Continue in browser");
   });
