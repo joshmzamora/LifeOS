@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
+import { loadGymState, type GymState } from "@/lib/gym/gym-model";
+import { loadPreferences, normalizePreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
+import {
+  flushPersonalState,
+  hydratePersonalState,
+  queuePersonalStateSync,
+  type PersonalStateNamespace,
+} from "@/lib/storage/personal-state-client";
+
+const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
+  gym: "lifeos.gym.v1",
+  academics: "lifeos.academics.v1",
+  preferences: "lifeos.preferences",
+};
+
+export const PERSONAL_STATE_APPLIED_EVENT = "lifeos:personal-state-applied";
+
+interface AppliedPersonalStateDetail {
+  namespace: PersonalStateNamespace;
+  payload: unknown;
+}
+
+function currentPayload(namespace: PersonalStateNamespace): unknown {
+  if (namespace === "gym") return loadGymState();
+  if (namespace === "academics") return loadAcademicWorkspace(window.localStorage);
+  return loadPreferences(window.localStorage);
+}
+
+function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unknown): unknown | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  if (namespace === "gym") {
+    const state = payload as Partial<GymState>;
+    if (state.version !== 1 || !Array.isArray(state.routines) || !Array.isArray(state.history) || !Array.isArray(state.bodyweight)) return null;
+    return payload as GymState;
+  }
+  if (namespace === "academics") {
+    const state = payload as Partial<AcademicWorkspace>;
+    if (state.version !== 1 || !Array.isArray(state.courses) || !Array.isArray(state.work)) return null;
+    return payload as AcademicWorkspace;
+  }
+  return normalizePreferences(payload) satisfies LifeOSPreferences;
+}
+
+function applyRemote(namespace: PersonalStateNamespace, payload: unknown): void {
+  const normalized = normalizedRemotePayload(namespace, payload);
+  if (!normalized) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
+  } catch {
+    return;
+  }
+
+  if (namespace === "academics") {
+    window.dispatchEvent(new CustomEvent(ACADEMIC_WORKSPACE_CHANGED_EVENT, { detail: normalized }));
+  }
+  window.dispatchEvent(new CustomEvent<AppliedPersonalStateDetail>(PERSONAL_STATE_APPLIED_EVENT, {
+    detail: { namespace, payload: normalized },
+  }));
+}
+
+export function WorkspacePersonalStateSync() {
+  const fingerprints = useRef(new Map<PersonalStateNamespace, string>());
+  const syncing = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let interval = 0;
+
+    const initialize = async () => {
+      for (const namespace of Object.keys(STORAGE_KEYS) as PersonalStateNamespace[]) {
+        if (cancelled) return;
+        const key = STORAGE_KEYS[namespace];
+        const hasPersistedLocalValue = window.localStorage.getItem(key) !== null;
+        const local = currentPayload(namespace);
+        const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue);
+        if (cancelled) return;
+        if (hydrated.changed) applyRemote(namespace, hydrated.payload);
+        fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+      }
+    };
+
+    const sync = async () => {
+      if (cancelled || syncing.current) return;
+      syncing.current = true;
+      try {
+        for (const namespace of Object.keys(STORAGE_KEYS) as PersonalStateNamespace[]) {
+          const payload = currentPayload(namespace);
+          const nextFingerprint = JSON.stringify(payload);
+          const previous = fingerprints.current.get(namespace);
+          if (previous !== undefined && previous !== nextFingerprint) {
+            await queuePersonalStateSync(namespace, payload);
+            const result = await flushPersonalState(namespace);
+            if (result === "cloud") fingerprints.current.set(namespace, nextFingerprint);
+            continue;
+          }
+
+          const hydrated = await hydratePersonalState(
+            namespace,
+            payload,
+            window.localStorage.getItem(STORAGE_KEYS[namespace]) !== null,
+          );
+          if (hydrated.changed) {
+            applyRemote(namespace, hydrated.payload);
+            fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+          } else if (previous === undefined) {
+            fingerprints.current.set(namespace, nextFingerprint);
+          }
+        }
+      } finally {
+        syncing.current = false;
+      }
+    };
+
+    void initialize().then(() => {
+      if (cancelled) return;
+      interval = window.setInterval(() => void sync(), 4_000);
+    });
+
+    const onFocus = () => void sync();
+    const onOnline = () => void sync();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      if (interval) window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return null;
+}
