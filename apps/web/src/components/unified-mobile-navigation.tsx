@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarDays, Inbox, ListTodo, School, Settings } from "lucide-react";
+import { CalendarDays, ListTodo, MoreHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "settings";
+type PrimaryView = "today" | "week" | "more";
 
 const CORE_INDEX: Record<Exclude<UnifiedView, "utd">, number> = {
   today: 0,
@@ -13,13 +14,11 @@ const CORE_INDEX: Record<Exclude<UnifiedView, "utd">, number> = {
   settings: 3,
 };
 
-const BASE_ITEMS = [
+const ITEMS = [
   { id: "today" as const, label: "Today", icon: ListTodo },
   { id: "week" as const, label: "Week", icon: CalendarDays },
-  { id: "inbox" as const, label: "Inbox", icon: Inbox },
+  { id: "more" as const, label: "More", icon: MoreHorizontal },
 ];
-const UTD_ITEM = { id: "utd" as const, label: "UTD", icon: School };
-const SETTINGS_ITEM = { id: "settings" as const, label: "More", icon: Settings };
 
 function readActiveView(): UnifiedView {
   if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
@@ -28,7 +27,16 @@ function readActiveView(): UnifiedView {
   return "today";
 }
 
-function activateView(view: UnifiedView): void {
+function primaryView(view: UnifiedView): PrimaryView {
+  if (view === "today" || view === "week") return view;
+  return "more";
+}
+
+function activateView(view: UnifiedView | PrimaryView): void {
+  if (view === "more") {
+    activateView("settings");
+    return;
+  }
   if (view === "utd") {
     document.querySelector<HTMLButtonElement>('[data-lifeos-utd-nav="true"]')?.click();
     return;
@@ -45,30 +53,24 @@ function shouldIgnoreSwipe(target: EventTarget | null): boolean {
 
 export function UnifiedMobileNavigation() {
   const navRef = useRef<HTMLElement | null>(null);
-  const [utdEnabled, setUtdEnabled] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
-  const items = useMemo(() => utdEnabled
-    ? [...BASE_ITEMS, UTD_ITEM, SETTINGS_ITEM]
-    : [...BASE_ITEMS, SETTINGS_ITEM], [utdEnabled]);
-  const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeView));
+  const activePrimary = primaryView(activeView);
+  const activeIndex = Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
   const navStyle = {
-    "--tab-count": items.length,
+    "--tab-count": ITEMS.length,
     "--active-index": activeIndex,
   } as CSSProperties;
+  const items = useMemo(() => ITEMS, []);
 
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.lifeosUnifiedMobileNav = "true";
 
-    const sync = () => {
-      setUtdEnabled(root.dataset.lifeosUtdEnabled === "true");
-      setActiveView(readActiveView());
-    };
-
+    const sync = () => setActiveView(readActiveView());
     const rootObserver = new MutationObserver(sync);
     rootObserver.observe(root, {
       attributes: true,
-      attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view"],
+      attributeFilter: ["data-lifeos-utd-view"],
     });
 
     const bodyObserver = new MutationObserver(sync);
@@ -152,7 +154,7 @@ export function UnifiedMobileNavigation() {
       const quickFlick = Math.abs(dx) > 42 && Math.abs(dx / elapsed) > 0.42 && Math.abs(dx) > Math.abs(dy) * 1.5;
       if (!horizontal && !quickFlick) return;
 
-      const current = readActiveView();
+      const current = primaryView(readActiveView());
       const index = items.findIndex((item) => item.id === current);
       if (index < 0) return;
       const nextIndex = dx < 0 ? index + 1 : index - 1;
@@ -187,7 +189,7 @@ export function UnifiedMobileNavigation() {
         <span className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
           const Icon = item.icon;
-          const active = activeView === item.id;
+          const active = activePrimary === item.id;
           return (
             <button
               key={item.id}
@@ -197,7 +199,7 @@ export function UnifiedMobileNavigation() {
               aria-current={active ? "page" : undefined}
               onClick={() => activateView(item.id)}
             >
-              <Icon aria-hidden="true" size={20} strokeWidth={active ? 2.1 : 1.8} />
+              <Icon aria-hidden="true" size={21} strokeWidth={active ? 2.1 : 1.8} />
               <span>{item.label}</span>
             </button>
           );
