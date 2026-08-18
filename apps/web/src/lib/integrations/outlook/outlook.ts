@@ -16,7 +16,9 @@ const SYNC_STORAGE_KEY = "lifeos.outlook.sync.v1";
 const OUTLOOK_MARKER_PREFIX = "Outlook event ID: ";
 const MAX_CALENDARS = 25;
 const MAX_PAGES_PER_CALENDAR = 5;
+const MAX_SYNC_EVENTS = 1_000;
 const PAGE_SIZE = 100;
+const OAUTH_STATE_MAX_AGE_MS = 15 * 60 * 1000;
 
 export interface OutlookConnectionState {
   configured: boolean;
@@ -57,6 +59,7 @@ interface PendingOAuth {
   verifier: string;
   state: string;
   redirectUri: string;
+  createdAt: number;
 }
 
 interface TokenResponse {
@@ -90,7 +93,7 @@ interface GraphEvent {
 }
 
 interface GraphCollection<T> {
-  value?: unknown;
+  value?: T[];
   "@odata.nextLink"?: unknown;
 }
 
@@ -207,8 +210,13 @@ export async function beginOutlookAuthorization(): Promise<void> {
   if (!id) throw new Error("Outlook sync needs NEXT_PUBLIC_MICROSOFT_CLIENT_ID configured for LifeOS.");
   const verifier = randomUrlSafe(48);
   const state = randomUrlSafe(24);
-  const pending: PendingOAuth = { verifier, state, redirectUri: redirectUri() };
-  window.sessionStorage.setItem(OAUTH_STORAGE_KEY, JSON.stringify(pending));
+  const pending: PendingOAuth = {
+    verifier,
+    state,
+    redirectUri: redirectUri(),
+    createdAt: Date.now(),
+  };
+  window.localStorage.setItem(OAUTH_STORAGE_KEY, JSON.stringify(pending));
   const challenge = await sha256UrlSafe(verifier);
   const url = new URL(`${AUTHORITY}/authorize`);
   url.searchParams.set("client_id", id);
@@ -233,8 +241,14 @@ export async function completeOutlookAuthorization(): Promise<boolean> {
 
   try {
     if (oauthError) throw new Error(oauthError);
-    const pending = readJson<PendingOAuth>(window.sessionStorage, OAUTH_STORAGE_KEY);
-    if (!pending || !returnedState || pending.state !== returnedState) {
+    const pending = readJson<PendingOAuth>(window.localStorage, OAUTH_STORAGE_KEY);
+    if (
+      !pending
+      || !returnedState
+      || pending.state !== returnedState
+      || typeof pending.createdAt !== "number"
+      || Date.now() - pending.createdAt > OAUTH_STATE_MAX_AGE_MS
+    ) {
       throw new Error("Microsoft sign-in could not be verified. Start the Outlook connection again.");
     }
     const id = clientId();
@@ -250,7 +264,7 @@ export async function completeOutlookAuthorization(): Promise<boolean> {
     saveTokens(body, readTokens());
     return true;
   } finally {
-    window.sessionStorage.removeItem(OAUTH_STORAGE_KEY);
+    window.localStorage.removeItem(OAUTH_STORAGE_KEY);
     cleanupOAuthQuery();
   }
 }
@@ -286,7 +300,7 @@ async function accessToken(forceRefresh = false): Promise<string> {
 export function disconnectOutlook(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.sessionStorage.removeItem(OAUTH_STORAGE_KEY);
+  window.localStorage.removeItem(OAUTH_STORAGE_KEY);
 }
 
 function text(value: unknown): string {
@@ -336,7 +350,7 @@ async function graphFetch(url: string): Promise<Response> {
   let response = await fetch(url, {
     headers: {
       authorization: `Bearer ${token}`,
-      prefer: 'outlook.timezone="UTC", IdType="ImmutableId"',
+      prefer: 'IdType="ImmutableId"',
     },
   });
   if (response.status === 401) {
@@ -344,7 +358,7 @@ async function graphFetch(url: string): Promise<Response> {
     response = await fetch(url, {
       headers: {
         authorization: `Bearer ${token}`,
-        prefer: 'outlook.timezone="UTC", IdType="ImmutableId"',
+        prefer: 'IdType="ImmutableId"',
       },
     });
   }
@@ -412,9 +426,10 @@ export async function fetchOutlookCalendarEvents(now = new Date()): Promise<Outl
   const all: OutlookEventCandidate[] = [];
   for (const calendar of calendars) {
     all.push(...await fetchCalendarEvents(calendar, start, end));
+    if (all.length >= MAX_SYNC_EVENTS) break;
   }
   const seen = new Set<string>();
-  return all.filter((event) => {
+  return all.slice(0, MAX_SYNC_EVENTS).filter((event) => {
     if (seen.has(event.externalId)) return false;
     seen.add(event.externalId);
     return true;
