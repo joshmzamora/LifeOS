@@ -1,6 +1,6 @@
 "use client";
 
-import { Command, Dumbbell, Plus } from "lucide-react";
+import { Command, Dumbbell, NotebookPen, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -17,16 +17,29 @@ function interactiveTarget(target: EventTarget | null): boolean {
   ));
 }
 
+function closeModes(): void {
+  window.dispatchEvent(new Event("lifeos:close-notes"));
+  window.dispatchEvent(new Event("lifeos:close-gym"));
+}
+
 function clickNavigation(index: number): void {
+  closeModes();
   document.querySelector<HTMLButtonElement>(`.sidebar .nav-item[data-index="${index}"]`)?.click();
 }
 
 function openNewItem(): void {
+  closeModes();
   document.querySelector<HTMLButtonElement>(".sidebar-add")?.click();
 }
 
 function openGym(): void {
+  window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:open-gym"));
+}
+
+function openNotes(): void {
+  window.dispatchEvent(new Event("lifeos:close-gym"));
+  window.dispatchEvent(new Event("lifeos:open-notes"));
 }
 
 function openCommand(): void {
@@ -85,6 +98,11 @@ export function DesktopWebChrome() {
         openGym();
         return;
       }
+      if (key === "v") {
+        event.preventDefault();
+        openNotes();
+        return;
+      }
       if (key === "1" || key === "2" || key === "3" || key === "4") {
         event.preventDefault();
         clickNavigation(Number(key) - 1);
@@ -109,6 +127,11 @@ export function DesktopWebChrome() {
         <span className="desktop-web-tool-icon"><Command aria-hidden="true" size={16} /></span>
         <span className="desktop-web-tool-copy"><strong>Command</strong><small>Tell it what changed</small></span>
         <kbd>{commandShortcut}</kbd>
+      </button>
+      <button type="button" className="desktop-web-tool" onClick={openNotes}>
+        <span className="desktop-web-tool-icon"><NotebookPen aria-hidden="true" size={16} /></span>
+        <span className="desktop-web-tool-copy"><strong>Notes</strong><small>Record & transcribe</small></span>
+        <kbd>V</kbd>
       </button>
       <button type="button" className="desktop-web-tool" onClick={openGym}>
         <span className="desktop-web-tool-icon"><Dumbbell aria-hidden="true" size={16} /></span>

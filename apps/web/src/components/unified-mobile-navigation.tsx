@@ -1,13 +1,13 @@
 "use client";
 
-import { CalendarDays, Dumbbell, Inbox, ListTodo, MoreHorizontal, School, Settings, X } from "lucide-react";
+import { CalendarDays, Dumbbell, Inbox, ListTodo, MoreHorizontal, NotebookPen, School, Settings, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
-type UnifiedView = "today" | "week" | "inbox" | "utd" | "gym" | "settings";
+type UnifiedView = "today" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
 type PrimaryView = "today" | "week" | "more";
 
-const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym">, number> = {
+const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> = {
   today: 0,
   week: 1,
   inbox: 2,
@@ -21,6 +21,7 @@ const ITEMS = [
 ];
 
 function readActiveView(): UnifiedView {
+  if (document.documentElement.dataset.lifeosNotesView === "true") return "notes";
   if (document.documentElement.dataset.lifeosGymView === "true") return "gym";
   if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
   const core = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
@@ -34,11 +35,19 @@ function primaryView(view: UnifiedView): PrimaryView {
 }
 
 function activateView(view: UnifiedView): void {
+  if (view === "notes") {
+    window.dispatchEvent(new Event("lifeos:close-gym"));
+    window.dispatchEvent(new Event("lifeos:open-notes"));
+    return;
+  }
+
   if (view === "gym") {
+    window.dispatchEvent(new Event("lifeos:close-notes"));
     window.dispatchEvent(new Event("lifeos:open-gym"));
     return;
   }
 
+  window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
   if (view === "utd") {
     document.querySelector<HTMLButtonElement>('[data-lifeos-utd-nav="true"]')?.click();
@@ -78,7 +87,7 @@ export function UnifiedMobileNavigation() {
     const rootObserver = new MutationObserver(sync);
     rootObserver.observe(root, {
       attributes: true,
-      attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view", "data-lifeos-gym-view"],
+      attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view", "data-lifeos-gym-view", "data-lifeos-notes-view"],
     });
 
     const bodyObserver = new MutationObserver(sync);
@@ -216,6 +225,10 @@ export function UnifiedMobileNavigation() {
               <button type="button" aria-label="Close More" onClick={() => setMoreOpen(false)}><X aria-hidden="true" size={19} /></button>
             </header>
             <div className={styles.moreItems}>
+              <button type="button" onClick={() => openMoreDestination("notes")}>
+                <span className={styles.moreIcon}><NotebookPen aria-hidden="true" size={21} /></span>
+                <span><strong>Notes</strong><small>Handwriting, voice, and transcripts</small></span>
+              </button>
               <button type="button" onClick={() => openMoreDestination("gym")}>
                 <span className={styles.moreIcon}><Dumbbell aria-hidden="true" size={21} /></span>
                 <span><strong>Gym</strong><small>Workout, sets, PRs, and history</small></span>
