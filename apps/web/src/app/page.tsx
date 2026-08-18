@@ -15,6 +15,7 @@ import "./mobile-polish.css";
 import "./phone-final.css";
 import "./simple-native-mobile.css";
 import "./simple-native-composer.css";
+import "./mobile-sheet-polish.css";
 
 export default function Home() {
   return (
