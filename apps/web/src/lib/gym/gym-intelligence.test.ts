@@ -3,15 +3,16 @@ import type { GymState, GymWorkoutLog } from "./gym-model";
 import { cardioTrainingLoad, recommendNextGymRoutine, suggestExerciseProgression } from "./gym-intelligence";
 
 function workout(patch: Partial<GymWorkoutLog> & Pick<GymWorkoutLog, "id" | "endedAt">): GymWorkoutLog {
+  const { id, endedAt, ...rest } = patch;
   return {
-    id: patch.id,
+    id,
     name: patch.name ?? "Workout",
-    startedAt: patch.startedAt ?? new Date(Date.parse(patch.endedAt) - 60 * 60_000).toISOString(),
-    endedAt: patch.endedAt,
+    startedAt: patch.startedAt ?? new Date(Date.parse(endedAt) - 60 * 60_000).toISOString(),
+    endedAt,
     notes: "",
     restSeconds: 90,
     exercises: [],
-    ...patch,
+    ...rest,
   };
 }
 
