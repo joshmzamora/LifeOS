@@ -10,6 +10,7 @@
     gap: 6px !important;
     padding: 0 15px !important;
     border-radius: 999px !important;
+    transition: opacity 140ms ease, transform 160ms ease !important;
   }
 
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add::after {
@@ -17,6 +18,12 @@
     font-size: 14px;
     font-weight: 760;
     letter-spacing: -.01em;
+  }
+
+  html[data-lifeos-standalone="true"]:has(.week-view) .mobile-quick-add {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(12px) !important;
   }
 
   html[data-lifeos-standalone="true"][data-lifeos-sheet-open="true"] .workspace {
