@@ -69,8 +69,14 @@ export function MobileInstallGate() {
   return (
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="mobile-install-title">
       <div className={styles.stage}>
-        <div className={styles.brand} aria-hidden="true">
-          <span className={styles.appIcon}><i /></span>
+        <div className={styles.brand}>
+          <span className={styles.appIcon} aria-hidden="true"><i /></span>
+          {appleDevice && !installed && (
+            <div className={styles.brandReminder}>
+              <Smartphone aria-hidden="true" size={16} />
+              <span><small>Final screen</small><strong>Open as Web App ON → Add</strong></span>
+            </div>
+          )}
         </div>
 
         <section className={styles.sheet}>
@@ -98,17 +104,9 @@ export function MobileInstallGate() {
                   <span className={styles.pathArrow}>›</span>
                   <span className={styles.pathItem}><Plus aria-hidden="true" size={17} /><strong>Add to Home Screen</strong></span>
                 </div>
-
-                <div className={styles.finalRow}>
-                  <span className={styles.finalIcon}><Smartphone aria-hidden="true" size={19} /></span>
-                  <span>
-                    <strong>On the final screen</strong>
-                    <small>Keep Open as Web App on, then tap Add.</small>
-                  </span>
-                </div>
               </div>
 
-              <p className={styles.installFootnote}>If Add to Home Screen is hidden, tap View More. After adding it, open LifeOS from the new icon.</p>
+              <p className={styles.installFootnote}>If Add to Home Screen is hidden, tap View More. On the next screen, use the reminder above.</p>
             </>
           ) : (
             <>
