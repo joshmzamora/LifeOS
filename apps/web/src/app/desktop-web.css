@@ -1,0 +1,591 @@
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] {
+    background: #f4f4f6;
+  }
+
+  html[data-lifeos-desktop-web="true"] body {
+    background:
+      radial-gradient(circle at 78% -10%, rgba(63, 120, 144, .08), transparent 34%),
+      radial-gradient(circle at 8% 110%, rgba(23, 63, 56, .06), transparent 30%),
+      #f4f4f6;
+  }
+
+  html[data-lifeos-desktop-web="true"] .app-shell {
+    min-height: 100vh;
+  }
+
+  /* Desktop navigation is deliberately different from the installed app. */
+  html[data-lifeos-desktop-web="true"] .sidebar {
+    width: 268px;
+    padding: 18px 14px 16px;
+    border-right: 1px solid rgba(25, 32, 30, .08);
+    background: rgba(245, 242, 234, .91);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, .58);
+    backdrop-filter: blur(22px) saturate(118%);
+    -webkit-backdrop-filter: blur(22px) saturate(118%);
+  }
+
+  html[data-lifeos-desktop-web="true"] .brand-lockup {
+    order: 1;
+    gap: 10px;
+    padding: 7px 9px 20px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .brand-lockup .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px 9px 9px 3px;
+    box-shadow: 0 5px 12px rgba(23, 63, 56, .12);
+  }
+
+  html[data-lifeos-desktop-web="true"] .brand-lockup strong {
+    font-size: 22px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar > .primary-nav {
+    order: 2;
+    gap: 3px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item {
+    min-height: 42px;
+    gap: 10px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item:hover {
+    border-color: rgba(25, 32, 30, .05);
+    background: rgba(255, 255, 255, .56);
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
+    border-color: rgba(23, 63, 56, .12);
+    background: rgba(23, 63, 56, .09);
+    color: var(--green);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72);
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar-add {
+    order: 3;
+    display: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tools {
+    order: 3;
+    display: grid;
+    gap: 5px;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(25, 32, 30, .08);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tools-label {
+    padding: 0 8px 4px;
+    color: rgba(25, 32, 30, .45);
+    font-size: 9px;
+    font-weight: 780;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool {
+    width: 100%;
+    min-height: 48px;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool:hover {
+    border-color: rgba(25, 32, 30, .06);
+    background: rgba(255, 255, 255, .58);
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool:active {
+    transform: scale(.99);
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool-icon {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: rgba(23, 63, 56, .07);
+    color: var(--green);
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool-primary .desktop-web-tool-icon {
+    background: var(--green);
+    color: white;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool-copy {
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool-copy strong {
+    overflow: hidden;
+    font-size: 11.5px;
+    font-weight: 720;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool-copy small {
+    overflow: hidden;
+    color: rgba(25, 32, 30, .48);
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool kbd,
+  html[data-lifeos-desktop-web="true"] .desktop-web-shortcut-note kbd {
+    min-width: 22px;
+    min-height: 20px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 5px;
+    border: 1px solid rgba(25, 32, 30, .1);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .54);
+    color: rgba(25, 32, 30, .48);
+    font-family: inherit;
+    font-size: 8.5px;
+    font-weight: 700;
+    box-shadow: inset 0 -1px 0 rgba(25, 32, 30, .04);
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-shortcut-note {
+    padding: 6px 8px 0;
+    color: rgba(25, 32, 30, .4);
+    font-size: 8.5px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .local-note {
+    order: 4;
+    margin: auto 8px 0;
+    padding-top: 14px;
+    border-top: 1px solid rgba(25, 32, 30, .07);
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+
+  /* The floating mobile-style assistant launcher is redundant on desktop. */
+  html[data-lifeos-desktop-web="true"] button[aria-label="Tell LifeOS what changed"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .workspace {
+    min-height: 100vh;
+    margin-left: 268px;
+    padding: 28px clamp(24px, 3vw, 46px) 58px;
+    background: transparent;
+  }
+
+  html[data-lifeos-desktop-web="true"] .view,
+  html[data-lifeos-desktop-web="true"] .error-banner,
+  html[data-lifeos-desktop-web="true"] .connection-banner,
+  html[data-lifeos-desktop-web="true"] .change-receipt {
+    width: min(100%, 1320px);
+  }
+
+  html[data-lifeos-desktop-web="true"] .view-header {
+    min-height: 62px;
+    align-items: center;
+    gap: 18px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .view-header h1 {
+    font-size: clamp(34px, 3vw, 42px);
+  }
+
+  html[data-lifeos-desktop-web="true"] .eyebrow {
+    margin-bottom: 3px;
+    font-size: 9px;
+    letter-spacing: .11em;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-button {
+    min-height: 38px;
+    padding: 0 13px;
+    border-radius: 11px;
+    font-size: 11px;
+    box-shadow: 0 5px 14px rgba(23, 63, 56, .08);
+  }
+
+  html[data-lifeos-desktop-web="true"] .day-strip {
+    gap: 5px;
+    margin: 13px 0 20px;
+    padding: 6px;
+    border: 1px solid rgba(25, 32, 30, .08);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .62);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+  }
+
+  html[data-lifeos-desktop-web="true"] .day-chip {
+    min-height: 58px;
+    border-radius: 11px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .day-chip:hover {
+    background: rgba(255, 255, 255, .78);
+  }
+
+  html[data-lifeos-desktop-web="true"] .day-chip[data-selected="true"] {
+    border: 1px solid rgba(23, 63, 56, .12);
+    background: rgba(23, 63, 56, .07);
+    color: var(--green);
+    box-shadow: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] .day-chip strong {
+    font-size: 21px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .focus-strip {
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 15px;
+    margin: 0 0 20px;
+    padding: 17px 18px;
+    border: 1px solid rgba(23, 63, 56, .1);
+    border-left: 4px solid var(--green);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .73);
+    box-shadow: 0 8px 24px rgba(25, 32, 30, .035), inset 0 1px 0 rgba(255, 255, 255, .82);
+  }
+
+  html[data-lifeos-desktop-web="true"] .focus-copy h2 {
+    font-size: clamp(25px, 2.6vw, 34px);
+  }
+
+  html[data-lifeos-desktop-web="true"] .focus-copy p {
+    margin-top: 5px;
+    font-size: 11px;
+  }
+
+  /* Today uses the extra width instead of stretching one long column. */
+  html[data-lifeos-desktop-web="true"] .today-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(310px, .72fr);
+    column-gap: 26px;
+    align-items: start;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section {
+    grid-column: 1;
+    margin-top: 8px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
+    grid-column: 2;
+    margin-top: 8px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view:not(:has(> .task-section)) > .timeline-section {
+    grid-column: 1 / -1;
+  }
+
+  html[data-lifeos-desktop-web="true"] .timeline-section,
+  html[data-lifeos-desktop-web="true"] .task-section {
+    overflow: hidden;
+    padding: 16px 17px 10px;
+    border: 1px solid rgba(25, 32, 30, .075);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, .72);
+    box-shadow: 0 8px 24px rgba(25, 32, 30, .03), inset 0 1px 0 rgba(255, 255, 255, .8);
+  }
+
+  html[data-lifeos-desktop-web="true"] .section-heading {
+    margin-bottom: 2px;
+    padding-bottom: 9px;
+    border-color: rgba(25, 32, 30, .09);
+  }
+
+  html[data-lifeos-desktop-web="true"] .timeline-item {
+    min-height: 66px;
+    grid-template-columns: 68px 17px minmax(0, 1fr);
+  }
+
+  html[data-lifeos-desktop-web="true"] .timeline-content {
+    min-height: 66px;
+    padding: 11px 4px 11px 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .timeline-item:hover .timeline-content {
+    background: linear-gradient(90deg, transparent, rgba(23, 63, 56, .025));
+  }
+
+  html[data-lifeos-desktop-web="true"] .timeline-content h3 {
+    font-size: 13px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .task-list li {
+    min-height: 58px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .empty-line {
+    min-height: 82px;
+  }
+
+  /* Week becomes a real wide desktop board. */
+  html[data-lifeos-desktop-web="true"] .week-legend {
+    margin: 14px 2px 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-board {
+    grid-template-columns: repeat(7, minmax(132px, 1fr));
+    overflow: hidden;
+    border: 1px solid rgba(25, 32, 30, .09);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, .7);
+    box-shadow: 0 8px 26px rgba(25, 32, 30, .03), inset 0 1px 0 rgba(255, 255, 255, .8);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-day {
+    min-width: 132px;
+    min-height: 510px;
+    border-color: rgba(25, 32, 30, .075);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-day-heading {
+    min-height: 76px;
+    padding: 12px 10px;
+    border-color: rgba(25, 32, 30, .075);
+    background: rgba(255, 255, 255, .45);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-day[data-today="true"] {
+    background: rgba(23, 63, 56, .035);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-day[data-today="true"] .week-day-heading {
+    background: rgba(23, 63, 56, .065);
+    color: var(--green);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-day-heading strong {
+    font-size: 24px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-day-heading small {
+    margin-top: 14px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-event {
+    margin-bottom: 6px;
+    padding: 8px;
+    border-radius: 8px;
+    transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-event:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(25, 32, 30, .06);
+    background: color-mix(in srgb, var(--item-color, var(--fixed)) 15%, white);
+  }
+
+  /* Inbox and settings use card-like desktop surfaces rather than long ruled paper. */
+  html[data-lifeos-desktop-web="true"] .inbox-list {
+    overflow: hidden;
+    max-width: 940px;
+    border: 1px solid rgba(25, 32, 30, .075);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, .72);
+  }
+
+  html[data-lifeos-desktop-web="true"] .inbox-list li {
+    min-height: 76px;
+    padding: 14px 16px;
+    border-color: rgba(25, 32, 30, .075);
+  }
+
+  html[data-lifeos-desktop-web="true"] .inbox-list li:hover {
+    background: rgba(255, 255, 255, .65);
+  }
+
+  html[data-lifeos-desktop-web="true"] .settings-view {
+    max-width: 1120px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .settings-section {
+    margin-top: 12px;
+    padding: 17px 19px;
+    border: 1px solid rgba(25, 32, 30, .075);
+    border-radius: 17px;
+    background: rgba(255, 255, 255, .68);
+  }
+
+  html[data-lifeos-desktop-web="true"] .settings-section:first-of-type {
+    margin-top: 24px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .architecture-notes {
+    gap: 8px;
+    border: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .architecture-notes > div,
+  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
+    min-height: 132px;
+    padding: 14px;
+    border: 1px solid rgba(25, 32, 30, .07);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .58);
+  }
+
+  /* Desktop editors are side inspectors, not enlarged mobile sheets. */
+  html[data-lifeos-desktop-web="true"] .sheet-backdrop {
+    inset: 0 0 0 268px;
+    place-items: stretch end;
+    padding: 0;
+    background: rgba(25, 32, 30, .08);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet {
+    width: min(480px, calc(100vw - 292px));
+    height: 100vh;
+    max-height: 100vh;
+    padding: 20px 22px 30px;
+    border-left: 1px solid rgba(25, 32, 30, .09);
+    border-radius: 0;
+    background: #fbfaf7;
+    box-shadow: -18px 0 50px rgba(25, 32, 30, .12);
+    animation: desktop-inspector-in 190ms cubic-bezier(.2, .78, .25, 1) both;
+  }
+
+  @keyframes desktop-inspector-in {
+    from { opacity: .7; transform: translateX(22px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  html[data-lifeos-desktop-web="true"] .sheet-header {
+    position: sticky;
+    top: -20px;
+    z-index: 4;
+    align-items: center;
+    margin: -2px -4px 10px;
+    padding: 10px 4px 13px;
+    border-bottom: 1px solid rgba(25, 32, 30, .07);
+    background: rgba(251, 250, 247, .94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  html[data-lifeos-desktop-web="true"] .sheet-header h2 {
+    font-family: var(--sans);
+    font-size: 22px;
+    font-weight: 760;
+    letter-spacing: -.025em;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sheet-header .eyebrow {
+    display: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sheet-header > button {
+    width: 34px;
+    height: 34px;
+    border-color: transparent;
+    background: rgba(118, 118, 128, .09);
+  }
+
+  html[data-lifeos-desktop-web="true"] .kind-switch {
+    margin: 12px 0 17px;
+    border-radius: 11px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .kind-switch button {
+    border-radius: 8px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet input,
+  html[data-lifeos-desktop-web="true"] .add-sheet select,
+  html[data-lifeos-desktop-web="true"] .add-sheet textarea {
+    border-radius: 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet input:focus,
+  html[data-lifeos-desktop-web="true"] .add-sheet select:focus,
+  html[data-lifeos-desktop-web="true"] .add-sheet textarea:focus {
+    border-color: rgba(23, 63, 56, .28);
+    box-shadow: 0 0 0 3px rgba(23, 63, 56, .06);
+  }
+
+  /* Align the full-screen Gym mode with the wider browser sidebar. */
+  html[data-lifeos-desktop-web="true"] section[aria-label="Gym"],
+  html[data-lifeos-desktop-web="true"] section[aria-label="Active workout"] {
+    left: 268px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] section[aria-label="Gym"] > header,
+  html[data-lifeos-desktop-web="true"] section[aria-label="Active workout"] > header {
+    left: 268px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="Gym navigation"] {
+    left: calc(50% + 134px) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] button,
+  html[data-lifeos-desktop-web="true"] a {
+    transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+    transition-duration: 120ms;
+    transition-timing-function: ease;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1120px) {
+  html[data-lifeos-desktop-web="true"] .sidebar {
+    width: 232px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .workspace {
+    margin-left: 232px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sheet-backdrop {
+    inset-left: 232px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view {
+    display: block;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section,
+  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
+    margin-top: 18px;
+  }
+
+  html[data-lifeos-desktop-web="true"] section[aria-label="Gym"],
+  html[data-lifeos-desktop-web="true"] section[aria-label="Active workout"],
+  html[data-lifeos-desktop-web="true"] section[aria-label="Gym"] > header,
+  html[data-lifeos-desktop-web="true"] section[aria-label="Active workout"] > header {
+    left: 232px !important;
+  }
+}
