@@ -58,6 +58,20 @@ describe("full workspace restore preflight", () => {
     expect(() => assertEmptyWorkspaceRestoreReady(preflight)).not.toThrow();
   });
 
+  it("does not warn about workspace identity when restoring back into the same workspace", () => {
+    const backup = createFullWorkspaceBackup({
+      snapshot: EMPTY_SNAPSHOT,
+      workspaceId: SOURCE_WORKSPACE,
+    });
+    const preflight = preflightFullWorkspaceRestore(backup, {
+      snapshot: EMPTY_SNAPSHOT,
+      workspaceId: SOURCE_WORKSPACE,
+    });
+
+    expect(preflight.sourceWorkspaceDiffers).toBe(false);
+    expect(preflight.warnings).not.toContain("This backup came from a different LifeOS workspace.");
+  });
+
   it("blocks empty-workspace restore when existing data would be overwritten", () => {
     const backup = createFullWorkspaceBackup({
       snapshot: snapshotWithTask("task-1"),
