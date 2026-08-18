@@ -1,3 +1,4 @@
+import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
@@ -43,6 +44,7 @@ export default function Home() {
       <NotesSurface />
       <UnifiedMobileNavigation />
       <ProactiveWhatNowSurface />
+      <ContextualTodayCompanion />
       <UniversalCommand />
       <OfflineMutationStatus />
       <ServiceWorkerRegistrar />
