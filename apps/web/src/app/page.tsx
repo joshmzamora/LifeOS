@@ -30,6 +30,7 @@ import "./desktop-web.css";
 import "./desktop-web-responsive.css";
 import "./today-clean.css";
 import "./today-hierarchy.css";
+import "./iphone-coordinator-fixes.css";
 
 export default function Home() {
   return (
