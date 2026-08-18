@@ -7,6 +7,7 @@ import { loadGymState } from "@/lib/gym/gym-model";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { LifeNote } from "@/lib/notes/note-model";
+import { relevantNoteForEvent } from "@/lib/notes/note-relevance";
 import { listNotes } from "@/lib/notes/notes-repository";
 import { getNextContext } from "@/lib/planning/next-context";
 import { recommendNow, type ContextualSuggestion } from "@/lib/planning/contextual-now";
@@ -14,20 +15,6 @@ import { PERSONAL_STATE_APPLIED_EVENT } from "@/components/workspace-personal-st
 import styles from "./contextual-today-companion.module.css";
 
 const ACTIONABLE_KINDS = new Set(["do_task", "gym", "review_note"]);
-
-function relevantNote(notes: LifeNote[], eventId?: string) {
-  if (!eventId) return null;
-  const note = notes
-    .filter((item) => item.links.some((link) => link.kind === "event" && link.id === eventId))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (!note) return null;
-  return {
-    noteId: note.id,
-    title: note.title,
-    relevance: 0.95,
-    reason: "Relevant to your next class or event",
-  };
-}
 
 function iconFor(suggestion: ContextualSuggestion, size: number) {
   if (suggestion.kind === "gym") return <Dumbbell aria-hidden="true" size={size} />;
@@ -148,6 +135,7 @@ export function ContextualTodayCompanion() {
     const nextEvent = nextContext.kind === "next" && nextContext.start
       ? store.data.events.find((event) => event.title === nextContext.title && event.start === nextContext.start)
       : undefined;
+    const noteMatch = relevantNoteForEvent(notes, nextEvent);
     const gym = recommendNextGymRoutine(loadGymState(), clock);
     return recommendNow({
       snapshot: store.data,
@@ -159,7 +147,12 @@ export function ContextualTodayCompanion() {
         ready: gym.ready,
         reason: gym.reason,
       } : null,
-      note: relevantNote(notes, nextEvent?.id),
+      note: noteMatch ? {
+        noteId: noteMatch.note.id,
+        title: noteMatch.note.title,
+        relevance: noteMatch.relevance,
+        reason: noteMatch.reason,
+      } : null,
     });
   }, [clock, gymVersion, notes, store.data, store.loading]);
 
