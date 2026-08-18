@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Download, MoreHorizontal, Plus, Share, Smartphone } from "lucide-react";
+import { Check, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isAppleMobileDevice } from "@/lib/pwa/ios-install";
 import { getWorkspaceId } from "@/lib/storage/workspace";
@@ -10,6 +10,15 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
+
+const APPLE_STEPS = [
+  ["Tap •••", "Open Safari's menu."],
+  ["Tap Share", "Choose Share."],
+  ["Add to Home Screen", "Tap View More first if you don't see it."],
+  ["Keep Open as Web App ON", "Leave the switch enabled."],
+  ["Tap Add", "Use Add in the top-right."],
+  ["Open LifeOS", "Launch it from your Home Screen."],
+] as const;
 
 function standaloneApp(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true"
@@ -69,14 +78,8 @@ export function MobileInstallGate() {
   return (
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="mobile-install-title">
       <div className={styles.stage}>
-        <div className={styles.brand}>
-          <span className={styles.appIcon} aria-hidden="true"><i /></span>
-          {appleDevice && !installed && (
-            <div className={styles.brandReminder}>
-              <Smartphone aria-hidden="true" size={16} />
-              <span><small>Final screen</small><strong>Open as Web App ON → Add</strong></span>
-            </div>
-          )}
+        <div className={styles.brand} aria-hidden="true">
+          <span className={styles.appIcon}><i /></span>
         </div>
 
         <section className={styles.sheet}>
@@ -91,22 +94,24 @@ export function MobileInstallGate() {
           ) : appleDevice ? (
             <>
               <div className={styles.installHeading}>
-                <p className={styles.eyebrow}>Install LifeOS</p>
-                <h1 id="mobile-install-title">Add LifeOS to your Home Screen</h1>
-                <div className={styles.syncBadge}><Check aria-hidden="true" size={13} /> Workspace linked</div>
-              </div>
-
-              <div className={styles.installPath} aria-label="Safari install path">
-                <div className={styles.pathRow}>
-                  <span className={styles.pathItem}><MoreHorizontal aria-hidden="true" size={17} /><strong>•••</strong></span>
-                  <span className={styles.pathArrow}>›</span>
-                  <span className={styles.pathItem}><Share aria-hidden="true" size={17} /><strong>Share</strong></span>
-                  <span className={styles.pathArrow}>›</span>
-                  <span className={styles.pathItem}><Plus aria-hidden="true" size={17} /><strong>Add to Home Screen</strong></span>
+                <div>
+                  <p className={styles.eyebrow}>Install LifeOS</p>
+                  <h1 id="mobile-install-title">Add to Home Screen</h1>
                 </div>
+                <div className={styles.syncBadge}><Check aria-hidden="true" size={12} /> Workspace linked</div>
               </div>
 
-              <p className={styles.installFootnote}>If Add to Home Screen is hidden, tap View More. On the next screen, use the reminder above.</p>
+              <ol className={styles.guideSteps} aria-label="How to install LifeOS">
+                {APPLE_STEPS.map(([label, detail], index) => (
+                  <li key={label}>
+                    <span className={styles.guideNumber}>{index + 1}</span>
+                    <span className={styles.guideCopy}>
+                      <strong>{label}</strong>
+                      <small>{detail}</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </>
           ) : (
             <>
