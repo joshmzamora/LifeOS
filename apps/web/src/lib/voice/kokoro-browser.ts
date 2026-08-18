@@ -276,7 +276,8 @@ function generateSharedAudio(
         if (settled) return;
         settled = true;
         window.clearTimeout(timeout);
-        value ? resolve(value) : reject(new Error("Neural voice returned no audio."));
+        if (value) resolve(value);
+        else reject(new Error("Neural voice returned no audio."));
       },
       reject: (error) => {
         if (settled) return;
