@@ -1,3 +1,4 @@
+import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSheetGestures } from "@/components/mobile-sheet-gestures";
@@ -29,6 +30,7 @@ export default function Home() {
       <MobileQuietAssistant />
       <NativeTabletChrome />
       <UtdIntegrationSurface />
+      <GymSurface />
       <UnifiedMobileNavigation />
       <ProactiveWhatNowSurface />
       <UniversalCommand />
