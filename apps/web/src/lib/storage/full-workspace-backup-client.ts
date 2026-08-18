@@ -56,7 +56,9 @@ export function decodeBackupAudio(attachment: FullBackupAudioAttachment): Blob {
   if (bytes.byteLength !== attachment.byteLength) {
     throw new Error(`Backup audio for ${attachment.noteId} has an invalid byte length.`);
   }
-  return new Blob([bytes], { type: attachment.mimeType });
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return new Blob([copy.buffer], { type: attachment.mimeType });
 }
 
 export async function collectFullWorkspaceBackup(
