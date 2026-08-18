@@ -37,7 +37,6 @@ Final Exam: December 9, 2026 at 2 PM
         title: "Exam 1",
         kind: "exam",
         date: "2026-09-23",
-        time: undefined,
         confidence: 0.92,
       }),
       expect.objectContaining({
@@ -53,6 +52,7 @@ Final Exam: December 9, 2026 at 2 PM
         time: "14:00",
       }),
     ]);
+    expect(review.candidates[1]).not.toHaveProperty("time");
     expect(review.warnings).toEqual([]);
   });
 
