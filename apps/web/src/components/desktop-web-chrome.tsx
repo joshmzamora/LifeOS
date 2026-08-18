@@ -36,7 +36,9 @@ function openCommand(): void {
 export function DesktopWebChrome() {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [commandShortcut, setCommandShortcut] = useState("Ctrl K");
+  const commandShortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
+    ? "⌘K"
+    : "Ctrl K";
 
   useEffect(() => {
     const root = document.documentElement;
@@ -49,8 +51,6 @@ export function DesktopWebChrome() {
       else delete root.dataset.lifeosDesktopWeb;
       setSidebar(next ? document.querySelector<HTMLElement>(".sidebar") : null);
     };
-
-    setCommandShortcut(/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? "⌘K" : "Ctrl K");
 
     const observer = new MutationObserver(sync);
     observer.observe(root, {
