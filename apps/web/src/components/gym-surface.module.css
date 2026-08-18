@@ -1,82 +1,73 @@
 .shell {
   position: fixed;
   inset: 0;
-  z-index: 61;
+  z-index: 90;
+  overflow: hidden;
   background: #f2f2f7;
   color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.scroller {
-  width: 100%;
-  height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: env(safe-area-inset-top) 14px calc(104px + env(safe-area-inset-bottom));
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
+.shell button,
+.shell input,
+.shell textarea,
+.shell select {
+  font: inherit;
 }
 
-.header {
-  max-width: 720px;
-  min-height: 66px;
-  position: sticky;
+.shell button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.topBar,
+.sessionTopBar {
+  position: fixed;
   top: 0;
-  z-index: 8;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  min-height: calc(58px + env(safe-area-inset-top));
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 auto;
-  padding: 8px 2px 9px;
-  background: rgba(242, 242, 247, .88);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  padding: env(safe-area-inset-top) 16px 9px;
+  border-bottom: 1px solid rgba(60, 60, 67, .08);
+  background: rgba(242, 242, 247, .9);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
 }
 
-.titleWrap {
+.topBar > div:first-child {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
 }
 
-.gymMark {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--green) 12%, white);
-  color: var(--green);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 14px rgba(25,32,30,.05);
-}
-
-.titleWrap > div:last-child {
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.titleWrap span {
-  color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 760;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.titleWrap h1 {
+.topBar h1 {
   margin: 0;
-  font-family: var(--display);
   font-size: 30px;
-  font-weight: 520;
-  line-height: .95;
+  font-weight: 760;
+  line-height: 42px;
   letter-spacing: -.035em;
 }
 
-.close {
+.atGym {
+  min-height: 25px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green) 10%, white);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.iconButton {
   width: 42px;
   height: 42px;
   display: grid;
@@ -85,678 +76,347 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(118,118,128,.1);
+  background: rgba(118, 118, 128, .1);
   color: var(--ink);
-  -webkit-tap-highlight-color: transparent;
 }
 
-.close:active { transform: scale(.92); }
-
-.tabs {
-  max-width: 720px;
-  min-height: 52px;
-  position: sticky;
-  top: 66px;
-  z-index: 7;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  margin: 0 auto 14px;
-  padding: 4px;
-  border: 1px solid rgba(255,255,255,.7);
-  border-radius: 18px;
-  background: rgba(246,244,237,.78);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.86), 0 8px 24px rgba(25,32,30,.06);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+.iconButton:active,
+.finishTop:active,
+.quickWorkout:active,
+.nativeRow:active,
+.lastWorkout:active,
+.addExercise:active,
+.addSet:active {
+  transform: scale(.98);
 }
 
-.tabs button {
-  min-width: 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 5px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 720;
-  -webkit-tap-highlight-color: transparent;
+.mainScroll {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: calc(68px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
 }
 
-.tabs button[data-active="true"] {
-  background: rgba(255,255,255,.84);
-  color: var(--green);
-  box-shadow: 0 3px 10px rgba(25,32,30,.06), inset 0 1px 0 rgba(255,255,255,.95);
-}
-
-.tabs button:active { transform: scale(.97); }
-
-.content {
+.screen {
   width: 100%;
-  max-width: 720px;
+  max-width: 680px;
   display: grid;
-  gap: 14px;
+  gap: 18px;
   margin: 0 auto;
 }
 
-.hero,
-.activeSummary,
-.restCard,
-.section,
-.progressSection,
-.emptyState {
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 22px;
-  background: rgba(255,255,255,.82);
-  box-shadow: 0 8px 28px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.9);
-}
-
-.hero {
+.quickWorkout {
+  width: 100%;
+  min-height: 78px;
   display: grid;
-  gap: 18px;
-  padding: 20px;
-  background:
-    radial-gradient(circle at 95% 4%, color-mix(in srgb, var(--green) 14%, transparent), transparent 42%),
-    rgba(255,255,255,.86);
-}
-
-.kicker,
-.sectionHeading span,
-.activeTitleRow span,
-.sectionIntro > span,
-.progressGrid span,
-.workoutNotes > span,
-.routineEditor label > span {
-  color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 780;
-  letter-spacing: .085em;
-  text-transform: uppercase;
-}
-
-.hero h2,
-.sectionIntro h2 {
-  margin: 4px 0 0;
-  font-family: var(--display);
-  font-size: clamp(28px, 8vw, 36px);
-  font-weight: 520;
-  letter-spacing: -.035em;
-  line-height: 1;
-}
-
-.hero p,
-.sectionIntro p,
-.locationCopy,
-.muted,
-.emptyState p {
-  margin: 8px 0 0;
-  color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.quickStart,
-.finishWorkout,
-.locationButton {
-  min-height: 52px;
-  display: inline-flex;
+  grid-template-columns: 46px minmax(0, 1fr) 22px;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 18px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--green);
   color: white;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 760;
-  box-shadow: 0 8px 20px rgba(23,63,56,.18);
-  -webkit-tap-highlight-color: transparent;
+  text-align: left;
+  box-shadow: 0 10px 24px rgba(23, 63, 56, .17);
 }
 
-.quickStart:active,
-.finishWorkout:active,
-.locationButton:active { transform: scale(.98); }
-
-.section {
+.bigIcon {
+  width: 44px;
+  height: 44px;
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .14);
 }
 
-.sectionHeading {
+.quickWorkout > span:nth-child(2),
+.rowCopy,
+.lastWorkout > span:first-child {
   min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.quickWorkout strong {
+  font-size: 16px;
+  font-weight: 760;
+}
+
+.quickWorkout small {
+  color: rgba(255, 255, 255, .72);
+  font-size: 11px;
+}
+
+.nativeSection {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sectionTitle {
+  min-height: 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 0 4px;
 }
 
-.sectionHeading > div:first-child {
-  min-width: 0;
-}
-
-.sectionHeading h2 {
-  margin: 2px 0 0;
+.sectionTitle > strong {
   font-size: 18px;
   font-weight: 760;
   letter-spacing: -.02em;
 }
 
-.sectionHeading > button {
-  min-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 8px;
+.sectionTitle > button {
+  min-height: 32px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
   color: var(--green);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 720;
-}
-
-.routineGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.routineStart {
-  min-width: 0;
-  min-height: 116px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 7px;
-  padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  background: color-mix(in srgb, var(--green-soft) 22%, white);
-  color: var(--ink);
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.routineStart > span {
-  color: var(--ink-soft);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
-.routineStart strong {
-  font-size: 17px;
-  line-height: 1.1;
-}
-
-.routineStart em {
-  display: inline-flex;
-  align-items: center;
-  color: var(--green);
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 760;
-}
-
-.routineStart:active { transform: scale(.985); }
-
-.glanceGrid,
-.progressGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.glanceGrid article,
-.progressGrid article {
-  min-width: 0;
-  min-height: 96px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 14px;
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 18px;
-  background: rgba(255,255,255,.74);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.88);
-}
-
-.glanceGrid span,
-.glanceGrid small,
-.progressGrid small {
+.nativeList,
+.settingsList,
+.prList {
   overflow: hidden;
-  color: var(--ink-soft);
-  font-size: 9px;
+  border: 1px solid rgba(60, 60, 67, .07);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .9);
+}
+
+.nativeRow,
+.settingsList > button {
+  width: 100%;
+  min-height: 66px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(60, 60, 67, .08);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.nativeRow:last-child,
+.settingsList > button:last-of-type {
+  border-bottom: 0;
+}
+
+.rowIcon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--green) 9%, white);
+  color: var(--green);
+}
+
+.rowCopy strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.glanceGrid strong,
-.progressGrid strong {
-  margin: 5px 0 2px;
+.rowCopy small {
   overflow: hidden;
-  font-size: 22px;
+  color: rgba(60, 60, 67, .62);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nativeRow > svg,
+.settingsList > button > svg {
+  color: rgba(60, 60, 67, .35);
+}
+
+.lastWorkout {
+  width: 100%;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid rgba(60, 60, 67, .07);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .9);
+  color: var(--ink);
+  text-align: left;
+}
+
+.lastWorkout strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lastWorkout small {
+  overflow: hidden;
+  color: rgba(60, 60, 67, .58);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lastWorkout > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.miniStats,
+.progressCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.miniStats > div,
+.progressCards > div {
+  min-width: 0;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  border: 1px solid rgba(60, 60, 67, .06);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .78);
+}
+
+.miniStats strong,
+.progressCards strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 760;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.activeSummary {
-  padding: 16px;
+.miniStats span,
+.progressCards span {
+  margin-top: 5px;
+  color: rgba(60, 60, 67, .58);
+  font-size: 9px;
+  white-space: nowrap;
 }
 
-.activeTitleRow {
-  display: flex;
+.progressCards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.progressCards > div {
+  min-height: 88px;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+  padding: 13px;
 }
 
-.activeTitleRow > div {
-  min-width: 0;
-  flex: 1;
-}
-
-.activeTitleRow input {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 2px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 25px;
-  font-weight: 780;
-  letter-spacing: -.035em;
-}
-
-.discard {
-  min-height: 38px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(118,118,128,.09);
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 720;
-}
-
-.liveStats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  margin-top: 10px;
-}
-
-.liveStats span {
-  min-width: 0;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px;
-  border-radius: 12px;
-  background: var(--paper-deep);
-  color: var(--ink-soft);
-  font-size: 9px;
-}
-
-.liveStats strong {
-  overflow: hidden;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.restCard {
-  min-height: 94px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-color: color-mix(in srgb, var(--green) 22%, white);
-  background: color-mix(in srgb, var(--green-soft) 42%, white);
-}
-
-.restCard[data-done="true"] {
-  background: color-mix(in srgb, var(--green) 12%, white);
-}
-
-.restCard > div:first-child {
-  display: grid;
-  gap: 1px;
-}
-
-.restCard span {
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 780;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.restCard strong {
-  font-size: 31px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.04em;
-}
-
-.restActions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.restActions button {
-  min-width: 46px;
-  min-height: 40px;
-  padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--green) 15%, transparent);
-  border-radius: 12px;
-  background: rgba(255,255,255,.62);
-  color: var(--green);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 760;
-}
-
-.exerciseStack {
-  display: grid;
-  gap: 10px;
-}
-
-.exerciseCard {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 20px;
-  background: rgba(255,255,255,.84);
-  box-shadow: 0 5px 20px rgba(25,32,30,.045), inset 0 1px 0 rgba(255,255,255,.9);
-}
-
-.exerciseHeader {
+.bottomTabs {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 25;
   min-height: 62px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.exerciseHeader > div {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.exerciseHeader > div > span {
-  width: 32px;
-  height: 32px;
   display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--green) 10%, white);
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.exerciseHeader > div > div {
-  min-width: 0;
-  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 23px;
+  background: rgba(248, 248, 249, .86);
+  box-shadow: 0 12px 34px rgba(20, 24, 22, .15), inset 0 1px 0 rgba(255, 255, 255, .85);
+  backdrop-filter: blur(26px) saturate(145%);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  transition: opacity 150ms ease, transform 160ms ease;
 }
 
-.exerciseHeader strong {
+.bottomTabs button {
+  min-width: 0;
+  min-height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 1px;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  color: rgba(60, 60, 67, .55);
+}
+
+.bottomTabs button[data-active="true"] {
+  color: var(--green);
+}
+
+.bottomTabs span {
   overflow: hidden;
-  font-size: 15px;
+  font-size: 8.5px;
+  font-weight: 690;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.exerciseHeader small {
-  color: var(--ink-soft);
-  font-size: 9.5px;
+:global(html[data-lifeos-keyboard="true"]) .bottomTabs {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px);
 }
 
-.exerciseHeader > button {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(118,118,128,.07);
-  color: var(--ink-soft);
-}
-
-.setHeader,
-.setRow {
-  display: grid;
-  grid-template-columns: 34px minmax(52px, 1fr) minmax(48px, .82fr) minmax(44px, .72fr) 42px;
-  align-items: center;
-  gap: 5px;
-}
-
-.setHeader {
-  padding: 8px 10px 4px;
-  color: var(--ink-soft);
-  font-size: 8px;
-  font-weight: 760;
-  letter-spacing: .05em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.setList {
-  display: grid;
-  gap: 5px;
-  padding: 4px 10px 8px;
-}
-
-.setRow {
-  min-height: 46px;
-  border-radius: 12px;
-  transition: background 120ms ease;
-}
-
-.setRow[data-complete="true"] {
-  background: color-mix(in srgb, var(--green-soft) 32%, transparent);
-}
-
-.setNumber {
-  width: 34px;
-  height: 42px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.setRow input {
-  width: 100%;
-  min-width: 0;
-  height: 42px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  outline: 0;
-  background: rgba(255,255,255,.72);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  text-align: center;
-}
-
-.setRow input:focus {
-  border-color: color-mix(in srgb, var(--green) 36%, var(--line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 8%, transparent);
-}
-
-.completeSet {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--green) 18%, var(--line));
-  border-radius: 12px;
-  background: white;
-  color: transparent;
-}
-
-.completeSet[data-complete="true"] {
-  border-color: var(--green);
-  background: var(--green);
-  color: white;
-}
-
-.addSet,
-.addExercise,
-.editorAdd {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 760;
-}
-
-.addSet {
-  width: calc(100% - 20px);
-  margin: 0 10px 4px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--green) 6%, transparent);
-}
-
-.exerciseNotes {
-  margin: 0 10px 10px;
-  border-top: 1px solid var(--line);
-}
-
-.exerciseNotes summary {
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-soft);
-  font-size: 10px;
-  font-weight: 700;
-  list-style: none;
-}
-
-.exerciseNotes summary::-webkit-details-marker { display: none; }
-
-.exerciseNotes textarea,
-.workoutNotes textarea {
-  width: 100%;
-  min-height: 74px;
-  resize: vertical;
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  outline: 0;
-  background: rgba(255,255,255,.68);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.addExercise {
-  width: 100%;
-  min-height: 50px;
-  border: 1px dashed color-mix(in srgb, var(--green) 26%, var(--line));
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--green) 5%, white);
-}
-
-.workoutNotes {
-  display: grid;
-  gap: 6px;
-  padding: 2px 2px 0;
-}
-
-.finishWorkout {
-  width: 100%;
-  margin-top: 2px;
-}
-
-.sectionIntro {
-  padding: 6px 3px 4px;
-}
-
-.sectionIntro h2 {
-  font-size: clamp(29px, 8vw, 37px);
-}
-
-.newRoutine,
+.createRoutineRow,
 .weightEntry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 48px;
   gap: 7px;
 }
 
-.newRoutine input,
+.createRoutineRow input,
 .weightEntry input {
   min-width: 0;
-  min-height: 50px;
+  min-height: 48px;
   padding: 0 13px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
+  border: 1px solid rgba(60, 60, 67, .1);
+  border-radius: 14px;
   outline: 0;
-  background: rgba(255,255,255,.82);
+  background: rgba(255, 255, 255, .9);
   color: var(--ink);
-  font: inherit;
   font-size: 16px;
 }
 
-.newRoutine button,
+.createRoutineRow button,
 .weightEntry button {
-  min-width: 76px;
-  min-height: 50px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0 14px;
+  min-width: 48px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
-  border-radius: 15px;
+  border-radius: 14px;
   background: var(--green);
   color: white;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 760;
+  font-size: 11px;
+  font-weight: 740;
 }
 
 .routineList,
@@ -766,72 +426,77 @@
 }
 
 .routineCard,
-.historyCard {
+.historyCard,
+.exerciseCard {
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 19px;
-  background: rgba(255,255,255,.82);
-  box-shadow: 0 5px 18px rgba(25,32,30,.04), inset 0 1px 0 rgba(255,255,255,.9);
+  border: 1px solid rgba(60, 60, 67, .07);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .92);
 }
 
-.routineCardTop,
-.historyTop {
+.routineSummary,
+.historySummary {
   width: 100%;
-  min-height: 64px;
+  min-height: 66px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 13px;
+  padding: 10px 13px;
   border: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
 }
 
-.routineCardTop > div,
-.historyTop > div {
+.routineSummary > span,
+.historySummary > span {
   min-width: 0;
   display: grid;
   gap: 3px;
 }
 
-.routineCardTop strong,
-.historyTop strong {
+.routineSummary strong,
+.historySummary strong {
   overflow: hidden;
   font-size: 15px;
+  font-weight: 720;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.routineCardTop span,
-.historyTop span,
-.historyTop small {
+.routineSummary small,
+.historySummary small,
+.historySummary em {
   overflow: hidden;
-  color: var(--ink-soft);
+  color: rgba(60, 60, 67, .56);
   font-size: 9.5px;
+  font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.routineCardTop svg,
-.historyTop svg {
+.routineSummary svg,
+.historySummary svg {
   flex: 0 0 auto;
-  color: var(--ink-soft);
+  color: rgba(60, 60, 67, .36);
   transition: transform 140ms ease;
 }
 
-.routineCardTop svg[data-open="true"],
-.historyTop svg[data-open="true"] { transform: rotate(180deg); }
+.routineSummary svg[data-open="true"],
+.historySummary svg[data-open="true"] {
+  transform: rotate(180deg);
+}
 
-.routineButtons {
+.routineActions,
+.historyActions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 0 10px 10px;
 }
 
-.routineButtons button,
+.routineActions button,
 .historyActions button {
   min-height: 42px;
   display: inline-flex;
@@ -840,11 +505,14 @@
   gap: 6px;
   border: 0;
   border-radius: 12px;
-  background: var(--paper-deep);
+  background: #f2f2f7;
   color: var(--green);
-  font: inherit;
   font-size: 10px;
-  font-weight: 740;
+  font-weight: 720;
+}
+
+.historyActions button:last-child {
+  color: #b0443d;
 }
 
 .routineEditor,
@@ -852,8 +520,8 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border-top: 1px solid var(--line);
-  background: rgba(246,244,237,.4);
+  border-top: 1px solid rgba(60, 60, 67, .08);
+  background: rgba(248, 248, 249, .82);
 }
 
 .routineEditor label {
@@ -861,142 +529,156 @@
   gap: 5px;
 }
 
+.routineEditor label > span {
+  color: rgba(60, 60, 67, .58);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .routineEditor input,
 .routineEditor select {
-  width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 11px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(60, 60, 67, .1);
   border-radius: 12px;
   background: white;
   color: var(--ink);
-  font: inherit;
   font-size: 14px;
 }
 
 .routineExercises {
-  display: grid;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid rgba(60, 60, 67, .08);
+  border-radius: 13px;
   background: white;
 }
 
 .routineExercises > div {
-  min-height: 48px;
+  min-height: 46px;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 38px;
+  grid-template-columns: minmax(0, 1fr) 38px;
   align-items: center;
-  gap: 6px;
-  padding: 4px 7px;
-  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  padding: 4px 7px 4px 11px;
+  border-bottom: 1px solid rgba(60, 60, 67, .07);
 }
 
-.routineExercises > div:last-child { border-bottom: 0; }
-.routineExercises > div > span { color: var(--ink-soft); font-size: 10px; text-align: center; }
-.routineExercises > div > strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.routineExercises > div > button { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); }
-.routineExercises > p { margin: 0; padding: 14px; color: var(--ink-soft); font-size: 11px; }
-
-.editorAdd {
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--green) 7%, white);
+.routineExercises > div:last-child {
+  border-bottom: 0;
 }
 
-.deleteRoutine {
-  min-height: 42px;
+.routineExercises strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.routineExercises button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(60, 60, 67, .48);
+}
+
+.addRoutineExercise,
+.deleteAction {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   border: 0;
-  background: transparent;
-  color: #a33f36;
-  font: inherit;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--green) 7%, white);
+  color: var(--green);
   font-size: 10px;
-  font-weight: 730;
+  font-weight: 720;
+}
+
+.deleteAction {
+  background: transparent;
+  color: #b0443d;
 }
 
 .emptyState {
-  min-height: 220px;
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  color: var(--ink-soft);
-  text-align: center;
+  gap: 8px;
+  color: rgba(60, 60, 67, .44);
 }
 
-.emptyState strong { margin-top: 9px; color: var(--ink); font-size: 16px; }
-.emptyState p { max-width: 280px; }
-
-.historyDetails {
-  gap: 7px;
+.emptyState strong {
+  color: rgba(60, 60, 67, .68);
+  font-size: 13px;
 }
 
-.historyExercise {
-  min-height: 48px;
+.historyDetails > div:not(.historyActions) {
+  min-height: 46px;
   display: grid;
   gap: 3px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: rgba(255,255,255,.74);
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: white;
 }
 
-.historyExercise strong { font-size: 12px; }
-.historyExercise span { overflow: hidden; color: var(--ink-soft); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.historyNotes { margin: 3px 0; color: var(--ink-soft); font-size: 11px; line-height: 1.45; }
-
-.historyActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-top: 3px;
+.historyDetails > div > strong {
+  font-size: 11px;
 }
 
-.historyActions button:last-child { color: #a33f36; }
-
-.progressSection {
-  display: grid;
-  gap: 12px;
-  padding: 15px;
+.historyDetails > div > span {
+  overflow: hidden;
+  color: rgba(60, 60, 67, .56);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .unitSwitch {
   display: inline-flex;
   padding: 3px;
-  border-radius: 11px;
-  background: var(--paper-deep);
+  border-radius: 10px;
+  background: rgba(118, 118, 128, .08);
 }
 
 .unitSwitch button {
-  min-width: 38px;
-  min-height: 32px;
+  min-width: 37px;
+  min-height: 30px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
+  color: rgba(60, 60, 67, .58);
   font-size: 10px;
-  font-weight: 760;
+  font-weight: 720;
 }
 
 .unitSwitch button[data-active="true"] {
   background: white;
   color: var(--green);
-  box-shadow: 0 2px 7px rgba(25,32,30,.06);
+  box-shadow: 0 2px 7px rgba(20, 24, 22, .06);
+}
+
+.weightEntry {
+  grid-template-columns: minmax(0, 1fr) 66px;
 }
 
 .weightChart {
-  min-height: 112px;
+  min-height: 104px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 5px;
-  padding: 10px 8px 6px;
+  gap: 4px;
+  padding: 9px 8px 7px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--green-soft) 20%, white);
+  background: rgba(255, 255, 255, .72);
 }
 
 .weightChart > div {
@@ -1010,24 +692,16 @@
 }
 
 .weightChart > div > span {
-  width: min(18px, 70%);
+  width: min(17px, 70%);
   min-height: 8px;
-  border-radius: 999px 999px 5px 5px;
+  border-radius: 999px 999px 4px 4px;
   background: var(--green);
 }
 
 .weightChart small {
-  color: var(--ink-soft);
-  font-size: 7.5px;
+  color: rgba(60, 60, 67, .52);
+  font-size: 7px;
   white-space: nowrap;
-}
-
-.prList {
-  display: grid;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255,255,255,.55);
 }
 
 .prList > div {
@@ -1036,68 +710,501 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 11px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(60, 60, 67, .08);
 }
 
-.prList > div:last-child { border-bottom: 0; }
-.prList span { min-width: 0; display: grid; gap: 2px; }
-.prList strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.prList small { color: var(--ink-soft); font-size: 8.5px; }
-.prList em { flex: 0 0 auto; color: var(--green); font-size: 12px; font-style: normal; font-weight: 800; }
+.prList > div:last-child {
+  border-bottom: 0;
+}
 
-.locationCopy { margin-top: 0; }
-.locationButton { width: 100%; min-height: 48px; font-size: 12px; }
-
-.locationSettings {
+.prList > div > span {
+  min-width: 0;
   display: grid;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255,255,255,.6);
+  gap: 2px;
 }
 
-.locationSettings label {
-  min-height: 50px;
+.prList strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prList small {
+  color: rgba(60, 60, 67, .52);
+  font-size: 8.5px;
+}
+
+.prList em {
+  flex: 0 0 auto;
+  color: var(--green);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 760;
+}
+
+.emptyInline {
+  justify-content: center !important;
+  color: rgba(60, 60, 67, .48);
+  font-size: 11px;
+}
+
+.settingsList > button {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+}
+
+.switch {
+  width: 43px;
+  height: 25px;
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, .22);
+  transition: background 140ms ease;
+}
+
+.switch i {
+  width: 21px;
+  height: 21px;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px rgba(20, 24, 22, .18);
+  transition: transform 140ms ease;
+}
+
+.switch[data-on="true"] {
+  background: var(--green);
+}
+
+.switch[data-on="true"] i {
+  transform: translateX(18px);
+}
+
+.settingSelect {
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 7px 11px;
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
-  font-weight: 680;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid rgba(60, 60, 67, .08);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
 }
 
-.locationSettings label:last-child { border-bottom: 0; }
-.locationSettings input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); }
-.locationSettings select { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); font: inherit; font-size: 11px; }
-.locationStatus { margin: 0; color: var(--green); font-size: 10.5px; line-height: 1.4; }
+.settingSelect select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid rgba(60, 60, 67, .1);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.sessionTopBar {
+  align-items: center;
+  min-height: calc(62px + env(safe-area-inset-top));
+  padding-bottom: 7px;
+}
+
+.sessionTitle {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  text-align: center;
+}
+
+.sessionTitle input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 760;
+  text-align: center;
+}
+
+.sessionTitle span {
+  color: rgba(60, 60, 67, .52);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.finishTop {
+  min-width: 58px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--green);
+  color: white;
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.sessionScroll {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: calc(72px + env(safe-area-inset-top)) 10px calc(92px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+.sessionMeta {
+  width: 100%;
+  max-width: 680px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 auto 10px;
+  padding: 0 3px;
+}
+
+.sessionMeta span,
+.sessionMeta button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(60, 60, 67, .56);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.sessionMeta button {
+  color: #a8443c;
+}
+
+.exerciseStack {
+  width: 100%;
+  max-width: 680px;
+  display: grid;
+  gap: 10px;
+  margin: 0 auto;
+}
+
+.exerciseHeader {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-bottom: 1px solid rgba(60, 60, 67, .08);
+}
+
+.exerciseHeader > div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.exerciseHeader > div > span {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--green) 9%, white);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.exerciseHeader > div > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.exerciseHeader strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exerciseHeader small {
+  color: rgba(60, 60, 67, .52);
+  font-size: 9px;
+}
+
+.exerciseHeader > button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: rgba(60, 60, 67, .48);
+}
+
+.setHeader,
+.setRow {
+  display: grid;
+  grid-template-columns: 30px minmax(62px, 1.18fr) minmax(50px, .78fr) minmax(44px, .7fr) 40px;
+  align-items: center;
+  gap: 4px;
+}
+
+.setHeader {
+  padding: 8px 8px 3px;
+  color: rgba(60, 60, 67, .46);
+  font-size: 7.5px;
+  font-weight: 720;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.setList {
+  display: grid;
+  gap: 4px;
+  padding: 4px 8px 6px;
+}
+
+.setRow {
+  min-height: 44px;
+  border-radius: 11px;
+}
+
+.setRow[data-complete="true"] {
+  background: color-mix(in srgb, var(--green) 7%, transparent);
+}
+
+.setNumber {
+  width: 30px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(60, 60, 67, .5);
+  font-size: 10px;
+  font-weight: 760;
+}
+
+.previous {
+  overflow: hidden;
+  color: rgba(60, 60, 67, .48);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setRow input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 5px;
+  border: 1px solid rgba(60, 60, 67, .09);
+  border-radius: 9px;
+  outline: 0;
+  background: #f7f7f9;
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 690;
+  text-align: center;
+}
+
+.setRow input:focus {
+  border-color: color-mix(in srgb, var(--green) 42%, rgba(60, 60, 67, .09));
+  background: white;
+}
+
+.completeSet {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--green) 18%, rgba(60, 60, 67, .09));
+  border-radius: 11px;
+  background: white;
+  color: transparent;
+}
+
+.completeSet[data-complete="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+}
+
+.addSet {
+  width: calc(100% - 16px);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 8px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: #f7f7f9;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 720;
+}
+
+.exerciseNotes {
+  margin: 0 8px 8px;
+  border-top: 1px solid rgba(60, 60, 67, .07);
+}
+
+.exerciseNotes summary {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  color: rgba(60, 60, 67, .52);
+  font-size: 9.5px;
+  font-weight: 650;
+  list-style: none;
+}
+
+.exerciseNotes summary::-webkit-details-marker {
+  display: none;
+}
+
+.exerciseNotes textarea,
+.workoutNotes textarea {
+  width: 100%;
+  min-height: 68px;
+  resize: vertical;
+  padding: 9px 10px;
+  border: 1px solid rgba(60, 60, 67, .09);
+  border-radius: 10px;
+  outline: 0;
+  background: #f7f7f9;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.addExercise {
+  width: 100%;
+  max-width: 680px;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 10px auto 0;
+  border: 1px dashed color-mix(in srgb, var(--green) 30%, rgba(60, 60, 67, .1));
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .74);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.workoutNotes {
+  width: 100%;
+  max-width: 680px;
+  display: grid;
+  gap: 6px;
+  margin: 13px auto 0;
+}
+
+.workoutNotes > span {
+  padding-left: 3px;
+  color: rgba(60, 60, 67, .52);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.restDock {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 30;
+  min-height: 62px;
+  display: grid;
+  grid-template-columns: minmax(92px, 1fr) 54px 54px 54px;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, var(--green) 15%, white);
+  border-radius: 22px;
+  background: rgba(246, 251, 248, .92);
+  box-shadow: 0 12px 34px rgba(20, 24, 22, .16), inset 0 1px 0 rgba(255,255,255,.92);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+
+.restDock[data-done="true"] {
+  background: color-mix(in srgb, var(--green) 10%, white);
+}
+
+.restDock > div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 10px;
+  color: var(--green);
+}
+
+.restDock strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+
+.restDock button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 720;
+}
 
 .pickerBackdrop {
   position: fixed;
   inset: 0;
-  z-index: 130;
+  z-index: 120;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(18,24,21,.28);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: rgba(10, 14, 12, .25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .picker {
-  width: min(100%, 720px);
-  max-height: 82dvh;
+  width: min(100%, 680px);
+  max-height: 85dvh;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.72);
-  border-bottom: 0;
-  border-radius: 28px 28px 0 0;
-  background: #f8f8fa;
-  box-shadow: 0 -16px 50px rgba(18,24,21,.18);
+  border-radius: 26px 26px 0 0;
+  background: #f7f7f9;
+  box-shadow: 0 -18px 50px rgba(10, 14, 12, .18);
 }
 
 .picker::before {
@@ -1108,46 +1215,56 @@
   position: absolute;
   margin-top: 3px;
   border-radius: 999px;
-  background: rgba(60,60,67,.22);
+  background: rgba(60, 60, 67, .2);
 }
 
 .picker > header {
-  min-height: 66px;
+  min-height: 62px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 2px 7px;
+  padding: 9px 1px 7px;
 }
 
-.picker > header > div { display: grid; gap: 2px; }
-.picker > header span { color: var(--ink-soft); font-size: 8.5px; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
-.picker > header strong { font-family: var(--display); font-size: 25px; font-weight: 520; }
-.picker > header button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(118,118,128,.1); color: var(--ink); }
+.picker > header strong {
+  font-size: 20px;
+  font-weight: 760;
+}
+
+.picker > header button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(118, 118, 128, .1);
+  color: var(--ink);
+}
 
 .search {
-  min-height: 48px;
+  min-height: 46px;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
-  gap: 7px;
-  margin-bottom: 9px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: white;
-  color: var(--ink-soft);
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: rgba(118, 118, 128, .1);
+  color: rgba(60, 60, 67, .48);
 }
 
 .search input {
   min-width: 0;
-  height: 46px;
+  height: 44px;
   padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font: inherit;
   font-size: 16px;
 }
 
@@ -1155,9 +1272,9 @@
   min-height: 0;
   display: grid;
   align-content: start;
-  gap: 5px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  border-radius: 15px;
+  background: white;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1170,10 +1287,14 @@
   gap: 10px;
   padding: 8px 11px;
   border: 0;
-  border-radius: 14px;
-  background: rgba(255,255,255,.75);
+  border-bottom: 1px solid rgba(60, 60, 67, .08);
+  background: transparent;
   color: var(--ink);
   text-align: left;
+}
+
+.exerciseLibrary > button:last-child {
+  border-bottom: 0;
 }
 
 .exerciseLibrary > button > span {
@@ -1182,53 +1303,91 @@
   gap: 2px;
 }
 
-.exerciseLibrary strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.exerciseLibrary small { color: var(--ink-soft); font-size: 9.5px; }
-.exerciseLibrary > button > svg { flex: 0 0 auto; color: var(--green); }
-.exerciseLibrary > button:active { transform: scale(.99); background: white; }
-
-.createExercise {
-  justify-content: flex-start !important;
-  border: 1px dashed color-mix(in srgb, var(--green) 26%, var(--line)) !important;
-  background: color-mix(in srgb, var(--green-soft) 24%, white) !important;
+.exerciseLibrary strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.createExercise > svg { flex: 0 0 auto; }
+.exerciseLibrary small {
+  color: rgba(60, 60, 67, .52);
+  font-size: 9px;
+}
+
+.exerciseLibrary > button > svg {
+  flex: 0 0 auto;
+  color: var(--green);
+}
+
+.createExercise {
+  color: var(--green) !important;
+}
 
 @media (min-width: 721px) {
-  .shell { left: 230px; }
-  .scroller { padding-inline: 24px; padding-bottom: 28px; }
-  .tabs { top: 70px; }
-  .hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .quickStart { min-width: 180px; }
-  .routineGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .progressGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .picker { margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,.72); border-radius: 28px; }
+  .shell {
+    left: 230px;
+  }
+
+  .topBar,
+  .sessionTopBar {
+    left: 230px;
+    padding-inline: 24px;
+  }
+
+  .mainScroll,
+  .sessionScroll {
+    padding-inline: 24px;
+  }
+
+  .bottomTabs,
+  .restDock {
+    width: 440px;
+    left: calc(50% + 115px);
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .picker {
+    margin-bottom: 18px;
+    border-radius: 26px;
+  }
 }
 
 @media (max-width: 390px) {
-  .scroller { padding-inline: 10px; }
-  .tabs { gap: 2px; padding: 3px; }
-  .tabs button { gap: 3px; font-size: 9px; }
-  .tabs button svg { width: 15px; height: 15px; }
-  .routineGrid { grid-template-columns: 1fr 1fr; }
-  .setHeader, .setRow { grid-template-columns: 31px minmax(47px, 1fr) minmax(43px, .78fr) minmax(40px, .7fr) 39px; gap: 4px; }
-  .setList { padding-inline: 7px; }
-  .setHeader { padding-inline: 7px; }
-  .restCard { align-items: flex-start; flex-direction: column; }
-  .restActions { width: 100%; }
-  .restActions button { flex: 1; }
+  .mainScroll {
+    padding-inline: 9px;
+  }
+
+  .sessionScroll {
+    padding-inline: 7px;
+  }
+
+  .setHeader,
+  .setRow {
+    grid-template-columns: 27px minmax(54px, 1.12fr) minmax(45px, .76fr) minmax(40px, .68fr) 37px;
+    gap: 3px;
+  }
+
+  .setHeader,
+  .setList {
+    padding-inline: 6px;
+  }
+
+  .restDock {
+    grid-template-columns: minmax(82px, 1fr) 49px 49px 49px;
+  }
+
+  .restDock button {
+    min-height: 46px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabs button,
-  .routineStart,
-  .quickStart,
-  .finishWorkout,
-  .locationButton,
-  .routineCardTop svg,
-  .historyTop svg,
-  .exerciseLibrary > button {
+  .shell *,
+  .shell *::before,
+  .shell *::after {
+    scroll-behavior: auto !important;
     transition: none !important;
   }
 }
