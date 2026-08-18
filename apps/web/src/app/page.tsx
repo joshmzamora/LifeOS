@@ -29,6 +29,7 @@ import "./quiet-mobile-add.css";
 import "./desktop-web.css";
 import "./desktop-web-responsive.css";
 import "./today-clean.css";
+import "./today-hierarchy.css";
 
 export default function Home() {
   return (
