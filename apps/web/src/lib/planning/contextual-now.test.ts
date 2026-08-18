@@ -14,15 +14,16 @@ function snapshot(patch: Partial<LifeOSSnapshot> = {}): LifeOSSnapshot {
 }
 
 function task(patch: Partial<Task> & Pick<Task, "id" | "title">): Task {
+  const { id, title, ...rest } = patch;
   return {
-    id: patch.id,
-    title: patch.title,
+    id,
+    title,
     createdAt: "2026-08-17T12:00:00.000Z",
     updatedAt: "2026-08-17T12:00:00.000Z",
     priority: "normal",
     schedulingType: "flexible",
     completed: false,
-    ...patch,
+    ...rest,
   };
 }
 
