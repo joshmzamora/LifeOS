@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isAppleMobileDeviceForNeuralVoice } from "./kokoro-browser";
 
-describe("neural voice platform guard", () => {
-  it("uses the system voice path on iPhone and iPad", () => {
+describe("neural voice platform scheduling", () => {
+  it("recognizes iPhone and iPad so they can prewarm neural voice aggressively", () => {
     expect(isAppleMobileDeviceForNeuralVoice(
       "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)",
       "iPhone",
@@ -15,7 +15,7 @@ describe("neural voice platform guard", () => {
     )).toBe(true);
   });
 
-  it("keeps neural voice eligible on desktop browsers", () => {
+  it("does not treat ordinary desktop browsers as Apple mobile", () => {
     expect(isAppleMobileDeviceForNeuralVoice(
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
       "MacIntel",
