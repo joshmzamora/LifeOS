@@ -9,6 +9,7 @@ import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { NoteContextApproval } from "@/components/note-context-approval";
 import { NotesSurface } from "@/components/notes-surface";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
+import { OutlookCalendarIntegration } from "@/components/outlook-calendar-integration";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
@@ -41,6 +42,7 @@ export default function Home() {
       <NativeTabletChrome />
       <TabletMoreNotes />
       <UtdIntegrationSurface />
+      <OutlookCalendarIntegration />
       <GymSurface />
       <NotesSurface />
       <NoteContextApproval />
