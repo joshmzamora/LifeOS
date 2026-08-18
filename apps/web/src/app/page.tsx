@@ -1,4 +1,5 @@
 import { LifeOSApp } from "@/components/lifeos-app";
+import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSheetGestures } from "@/components/mobile-sheet-gestures";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
@@ -16,6 +17,7 @@ import "./phone-final.css";
 import "./simple-native-mobile.css";
 import "./simple-native-composer.css";
 import "./mobile-sheet-polish.css";
+import "./quiet-mobile-add.css";
 
 export default function Home() {
   return (
@@ -24,6 +26,7 @@ export default function Home() {
       <LifeOSApp />
       <NativeContextInteractions />
       <MobileSheetGestures />
+      <MobileQuietAssistant />
       <NativeTabletChrome />
       <UtdIntegrationSurface />
       <UnifiedMobileNavigation />
