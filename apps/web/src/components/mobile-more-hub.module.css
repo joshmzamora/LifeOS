@@ -1,0 +1,104 @@
+.root {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  :global(html[data-lifeos-standalone="true"]) .root {
+    display: block;
+    margin: 0 0 18px;
+  }
+
+  .root header {
+    margin: 0 2px 18px;
+  }
+
+  .root header p {
+    margin: 0 0 4px;
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 760;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .root header h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 36px;
+    font-weight: 500;
+    letter-spacing: -.035em;
+    line-height: 1;
+  }
+
+  .destinations {
+    display: grid;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid rgba(255,255,255,.72);
+    border-radius: 24px;
+    background: rgba(255,255,255,.7);
+    box-shadow: 0 12px 30px rgba(28,36,32,.06);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+  }
+
+  .destinations button {
+    width: 100%;
+    min-height: 68px;
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 18px;
+    background: rgba(249,249,247,.86);
+    color: var(--ink);
+    text-align: left;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .destinations button:active {
+    transform: scale(.985);
+    background: rgba(242,242,238,.96);
+  }
+
+  .icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--green) 10%, white);
+    color: var(--green);
+  }
+
+  .destinations button > span:last-child {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .destinations strong {
+    font-size: 16px;
+    font-weight: 720;
+  }
+
+  .destinations small {
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.settings-view > .view-header) {
+    display: none;
+  }
+
+  :global(.settings-view) {
+    padding-top: 2px;
+  }
+}
