@@ -26,9 +26,12 @@ describe("natural dated event additions", () => {
     expect(first.kind).toBe("clarification");
     if (first.kind !== "clarification") return;
     expect(first.questions).toHaveLength(1);
-    expect(first.questions[0].answersPath).toBe("event.start");
-    expect(first.questions[0].question).toContain("What time should physics start");
-    expect(first.questions[0].question).toContain("Wednesday");
+    const question = first.questions[0];
+    expect(question).toBeDefined();
+    if (!question) return;
+    expect(question.answersPath).toBe("event.start");
+    expect(question.question).toContain("What time should physics start");
+    expect(question.question).toContain("Wednesday");
 
     const second = await interpretCoordinatorInput({
       text: "3pm",
@@ -40,8 +43,12 @@ describe("natural dated event additions", () => {
 
     expect(second.kind).toBe("command");
     if (second.kind !== "command" || second.intent.kind !== "create_event") return;
-    const start = new Date(second.intent.event.start);
-    const end = new Date(second.intent.event.end);
+    const { start: startIso, end: endIso } = second.intent.event;
+    expect(startIso).toBeDefined();
+    expect(endIso).toBeDefined();
+    if (!startIso || !endIso) return;
+    const start = new Date(startIso);
+    const end = new Date(endIso);
     expect(second.intent.event.title).toBe("physics");
     expect(start.getDay()).toBe(3);
     expect(start.getDate()).toBe(19);
@@ -61,6 +68,10 @@ describe("natural dated event additions", () => {
     expect(result.kind).toBe("command");
     if (result.kind !== "command" || result.intent.kind !== "create_event") return;
     expect(result.intent.event.title).toBe("physics");
-    expect(Date.parse(result.intent.event.end) - Date.parse(result.intent.event.start)).toBe(2 * 60 * 60_000);
+    const { start, end } = result.intent.event;
+    expect(start).toBeDefined();
+    expect(end).toBeDefined();
+    if (!start || !end) return;
+    expect(Date.parse(end) - Date.parse(start)).toBe(2 * 60 * 60_000);
   });
 });
