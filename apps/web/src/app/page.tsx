@@ -14,6 +14,7 @@ import { TabletMoreNotes } from "@/components/tablet-more-notes";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
+import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import "./native-tablet.css";
 import "./utd-hub-shell.css";
 import "./mobile-polish.css";
@@ -29,6 +30,7 @@ export default function Home() {
   return (
     <>
       <PersonalProfileBootstrap />
+      <WorkspacePersonalStateSync />
       <LifeOSApp />
       <DesktopWebChrome />
       <NativeContextInteractions />
