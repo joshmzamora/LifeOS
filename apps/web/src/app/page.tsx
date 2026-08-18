@@ -10,6 +10,7 @@ import { OfflineMutationStatus } from "@/components/offline-mutation-status";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
+import { TabletMoreNotes } from "@/components/tablet-more-notes";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
@@ -34,6 +35,7 @@ export default function Home() {
       <MobileSheetGestures />
       <MobileQuietAssistant />
       <NativeTabletChrome />
+      <TabletMoreNotes />
       <UtdIntegrationSurface />
       <GymSurface />
       <NotesSurface />
