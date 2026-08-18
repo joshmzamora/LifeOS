@@ -1,1 +1,233 @@
-/* Today-specific responsive polish is intentionally scoped to this view. */
+/* Today-specific responsive polish. Keep behavior in the existing components. */
+
+.today-view > section[aria-labelledby="daily-briefing-title"] {
+  order: 60;
+}
+
+.today-view .timeline-section,
+.today-view .task-section {
+  margin-top: 20px;
+}
+
+.today-view .section-heading {
+  margin-bottom: 4px;
+  padding-bottom: 8px;
+}
+
+.today-view .empty-line {
+  min-height: 52px;
+  padding-block: 10px;
+}
+
+.today-view .empty-line p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+/* Phone: one clear hierarchy, less vertical chrome. */
+@media (max-width: 720px) {
+  .today-view {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .today-view > * {
+    order: 40;
+  }
+
+  .today-view > .view-header {
+    order: 10;
+    min-height: 48px;
+    align-items: center;
+  }
+
+  .today-view > section[aria-labelledby="coordinator-title"] {
+    order: 12;
+  }
+
+  .today-view > .day-strip {
+    order: 20;
+    margin: 7px -4px 10px;
+    padding-bottom: 8px;
+  }
+
+  .today-view > [data-lifeos-proactive-what-now-host] {
+    order: 24;
+  }
+
+  .today-view > [data-lifeos-contextual-today-host] {
+    order: 25;
+  }
+
+  .today-view > .focus-strip {
+    order: 24;
+  }
+
+  .today-view > .drift-alert {
+    order: 30;
+  }
+
+  .today-view > .timeline-section {
+    order: 45;
+  }
+
+  .today-view > .task-section {
+    order: 46;
+  }
+
+  .today-view > section[aria-labelledby="daily-briefing-title"] {
+    order: 60;
+  }
+
+  .today-view .view-header h1 {
+    font-size: 30px;
+  }
+
+  .today-view .eyebrow {
+    margin-bottom: 2px;
+    font-size: 9px;
+  }
+
+  .today-view .view-header .add-button {
+    width: 36px;
+    min-height: 36px;
+    height: 36px;
+  }
+
+  /* Floating Add already exists on phone. */
+  .today-view .view-header .add-button:last-child {
+    display: none;
+  }
+
+  .today-view .day-chip {
+    min-height: 50px;
+    border-radius: 9px;
+  }
+
+  .today-view .day-chip span {
+    font-size: 8.5px;
+  }
+
+  .today-view .day-chip strong {
+    font-size: 18px;
+  }
+
+  .today-view .timeline-section,
+  .today-view .task-section {
+    margin-top: 13px;
+  }
+
+  .today-view .section-heading h2 {
+    font-size: 10px;
+    letter-spacing: .09em;
+  }
+
+  .today-view .section-heading span {
+    font-size: 9.5px;
+  }
+
+  .today-view .empty-line {
+    min-height: 42px;
+    padding: 8px 2px;
+  }
+
+  .today-view .empty-line > span {
+    width: 5px;
+    height: 5px;
+  }
+
+  .today-view .empty-line p {
+    font-size: 10.5px;
+  }
+
+  .today-view .timeline-item {
+    min-height: 62px;
+    grid-template-columns: 54px 15px minmax(0, 1fr);
+  }
+
+  .today-view .timeline-item > time {
+    padding-top: 18px;
+    font-size: 10px;
+  }
+
+  .today-view .timeline-marker::after {
+    top: 21px;
+  }
+
+  .today-view .timeline-content {
+    min-height: 62px;
+    padding-block: 10px;
+  }
+
+  .today-view .timeline-content h3 {
+    font-size: 12.5px;
+  }
+}
+
+/* Installed iPad: use width for schedule, not taller cards. */
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .today-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(250px, .75fr);
+    column-gap: 18px;
+    align-items: start;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .timeline-section {
+    grid-column: 1;
+    margin-top: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .task-section {
+    grid-column: 2;
+    margin-top: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view:not(:has(> .task-section)) > section[aria-labelledby="daily-briefing-title"] {
+    grid-column: 2;
+    align-self: start;
+    margin-top: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view:has(> .task-section) > section[aria-labelledby="daily-briefing-title"] {
+    grid-column: 1 / -1;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header {
+    min-height: 58px;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-strip {
+    margin: 12px 0 14px;
+    padding-bottom: 10px;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-chip {
+    min-height: 56px;
+  }
+}
+
+/* Desktop browser already has a two-column Today board. Keep it, but make the summary secondary. */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
+    order: 20;
+    grid-column: 1 / -1;
+    margin-top: 14px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section,
+  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
+    order: 10;
+    margin-top: 8px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view .empty-line {
+    min-height: 58px;
+  }
+}
