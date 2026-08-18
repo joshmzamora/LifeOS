@@ -38,6 +38,8 @@
   .nav {
     --tab-count: 3;
     --active-index: 0;
+    --glass-drag-x: 0px;
+    --glass-drag-scale-x: 1;
     width: 100%;
     max-width: 510px;
     min-height: 62px;
@@ -59,7 +61,7 @@
     backdrop-filter: blur(26px) saturate(150%);
     -webkit-backdrop-filter: blur(26px) saturate(150%);
     pointer-events: auto;
-    touch-action: manipulation;
+    touch-action: pan-y;
   }
 
   .nav::before {
@@ -94,7 +96,22 @@
     backdrop-filter: blur(12px) saturate(130%);
     -webkit-backdrop-filter: blur(12px) saturate(130%);
     transform: translate3d(calc(var(--active-index) * 100%), 0, 0);
-    transition: transform 220ms cubic-bezier(.2, .78, .25, 1);
+    transition:
+      transform 220ms cubic-bezier(.2, .78, .25, 1),
+      border-radius 140ms ease,
+      box-shadow 140ms ease;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .nav[data-glass-dragging="true"] .glass {
+    border-radius: 18px;
+    box-shadow:
+      0 7px 18px rgba(27, 35, 31, .12),
+      inset 0 1px 0 rgba(255, 255, 255, .98),
+      inset 0 -1px 0 rgba(255, 255, 255, .3);
+    transform: translate3d(var(--glass-drag-x), 0, 0) scaleX(var(--glass-drag-scale-x)) scaleY(1.025);
+    transition: none;
   }
 
   .item {
