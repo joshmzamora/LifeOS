@@ -1,4 +1,5 @@
 export type GymUnit = "lb" | "kg";
+export type GymSetType = "working" | "warmup" | "drop" | "failure";
 
 export interface GymExerciseDefinition {
   id: string;
@@ -13,6 +14,7 @@ export interface GymSet {
   reps: number | null;
   rpe: number | null;
   completed: boolean;
+  type?: GymSetType;
 }
 
 export interface GymWorkoutExercise {
@@ -21,6 +23,7 @@ export interface GymWorkoutExercise {
   name: string;
   notes: string;
   sets: GymSet[];
+  supersetGroup?: string;
 }
 
 export interface GymRoutine {
@@ -146,7 +149,7 @@ function freshId(prefix: string): string {
 }
 
 function blankSet(): GymSet {
-  return { id: freshId("set"), weight: null, reps: null, rpe: null, completed: false };
+  return { id: freshId("set"), weight: null, reps: null, rpe: null, completed: false, type: "working" };
 }
 
 function defaultState(): GymState {
@@ -207,7 +210,7 @@ export function allGymExercises(state: GymState): GymExerciseDefinition[] {
 }
 
 export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
-  const completedSets = previous?.sets.filter((set) => set.completed) ?? [];
+  const completedSets = previous?.sets.filter((set) => set.completed && set.type !== "warmup") ?? [];
   const previousSet = completedSets[completedSets.length - 1] ?? previous?.sets[previous.sets.length - 1];
   const firstSet = blankSet();
   if (previousSet) {
@@ -268,7 +271,7 @@ export function createGymSet(previous?: GymSet): GymSet {
 
 export function workoutVolume(workout: Pick<ActiveGymWorkout, "exercises">): number {
   return workout.exercises.reduce((total, exercise) => total + exercise.sets.reduce((setTotal, set) => {
-    if (!set.completed || !set.weight || !set.reps) return setTotal;
+    if (!set.completed || set.type === "warmup" || !set.weight || !set.reps) return setTotal;
     return setTotal + set.weight * set.reps;
   }, 0), 0);
 }
@@ -298,7 +301,7 @@ export function exerciseRecords(history: GymWorkoutLog[]): ExerciseRecord[] {
         lastPerformedAt: workout.endedAt,
       };
       for (const set of exercise.sets) {
-        if (!set.completed) continue;
+        if (!set.completed || set.type === "warmup") continue;
         const weight = set.weight ?? 0;
         const reps = set.reps ?? 0;
         existing.heaviestWeight = Math.max(existing.heaviestWeight, weight);

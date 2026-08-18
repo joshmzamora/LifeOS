@@ -4,12 +4,15 @@ import {
   BarChart3,
   Bell,
   BellOff,
+  Calculator,
   Check,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clock3,
   Dumbbell,
   History,
+  Link2,
   MapPin,
   Moon,
   MoreHorizontal,
@@ -19,10 +22,18 @@ import {
   Settings2,
   Trash2,
   Trophy,
+  Unlink,
   Weight,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   allGymExercises,
   completedSetCount,
@@ -44,6 +55,7 @@ import {
   type GymExerciseDefinition,
   type GymRoutine,
   type GymSet,
+  type GymSetType,
   type GymState,
   type GymUnit,
   type GymWorkoutExercise,
@@ -61,12 +73,21 @@ type NativeGymPrefs = {
   restAlerts: boolean;
   keepAwake: boolean;
 };
-
+type FocusedSet = { exerciseId: string; setId: string; setIndex: number };
+type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
+type SwipeState = {
+  pointerId: number;
+  exerciseId: string;
+  setId: string;
+  setIndex: number;
+  startX: number;
+  startY: number;
+  active: boolean;
+};
 type WakeLockSentinelLike = {
   released: boolean;
   release: () => Promise<void>;
 };
-
 type NavigatorWithWakeLock = Navigator & {
   wakeLock?: {
     request: (type: "screen") => Promise<WakeLockSentinelLike>;
@@ -79,6 +100,8 @@ const TABS: Array<{ id: GymView; label: string; icon: typeof Dumbbell }> = [
   { id: "history", label: "History", icon: History },
   { id: "progress", label: "Progress", icon: BarChart3 },
 ];
+
+const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
 
 function loadNativePrefs(): NativeGymPrefs {
   if (typeof window === "undefined") return { restAlerts: false, keepAwake: true };
@@ -134,11 +157,51 @@ function convertExercise(exercise: GymWorkoutExercise, factor: number): GymWorko
   };
 }
 
-function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
+function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
   const previous = latestExercisePerformance(history, exerciseId);
-  const previousSet = previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
-  if (!previousSet || previousSet.weight === null || previousSet.reps === null) return "—";
-  return `${previousSet.weight} × ${previousSet.reps}`;
+  return previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
+}
+
+function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
+  const set = previousSet(history, exerciseId, setIndex);
+  if (!set || set.weight === null || set.reps === null) return "—";
+  return `${set.weight} × ${set.reps}`;
+}
+
+function setType(set: GymSet): GymSetType {
+  return set.type ?? "working";
+}
+
+function setBadge(set: GymSet, index: number): string {
+  if (setType(set) === "warmup") return "W";
+  if (setType(set) === "drop") return "D";
+  if (setType(set) === "failure") return "F";
+  return `${index + 1}`;
+}
+
+function setTypeName(type: GymSetType): string {
+  if (type === "warmup") return "Warm-up";
+  if (type === "drop") return "Drop set";
+  if (type === "failure") return "To failure";
+  return "Working set";
+}
+
+function roundWeight(value: number): number {
+  return Math.max(0, Math.round(value * 10) / 10);
+}
+
+function plateBreakdown(target: number, bar: number, unit: GymUnit): { plates: Array<{ weight: number; count: number }>; remainder: number } {
+  const available = unit === "lb" ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  let perSide = Math.max(0, (target - bar) / 2);
+  const plates: Array<{ weight: number; count: number }> = [];
+  for (const weight of available) {
+    const count = Math.floor((perSide + 0.0001) / weight);
+    if (count > 0) {
+      plates.push({ weight, count });
+      perSide -= count * weight;
+    }
+  }
+  return { plates, remainder: Math.round(perSide * 100) / 100 };
 }
 
 async function showRestNotification(): Promise<void> {
@@ -173,8 +236,15 @@ export function GymSurface() {
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [atGym, setAtGym] = useState(false);
   const [notificationStatus, setNotificationStatus] = useState<"idle" | "granted" | "denied">("idle");
+  const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
+  const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
+  const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
+  const [prToast, setPrToast] = useState<string | null>(null);
+  const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const notifiedRestEnd = useRef<number | null>(null);
+  const swipeRef = useRef<SwipeState | null>(null);
+  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
   const library = useMemo(() => allGymExercises(state), [state]);
@@ -182,6 +252,7 @@ export function GymSurface() {
   const recentSeven = useMemo(() => workoutsInLastDays(state.history, 7), [state.history]);
   const recentThirty = useMemo(() => workoutsInLastDays(state.history, 30), [state.history]);
   const restRemaining = active?.restEndsAt ? Math.max(0, Math.ceil((active.restEndsAt - clock) / 1_000)) : 0;
+  const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {
     saveGymState(state);
@@ -194,6 +265,12 @@ export function GymSurface() {
       // Preferences are non-critical if storage is unavailable.
     }
   }, [prefs]);
+
+  useEffect(() => {
+    if (!prToast) return;
+    const timer = window.setTimeout(() => setPrToast(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [prToast]);
 
   useEffect(() => {
     const openGym = () => {
@@ -382,24 +459,63 @@ export function GymSurface() {
     }));
   };
 
-  const toggleSetComplete = (exerciseId: string, setId: string) => {
-    updateActive((workout) => {
-      let completedNow = false;
-      return {
-        ...workout,
-        exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
-          ...exercise,
-          sets: exercise.sets.map((set) => {
-            if (set.id !== setId) return set;
-            completedNow = !set.completed;
-            return { ...set, completed: completedNow };
-          }),
-        }),
-        restEndsAt: completedNow ? Date.now() + workout.restSeconds * 1_000 : workout.restEndsAt,
-      };
-    });
-    setClock(Date.now());
-    navigator.vibrate?.(35);
+  const historicalPr = (exerciseId: string, weight: number | null, reps: number | null, type: GymSetType): string | null => {
+    if (type === "warmup" || weight === null || reps === null) return null;
+    let bestWeight = 0;
+    let bestVolume = 0;
+    for (const workout of state.history) {
+      const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
+      if (!exercise) continue;
+      for (const set of exercise.sets) {
+        if (!set.completed || setType(set) === "warmup") continue;
+        const oldWeight = set.weight ?? 0;
+        const oldReps = set.reps ?? 0;
+        bestWeight = Math.max(bestWeight, oldWeight);
+        bestVolume = Math.max(bestVolume, oldWeight * oldReps);
+      }
+    }
+    if (bestWeight <= 0) return null;
+    if (weight > bestWeight) return `Weight PR · ${weight} ${state.unit} × ${reps}`;
+    if (weight * reps > bestVolume) return `Set PR · ${weight} ${state.unit} × ${reps}`;
+    return null;
+  };
+
+  const completeSet = (exerciseId: string, setId: string, setIndex: number) => {
+    if (!active) return;
+    const exerciseIndex = active.exercises.findIndex((item) => item.id === exerciseId);
+    const exercise = active.exercises[exerciseIndex];
+    const currentSet = exercise?.sets.find((set) => set.id === setId);
+    if (!exercise || !currentSet) return;
+
+    if (currentSet.completed) {
+      updateSet(exerciseId, setId, { completed: false });
+      navigator.vibrate?.(25);
+      return;
+    }
+
+    const previous = previousSet(state.history, exercise.exerciseId, setIndex);
+    const resolvedWeight = currentSet.weight ?? previous?.weight ?? null;
+    const resolvedReps = currentSet.reps ?? previous?.reps ?? null;
+    const group = exercise.supersetGroup;
+    const hasLaterSupersetExercise = Boolean(group && active.exercises.slice(exerciseIndex + 1).some((item) => item.supersetGroup === group));
+    const message = historicalPr(exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
+
+    updateActive((workout) => ({
+      ...workout,
+      exercises: workout.exercises.map((item) => item.id !== exerciseId ? item : {
+        ...item,
+        sets: item.sets.map((set) => set.id === setId ? {
+          ...set,
+          weight: resolvedWeight,
+          reps: resolvedReps,
+          completed: true,
+        } : set),
+      }),
+      restEndsAt: hasLaterSupersetExercise ? workout.restEndsAt : Date.now() + workout.restSeconds * 1_000,
+    }));
+    setClock((current) => current + 1);
+    if (message) setPrToast(message);
+    navigator.vibrate?.(message ? [45, 35, 75] : 35);
   };
 
   const addSet = (exerciseId: string) => {
@@ -422,11 +538,163 @@ export function GymSurface() {
     }));
   };
 
+  const cycleSetType = (exerciseId: string, setId: string) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const current = exercise?.sets.find((set) => set.id === setId);
+    if (!current) return;
+    const index = SET_TYPES.indexOf(setType(current));
+    const next = SET_TYPES[(index + 1) % SET_TYPES.length];
+    updateSet(exerciseId, setId, { type: next });
+    navigator.vibrate?.(20);
+  };
+
+  const adjustWeight = (exerciseId: string, setId: string, delta: number) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const current = exercise?.sets.find((set) => set.id === setId);
+    if (!current) return;
+    updateSet(exerciseId, setId, { weight: roundWeight((current.weight ?? 0) + delta) });
+    navigator.vibrate?.(12);
+  };
+
+  const fillPrevious = (exerciseId: string, setId: string, setIndex: number) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    if (!exercise) return;
+    const previous = previousSet(state.history, exercise.exerciseId, setIndex);
+    if (!previous) return;
+    updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps });
+    window.setTimeout(() => inputRefs.current[`${setId}-reps`]?.focus(), 0);
+    navigator.vibrate?.(20);
+  };
+
   const removeWorkoutExercise = (exerciseId: string) => {
-    updateActive((workout) => ({
-      ...workout,
-      exercises: workout.exercises.filter((exercise) => exercise.id !== exerciseId),
-    }));
+    updateActive((workout) => {
+      const removed = workout.exercises.find((exercise) => exercise.id === exerciseId);
+      const group = removed?.supersetGroup;
+      return {
+        ...workout,
+        exercises: workout.exercises
+          .filter((exercise) => exercise.id !== exerciseId)
+          .map((exercise) => group && exercise.supersetGroup === group ? { ...exercise, supersetGroup: undefined } : exercise),
+      };
+    });
+    setExerciseMenuId(null);
+  };
+
+  const moveExercise = (exerciseId: string, direction: -1 | 1) => {
+    updateActive((workout) => {
+      const index = workout.exercises.findIndex((exercise) => exercise.id === exerciseId);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= workout.exercises.length) return workout;
+      const exercises = [...workout.exercises];
+      [exercises[index], exercises[nextIndex]] = [exercises[nextIndex], exercises[index]];
+      return { ...workout, exercises };
+    });
+    navigator.vibrate?.(20);
+  };
+
+  const toggleSupersetWithNext = (exerciseId: string) => {
+    updateActive((workout) => {
+      const index = workout.exercises.findIndex((exercise) => exercise.id === exerciseId);
+      if (index < 0) return workout;
+      const current = workout.exercises[index];
+      const next = workout.exercises[index + 1];
+      if (current.supersetGroup) {
+        const group = current.supersetGroup;
+        return {
+          ...workout,
+          exercises: workout.exercises.map((exercise) => exercise.supersetGroup === group ? { ...exercise, supersetGroup: undefined } : exercise),
+        };
+      }
+      if (!next) return workout;
+      const groupsToClear = new Set([current.supersetGroup, next.supersetGroup].filter((value): value is string => Boolean(value)));
+      const group = `superset-${crypto.randomUUID()}`;
+      return {
+        ...workout,
+        exercises: workout.exercises.map((exercise, exerciseIndex) => {
+          if (exerciseIndex === index || exerciseIndex === index + 1) return { ...exercise, supersetGroup: group };
+          if (exercise.supersetGroup && groupsToClear.has(exercise.supersetGroup)) return { ...exercise, supersetGroup: undefined };
+          return exercise;
+        }),
+      };
+    });
+    setExerciseMenuId(null);
+    navigator.vibrate?.(30);
+  };
+
+  const supersetLabel = (group: string | undefined): string | null => {
+    if (!group || !active) return null;
+    const groups = [...new Set(active.exercises.map((exercise) => exercise.supersetGroup).filter((value): value is string => Boolean(value)))];
+    const index = groups.indexOf(group);
+    return index >= 0 ? `Superset ${String.fromCharCode(65 + index)}` : "Superset";
+  };
+
+  const openPlateCalculator = (exerciseId: string, setId: string) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const set = exercise?.sets.find((item) => item.id === setId);
+    const target = set?.weight ?? (state.unit === "lb" ? 135 : 60);
+    setPlateCalc({
+      exerciseId,
+      setId,
+      target,
+      bar: state.unit === "lb" ? 45 : 20,
+    });
+    setExerciseMenuId(null);
+  };
+
+  const openPlateForExercise = (exerciseId: string) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const set = exercise?.sets.find((item) => !item.completed) ?? exercise?.sets[0];
+    if (set) openPlateCalculator(exerciseId, set.id);
+  };
+
+  const onSetPointerDown = (event: ReactPointerEvent<HTMLDivElement>, exerciseId: string, setId: string, setIndex: number) => {
+    const target = event.target as Element;
+    if (target.closest("input, button, textarea, select")) return;
+    swipeRef.current = {
+      pointerId: event.pointerId,
+      exerciseId,
+      setId,
+      setIndex,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const onSetPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe = swipeRef.current;
+    if (!swipe || swipe.pointerId !== event.pointerId) return;
+    const dx = event.clientX - swipe.startX;
+    const dy = event.clientY - swipe.startY;
+    if (!swipe.active && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) swipe.active = true;
+    if (!swipe.active) return;
+    const offset = Math.max(-92, Math.min(92, dx));
+    setSwipeOffsets((current) => ({ ...current, [swipe.setId]: offset }));
+  };
+
+  const finishSetSwipe = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe = swipeRef.current;
+    if (!swipe || swipe.pointerId !== event.pointerId) return;
+    const offset = swipeOffsets[swipe.setId] ?? 0;
+    swipeRef.current = null;
+    if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex);
+    if (offset < -62) removeSet(swipe.exerciseId, swipe.setId);
+    setSwipeOffsets((current) => ({ ...current, [swipe.setId]: 0 }));
+  };
+
+  const onSetInputKey = (event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps", lastSet: boolean) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (field === "weight") {
+      inputRefs.current[`${setId}-reps`]?.focus();
+      return;
+    }
+    completeSet(exerciseId, setId, setIndex);
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const next = exercise?.sets[setIndex + 1];
+    if (next) window.setTimeout(() => inputRefs.current[`${next.id}-weight`]?.focus(), 0);
+    else if (lastSet) event.currentTarget.blur();
   };
 
   const openExercisePicker = (target: ExerciseTarget) => {
@@ -609,90 +877,7 @@ export function GymSurface() {
   const latestWeight = state.bodyweight[0]?.weight;
   const thirtyDayVolume = recentThirty.reduce((total, workout) => total + workoutVolume(workout), 0);
 
-  if (!open) return null;
-
-  if (active) {
-    return (
-      <section className={styles.shell} aria-label="Active workout">
-        <header className={styles.sessionTopBar}>
-          <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
-          <div className={styles.sessionTitle}>
-            <input aria-label="Workout name" value={active.name} onChange={(event) => updateActive((workout) => ({ ...workout, name: event.target.value }))} />
-            <span>{formatWorkoutDuration(workoutDurationMinutes(active, clock))} · {completedSetCount(active)} sets</span>
-          </div>
-          <button type="button" className={styles.finishTop} onClick={completeWorkout}>Finish</button>
-        </header>
-
-        <main className={styles.sessionScroll}>
-          <div className={styles.sessionMeta}>
-            <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>
-            <button type="button" onClick={discardWorkout}><Trash2 size={14} aria-hidden="true" />Discard</button>
-          </div>
-
-          <div className={styles.exerciseStack}>
-            {active.exercises.map((exercise, exerciseIndex) => (
-              <article className={styles.exerciseCard} key={exercise.id}>
-                <header className={styles.exerciseHeader}>
-                  <div>
-                    <span>{exerciseIndex + 1}</span>
-                    <div>
-                      <strong>{exercise.name}</strong>
-                      <small>{library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}</small>
-                    </div>
-                  </div>
-                  <button type="button" onClick={() => removeWorkoutExercise(exercise.id)} aria-label={`Remove ${exercise.name}`}><MoreHorizontal size={18} aria-hidden="true" /></button>
-                </header>
-
-                <div className={styles.setHeader} aria-hidden="true">
-                  <span>Set</span><span>Previous</span><span>{state.unit}</span><span>Reps</span><span />
-                </div>
-                <div className={styles.setList}>
-                  {exercise.sets.map((set, setIndex) => (
-                    <div className={styles.setRow} data-complete={set.completed} key={set.id}>
-                      <button type="button" className={styles.setNumber} onClick={() => removeSet(exercise.id, set.id)} aria-label={`Remove set ${setIndex + 1}`}>{setIndex + 1}</button>
-                      <span className={styles.previous}>{previousSetLabel(state.history, exercise.exerciseId, setIndex)}</span>
-                      <input aria-label={`${exercise.name} set ${setIndex + 1} weight`} inputMode="decimal" value={set.weight ?? ""} placeholder="0" onChange={(event) => updateSet(exercise.id, set.id, { weight: numberFromInput(event.target.value) })} />
-                      <input aria-label={`${exercise.name} set ${setIndex + 1} reps`} inputMode="numeric" value={set.reps ?? ""} placeholder="0" onChange={(event) => updateSet(exercise.id, set.id, { reps: numberFromInput(event.target.value) })} />
-                      <button type="button" className={styles.completeSet} data-complete={set.completed} onClick={() => toggleSetComplete(exercise.id, set.id)} aria-label={set.completed ? "Mark incomplete" : "Complete set"}><Check size={17} aria-hidden="true" /></button>
-                    </div>
-                  ))}
-                </div>
-
-                <button type="button" className={styles.addSet} onClick={() => addSet(exercise.id)}><Plus size={15} aria-hidden="true" />Add set</button>
-                <details className={styles.exerciseNotes}>
-                  <summary>Notes</summary>
-                  <textarea value={exercise.notes} placeholder="Add note" onChange={(event) => updateActive((workout) => ({
-                    ...workout,
-                    exercises: workout.exercises.map((item) => item.id === exercise.id ? { ...item, notes: event.target.value } : item),
-                  }))} />
-                </details>
-              </article>
-            ))}
-          </div>
-
-          <button type="button" className={styles.addExercise} onClick={() => openExercisePicker({ kind: "workout" })}><Plus size={18} aria-hidden="true" />Add exercise</button>
-
-          <label className={styles.workoutNotes}>
-            <span>Workout notes</span>
-            <textarea value={active.notes} placeholder="Add note" onChange={(event) => updateActive((workout) => ({ ...workout, notes: event.target.value }))} />
-          </label>
-        </main>
-
-        {active.restEndsAt && (
-          <aside className={styles.restDock} data-done={restRemaining === 0}>
-            <div><Clock3 size={16} aria-hidden="true" /><strong>{restRemaining > 0 ? secondsLabel(restRemaining) : "Ready"}</strong></div>
-            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) - 15_000) }))}>−15</button>
-            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}>Skip</button>
-            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: (workout.restEndsAt ?? Date.now()) + 15_000 }))}>+15</button>
-          </aside>
-        )}
-
-        {exerciseTarget && renderExercisePicker()}
-      </section>
-    );
-  }
-
-  function renderExercisePicker() {
+  const renderExercisePicker = () => {
     if (!exerciseTarget) return null;
     return (
       <div className={styles.pickerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExerciseTarget(null); }}>
@@ -718,6 +903,189 @@ export function GymSurface() {
           </div>
         </section>
       </div>
+    );
+  };
+
+  const renderExerciseMenu = () => {
+    if (!active || !exerciseMenuId) return null;
+    const index = active.exercises.findIndex((exercise) => exercise.id === exerciseMenuId);
+    const exercise = active.exercises[index];
+    if (!exercise) return null;
+    return (
+      <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExerciseMenuId(null); }}>
+        <section className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
+          <div className={styles.actionTitle}><strong>{exercise.name}</strong><button type="button" onClick={() => setExerciseMenuId(null)} aria-label="Close"><X size={19} /></button></div>
+          <div className={styles.actionList}>
+            <button type="button" disabled={index === 0} onClick={() => moveExercise(exercise.id, -1)}><ChevronUp size={18} /><span>Move up</span></button>
+            <button type="button" disabled={index === active.exercises.length - 1} onClick={() => moveExercise(exercise.id, 1)}><ChevronDown size={18} /><span>Move down</span></button>
+            <button type="button" disabled={!exercise.supersetGroup && index === active.exercises.length - 1} onClick={() => toggleSupersetWithNext(exercise.id)}>
+              {exercise.supersetGroup ? <Unlink size={18} /> : <Link2 size={18} />}
+              <span>{exercise.supersetGroup ? "Remove superset" : "Superset with next"}</span>
+            </button>
+            <button type="button" onClick={() => openPlateForExercise(exercise.id)}><Calculator size={18} /><span>Plate calculator</span></button>
+            <button type="button" className={styles.destructiveAction} onClick={() => removeWorkoutExercise(exercise.id)}><Trash2 size={18} /><span>Remove exercise</span></button>
+          </div>
+        </section>
+      </div>
+    );
+  };
+
+  const renderPlateCalculator = () => {
+    if (!plateCalc) return null;
+    const breakdown = plateBreakdown(plateCalc.target, plateCalc.bar, state.unit);
+    return (
+      <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPlateCalc(null); }}>
+        <section className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
+          <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={() => setPlateCalc(null)} aria-label="Close"><X size={19} /></button></div>
+          <div className={styles.plateFields}>
+            <label><span>Total</span><input inputMode="decimal" value={plateCalc.target} onChange={(event) => setPlateCalc((current) => current ? { ...current, target: numberFromInput(event.target.value) ?? 0 } : current)} /></label>
+            <label><span>Bar</span><input inputMode="decimal" value={plateCalc.bar} onChange={(event) => setPlateCalc((current) => current ? { ...current, bar: numberFromInput(event.target.value) ?? 0 } : current)} /></label>
+          </div>
+          <div className={styles.plateResult}>
+            <span>Per side</span>
+            <div>{breakdown.plates.length === 0 ? <strong>No plates</strong> : breakdown.plates.map((plate) => <strong key={plate.weight}>{plate.count}×{plate.weight}</strong>)}</div>
+            {breakdown.remainder > 0 && <small>+ {breakdown.remainder} {state.unit} per side unmatched</small>}
+          </div>
+          <button type="button" className={styles.useWeight} onClick={() => {
+            updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
+            setPlateCalc(null);
+          }}>Use {roundWeight(plateCalc.target)} {state.unit}</button>
+        </section>
+      </div>
+    );
+  };
+
+  if (!open) return null;
+
+  if (active) {
+    return (
+      <section className={styles.shell} aria-label="Active workout">
+        <header className={styles.sessionTopBar}>
+          <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
+          <div className={styles.sessionTitle}>
+            <input aria-label="Workout name" value={active.name} onChange={(event) => updateActive((workout) => ({ ...workout, name: event.target.value }))} />
+            <span>{formatWorkoutDuration(workoutDurationMinutes(active, clock))} · {completedSetCount(active)} sets</span>
+          </div>
+          <button type="button" className={styles.finishTop} onClick={completeWorkout}>Finish</button>
+        </header>
+
+        <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
+          <div className={styles.sessionMeta}>
+            <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>
+            <span className={styles.swipeHint}>Swipe set → done · ← delete</span>
+            <button type="button" onClick={discardWorkout}><Trash2 size={14} aria-hidden="true" />Discard</button>
+          </div>
+
+          <div className={styles.exerciseStack}>
+            {active.exercises.map((exercise, exerciseIndex) => {
+              const groupLabel = supersetLabel(exercise.supersetGroup);
+              return (
+                <article className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} key={exercise.id}>
+                  {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
+                  <header className={styles.exerciseHeader}>
+                    <div>
+                      <span>{exerciseIndex + 1}</span>
+                      <div>
+                        <strong>{exercise.name}</strong>
+                        <small>{library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}</small>
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => setExerciseMenuId(exercise.id)} aria-label={`${exercise.name} actions`}><MoreHorizontal size={18} aria-hidden="true" /></button>
+                  </header>
+
+                  <div className={styles.setHeader} aria-hidden="true">
+                    <span>Set</span><span>Previous</span><span>{state.unit}</span><span>Reps</span><span />
+                  </div>
+                  <div className={styles.setList}>
+                    {exercise.sets.map((set, setIndex) => {
+                      const offset = swipeOffsets[set.id] ?? 0;
+                      const isFocused = focusedSet?.setId === set.id;
+                      return (
+                        <div className={styles.setShell} key={set.id} data-complete={set.completed} data-set-type={setType(set)}>
+                          <div className={styles.swipeBehind} aria-hidden="true"><span><Check size={15} />Done</span><span><Trash2 size={15} />Delete</span></div>
+                          <div
+                            className={styles.setRow}
+                            data-complete={set.completed}
+                            style={{ transform: `translate3d(${offset}px, 0, 0)` }}
+                            onPointerDown={(event) => onSetPointerDown(event, exercise.id, set.id, setIndex)}
+                            onPointerMove={onSetPointerMove}
+                            onPointerUp={finishSetSwipe}
+                            onPointerCancel={finishSetSwipe}
+                          >
+                            <button type="button" className={styles.setNumber} data-set-type={setType(set)} title={setTypeName(setType(set))} onClick={() => cycleSetType(exercise.id, set.id)} aria-label={`${setTypeName(setType(set))}. Tap to change type`}>{setBadge(set, setIndex)}</button>
+                            <button type="button" className={styles.previous} onClick={() => fillPrevious(exercise.id, set.id, setIndex)} aria-label="Copy previous set">{previousSetLabel(state.history, exercise.exerciseId, setIndex)}</button>
+                            <input
+                              ref={(node) => { inputRefs.current[`${set.id}-weight`] = node; }}
+                              aria-label={`${exercise.name} set ${setIndex + 1} weight`}
+                              inputMode="decimal"
+                              enterKeyHint="next"
+                              value={set.weight ?? ""}
+                              placeholder="0"
+                              onFocus={(event) => { setFocusedSet({ exerciseId: exercise.id, setId: set.id, setIndex }); event.currentTarget.select(); }}
+                              onChange={(event) => updateSet(exercise.id, set.id, { weight: numberFromInput(event.target.value) })}
+                              onKeyDown={(event) => onSetInputKey(event, exercise.id, set.id, setIndex, "weight", setIndex === exercise.sets.length - 1)}
+                            />
+                            <input
+                              ref={(node) => { inputRefs.current[`${set.id}-reps`] = node; }}
+                              aria-label={`${exercise.name} set ${setIndex + 1} reps`}
+                              inputMode="numeric"
+                              enterKeyHint={setIndex < exercise.sets.length - 1 ? "next" : "done"}
+                              value={set.reps ?? ""}
+                              placeholder="0"
+                              onFocus={(event) => { setFocusedSet({ exerciseId: exercise.id, setId: set.id, setIndex }); event.currentTarget.select(); }}
+                              onChange={(event) => updateSet(exercise.id, set.id, { reps: numberFromInput(event.target.value) })}
+                              onKeyDown={(event) => onSetInputKey(event, exercise.id, set.id, setIndex, "reps", setIndex === exercise.sets.length - 1)}
+                            />
+                            <button type="button" className={styles.completeSet} data-complete={set.completed} onClick={() => completeSet(exercise.id, set.id, setIndex)} aria-label={set.completed ? "Mark incomplete" : "Complete set"}><Check size={17} aria-hidden="true" /></button>
+                          </div>
+                          {isFocused && (
+                            <div className={styles.quickSetTools}>
+                              <button type="button" onClick={() => adjustWeight(exercise.id, set.id, -weightStep)}>−{weightStep}</button>
+                              <button type="button" onClick={() => fillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
+                              <button type="button" onClick={() => adjustWeight(exercise.id, set.id, weightStep)}>+{weightStep}</button>
+                              <button type="button" onClick={() => openPlateCalculator(exercise.id, set.id)}><Calculator size={14} />Plates</button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <button type="button" className={styles.addSet} onClick={() => addSet(exercise.id)}><Plus size={15} aria-hidden="true" />Add set</button>
+                  <details className={styles.exerciseNotes}>
+                    <summary>Notes</summary>
+                    <textarea value={exercise.notes} placeholder="Add note" onChange={(event) => updateActive((workout) => ({
+                      ...workout,
+                      exercises: workout.exercises.map((item) => item.id === exercise.id ? { ...item, notes: event.target.value } : item),
+                    }))} />
+                  </details>
+                </article>
+              );
+            })}
+          </div>
+
+          <button type="button" className={styles.addExercise} onClick={() => openExercisePicker({ kind: "workout" })}><Plus size={18} aria-hidden="true" />Add exercise</button>
+
+          <label className={styles.workoutNotes}>
+            <span>Workout notes</span>
+            <textarea value={active.notes} placeholder="Add note" onChange={(event) => updateActive((workout) => ({ ...workout, notes: event.target.value }))} />
+          </label>
+        </main>
+
+        {active.restEndsAt && (
+          <aside className={styles.restDock} data-done={restRemaining === 0}>
+            <div><Clock3 size={16} aria-hidden="true" /><strong>{restRemaining > 0 ? secondsLabel(restRemaining) : "Ready"}</strong></div>
+            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) - 15_000) }))}>−15</button>
+            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}>Skip</button>
+            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: (workout.restEndsAt ?? Date.now()) + 15_000 }))}>+15</button>
+          </aside>
+        )}
+
+        {prToast && <div className={styles.prToast}><Trophy size={17} /><span><strong>New PR</strong><small>{prToast}</small></span></div>}
+        {exerciseTarget && renderExercisePicker()}
+        {exerciseMenuId && renderExerciseMenu()}
+        {plateCalc && renderPlateCalculator()}
+      </section>
     );
   }
 
@@ -831,7 +1199,7 @@ export function GymSurface() {
                       {expanded && (
                         <div className={styles.historyDetails}>
                           {workout.exercises.map((exercise) => (
-                            <div key={exercise.id}><strong>{exercise.name}</strong><span>{exercise.sets.filter((set) => set.completed).map((set) => `${set.weight ?? 0} × ${set.reps ?? 0}`).join(" · ") || "—"}</span></div>
+                            <div key={exercise.id}><strong>{exercise.name}</strong><span>{exercise.sets.filter((set) => set.completed).map((set) => `${setType(set) === "warmup" ? "W " : ""}${set.weight ?? 0} × ${set.reps ?? 0}`).join(" · ") || "—"}</span></div>
                           ))}
                           <div className={styles.historyActions}>
                             <button type="button" onClick={() => repeatWorkout(workout)}><RotateCcw size={15} aria-hidden="true" />Repeat</button>
