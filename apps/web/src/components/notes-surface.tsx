@@ -10,9 +10,7 @@ import {
   Link2,
   List,
   Mic,
-  MoreHorizontal,
   NotebookPen,
-  Pause,
   PenLine,
   Pin,
   Plus,
@@ -335,7 +333,6 @@ export function NotesSurface() {
   const [phoneListOpen, setPhoneListOpen] = useState(false);
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
-  const [recordingStartedAt, setRecordingStartedAt] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [audioLevel, setAudioLevel] = useState(0);
   const [speechAvailable, setSpeechAvailable] = useState(true);
@@ -345,6 +342,7 @@ export function NotesSurface() {
   const chunksRef = useRef<Blob[]>([]);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef("");
+  const recordingStartedAtRef = useRef(0);
   const timerRef = useRef<number | null>(null);
   const meterRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -409,7 +407,7 @@ export function NotesSurface() {
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setLoading(true);
+    const loadingFrame = window.requestAnimationFrame(() => setLoading(true));
     void listNotes().then(async ({ notes: loaded, source }) => {
       if (cancelled) return;
       let next = loaded;
@@ -432,6 +430,7 @@ export function NotesSurface() {
     window.addEventListener("online", online);
     return () => {
       cancelled = true;
+      window.cancelAnimationFrame(loadingFrame);
       window.removeEventListener("online", online);
     };
   }, [open]);
@@ -439,18 +438,23 @@ export function NotesSurface() {
   const selectedNote = notes.find((note) => note.id === selectedId) ?? null;
 
   useEffect(() => {
-    setPageIndex(0);
-    setRedoStrokes([]);
-    setLinkPickerOpen(false);
+    const frame = window.requestAnimationFrame(() => {
+      setPageIndex(0);
+      setRedoStrokes([]);
+      setLinkPickerOpen(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [selectedId]);
 
   useEffect(() => {
     if (!selectedNote?.audio?.available) {
-      setAudioUrl((current) => {
-        if (current) URL.revokeObjectURL(current);
-        return null;
+      const frame = window.requestAnimationFrame(() => {
+        setAudioUrl((current) => {
+          if (current) URL.revokeObjectURL(current);
+          return null;
+        });
       });
-      return;
+      return () => window.cancelAnimationFrame(frame);
     }
     let cancelled = false;
     void getNoteAudio(selectedNote.id).then((blob) => {
@@ -490,7 +494,7 @@ export function NotesSurface() {
   const finishRecording = useCallback(async (id: string, blob: Blob) => {
     const note = notesRef.current.find((item) => item.id === id);
     if (!note) return;
-    const durationMs = Math.max(0, Date.now() - recordingStartedAt);
+    const durationMs = Math.max(0, Date.now() - recordingStartedAtRef.current);
     const transcript = transcriptRef.current.trim();
     const next = touchNote(note, {
       transcript,
@@ -516,7 +520,7 @@ export function NotesSurface() {
         return url;
       });
     }
-  }, [recordingStartedAt]);
+  }, []);
 
   const stopRecording = useCallback(() => {
     if (!recording) return;
@@ -612,7 +616,7 @@ export function NotesSurface() {
       }
 
       const startedAt = Date.now();
-      setRecordingStartedAt(startedAt);
+      recordingStartedAtRef.current = startedAt;
       setElapsedMs(0);
       timerRef.current = window.setInterval(() => setElapsedMs(Date.now() - startedAt), 250);
       recorder.start(1000);
@@ -647,11 +651,11 @@ export function NotesSurface() {
     void startRecording();
   }, [device, persist, startRecording]);
 
-  const commitInk = useCallback((strokes: InkStroke[]) => {
+  const commitInk = useCallback((strokes: InkStroke[], clearRedo = true) => {
     if (!selectedNote?.ink) return;
     const pages = selectedNote.ink.pages.map((page, index) => index === pageIndex ? { ...page, strokes } : page);
     persist(touchNote(selectedNote, { ink: { pages } }));
-    setRedoStrokes([]);
+    if (clearRedo) setRedoStrokes([]);
   }, [pageIndex, persist, selectedNote]);
 
   function undoInk() {
@@ -660,7 +664,7 @@ export function NotesSurface() {
     const stroke = page?.strokes[page.strokes.length - 1];
     if (!page || !stroke) return;
     setRedoStrokes((current) => [...current, stroke]);
-    commitInk(page.strokes.slice(0, -1));
+    commitInk(page.strokes.slice(0, -1), false);
   }
 
   function redoInk() {
