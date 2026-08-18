@@ -29,10 +29,10 @@ function relevantNote(notes: LifeNote[], eventId?: string) {
   };
 }
 
-function iconFor(suggestion: ContextualSuggestion) {
-  if (suggestion.kind === "gym") return Dumbbell;
-  if (suggestion.kind === "review_note") return FileText;
-  return ListTodo;
+function iconFor(suggestion: ContextualSuggestion, size: number) {
+  if (suggestion.kind === "gym") return <Dumbbell aria-hidden="true" size={size} />;
+  if (suggestion.kind === "review_note") return <FileText aria-hidden="true" size={size} />;
+  return <ListTodo aria-hidden="true" size={size} />;
 }
 
 function runSuggestion(suggestion: ContextualSuggestion) {
@@ -147,12 +147,11 @@ export function ContextualTodayCompanion() {
   if (actionable.length === 0) return null;
 
   const primary = actionable[0];
-  const PrimaryIcon = iconFor(primary);
 
   return createPortal(
     <section className={styles.root} aria-label="Contextual suggestions">
       <button type="button" className={styles.primary} onClick={() => runSuggestion(primary)}>
-        <span className={styles.primaryIcon}><PrimaryIcon aria-hidden="true" size={18} /></span>
+        <span className={styles.primaryIcon}>{iconFor(primary, 18)}</span>
         <span className={styles.copy}>
           <small><Sparkles aria-hidden="true" size={12} /> Best fit now</small>
           <strong>{primary.title}</strong>
@@ -162,15 +161,12 @@ export function ContextualTodayCompanion() {
       </button>
       {actionable.length > 1 && (
         <div className={styles.alternatives} aria-label="Alternatives">
-          {actionable.slice(1).map((suggestion) => {
-            const Icon = iconFor(suggestion);
-            return (
-              <button key={suggestion.id} type="button" onClick={() => runSuggestion(suggestion)}>
-                <Icon aria-hidden="true" size={14} />
-                <span>{suggestion.title}</span>
-              </button>
-            );
-          })}
+          {actionable.slice(1).map((suggestion) => (
+            <button key={suggestion.id} type="button" onClick={() => runSuggestion(suggestion)}>
+              {iconFor(suggestion, 14)}
+              <span>{suggestion.title}</span>
+            </button>
+          ))}
         </div>
       )}
     </section>,
