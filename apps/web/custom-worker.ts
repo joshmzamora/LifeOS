@@ -36,6 +36,7 @@ async function neuralVoiceResponse(request: Request, env: LifeOSWorkerEnv): Prom
   }
 
   if (request.method === "HEAD") {
+    if (!env.AI) return jsonError("Neural voice service is not configured.", 503);
     return new Response(null, {
       status: 204,
       headers: { "cache-control": "no-store" },
