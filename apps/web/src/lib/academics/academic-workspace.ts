@@ -6,12 +6,12 @@ const ACADEMIC_WORKSPACE_KEY = "lifeos.academics.v1";
 export const ACADEMIC_WORKSPACE_CHANGED_EVENT = "lifeos:academics-changed";
 
 export interface AcademicWorkspace {
-  version: 2;
+  version: 1 | 2;
   courses: AcademicCourse[];
-  sections: AcademicSection[];
+  sections?: AcademicSection[];
   work: CourseWorkItem[];
-  syllabus: SyllabusMilestone[];
-  grades: GradeEntry[];
+  syllabus?: SyllabusMilestone[];
+  grades?: GradeEntry[];
 }
 
 export const DEFAULT_JOSH_ACADEMIC_WORKSPACE: AcademicWorkspace = {
@@ -48,10 +48,10 @@ export function saveAcademicWorkspace(
   const normalized: AcademicWorkspace = {
     version: 2,
     courses: [...workspace.courses],
-    sections: [...workspace.sections],
+    sections: [...(workspace.sections ?? [])],
     work: [...workspace.work],
-    syllabus: [...workspace.syllabus],
-    grades: [...workspace.grades],
+    syllabus: [...(workspace.syllabus ?? [])],
+    grades: [...(workspace.grades ?? [])],
   };
   storage.setItem(ACADEMIC_WORKSPACE_KEY, JSON.stringify(normalized));
   if (typeof window !== "undefined") {
@@ -73,32 +73,32 @@ export function removeCourseWorkItem(workspace: AcademicWorkspace, id: string): 
 export function upsertAcademicSection(workspace: AcademicWorkspace, section: AcademicSection): AcademicWorkspace {
   return {
     ...workspace,
-    sections: [...workspace.sections.filter((item) => item.id !== section.id), section],
+    sections: [...(workspace.sections ?? []).filter((item) => item.id !== section.id), section],
   };
 }
 
 export function removeAcademicSection(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, sections: workspace.sections.filter((item) => item.id !== id) };
+  return { ...workspace, sections: (workspace.sections ?? []).filter((item) => item.id !== id) };
 }
 
 export function upsertSyllabusMilestone(workspace: AcademicWorkspace, milestone: SyllabusMilestone): AcademicWorkspace {
   return {
     ...workspace,
-    syllabus: [...workspace.syllabus.filter((item) => item.id !== milestone.id), milestone],
+    syllabus: [...(workspace.syllabus ?? []).filter((item) => item.id !== milestone.id), milestone],
   };
 }
 
 export function removeSyllabusMilestone(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, syllabus: workspace.syllabus.filter((item) => item.id !== id) };
+  return { ...workspace, syllabus: (workspace.syllabus ?? []).filter((item) => item.id !== id) };
 }
 
 export function upsertGradeEntry(workspace: AcademicWorkspace, grade: GradeEntry): AcademicWorkspace {
   return {
     ...workspace,
-    grades: [...workspace.grades.filter((item) => item.id !== grade.id), grade],
+    grades: [...(workspace.grades ?? []).filter((item) => item.id !== grade.id), grade],
   };
 }
 
 export function removeGradeEntry(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, grades: workspace.grades.filter((item) => item.id !== id) };
+  return { ...workspace, grades: (workspace.grades ?? []).filter((item) => item.id !== id) };
 }
