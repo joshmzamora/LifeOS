@@ -15,6 +15,18 @@
 .shell select { font: inherit; }
 .shell button { -webkit-tap-highlight-color: transparent; }
 
+.shell button,
+.sessionMeta,
+.exerciseHeader,
+.setHeader,
+.quickSetTools,
+.addSet,
+.swipeBehind {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .topBar,
 .sessionTopBar {
   position: fixed;
@@ -71,7 +83,7 @@
 }
 
 .mainScroll { padding: calc(68px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom)); }
-.sessionScroll { padding: calc(72px + env(safe-area-inset-top)) 10px calc(92px + env(safe-area-inset-bottom)); }
+.sessionScroll { padding: calc(72px + env(safe-area-inset-top)) 10px calc(92px + env(safe-area-inset-bottom)); scroll-padding-block: calc(82px + env(safe-area-inset-top)) 140px; }
 .sessionScroll[data-resting="true"] { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 
 .screen { width: 100%; max-width: 680px; display: grid; gap: 18px; margin: 0 auto; }
@@ -257,7 +269,7 @@
 .swipeHint { justify-content: center; overflow: hidden; color: rgba(60,60,67,.34) !important; font-size: 8px !important; text-overflow: ellipsis; white-space: nowrap; }
 
 .exerciseStack { width: 100%; max-width: 680px; display: grid; gap: 10px; margin: 0 auto; }
-.exerciseCard { position: relative; }
+.exerciseCard { position: relative; transition: box-shadow 160ms ease, opacity 160ms ease; }
 .exerciseCard[data-superset="true"] { border-left: 3px solid color-mix(in srgb,var(--green) 72%,white); }
 .supersetTag { min-height: 25px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 0; color: var(--green); font-size: 9px; font-weight: 760; }
 
@@ -271,15 +283,16 @@
 
 .setHeader,
 .setRow { display: grid; grid-template-columns: 30px minmax(62px,1.15fr) minmax(50px,.78fr) minmax(44px,.7fr) 40px; align-items: center; gap: 4px; }
-.setHeader { padding: 8px 8px 3px; color: rgba(60,60,67,.46); font-size: 7.5px; font-weight: 720; text-align: center; text-transform: uppercase; }
+.setHeader { padding: 8px 8px 3px; color: rgba(60,60,67,.46); font-size: 8px; font-weight: 720; text-align: center; text-transform: uppercase; }
 .setList { display: grid; gap: 5px; padding: 4px 8px 7px; }
 
 .setShell { position: relative; overflow: hidden; border-radius: 11px; background: transparent; touch-action: pan-y; }
 .setShell[data-complete="true"] { background: color-mix(in srgb,var(--green) 6%,transparent); }
-.swipeBehind { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 11px; border-radius: 11px; font-size: 9px; font-weight: 760; }
+.swipeBehind { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 11px; border-radius: 11px; font-size: 9px; font-weight: 760; pointer-events: none; }
 .swipeBehind span { min-height: 40px; display: inline-flex; align-items: center; gap: 5px; }
 .swipeBehind span:first-child { color: var(--green); }
 .swipeBehind span:last-child { color: #b0443d; }
+.setShell:focus-within .swipeBehind { visibility: hidden; }
 
 .setRow { min-height: 44px; position: relative; z-index: 1; border-radius: 11px; background: rgba(255,255,255,.96); transition: transform 150ms cubic-bezier(.2,.75,.25,1), background 120ms ease; will-change: transform; }
 .setRow[data-complete="true"] { background: color-mix(in srgb,var(--green) 8%,white); }
@@ -292,7 +305,7 @@
 .previous { min-width: 0; height: 40px; overflow: hidden; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: rgba(60,60,67,.48); font-size: 9px; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .previous:active { background: rgba(118,118,128,.08); color: var(--green); }
 
-.setRow input { width: 100%; min-width: 0; height: 40px; padding: 0 5px; border: 1px solid rgba(60,60,67,.09); border-radius: 9px; outline: 0; background: #f7f7f9; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 690; text-align: center; }
+.setRow input { width: 100%; min-width: 0; height: 40px; padding: 0 5px; border: 1px solid rgba(60,60,67,.09); border-radius: 9px; outline: 0; background: #f7f7f9; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; font-weight: 690; text-align: center; scroll-margin-block: 96px 340px; }
 .setRow input:focus { border-color: color-mix(in srgb,var(--green) 42%,rgba(60,60,67,.09)); background: white; box-shadow: 0 0 0 2px color-mix(in srgb,var(--green) 7%,transparent); }
 .completeSet { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid color-mix(in srgb,var(--green) 18%,rgba(60,60,67,.09)); border-radius: 11px; background: white; color: transparent; }
 .completeSet[data-complete="true"] { border-color: var(--green); background: var(--green); color: white; }
@@ -323,6 +336,60 @@
 .prToast strong { font-size: 12px; }
 .prToast small { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes prIn { from { opacity: 0; transform: translate(-50%,-10px) scale(.97); } to { opacity: 1; transform: translate(-50%,0) scale(1); } }
+
+/* iPhone keyboard focus mode. Keep the active set visible and collapse everything else. */
+:global(html[data-lifeos-keyboard="true"]) .sessionScroll {
+  padding-bottom: max(320px,42dvh);
+  scroll-padding-block: calc(76px + env(safe-area-inset-top)) max(300px,40dvh);
+}
+
+:global(html[data-lifeos-keyboard="true"]) .sessionMeta,
+:global(html[data-lifeos-keyboard="true"]) .quickSetTools,
+:global(html[data-lifeos-keyboard="true"]) .restDock,
+:global(html[data-lifeos-keyboard="true"]) .prToast {
+  display: none;
+}
+
+:global(html[data-lifeos-keyboard="true"]) .exerciseStack { gap: 7px; }
+
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:not(:focus-within) .supersetTag,
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:not(:focus-within) .setHeader,
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:not(:focus-within) .setList,
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:not(:focus-within) .addSet,
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:not(:focus-within) .exerciseNotes {
+  display: none;
+}
+
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:not(:focus-within) .exerciseHeader {
+  min-height: 50px;
+  padding-block: 5px;
+  border-bottom: 0;
+  opacity: .68;
+}
+
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:focus-within {
+  box-shadow: 0 10px 28px rgba(24,32,29,.09);
+}
+
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:focus-within .addSet,
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:focus-within .exerciseNotes {
+  display: none;
+}
+
+:global(html[data-lifeos-keyboard="true"]) .exerciseCard:focus-within .setList {
+  padding-bottom: 8px;
+}
+
+:global(html[data-lifeos-keyboard="true"]) .setRow input {
+  height: 44px;
+  font-size: 17px;
+}
+
+:global(html[data-lifeos-keyboard="true"]) .setRow,
+:global(html[data-lifeos-keyboard="true"]) .setShell,
+:global(html[data-lifeos-keyboard="true"]) .swipeBehind {
+  min-height: 46px;
+}
 
 /* Bottom sheets */
 .pickerBackdrop,
