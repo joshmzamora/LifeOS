@@ -1,4 +1,24 @@
 @media (max-width: 720px) {
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    width: 88px !important;
+    min-width: 88px !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 15px !important;
+    border-radius: 999px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add::after {
+    content: "Add";
+    font-size: 14px;
+    font-weight: 760;
+    letter-spacing: -.01em;
+  }
+
   html[data-lifeos-standalone="true"][data-lifeos-sheet-open="true"] .workspace {
     overflow: hidden;
   }
@@ -11,7 +31,7 @@
     max-height: 94dvh;
     padding-top: 7px;
     padding-bottom: 0;
-    scroll-padding-top: 58px;
+    scroll-padding-top: 64px;
     scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
   }
 
@@ -26,6 +46,20 @@
     top: -7px;
     padding: 6px 14px 8px;
     border-bottom: 1px solid rgba(60, 60, 67, .08);
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header[data-lifeos-selected-date-label] {
+    min-height: 62px;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header[data-lifeos-selected-date-label] > div::after {
+    content: "Adding to " attr(data-lifeos-selected-date-label);
+    display: block;
+    margin-top: 3px;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .01em;
   }
 
   html[data-lifeos-standalone="true"] .sheet-header h2 {

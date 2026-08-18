@@ -12,6 +12,8 @@ interface ActiveSheetGesture {
   previousAt: number;
 }
 
+const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+
 function standalonePhone(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true"
     && window.matchMedia("(max-width: 720px)").matches;
@@ -27,6 +29,42 @@ function resetSheet(sheet: HTMLElement): void {
   }, 230);
 }
 
+function selectedDateContext(): { value: string; label: string } | null {
+  try {
+    const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+    if (!stored) return null;
+    const date = new Date(stored);
+    if (!Number.isFinite(date.getTime())) return null;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return {
+      value: `${year}-${month}-${day}`,
+      label: date.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function applySelectedDateToNewItemSheet(): void {
+  const sheet = document.querySelector<HTMLElement>(".sheet-backdrop .add-sheet");
+  if (!sheet) return;
+  const heading = sheet.querySelector<HTMLElement>("#add-sheet-title")?.textContent?.trim().toLowerCase();
+  if (heading !== "new event" && heading !== "new task") return;
+  if (sheet.dataset.lifeosSelectedDateApplied === heading) return;
+  const selectedDate = selectedDateContext();
+  if (!selectedDate) return;
+
+  const input = sheet.querySelector<HTMLInputElement>(heading === "new event" ? 'input[name="date"]' : 'input[name="due"]');
+  if (!input) return;
+  input.value = selectedDate.value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  sheet.dataset.lifeosSelectedDateApplied = heading;
+  sheet.querySelector<HTMLElement>(".sheet-header")?.setAttribute("data-lifeos-selected-date-label", selectedDate.label);
+}
+
 export function MobileSheetGestures() {
   useEffect(() => {
     if (!standalonePhone()) return;
@@ -36,8 +74,12 @@ export function MobileSheetGestures() {
 
     const syncSheetState = () => {
       const open = Boolean(document.querySelector(".sheet-backdrop .add-sheet"));
-      if (open) root.dataset.lifeosSheetOpen = "true";
-      else delete root.dataset.lifeosSheetOpen;
+      if (open) {
+        root.dataset.lifeosSheetOpen = "true";
+        window.requestAnimationFrame(applySelectedDateToNewItemSheet);
+      } else {
+        delete root.dataset.lifeosSheetOpen;
+      }
     };
 
     const sheetObserver = new MutationObserver(syncSheetState);

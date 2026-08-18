@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarDays, Inbox, ListTodo, School, Settings } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { CalendarDays, Inbox, ListTodo, MoreHorizontal, School, Settings, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "settings";
+type PrimaryView = "today" | "week" | "more";
 
 const CORE_INDEX: Record<Exclude<UnifiedView, "utd">, number> = {
   today: 0,
@@ -13,19 +14,22 @@ const CORE_INDEX: Record<Exclude<UnifiedView, "utd">, number> = {
   settings: 3,
 };
 
-const BASE_ITEMS = [
+const ITEMS = [
   { id: "today" as const, label: "Today", icon: ListTodo },
   { id: "week" as const, label: "Week", icon: CalendarDays },
-  { id: "inbox" as const, label: "Inbox", icon: Inbox },
+  { id: "more" as const, label: "More", icon: MoreHorizontal },
 ];
-const UTD_ITEM = { id: "utd" as const, label: "UTD", icon: School };
-const SETTINGS_ITEM = { id: "settings" as const, label: "More", icon: Settings };
 
 function readActiveView(): UnifiedView {
   if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
   const core = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
   if (core === "today" || core === "week" || core === "inbox" || core === "settings") return core;
   return "today";
+}
+
+function primaryView(view: UnifiedView): PrimaryView {
+  if (view === "today" || view === "week") return view;
+  return "more";
 }
 
 function activateView(view: UnifiedView): void {
@@ -44,16 +48,17 @@ function shouldIgnoreSwipe(target: EventTarget | null): boolean {
 }
 
 export function UnifiedMobileNavigation() {
+  const chromeRef = useRef<HTMLDivElement | null>(null);
   const [utdEnabled, setUtdEnabled] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
-  const items = useMemo(() => utdEnabled
-    ? [...BASE_ITEMS, UTD_ITEM, SETTINGS_ITEM]
-    : [...BASE_ITEMS, SETTINGS_ITEM], [utdEnabled]);
-  const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeView));
+  const [moreOpen, setMoreOpen] = useState(false);
+  const activePrimary = primaryView(activeView);
+  const activeIndex = moreOpen ? 2 : Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
   const navStyle = {
-    "--tab-count": items.length,
+    "--tab-count": ITEMS.length,
     "--active-index": activeIndex,
   } as CSSProperties;
+  const items = useMemo(() => ITEMS, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -63,7 +68,6 @@ export function UnifiedMobileNavigation() {
       setUtdEnabled(root.dataset.lifeosUtdEnabled === "true");
       setActiveView(readActiveView());
     };
-
     const rootObserver = new MutationObserver(sync);
     rootObserver.observe(root, {
       attributes: true,
@@ -86,6 +90,41 @@ export function UnifiedMobileNavigation() {
   }, []);
 
   useEffect(() => {
+    const chrome = chromeRef.current;
+    if (!chrome) return;
+
+    const blockSelection = (event: Event) => event.preventDefault();
+    const selectionTouchesChrome = (node: Node | null) => {
+      if (!node) return false;
+      const element = node instanceof Element ? node : node.parentElement;
+      return Boolean(element && chrome.contains(element));
+    };
+    const clearChromeSelection = () => {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+      if (selectionTouchesChrome(selection.anchorNode) || selectionTouchesChrome(selection.focusNode)) {
+        selection.removeAllRanges();
+      }
+    };
+
+    chrome.addEventListener("selectstart", blockSelection);
+    document.addEventListener("selectionchange", clearChromeSelection);
+    return () => {
+      chrome.removeEventListener("selectstart", blockSelection);
+      document.removeEventListener("selectionchange", clearChromeSelection);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [moreOpen]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const media = window.matchMedia("(max-width: 720px)");
     if (!media.matches || document.documentElement.dataset.lifeosStandalone !== "true") return;
@@ -98,6 +137,7 @@ export function UnifiedMobileNavigation() {
     let startedAt = 0;
 
     const onPointerDown = (event: PointerEvent) => {
+      if (moreOpen) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
       if (shouldIgnoreSwipe(event.target)) return;
@@ -125,12 +165,13 @@ export function UnifiedMobileNavigation() {
       const quickFlick = Math.abs(dx) > 42 && Math.abs(dx / elapsed) > 0.42 && Math.abs(dx) > Math.abs(dy) * 1.5;
       if (!horizontal && !quickFlick) return;
 
-      const current = readActiveView();
+      const current = primaryView(readActiveView());
       const index = items.findIndex((item) => item.id === current);
       if (index < 0) return;
       const nextIndex = dx < 0 ? index + 1 : index - 1;
       const next = items[nextIndex]?.id;
-      if (next) activateView(next);
+      if (next === "today" || next === "week") activateView(next);
+      if (next === "more") setMoreOpen(true);
     };
 
     const cancel = () => { pointerId = null; };
@@ -144,21 +185,54 @@ export function UnifiedMobileNavigation() {
       document.removeEventListener("pointerup", finish);
       document.removeEventListener("pointercancel", cancel);
     };
-  }, [items]);
+  }, [items, moreOpen]);
+
+  const openMoreDestination = (view: UnifiedView) => {
+    setMoreOpen(false);
+    activateView(view);
+  };
 
   return (
-    <div className={styles.wrap}>
-      <nav
-        className={styles.nav}
-        aria-label="Primary navigation"
-        style={navStyle}
-        onContextMenu={(event) => event.preventDefault()}
-        onDragStart={(event) => event.preventDefault()}
-      >
+    <div
+      ref={chromeRef}
+      className={styles.wrap}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
+      onPointerDown={() => window.getSelection()?.removeAllRanges()}
+    >
+      {moreOpen && (
+        <>
+          <button className={styles.moreBackdrop} type="button" aria-label="Close More" onClick={() => setMoreOpen(false)} />
+          <section className={styles.moreSheet} aria-label="More destinations">
+            <header className={styles.moreHeader}>
+              <div><span>LifeOS</span><strong>More</strong></div>
+              <button type="button" aria-label="Close More" onClick={() => setMoreOpen(false)}><X aria-hidden="true" size={19} /></button>
+            </header>
+            <div className={styles.moreItems}>
+              <button type="button" onClick={() => openMoreDestination("inbox")}>
+                <span className={styles.moreIcon}><Inbox aria-hidden="true" size={21} /></span>
+                <span><strong>Inbox</strong><small>Tasks waiting for you</small></span>
+              </button>
+              {utdEnabled && (
+                <button type="button" onClick={() => openMoreDestination("utd")}>
+                  <span className={styles.moreIcon}><School aria-hidden="true" size={21} /></span>
+                  <span><strong>UTD</strong><small>Campus, classes, dining, and more</small></span>
+                </button>
+              )}
+              <button type="button" onClick={() => openMoreDestination("settings")}>
+                <span className={styles.moreIcon}><Settings aria-hidden="true" size={21} /></span>
+                <span><strong>Settings</strong><small>Routines, coordinator, and backups</small></span>
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+
+      <nav className={styles.nav} aria-label="Primary navigation" style={navStyle}>
         <span className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
           const Icon = item.icon;
-          const active = activeView === item.id;
+          const active = item.id === "more" ? moreOpen || activePrimary === "more" : activePrimary === item.id;
           return (
             <button
               key={item.id}
@@ -166,9 +240,15 @@ export function UnifiedMobileNavigation() {
               className={styles.item}
               data-active={active}
               aria-current={active ? "page" : undefined}
-              onClick={() => activateView(item.id)}
+              onClick={() => {
+                if (item.id === "more") setMoreOpen((current) => !current);
+                else {
+                  setMoreOpen(false);
+                  activateView(item.id);
+                }
+              }}
             >
-              <Icon aria-hidden="true" size={20} strokeWidth={active ? 2.1 : 1.8} />
+              <Icon aria-hidden="true" size={21} strokeWidth={active ? 2.1 : 1.8} />
               <span>{item.label}</span>
             </button>
           );

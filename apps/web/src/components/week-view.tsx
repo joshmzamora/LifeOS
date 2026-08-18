@@ -1,7 +1,7 @@
 "use client";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   addDays,
@@ -152,6 +152,13 @@ export function WeekView({
     saveWeekMode(next);
   }
 
+  function quickAddOnDay(day: Date) {
+    onSelectDate(day);
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click();
+    });
+  }
+
   async function confirmDelete() {
     if (!deleteEvent || deleting) return;
     setDeleting(true);
@@ -243,6 +250,14 @@ export function WeekView({
                     <span>{day.toLocaleDateString("en", { weekday: "short" })}</span>
                     <strong>{day.getDate()}</strong>
                     <small>{openHours.toFixed(openHours % 1 === 0 ? 0 : 1)}h open</small>
+                  </button>
+                  <button
+                    className={weekStyles.quickAdd}
+                    type="button"
+                    aria-label={`Add an event or task on ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
+                    onClick={() => quickAddOnDay(day)}
+                  >
+                    <Plus aria-hidden="true" size={15} /> Add
                   </button>
                   <div className="week-day-items">
                     {entries.length > 0 ? entries.map((entry) => (
