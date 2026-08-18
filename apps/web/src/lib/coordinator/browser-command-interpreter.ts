@@ -85,18 +85,26 @@ function dueFromText(text: string, now: Date, requireDeadlineCue = true): string
   return date.toISOString();
 }
 
-function eventTimesFromText(text: string, now: Date): { start?: string; end?: string } {
-  const date = namedDay(text, now);
-  const match = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)?\b/i.exec(text);
-  if (!date || !match) return {};
+function eventClockFromText(text: string): { hours: number; minutes: number } | undefined {
+  const match = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)?\b/i.exec(text)
+    ?? /(?:^|\s)(\d{1,2})(?::(\d{2}))?\s*([ap]m)\b/i.exec(text)
+    ?? /(?:^|\s)(\d{1,2}):(\d{2})(?=\s|$)/i.exec(text);
+  if (!match) return undefined;
   let hours = Number(match[1]);
   const minutes = Number(match[2] ?? 0);
   const suffix = match[3]?.toLowerCase();
   if (suffix === "pm" && hours < 12) hours += 12;
   if (suffix === "am" && hours === 12) hours = 0;
-  if (hours > 23 || minutes > 59) return {};
+  if (hours > 23 || minutes > 59) return undefined;
+  return { hours, minutes };
+}
+
+function eventTimesFromText(text: string, now: Date): { start?: string; end?: string } {
+  const date = namedDay(text, now);
+  const clock = eventClockFromText(text);
+  if (!date || !clock) return {};
   const start = new Date(date);
-  start.setHours(hours, minutes, 0, 0);
+  start.setHours(clock.hours, clock.minutes, 0, 0);
   const length = durationMinutes(text) ?? 60;
   return { start: start.toISOString(), end: new Date(start.getTime() + length * MINUTE).toISOString() };
 }
@@ -122,6 +130,11 @@ function taskTitleFromText(text: string): string | undefined {
     .replace(/^(?:a|an|the)\s+/i, "")
     .replace(/^(?:finish|complete|do)\s+/i, "")
     .trim() || undefined;
+}
+
+function eventTitleFromText(text: string): string | undefined {
+  const explicit = /(?:add|schedule|put)\s+(?:an?\s+)?(?:event\s+)?(.+?)(?=\s+(?:today|tomorrow|tonight|on\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b|\s+(?:today|tomorrow|tonight)\b|\s+at\s+\d|$)/i.exec(text)?.[1];
+  return explicit?.replace(/^(?:a|an|the)\s+/i, "").trim() || undefined;
 }
 
 export function deterministicUnderstanding(text: string, now = new Date()): CoordinatorUnderstanding {
@@ -186,15 +199,17 @@ export function deterministicUnderstanding(text: string, now = new Date()): Coor
       confidence: title ? 0.9 : 0.55,
     };
   }
-  if (/\b(?:add|schedule)\b.*\b(?:event|meeting|appointment|class)\b/i.test(value)) {
+  const explicitEvent = /\b(?:add|schedule|put)\b.*\b(?:event|meeting|appointment|class)\b/i.test(value);
+  const naturalDatedAdd = /^(?:please\s+)?(?:add|schedule|put)\s+.+\b(?:today|tomorrow|tonight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(value);
+  if (explicitEvent || naturalDatedAdd) {
     const times = eventTimesFromText(value, now);
-    const title = /(?:add|schedule)\s+(?:an?\s+)?(?:event\s+)?(.+?)(?=\s+(?:today|tomorrow|on\s+\w+|at\s+\d)|$)/i.exec(value)?.[1];
+    const title = eventTitleFromText(value);
     return {
       kind: "create_event",
       summary: "Add a fixed calendar event.",
-      title: title?.trim(),
+      title,
       ...times,
-      confidence: title && times.start ? 0.9 : 0.55,
+      confidence: title && times.start ? 0.9 : title ? 0.76 : 0.55,
     };
   }
   return { kind: "unknown", summary: "More information is needed.", confidence: 0 };
@@ -220,6 +235,7 @@ export function continueCoordinatorUnderstanding(
   pending: CoordinatorUnderstanding,
   answer: string,
   now = new Date(),
+  originalText = "",
 ): CoordinatorUnderstanding {
   const fresh = deterministicUnderstanding(answer, now);
   if (pending.kind === "unknown" || (fresh.kind !== "unknown" && fresh.kind !== pending.kind)) return fresh;
@@ -233,7 +249,8 @@ export function continueCoordinatorUnderstanding(
     };
   }
   if (pending.kind === "create_event") {
-    const times = eventTimesFromText(answer, now);
+    const combined = [originalText, answer].filter(Boolean).join(" ");
+    const times = eventTimesFromText(combined, now);
     return {
       ...pending,
       title: pending.title ?? usefulTitleAnswer(answer),
@@ -467,10 +484,12 @@ export function resolveCoordinatorUnderstanding(
   }
 
   if (understanding.kind === "create_event") {
+    const mentionedDate = namedDay(text, now);
+    const dateLabel = mentionedDate?.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" });
     const question = !understanding.title
       ? clarification("event-title", "What is the event?", "event.title")
       : !understanding.start
-        ? clarification("event-start", "When does it start?", "event.start")
+        ? clarification("event-start", dateLabel ? `What time should ${understanding.title} start on ${dateLabel}?` : `What day and time should ${understanding.title} start?`, "event.start")
         : !understanding.end
           ? clarification("event-end", "When does it end, or how long is it?", "event.end")
           : undefined;
@@ -582,7 +601,7 @@ export async function interpretCoordinatorInput(options: {
   const conversationId = options.pending?.conversationId ?? options.conversationId ?? crypto.randomUUID();
   const originalText = options.pending?.originalText ?? options.text;
   let understanding = options.pending
-    ? continueCoordinatorUnderstanding(options.pending.understanding, options.text, now)
+    ? continueCoordinatorUnderstanding(options.pending.understanding, options.text, now, options.pending.originalText)
     : deterministicUnderstanding(options.text, now);
   let adapter = "deterministic";
   if (options.adapter) {
