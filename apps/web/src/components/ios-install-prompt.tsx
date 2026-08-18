@@ -8,7 +8,6 @@ import {
   MoreHorizontal,
   Plus,
   Share,
-  Smartphone,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isAppleMobileDevice } from "@/lib/pwa/ios-install";
