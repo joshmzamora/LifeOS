@@ -1,4 +1,24 @@
 @media (max-width: 720px) {
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    width: 88px !important;
+    min-width: 88px !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 15px !important;
+    border-radius: 999px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add::after {
+    content: "Add";
+    font-size: 14px;
+    font-weight: 760;
+    letter-spacing: -.01em;
+  }
+
   html[data-lifeos-standalone="true"][data-lifeos-sheet-open="true"] .workspace {
     overflow: hidden;
   }
