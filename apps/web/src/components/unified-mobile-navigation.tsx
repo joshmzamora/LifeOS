@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Inbox, ListTodo, School, Settings } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "settings";
@@ -44,6 +44,7 @@ function shouldIgnoreSwipe(target: EventTarget | null): boolean {
 }
 
 export function UnifiedMobileNavigation() {
+  const navRef = useRef<HTMLElement | null>(null);
   const [utdEnabled, setUtdEnabled] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const items = useMemo(() => utdEnabled
@@ -82,6 +83,32 @@ export function UnifiedMobileNavigation() {
       rootObserver.disconnect();
       bodyObserver.disconnect();
       delete root.dataset.lifeosUnifiedMobileNav;
+    };
+  }, []);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const blockSelection = (event: Event) => event.preventDefault();
+    const selectionTouchesNav = (node: Node | null) => {
+      if (!node) return false;
+      const element = node instanceof Element ? node : node.parentElement;
+      return Boolean(element && nav.contains(element));
+    };
+    const clearNavSelection = () => {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+      if (selectionTouchesNav(selection.anchorNode) || selectionTouchesNav(selection.focusNode)) {
+        selection.removeAllRanges();
+      }
+    };
+
+    nav.addEventListener("selectstart", blockSelection);
+    document.addEventListener("selectionchange", clearNavSelection);
+    return () => {
+      nav.removeEventListener("selectstart", blockSelection);
+      document.removeEventListener("selectionchange", clearNavSelection);
     };
   }, []);
 
@@ -149,11 +176,13 @@ export function UnifiedMobileNavigation() {
   return (
     <div className={styles.wrap}>
       <nav
+        ref={navRef}
         className={styles.nav}
         aria-label="Primary navigation"
         style={navStyle}
         onContextMenu={(event) => event.preventDefault()}
         onDragStart={(event) => event.preventDefault()}
+        onPointerDown={() => window.getSelection()?.removeAllRanges()}
       >
         <span className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
