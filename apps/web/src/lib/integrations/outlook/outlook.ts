@@ -8,6 +8,7 @@ const SCOPES = [
   "profile",
   "offline_access",
   "https://graph.microsoft.com/Calendars.ReadBasic",
+  "https://graph.microsoft.com/Mail.ReadBasic",
 ] as const;
 
 const TOKEN_STORAGE_KEY = "lifeos.outlook.tokens.v1";
@@ -293,7 +294,7 @@ async function refreshAccessToken(): Promise<string> {
 
 async function accessToken(forceRefresh = false): Promise<string> {
   const tokens = readTokens();
-  if (!tokens) throw new Error("Connect Outlook before syncing your calendar.");
+  if (!tokens) throw new Error("Connect Outlook before syncing your calendar or email.");
   if (!forceRefresh && tokens.expiresAt > Date.now() + 60_000) return tokens.accessToken;
   return refreshAccessToken();
 }
@@ -346,7 +347,7 @@ export function normalizeOutlookGraphEvent(
   };
 }
 
-async function graphFetch(url: string): Promise<Response> {
+export async function graphFetch(url: string): Promise<Response> {
   let token = await accessToken();
   let response = await fetch(url, {
     headers: {
