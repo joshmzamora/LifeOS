@@ -44,8 +44,11 @@ type IdleWindow = typeof window & {
 
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const KOKORO_MODULE = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
-const AUTO_PREPARE_FALLBACK_MS = 1_200;
-const AUTO_PREPARE_IDLE_TIMEOUT_MS = 2_500;
+const AUTO_PREPARE_FALLBACK_MS = 350;
+const AUTO_PREPARE_IDLE_TIMEOUT_MS = 900;
+const APPLE_MOBILE_PREPARE_MS = 80;
+const MODEL_LOAD_TIMEOUT_MS = 45_000;
+const AUDIO_GENERATION_TIMEOUT_MS = 30_000;
 
 const WORKER_SOURCE = `
 import { KokoroTTS } from ${JSON.stringify(KOKORO_MODULE)};
@@ -124,6 +127,15 @@ let autoPrepareScheduled = false;
 const sharedPending = new Map<number, PendingRequest>();
 const sharedProgressListeners = new Map<number, (progress: NeuralVoiceProgress) => void>();
 const sharedLoadProgressListeners = new Set<(progress: NeuralVoiceProgress) => void>();
+
+export function isAppleMobileDeviceForNeuralVoice(
+  userAgent: string,
+  platform: string,
+  maxTouchPoints: number,
+): boolean {
+  return /iPad|iPhone|iPod/i.test(userAgent)
+    || (platform === "MacIntel" && maxTouchPoints > 1);
+}
 
 export function neuralVoiceSupported(): boolean {
   if (typeof window === "undefined") return false;
@@ -205,7 +217,28 @@ function loadSharedModel(onProgress?: (progress: NeuralVoiceProgress) => void): 
   const requestId = ++sharedRequestId;
   sharedLoadRequestId = requestId;
   const load = new Promise<void>((resolve, reject) => {
-    sharedPending.set(requestId, { resolve: () => resolve(), reject });
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      const error = new Error("Neural voice model took too long to prepare.");
+      resetSharedWorker(error);
+      reject(error);
+    }, MODEL_LOAD_TIMEOUT_MS);
+    sharedPending.set(requestId, {
+      resolve: () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve();
+      },
+      reject: (error) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        reject(error);
+      },
+    });
     getSharedWorker().postMessage({ type: "load", requestId });
   });
   sharedLoadPromise = load.finally(() => {
@@ -226,9 +259,28 @@ function generateSharedAudio(
 ): Promise<ArrayBuffer> {
   const requestId = ++sharedRequestId;
   return new Promise<ArrayBuffer>((resolve, reject) => {
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      const error = new Error("Neural voice generation took too long.");
+      resetSharedWorker(error);
+      reject(error);
+    }, AUDIO_GENERATION_TIMEOUT_MS);
     sharedPending.set(requestId, {
-      resolve: (value) => value ? resolve(value) : reject(new Error("Neural voice returned no audio.")),
-      reject,
+      resolve: (value) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        if (value) resolve(value);
+        else reject(new Error("Neural voice returned no audio."));
+      },
+      reject: (error) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        reject(error);
+      },
     });
     if (onProgress) sharedProgressListeners.set(requestId, onProgress);
     getSharedWorker().postMessage({
@@ -241,15 +293,49 @@ function generateSharedAudio(
   });
 }
 
+async function loadSharedModelWithRetry(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
+  try {
+    await loadSharedModel(onProgress);
+  } catch (firstError) {
+    resetSharedWorker(firstError instanceof Error ? firstError : new Error("Neural voice failed to prepare."));
+    await loadSharedModel(onProgress);
+  }
+}
+
+async function generateSharedAudioWithRetry(
+  text: string,
+  voice: LifeOSNeuralVoiceId,
+  speed: number,
+  onProgress?: (progress: NeuralVoiceProgress) => void,
+): Promise<ArrayBuffer> {
+  try {
+    await loadSharedModelWithRetry(onProgress);
+    return await generateSharedAudio(text, voice, speed, onProgress);
+  } catch (firstError) {
+    resetSharedWorker(firstError instanceof Error ? firstError : new Error("Neural voice failed to generate audio."));
+    await loadSharedModelWithRetry(onProgress);
+    return generateSharedAudio(text, voice, speed, onProgress);
+  }
+}
+
 export function autoPrepareNeuralVoice(): void {
   if (autoPrepareScheduled || !neuralVoiceSupported()) return;
   autoPrepareScheduled = true;
   const prepare = () => {
-    void loadSharedModel().catch(() => {
-      // A later explicit voice action can retry and use the existing system fallback if needed.
+    void loadSharedModelWithRetry().catch(() => {
+      // Keep neural-only playback retryable after a failed background warm-up.
       autoPrepareScheduled = false;
     });
   };
+  const appleMobile = typeof navigator !== "undefined" && isAppleMobileDeviceForNeuralVoice(
+    navigator.userAgent,
+    navigator.platform,
+    navigator.maxTouchPoints,
+  );
+  if (appleMobile) {
+    window.setTimeout(prepare, APPLE_MOBILE_PREPARE_MS);
+    return;
+  }
   const browserWindow = window as IdleWindow;
   if (browserWindow.requestIdleCallback) {
     browserWindow.requestIdleCallback(prepare, { timeout: AUTO_PREPARE_IDLE_TIMEOUT_MS });
@@ -275,7 +361,7 @@ export class LifeOSNeuralVoice {
   }
 
   async load(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
-    await loadSharedModel(onProgress);
+    await loadSharedModelWithRetry(onProgress);
   }
 
   async speak(text: string, options: NeuralVoiceSpeakOptions): Promise<void> {
@@ -285,8 +371,7 @@ export class LifeOSNeuralVoice {
     const generation = ++this.activeGeneration;
     this.stopSource();
 
-    await loadSharedModel(options.onProgress);
-    const wav = await generateSharedAudio(clean, options.voice, options.speed, options.onProgress);
+    const wav = await generateSharedAudioWithRetry(clean, options.voice, options.speed, options.onProgress);
 
     if (generation !== this.activeGeneration) return;
     await this.unlock();
