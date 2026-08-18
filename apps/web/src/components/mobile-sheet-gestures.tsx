@@ -61,7 +61,7 @@ function applySelectedDateToNewItemSheet(): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
   sheet.dataset.lifeosSelectedDateApplied = "true";
-  sheet.dataset.lifeosSelectedDateLabel = selectedDate.label;
+  sheet.querySelector<HTMLElement>(".sheet-header")?.setAttribute("data-lifeos-selected-date-label", selectedDate.label);
 }
 
 export function MobileSheetGestures() {
