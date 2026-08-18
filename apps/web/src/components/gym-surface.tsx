@@ -9,7 +9,6 @@ import {
   Dumbbell,
   History,
   MapPin,
-  Minus,
   MoreHorizontal,
   Plus,
   RotateCcw,
@@ -44,6 +43,8 @@ import {
   type GymRoutine,
   type GymSet,
   type GymState,
+  type GymUnit,
+  type GymWorkoutExercise,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import styles from "./gym-surface.module.css";
@@ -88,6 +89,18 @@ function finishLog(active: ActiveGymWorkout): GymWorkoutLog {
 
 function previousRoutineLog(state: GymState, routineId: string): GymWorkoutLog | undefined {
   return state.history.find((workout) => workout.routineId === routineId);
+}
+
+function convertNumber(value: number | null, factor: number): number | null {
+  if (value === null) return null;
+  return Math.round(value * factor * 10) / 10;
+}
+
+function convertExercise(exercise: GymWorkoutExercise, factor: number): GymWorkoutExercise {
+  return {
+    ...exercise,
+    sets: exercise.sets.map((set) => ({ ...set, weight: convertNumber(set.weight, factor) })),
+  };
 }
 
 export function GymSurface() {
@@ -194,6 +207,29 @@ export function GymSurface() {
     setState((current) => current.activeWorkout
       ? { ...current, activeWorkout: change(current.activeWorkout) }
       : current);
+  };
+
+  const switchUnit = (nextUnit: GymUnit) => {
+    setState((current) => {
+      if (current.unit === nextUnit) return current;
+      const factor = current.unit === "lb" ? 0.45359237 : 2.2046226218;
+      return {
+        ...current,
+        unit: nextUnit,
+        activeWorkout: current.activeWorkout ? {
+          ...current.activeWorkout,
+          exercises: current.activeWorkout.exercises.map((exercise) => convertExercise(exercise, factor)),
+        } : null,
+        history: current.history.map((workout) => ({
+          ...workout,
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+        })),
+        bodyweight: current.bodyweight.map((entry) => ({
+          ...entry,
+          weight: Math.round(entry.weight * factor * 10) / 10,
+        })),
+      };
+    });
   };
 
   const startRoutine = (routine: GymRoutine) => {
@@ -722,7 +758,7 @@ export function GymSurface() {
             </section>
 
             <section className={styles.progressSection}>
-              <div className={styles.sectionHeading}><div><span>Bodyweight</span><h2>Trend</h2></div><div className={styles.unitSwitch}><button type="button" data-active={state.unit === "lb"} onClick={() => setState((current) => ({ ...current, unit: "lb" }))}>lb</button><button type="button" data-active={state.unit === "kg"} onClick={() => setState((current) => ({ ...current, unit: "kg" }))}>kg</button></div></div>
+              <div className={styles.sectionHeading}><div><span>Bodyweight</span><h2>Trend</h2></div><div className={styles.unitSwitch}><button type="button" data-active={state.unit === "lb"} onClick={() => switchUnit("lb")}>lb</button><button type="button" data-active={state.unit === "kg"} onClick={() => switchUnit("kg")}>kg</button></div></div>
               <div className={styles.weightEntry}><input inputMode="decimal" value={bodyweightInput} placeholder={`Weight in ${state.unit}`} aria-label={`Bodyweight in ${state.unit}`} onChange={(event) => setBodyweightInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addBodyweight(); }} /><button type="button" onClick={addBodyweight}>Log</button></div>
               {latestWeights.length > 0 ? (
                 <div className={styles.weightChart} aria-label="Recent bodyweight trend">
