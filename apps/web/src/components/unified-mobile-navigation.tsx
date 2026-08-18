@@ -148,7 +148,13 @@ export function UnifiedMobileNavigation() {
 
   return (
     <div className={styles.wrap}>
-      <nav className={styles.nav} aria-label="Primary navigation" style={navStyle}>
+      <nav
+        className={styles.nav}
+        aria-label="Primary navigation"
+        style={navStyle}
+        onContextMenu={(event) => event.preventDefault()}
+        onDragStart={(event) => event.preventDefault()}
+      >
         <span className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
           const Icon = item.icon;
