@@ -64,14 +64,15 @@ describe("daily briefing card", () => {
       onReviewReplan: () => undefined,
     }));
 
-    expect(html).toContain("Today at a glance");
-    expect(html).toContain("Plan needs attention");
-    expect(html).toContain("1 hr");
-    expect(html).toContain("30 min");
+    expect(html).toContain("Day summary");
+    expect(html).toContain("Needs a quick review");
+    expect(html).toContain("2 work sessions");
+    expect(html).toContain("1 hr 30 min planned");
+    expect(html).toContain("30 min done");
+    expect(html).toContain("1 fixed commitment");
+    expect(html).toContain("Safety report · 1 hr 30 min at risk");
     expect(html).toContain("Team check-in");
-    expect(html).toContain("Why LifeOS flagged this:");
-    expect(html).toContain("Deadline risk: Safety report (1 hr 30 min at risk)");
-    expect(html).toContain("Nothing moves until you review and apply a deterministic replan");
+    expect(html).toContain("3:00 PM");
     expect(html).toContain("Preview replan");
   });
 
@@ -80,8 +81,10 @@ describe("daily briefing card", () => {
     const html = renderToStaticMarkup(createElement(DailyBriefingCard, { briefing, isToday: true }));
 
     expect(html).toContain("Today’s progress");
-    expect(html).toContain("Plan looks steady");
-    expect(html).toContain("No deadline, carry-forward, or scheduling alerts");
+    expect(html).toContain("Steady");
+    expect(html).toContain("No scheduled blocks yet");
+    expect(html).toContain("No scheduling alerts.");
+    expect(html).not.toContain("Needs a quick review");
     expect(html).not.toContain("Preview replan");
   });
 
@@ -108,9 +111,9 @@ describe("daily briefing card", () => {
     const briefing = createDailyBriefing(snapshot, NOW, "UTC", "morning");
     const html = renderToStaticMarkup(createElement(DailyBriefingCard, { briefing, isToday: true }));
 
-    expect(html).toContain("Plan needs attention");
-    expect(html).toContain("Why LifeOS flagged this: 1 schedule conflict");
-    expect(html).not.toContain("No deadline, carry-forward, or scheduling alerts");
+    expect(html).toContain("Needs a quick review");
+    expect(html).toContain("1 schedule conflict");
+    expect(html).not.toContain("No scheduling alerts.");
   });
 
   it("asks for a missing estimate instead of presenting zero minutes", () => {
@@ -133,7 +136,7 @@ describe("daily briefing card", () => {
     const briefing = createDailyBriefing(snapshot, NOW, "UTC", "morning");
     const html = renderToStaticMarkup(createElement(DailyBriefingCard, { briefing, isToday: true }));
 
-    expect(html).toContain("Deadline risk: Safety report (estimate needed)");
+    expect(html).toContain("Safety report needs an estimate");
     expect(html).not.toContain("Safety report (0 min");
   });
 });
