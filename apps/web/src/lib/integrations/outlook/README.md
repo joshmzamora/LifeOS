@@ -1,22 +1,42 @@
-# Outlook Calendar integration
+# Microsoft Outlook integration
 
-LifeOS treats Outlook as an opt-in external calendar source. The integration is deliberately read-only on the Microsoft side and keeps LifeOS as the scheduling authority.
+LifeOS treats Outlook as an opt-in external source for calendar commitments and recent Inbox context. The Microsoft side is deliberately read-only and LifeOS remains the scheduling authority.
 
 ## Behavior
 
+### Calendar
+
 - Microsoft sign-in uses the OAuth 2.0 authorization-code flow with PKCE.
-- The client requests `Calendars.ReadBasic`, plus the standard OpenID/profile/offline scopes needed to keep a browser session connected.
+- Calendar sync requests `Calendars.ReadBasic`.
 - The sync reads the calendars returned by Microsoft Graph and pulls a rolling window from 30 days ago through one year ahead.
 - Graph event IDs are requested with `Prefer: IdType="ImmutableId"` so moving an Outlook event between calendars does not normally create a duplicate LifeOS event.
 - Imported events become fixed LifeOS events and are created or updated through the normal LifeOS command -> proposal -> apply pipeline.
 - Repeated syncs match imported LifeOS events by the stored Outlook immutable event ID.
-- Sync never writes to Outlook.
-- Sync does not automatically delete a LifeOS event when an Outlook event disappears. This keeps a remote deletion from silently removing LifeOS data.
-- Disconnecting Outlook clears the browser's Microsoft token cache but leaves already imported LifeOS events in place.
+- Calendar sync never writes to Outlook.
+- Calendar sync does not automatically delete a LifeOS event when an Outlook event disappears. This keeps a remote deletion from silently removing LifeOS data.
+
+### Email
+
+- Email sync requests the delegated `Mail.ReadBasic` permission, not `Mail.Read` or `Mail.ReadWrite`.
+- LifeOS reads up to the 50 most recent messages in the signed-in user's Inbox.
+- The local mail index contains only message ID, sender, subject, received time, read state, importance, attachment presence, and the Outlook web link.
+- Message bodies, body previews, attachment contents, drafts, Sent Items, Deleted Items, and write actions are outside the integration boundary.
+- Message IDs are requested with `Prefer: IdType="ImmutableId"` so a message moving between folders does not normally break its cached identity.
+- The Inbox UI shows up to the 12 most recent synced messages and opens the original message in Outlook when selected.
+- The mail index is browser-local. It is not written into the LifeOS Durable Object or command model.
+- Disconnecting Outlook clears the browser's Microsoft token cache and the cached mail index. Already imported LifeOS calendar events remain in place.
 
 ## Microsoft Entra setup
 
 Create a Microsoft Entra app registration for LifeOS and add a **Single-page application (SPA)** redirect URI for the deployed LifeOS origin, including the trailing slash, for example `https://lifeos.example.com/`.
+
+The delegated Microsoft Graph permissions used by LifeOS are:
+
+- `Calendars.ReadBasic`
+- `Mail.ReadBasic`
+- `openid`
+- `profile`
+- `offline_access`
 
 Add this build-time environment variable:
 
@@ -28,6 +48,12 @@ No client secret is used or committed. The application/client ID is public by de
 
 For local development, add the local origin as another SPA redirect URI (normally `http://localhost:3000/`) and put the same client ID in `apps/web/.env.local`.
 
+### Existing calendar-only connections
+
+A browser that connected Outlook before email sync was added may still hold a token that only has calendar consent. Use **Update access** in Settings once, approve the new basic mail permission in Microsoft, then run **Sync email**.
+
 ## Safety boundary
 
-Outlook is a source of fixed commitments, not a scheduler. The integration does not call LifeOS persistence endpoints directly; each imported change uses the same proposal/apply boundary as other external integrations. The sync button is the explicit approval point for applying the current Outlook changes.
+Outlook calendar is a source of fixed commitments, not a scheduler. The calendar integration does not call LifeOS persistence endpoints directly; each imported change uses the same proposal/apply boundary as other external integrations. The calendar sync button is the explicit approval point for applying Outlook event changes.
+
+Outlook email is context only. It does not create tasks or schedule work automatically, it does not ingest message content, and it has no permission to send, edit, move, mark read, or delete mail. The user explicitly triggers each mail refresh from Settings or the LifeOS Inbox.
