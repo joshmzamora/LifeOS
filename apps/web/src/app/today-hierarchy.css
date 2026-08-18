@@ -1,0 +1,93 @@
+/* Structural Today ordering only. Visual treatment lives in today-clean.css and component modules. */
+
+@media (max-width: 720px) {
+  .today-view {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .today-view > * { order: 40; }
+  .today-view > .view-header { order: 10; }
+  .today-view > section[aria-labelledby="coordinator-title"] { order: 12; }
+  .today-view > .day-strip { order: 20; }
+  .today-view > [data-lifeos-proactive-what-now-host] { order: 24; }
+  .today-view > .focus-strip { order: 24; }
+  .today-view > [data-lifeos-contextual-today-host] { order: 25; }
+  .today-view > .drift-alert { order: 30; }
+  .today-view > .timeline-section { order: 45; }
+  .today-view > .task-section { order: 46; }
+  .today-view > section[aria-labelledby="daily-briefing-title"] { order: 60; }
+
+  /* The floating Add button already owns capture on phone. */
+  .today-view .view-header .add-button:last-child {
+    display: none;
+  }
+
+  .today-view .empty-line {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .today-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(250px, .75fr);
+    column-gap: 18px;
+    align-items: start;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .timeline-section {
+    grid-column: 1;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .task-section {
+    grid-column: 2;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view:not(:has(> .task-section)) > section[aria-labelledby="daily-briefing-title"] {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view:has(> .task-section) > section[aria-labelledby="daily-briefing-title"] {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section,
+  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
+    order: 10;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
+    order: 20;
+    grid-column: 1 / -1;
+  }
+
+  /* Daily summary now uses divs instead of the old definition-list dashboard. */
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(4) {
+    grid-column: 1 / -1;
+  }
+}
