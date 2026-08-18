@@ -67,9 +67,7 @@ export function NoteContextApproval() {
     }
 
     try {
-      const [snapshot] = await Promise.all([
-        new WorkerLifeOSRepository().getSnapshot(),
-      ]);
+      const snapshot = await new WorkerLifeOSRepository().getSnapshot();
       if (generation !== lookupGeneration.current) return;
       const academics = loadAcademicWorkspace(window.localStorage);
       const next = suggestNoteContext({
@@ -89,12 +87,10 @@ export function NoteContextApproval() {
   useEffect(() => {
     let inserted: HTMLElement | null = null;
     let frame = 0;
-    let currentSurface: HTMLElement | null = null;
 
     const sync = () => {
       frame = 0;
       const surface = document.querySelector<HTMLElement>('section[aria-label="Notes"]');
-      currentSurface = surface;
       if (!surface) {
         setHost(null);
         setNote(null);
@@ -138,7 +134,6 @@ export function NoteContextApproval() {
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("lifeos:open-notes", onOpen);
       inserted?.remove();
-      currentSurface = null;
     };
   }, [resolveSelection]);
 
