@@ -207,7 +207,8 @@ export function allGymExercises(state: GymState): GymExerciseDefinition[] {
 }
 
 export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
-  const previousSet = previous?.sets.findLast((set) => set.completed) ?? previous?.sets.at(-1);
+  const completedSets = previous?.sets.filter((set) => set.completed) ?? [];
+  const previousSet = completedSets[completedSets.length - 1] ?? previous?.sets[previous.sets.length - 1];
   const firstSet = blankSet();
   if (previousSet) {
     firstSet.weight = previousSet.weight;
