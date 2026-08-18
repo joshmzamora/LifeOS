@@ -9,6 +9,7 @@ import styles from "./universal-command.module.css";
 
 export function UniversalCommand() {
   const [open, setOpen] = useState(false);
+  const [hideMobileLauncher, setHideMobileLauncher] = useState(false);
   const [preferences] = useState<LifeOSPreferences>(() =>
     typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(window.localStorage));
   const store = useLifeOSStore();
@@ -30,6 +31,28 @@ export function UniversalCommand() {
     };
   }, []);
 
+  useEffect(() => {
+    const sync = () => {
+      const standalone = document.documentElement.dataset.lifeosStandalone === "true";
+      const phone = window.matchMedia("(max-width: 720px)").matches;
+      const activeView = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
+      setHideMobileLauncher(standalone && phone && activeView === "week");
+    };
+
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-active-view", "data-active"],
+    });
+    window.addEventListener("resize", sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
   return (
     <>
       <button
@@ -37,6 +60,7 @@ export function UniversalCommand() {
         className={styles.launcher}
         aria-label="Tell LifeOS what changed"
         aria-expanded={open}
+        hidden={hideMobileLauncher}
         onClick={() => setOpen(true)}
       >
         <Command aria-hidden="true" size={17} />
