@@ -1,3 +1,4 @@
+import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
@@ -19,12 +20,14 @@ import "./simple-native-mobile.css";
 import "./simple-native-composer.css";
 import "./mobile-sheet-polish.css";
 import "./quiet-mobile-add.css";
+import "./desktop-web.css";
 
 export default function Home() {
   return (
     <>
       <PersonalProfileBootstrap />
       <LifeOSApp />
+      <DesktopWebChrome />
       <NativeContextInteractions />
       <MobileSheetGestures />
       <MobileQuietAssistant />
