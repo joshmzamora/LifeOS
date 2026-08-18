@@ -66,8 +66,8 @@ describe("academic workspace v2", () => {
 
     saveAcademicWorkspace(memory, workspace);
     const restored = loadAcademicWorkspace(memory);
-    expect(restored.syllabus[0]?.id).toBe("exam-1");
-    expect(restored.grades[0]?.earnedPoints).toBe(9);
+    expect(restored.syllabus?.[0]?.id).toBe("exam-1");
+    expect(restored.grades?.[0]?.earnedPoints).toBe(9);
     expect(JSON.parse(memory.read() ?? "{}").version).toBe(2);
   });
 });
