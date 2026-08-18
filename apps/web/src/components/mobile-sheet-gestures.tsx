@@ -49,9 +49,10 @@ function selectedDateContext(): { value: string; label: string } | null {
 
 function applySelectedDateToNewItemSheet(): void {
   const sheet = document.querySelector<HTMLElement>(".sheet-backdrop .add-sheet");
-  if (!sheet || sheet.dataset.lifeosSelectedDateApplied === "true") return;
+  if (!sheet) return;
   const heading = sheet.querySelector<HTMLElement>("#add-sheet-title")?.textContent?.trim().toLowerCase();
   if (heading !== "new event" && heading !== "new task") return;
+  if (sheet.dataset.lifeosSelectedDateApplied === heading) return;
   const selectedDate = selectedDateContext();
   if (!selectedDate) return;
 
@@ -60,7 +61,7 @@ function applySelectedDateToNewItemSheet(): void {
   input.value = selectedDate.value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
-  sheet.dataset.lifeosSelectedDateApplied = "true";
+  sheet.dataset.lifeosSelectedDateApplied = heading;
   sheet.querySelector<HTMLElement>(".sheet-header")?.setAttribute("data-lifeos-selected-date-label", selectedDate.label);
 }
 
