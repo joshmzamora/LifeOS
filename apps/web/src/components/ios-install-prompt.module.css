@@ -19,51 +19,71 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-top: max(20px, calc(env(safe-area-inset-top) + 10px));
+  padding-top: max(14px, calc(env(safe-area-inset-top) + 6px));
 }
 
 .brand {
-  min-height: 24dvh;
+  min-height: 18dvh;
   display: grid;
   place-content: center;
   justify-items: center;
-  padding: 22px 24px 28px;
+  gap: 11px;
+  padding: 14px 24px 18px;
 }
 
 .appIcon {
-  width: 82px;
-  height: 82px;
+  width: 74px;
+  height: 74px;
   position: relative;
   display: block;
   border: 1px solid rgba(244, 241, 232, .22);
-  border-radius: 21px;
+  border-radius: 20px;
   background: #173f38;
-  box-shadow: 0 22px 50px rgba(5, 22, 19, .32), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  box-shadow: 0 18px 44px rgba(5, 22, 19, .3), inset 0 0 0 1px rgba(255, 255, 255, .04);
 }
 
 .appIcon::before {
   content: "";
   position: absolute;
-  inset: 21px 19px 19px 24px;
-  border-left: 7px solid #f4f1e8;
-  border-bottom: 7px solid #f4f1e8;
+  inset: 19px 17px 17px 21px;
+  border-left: 6px solid #f4f1e8;
+  border-bottom: 6px solid #f4f1e8;
   border-radius: 0 0 0 5px;
 }
 
 .appIcon i {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   position: absolute;
-  top: 24px;
-  right: 22px;
+  top: 21px;
+  right: 20px;
   border-radius: 50%;
   background: #d16f4a;
+}
+
+.brandReminder {
+  max-width: calc(100vw - 32px);
+  padding: 7px 11px;
+  border: 1px solid rgba(244, 241, 232, .16);
+  border-radius: 999px;
+  background: rgba(244, 241, 232, .08);
+  color: rgba(244, 241, 232, .78);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .015em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.brandReminder strong {
+  color: #fffdf6;
+  font-weight: 790;
 }
 
 .sheet {
   flex: 1;
   position: relative;
-  padding: 20px 18px max(24px, calc(env(safe-area-inset-bottom) + 18px));
+  padding: 18px 18px max(24px, calc(env(safe-area-inset-bottom) + 18px));
   border-radius: 28px 28px 0 0;
   background: #f5f3ed;
   color: #19201e;
@@ -74,7 +94,7 @@
   width: 38px;
   height: 4px;
   display: block;
-  margin: -8px auto 19px;
+  margin: -7px auto 16px;
   border-radius: 999px;
   background: #cbc5b8;
 }
@@ -97,7 +117,7 @@
   max-width: 350px;
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(31px, 8.7vw, 42px);
+  font-size: clamp(29px, 8.2vw, 40px);
   font-weight: 500;
   letter-spacing: -.042em;
   line-height: .98;
@@ -121,85 +141,72 @@
   white-space: nowrap;
 }
 
-.liveCoach {
-  margin: 20px 0 12px;
-  padding: 15px;
-  border: 1px solid rgba(23, 63, 56, .13);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, .8);
-  box-shadow: 0 9px 28px rgba(25, 32, 30, .055), inset 0 1px 0 rgba(255, 255, 255, .88);
-}
-
-.liveCoach[data-followed="true"] {
-  border-color: rgba(63, 120, 144, .24);
-  background: #f8fbfc;
-}
-
-.liveCoachTop {
+.finalReminder {
+  position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 40px;
+  grid-template-columns: 42px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
+  margin: 16px 0 11px;
+  padding: 12px 13px;
+  overflow: hidden;
+  border: 1px solid rgba(209, 111, 74, .25);
+  border-radius: 17px;
+  background: #fff8f4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92);
 }
 
-.liveNumber {
-  width: 34px;
-  height: 34px;
+.finalReminderIcon {
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: #173f38;
-  color: white;
-  font-size: 13px;
-  font-weight: 800;
+  border-radius: 13px;
+  background: #f1ded4;
+  color: #a84e31;
 }
 
-.liveCoachTop > div {
+.finalReminder > div {
   min-width: 0;
   display: grid;
   gap: 1px;
+  padding-right: 64px;
 }
 
-.liveCoachTop small {
-  color: #7b817e;
-  font-size: 8.5px;
-  font-weight: 740;
-  letter-spacing: .045em;
+.finalReminder small {
+  color: #8a6658;
+  font-size: 8px;
+  font-weight: 760;
+  letter-spacing: .055em;
   text-transform: uppercase;
 }
 
-.liveCoachTop strong {
+.finalReminder strong {
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 760;
+  font-size: 14px;
+  font-weight: 790;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.liveIcon {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: #e2ebe6;
-  color: #173f38;
-}
-
-.liveCoach > p {
-  margin: 12px 0 0 44px;
-  color: #59615d;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.liveCoach .secondaryHint {
-  margin-top: 7px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #efede6;
-  color: #4e5652;
+.finalReminder p {
+  margin: 1px 0 0;
+  color: #69564e;
   font-size: 10px;
+}
+
+.memoryCue {
+  position: absolute;
+  right: 11px;
+  bottom: 12px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: #173f38;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 820;
+  letter-spacing: .04em;
+  white-space: nowrap;
 }
 
 .progressSteps {
@@ -220,27 +227,20 @@
   border-bottom: 0;
 }
 
-.progressSteps button {
-  width: 100%;
+.staticStep {
   min-height: 58px;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 18px;
+  grid-template-columns: 24px 32px minmax(0, 1fr);
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 7px 10px;
-  border: 0;
-  background: transparent;
-  color: #19201e;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.progressSteps li[data-active="true"] button {
-  background: rgba(23, 63, 56, .055);
-}
-
-.progressSteps li[data-complete="true"] button {
-  color: #59615d;
+.stepNumber {
+  color: #8a8f8c;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
 }
 
 .progressIcon {
@@ -249,45 +249,35 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #ebe8df;
-  color: #59615d;
-}
-
-.progressSteps li[data-active="true"] .progressIcon,
-.progressSteps li[data-complete="true"] .progressIcon {
-  background: #dce7e1;
+  background: #e4ebe7;
   color: #173f38;
 }
 
-.progressSteps button > span:nth-child(2) {
+.stepCopy {
   min-width: 0;
   display: grid;
   gap: 2px;
 }
 
-.progressSteps strong,
-.progressSteps small {
+.stepCopy strong,
+.stepCopy small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.progressSteps strong {
+.stepCopy strong {
   font-size: 11.5px;
-  font-weight: 720;
+  font-weight: 740;
 }
 
-.progressSteps small {
+.stepCopy small {
   color: #737a76;
   font-size: 9px;
 }
 
-.progressSteps button > svg {
-  color: #a0a49f;
-}
-
 .installFootnote {
-  margin: 12px 3px 2px;
+  margin: 11px 3px 2px;
   color: #7b817e;
   font-size: 9px;
   line-height: 1.45;
@@ -386,25 +376,32 @@
 
 @media (max-width: 390px) {
   .brand {
-    min-height: 20dvh;
-    padding-bottom: 22px;
+    min-height: 16dvh;
+    gap: 8px;
+    padding: 10px 18px 14px;
   }
 
   .appIcon {
-    width: 72px;
-    height: 72px;
-    border-radius: 19px;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
   }
 
   .appIcon::before {
-    inset: 19px 17px 17px 21px;
-    border-left-width: 6px;
-    border-bottom-width: 6px;
+    inset: 17px 15px 15px 18px;
+    border-left-width: 5px;
+    border-bottom-width: 5px;
   }
 
   .appIcon i {
-    top: 21px;
-    right: 20px;
+    top: 18px;
+    right: 17px;
+  }
+
+  .brandReminder {
+    max-width: calc(100vw - 24px);
+    padding-inline: 9px;
+    font-size: 8px;
   }
 
   .sheet {
@@ -418,15 +415,26 @@
   .syncBadge {
     position: static;
     width: fit-content;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
-  .liveCoach {
-    margin-top: 14px;
+  .finalReminder {
+    margin-top: 12px;
   }
 
-  .progressSteps button {
-    min-height: 54px;
+  .finalReminder > div {
+    padding-right: 0;
+  }
+
+  .memoryCue {
+    display: none;
+  }
+
+  .staticStep {
+    min-height: 55px;
+    grid-template-columns: 22px 30px minmax(0, 1fr);
+    gap: 7px;
+    padding-inline: 8px;
   }
 }
 
