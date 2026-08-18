@@ -6,7 +6,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background:
-    radial-gradient(circle at 78% 8%, rgba(209, 111, 74, .18), transparent 28%),
+    radial-gradient(circle at 82% 4%, rgba(209, 111, 74, .2), transparent 28%),
     #173f38;
   color: #f4f1e8;
 }
@@ -19,69 +19,154 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-top: max(20px, calc(env(safe-area-inset-top) + 10px));
+  padding-top: max(14px, calc(env(safe-area-inset-top) + 6px));
 }
 
 .brand {
-  min-height: 24dvh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  padding: 22px 24px 28px;
+  min-height: 238px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 15px;
+  padding: 14px 20px 22px;
+}
+
+.brandRow {
+  width: min(100%, 430px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto;
 }
 
 .appIcon {
-  width: 82px;
-  height: 82px;
+  width: 54px;
+  height: 54px;
   position: relative;
+  flex: 0 0 auto;
   display: block;
-  border: 1px solid rgba(244, 241, 232, .22);
-  border-radius: 21px;
+  border: 1px solid rgba(244, 241, 232, .2);
+  border-radius: 15px;
   background: #173f38;
-  box-shadow: 0 22px 50px rgba(5, 22, 19, .32), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  box-shadow: 0 16px 38px rgba(5, 22, 19, .28), inset 0 0 0 1px rgba(255, 255, 255, .04);
 }
 
 .appIcon::before {
   content: "";
   position: absolute;
-  inset: 21px 19px 19px 24px;
-  border-left: 7px solid #f4f1e8;
-  border-bottom: 7px solid #f4f1e8;
-  border-radius: 0 0 0 5px;
+  inset: 14px 13px 13px 16px;
+  border-left: 5px solid #f4f1e8;
+  border-bottom: 5px solid #f4f1e8;
+  border-radius: 0 0 0 4px;
 }
 
 .appIcon i {
-  width: 11px;
-  height: 11px;
+  width: 8px;
+  height: 8px;
   position: absolute;
-  top: 24px;
-  right: 22px;
+  top: 15px;
+  right: 14px;
   border-radius: 50%;
   background: #d16f4a;
+}
+
+.brandName {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.brandName small {
+  color: rgba(244, 241, 232, .62);
+  font-size: 10px;
+  font-weight: 720;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.brandName strong {
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -.015em;
+}
+
+.finalReminder {
+  width: min(100%, 430px);
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  margin: 0 auto;
+  padding: 12px 13px;
+  border: 1px solid rgba(244, 241, 232, .15);
+  border-radius: 17px;
+  background: rgba(244, 241, 232, .085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
+}
+
+.reminderIcon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(244, 241, 232, .1);
+  color: #f4f1e8;
+}
+
+.finalReminder > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.finalReminder small {
+  color: rgba(244, 241, 232, .62);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.finalReminder strong {
+  color: #fffdf6;
+  font-size: 14px;
+  font-weight: 780;
+}
+
+.finalReminder span:not(.reminderIcon) {
+  color: rgba(244, 241, 232, .72);
+  font-size: 11px;
+}
+
+.finalReminder b {
+  color: #fffdf6;
 }
 
 .sheet {
   flex: 1;
   position: relative;
-  padding: 20px 18px max(24px, calc(env(safe-area-inset-bottom) + 18px));
-  border-radius: 28px 28px 0 0;
+  padding: 19px 18px max(24px, calc(env(safe-area-inset-bottom) + 18px));
+  border-radius: 27px 27px 0 0;
   background: #f5f3ed;
   color: #19201e;
-  box-shadow: 0 -24px 70px rgba(5, 22, 19, .22);
+  box-shadow: 0 -22px 64px rgba(5, 22, 19, .21);
 }
 
 .handle {
-  width: 38px;
+  width: 36px;
   height: 4px;
   display: block;
-  margin: -8px auto 19px;
+  margin: -7px auto 18px;
   border-radius: 999px;
   background: #cbc5b8;
 }
 
 .installHeading {
-  position: relative;
-  padding-right: 112px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .eyebrow {
@@ -94,20 +179,18 @@
 }
 
 .sheet h1 {
-  max-width: 350px;
+  max-width: 300px;
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(31px, 8.7vw, 42px);
+  font-size: clamp(29px, 8vw, 39px);
   font-weight: 500;
   letter-spacing: -.042em;
   line-height: .98;
 }
 
 .syncBadge {
-  min-height: 31px;
-  position: absolute;
-  top: 3px;
-  right: 0;
+  min-height: 30px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -121,176 +204,92 @@
   white-space: nowrap;
 }
 
-.liveCoach {
-  margin: 20px 0 12px;
-  padding: 15px;
-  border: 1px solid rgba(23, 63, 56, .13);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, .8);
-  box-shadow: 0 9px 28px rgba(25, 32, 30, .055), inset 0 1px 0 rgba(255, 255, 255, .88);
-}
-
-.liveCoach[data-followed="true"] {
-  border-color: rgba(63, 120, 144, .24);
-  background: #f8fbfc;
-}
-
-.liveCoachTop {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 10px;
-}
-
-.liveNumber {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #173f38;
-  color: white;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.liveCoachTop > div {
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.liveCoachTop small {
-  color: #7b817e;
-  font-size: 8.5px;
-  font-weight: 740;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-}
-
-.liveCoachTop strong {
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 760;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.liveIcon {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: #e2ebe6;
-  color: #173f38;
-}
-
-.liveCoach > p {
-  margin: 12px 0 0 44px;
-  color: #59615d;
-  font-size: 12px;
+.intro {
+  max-width: 390px;
+  margin: 11px 0 15px;
+  color: #646b67;
+  font-size: 11px;
   line-height: 1.45;
-}
-
-.liveCoach .secondaryHint {
-  margin-top: 7px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #efede6;
-  color: #4e5652;
-  font-size: 10px;
 }
 
 .progressSteps {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #dfdbd0;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, .54);
+  border: 1px solid #ddd9ce;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, .6);
   list-style: none;
 }
 
 .progressSteps li {
-  border-bottom: 1px solid #e3dfd5;
+  min-height: 68px;
+  display: grid;
+  grid-template-columns: 22px 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-bottom: 1px solid #e2ded3;
 }
 
 .progressSteps li:last-child {
   border-bottom: 0;
 }
 
-.progressSteps button {
-  width: 100%;
-  min-height: 58px;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 18px;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  border: 0;
-  background: transparent;
-  color: #19201e;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.progressSteps li[data-active="true"] button {
-  background: rgba(23, 63, 56, .055);
-}
-
-.progressSteps li[data-complete="true"] button {
-  color: #59615d;
+.stepNumber {
+  color: #929792;
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .progressIcon {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: #ebe8df;
-  color: #59615d;
-}
-
-.progressSteps li[data-active="true"] .progressIcon,
-.progressSteps li[data-complete="true"] .progressIcon {
-  background: #dce7e1;
+  border-radius: 11px;
+  background: #e2ebe6;
   color: #173f38;
 }
 
-.progressSteps button > span:nth-child(2) {
+.stepCopy {
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: 3px;
 }
 
-.progressSteps strong,
-.progressSteps small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.stepCopy strong {
+  font-size: 13px;
+  font-weight: 740;
 }
 
-.progressSteps strong {
-  font-size: 11.5px;
-  font-weight: 720;
+.stepCopy small {
+  color: #69706c;
+  font-size: 10px;
+  line-height: 1.35;
 }
 
-.progressSteps small {
-  color: #737a76;
-  font-size: 9px;
+.lastStepEcho {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 11px;
+  padding: 9px 11px;
+  border: 1px solid rgba(23, 63, 56, .12);
+  border-radius: 13px;
+  background: #e8eee9;
+  color: #31443f;
+  font-size: 10.5px;
 }
 
-.progressSteps button > svg {
-  color: #a0a49f;
+.lastStepEcho svg {
+  flex: 0 0 auto;
+  color: #173f38;
 }
 
-.installFootnote {
-  margin: 12px 3px 2px;
-  color: #7b817e;
-  font-size: 9px;
-  line-height: 1.45;
+.lastStepEcho strong {
+  color: #173f38;
 }
 
 .steps {
@@ -386,25 +385,26 @@
 
 @media (max-width: 390px) {
   .brand {
-    min-height: 20dvh;
-    padding-bottom: 22px;
+    min-height: 218px;
+    gap: 12px;
+    padding-inline: 15px;
   }
 
   .appIcon {
-    width: 72px;
-    height: 72px;
-    border-radius: 19px;
+    width: 49px;
+    height: 49px;
+    border-radius: 14px;
   }
 
   .appIcon::before {
-    inset: 19px 17px 17px 21px;
-    border-left-width: 6px;
-    border-bottom-width: 6px;
+    inset: 13px 12px 12px 15px;
+    border-left-width: 5px;
+    border-bottom-width: 5px;
   }
 
   .appIcon i {
-    top: 21px;
-    right: 20px;
+    top: 14px;
+    right: 13px;
   }
 
   .sheet {
@@ -412,21 +412,19 @@
   }
 
   .installHeading {
-    padding-right: 0;
+    display: grid;
   }
 
   .syncBadge {
-    position: static;
     width: fit-content;
-    margin-top: 10px;
   }
 
-  .liveCoach {
-    margin-top: 14px;
+  .intro {
+    margin-top: 9px;
   }
 
-  .progressSteps button {
-    min-height: 54px;
+  .progressSteps li {
+    min-height: 64px;
   }
 }
 
