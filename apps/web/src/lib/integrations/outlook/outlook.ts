@@ -241,6 +241,7 @@ export async function completeOutlookAuthorization(): Promise<boolean> {
 
   try {
     if (oauthError) throw new Error(oauthError);
+    if (!code) throw new Error("Microsoft sign-in did not return an authorization code.");
     const pending = readJson<PendingOAuth>(window.localStorage, OAUTH_STORAGE_KEY);
     if (
       !pending
