@@ -1,11 +1,32 @@
 "use client";
 
 import type { LifeChangeProposal } from "@lifeos/commands";
-import { AlertCircle, CalendarClock, Check, Clock3, Hourglass, MapPin, SkipForward, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarClock,
+  Check,
+  Clock3,
+  Dumbbell,
+  FileText,
+  Hourglass,
+  ListTodo,
+  MapPin,
+  MoreHorizontal,
+  Play,
+  SkipForward,
+  Sparkles,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/components/workspace-personal-state-sync";
 import { formatTime, isSameLocalDay } from "@/lib/dates/calendar";
+import { loadGymState } from "@/lib/gym/gym-model";
+import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
+import type { LifeNote } from "@/lib/notes/note-model";
+import { relevantNoteForEvent } from "@/lib/notes/note-relevance";
+import { listNotes } from "@/lib/notes/notes-repository";
+import { recommendNow, type ContextualSuggestion } from "@/lib/planning/contextual-now";
 import { classifyGap } from "@/lib/planning/gap-intelligence";
 import { getNextContext } from "@/lib/planning/next-context";
 import { getWhatNow } from "@/lib/planning/what-now";
@@ -14,6 +35,7 @@ import styles from "./proactive-what-now-surface.module.css";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const INTERRUPTION_MINUTES = 15;
+const ACTIONABLE_CONTEXT_KINDS = new Set(["do_task", "gym", "review_note"]);
 
 function selectedDate(): Date {
   try {
@@ -43,6 +65,49 @@ function clickPlanMyDay(): boolean {
   return Boolean(button);
 }
 
+function contextualIcon(suggestion: ContextualSuggestion, size: number) {
+  if (suggestion.kind === "gym") return <Dumbbell aria-hidden="true" size={size} />;
+  if (suggestion.kind === "review_note") return <FileText aria-hidden="true" size={size} />;
+  return <ListTodo aria-hidden="true" size={size} />;
+}
+
+function openRecommendedGymRoutine(routineName: string) {
+  window.dispatchEvent(new Event("lifeos:open-gym"));
+  let attempts = 0;
+  const tryStart = () => {
+    if (document.querySelector('section[aria-label="Active workout"]')) return;
+    const gym = document.querySelector<HTMLElement>('section[aria-label="Gym"]');
+    if (gym) {
+      const routineButton = [...gym.querySelectorAll<HTMLButtonElement>("button")].find((button) => {
+        const title = button.querySelector("strong")?.textContent?.trim();
+        return title === routineName && /exercises/i.test(button.textContent ?? "");
+      });
+      if (routineButton) {
+        routineButton.click();
+        return;
+      }
+    }
+    attempts += 1;
+    if (attempts < 12) window.setTimeout(tryStart, 50);
+  };
+  window.requestAnimationFrame(tryStart);
+}
+
+function runContextualSuggestion(suggestion: ContextualSuggestion) {
+  if (suggestion.kind === "gym") {
+    openRecommendedGymRoutine(suggestion.title);
+    return;
+  }
+  if (suggestion.kind === "review_note") {
+    window.dispatchEvent(new Event("lifeos:open-notes"));
+    return;
+  }
+  const taskId = suggestion.entityId;
+  if (!taskId) return;
+  const task = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(taskId)}"]`);
+  if (task) task.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 export function ProactiveWhatNowSurface() {
   const store = useLifeOSStore();
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -52,6 +117,8 @@ export function ProactiveWhatNowSurface() {
   const [interruptionLabel, setInterruptionLabel] = useState<string | null>(null);
   const [interruptionPending, setInterruptionPending] = useState(false);
   const [interruptionError, setInterruptionError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<LifeNote[]>([]);
+  const [gymVersion, setGymVersion] = useState(0);
   const [preferences] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_PREFERENCES;
     return loadPreferences(window.localStorage);
@@ -95,11 +162,61 @@ export function ProactiveWhatNowSurface() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const refreshNotes = () => {
+      void listNotes().then(({ notes: loaded }) => {
+        if (!cancelled) setNotes(loaded);
+      });
+    };
+    refreshNotes();
+    const onNotes = () => refreshNotes();
+    const onPersonalState: EventListener = (event) => {
+      const detail = (event as CustomEvent<{ namespace?: string }>).detail;
+      if (detail?.namespace === "gym") setGymVersion((value) => value + 1);
+    };
+    window.addEventListener("lifeos:open-notes", onNotes);
+    window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onPersonalState);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("lifeos:open-notes", onNotes);
+      window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onPersonalState);
+    };
+  }, []);
+
   const chosenDate = useMemo(() => {
     void selectionVersion;
     return selectedDate();
   }, [selectionVersion]);
   const isToday = isSameLocalDay(chosenDate, clock);
+
+  const contextualResult = useMemo(() => {
+    void gymVersion;
+    if (store.loading) return null;
+    const nextContext = getNextContext(store.data, clock);
+    const nextEvent = nextContext.kind === "next" && nextContext.start
+      ? store.data.events.find((event) => event.title === nextContext.title && event.start === nextContext.start)
+      : undefined;
+    const noteMatch = relevantNoteForEvent(notes, nextEvent);
+    const gym = recommendNextGymRoutine(loadGymState(), clock);
+    return recommendNow({
+      snapshot: store.data,
+      now: clock,
+      gym: gym ? {
+        routineId: gym.routineId,
+        routineName: gym.routineName,
+        estimatedMinutes: gym.estimatedMinutes,
+        ready: gym.ready,
+        reason: gym.reason,
+      } : null,
+      note: noteMatch ? {
+        noteId: noteMatch.note.id,
+        title: noteMatch.note.title,
+        relevance: noteMatch.relevance,
+        reason: noteMatch.reason,
+      } : null,
+    });
+  }, [clock, gymVersion, notes, store.data, store.loading]);
 
   useEffect(() => {
     if (isToday && host) document.documentElement.dataset.lifeosProactiveWhatNowToday = "true";
@@ -135,10 +252,23 @@ export function ProactiveWhatNowSurface() {
   const isInProgress = nowResult.kind === "in_progress_session";
   const isPlannedSession = nowResult.kind === "planned_session"
     || (nowResult.kind === "next_item" && nowResult.itemType === "workSession");
-  const title = nowResult.kind === "open" ? "You’re open right now" : nowResult.title;
+  const nextStart = nextContext.kind === "next" && nextContext.start ? new Date(nextContext.start) : null;
+  const title = nowResult.kind === "open"
+    ? nextStart
+      ? `Free until ${formatTime(nextStart, preferences.timeFormat)}`
+      : "You’re free right now"
+    : nowResult.title;
   const timeLine = nowResult.kind === "open"
-    ? nowResult.message
+    ? nextContext.kind === "next" && nextContext.minutesUntilStart !== undefined
+      ? `${nextContext.minutesUntilStart} min open`
+      : nowResult.message
     : `${formatTime(new Date(nowResult.start), preferences.timeFormat)} to ${formatTime(new Date(nowResult.end), preferences.timeFormat)}`;
+  const contextualSuggestions = contextualResult
+    ? [contextualResult.primary, ...contextualResult.alternatives]
+      .filter((suggestion) => ACTIONABLE_CONTEXT_KINDS.has(suggestion.kind))
+      .slice(0, 3)
+    : [];
+  const contextualPrimary = contextualSuggestions[0];
 
   function runCommittedAction(label: string) {
     if (!sessionId) return;
@@ -197,7 +327,7 @@ export function ProactiveWhatNowSurface() {
       <div className={styles.main}>
         <div className={styles.kicker}>
           <Sparkles aria-hidden="true" size={15} />
-          <span>What now</span>
+          <span>Now</span>
         </div>
         <h2 id="proactive-what-now-title">{title}</h2>
         <p className={styles.time}><Clock3 aria-hidden="true" size={15} /> {timeLine}</p>
@@ -213,6 +343,38 @@ export function ProactiveWhatNowSurface() {
             <strong>{gap.title}</strong>
             <span>{gap.usableMinutes} usable min</span>
             <p>{gap.reason}</p>
+          </div>
+        )}
+
+        {contextualPrimary && (
+          <div className={styles.mobileRecommendation} aria-label="Best use of your time">
+            <button type="button" className={styles.mobileRecommendationPrimary} onClick={() => runContextualSuggestion(contextualPrimary)}>
+              <span className={styles.mobileRecommendationIcon}>{contextualIcon(contextualPrimary, 16)}</span>
+              <span className={styles.mobileRecommendationCopy}>
+                <small>Best use</small>
+                <strong>{contextualPrimary.title}</strong>
+                <span>{contextualPrimary.detail}</span>
+              </span>
+              {contextualResult?.freeMinutes !== null && contextualResult?.freeMinutes !== undefined && (
+                <em>{contextualResult.freeMinutes} min</em>
+              )}
+            </button>
+            {contextualSuggestions.length > 1 && (
+              <details className={styles.mobileRecommendationMore}>
+                <summary aria-label="More suggestions"><MoreHorizontal aria-hidden="true" size={17} /></summary>
+                <div>
+                  {contextualSuggestions.slice(1).map((suggestion) => (
+                    <button key={suggestion.id} type="button" onClick={(event) => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                      runContextualSuggestion(suggestion);
+                    }}>
+                      {contextualIcon(suggestion, 14)}
+                      <span>{suggestion.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         )}
       </div>
@@ -246,6 +408,52 @@ export function ProactiveWhatNowSurface() {
         <button type="button" onClick={() => clickPlanMyDay()}>
           <Sparkles aria-hidden="true" size={15} />Replan
         </button>
+      </div>
+
+      <div className={styles.phoneActions} aria-label="Now actions">
+        {isInProgress && sessionId && (
+          <button type="button" className={styles.phonePrimaryAction} onClick={() => runCommittedAction("complete")}>
+            <Check aria-hidden="true" size={16} />Done
+          </button>
+        )}
+        {isPlannedSession && sessionId && (
+          <button type="button" className={styles.phonePrimaryAction} onClick={() => runCommittedAction("start")}>
+            <Play aria-hidden="true" size={16} />Start
+          </button>
+        )}
+        <details className={styles.phoneMoreActions}>
+          <summary aria-label="More Now actions"><MoreHorizontal aria-hidden="true" size={18} /><span>More</span></summary>
+          <div className={styles.phoneActionMenu}>
+            {isPlannedSession && sessionId && (
+              <>
+                <button type="button" onClick={(event) => {
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  runCommittedAction("move");
+                }}><CalendarClock aria-hidden="true" size={15} />Move</button>
+                <button type="button" onClick={(event) => {
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  runCommittedAction("skip");
+                }}><SkipForward aria-hidden="true" size={15} />Skip</button>
+              </>
+            )}
+            {(nowResult.kind !== "open" || nextContext.kind === "next") && (
+              <button type="button" disabled={interruptionPending} onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                void previewInterruption("late");
+              }}><AlertCircle aria-hidden="true" size={15} />15 min late</button>
+            )}
+            {isInProgress && currentSession && (
+              <button type="button" disabled={interruptionPending} onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                void previewInterruption("more_time");
+              }}><Hourglass aria-hidden="true" size={15} />+15 min</button>
+            )}
+            <button type="button" onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              clickPlanMyDay();
+            }}><Sparkles aria-hidden="true" size={15} />Replan</button>
+          </div>
+        </details>
       </div>
 
       {(interruptionProposal || interruptionError) && (

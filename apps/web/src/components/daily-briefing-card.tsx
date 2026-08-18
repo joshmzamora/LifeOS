@@ -1,5 +1,8 @@
+"use client";
+
 import type { DailyBriefing } from "@/lib/notifications/notification-coordinator";
-import { AlertTriangle, CheckCircle2, Clock3, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Clock3, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import styles from "./daily-briefing-card.module.css";
 
 interface DailyBriefingCardProps {
@@ -30,6 +33,7 @@ function deadlineRiskLabel(item: DailyBriefing["deadlinesAtRisk"][number]): stri
 }
 
 export function DailyBriefingCard({ briefing, isToday, onReviewReplan }: DailyBriefingCardProps) {
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const nextCommitmentTime = commitmentTime(briefing);
   const metrics = [
     briefing.plannedSessions > 0
@@ -51,9 +55,38 @@ export function DailyBriefingCard({ briefing, isToday, onReviewReplan }: DailyBr
       : isToday
         ? "On track"
         : "Day outlook";
+  const mobileSummaryBits = [
+    briefing.plannedMinutes > 0 ? `${minutesLabel(briefing.plannedMinutes)} planned` : null,
+    briefing.deadlinesAtRisk.length > 0
+      ? `${briefing.deadlinesAtRisk.length} deadline${briefing.deadlinesAtRisk.length === 1 ? "" : "s"}`
+      : briefing.replanAdvisable
+        ? "review needed"
+        : briefing.fixedCommitments > 0
+          ? `${briefing.fixedCommitments} fixed`
+          : null,
+  ].filter((value): value is string => Boolean(value));
+  const mobileSummary = mobileSummaryBits.length > 0 ? mobileSummaryBits.join(" · ") : "All clear";
 
   return (
-    <section className={styles.briefing} data-attention={briefing.replanAdvisable} aria-labelledby="daily-briefing-title">
+    <section
+      className={styles.briefing}
+      data-attention={briefing.replanAdvisable}
+      data-mobile-expanded={mobileExpanded}
+      aria-labelledby="daily-briefing-title"
+    >
+      <button
+        type="button"
+        className={styles.mobileToggle}
+        aria-expanded={mobileExpanded}
+        onClick={() => setMobileExpanded((current) => !current)}
+      >
+        <span>
+          <small>Day summary</small>
+          <strong>{mobileSummary}</strong>
+        </span>
+        <ChevronDown aria-hidden="true" size={16} />
+      </button>
+
       <div className={styles.heading}>
         <div>
           <span className={styles.kicker}>Day summary</span>

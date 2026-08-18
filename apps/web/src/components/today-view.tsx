@@ -309,7 +309,10 @@ export function TodayView({
           <p className="eyebrow">
             {isToday ? "Today" : selectedDate.toLocaleDateString("en", { weekday: "long" })}
           </p>
-          <h1>{selectedDate.toLocaleDateString("en", { month: "long", day: "numeric" })}</h1>
+          <h1>
+            <span className="today-date-default">{selectedDate.toLocaleDateString("en", { month: "long", day: "numeric" })}</span>
+            <span className="today-date-phone">{selectedDate.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}</span>
+          </h1>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
           {(hasPlannableWork || activePlanPreviewState.status !== "idle") && (
@@ -384,43 +387,56 @@ export function TodayView({
             </div>
             {occurrences.length > 0 ? (
               <ol className="timeline">
-                {occurrences.map((occurrence) => (
-                  <li key={occurrence.occurrenceId} className="timeline-item">
-                    <time dateTime={occurrence.start.toISOString()}>{formatTime(occurrence.start, preferences.timeFormat)}</time>
-                    <div className="timeline-marker" data-type={occurrence.schedulingType} />
-                    <div className="timeline-content">
-                      <div>
-                        <h3>{occurrence.title}</h3>
-                        <p>
-                          {formatTime(occurrence.end, preferences.timeFormat)} · {occurrence.category}
-                          {occurrence.recurrence ? " · Weekly" : ""}
-                        </p>
-                      </div>
-                      <div className={styles.rowEnd}>
-                        <span className="type-label" data-type={occurrence.schedulingType}>
-                          {occurrence.schedulingType}
-                        </span>
-                        <div className={styles.actions} aria-label={`Manage ${occurrence.title}`}>
-                          <button type="button" onClick={() => onEditEvent(occurrence.eventId)} aria-label={`Edit ${occurrence.title}`}>
-                            <Pencil aria-hidden="true" size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.danger}
-                            onClick={() => setDeleteEvent({
-                              eventId: occurrence.eventId,
-                              title: occurrence.title,
-                              recurring: Boolean(occurrence.recurrence),
-                            })}
-                            aria-label={`Delete ${occurrence.title}`}
-                          >
-                            <Trash2 aria-hidden="true" size={14} />
-                          </button>
+                {occurrences.map((occurrence) => {
+                  const currentOccurrence = isToday && now >= occurrence.start && now < occurrence.end;
+                  const pastOccurrence = isToday && now >= occurrence.end;
+                  return (
+                    <li
+                      key={occurrence.occurrenceId}
+                      className="timeline-item"
+                      data-current={currentOccurrence}
+                      data-past={pastOccurrence}
+                      aria-current={currentOccurrence ? "time" : undefined}
+                    >
+                      <time dateTime={occurrence.start.toISOString()}>
+                        {formatTime(occurrence.start, preferences.timeFormat)}
+                        {currentOccurrence && <span className="timeline-now-badge">Now</span>}
+                      </time>
+                      <div className="timeline-marker" data-type={occurrence.schedulingType} />
+                      <div className="timeline-content">
+                        <div>
+                          <h3>{occurrence.title}</h3>
+                          <p>
+                            {formatTime(occurrence.end, preferences.timeFormat)} · {occurrence.category}
+                            {occurrence.recurrence ? " · Weekly" : ""}
+                          </p>
+                        </div>
+                        <div className={styles.rowEnd}>
+                          <span className="type-label" data-type={occurrence.schedulingType}>
+                            {occurrence.schedulingType}
+                          </span>
+                          <div className={styles.actions} aria-label={`Manage ${occurrence.title}`}>
+                            <button type="button" onClick={() => onEditEvent(occurrence.eventId)} aria-label={`Edit ${occurrence.title}`}>
+                              <Pencil aria-hidden="true" size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.danger}
+                              onClick={() => setDeleteEvent({
+                                eventId: occurrence.eventId,
+                                title: occurrence.title,
+                                recurring: Boolean(occurrence.recurrence),
+                              })}
+                              aria-label={`Delete ${occurrence.title}`}
+                            >
+                              <Trash2 aria-hidden="true" size={14} />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ol>
             ) : (
               <div className="empty-line">
@@ -505,7 +521,7 @@ function TaskList({
       </div>
       <ul className="task-list">
         {tasks.map((task) => (
-          <li key={task.id} data-completed={task.completed}>
+          <li key={task.id} data-task-id={task.id} data-completed={task.completed}>
             <button
               className="task-check"
               type="button"
