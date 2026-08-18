@@ -35,9 +35,32 @@ function iconFor(suggestion: ContextualSuggestion, size: number) {
   return <ListTodo aria-hidden="true" size={size} />;
 }
 
+function openRecommendedGymRoutine(routineName: string) {
+  window.dispatchEvent(new Event("lifeos:open-gym"));
+  let attempts = 0;
+  const tryStart = () => {
+    // Never replace a workout that is already in progress.
+    if (document.querySelector('section[aria-label="Active workout"]')) return;
+    const gym = document.querySelector<HTMLElement>('section[aria-label="Gym"]');
+    if (gym) {
+      const routineButton = [...gym.querySelectorAll<HTMLButtonElement>("button")].find((button) => {
+        const title = button.querySelector("strong")?.textContent?.trim();
+        return title === routineName && /exercises/i.test(button.textContent ?? "");
+      });
+      if (routineButton) {
+        routineButton.click();
+        return;
+      }
+    }
+    attempts += 1;
+    if (attempts < 12) window.setTimeout(tryStart, 50);
+  };
+  window.requestAnimationFrame(tryStart);
+}
+
 function runSuggestion(suggestion: ContextualSuggestion) {
   if (suggestion.kind === "gym") {
-    window.dispatchEvent(new Event("lifeos:open-gym"));
+    openRecommendedGymRoutine(suggestion.title);
     return;
   }
   if (suggestion.kind === "review_note") {
