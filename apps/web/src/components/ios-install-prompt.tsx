@@ -105,9 +105,21 @@ export function MobileInstallGate() {
                   const Icon = step.icon;
                   return (
                     <li key={step.label}>
-                      <div className={styles.progressRow}>
+                      <div
+                        style={{
+                          minHeight: 58,
+                          display: "grid",
+                          gridTemplateColumns: "32px minmax(0, 1fr)",
+                          alignItems: "center",
+                          gap: 9,
+                          padding: "7px 10px",
+                        }}
+                      >
                         <span className={styles.progressIcon}><Icon aria-hidden="true" size={15} /></span>
-                        <span><strong>{step.label}</strong><small>{step.detail}</small></span>
+                        <span style={{ minWidth: 0, display: "grid", gap: 2 }}>
+                          <strong>{step.label}</strong>
+                          <small>{step.detail}</small>
+                        </span>
                       </div>
                     </li>
                   );
