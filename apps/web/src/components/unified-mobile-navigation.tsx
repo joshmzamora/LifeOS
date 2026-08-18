@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Dumbbell, Inbox, ListTodo, MoreHorizontal, NotebookPen, School, Settings, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
@@ -63,8 +63,21 @@ function shouldIgnoreSwipe(target: EventTarget | null): boolean {
   ));
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
 export function UnifiedMobileNavigation() {
   const chromeRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const glassRef = useRef<HTMLSpanElement | null>(null);
+  const glassPointerId = useRef<number | null>(null);
+  const glassStartX = useRef(0);
+  const glassStartOffset = useRef(0);
+  const glassCurrentOffset = useRef(0);
+  const glassSlotWidth = useRef(0);
+  const glassDidDrag = useRef(false);
+  const suppressNextClick = useRef(false);
   const [utdEnabled, setUtdEnabled] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -203,6 +216,100 @@ export function UnifiedMobileNavigation() {
     };
   }, [items, moreOpen]);
 
+  const clearGlassDragStyles = () => {
+    const nav = navRef.current;
+    if (!nav) return;
+    delete nav.dataset.glassDragging;
+    nav.style.removeProperty("--glass-drag-x");
+    nav.style.removeProperty("--glass-drag-scale-x");
+  };
+
+  const handleGlassPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+
+    const nav = navRef.current;
+    const glass = glassRef.current;
+    if (!nav || !glass) return;
+
+    const glassRect = glass.getBoundingClientRect();
+    const hitPadding = 6;
+    const grabbedGlass =
+      event.clientX >= glassRect.left - hitPadding &&
+      event.clientX <= glassRect.right + hitPadding &&
+      event.clientY >= glassRect.top - hitPadding &&
+      event.clientY <= glassRect.bottom + hitPadding;
+    if (!grabbedGlass) return;
+
+    const slotWidth = Math.max(1, (nav.getBoundingClientRect().width - 10) / ITEMS.length);
+    const startOffset = activeIndex * slotWidth;
+
+    glassPointerId.current = event.pointerId;
+    glassStartX.current = event.clientX;
+    glassStartOffset.current = startOffset;
+    glassCurrentOffset.current = startOffset;
+    glassSlotWidth.current = slotWidth;
+    glassDidDrag.current = false;
+    suppressNextClick.current = false;
+
+    nav.dataset.glassDragging = "true";
+    nav.style.setProperty("--glass-drag-x", `${startOffset}px`);
+    nav.style.setProperty("--glass-drag-scale-x", "1");
+    nav.setPointerCapture(event.pointerId);
+  };
+
+  const handleGlassPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (glassPointerId.current !== event.pointerId) return;
+
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const dx = event.clientX - glassStartX.current;
+    const slotWidth = glassSlotWidth.current;
+    const maxOffset = slotWidth * (ITEMS.length - 1);
+    const nextOffset = clamp(glassStartOffset.current + dx, 0, maxOffset);
+    const stretch = 1 + Math.min(0.055, Math.abs(dx) / Math.max(slotWidth, 1) * 0.04);
+
+    if (Math.abs(dx) > 5) glassDidDrag.current = true;
+    glassCurrentOffset.current = nextOffset;
+    nav.style.setProperty("--glass-drag-x", `${nextOffset}px`);
+    nav.style.setProperty("--glass-drag-scale-x", stretch.toFixed(3));
+  };
+
+  const finishGlassDrag = (event: ReactPointerEvent<HTMLElement>, cancelled = false) => {
+    if (glassPointerId.current !== event.pointerId) return;
+
+    const nav = navRef.current;
+    if (!nav) return;
+
+    glassPointerId.current = null;
+    if (nav.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
+
+    if (cancelled || !glassDidDrag.current) {
+      nav.style.setProperty("--active-index", String(activeIndex));
+      clearGlassDragStyles();
+      return;
+    }
+
+    const slotWidth = glassSlotWidth.current;
+    const nearestIndex = clamp(Math.round(glassCurrentOffset.current / Math.max(slotWidth, 1)), 0, ITEMS.length - 1);
+    const next = ITEMS[nearestIndex]?.id;
+
+    suppressNextClick.current = true;
+    nav.style.setProperty("--active-index", String(nearestIndex));
+    clearGlassDragStyles();
+
+    if (next === "more") {
+      setMoreOpen(true);
+    } else if (next === "today" || next === "week") {
+      setMoreOpen(false);
+      activateView(next);
+    }
+
+    window.setTimeout(() => {
+      suppressNextClick.current = false;
+    }, 250);
+  };
+
   const openMoreDestination = (view: UnifiedView) => {
     setMoreOpen(false);
     activateView(view);
@@ -252,8 +359,17 @@ export function UnifiedMobileNavigation() {
         </>
       )}
 
-      <nav className={styles.nav} aria-label="Primary navigation" style={navStyle}>
-        <span className={styles.glass} aria-hidden="true" />
+      <nav
+        ref={navRef}
+        className={styles.nav}
+        aria-label="Primary navigation"
+        style={navStyle}
+        onPointerDown={handleGlassPointerDown}
+        onPointerMove={handleGlassPointerMove}
+        onPointerUp={(event) => finishGlassDrag(event)}
+        onPointerCancel={(event) => finishGlassDrag(event, true)}
+      >
+        <span ref={glassRef} className={styles.glass} aria-hidden="true" />
         {items.map((item) => {
           const Icon = item.icon;
           const active = item.id === "more" ? moreOpen || activePrimary === "more" : activePrimary === item.id;
@@ -265,6 +381,10 @@ export function UnifiedMobileNavigation() {
               data-active={active}
               aria-current={active ? "page" : undefined}
               onClick={() => {
+                if (suppressNextClick.current) {
+                  suppressNextClick.current = false;
+                  return;
+                }
                 if (item.id === "more") setMoreOpen((current) => !current);
                 else {
                   setMoreOpen(false);
