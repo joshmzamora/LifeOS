@@ -1,6 +1,14 @@
 export type GymUnit = "lb" | "kg";
 export type GymSetType = "working" | "warmup" | "drop" | "failure";
 
+export interface GymCardioMetrics {
+  durationSeconds: number | null;
+  distanceKm: number | null;
+  inclinePercent?: number | null;
+  level?: number | null;
+  calories?: number | null;
+}
+
 export interface GymExerciseDefinition {
   id: string;
   name: string;
@@ -15,6 +23,7 @@ export interface GymSet {
   rpe: number | null;
   completed: boolean;
   type?: GymSetType;
+  cardio?: GymCardioMetrics;
 }
 
 export interface GymWorkoutExercise {
@@ -79,6 +88,13 @@ export interface ExerciseRecord {
   heaviestWeight: number;
   bestSetVolume: number;
   lastPerformedAt: string;
+}
+
+export interface GymCardioSummary {
+  completedIntervals: number;
+  durationSeconds: number;
+  distanceKm: number;
+  calories: number;
 }
 
 const STORAGE_KEY = "lifeos.gym.v1";
@@ -209,6 +225,10 @@ export function allGymExercises(state: GymState): GymExerciseDefinition[] {
   });
 }
 
+export function isCardioExerciseDefinition(exercise: GymExerciseDefinition): boolean {
+  return exercise.muscle.toLowerCase() === "cardio" || exercise.equipment.toLowerCase() === "cardio";
+}
+
 export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
   const completedSets = previous?.sets.filter((set) => set.completed && set.type !== "warmup") ?? [];
   const previousSet = completedSets[completedSets.length - 1] ?? previous?.sets[previous.sets.length - 1];
@@ -216,6 +236,7 @@ export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?
   if (previousSet) {
     firstSet.weight = previousSet.weight;
     firstSet.reps = previousSet.reps;
+    firstSet.cardio = previousSet.cardio ? { ...previousSet.cardio } : undefined;
   }
   return {
     id: freshId("exercise"),
@@ -266,6 +287,7 @@ export function createGymSet(previous?: GymSet): GymSet {
     ...blankSet(),
     weight: previous?.weight ?? null,
     reps: previous?.reps ?? null,
+    cardio: previous?.cardio ? { ...previous.cardio } : undefined,
   };
 }
 
@@ -281,6 +303,28 @@ export function completedSetCount(workout: Pick<ActiveGymWorkout, "exercises">):
     (total, exercise) => total + exercise.sets.filter((set) => set.completed).length,
     0,
   );
+}
+
+export function workoutCardioSummary(workout: Pick<ActiveGymWorkout, "exercises">): GymCardioSummary {
+  let completedIntervals = 0;
+  let durationSeconds = 0;
+  let distanceKm = 0;
+  let calories = 0;
+  for (const exercise of workout.exercises) {
+    for (const set of exercise.sets) {
+      if (!set.completed || !set.cardio) continue;
+      completedIntervals += 1;
+      durationSeconds += Math.max(0, set.cardio.durationSeconds ?? 0);
+      distanceKm += Math.max(0, set.cardio.distanceKm ?? 0);
+      calories += Math.max(0, set.cardio.calories ?? 0);
+    }
+  }
+  return {
+    completedIntervals,
+    durationSeconds,
+    distanceKm: Math.round(distanceKm * 1_000) / 1_000,
+    calories: Math.round(calories),
+  };
 }
 
 export function workoutDurationMinutes(workout: GymWorkoutLog | ActiveGymWorkout, now = Date.now()): number {
