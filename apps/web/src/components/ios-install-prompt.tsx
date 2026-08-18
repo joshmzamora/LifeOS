@@ -38,6 +38,12 @@ function stepIndex(step: AppleInstallStep): number {
   return Math.max(0, STEP_ORDER.indexOf(step));
 }
 
+function standaloneApp(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true"
+    || window.matchMedia("(display-mode: standalone)").matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 export function MobileInstallGate() {
   const [appleDevice, setAppleDevice] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -47,6 +53,8 @@ export function MobileInstallGate() {
   const leftPageAt = useRef<number | null>(null);
 
   useEffect(() => {
+    if (standaloneApp()) return;
+
     const frame = window.requestAnimationFrame(() => {
       const apple = isAppleMobileDevice({
         userAgent: navigator.userAgent,
@@ -89,7 +97,7 @@ export function MobileInstallGate() {
   }, []);
 
   useEffect(() => {
-    if (!appleDevice) return;
+    if (!appleDevice || standaloneApp()) return;
 
     const rememberAway = () => {
       leftPageAt.current = Date.now();
