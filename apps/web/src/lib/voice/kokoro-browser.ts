@@ -44,8 +44,9 @@ type IdleWindow = typeof window & {
 
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const KOKORO_MODULE = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
-const AUTO_PREPARE_FALLBACK_MS = 1_200;
-const AUTO_PREPARE_IDLE_TIMEOUT_MS = 2_500;
+const AUTO_PREPARE_FALLBACK_MS = 350;
+const AUTO_PREPARE_IDLE_TIMEOUT_MS = 900;
+const APPLE_MOBILE_PREPARE_MS = 80;
 const MODEL_LOAD_TIMEOUT_MS = 45_000;
 const AUDIO_GENERATION_TIMEOUT_MS = 30_000;
 
@@ -138,11 +139,6 @@ export function isAppleMobileDeviceForNeuralVoice(
 
 export function neuralVoiceSupported(): boolean {
   if (typeof window === "undefined") return false;
-  if (typeof navigator !== "undefined" && isAppleMobileDeviceForNeuralVoice(
-    navigator.userAgent,
-    navigator.platform,
-    navigator.maxTouchPoints,
-  )) return false;
   const browserWindow = window as WebkitAudioWindow;
   return typeof Worker !== "undefined" && typeof Blob !== "undefined" && Boolean(window.AudioContext ?? browserWindow.webkitAudioContext);
 }
@@ -267,9 +263,9 @@ function generateSharedAudio(
     const timeout = window.setTimeout(() => {
       if (settled) return;
       settled = true;
-      sharedPending.delete(requestId);
-      sharedProgressListeners.delete(requestId);
-      reject(new Error("Neural voice generation took too long."));
+      const error = new Error("Neural voice generation took too long.");
+      resetSharedWorker(error);
+      reject(error);
     }, AUDIO_GENERATION_TIMEOUT_MS);
     sharedPending.set(requestId, {
       resolve: (value) => {
@@ -297,15 +293,49 @@ function generateSharedAudio(
   });
 }
 
+async function loadSharedModelWithRetry(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
+  try {
+    await loadSharedModel(onProgress);
+  } catch (firstError) {
+    resetSharedWorker(firstError instanceof Error ? firstError : new Error("Neural voice failed to prepare."));
+    await loadSharedModel(onProgress);
+  }
+}
+
+async function generateSharedAudioWithRetry(
+  text: string,
+  voice: LifeOSNeuralVoiceId,
+  speed: number,
+  onProgress?: (progress: NeuralVoiceProgress) => void,
+): Promise<ArrayBuffer> {
+  try {
+    await loadSharedModelWithRetry(onProgress);
+    return await generateSharedAudio(text, voice, speed, onProgress);
+  } catch (firstError) {
+    resetSharedWorker(firstError instanceof Error ? firstError : new Error("Neural voice failed to generate audio."));
+    await loadSharedModelWithRetry(onProgress);
+    return generateSharedAudio(text, voice, speed, onProgress);
+  }
+}
+
 export function autoPrepareNeuralVoice(): void {
   if (autoPrepareScheduled || !neuralVoiceSupported()) return;
   autoPrepareScheduled = true;
   const prepare = () => {
-    void loadSharedModel().catch(() => {
-      // A later explicit voice action can retry and use the existing system fallback if needed.
+    void loadSharedModelWithRetry().catch(() => {
+      // Keep neural-only playback retryable after a failed background warm-up.
       autoPrepareScheduled = false;
     });
   };
+  const appleMobile = typeof navigator !== "undefined" && isAppleMobileDeviceForNeuralVoice(
+    navigator.userAgent,
+    navigator.platform,
+    navigator.maxTouchPoints,
+  );
+  if (appleMobile) {
+    window.setTimeout(prepare, APPLE_MOBILE_PREPARE_MS);
+    return;
+  }
   const browserWindow = window as IdleWindow;
   if (browserWindow.requestIdleCallback) {
     browserWindow.requestIdleCallback(prepare, { timeout: AUTO_PREPARE_IDLE_TIMEOUT_MS });
@@ -331,7 +361,7 @@ export class LifeOSNeuralVoice {
   }
 
   async load(onProgress?: (progress: NeuralVoiceProgress) => void): Promise<void> {
-    await loadSharedModel(onProgress);
+    await loadSharedModelWithRetry(onProgress);
   }
 
   async speak(text: string, options: NeuralVoiceSpeakOptions): Promise<void> {
@@ -341,8 +371,7 @@ export class LifeOSNeuralVoice {
     const generation = ++this.activeGeneration;
     this.stopSource();
 
-    await loadSharedModel(options.onProgress);
-    const wav = await generateSharedAudio(clean, options.voice, options.speed, options.onProgress);
+    const wav = await generateSharedAudioWithRetry(clean, options.voice, options.speed, options.onProgress);
 
     if (generation !== this.activeGeneration) return;
     await this.unlock();
