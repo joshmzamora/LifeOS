@@ -36,6 +36,7 @@ function openCommand(): void {
 export function DesktopWebChrome() {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [commandShortcut, setCommandShortcut] = useState("Ctrl K");
 
   useEffect(() => {
     const root = document.documentElement;
@@ -48,6 +49,8 @@ export function DesktopWebChrome() {
       else delete root.dataset.lifeosDesktopWeb;
       setSidebar(next ? document.querySelector<HTMLElement>(".sidebar") : null);
     };
+
+    setCommandShortcut(/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? "⌘K" : "Ctrl K");
 
     const observer = new MutationObserver(sync);
     observer.observe(root, {
@@ -105,7 +108,7 @@ export function DesktopWebChrome() {
       <button type="button" className="desktop-web-tool" onClick={openCommand}>
         <span className="desktop-web-tool-icon"><Command aria-hidden="true" size={16} /></span>
         <span className="desktop-web-tool-copy"><strong>Command</strong><small>Tell it what changed</small></span>
-        <kbd>⌘K</kbd>
+        <kbd>{commandShortcut}</kbd>
       </button>
       <button type="button" className="desktop-web-tool" onClick={openGym}>
         <span className="desktop-web-tool-icon"><Dumbbell aria-hidden="true" size={16} /></span>
