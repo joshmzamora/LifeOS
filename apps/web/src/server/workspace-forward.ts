@@ -16,9 +16,17 @@ function userStub(request: Request): DurableObjectStub | Response {
 export async function forwardWorkspaceRequest(request: Request, path: string): Promise<Response> {
   const stub = userStub(request);
   if (stub instanceof Response) return stub;
+
+  const headers = new Headers();
+  const contentType = request.headers.get("content-type");
+  if (contentType) headers.set("content-type", contentType);
+  else if (request.method !== "GET" && request.method !== "HEAD") headers.set("content-type", "application/json");
+
   return stub.fetch(`https://lifeos.internal${path}`, {
     method: request.method,
-    headers: { "content-type": "application/json" },
-    body: request.method === "GET" ? undefined : await request.text(),
+    headers,
+    body: request.method === "GET" || request.method === "HEAD"
+      ? undefined
+      : await request.arrayBuffer(),
   });
 }
