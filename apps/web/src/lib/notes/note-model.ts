@@ -1,6 +1,6 @@
 export type LifeNoteMode = "handwriting" | "voice";
 export type InkTool = "pen" | "highlighter";
-export type NoteLinkKind = "date" | "task" | "event" | "routine";
+export type NoteLinkKind = "date" | "task" | "event" | "routine" | "course";
 
 export interface InkPoint {
   x: number;
