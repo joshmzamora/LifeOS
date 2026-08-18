@@ -29,7 +29,7 @@ function resetSheet(sheet: HTMLElement): void {
   }, 230);
 }
 
-function selectedDateInputValue(): string | null {
+function selectedDateContext(): { value: string; label: string } | null {
   try {
     const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
     if (!stored) return null;
@@ -38,7 +38,10 @@ function selectedDateInputValue(): string | null {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return {
+      value: `${year}-${month}-${day}`,
+      label: date.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }),
+    };
   } catch {
     return null;
   }
@@ -49,15 +52,16 @@ function applySelectedDateToNewItemSheet(): void {
   if (!sheet || sheet.dataset.lifeosSelectedDateApplied === "true") return;
   const heading = sheet.querySelector<HTMLElement>("#add-sheet-title")?.textContent?.trim().toLowerCase();
   if (heading !== "new event" && heading !== "new task") return;
-  const selectedDate = selectedDateInputValue();
+  const selectedDate = selectedDateContext();
   if (!selectedDate) return;
 
   const input = sheet.querySelector<HTMLInputElement>(heading === "new event" ? 'input[name="date"]' : 'input[name="due"]');
   if (!input) return;
-  input.value = selectedDate;
+  input.value = selectedDate.value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
   sheet.dataset.lifeosSelectedDateApplied = "true";
+  sheet.dataset.lifeosSelectedDateLabel = selectedDate.label;
 }
 
 export function MobileSheetGestures() {
