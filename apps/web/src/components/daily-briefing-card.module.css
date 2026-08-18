@@ -1,104 +1,89 @@
 .briefing {
   display: grid;
-  gap: 14px;
-  margin: 16px 0;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background:
-    linear-gradient(120deg, color-mix(in srgb, var(--green-soft) 34%, var(--surface)) 0%, var(--surface) 68%);
+  gap: 9px;
+  margin: 18px 0 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
 }
 
 .briefing[data-attention="true"] {
-  border-color: #dac49e;
-  background:
-    linear-gradient(120deg, #fff8eb 0%, color-mix(in srgb, var(--surface) 92%, white) 70%);
+  border-top-color: #d4bd96;
 }
 
 .heading {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
 }
 
 .kicker {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  display: block;
   color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.09em;
+  font-size: 8.5px;
+  font-weight: 760;
+  letter-spacing: .09em;
   text-transform: uppercase;
 }
 
 .heading h2 {
-  margin: 3px 0 0;
-  font-family: var(--font-display), Georgia, serif;
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 690;
+  letter-spacing: -.015em;
 }
 
 .planState {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--green-soft) 68%, white);
+  flex: 0 0 auto;
   color: var(--green);
   font-size: 9px;
   font-weight: 730;
-  white-space: nowrap;
 }
 
 [data-attention="true"] .planState {
-  background: #f3dfbd;
   color: #79511f;
 }
 
 .metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  border-top: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
-}
-
-.metrics > div {
-  min-width: 0;
-  padding: 11px 12px 11px 0;
-}
-
-.metrics dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
   color: var(--ink-soft);
-  font-size: 9px;
-  line-height: 1.3;
+  font-size: 10px;
 }
 
-.metrics dd {
-  margin: 3px 0 0;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 720;
+.metrics span {
+  position: relative;
+  white-space: nowrap;
+}
+
+.metrics span + span::before {
+  content: "·";
+  position: absolute;
+  left: -8px;
+  color: var(--line-dark);
 }
 
 .outlook {
   display: grid;
-  gap: 7px;
+  gap: 5px;
 }
 
 .outlook p {
   display: grid;
-  grid-template-columns: 16px 1fr;
-  gap: 7px;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 6px;
   align-items: start;
   margin: 0;
   color: var(--ink-soft);
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
 .outlook svg {
@@ -118,62 +103,70 @@
 
 .reviewRow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 2px;
-}
-
-.reviewRow small {
-  color: var(--ink-soft);
-  font-size: 9px;
-  line-height: 1.4;
+  justify-content: flex-end;
+  padding-top: 1px;
 }
 
 .reviewRow button {
-  min-height: 36px;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--green);
-  border-radius: 8px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
+  border-radius: 9px;
   background: transparent;
   color: var(--green);
   font: inherit;
   font-size: 10px;
-  font-weight: 680;
+  font-weight: 700;
   cursor: pointer;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .briefing {
-    padding: 14px;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
   }
 
-  .heading {
-    display: grid;
-  }
-
-  .planState {
-    justify-self: start;
+  .heading h2 {
+    font-size: 15px;
   }
 
   .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 11px;
+    font-size: 9.5px;
   }
 
-  .metrics > div:nth-child(-n + 2) {
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  .outlook p {
+    font-size: 10px;
   }
 
   .reviewRow {
-    align-items: stretch;
-    flex-direction: column;
+    justify-content: flex-start;
   }
 
   .reviewRow button {
-    min-height: 46px;
+    min-height: 40px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  .briefing {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+  }
+
+  .metrics span + span::before {
+    display: none;
+  }
+
+  .metrics {
+    gap: 5px 8px;
   }
 }
