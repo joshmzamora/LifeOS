@@ -1,0 +1,76 @@
+/* Final iPhone Today/coordinator authority. Imported last so older sticky/native layers cannot cover the active conversation. */
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .today-view > .view-header {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    z-index: auto !important;
+    min-height: 52px !important;
+    margin: 0 0 4px !important;
+    padding: 2px 2px 4px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .view-header h1 {
+    font-size: clamp(31px, 8.7vw, 36px) !important;
+    line-height: 1 !important;
+  }
+
+  /* Voice setup is secondary to reviewing or editing the requested change. */
+  .today-view section[aria-labelledby="coordinator-title"] {
+    isolation: isolate;
+    position: relative;
+    z-index: 1;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [role="status"] {
+    max-width: 100%;
+  }
+
+  /* Keep proposal review compact enough that the exact change and actions fit in one glance. */
+  .today-view section[aria-labelledby="coordinator-title"] [class*="proposal"] {
+    margin-top: 10px;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [class*="proposalHeading"] h3 {
+    margin-block: 2px 3px;
+    font-size: 17px;
+    line-height: 1.18;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [class*="proposalHeading"] p {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [class*="changeList"] {
+    gap: 4px;
+    margin-top: 9px;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [class*="changeList"] li {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [class*="actions"] {
+    display: grid;
+    grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+    gap: 7px;
+    margin-top: 11px;
+  }
+
+  .today-view section[aria-labelledby="coordinator-title"] [class*="actions"] button {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
