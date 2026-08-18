@@ -273,6 +273,7 @@
 
   :global(html[data-lifeos-keyboard="true"]) :global(.mobile-quick-add),
   :global(html[data-lifeos-utd-view="true"]) :global(.mobile-quick-add),
+  :global(html[data-lifeos-gym-view="true"]) :global(.mobile-quick-add),
   :global(html[data-lifeos-sheet-open="true"]) :global(.mobile-quick-add) {
     opacity: 0;
     pointer-events: none;
