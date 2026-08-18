@@ -19,51 +19,66 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-top: max(20px, calc(env(safe-area-inset-top) + 10px));
+  padding-top: max(18px, calc(env(safe-area-inset-top) + 8px));
 }
 
 .brand {
-  min-height: 24dvh;
+  min-height: 19dvh;
   display: grid;
   place-content: center;
   justify-items: center;
-  padding: 22px 24px 28px;
+  padding: 16px 24px 22px;
+}
+
+.appIcon,
+.miniIcon {
+  position: relative;
+  display: block;
+  background: #173f38;
 }
 
 .appIcon {
-  width: 82px;
-  height: 82px;
-  position: relative;
-  display: block;
+  width: 74px;
+  height: 74px;
   border: 1px solid rgba(244, 241, 232, .22);
-  border-radius: 21px;
-  background: #173f38;
+  border-radius: 19px;
   box-shadow: 0 22px 50px rgba(5, 22, 19, .32), inset 0 0 0 1px rgba(255, 255, 255, .04);
 }
 
-.appIcon::before {
+.appIcon::before,
+.miniIcon::before {
   content: "";
   position: absolute;
-  inset: 21px 19px 19px 24px;
-  border-left: 7px solid #f4f1e8;
-  border-bottom: 7px solid #f4f1e8;
-  border-radius: 0 0 0 5px;
+  border-left-style: solid;
+  border-bottom-style: solid;
+  border-color: #f4f1e8;
+  border-radius: 0 0 0 4px;
+}
+
+.appIcon::before {
+  inset: 19px 17px 17px 21px;
+  border-left-width: 6px;
+  border-bottom-width: 6px;
+}
+
+.appIcon i,
+.miniIcon i {
+  position: absolute;
+  border-radius: 50%;
+  background: #d16f4a;
 }
 
 .appIcon i {
-  width: 11px;
-  height: 11px;
-  position: absolute;
-  top: 24px;
-  right: 22px;
-  border-radius: 50%;
-  background: #d16f4a;
+  width: 10px;
+  height: 10px;
+  top: 21px;
+  right: 20px;
 }
 
 .sheet {
   flex: 1;
   position: relative;
-  padding: 20px 18px max(24px, calc(env(safe-area-inset-bottom) + 18px));
+  padding: 19px 16px max(24px, calc(env(safe-area-inset-bottom) + 18px));
   border-radius: 28px 28px 0 0;
   background: #f5f3ed;
   color: #19201e;
@@ -74,7 +89,7 @@
   width: 38px;
   height: 4px;
   display: block;
-  margin: -8px auto 19px;
+  margin: -7px auto 18px;
   border-radius: 999px;
   background: #cbc5b8;
 }
@@ -97,7 +112,7 @@
   max-width: 350px;
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(31px, 8.7vw, 42px);
+  font-size: clamp(31px, 8.6vw, 41px);
   font-weight: 500;
   letter-spacing: -.042em;
   line-height: .98;
@@ -106,7 +121,7 @@
 .syncBadge {
   min-height: 31px;
   position: absolute;
-  top: 3px;
+  top: 2px;
   right: 0;
   display: inline-flex;
   align-items: center;
@@ -121,64 +136,56 @@
   white-space: nowrap;
 }
 
-.liveCoach {
-  margin: 20px 0 12px;
-  padding: 15px;
-  border: 1px solid rgba(23, 63, 56, .13);
+.layoutChooser {
+  display: grid;
+  gap: 13px;
+  margin-top: 22px;
+}
+
+.chooserTitle {
+  display: grid;
+  gap: 3px;
+}
+
+.chooserTitle strong {
+  font-size: 16px;
+}
+
+.chooserTitle span {
+  color: #68706c;
+  font-size: 11px;
+}
+
+.layoutChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.layoutChoices button {
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 13px;
+  border: 1px solid #ddd8cb;
   border-radius: 18px;
-  background: rgba(255, 255, 255, .8);
-  box-shadow: 0 9px 28px rgba(25, 32, 30, .055), inset 0 1px 0 rgba(255, 255, 255, .88);
+  background: rgba(255, 255, 255, .74);
+  color: #19201e;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.liveCoach[data-followed="true"] {
-  border-color: rgba(63, 120, 144, .24);
-  background: #f8fbfc;
+.layoutChoices button:active {
+  transform: scale(.985);
+  background: white;
 }
 
-.liveCoachTop {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 10px;
-}
-
-.liveNumber {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #173f38;
-  color: white;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.liveCoachTop > div {
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.liveCoachTop small {
-  color: #7b817e;
-  font-size: 8.5px;
-  font-weight: 740;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-}
-
-.liveCoachTop strong {
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 760;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.liveIcon {
-  width: 40px;
-  height: 40px;
+.layoutChoices button > span {
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
   border-radius: 13px;
@@ -186,110 +193,564 @@
   color: #173f38;
 }
 
-.liveCoach > p {
-  margin: 12px 0 0 44px;
-  color: #59615d;
-  font-size: 12px;
-  line-height: 1.45;
+.layoutChoices strong {
+  margin-top: auto;
+  font-size: 14px;
 }
 
-.liveCoach .secondaryHint {
-  margin-top: 7px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #efede6;
-  color: #4e5652;
-  font-size: 10px;
+.layoutChoices small {
+  color: #727975;
+  font-size: 9.5px;
 }
 
-.progressSteps {
-  margin: 0;
-  padding: 0;
+.stepStatus {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 15px;
+  color: #737a76;
+  font-size: 9px;
+  font-weight: 730;
+}
+
+.stepStatus > span {
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.stepStatus button {
+  min-height: 34px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #173f38;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 720;
+}
+
+.preview {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
   overflow: hidden;
-  border: 1px solid #dfdbd0;
+  border: 1px solid #ddd8cb;
+  border-radius: 20px;
+  background: #e9e8e4;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+}
+
+.previewScreen {
+  min-height: 166px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f8f7f2, #f0efeb);
+  box-shadow: 0 7px 20px rgba(25, 32, 30, .08);
+}
+
+.previewPage {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  padding: 25px 18px 10px;
+}
+
+.previewPage span {
+  height: 10px;
+  border-radius: 999px;
+  background: #d7d7d2;
+}
+
+.previewPage span:nth-child(1) { width: 48%; height: 16px; }
+.previewPage span:nth-child(2) { width: 82%; }
+.previewPage span:nth-child(3) { width: 67%; }
+
+.safariToolbar {
+  min-height: 57px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-top: 1px solid rgba(25,32,30,.06);
+  background: rgba(248,248,246,.9);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.toolbarGhost {
+  color: #666d69;
+  font-size: 27px;
+  text-align: center;
+}
+
+.addressPill {
+  min-height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #ececeb;
+  color: #555c58;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.toolbarTarget {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d16f4a;
+  border-radius: 50%;
+  background: #fff8f4;
+  color: #173f38;
+  box-shadow: 0 0 0 5px rgba(209,111,74,.12);
+}
+
+.pulse {
+  animation: targetPulse 1.45s ease-in-out infinite;
+}
+
+@keyframes targetPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(209,111,74,.1); }
+  50% { box-shadow: 0 0 0 10px rgba(209,111,74,.02); }
+}
+
+.menuMock,
+.shareSheetMock,
+.addSheetMock {
+  background: rgba(252,252,250,.96);
+  color: #19201e;
+  box-shadow: 0 12px 30px rgba(25,32,30,.12);
+}
+
+.menuMock {
+  width: 72%;
+  margin: 16px 11px 12px auto;
+  overflow: hidden;
+  border: 1px solid rgba(25,32,30,.08);
   border-radius: 16px;
-  background: rgba(255, 255, 255, .54);
-  list-style: none;
 }
 
-.progressSteps li {
-  border-bottom: 1px solid #e3dfd5;
+.menuMock > div,
+.shareSheetMock > div {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 13px;
+  border-bottom: 1px solid #e3e2de;
+  font-size: 11px;
 }
 
-.progressSteps li:last-child {
+.menuMock > div:last-child,
+.shareSheetMock > div:last-child {
   border-bottom: 0;
 }
 
-.progressSteps button {
-  width: 100%;
-  min-height: 58px;
+.mockTarget {
+  background: #e8f0ec !important;
+  color: #173f38;
+}
+
+.shareSheetMock {
+  position: relative;
+  overflow: hidden;
+  padding-top: 20px;
+  border-radius: 18px 18px 10px 10px;
+}
+
+.mockHandle {
+  width: 34px;
+  height: 4px;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #c8c8c4;
+}
+
+.addSheetMock {
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.mockNav {
+  min-height: 46px;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 18px;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  border: 0;
-  background: transparent;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid #e3e2de;
+  font-size: 9px;
+}
+
+.mockNav strong {
+  font-size: 10px;
+}
+
+.mockNav b {
+  justify-self: end;
+  color: #173f38;
+  font-size: 10px;
+}
+
+.mockAppRow {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+}
+
+.mockAppRow > div {
+  display: grid;
+  gap: 2px;
+}
+
+.mockAppRow strong { font-size: 12px; }
+.mockAppRow small { color: #777d79; font-size: 9px; }
+
+.miniIcon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+
+.miniIcon::before {
+  inset: 11px 9px 9px 12px;
+  border-left-width: 3px;
+  border-bottom-width: 3px;
+}
+
+.miniIcon i {
+  width: 5px;
+  height: 5px;
+  top: 12px;
+  right: 11px;
+}
+
+.toggleRow {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 13px;
+  border-top: 1px solid #e3e2de;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.toggleOn {
+  width: 40px;
+  height: 24px;
+  position: relative;
+  display: block;
+  border-radius: 999px;
+  background: #34c759;
+}
+
+.toggleOn b {
+  width: 20px;
+  height: 20px;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+
+.homeMock {
+  min-height: 156px;
+  display: grid;
+  grid-template-columns: repeat(3, 62px);
+  place-content: center;
+  gap: 18px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #b7c7c2, #d9d5c8);
+}
+
+.fakeApp,
+.homeLifeOS > .miniIcon {
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+}
+
+.fakeApp {
+  display: block;
+  background: rgba(255,255,255,.58);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3);
+}
+
+.homeLifeOS {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.homeLifeOS small {
   color: #19201e;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
+  font-size: 8px;
+  font-weight: 700;
 }
 
-.progressSteps li[data-active="true"] button {
-  background: rgba(23, 63, 56, .055);
+.previewCallout {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #173f38;
+  color: #f4f1e8;
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-align: center;
 }
 
-.progressSteps li[data-complete="true"] button {
+.doNow {
+  margin-top: 10px;
+  padding: 12px 13px;
+  border: 1px solid #ddd8cb;
+  border-radius: 15px;
+  background: rgba(255,255,255,.58);
+}
+
+.doNow > strong {
+  display: block;
+  color: #173f38;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.doNow p {
+  margin: 5px 0 0;
   color: #59615d;
+  font-size: 11px;
+  line-height: 1.45;
 }
 
-.progressIcon {
-  width: 30px;
-  height: 30px;
+.manualAdvance,
+.manualAdvanceSecondary,
+.stuckButton,
+.installButton {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 9px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.manualAdvance,
+.installButton {
+  border: 1px solid #173f38;
+  background: #173f38;
+  color: #f4f1e8;
+}
+
+.manualAdvanceSecondary,
+.stuckButton {
+  border: 1px solid #d9d4c7;
+  background: rgba(255,255,255,.65);
+  color: #173f38;
+}
+
+.manualAdvance:active,
+.manualAdvanceSecondary:active,
+.stuckButton:active,
+.installButton:active {
+  transform: scale(.99);
+}
+
+.returnCard {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid rgba(63,120,144,.2);
+  border-radius: 19px;
+  background: #f8fbfc;
+  box-shadow: 0 9px 28px rgba(25,32,30,.055);
+}
+
+.returnTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.returnTop > span {
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: #ebe8df;
-  color: #59615d;
-}
-
-.progressSteps li[data-active="true"] .progressIcon,
-.progressSteps li[data-complete="true"] .progressIcon {
+  flex: 0 0 auto;
+  border-radius: 12px;
   background: #dce7e1;
   color: #173f38;
 }
 
-.progressSteps button > span:nth-child(2) {
+.returnTop > div {
+  display: grid;
+  gap: 1px;
+}
+
+.returnTop small {
+  color: #6f7773;
+  font-size: 8.5px;
+  font-weight: 760;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.returnTop strong {
+  font-size: 16px;
+}
+
+.returnCard > p {
+  margin: 0;
+  color: #59615d;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.returnChoices {
+  display: grid;
+  gap: 6px;
+}
+
+.returnChoices button {
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #e1ded4;
+  border-radius: 13px;
+  background: white;
+  color: #19201e;
+  text-align: left;
+}
+
+.returnChoices button > svg {
+  justify-self: center;
+  color: #173f38;
+}
+
+.returnChoices button > span {
   min-width: 0;
   display: grid;
   gap: 2px;
 }
 
-.progressSteps strong,
-.progressSteps small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.progressSteps strong {
+.returnChoices strong {
   font-size: 11.5px;
-  font-weight: 720;
 }
 
-.progressSteps small {
+.returnChoices small {
   color: #737a76;
   font-size: 9px;
 }
 
-.progressSteps button > svg {
-  color: #a0a49f;
+.allStepsToggle {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #59615d;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 720;
+  text-align: left;
+}
+
+.allStepsToggle svg {
+  transition: transform 140ms ease;
+}
+
+.allStepsToggle svg[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+.compactSteps {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #ddd8cb;
+  border-radius: 14px;
+  background: rgba(255,255,255,.52);
+  list-style: none;
+}
+
+.compactSteps li {
+  border-bottom: 1px solid #e3dfd5;
+}
+
+.compactSteps li:last-child {
+  border-bottom: 0;
+}
+
+.compactSteps button {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 0;
+  background: transparent;
+  color: #19201e;
+  text-align: left;
+}
+
+.compactSteps li[data-active="true"] button {
+  background: #e8f0ec;
+}
+
+.compactSteps button > span {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #ebe8df;
+  color: #59615d;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.compactSteps strong {
+  font-size: 10px;
 }
 
 .installFootnote {
-  margin: 12px 3px 2px;
+  margin: 10px 3px 2px;
   color: #7b817e;
-  font-size: 9px;
+  font-size: 8.5px;
   line-height: 1.45;
 }
 
@@ -337,27 +798,6 @@
   font-size: 10px;
 }
 
-.installButton {
-  width: 100%;
-  min-height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 18px 0 8px;
-  border: 1px solid #173f38;
-  border-radius: 14px;
-  background: #173f38;
-  color: #f4f1e8;
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.installButton:active {
-  background: #20534a;
-  transform: scale(.99);
-}
-
 .completeState {
   min-height: 300px;
   display: flex;
@@ -386,29 +826,27 @@
 
 @media (max-width: 390px) {
   .brand {
-    min-height: 20dvh;
-    padding-bottom: 22px;
+    min-height: 15dvh;
+    padding-bottom: 18px;
   }
 
   .appIcon {
-    width: 72px;
-    height: 72px;
-    border-radius: 19px;
+    width: 66px;
+    height: 66px;
+    border-radius: 17px;
   }
 
   .appIcon::before {
-    inset: 19px 17px 17px 21px;
-    border-left-width: 6px;
-    border-bottom-width: 6px;
+    inset: 17px 15px 15px 19px;
   }
 
   .appIcon i {
-    top: 21px;
-    right: 20px;
+    top: 19px;
+    right: 18px;
   }
 
   .sheet {
-    padding-inline: 14px;
+    padding-inline: 13px;
   }
 
   .installHeading {
@@ -418,15 +856,15 @@
   .syncBadge {
     position: static;
     width: fit-content;
-    margin-top: 10px;
+    margin-top: 9px;
   }
 
-  .liveCoach {
-    margin-top: 14px;
+  .previewScreen {
+    min-height: 150px;
   }
 
-  .progressSteps button {
-    min-height: 54px;
+  .layoutChoices button {
+    min-height: 116px;
   }
 }
 
@@ -434,5 +872,15 @@
   .stage {
     width: min(100%, 520px);
     margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+
+  .allStepsToggle svg {
+    transition: none;
   }
 }
