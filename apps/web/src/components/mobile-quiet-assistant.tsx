@@ -32,33 +32,47 @@ function isNewItemSheet(sheet: HTMLElement): boolean {
 }
 
 export function MobileQuietAssistant() {
-  const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const [titleHost, setTitleHost] = useState<HTMLElement | null>(null);
   const [optionsHost, setOptionsHost] = useState<HTMLElement | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const sheetRef = useRef<HTMLElement | null>(null);
   const requestToken = useRef(0);
+
+  const clearSheet = useCallback(() => {
+    const current = sheetRef.current;
+    if (current) {
+      delete current.dataset.lifeosSimpleAdd;
+      delete current.dataset.lifeosAdvancedOpen;
+    }
+    sheetRef.current = null;
+    setTitleHost(null);
+    setOptionsHost(null);
+    setSuggestion(null);
+    setAdvancedOpen(false);
+  }, []);
 
   const sync = useCallback(() => {
     if (!standalonePhone()) {
-      setSheet(null);
-      setTitleHost(null);
-      setOptionsHost(null);
+      clearSheet();
       return;
     }
 
     const nextSheet = document.querySelector<HTMLElement>(".sheet-backdrop .add-sheet:has(#add-sheet-title)");
     if (!nextSheet || !isNewItemSheet(nextSheet)) {
-      setSheet(null);
-      setTitleHost(null);
-      setOptionsHost(null);
-      setSuggestion(null);
-      setAdvancedOpen(false);
+      clearSheet();
       return;
     }
 
+    if (sheetRef.current && sheetRef.current !== nextSheet) {
+      delete sheetRef.current.dataset.lifeosSimpleAdd;
+      delete sheetRef.current.dataset.lifeosAdvancedOpen;
+      setSuggestion(null);
+      setAdvancedOpen(false);
+    }
+
+    sheetRef.current = nextSheet;
     nextSheet.dataset.lifeosSimpleAdd = "true";
-    setSheet(nextSheet);
 
     const titleLabel = nextSheet.querySelector<HTMLElement>("label.field-title");
     setTitleHost(titleLabel);
@@ -78,7 +92,7 @@ export function MobileQuietAssistant() {
       else form.appendChild(host);
     }
     setOptionsHost(host);
-  }, []);
+  }, [clearSheet]);
 
   useEffect(() => {
     if (!standalonePhone()) return;
@@ -86,23 +100,31 @@ export function MobileQuietAssistant() {
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     const media = window.matchMedia("(max-width: 720px)");
     media.addEventListener("change", sync);
-    sync();
+    const frame = window.requestAnimationFrame(sync);
     return () => {
+      window.cancelAnimationFrame(frame);
       observer.disconnect();
       media.removeEventListener("change", sync);
-      delete sheet?.dataset.lifeosSimpleAdd;
+      const current = sheetRef.current;
+      if (current) {
+        delete current.dataset.lifeosSimpleAdd;
+        delete current.dataset.lifeosAdvancedOpen;
+      }
+      sheetRef.current = null;
     };
-  }, [sheet, sync]);
+  }, [sync]);
 
   useEffect(() => {
-    if (!sheet) return;
-    if (advancedOpen) sheet.dataset.lifeosAdvancedOpen = "true";
-    else delete sheet.dataset.lifeosAdvancedOpen;
-  }, [advancedOpen, sheet]);
+    const current = sheetRef.current;
+    if (!current) return;
+    if (advancedOpen) current.dataset.lifeosAdvancedOpen = "true";
+    else delete current.dataset.lifeosAdvancedOpen;
+  }, [advancedOpen]);
 
   const requestSuggestion = useCallback(async (input: HTMLInputElement) => {
+    const current = sheetRef.current;
     const source = input.value.trim();
-    if (!sheet || source.length < 3) {
+    if (!current || source.length < 3) {
       setSuggestion(null);
       return;
     }
@@ -119,7 +141,7 @@ export function MobileQuietAssistant() {
         settings,
         loadBrowserModelApiKey(window.localStorage),
       );
-      const kind = itemKind(sheet);
+      const kind = itemKind(current);
       const result = await adapter.interpret(
         `Create a ${kind} called "${source}". Keep the title concise and polished. Do not add details the user did not provide.`,
         JSON.stringify({ suggestionOnly: true, requestedKind: kind }),
@@ -134,11 +156,10 @@ export function MobileQuietAssistant() {
     } catch {
       if (requestToken.current === token) setSuggestion(null);
     }
-  }, [sheet]);
+  }, []);
 
   useEffect(() => {
-    if (!sheet) return;
-    const input = sheet.querySelector<HTMLInputElement>('input[name="title"]');
+    const input = titleHost?.querySelector<HTMLInputElement>('input[name="title"]');
     if (!input) return;
 
     const onBlur = () => { void requestSuggestion(input); };
@@ -151,11 +172,12 @@ export function MobileQuietAssistant() {
       input.removeEventListener("blur", onBlur);
       input.removeEventListener("input", onInput);
     };
-  }, [requestSuggestion, sheet, suggestion]);
+  }, [requestSuggestion, suggestion, titleHost]);
 
   const useSuggestion = () => {
-    if (!sheet || !suggestion) return;
-    const input = sheet.querySelector<HTMLInputElement>('input[name="title"]');
+    const current = sheetRef.current;
+    if (!current || !suggestion) return;
+    const input = current.querySelector<HTMLInputElement>('input[name="title"]');
     if (!input) return;
     input.value = suggestion.value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
