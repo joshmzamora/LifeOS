@@ -64,6 +64,14 @@
     background: color-mix(in srgb, var(--green) 10%, white) !important;
   }
 
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child button[aria-pressed="true"] {
+    color: var(--green);
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child button[aria-pressed="true"] > strong {
+    transform: scale(1.03);
+  }
+
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > section[aria-label="Week calendar"] > div:last-child {
     display: none !important;
   }
