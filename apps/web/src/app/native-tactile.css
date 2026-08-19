@@ -93,7 +93,6 @@
   html[data-lifeos-standalone="true"] [data-lifeos-task-row="true"] [data-lifeos-task-edit="true"] {
     position: relative;
     z-index: 1;
-    background: inherit;
     backface-visibility: hidden;
   }
 
@@ -108,6 +107,34 @@
 
   html[data-lifeos-standalone="true"] [data-todo-filter="true"] {
     scroll-snap-align: start;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] {
+    touch-action: pan-y;
+    will-change: auto;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"]::before {
+    content: "";
+    width: 38px;
+    height: 5px;
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    z-index: 3;
+    border-radius: 999px;
+    background: rgba(70,76,73,.22);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] > header {
+    padding-top: 12px;
+    touch-action: none;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"][data-lifeos-more-dragging="true"] {
+    box-shadow: 0 14px 42px rgba(20,28,24,.13), inset 0 1px 0 rgba(255,255,255,.9);
   }
 }
 
@@ -129,7 +156,8 @@
 @media (prefers-reduced-motion: reduce) {
   html[data-lifeos-standalone="true"] [data-lifeos-task-row="true"],
   html[data-lifeos-standalone="true"] [data-lifeos-task-row="true"]::before,
-  html[data-lifeos-standalone="true"] [data-lifeos-task-row="true"]::after {
+  html[data-lifeos-standalone="true"] [data-lifeos-task-row="true"]::after,
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] {
     transition: none !important;
   }
 }
