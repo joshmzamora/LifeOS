@@ -12,7 +12,7 @@ function dueTime(task: Task): number {
 
 function priorityRank(task: Task): number {
   if (task.priority === "high") return 0;
-  if (task.priority === "medium") return 1;
+  if (task.priority === "normal") return 1;
   if (task.priority === "low") return 2;
   return 3;
 }
