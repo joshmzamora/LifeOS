@@ -48,9 +48,9 @@ export function snapCalendarMinute(minute: number, step = WEEK_SNAP_MINUTES): nu
 }
 
 export function dateAtCalendarMinute(day: Date, minute: number): Date {
-  const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.round(minute)));
+  const clamped = Math.max(0, Math.min(24 * 60, Math.round(minute)));
   const result = new Date(day);
-  result.setHours(Math.floor(clamped / 60), clamped % 60, 0, 0);
+  result.setHours(0, clamped, 0, 0);
   return result;
 }
 
