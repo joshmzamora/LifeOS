@@ -8,6 +8,7 @@ import {
   loadBrowserModelApiKey,
   loadBrowserModelSettings,
 } from "@/lib/coordinator/browser-ai-settings";
+import { shouldAutoApplyCoordinatorProposal } from "@/lib/coordinator/coordinator-auto-apply";
 import { interpretCoordinatorInput } from "@/lib/coordinator/browser-command-interpreter";
 import { OpenAICompatibleBrowserAdapter } from "@/lib/coordinator/browser-model-adapters";
 import type { CoordinatorPendingClarification, CoordinatorResult } from "@/lib/coordinator/types";
@@ -530,7 +531,7 @@ export function CoordinatorComposer({
             proposed.preview?.schedule.unscheduled[0]?.detail ?? "Your current schedule already satisfies that request, so I didn’t change anything.",
             { title: "No change needed" },
           );
-        } else if (proposed.risk.confirmation === "not_required") {
+        } else if (shouldAutoApplyCoordinatorProposal(proposed, interpreted.intent)) {
           const applied = await onApply(proposed.id);
           onApplied(applied);
           setReferencedWorkSessionId(referencedSessionFromProposal(proposed));
