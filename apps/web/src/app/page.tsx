@@ -3,8 +3,8 @@ import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
-import { MobileSheetGestures } from "@/components/mobile-sheet-gestures";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
+import { NativeTactileBridge } from "@/components/native-tactile-bridge";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { NoteContextApproval } from "@/components/note-context-approval";
 import { NotesSurface } from "@/components/notes-surface";
@@ -33,6 +33,7 @@ import "./today-clean.css";
 import "./today-hierarchy.css";
 import "./iphone-coordinator-fixes.css";
 import "./todo-native-shell.css";
+import "./native-tactile.css";
 
 export default function Home() {
   return (
@@ -43,7 +44,7 @@ export default function Home() {
       <TodoSurface />
       <DesktopWebChrome />
       <NativeContextInteractions />
-      <MobileSheetGestures />
+      <NativeTactileBridge />
       <MobileQuietAssistant />
       <NativeTabletChrome />
       <TabletMoreNotes />
