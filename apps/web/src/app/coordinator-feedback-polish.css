@@ -12,7 +12,7 @@
     min-height: 56px !important;
     max-height: 104px !important;
     position: fixed !important;
-    inset: auto 12px calc(96px + env(safe-area-inset-bottom)) 12px !important;
+    inset: auto 12px calc(158px + env(safe-area-inset-bottom)) 12px !important;
     z-index: 40 !important;
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto 34px !important;
@@ -26,7 +26,7 @@
   }
 
   .workspace > .change-receipt ~ .change-receipt {
-    bottom: calc(158px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(222px + env(safe-area-inset-bottom)) !important;
   }
 
   .workspace > .change-receipt > span {
