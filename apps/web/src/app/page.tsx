@@ -38,6 +38,7 @@ import "./iphone-coordinator-fixes.css";
 import "./todo-native-shell.css";
 import "./native-tactile.css";
 import "./native-system-behavior.css";
+import "./week-apple-native.css";
 
 export default function Home() {
   return (
