@@ -4,11 +4,6 @@ import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 
-function standalonePhone(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    && window.matchMedia("(max-width: 720px)").matches;
-}
-
 function selectedDateContext(): { value: string; label: string } | null {
   try {
     const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
@@ -48,8 +43,6 @@ function applySelectedDate(): void {
 
 export function MobileSelectedDateBridge() {
   useEffect(() => {
-    if (!standalonePhone()) return;
-
     let frame = 0;
     const schedule = () => {
       if (frame) return;
