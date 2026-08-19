@@ -149,11 +149,12 @@ export function NativeTactileBridge() {
     };
 
     const onClick = (event: MouseEvent) => {
-      if (performance.now() < suppressClickUntil) {
+      if (event.detail > 0 && performance.now() < suppressClickUntil) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
+      if (event.detail === 0) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       if (target.closest('[data-lifeos-task-toggle="true"], .form-actions .button-primary, .button-primary')) {
