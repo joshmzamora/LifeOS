@@ -77,6 +77,6 @@ describe("todo view model", () => {
   it("uses compact due labels", () => {
     expect(todoDueLabel(task("today", { due: "2026-08-18T23:59:00-05:00" }), NOW)).toBe("Today");
     expect(todoDueLabel(task("tomorrow", { due: "2026-08-19T23:59:00-05:00" }), NOW)).toBe("Tomorrow");
-    expect(todoDueLabel(task("later", { due: "2026-08-24T23:59:00-05:00" }), NOW)).toBe("Aug 24");
+    expect(todoDueLabel(task("later", { due: "2026-08-24T12:00:00Z" }), NOW)).toBe("Aug 24");
   });
 });
