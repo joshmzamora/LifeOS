@@ -48,7 +48,7 @@ function explicitMonthDate(text: string, now: Date): { date: Date; match: string
     if (date) return { date, match: monthFirst[0] };
   }
 
-  const numeric = /\\b(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{2,4}))?\\b/.exec(text);
+  const numeric = /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/.exec(text);
   if (numeric) {
     let year = numeric[3] ? Number(numeric[3]) : undefined;
     if (year !== undefined && year < 100) year += 2000;
@@ -92,7 +92,7 @@ function normalizeEventDateText(text: string, now: Date): { text: string; change
 }
 
 function titleCase(value: string): string {
-  const clean = value.replace(/\\s+/g, " ").trim();
+  const clean = value.replace(/\s+/g, " ").trim();
   if (!clean || clean !== clean.toLowerCase()) return clean;
   const small = new Set(["a", "an", "and", "at", "for", "in", "of", "on", "or", "the", "to"]);
   return clean.split(" ").map((word, index) => index > 0 && small.has(word)
@@ -102,26 +102,28 @@ function titleCase(value: string): string {
 
 function cleanEventTitle(text: string): string | undefined {
   let value = text
-    .replace(/^(?:please\\s+)?(?:add|schedule|put)\\s+(?:(?:an?|the)\\s+)?(?:event\\s+)?/i, "")
+    .replace(/^(?:please\s+)?(?:add|schedule|put)\s+(?:(?:an?|the)\s+)?(?:event\s+)?/i, "")
     .replace(new RegExp(`\\b(?:${MONTH_PATTERN})\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?\\b`, "gi"), " ")
-    .replace(/\\b\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?\\b/g, " ")
+    .replace(/\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/g, " ")
     .replace(new RegExp(`\\b(?:at\\s+)?${CLOCK_PATTERN}\\b`, "gi"), " ")
-    .replace(/\\b(?:today|tomorrow|tonight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\\b/gi, " ")
-    .replace(/\\bin\\s+\\d+\\s+days?\\b/gi, " ")
-    .replace(/\\bfor\\s+(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight)\\s*(?:hours?|hrs?|minutes?|mins?)\\b/gi, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\b(?:on\s+)?(?:(?:this|next)\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+\d{1,2}(?:st|nd|rd|th)?)?\b/gi, " ")
+    .replace(/\b(?:today|tomorrow|tonight)\b/gi, " ")
+    .replace(/\bin\s+\d+\s+days?\b/gi, " ")
+    .replace(/\bfor\s+(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight)\s*(?:hours?|hrs?|minutes?|mins?)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\b(?:on|at)\s*$/i, "")
     .trim();
 
   if (new RegExp(`${CLOCK_PATTERN}\\s+\\d{1,2}(?:st|nd|rd|th)?\\s*$`, "i").test(text.trim())) {
-    value = value.replace(/\\s+\\d{1,2}(?:st|nd|rd|th)?\\s*$/i, "").trim();
+    value = value.replace(/\s*\b\d{1,2}(?:st|nd|rd|th)?\s*$/i, "").trim();
   }
   return value ? titleCase(value) : undefined;
 }
 
 function titleCorrection(text: string): string | undefined {
-  const called = /\\bit(?:'|’)?s\\s+(?:called|named)\\s+(.+?)(?=\\s+(?:not|instead of)\\b|[,.;!?]|$)/i.exec(text)
-    ?? /\\bit\\s+is\\s+(?:called|named)\\s+(.+?)(?=\\s+(?:not|instead of)\\b|[,.;!?]|$)/i.exec(text)
-    ?? /\\b(?:title|name)\\s+(?:is|should be)\\s+(.+?)(?=\\s+(?:not|instead of)\\b|[,.;!?]|$)/i.exec(text);
+  const called = /\bit(?:'|’)?s\s+(?:called|named)\s+(.+?)(?=\s+(?:not|instead of)\b|[,.;!?]|$)/i.exec(text)
+    ?? /\bit\s+is\s+(?:called|named)\s+(.+?)(?=\s+(?:not|instead of)\b|[,.;!?]|$)/i.exec(text)
+    ?? /\b(?:title|name)\s+(?:is|should be)\s+(.+?)(?=\s+(?:not|instead of)\b|[,.;!?]|$)/i.exec(text);
   return called?.[1]?.trim() ? titleCase(called[1].trim()) : undefined;
 }
 
