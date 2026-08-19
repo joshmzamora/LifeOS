@@ -1,0 +1,385 @@
+/* Shared visual contract for LifeOS. Loaded last so every surface resolves to the same
+   typography, materials, control sizing, radii, separators, and interaction states. */
+
+:root {
+  --lifeos-ui-font: var(--lifeos-system-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+  --lifeos-ui-bg: color-mix(in srgb, var(--paper) 93%, white);
+  --lifeos-ui-bg-muted: color-mix(in srgb, var(--paper-deep) 72%, white);
+  --lifeos-ui-surface: color-mix(in srgb, var(--surface) 94%, white);
+  --lifeos-ui-surface-strong: color-mix(in srgb, var(--surface) 98%, white);
+  --lifeos-ui-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --lifeos-ui-fill-strong: color-mix(in srgb, var(--ink) 9%, transparent);
+  --lifeos-ui-accent: var(--green);
+  --lifeos-ui-accent-soft: color-mix(in srgb, var(--green) 9%, white);
+  --lifeos-ui-divider: color-mix(in srgb, var(--line) 76%, transparent);
+  --lifeos-ui-divider-strong: color-mix(in srgb, var(--line-dark) 58%, transparent);
+  --lifeos-ui-muted: color-mix(in srgb, var(--ink-soft) 88%, transparent);
+  --lifeos-ui-danger: #b1433c;
+  --lifeos-ui-radius-xs: 8px;
+  --lifeos-ui-radius-sm: 11px;
+  --lifeos-ui-radius-md: 14px;
+  --lifeos-ui-radius-lg: 18px;
+  --lifeos-ui-radius-sheet: 22px;
+  --lifeos-ui-control: 40px;
+  --lifeos-ui-row: 58px;
+  --lifeos-ui-topbar: 60px;
+  --lifeos-ui-shadow-popover: 0 14px 38px rgba(25, 32, 30, .13);
+  --lifeos-ui-shadow-sheet: 0 24px 64px rgba(25, 32, 30, .16);
+  --lifeos-ui-material: rgba(249, 249, 247, .92);
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--lifeos-ui-font);
+}
+
+/* One heading hierarchy everywhere. */
+.view-header h1,
+[data-todo-view="true"] h1,
+[data-week-calendar="true"] h1,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="intro"] h2,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="viewTitle"] h2,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sectionHeader"] h2 {
+  font-family: var(--lifeos-ui-font) !important;
+  font-weight: 760 !important;
+  letter-spacing: -.036em !important;
+}
+
+.eyebrow,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sectionEyebrow"] {
+  font-family: var(--lifeos-ui-font);
+  font-weight: 740;
+  letter-spacing: .075em;
+}
+
+/* Base app background and primary surfaces should feel like the same product. */
+html[data-lifeos-standalone="true"] body,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_surface"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_shell"] {
+  background: var(--lifeos-ui-bg) !important;
+}
+
+/* Shared top-bar material. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbar"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorHeader"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_topBar"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_sessionTopBar"] {
+  min-height: var(--lifeos-ui-topbar);
+  border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+  background: var(--lifeos-ui-material) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(22px) saturate(132%);
+  -webkit-backdrop-filter: blur(22px) saturate(132%);
+}
+
+/* A single icon-button language across Notes, Gym, UTD, and generic chrome. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_closeButton"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] > button:not([class*="newButton"]),
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorActions"] > button,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_listHeader"] > button,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopoverHeader"] > button,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_iconButton"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] a,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] button {
+  width: var(--lifeos-ui-control) !important;
+  height: var(--lifeos-ui-control) !important;
+  min-width: var(--lifeos-ui-control);
+  min-height: var(--lifeos-ui-control);
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--lifeos-ui-accent) !important;
+  box-shadow: none !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_closeButton"]:active,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] > button:active,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorActions"] > button:active,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_iconButton"]:active,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] a:active,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] button:active {
+  background: var(--lifeos-ui-fill-strong) !important;
+  transform: scale(.96);
+}
+
+/* Primary controls share sizing and shape. */
+.add-button,
+.sidebar-add,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_newButton"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_primaryAction"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_quickWorkout"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_addExercise"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_addSet"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="compactEvents"] button,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="eventActions"] button {
+  border-radius: var(--lifeos-ui-radius-sm) !important;
+  box-shadow: none !important;
+}
+
+/* One grouped-surface contract: same divider, radius, and quiet white material. */
+[data-todo-view="true"] section[aria-label="Task summary"],
+section[aria-label="More destinations"] > div:last-child,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_prList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historyList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_exerciseCard"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusGrid"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionGrid"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="essentialsGrid"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="compactEvents"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="eventList"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="garageGrid"] > [class*="garageCard"] {
+  border-color: var(--lifeos-ui-divider) !important;
+  border-radius: var(--lifeos-ui-radius-md) !important;
+  background: var(--lifeos-ui-surface) !important;
+  box-shadow: none !important;
+}
+
+/* Grouped rows use the same minimum target and separator weight. */
+section[aria-label="More destinations"] > div:last-child > button,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeRow"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"] > button,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineSummary"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historySummary"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusCard"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionTile"] {
+  min-height: var(--lifeos-ui-row) !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeRow"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"] > button,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineCard"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historyCard"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="compactEvents"] article,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="eventList"] article {
+  border-bottom-color: var(--lifeos-ui-divider) !important;
+}
+
+/* Search and input shells share the same neutral fill and radius. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_searchBox"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_createRoutineRow"] input,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_weightEntry"] input,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineEditor"] input,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineEditor"] select {
+  border: 1px solid var(--lifeos-ui-divider) !important;
+  border-radius: var(--lifeos-ui-radius-sm) !important;
+  background: var(--lifeos-ui-surface-strong) !important;
+  box-shadow: none !important;
+}
+
+/* Segmented controls should look identical regardless of feature. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_toolGroup"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_pageControls"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_unitSwitch"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] {
+  gap: 2px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: var(--lifeos-ui-radius-sm) !important;
+  background: var(--lifeos-ui-fill-strong) !important;
+  box-shadow: none !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_toolGroup"] button,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_pageControls"] button,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_unitSwitch"] button,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button {
+  border-radius: var(--lifeos-ui-radius-xs) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_toolGroup"] button[data-active="true"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_unitSwitch"] button[data-active="true"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button[data-active="true"] {
+  background: var(--lifeos-ui-surface-strong) !important;
+  color: var(--lifeos-ui-accent) !important;
+  box-shadow: 0 1px 4px rgba(25, 32, 30, .07) !important;
+}
+
+/* Secondary cards and stat cells should not introduce a second visual language. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_voiceHero"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_transcriptCard"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_liveTranscript"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_lastWorkout"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_miniStats"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_progressCards"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="diningShell"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="parkingSummary"] {
+  border-color: var(--lifeos-ui-divider) !important;
+  border-radius: var(--lifeos-ui-radius-md) !important;
+  box-shadow: none !important;
+}
+
+/* Popovers and sheets use one elevated treatment. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sourceSheet"],
+.lifeos-task-action-sheet,
+[class*="confirm-action-sheet_panel"] {
+  border: 1px solid var(--lifeos-ui-divider) !important;
+  border-radius: var(--lifeos-ui-radius-sheet) !important;
+  background: color-mix(in srgb, var(--lifeos-ui-surface) 94%, transparent) !important;
+  box-shadow: var(--lifeos-ui-shadow-sheet) !important;
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.lifeos-task-action-list,
+[class*="confirm-action-sheet_actions"] {
+  border-color: var(--lifeos-ui-divider) !important;
+}
+
+.lifeos-task-action-list > button + button,
+.lifeos-task-action-cancel,
+[class*="confirm-action-sheet_actions"] button + button {
+  border-color: var(--lifeos-ui-divider) !important;
+}
+
+.lifeos-task-action-list > button,
+.lifeos-task-action-cancel,
+[class*="confirm-action-sheet_actions"] button {
+  font-family: var(--lifeos-ui-font) !important;
+}
+
+.lifeos-task-action-list > button[data-kind="danger"],
+[class*="confirm-action-sheet_destructive"] {
+  color: var(--lifeos-ui-danger) !important;
+}
+
+/* Notes list selection and icon wells match other selected/fill states. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button[data-active="true"] {
+  background: var(--lifeos-ui-surface-strong) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteTypeIcon"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorIdentity"] > span,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_linkOptions"] > button > span:first-child,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_rowIcon"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusIcon"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionIcon"] {
+  border-radius: var(--lifeos-ui-radius-sm) !important;
+  background: var(--lifeos-ui-accent-soft) !important;
+  color: var(--lifeos-ui-accent) !important;
+}
+
+/* Bottom navigation material should match the rest of the app shell. */
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] {
+  border: 1px solid var(--lifeos-ui-divider) !important;
+  border-radius: 20px !important;
+  background: var(--lifeos-ui-material) !important;
+  box-shadow: 0 8px 24px rgba(20, 24, 22, .09) !important;
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] button[data-active="true"] {
+  background: var(--lifeos-ui-accent-soft) !important;
+  color: var(--lifeos-ui-accent) !important;
+}
+
+/* UTD keeps its identity through its mark and orange accent, not through different chrome. */
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] {
+  --lifeos-ui-accent: var(--utd-green, var(--green));
+  --lifeos-ui-accent-soft: color-mix(in srgb, var(--utd-green, var(--green)) 9%, white);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="appHeader"] {
+  border-bottom-color: var(--lifeos-ui-divider) !important;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandMark"] {
+  border-radius: var(--lifeos-ui-radius-sm) !important;
+}
+
+/* Focus treatment is the same everywhere. */
+:where(
+  .add-button,
+  .sidebar-add,
+  .nav-item,
+  [data-todo-view="true"] button,
+  [data-week-calendar="true"] button,
+  html[data-lifeos-notes-view="true"] button,
+  html[data-lifeos-gym-view="true"] button,
+  html[data-lifeos-utd-view="true"] button,
+  html[data-lifeos-utd-view="true"] a
+):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--lifeos-ui-accent) 62%, white) !important;
+  outline-offset: 2px;
+}
+
+/* Coarse pointers get one tactile response instead of each feature inventing its own. */
+@media (hover: none) and (pointer: coarse) {
+  :where(
+    .add-button,
+    .sidebar-add,
+    .nav-item,
+    [data-todo-view="true"] button,
+    [data-week-calendar="true"] button,
+    html[data-lifeos-notes-view="true"] button,
+    html[data-lifeos-gym-view="true"] button,
+    html[data-lifeos-utd-view="true"] button
+  ):active {
+    transition-duration: 70ms !important;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --lifeos-ui-control: 42px;
+    --lifeos-ui-row: 60px;
+    --lifeos-ui-topbar: 58px;
+    --lifeos-ui-radius-sheet: 20px;
+  }
+
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong,
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1,
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
+    font-size: 28px !important;
+    line-height: 1.05 !important;
+  }
+
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button,
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeRow"],
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"] > button,
+  section[aria-label="More destinations"] > div:last-child > button {
+    min-height: var(--lifeos-ui-row) !important;
+  }
+
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"],
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sourceSheet"],
+  .lifeos-task-action-sheet,
+  [class*="confirm-action-sheet_panel"] {
+    border-radius: var(--lifeos-ui-radius-sheet) var(--lifeos-ui-radius-sheet) 0 0 !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"],
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sourceSheet"],
+  .lifeos-task-action-sheet,
+  [class*="confirm-action-sheet_panel"] {
+    border-radius: var(--lifeos-ui-radius-lg) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    .add-button,
+    .sidebar-add,
+    .nav-item,
+    html[data-lifeos-notes-view="true"] button,
+    html[data-lifeos-gym-view="true"] button,
+    html[data-lifeos-utd-view="true"] button,
+    .lifeos-task-action-sheet,
+    [class*="confirm-action-sheet_panel"]
+  ) {
+    transition: none !important;
+    animation: none !important;
+  }
+}
