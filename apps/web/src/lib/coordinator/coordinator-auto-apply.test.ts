@@ -5,7 +5,7 @@ import { coordinatorAppliedSummary, shouldAutoApplyCoordinatorProposal } from ".
 const eventIntent: AtomicLifeOSIntent = {
   kind: "create_event",
   event: {
-    title: "Sirius Hall meeting",
+    title: "Sirius Hall Meeting",
     start: "2026-08-23T16:30:00.000Z",
     end: "2026-08-23T17:30:00.000Z",
     category: "Personal",
@@ -20,7 +20,7 @@ function proposal(overrides: Partial<LifeChangeProposal> = {}): LifeChangePropos
     commandId: "command-1",
     createdAt: "2026-08-18T20:44:00.000Z",
     status: "ready_for_review",
-    understoodIntent: { kind: "create_event", summary: "Add Sirius Hall meeting." },
+    understoodIntent: { kind: "create_event", summary: "Add Sirius Hall Meeting." },
     baseline: { workspaceRevision: 1, stateFingerprint: "state" },
     missing: [],
     clarifications: [],
@@ -31,7 +31,7 @@ function proposal(overrides: Partial<LifeChangeProposal> = {}): LifeChangePropos
       before: null,
       after: {
         id: "event-1",
-        title: "Sirius Hall meeting",
+        title: "Sirius Hall Meeting",
         start: "2026-08-23T16:30:00.000Z",
         end: "2026-08-23T17:30:00.000Z",
         category: "Personal",
@@ -82,10 +82,11 @@ describe("coordinator proposal auto-apply", () => {
     }), intent)).toBe(true);
   });
 
-  it("uses a concrete event receipt instead of a generic applied-change message", () => {
+  it("uses a concrete event receipt with the actual time range", () => {
     const summary = coordinatorAppliedSummary(eventIntent, "Applied 1 LifeOS change.");
-    expect(summary).toContain("Added Sirius Hall meeting");
+    expect(summary).toContain("Added Sirius Hall Meeting");
     expect(summary).toContain("Aug 23");
     expect(summary).toContain("4:30");
+    expect(summary).toContain("5:30");
   });
 });
