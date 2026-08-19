@@ -27,6 +27,8 @@ const understandingSchema = z.object({
   estimatedMinutes: z.number().int().positive().optional(),
   start: z.string().optional(),
   end: z.string().optional(),
+  notes: z.string().optional(),
+  optionalDetailsResolved: z.boolean().optional(),
   dateHint: z.enum(["today", "tomorrow", "tonight", "morning", "afternoon", "evening"]).optional(),
   notBefore: z.string().optional(),
   confidence: z.number().min(0).max(1),
@@ -80,7 +82,7 @@ export class OpenAICompatibleBrowserAdapter implements BrowserCommandAdapter {
       abortSignal: signal,
       system: [
         "You interpret one user message for LifeOS. Return only the requested typed structure.",
-        "Never invent entity IDs, times, dates, durations, or completion state.",
+        "Never invent entity IDs, times, dates, durations, notes, or completion state.",
         "Use target for fuzzy entity names. Use ISO timestamps only when the user stated enough information.",
         "Use clear_schedule_window when the user wants scheduled work removed from a named period, such as make Friday night free or move the rest of tonight.",
         "When pendingUnderstanding is present, treat the user message as its follow-up answer and preserve already understood fields.",
