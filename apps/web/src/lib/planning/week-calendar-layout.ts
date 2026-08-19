@@ -29,7 +29,7 @@ export function weekVisibleWindow(planningDayStart: string, planningDayEnd: stri
   const plannedEnd = parseClock(planningDayEnd, 22 * 60);
   const startMinute = Math.max(0, Math.floor((plannedStart - 60) / 60) * 60);
   const rawEnd = Math.min(24 * 60, Math.ceil((plannedEnd + 60) / 60) * 60);
-  const endMinute = Math.max(startMinute + 6 * 60, rawEnd);
+  const endMinute = Math.min(24 * 60, Math.max(startMinute + 6 * 60, rawEnd));
   const hours = Array.from(
     { length: Math.max(1, Math.ceil((endMinute - startMinute) / 60)) },
     (_, index) => startMinute / 60 + index,
