@@ -1,0 +1,26 @@
+.week-native-preview-dismiss {
+  position: fixed;
+  inset: 0;
+  z-index: 1790;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.week-native-event-preview {
+  z-index: 1800;
+}
+
+.week-native-event {
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 720px) {
+  .week-native-preview-dismiss,
+  .week-native-event-preview {
+    display: none;
+  }
+}
