@@ -28,6 +28,33 @@
   transform: scale(.96);
 }
 
+[data-week-calendar="true"] section[aria-label="Week calendar"] div[aria-hidden="true"] > strong[style] {
+  position: absolute;
+  right: 5px;
+  z-index: 30;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: #ff3b30;
+  font-size: 8px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+[data-week-calendar="true"] [aria-label$="touch and hold, empty time to add an event."] {
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: fine) {
+  [data-week-calendar="true"] [aria-label$="touch and hold, empty time to add an event."] {
+    cursor: cell;
+  }
+}
+
 @media (max-width: 720px) {
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"] {
     width: auto;
