@@ -28,8 +28,8 @@ export function weekVisibleWindow(planningDayStart: string, planningDayEnd: stri
   const plannedStart = parseClock(planningDayStart, 8 * 60);
   const plannedEnd = parseClock(planningDayEnd, 22 * 60);
   const startMinute = Math.max(0, Math.floor((plannedStart - 60) / 60) * 60);
-  const rawEnd = Math.min(24 * 60, Math.ceil((plannedEnd + 60) / 60) * 60);
-  const endMinute = Math.min(24 * 60, Math.max(startMinute + 6 * 60, rawEnd));
+  const paddedEnd = Math.ceil((plannedEnd + 60) / 60) * 60;
+  const endMinute = Math.min(24 * 60, Math.max(startMinute + 6 * 60, paddedEnd));
   const hours = Array.from(
     { length: Math.max(1, Math.ceil((endMinute - startMinute) / 60)) },
     (_, index) => startMinute / 60 + index,
@@ -69,7 +69,11 @@ export function isAllDayLike(start: Date, end: Date): boolean {
   return durationMinutes >= 12 * 60 || (midnightStart && midnightEnd && durationMinutes >= 23 * 60);
 }
 
-export function currentTimeTop(now: Date, window: Pick<WeekVisibleWindow, "startMinute" | "endMinute">, hourHeight = WEEK_HOUR_HEIGHT): number | null {
+export function currentTimeTop(
+  now: Date,
+  window: Pick<WeekVisibleWindow, "startMinute" | "endMinute">,
+  hourHeight = WEEK_HOUR_HEIGHT,
+): number | null {
   const minute = localMinuteOfDay(now);
   if (minute < window.startMinute || minute > window.endMinute) return null;
   return ((minute - window.startMinute) / 60) * hourHeight;
