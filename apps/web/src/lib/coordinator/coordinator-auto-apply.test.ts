@@ -1,6 +1,6 @@
 import type { AtomicLifeOSIntent, LifeChangeProposal } from "@lifeos/commands";
 import { describe, expect, it } from "vitest";
-import { shouldAutoApplyCoordinatorProposal } from "./coordinator-auto-apply";
+import { coordinatorAppliedSummary, shouldAutoApplyCoordinatorProposal } from "./coordinator-auto-apply";
 
 const eventIntent: AtomicLifeOSIntent = {
   kind: "create_event",
@@ -80,5 +80,12 @@ describe("coordinator proposal auto-apply", () => {
     expect(shouldAutoApplyCoordinatorProposal(proposal({
       risk: { level: "routine_reversible", confirmation: "not_required", reasons: [], reversible: true },
     }), intent)).toBe(true);
+  });
+
+  it("uses a concrete event receipt instead of a generic applied-change message", () => {
+    const summary = coordinatorAppliedSummary(eventIntent, "Applied 1 LifeOS change.");
+    expect(summary).toContain("Added Sirius Hall meeting");
+    expect(summary).toContain("Aug 23");
+    expect(summary).toContain("4:30");
   });
 });
