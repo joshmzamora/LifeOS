@@ -432,3 +432,207 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] {
     animation: none !important;
   }
 }
+
+/* Final iPhone To Do contract. These semantic hooks intentionally outrank older
+   presentation layers so the installed app cannot fall back to oversized cards. */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-view="true"] {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-header="true"] {
+    min-height: 54px !important;
+    margin: 0 !important;
+    padding: 0 0 7px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-header="true"] p,
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-open-count="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-header="true"] h1 {
+    margin: 0 !important;
+    font-family: var(--lifeos-ui-font) !important;
+    font-size: 30px !important;
+    font-weight: 720 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-add="true"] {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 11px !important;
+    background: var(--lifeos-ui-surface) !important;
+    scroll-snap-type: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] > button {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 5px 2px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--lifeos-ui-divider) !important;
+    border-bottom: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] > button:last-child {
+    border-right: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] > button[data-active="true"] {
+    background: color-mix(in srgb, var(--green) 6%, transparent) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] > button > span:first-child {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] strong {
+    font-family: var(--lifeos-ui-font) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-summary="true"] small {
+    font-size: 8.5px !important;
+    font-weight: 560 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-toolbar="true"] {
+    top: max(0px, env(safe-area-inset-top)) !important;
+    gap: 6px !important;
+    margin: 0 0 10px !important;
+    padding: 5px 0 7px !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    background: color-mix(in srgb, var(--lifeos-ui-bg) 95%, transparent) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-filters="true"] {
+    width: 100% !important;
+    gap: 1px !important;
+    margin: 0 -2px !important;
+    padding: 0 2px !important;
+    overflow-x: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-filters="true"] > button {
+    min-height: 30px !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-filters="true"] > button[data-active="true"] {
+    background: color-mix(in srgb, var(--green) 7%, transparent) !important;
+    color: var(--green) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-search="true"] {
+    min-height: 38px !important;
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 10px !important;
+    background: var(--lifeos-ui-surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-sort="true"] {
+    width: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 10px !important;
+    background: var(--lifeos-ui-surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-list="true"] {
+    margin: 0 !important;
+    overflow: visible !important;
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 11px !important;
+    background: var(--lifeos-ui-surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-task="true"] {
+    min-height: 60px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-task="true"][data-priority="normal"] [data-todo-meta="priority"],
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-meta="schedule-type"],
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-meta="session"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-task="true"][data-completed="true"] [data-bucket="completed"],
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-task="true"][data-completed="true"] [data-todo-effort="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-menu="true"] {
+    width: auto !important;
+    position: fixed !important;
+    top: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+    z-index: 90 !important;
+    padding: 5px !important;
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--lifeos-ui-surface) 96%, transparent) !important;
+    box-shadow: 0 16px 42px rgba(25, 32, 30, .16) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] [data-todo-menu="true"] > button {
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+  }
+}
