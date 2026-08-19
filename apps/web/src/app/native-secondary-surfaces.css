@@ -1,0 +1,527 @@
+/* Final native polish for secondary LifeOS surfaces. Visual only. */
+
+/* Notes: keep the strong Notes-style split view, but remove extra card/shadow noise. */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_surface"] {
+  background: #f5f5f2;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbar"] {
+  border-bottom-color: rgba(60, 60, 67, .08);
+  background: rgba(248, 248, 246, .94);
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_closeButton"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] > button,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorActions"] > button,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_listHeader"] > button {
+  background: transparent;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_closeButton"]:active,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] > button:active,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorActions"] > button:active {
+  background: rgba(118, 118, 128, .1);
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] [class*="newButton"] {
+  min-width: 68px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteList"] {
+  background: rgba(235, 234, 229, .72);
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_searchBox"] {
+  border: 1px solid rgba(60, 60, 67, .06);
+  background: rgba(255, 255, 255, .7);
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] {
+  gap: 0;
+  padding-inline: 6px;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button {
+  min-height: 64px;
+  border-radius: 10px;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button[data-active="true"] {
+  background: rgba(255, 255, 255, .78);
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteTypeIcon"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorIdentity"] > span,
+html[data-lifeos-notes-view="true"] [class*="notes-surface_linkOptions"] > button > span:first-child {
+  background: rgba(23, 63, 56, .07);
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editor"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorHeader"] {
+  background-color: #f7f7f4;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editorHeader"] {
+  border-bottom-color: rgba(60, 60, 67, .07);
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_pencilToolbar"] {
+  min-height: 54px;
+  border-bottom-color: rgba(60, 60, 67, .07);
+  background: rgba(247, 247, 244, .94);
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_toolGroup"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_pageControls"] {
+  border-color: rgba(60, 60, 67, .07);
+  background: rgba(255, 255, 255, .62);
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_toolGroup"] button[data-active="true"] {
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_paperViewport"] {
+  background: #ecebe7;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_paper"] {
+  box-shadow: 0 3px 16px rgba(45, 45, 40, .08);
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_voiceHero"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_transcriptCard"],
+html[data-lifeos-notes-view="true"] [class*="notes-surface_liveTranscript"] {
+  border-color: rgba(60, 60, 67, .07);
+  background: rgba(255, 255, 255, .68);
+  box-shadow: none;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"] {
+  border-color: rgba(60, 60, 67, .08);
+  border-radius: 16px;
+  box-shadow: 0 14px 42px rgba(25, 32, 30, .14);
+}
+
+/* Gym: make the workout logger read as grouped iOS lists, not a card dashboard. */
+html[data-lifeos-gym-view="true"] [class*="gym-surface_shell"] {
+  background: #f5f5f3;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_topBar"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_sessionTopBar"] {
+  border-bottom-color: rgba(60, 60, 67, .07);
+  background: rgba(247, 247, 245, .94);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_iconButton"] {
+  background: transparent;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_iconButton"]:active {
+  background: rgba(118, 118, 128, .1);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_screen"] {
+  gap: 20px;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_quickWorkout"] {
+  min-height: 70px;
+  border-radius: 15px;
+  box-shadow: none;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bigIcon"] {
+  border-radius: 11px;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_sectionTitle"] > strong {
+  font-size: 17px;
+  font-weight: 720;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_prList"] {
+  border-color: rgba(60, 60, 67, .07);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .78);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeRow"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"] > button {
+  min-height: 60px;
+  border-bottom-color: rgba(60, 60, 67, .07);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_rowIcon"] {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_lastWorkout"] {
+  min-height: 62px;
+  border-color: rgba(60, 60, 67, .07);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .78);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_miniStats"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_progressCards"] {
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid rgba(60, 60, 67, .07);
+  border-radius: 14px;
+  background: rgba(60, 60, 67, .07);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_miniStats"] > div,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_progressCards"] > div {
+  min-height: 70px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, .8);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineList"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historyList"] {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid rgba(60, 60, 67, .07);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .8);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineCard"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historyCard"] {
+  border: 0;
+  border-bottom: 1px solid rgba(60, 60, 67, .07);
+  border-radius: 0;
+  background: transparent;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineCard"]:last-child,
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historyCard"]:last-child {
+  border-bottom: 0;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_exerciseCard"] {
+  border-color: rgba(60, 60, 67, .07);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_routineEditor"],
+html[data-lifeos-gym-view="true"] [class*="gym-surface_historyDetails"] {
+  border-top-color: rgba(60, 60, 67, .07);
+  background: rgba(248, 248, 248, .72);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] {
+  left: 8px;
+  right: 8px;
+  min-height: 58px;
+  padding: 4px;
+  border-color: rgba(60, 60, 67, .08);
+  border-radius: 20px;
+  background: rgba(249, 249, 248, .94);
+  box-shadow: 0 8px 24px rgba(20, 24, 22, .1);
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] button {
+  min-height: 48px;
+  border-radius: 15px;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] button[data-active="true"] {
+  background: color-mix(in srgb, var(--green) 8%, transparent);
+}
+
+/* UTD: remove the mini marketing-dashboard look and use a quieter campus app hierarchy. */
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] {
+  --utd-native-divider: color-mix(in srgb, var(--line-dark) 45%, transparent);
+  --utd-native-group: color-mix(in srgb, var(--surface) 86%, white);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="appHeader"] {
+  min-height: 72px;
+  padding: 9px 2px 13px;
+  border-bottom: 1px solid var(--utd-native-divider);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandMark"] {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] span {
+  color: var(--utd-green);
+  letter-spacing: .05em;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 29px;
+  font-weight: 730;
+  letter-spacing: -.045em;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] a,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--utd-green) 8%, transparent);
+  color: var(--utd-green);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] {
+  gap: 2px;
+  margin-top: 10px;
+  padding: 3px;
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ink-soft) 9%, transparent);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button {
+  min-height: 35px;
+  border-radius: 9px;
+  font-size: 10px;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button[data-active="true"] {
+  background: color-mix(in srgb, white 94%, var(--surface));
+  box-shadow: 0 1px 4px rgba(25, 32, 30, .08);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="intro"] h2,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="viewTitle"] h2,
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sectionHeader"] h2 {
+  font-family: var(--sans);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusGrid"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionGrid"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="essentialsGrid"] {
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--utd-native-divider);
+  border-radius: 14px;
+  background: var(--utd-native-divider);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusCard"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionTile"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--utd-native-group);
+  box-shadow: none;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusCard"] {
+  min-height: 118px;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionTile"] {
+  min-height: 64px;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusIcon"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionIcon"] {
+  background: color-mix(in srgb, var(--utd-green) 7%, transparent);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="compactEvents"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="eventList"] {
+  border-color: var(--utd-native-divider);
+  border-radius: 14px;
+  background: var(--utd-native-group);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="diningShell"],
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="parkingSummary"] {
+  border-color: var(--utd-native-divider);
+  border-radius: 14px;
+  background: var(--utd-native-group);
+  box-shadow: none;
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="garageGrid"] {
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--utd-native-divider);
+  border-radius: 14px;
+  background: var(--utd-native-divider);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="garageCard"] {
+  border: 0;
+  border-radius: 0;
+  background: var(--utd-native-group);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sourceBackdrop"] {
+  background: rgba(19, 25, 23, .22);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sourceSheet"] {
+  border-color: rgba(60, 60, 67, .08);
+  border-radius: 22px;
+  background: rgba(248, 248, 246, .97);
+  box-shadow: 0 18px 50px rgba(25, 32, 30, .16);
+}
+
+/* Existing native task action sheets: separate the action group from Cancel like iOS. */
+@media (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .lifeos-task-action-layer {
+    background: rgba(18, 24, 22, .22);
+    backdrop-filter: blur(4px) saturate(110%);
+    -webkit-backdrop-filter: blur(4px) saturate(110%);
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-sheet {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-grabber {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-sheet > header,
+  html[data-lifeos-standalone="true"] .lifeos-task-action-list {
+    background: rgba(249, 249, 248, .96);
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-sheet > header {
+    padding: 14px 18px 11px;
+    border: 1px solid rgba(60, 60, 67, .08);
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-list {
+    overflow: hidden;
+    border: 1px solid rgba(60, 60, 67, .08);
+    border-top: 0;
+    border-radius: 0 0 18px 18px;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-list > button,
+  html[data-lifeos-standalone="true"] .lifeos-task-action-cancel {
+    min-height: 56px;
+    background: transparent;
+    font-size: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-task-action-cancel {
+    margin-top: 8px;
+    border: 1px solid rgba(60, 60, 67, .08);
+    border-radius: 18px;
+    background: rgba(249, 249, 248, .96);
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] [class*="newButton"] {
+    width: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    background: transparent;
+    color: #173f38;
+  }
+
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_noteList"] {
+    background: #f5f5f2;
+  }
+
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button {
+    min-height: 66px;
+    border-bottom: 1px solid rgba(60, 60, 67, .055);
+    border-radius: 0;
+  }
+
+  html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button[data-active="true"] {
+    border-radius: 10px;
+  }
+
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1 {
+    font-size: 29px;
+  }
+
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_mainScroll"] {
+    padding-inline: 10px;
+  }
+
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_miniStats"] > div,
+  html[data-lifeos-gym-view="true"] [class*="gym-surface_progressCards"] > div {
+    min-height: 66px;
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="appHeader"] {
+    min-height: 62px;
+    padding-top: 5px;
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandMark"] {
+    width: 34px;
+    height: 34px;
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] span {
+    display: none;
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
+    font-size: 25px;
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusGrid"],
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionGrid"],
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="essentialsGrid"],
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="garageGrid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="statusCard"] {
+    min-height: 106px;
+  }
+
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="actionTile"] {
+    min-height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-notes-view="true"] *,
+  html[data-lifeos-gym-view="true"] *,
+  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] * {
+    transition: none !important;
+  }
+}
