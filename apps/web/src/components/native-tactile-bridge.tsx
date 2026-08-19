@@ -25,6 +25,16 @@ type LongPress = {
   timer: number;
 };
 
+type MoreSheetDrag = {
+  pointerId: number;
+  sheet: HTMLElement;
+  startY: number;
+  lastY: number;
+  lastAt: number;
+  previousY: number;
+  previousAt: number;
+};
+
 const TODO_ROW = '[data-lifeos-task-row="true"]';
 const SWIPE_THRESHOLD = 68;
 const LONG_PRESS_MS = 430;
@@ -88,6 +98,20 @@ function resetSwipe(row: HTMLElement, animate = true): void {
   }, duration + 12);
 }
 
+function resetMoreSheet(sheet: HTMLElement, animate = true): void {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = animate && !reduced ? 210 : 0;
+  sheet.style.transition = duration ? `transform ${duration}ms cubic-bezier(.22,.72,.2,1.05)` : "none";
+  sheet.style.transform = "translate3d(-50%,0,0)";
+  delete sheet.dataset.lifeosMoreDragging;
+  window.setTimeout(() => {
+    if (!sheet.isConnected) return;
+    sheet.style.removeProperty("transition");
+    sheet.style.removeProperty("transform");
+    sheet.style.removeProperty("will-change");
+  }, duration + 12);
+}
+
 function resisted(delta: number): number {
   const sign = Math.sign(delta);
   const distance = Math.abs(delta);
@@ -101,6 +125,7 @@ export function NativeTactileBridge() {
 
     let swipe: TodoSwipe | null = null;
     let longPress: LongPress | null = null;
+    let moreDrag: MoreSheetDrag | null = null;
     let suppressClickUntil = 0;
     let annotateFrame = 0;
 
@@ -144,9 +169,26 @@ export function NativeTactileBridge() {
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
+
+      const moreSheet = target.closest<HTMLElement>('section[aria-label="More destinations"]');
+      if (moreSheet && target.closest("header") && !target.closest("button")) {
+        moreDrag = {
+          pointerId: event.pointerId,
+          sheet: moreSheet,
+          startY: event.clientY,
+          lastY: event.clientY,
+          lastAt: event.timeStamp,
+          previousY: event.clientY,
+          previousAt: event.timeStamp,
+        };
+        moreSheet.dataset.lifeosMoreDragging = "true";
+        moreSheet.style.willChange = "transform";
+        moreSheet.style.transition = "none";
+        return;
+      }
+
       const row = target.closest<HTMLElement>(TODO_ROW);
       if (!row) return;
-
       const hardInteractive = target.closest('[data-lifeos-task-toggle="true"], [data-lifeos-task-more="true"], input, textarea, select, a, [contenteditable="true"]');
       if (hardInteractive) return;
 
@@ -179,6 +221,18 @@ export function NativeTactileBridge() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (moreDrag?.pointerId === event.pointerId) {
+        event.preventDefault();
+        moreDrag.previousY = moreDrag.lastY;
+        moreDrag.previousAt = moreDrag.lastAt;
+        moreDrag.lastY = event.clientY;
+        moreDrag.lastAt = event.timeStamp;
+        const dy = event.clientY - moreDrag.startY;
+        const y = dy < 0 ? Math.max(-10, dy * .12) : dy < 150 ? dy : 150 + (dy - 150) * .3;
+        moreDrag.sheet.style.transform = `translate3d(-50%,${y}px,0)`;
+        return;
+      }
+
       if (longPress?.pointerId === event.pointerId) {
         if (Math.hypot(event.clientX - longPress.startX, event.clientY - longPress.startY) > 11) cancelLongPress();
       }
@@ -221,6 +275,26 @@ export function NativeTactileBridge() {
     };
 
     const finish = (event: PointerEvent) => {
+      if (moreDrag?.pointerId === event.pointerId) {
+        const current = moreDrag;
+        moreDrag = null;
+        const dy = Math.max(0, current.lastY - current.startY);
+        const elapsed = Math.max(1, current.lastAt - current.previousAt);
+        const velocity = (current.lastY - current.previousY) / elapsed;
+        if (dy < 84 && !(dy > 38 && velocity > .55)) {
+          resetMoreSheet(current.sheet);
+          return;
+        }
+        feedback("commit");
+        current.sheet.style.transition = "transform 180ms cubic-bezier(.32,.72,0,1)";
+        current.sheet.style.transform = "translate3d(-50%,115%,0)";
+        window.setTimeout(() => {
+          current.sheet.querySelector<HTMLButtonElement>('button[aria-label="Close More"]')?.click();
+          resetMoreSheet(current.sheet, false);
+        }, 145);
+        return;
+      }
+
       if (longPress?.pointerId === event.pointerId) cancelLongPress();
       if (!swipe || swipe.pointerId !== event.pointerId) return;
       const current = swipe;
@@ -253,6 +327,11 @@ export function NativeTactileBridge() {
     };
 
     const cancel = (event: PointerEvent) => {
+      if (moreDrag?.pointerId === event.pointerId) {
+        const sheet = moreDrag.sheet;
+        moreDrag = null;
+        resetMoreSheet(sheet);
+      }
       if (longPress?.pointerId === event.pointerId) cancelLongPress();
       if (!swipe || swipe.pointerId !== event.pointerId) return;
       const row = swipe.row;
@@ -270,6 +349,7 @@ export function NativeTactileBridge() {
       if (annotateFrame) window.cancelAnimationFrame(annotateFrame);
       cancelLongPress();
       if (swipe) resetSwipe(swipe.row, false);
+      if (moreDrag) resetMoreSheet(moreDrag.sheet, false);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
