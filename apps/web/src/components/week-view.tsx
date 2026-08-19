@@ -2,14 +2,8 @@
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import {
-  addDays,
-  expandEvents,
-  formatTime,
-  getWeekDays,
-  isSameLocalDay,
-} from "@/lib/dates/calendar";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
@@ -28,7 +22,7 @@ interface WeekViewProps {
   anchorDate: Date;
   onChangeAnchor(date: Date): void;
   onSelectDate(date: Date): void;
-  onAddOnDate(date: Date): void;
+  onAddOnDate?(date: Date): void;
   onEditEvent(id: string): void;
   preferences: LifeOSPreferences;
 }
@@ -54,11 +48,7 @@ type WeekEntry =
       status: WorkSessionStatus;
     };
 
-type SwipeWeekGesture = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-};
+type SwipeWeekGesture = { pointerId: number; startX: number; startY: number };
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
@@ -87,7 +77,7 @@ function saveStoredWeekAnchor(date: Date): void {
   try {
     window.sessionStorage.setItem(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
   } catch {
-    // Week restoration is a convenience; navigation should still work without storage.
+    // Week restoration is optional.
   }
 }
 
@@ -160,7 +150,6 @@ export function WeekView({
   const [mode, setMode] = useState<WeekMode>(initialWeekMode);
   const [now, setNow] = useState(() => new Date());
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
-  const today = now;
   const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
     const index = days.findIndex((day) => isSameLocalDay(day, new Date()));
     return index >= 0 ? index : 0;
@@ -181,32 +170,28 @@ export function WeekView({
   const dailyCapacityMinutes = planningDayHours(preferences) * 60;
   const visibleWindow = weekVisibleWindow(preferences.planningDayStart, preferences.planningDayEnd);
   const timelineHeight = ((visibleWindow.endMinute - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT;
-
-  const entriesByDay = useMemo(() => days.map((day) => {
-    const dayOccurrences = occurrences.filter((item) => isSameLocalDay(item.start, day));
-    const daySessions = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day));
-    return [
-      ...dayOccurrences.map((item): WeekEntry => ({
-        kind: "event",
-        key: item.occurrenceId,
-        title: item.title,
-        start: item.start,
-        end: item.end,
-        schedulingType: item.schedulingType,
-        eventId: item.eventId,
-        recurring: Boolean(item.recurrence),
-      })),
-      ...daySessions.map((session): WeekEntry => ({
-        kind: "work",
-        key: session.id,
-        title: tasks.get(session.taskId)?.title ?? "Task work session",
-        start: new Date(session.plannedStart),
-        end: new Date(session.plannedEnd),
-        schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
-        status: session.status,
-      })),
-    ].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
-  }), [days, occurrences, sessions, tasks]);
+  const entriesByDay = days.map((day) => {
+    const events = occurrences.filter((item) => isSameLocalDay(item.start, day)).map((item): WeekEntry => ({
+      kind: "event",
+      key: item.occurrenceId,
+      title: item.title,
+      start: item.start,
+      end: item.end,
+      schedulingType: item.schedulingType,
+      eventId: item.eventId,
+      recurring: Boolean(item.recurrence),
+    }));
+    const work = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day)).map((session): WeekEntry => ({
+      kind: "work",
+      key: session.id,
+      title: tasks.get(session.taskId)?.title ?? "Task work session",
+      start: new Date(session.plannedStart),
+      end: new Date(session.plannedEnd),
+      schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
+      status: session.status,
+    }));
+    return [...events, ...work].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
+  });
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -240,7 +225,7 @@ export function WeekView({
       autoScrolledWeek.current = weekKey;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [days, mode, now, visibleWindow]);
+  }, [anchorDate, mode, preferences.planningDayEnd, preferences.planningDayStart]);
 
   function changeMode(next: WeekMode) {
     setMode(next);
@@ -263,6 +248,15 @@ export function WeekView({
   function selectDay(index: number) {
     setSelectedDayIndex(index);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
+  }
+
+  function addOnDate(day: Date) {
+    if (onAddOnDate) {
+      onAddOnDate(day);
+      return;
+    }
+    onSelectDate(day);
+    window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click());
   }
 
   function startWeekSwipe(event: ReactPointerEvent<HTMLElement>) {
@@ -289,51 +283,28 @@ export function WeekView({
           <span className={weekStyles.range}>{weekRangeLabel(days)}</span>
         </div>
         <div className={`week-controls ${weekStyles.controls}`}>
-          <button type="button" onClick={() => moveWeek(-1)} aria-label="Previous week">
-            <ChevronLeft aria-hidden="true" size={20} />
-          </button>
+          <button type="button" onClick={() => moveWeek(-1)} aria-label="Previous week"><ChevronLeft aria-hidden="true" size={20} /></button>
           <button className={`today-jump ${weekStyles.todayJump}`} type="button" onClick={jumpToday}>Today</button>
-          <button type="button" onClick={() => moveWeek(1)} aria-label="Next week">
-            <ChevronRight aria-hidden="true" size={20} />
-          </button>
-          <button className={weekStyles.headerAdd} type="button" onClick={() => onAddOnDate(selectedDay)} aria-label={`Add on ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}>
-            <Plus aria-hidden="true" size={18} />
-          </button>
+          <button type="button" onClick={() => moveWeek(1)} aria-label="Next week"><ChevronRight aria-hidden="true" size={20} /></button>
+          <button className={weekStyles.headerAdd} type="button" onClick={() => addOnDate(selectedDay)} aria-label={`Add on ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
         </div>
       </header>
 
       <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
-        <button type="button" data-active={mode === "calendar"} onClick={() => changeMode("calendar")}>
-          <CalendarDays aria-hidden="true" size={15} /> Calendar
-        </button>
-        <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}>
-          <BarChart3 aria-hidden="true" size={15} /> Workload
-        </button>
+        <button type="button" data-active={mode === "calendar"} onClick={() => changeMode("calendar")}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
+        <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
       </div>
 
       {mode === "calendar" ? (
         <section className={weekStyles.calendarShell} aria-label="Week calendar">
-          <div
-            className={weekStyles.dayStrip}
-            onPointerDown={startWeekSwipe}
-            onPointerUp={finishWeekSwipe}
-            onPointerCancel={() => { swipeWeek.current = null; }}
-          >
+          <div className={weekStyles.dayStrip} onPointerDown={startWeekSwipe} onPointerUp={finishWeekSwipe} onPointerCancel={() => { swipeWeek.current = null; }}>
             <div className={weekStyles.dayStripSpacer} aria-hidden="true" />
             {days.map((day, index) => {
               const entries = entriesByDay[index] ?? [];
               const hasFixed = entries.some((entry) => entry.schedulingType === "fixed");
               const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
               return (
-                <button
-                  type="button"
-                  className={weekStyles.dayTab}
-                  data-selected={index === selectedDayIndex}
-                  data-today={isSameLocalDay(day, today)}
-                  aria-pressed={index === selectedDayIndex}
-                  key={day.toISOString()}
-                  onClick={() => selectDay(index)}
-                >
+                <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
                   <span>{day.toLocaleDateString("en", { weekday: "narrow" })}</span>
                   <strong>{day.getDate()}</strong>
                   <i className={weekStyles.dayDots} aria-hidden="true">
@@ -352,15 +323,7 @@ export function WeekView({
                 {days.map((day, index) => (
                   <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
                     {(entriesByDay[index] ?? []).filter((entry) => isAllDayLike(entry.start, entry.end)).map((entry) => (
-                      <button
-                        key={entry.key}
-                        type="button"
-                        className={weekStyles.allDayEvent}
-                        data-type={entry.schedulingType}
-                        onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}
-                      >
-                        {entry.title}
-                      </button>
+                      <button key={entry.key} type="button" className={weekStyles.allDayEvent} data-type={entry.schedulingType} onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}>{entry.title}</button>
                     ))}
                   </div>
                 ))}
@@ -371,29 +334,16 @@ export function WeekView({
           <div ref={timelineScroll} className={weekStyles.timelineScroll}>
             <div className={weekStyles.timeline} style={{ height: timelineHeight }}>
               <div className={weekStyles.timeRail} aria-hidden="true">
-                {visibleWindow.hours.map((hour, index) => (
-                  <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>
-                ))}
+                {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}
               </div>
               <div className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
                   const timedEntries = (entriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
-                  const placed = laneEntries(timedEntries);
                   const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow) : null;
                   return (
-                    <div
-                      className={weekStyles.dayColumn}
-                      data-selected={index === selectedDayIndex}
-                      data-today={isSameLocalDay(day, now)}
-                      key={day.toISOString()}
-                      style={{ height: timelineHeight }}
-                    >
-                      {nowTop !== null && (
-                        <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}>
-                          <span />
-                        </div>
-                      )}
-                      {placed.map(({ entry, lane }) => {
+                    <div className={weekStyles.dayColumn} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} key={day.toISOString()} style={{ height: timelineHeight }}>
+                      {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
+                      {laneEntries(timedEntries).map(({ entry, lane }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;
@@ -406,13 +356,7 @@ export function WeekView({
                             data-status={entry.kind === "work" ? entry.status : undefined}
                             data-clipped-start={layout.startsBeforeWindow}
                             data-clipped-end={layout.endsAfterWindow}
-                            style={{
-                              top: layout.top,
-                              height: layout.height,
-                              left: `${4 + laneOffset}%`,
-                              width: `${92 - laneOffset}%`,
-                              zIndex: 2 + lane,
-                            }}
+                            style={{ top: layout.top, height: layout.height, left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%`, zIndex: 2 + lane }}
                             onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}
                           >
                             <strong>{entry.title}</strong>
@@ -429,62 +373,27 @@ export function WeekView({
           </div>
 
           <div className={weekStyles.mobileDayFooter}>
-            <div>
-              <strong>{selectedDay.toLocaleDateString("en", { weekday: "long" })}</strong>
-              <span>{selectedDay.toLocaleDateString("en", { month: "long", day: "numeric" })}</span>
-            </div>
-            <button type="button" onClick={() => onAddOnDate(selectedDay)}><Plus aria-hidden="true" size={16} /> Add</button>
+            <div><strong>{selectedDay.toLocaleDateString("en", { weekday: "long" })}</strong><span>{selectedDay.toLocaleDateString("en", { month: "long", day: "numeric" })}</span></div>
+            <button type="button" onClick={() => addOnDate(selectedDay)}><Plus aria-hidden="true" size={16} /> Add</button>
           </div>
         </section>
       ) : (
         <section className={workloadStyles.workload} aria-label="Weekly workload">
           <div className={workloadStyles.summaryGrid}>
-            <article>
-              <span>Fixed time</span>
-              <strong>{hoursLabel(workload.totalFixedMinutes)}</strong>
-              <small>classes and commitments</small>
-            </article>
-            <article>
-              <span>Planned work</span>
-              <strong>{hoursLabel(workload.totalPlannedMinutes)}</strong>
-              <small>scheduled task sessions</small>
-            </article>
-            <article data-alert={workload.openDeadlines > 0}>
-              <span>Deadlines</span>
-              <strong>{workload.openDeadlines}</strong>
-              <small>open this week</small>
-            </article>
-            <article data-alert={workload.overloadedDays > 0}>
-              <span>Pressure</span>
-              <strong>{workload.overloadedDays > 0 ? `${workload.overloadedDays} overloaded` : workload.heavyDays > 0 ? `${workload.heavyDays} heavy` : "Balanced"}</strong>
-              <small>days needing attention</small>
-            </article>
+            <article><span>Fixed time</span><strong>{hoursLabel(workload.totalFixedMinutes)}</strong><small>classes and commitments</small></article>
+            <article><span>Planned work</span><strong>{hoursLabel(workload.totalPlannedMinutes)}</strong><small>scheduled task sessions</small></article>
+            <article data-alert={workload.openDeadlines > 0}><span>Deadlines</span><strong>{workload.openDeadlines}</strong><small>open this week</small></article>
+            <article data-alert={workload.overloadedDays > 0}><span>Pressure</span><strong>{workload.overloadedDays > 0 ? `${workload.overloadedDays} overloaded` : workload.heavyDays > 0 ? `${workload.heavyDays} heavy` : "Balanced"}</strong><small>days needing attention</small></article>
           </div>
-
           <div className={workloadStyles.dayLoads}>
             {days.map((day, index) => {
               const load = workload.days[index];
               const busyMinutes = (load?.fixedMinutes ?? 0) + (load?.plannedMinutes ?? 0);
               const percent = Math.min(100, Math.round((busyMinutes / Math.max(1, dailyCapacityMinutes)) * 100));
               return (
-                <button
-                  type="button"
-                  className={workloadStyles.dayLoad}
-                  data-load={load?.load ?? "light"}
-                  data-today={isSameLocalDay(day, today)}
-                  key={day.toISOString()}
-                  onClick={() => onSelectDate(day)}
-                >
-                  <div className={workloadStyles.dayTop}>
-                    <div>
-                      <span>{day.toLocaleDateString("en", { weekday: "short" })}</span>
-                      <strong>{day.toLocaleDateString("en", { month: "short", day: "numeric" })}</strong>
-                    </div>
-                    <em>{load?.load ?? "light"}</em>
-                  </div>
-                  <div className={workloadStyles.loadBar} aria-hidden="true">
-                    <span style={{ width: `${percent}%` }} />
-                  </div>
+                <button type="button" className={workloadStyles.dayLoad} data-load={load?.load ?? "light"} data-today={isSameLocalDay(day, now)} key={day.toISOString()} onClick={() => onSelectDate(day)}>
+                  <div className={workloadStyles.dayTop}><div><span>{day.toLocaleDateString("en", { weekday: "short" })}</span><strong>{day.toLocaleDateString("en", { month: "short", day: "numeric" })}</strong></div><em>{load?.load ?? "light"}</em></div>
+                  <div className={workloadStyles.loadBar} aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
                   <div className={workloadStyles.metrics}>
                     <span><strong>{hoursLabel(load?.fixedMinutes ?? 0)}</strong> fixed</span>
                     <span><strong>{hoursLabel(load?.plannedMinutes ?? 0)}</strong> work</span>
@@ -495,10 +404,7 @@ export function WeekView({
               );
             })}
           </div>
-
-          <p className={workloadStyles.note}>
-            Workload is a planning signal, not a score. Fixed commitments, planned work, and nearby deadlines raise pressure so LifeOS can move flexible work before a day becomes unrealistic.
-          </p>
+          <p className={workloadStyles.note}>Workload is a planning signal, not a score. Fixed commitments, planned work, and nearby deadlines raise pressure so LifeOS can move flexible work before a day becomes unrealistic.</p>
         </section>
       )}
     </div>
