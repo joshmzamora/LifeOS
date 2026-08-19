@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import {
   adjacentCalendarDayTarget,
   calendarSwipeDirection,
+  layoutCalendarOverlaps,
   type CalendarDayDirection,
 } from "@/lib/planning/week-native-navigation";
 
@@ -33,10 +34,14 @@ function selectedDayIndex(root: HTMLElement): number {
   return dayTabs(root).findIndex((button) => button.getAttribute("aria-pressed") === "true");
 }
 
-function timelineScroller(root: HTMLElement): HTMLElement | null {
-  const dayColumn = calendarSection(root)?.querySelector<HTMLElement>(
+function dayColumnsForLayout(root: HTMLElement): HTMLElement[] {
+  return Array.from(calendarSection(root)?.querySelectorAll<HTMLElement>(
     'div[aria-label$="touch and hold, empty time to add an event."]',
-  );
+  ) ?? []);
+}
+
+function timelineScroller(root: HTMLElement): HTMLElement | null {
+  const dayColumn = dayColumnsForLayout(root)[0];
   return dayColumn?.parentElement?.parentElement?.parentElement ?? null;
 }
 
@@ -149,6 +154,40 @@ function updateNowButton(root: HTMLElement): void {
   button.dataset.visible = outside ? "true" : "false";
 }
 
+function percent(value: number): string {
+  return `${Number(value.toFixed(3))}%`;
+}
+
+function layoutOverlappingEntries(root: HTMLElement): void {
+  for (const column of dayColumnsForLayout(root)) {
+    const buttons = Array.from(column.children).filter(
+      (element): element is HTMLButtonElement => element instanceof HTMLButtonElement,
+    );
+    const items = buttons.flatMap((button) => {
+      const top = Number.parseFloat(button.style.top);
+      const height = Number.parseFloat(button.style.height);
+      if (!Number.isFinite(top) || !Number.isFinite(height) || height <= 0) return [];
+      return [{ value: button, start: top, end: top + height }];
+    });
+    const layout = layoutCalendarOverlaps(items);
+    for (const item of layout) {
+      const outer = 4;
+      const usable = 92;
+      const gap = item.laneCount > 1 ? 1.5 : 0;
+      const laneWidth = (usable - gap * (item.laneCount - 1)) / item.laneCount;
+      const left = outer + item.lane * (laneWidth + gap);
+      const nextLeft = percent(left);
+      const nextWidth = percent(laneWidth);
+      const nextZ = String(2 + item.lane);
+      if (item.value.style.left !== nextLeft) item.value.style.left = nextLeft;
+      if (item.value.style.width !== nextWidth) item.value.style.width = nextWidth;
+      if (item.value.style.zIndex !== nextZ) item.value.style.zIndex = nextZ;
+      if (item.laneCount > 1) item.value.dataset.nativeOverlap = "true";
+      else delete item.value.dataset.nativeOverlap;
+    }
+  }
+}
+
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
@@ -192,7 +231,10 @@ export function WeekNativeCalendarBridge() {
       const root = weekRoot();
       const scroller = root ? timelineScroller(root) : null;
       if (root === attachedRoot && scroller === attachedScroller) {
-        if (root) updateNowButton(root);
+        if (root) {
+          layoutOverlappingEntries(root);
+          updateNowButton(root);
+        }
         return;
       }
 
@@ -212,6 +254,7 @@ export function WeekNativeCalendarBridge() {
       scroller.addEventListener("pointerup", onPointerUp);
       scroller.addEventListener("pointercancel", onPointerCancel);
       scroller.addEventListener("scroll", onScroll, { passive: true });
+      layoutOverlappingEntries(root);
       updateNowButton(root);
     };
 
@@ -223,7 +266,11 @@ export function WeekNativeCalendarBridge() {
         const direction: CalendarDayDirection = nextSelected > previousSelected ? 1 : -1;
         setDayDirection(attachedRoot, direction);
         if (selectionTimer !== undefined) window.clearTimeout(selectionTimer);
-        selectionTimer = window.setTimeout(() => updateNowButton(attachedRoot!), DAY_ANIMATION_MS + 50);
+        const rootAtSelection = attachedRoot;
+        selectionTimer = window.setTimeout(() => {
+          const currentRoot = rootAtSelection.isConnected ? rootAtSelection : weekRoot();
+          if (currentRoot) updateNowButton(currentRoot);
+        }, DAY_ANIMATION_MS + 50);
       }
       previousSelected = nextSelected;
     });
@@ -259,7 +306,12 @@ export function WeekNativeCalendarBridge() {
       }, 4);
     };
 
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-pressed", "style"],
+    });
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("click", onClick, true);
     attach();
@@ -275,7 +327,7 @@ export function WeekNativeCalendarBridge() {
         attachedScroller.removeEventListener("scroll", onScroll);
       }
       if (selectionTimer !== undefined) window.clearTimeout(selectionTimer);
-      nowButton(attachedRoot ?? document.body)?.remove();
+      if (attachedRoot) nowButton(attachedRoot)?.remove();
     };
   }, []);
 
