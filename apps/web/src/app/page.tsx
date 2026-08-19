@@ -5,6 +5,7 @@ import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
+import { NativeRuntimePolish } from "@/components/native-runtime-polish";
 import { NativeSystemBehavior } from "@/components/native-system-behavior";
 import { NativeTactileBridge } from "@/components/native-tactile-bridge";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
@@ -49,6 +50,7 @@ export default function Home() {
       <NativeContextInteractions />
       <NativeTactileBridge />
       <NativeSystemBehavior />
+      <NativeRuntimePolish />
       <MobileSelectedDateBridge />
       <MobileQuietAssistant />
       <NativeTabletChrome />
