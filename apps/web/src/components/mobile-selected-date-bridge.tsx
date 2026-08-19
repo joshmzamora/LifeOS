@@ -3,8 +3,19 @@
 import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
 
-function selectedDateContext(): { value: string; label: string } | null {
+function inputTime(date: Date): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function selectedDateContext(): {
+  value: string;
+  label: string;
+  hasTime: boolean;
+  start?: string;
+  end?: string;
+} | null {
   try {
     const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
     if (!stored) return null;
@@ -13,21 +24,26 @@ function selectedDateContext(): { value: string; label: string } | null {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
+    const hasTime = window.sessionStorage.getItem(SELECTED_DATE_HAS_TIME_KEY) === "true";
+    const end = new Date(date.getTime() + 60 * 60_000);
     return {
       value: `${year}-${month}-${day}`,
-      label: date.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }),
+      label: hasTime
+        ? `${date.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`
+        : date.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }),
+      hasTime,
+      start: hasTime ? inputTime(date) : undefined,
+      end: hasTime ? inputTime(end) : undefined,
     };
   } catch {
     return null;
   }
 }
 
-function saveSelectedDate(date: Date): void {
-  try {
-    window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
-  } catch {
-    // Calendar creation still works if session storage is unavailable.
-  }
+function setInputValue(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function applySelectedDate(): void {
@@ -39,12 +55,22 @@ function applySelectedDate(): void {
 
   const selectedDate = selectedDateContext();
   if (!selectedDate) return;
-  const input = sheet.querySelector<HTMLInputElement>(heading === "new event" ? 'input[name="date"]' : 'input[name="due"]');
-  if (!input) return;
+  const dateInput = sheet.querySelector<HTMLInputElement>(heading === "new event" ? 'input[name="date"]' : 'input[name="due"]');
+  if (!dateInput) return;
+  setInputValue(dateInput, selectedDate.value);
 
-  input.value = selectedDate.value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
+  if (heading === "new event" && selectedDate.hasTime && selectedDate.start && selectedDate.end) {
+    const startInput = sheet.querySelector<HTMLInputElement>('input[name="start"]');
+    const endInput = sheet.querySelector<HTMLInputElement>('input[name="end"]');
+    if (startInput) setInputValue(startInput, selectedDate.start);
+    if (endInput) setInputValue(endInput, selectedDate.end);
+    try {
+      window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
+    } catch {
+      // The applied values are already in the editor.
+    }
+  }
+
   sheet.dataset.lifeosSelectedDateApplied = heading;
   sheet.querySelector<HTMLElement>(".sheet-header")?.setAttribute("data-lifeos-selected-date-label", selectedDate.label);
 }
@@ -60,31 +86,11 @@ export function MobileSelectedDateBridge() {
       });
     };
 
-    const interceptWeekAdd = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const button = target.closest<HTMLButtonElement>('[data-week-calendar="true"] button[aria-label^="Add on "]');
-      if (!button) return;
-      const label = button.getAttribute("aria-label")?.replace(/^Add on\s+/, "");
-      if (!label) return;
-      const date = new Date(label);
-      if (!Number.isFinite(date.getTime())) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      saveSelectedDate(date);
-      window.requestAnimationFrame(() => {
-        document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click();
-      });
-    };
-
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
-    document.addEventListener("click", interceptWeekAdd, true);
     schedule();
     return () => {
       observer.disconnect();
-      document.removeEventListener("click", interceptWeekAdd, true);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
