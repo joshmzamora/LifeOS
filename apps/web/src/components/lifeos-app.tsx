@@ -376,6 +376,29 @@ export function LifeOSApp() {
     void applyTrackedMutation(action, fallback).catch(() => undefined);
   }, [applyTrackedMutation]);
 
+  async function rescheduleWeekEvent(id: string, start: Date, end: Date): Promise<void> {
+    const event = store.data.events.find((item) => item.id === id);
+    if (!event) throw new Error("That event no longer exists. LifeOS refreshed your calendar.");
+    await applyTrackedMutation(async () => {
+      const proposal = await store.proposeEvent({
+        title: event.title,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        category: event.category,
+        schedulingType: event.schedulingType,
+        recurrence: event.recurrence,
+        notes: event.notes,
+      }, event.id);
+      if (proposal.status !== "ready_for_review") {
+        throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before moving that event.");
+      }
+      const applied = await store.applyLifeChangeProposal(proposal.id);
+      const date = start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const time = `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+      return { ...applied, summary: `Updated ${event.title} · ${date} · ${time}.` };
+    }, "LifeOS couldn’t update that calendar event.");
+  }
+
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
     setNotificationProposalBusy(true);
@@ -495,6 +518,7 @@ export function LifeOSApp() {
             onSelectDate={selectFromWeek}
             onEditEvent={openEditEvent}
             onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
+            onRescheduleEvent={rescheduleWeekEvent}
             preferences={preferences}
           />
         )}

@@ -3,8 +3,11 @@ import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
-import { MobileSheetGestures } from "@/components/mobile-sheet-gestures";
+import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
+import { NativeRuntimePolish } from "@/components/native-runtime-polish";
+import { NativeSystemBehavior } from "@/components/native-system-behavior";
+import { NativeTactileBridge } from "@/components/native-tactile-bridge";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { NoteContextApproval } from "@/components/note-context-approval";
 import { NotesSurface } from "@/components/notes-surface";
@@ -18,6 +21,7 @@ import { TodoSurface } from "@/components/todo-surface";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
+import { WeekNativeCalendarBridge } from "@/components/week-native-calendar-bridge";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import "./native-tablet.css";
 import "./utd-hub-shell.css";
@@ -33,6 +37,10 @@ import "./today-clean.css";
 import "./today-hierarchy.css";
 import "./iphone-coordinator-fixes.css";
 import "./todo-native-shell.css";
+import "./native-tactile.css";
+import "./native-system-behavior.css";
+import "./week-apple-native.css";
+import "./week-native-direct.css";
 
 export default function Home() {
   return (
@@ -40,10 +48,14 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <WeekNativeCalendarBridge />
       <TodoSurface />
       <DesktopWebChrome />
       <NativeContextInteractions />
-      <MobileSheetGestures />
+      <NativeTactileBridge />
+      <NativeSystemBehavior />
+      <NativeRuntimePolish />
+      <MobileSelectedDateBridge />
       <MobileQuietAssistant />
       <NativeTabletChrome />
       <TabletMoreNotes />

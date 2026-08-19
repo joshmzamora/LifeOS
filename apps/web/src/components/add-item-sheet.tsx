@@ -24,6 +24,7 @@ import styles from "./item-management.module.css";
 interface AddItemSheetProps {
   open: boolean;
   initialKind?: "event" | "task";
+  initialDate?: Date;
   editingEvent?: Event | null;
   editingTask?: Task | null;
   onClose(): void;
@@ -64,6 +65,7 @@ const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
 export function AddItemSheet({
   open,
   initialKind = "event",
+  initialDate,
   editingEvent,
   editingTask,
   onClose,
@@ -98,10 +100,13 @@ export function AddItemSheet({
         end: timeInputValue(end),
       };
     }
-    const start = nextHalfHour(new Date());
+    const now = new Date();
+    const basis = initialDate ? new Date(initialDate) : new Date(now);
+    if (initialDate) basis.setHours(now.getHours(), now.getMinutes(), 0, 0);
+    const start = nextHalfHour(basis);
     const end = new Date(start.getTime() + 60 * 60 * 1000);
     return { date: toDateInputValue(start), start: timeInputValue(start), end: timeInputValue(end) };
-  }, [editingEvent]);
+  }, [editingEvent, initialDate]);
 
   const clearDrafts = useCallback(() => {
     clearFormDraft(draftKey);
@@ -461,7 +466,7 @@ export function AddItemSheet({
                   <input
                     type="date"
                     name="due"
-                    defaultValue={draftString(draft, "due", currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : "")}
+                    defaultValue={draftString(draft, "due", currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : initialDate ? defaults.date : "")}
                   />
                 </label>
                 <label className="field">
@@ -519,22 +524,27 @@ export function AddItemSheet({
                 name="notes"
                 rows={3}
                 defaultValue={draftString(draft, "notes", editing?.notes ?? "")}
-                placeholder="Room, context, or anything useful"
+                placeholder="Anything LifeOS should remember about this?"
               />
             </label>
 
             {formError && <p className={styles.formError} role="alert">{formError}</p>}
 
             <div className="form-actions">
-              {editing && (
-                <button type="button" className={styles.deleteButton} onClick={() => setDeleteConfirmationOpen(true)} disabled={busy}>
-                  <Trash2 aria-hidden="true" size={15} /> {deleting ? "Deleting…" : "Delete"}
+              {editing && (onDeleteEvent || onDeleteTask) && (
+                <button
+                  className={styles.deleteButton}
+                  type="button"
+                  onClick={() => setDeleteConfirmationOpen(true)}
+                  disabled={busy}
+                >
+                  <Trash2 aria-hidden="true" size={15} /> Delete
                 </button>
               )}
               <span className={styles.spacer} />
-              <button type="button" className="button-secondary" onClick={closeSheet} disabled={busy || deleteConfirmationOpen}>Cancel</button>
-              <button type="submit" className="button-primary" disabled={busy || deleteConfirmationOpen}>
-                {submitting ? "Saving…" : editing ? `Save ${kind}` : kind === "event" ? "Add event" : "Add task"}
+              <button className="button-secondary" type="button" onClick={closeSheet} disabled={busy}>Cancel</button>
+              <button className="button-primary" type="submit" disabled={busy}>
+                {submitting ? "Checking…" : editing ? "Review update" : "Review"}
               </button>
             </div>
           </form>
@@ -544,8 +554,10 @@ export function AddItemSheet({
       <ConfirmActionSheet
         open={deleteConfirmationOpen}
         title={recurringDelete ? "Delete recurring event?" : `Delete ${kind}?`}
-        message={`“${deleteLabel}”${recurringDelete ? " and all of its occurrences" : ""} will be removed. This cannot be undone.`}
-        confirmLabel={kind === "event" ? "Delete Event" : "Delete Task"}
+        message={recurringDelete
+          ? `“${deleteLabel}” and all of its occurrences will be removed. This cannot be undone.`
+          : `“${deleteLabel}” will be removed. This cannot be undone.`}
+        confirmLabel={deleting ? "Deleting…" : `Delete ${kind}`}
         destructive
         pending={deleting}
         onCancel={() => setDeleteConfirmationOpen(false)}

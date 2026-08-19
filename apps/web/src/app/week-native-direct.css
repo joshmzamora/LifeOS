@@ -1,0 +1,145 @@
+.week-native-preview-dismiss {
+  position: fixed;
+  inset: 0;
+  z-index: 1790;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.week-native-event-preview {
+  z-index: 1800;
+}
+
+.week-native-event {
+  -webkit-touch-callout: none;
+}
+
+[data-week-calendar="true"] section[aria-label="Week calendar"] {
+  position: relative;
+}
+
+[data-native-day-pager="true"] {
+  touch-action: pan-y;
+}
+
+[data-native-overlap="true"] {
+  padding-left: 5px !important;
+  padding-right: 4px !important;
+  border-radius: 5px !important;
+  box-shadow: 0 1px 3px rgba(25,32,30,.075) !important;
+}
+
+[data-native-overlap="true"] > strong {
+  font-size: 9.5px !important;
+}
+
+[data-native-overlap="true"] > span {
+  font-size: 8px !important;
+}
+
+.week-native-now-jump {
+  min-width: 48px;
+  height: 32px;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 110;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--green) 19%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, rgba(255,255,255,.8));
+  color: var(--green);
+  box-shadow: 0 7px 22px rgba(24,57,50,.12), inset 0 1px 0 rgba(255,255,255,.88);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 760;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(5px) scale(.96);
+  transition: opacity 130ms ease, transform 150ms cubic-bezier(.2,.8,.28,1), background 100ms ease;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.week-native-now-jump[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.week-native-now-jump:active {
+  background: color-mix(in srgb, var(--green) 11%, white);
+  transform: scale(.94);
+}
+
+.week-native-now-jump:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--green) 42%, transparent);
+  outline-offset: 2px;
+}
+
+[data-week-calendar="true"][data-native-day-direction="forward"]
+  [data-native-day-pager="true"]
+  div[data-selected="true"][aria-label$="touch and hold, empty time to add an event."] {
+  animation: lifeos-native-day-forward 175ms cubic-bezier(.22,.82,.32,1);
+}
+
+[data-week-calendar="true"][data-native-day-direction="backward"]
+  [data-native-day-pager="true"]
+  div[data-selected="true"][aria-label$="touch and hold, empty time to add an event."] {
+  animation: lifeos-native-day-backward 175ms cubic-bezier(.22,.82,.32,1);
+}
+
+@keyframes lifeos-native-day-forward {
+  from { opacity: .58; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes lifeos-native-day-backward {
+  from { opacity: .58; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 720px) {
+  .week-native-preview-dismiss,
+  .week-native-event-preview {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .week-native-now-jump {
+    right: 7px;
+    bottom: 55px;
+    height: 34px;
+    padding-inline: 12px;
+    font-size: 10.5px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-native-overlap="true"] > strong {
+    font-size: 10px !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-week-calendar="true"] button[aria-pressed]:focus-visible,
+  [data-week-calendar="true"] button[aria-label^="Add on "]:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--green) 36%, transparent);
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-native-now-jump {
+    transition: none !important;
+  }
+
+  [data-week-calendar="true"][data-native-day-direction]
+    [data-native-day-pager="true"]
+    div[data-selected="true"][aria-label$="touch and hold, empty time to add an event."] {
+    animation: none !important;
+  }
+}
