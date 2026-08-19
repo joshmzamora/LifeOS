@@ -1,4 +1,5 @@
 export const WEEK_HOUR_HEIGHT = 64;
+export const WEEK_SNAP_MINUTES = 15;
 
 export interface WeekVisibleWindow {
   startMinute: number;
@@ -39,6 +40,53 @@ export function weekVisibleWindow(planningDayStart: string, planningDayEnd: stri
 
 export function localMinuteOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+}
+
+export function snapCalendarMinute(minute: number, step = WEEK_SNAP_MINUTES): number {
+  const safeStep = Math.max(1, Math.round(step));
+  return Math.round(minute / safeStep) * safeStep;
+}
+
+export function dateAtCalendarMinute(day: Date, minute: number): Date {
+  const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.round(minute)));
+  const result = new Date(day);
+  result.setHours(Math.floor(clamped / 60), clamped % 60, 0, 0);
+  return result;
+}
+
+export function moveCalendarRange(
+  start: Date,
+  end: Date,
+  targetDay: Date,
+  targetStartMinute: number,
+  window: Pick<WeekVisibleWindow, "startMinute" | "endMinute">,
+): { start: Date; end: Date } {
+  const durationMinutes = Math.max(WEEK_SNAP_MINUTES, Math.round((end.getTime() - start.getTime()) / 60_000));
+  const latestStart = Math.max(window.startMinute, window.endMinute - durationMinutes);
+  const snappedStart = Math.max(
+    window.startMinute,
+    Math.min(latestStart, snapCalendarMinute(targetStartMinute)),
+  );
+  const nextStart = dateAtCalendarMinute(targetDay, snappedStart);
+  return {
+    start: nextStart,
+    end: new Date(nextStart.getTime() + durationMinutes * 60_000),
+  };
+}
+
+export function resizeCalendarRange(
+  start: Date,
+  targetEndMinute: number,
+  window: Pick<WeekVisibleWindow, "startMinute" | "endMinute">,
+  minimumMinutes = WEEK_SNAP_MINUTES,
+): { start: Date; end: Date } {
+  const startMinute = localMinuteOfDay(start);
+  const minEnd = startMinute + Math.max(WEEK_SNAP_MINUTES, minimumMinutes);
+  const snappedEnd = Math.max(minEnd, Math.min(window.endMinute, snapCalendarMinute(targetEndMinute)));
+  return {
+    start: new Date(start),
+    end: dateAtCalendarMinute(start, snappedEnd),
+  };
 }
 
 export function layoutTimedEntry(
