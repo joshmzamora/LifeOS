@@ -39,6 +39,7 @@ import "./todo-native-shell.css";
 import "./native-tactile.css";
 import "./native-system-behavior.css";
 import "./week-apple-native.css";
+import "./week-native-direct.css";
 
 export default function Home() {
   return (
