@@ -3,13 +3,7 @@ import Script from "next/script";
 import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
 import "./globals.css";
-import "./native-mobile.css";
-import "./neural-voice.css";
-import "./ios26-glass.css";
-import "./ios26-interactions.css";
-import "./ios26-gestures.css";
-import "./liquid-nav-reference.css";
-import "./native-app-polish.css";
+import "./lifeos-ui.css";
 
 export const metadata: Metadata = {
   title: {
