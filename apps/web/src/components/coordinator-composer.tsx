@@ -8,7 +8,7 @@ import {
   loadBrowserModelApiKey,
   loadBrowserModelSettings,
 } from "@/lib/coordinator/browser-ai-settings";
-import { shouldAutoApplyCoordinatorProposal } from "@/lib/coordinator/coordinator-auto-apply";
+import { coordinatorAppliedSummary, shouldAutoApplyCoordinatorProposal } from "@/lib/coordinator/coordinator-auto-apply";
 import { interpretCoordinatorInput } from "@/lib/coordinator/browser-command-interpreter";
 import { OpenAICompatibleBrowserAdapter } from "@/lib/coordinator/browser-model-adapters";
 import type { CoordinatorPendingClarification, CoordinatorResult } from "@/lib/coordinator/types";
@@ -533,9 +533,10 @@ export function CoordinatorComposer({
           );
         } else if (shouldAutoApplyCoordinatorProposal(proposed, interpreted.intent)) {
           const applied = await onApply(proposed.id);
-          onApplied(applied);
+          const summary = coordinatorAppliedSummary(interpreted.intent, applied.summary);
+          onApplied({ ...applied, summary });
           setReferencedWorkSessionId(referencedSessionFromProposal(proposed));
-          addLifeOSTurn(applied.summary, { title: "Done", tone: "success" });
+          addLifeOSTurn(summary, { title: "Done", tone: "success" });
         } else {
           setProposal(proposed);
           addLifeOSTurn(
@@ -832,8 +833,8 @@ export function CoordinatorComposer({
                 <button
                   type="button"
                   key={option.label}
-                  data-active={Math.abs(speechRate - option.rate) < 0.001}
-                  aria-pressed={Math.abs(speechRate - option.rate) < 0.001}
+                  data-active={Math.abs(option.rate - speechRate) < 0.001}
+                  aria-pressed={Math.abs(option.rate - speechRate) < 0.001}
                   onClick={() => saveSpeechRate(option.rate)}
                 >
                   {option.label}
