@@ -124,6 +124,14 @@
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  [data-week-calendar="true"] button[aria-pressed]:focus-visible,
+  [data-week-calendar="true"] button[aria-label^="Add on "]:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--green) 36%, transparent);
+    outline-offset: -2px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .week-native-now-jump {
     transition: none !important;
