@@ -21,6 +21,7 @@ import { TodoSurface } from "@/components/todo-surface";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
+import { WeekNativeCalendarBridge } from "@/components/week-native-calendar-bridge";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import "./native-tablet.css";
 import "./utd-hub-shell.css";
@@ -47,6 +48,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <WeekNativeCalendarBridge />
       <TodoSurface />
       <DesktopWebChrome />
       <NativeContextInteractions />
