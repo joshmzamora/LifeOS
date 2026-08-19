@@ -1,21 +1,25 @@
 "use client";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   addDays,
   expandEvents,
   formatTime,
   getWeekDays,
   isSameLocalDay,
-  minutesScheduled,
 } from "@/lib/dates/calendar";
+import {
+  currentTimeTop,
+  isAllDayLike,
+  layoutTimedEntry,
+  WEEK_HOUR_HEIGHT,
+  weekVisibleWindow,
+} from "@/lib/planning/week-calendar-layout";
 import { createWeekWorkloadSummary, type WeekMode } from "@/lib/planning/week-mode";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
-import { ConfirmActionSheet } from "./confirm-action-sheet";
-import styles from "./item-management.module.css";
 import weekStyles from "./week-view.module.css";
 import workloadStyles from "./week-workload.module.css";
 
@@ -24,8 +28,8 @@ interface WeekViewProps {
   anchorDate: Date;
   onChangeAnchor(date: Date): void;
   onSelectDate(date: Date): void;
+  onAddOnDate(date: Date): void;
   onEditEvent(id: string): void;
-  onDeleteEvent(id: string): Promise<void>;
   preferences: LifeOSPreferences;
 }
 
@@ -50,10 +54,10 @@ type WeekEntry =
       status: WorkSessionStatus;
     };
 
-type DeleteEventCandidate = {
-  eventId: string;
-  title: string;
-  recurring: boolean;
+type SwipeWeekGesture = {
+  pointerId: number;
+  startX: number;
+  startY: number;
 };
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
@@ -109,20 +113,63 @@ function hoursLabel(minutes: number): string {
   return `${hours.toFixed(hours % 1 === 0 ? 0 : 1)}h`;
 }
 
+function hourLabel(hour: number, preferences: LifeOSPreferences): string {
+  const date = new Date(2000, 0, 1, hour, 0);
+  if (preferences.timeFormat === "24-hour") {
+    return new Intl.DateTimeFormat("en", { hour: "2-digit", hourCycle: "h23" }).format(date);
+  }
+  return new Intl.DateTimeFormat("en", { hour: "numeric", hour12: true }).format(date).replace(" ", "");
+}
+
+function weekTitle(days: Date[]): string {
+  const first = days[0];
+  const last = days[6];
+  if (first.getFullYear() !== last.getFullYear()) {
+    return `${first.toLocaleDateString("en", { month: "long", year: "numeric" })} – ${last.toLocaleDateString("en", { month: "long", year: "numeric" })}`;
+  }
+  if (first.getMonth() !== last.getMonth()) {
+    return `${first.toLocaleDateString("en", { month: "long" })} – ${last.toLocaleDateString("en", { month: "long", year: "numeric" })}`;
+  }
+  return first.toLocaleDateString("en", { month: "long", year: "numeric" });
+}
+
+function weekRangeLabel(days: Date[]): string {
+  return `${days[0].toLocaleDateString("en", { month: "short", day: "numeric" })}–${days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}`;
+}
+
+function laneEntries(entries: WeekEntry[]): Array<{ entry: WeekEntry; lane: number }> {
+  const laneEnds: number[] = [];
+  return entries.map((entry) => {
+    const start = entry.start.getTime();
+    let lane = laneEnds.findIndex((end) => end <= start);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = entry.end.getTime();
+    return { entry, lane };
+  });
+}
+
 export function WeekView({
   data,
   anchorDate,
   onChangeAnchor,
   onSelectDate,
+  onAddOnDate,
   onEditEvent,
-  onDeleteEvent,
   preferences,
 }: WeekViewProps) {
-  const [deleteEvent, setDeleteEvent] = useState<DeleteEventCandidate | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [mode, setMode] = useState<WeekMode>(initialWeekMode);
-  const restoredAnchor = useRef(false);
+  const [now, setNow] = useState(() => new Date());
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
+  const today = now;
+  const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
+    const index = days.findIndex((day) => isSameLocalDay(day, new Date()));
+    return index >= 0 ? index : 0;
+  });
+  const selectedDay = days[Math.min(selectedDayIndex, 6)] ?? days[0];
+  const restoredAnchor = useRef(false);
+  const timelineScroll = useRef<HTMLDivElement | null>(null);
+  const autoScrolledWeek = useRef<string | null>(null);
+  const swipeWeek = useRef<SwipeWeekGesture | null>(null);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(data.events, days[0], weekEnd);
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
@@ -130,9 +177,41 @@ export function WeekView({
     session.status !== "cancelled" &&
     Date.parse(session.plannedStart) < weekEnd.getTime() &&
     Date.parse(session.plannedEnd) > days[0].getTime());
-  const today = new Date();
   const workload = createWeekWorkloadSummary(data, anchorDate, preferences.weekStartsOn);
   const dailyCapacityMinutes = planningDayHours(preferences) * 60;
+  const visibleWindow = weekVisibleWindow(preferences.planningDayStart, preferences.planningDayEnd);
+  const timelineHeight = ((visibleWindow.endMinute - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT;
+
+  const entriesByDay = useMemo(() => days.map((day) => {
+    const dayOccurrences = occurrences.filter((item) => isSameLocalDay(item.start, day));
+    const daySessions = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day));
+    return [
+      ...dayOccurrences.map((item): WeekEntry => ({
+        kind: "event",
+        key: item.occurrenceId,
+        title: item.title,
+        start: item.start,
+        end: item.end,
+        schedulingType: item.schedulingType,
+        eventId: item.eventId,
+        recurring: Boolean(item.recurrence),
+      })),
+      ...daySessions.map((session): WeekEntry => ({
+        kind: "work",
+        key: session.id,
+        title: tasks.get(session.taskId)?.title ?? "Task work session",
+        start: new Date(session.plannedStart),
+        end: new Date(session.plannedEnd),
+        schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
+        status: session.status,
+      })),
+    ].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
+  }), [days, occurrences, sessions, tasks]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!standaloneApp()) return;
@@ -147,49 +226,78 @@ export function WeekView({
     saveStoredWeekAnchor(anchorDate);
   }, [anchorDate, onChangeAnchor]);
 
+  useEffect(() => {
+    if (mode !== "calendar") return;
+    const weekKey = days[0].toISOString();
+    if (autoScrolledWeek.current === weekKey) return;
+    const frame = window.requestAnimationFrame(() => {
+      const element = timelineScroll.current;
+      if (!element) return;
+      const todayIndex = days.findIndex((day) => isSameLocalDay(day, now));
+      const nowTop = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
+      const planningStart = Math.max(0, ((Math.max(visibleWindow.startMinute, 8 * 60) - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT - 54);
+      element.scrollTop = Math.max(0, (nowTop ?? planningStart) - 120);
+      autoScrolledWeek.current = weekKey;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [days, mode, now, visibleWindow]);
+
   function changeMode(next: WeekMode) {
     setMode(next);
     saveWeekMode(next);
   }
 
-  function quickAddOnDay(day: Date) {
-    onSelectDate(day);
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click();
-    });
+  function moveWeek(offset: number) {
+    onChangeAnchor(addDays(anchorDate, offset * 7));
+    if (navigator.vibrate && standaloneApp()) navigator.vibrate(6);
   }
 
-  async function confirmDelete() {
-    if (!deleteEvent || deleting) return;
-    setDeleting(true);
-    try {
-      await onDeleteEvent(deleteEvent.eventId);
-      setDeleteEvent(null);
-    } finally {
-      setDeleting(false);
-    }
+  function jumpToday() {
+    const next = new Date();
+    const nextDays = getWeekDays(next, preferences.weekStartsOn);
+    const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
+    setSelectedDayIndex(Math.max(0, index));
+    onChangeAnchor(next);
+  }
+
+  function selectDay(index: number) {
+    setSelectedDayIndex(index);
+    if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
+  }
+
+  function startWeekSwipe(event: ReactPointerEvent<HTMLElement>) {
+    if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
+    swipeWeek.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+  }
+
+  function finishWeekSwipe(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = swipeWeek.current;
+    swipeWeek.current = null;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+    moveWeek(dx < 0 ? 1 : -1);
   }
 
   return (
-    <div className={`view week-view ${weekStyles.root}`}>
-      <header className="view-header week-header">
-        <div>
-          <p className="eyebrow">Your maintained plan</p>
-          <h1>
-            {days[0].toLocaleDateString("en", { month: "short", day: "numeric" })}
-            <span> to </span>
-            {days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}
-          </h1>
+    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true">
+      <header className={`view-header week-header ${weekStyles.header}`}>
+        <div className={weekStyles.headerCopy}>
+          <p className="eyebrow">Calendar</p>
+          <h1>{weekTitle(days)}</h1>
+          <span className={weekStyles.range}>{weekRangeLabel(days)}</span>
         </div>
         <div className={`week-controls ${weekStyles.controls}`}>
-          <button type="button" onClick={() => onChangeAnchor(addDays(anchorDate, -7))} aria-label="Previous week">
+          <button type="button" onClick={() => moveWeek(-1)} aria-label="Previous week">
             <ChevronLeft aria-hidden="true" size={20} />
           </button>
-          <button className="today-jump" type="button" onClick={() => onChangeAnchor(new Date())}>
-            Today
-          </button>
-          <button type="button" onClick={() => onChangeAnchor(addDays(anchorDate, 7))} aria-label="Next week">
+          <button className={`today-jump ${weekStyles.todayJump}`} type="button" onClick={jumpToday}>Today</button>
+          <button type="button" onClick={() => moveWeek(1)} aria-label="Next week">
             <ChevronRight aria-hidden="true" size={20} />
+          </button>
+          <button className={weekStyles.headerAdd} type="button" onClick={() => onAddOnDate(selectedDay)} aria-label={`Add on ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}>
+            <Plus aria-hidden="true" size={18} />
           </button>
         </div>
       </header>
@@ -204,100 +312,130 @@ export function WeekView({
       </div>
 
       {mode === "calendar" ? (
-        <>
-          <div className={`week-legend ${weekStyles.legend}`} aria-label="Schedule flexibility">
-            <span><i data-type="fixed" />Fixed</span>
-            <span><i data-type="flexible" />Flexible</span>
-            <span><i data-type="optional" />Optional</span>
-          </div>
-
-          <section className={`week-board ${weekStyles.board}`} aria-label="Week schedule">
-            {days.map((day) => {
-              const dayOccurrences = occurrences.filter((item) => isSameLocalDay(item.start, day));
-              const daySessions = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day));
-              const occupiedSessionMinutes = daySessions
-                .filter((session) => session.status !== "skipped")
-                .reduce(
-                  (total, session) => total + Math.max(0, (Date.parse(session.plannedEnd) - Date.parse(session.plannedStart)) / 60_000),
-                  0,
-                );
-              const openHours = Math.max(0, planningDayHours(preferences) - (minutesScheduled(dayOccurrences) + occupiedSessionMinutes) / 60);
-              const entries: WeekEntry[] = [
-                ...dayOccurrences.map((item): WeekEntry => ({
-                  kind: "event",
-                  key: item.occurrenceId,
-                  title: item.title,
-                  start: item.start,
-                  end: item.end,
-                  schedulingType: item.schedulingType,
-                  eventId: item.eventId,
-                  recurring: Boolean(item.recurrence),
-                })),
-                ...daySessions.map((session): WeekEntry => ({
-                  kind: "work",
-                  key: session.id,
-                  title: tasks.get(session.taskId)?.title ?? "Task work session",
-                  start: new Date(session.plannedStart),
-                  end: new Date(session.plannedEnd),
-                  schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
-                  status: session.status,
-                })),
-              ].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
-
+        <section className={weekStyles.calendarShell} aria-label="Week calendar">
+          <div
+            className={weekStyles.dayStrip}
+            onPointerDown={startWeekSwipe}
+            onPointerUp={finishWeekSwipe}
+            onPointerCancel={() => { swipeWeek.current = null; }}
+          >
+            <div className={weekStyles.dayStripSpacer} aria-hidden="true" />
+            {days.map((day, index) => {
+              const entries = entriesByDay[index] ?? [];
+              const hasFixed = entries.some((entry) => entry.schedulingType === "fixed");
+              const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
               return (
-                <article className={`week-day ${weekStyles.day}`} data-today={isSameLocalDay(day, today)} key={day.toISOString()}>
-                  <button className={`week-day-heading ${weekStyles.dayHeading}`} type="button" onClick={() => onSelectDate(day)}>
-                    <span>{day.toLocaleDateString("en", { weekday: "short" })}</span>
-                    <strong>{day.getDate()}</strong>
-                    <small>{openHours.toFixed(openHours % 1 === 0 ? 0 : 1)}h open</small>
-                  </button>
-                  <button
-                    className={weekStyles.quickAdd}
-                    type="button"
-                    aria-label={`Add an event or task on ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
-                    onClick={() => quickAddOnDay(day)}
-                  >
-                    <Plus aria-hidden="true" size={15} /> Add
-                  </button>
-                  <div className="week-day-items">
-                    {entries.length > 0 ? entries.map((entry) => (
-                      <div className={styles.weekEventRow} key={entry.key}>
-                        <button
-                          className={`week-event ${weekStyles.event}`}
-                          data-type={entry.schedulingType}
-                          data-status={entry.kind === "work" ? entry.status : undefined}
-                          type="button"
-                          onClick={() => onSelectDate(day)}
-                        >
-                          <time>
-                            {formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}
-                          </time>
-                          <span>{entry.title}</span>
-                          <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : "Event"}</small>
-                        </button>
-                        {entry.kind === "event" && (
-                          <div className={`${styles.actions} ${styles.weekActions} ${weekStyles.entryActions}`} aria-label={`Manage ${entry.title}`}>
-                            <button type="button" onClick={() => onEditEvent(entry.eventId)} aria-label={`Edit ${entry.title}`}>
-                              <Pencil aria-hidden="true" size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.danger}
-                              onClick={() => setDeleteEvent({ eventId: entry.eventId, title: entry.title, recurring: entry.recurring })}
-                              aria-label={`Delete ${entry.title}`}
-                            >
-                              <Trash2 aria-hidden="true" size={12} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )) : <p className="week-empty">Open day</p>}
-                  </div>
-                </article>
+                <button
+                  type="button"
+                  className={weekStyles.dayTab}
+                  data-selected={index === selectedDayIndex}
+                  data-today={isSameLocalDay(day, today)}
+                  aria-pressed={index === selectedDayIndex}
+                  key={day.toISOString()}
+                  onClick={() => selectDay(index)}
+                >
+                  <span>{day.toLocaleDateString("en", { weekday: "narrow" })}</span>
+                  <strong>{day.getDate()}</strong>
+                  <i className={weekStyles.dayDots} aria-hidden="true">
+                    {hasFixed && <b data-type="fixed" />}
+                    {hasFlexible && <b data-type="flexible" />}
+                  </i>
+                </button>
               );
             })}
-          </section>
-        </>
+          </div>
+
+          {entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end))) && (
+            <div className={weekStyles.allDayRail}>
+              <span className={weekStyles.allDayLabel}>all-day</span>
+              <div className={weekStyles.allDayColumns}>
+                {days.map((day, index) => (
+                  <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
+                    {(entriesByDay[index] ?? []).filter((entry) => isAllDayLike(entry.start, entry.end)).map((entry) => (
+                      <button
+                        key={entry.key}
+                        type="button"
+                        className={weekStyles.allDayEvent}
+                        data-type={entry.schedulingType}
+                        onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}
+                      >
+                        {entry.title}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div ref={timelineScroll} className={weekStyles.timelineScroll}>
+            <div className={weekStyles.timeline} style={{ height: timelineHeight }}>
+              <div className={weekStyles.timeRail} aria-hidden="true">
+                {visibleWindow.hours.map((hour, index) => (
+                  <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>
+                ))}
+              </div>
+              <div className={weekStyles.dayColumns}>
+                {days.map((day, index) => {
+                  const timedEntries = (entriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
+                  const placed = laneEntries(timedEntries);
+                  const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow) : null;
+                  return (
+                    <div
+                      className={weekStyles.dayColumn}
+                      data-selected={index === selectedDayIndex}
+                      data-today={isSameLocalDay(day, now)}
+                      key={day.toISOString()}
+                      style={{ height: timelineHeight }}
+                    >
+                      {nowTop !== null && (
+                        <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}>
+                          <span />
+                        </div>
+                      )}
+                      {placed.map(({ entry, lane }) => {
+                        const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
+                        if (!layout) return null;
+                        const laneOffset = Math.min(lane, 3) * 7;
+                        return (
+                          <button
+                            key={entry.key}
+                            type="button"
+                            className={weekStyles.timedEvent}
+                            data-type={entry.schedulingType}
+                            data-status={entry.kind === "work" ? entry.status : undefined}
+                            data-clipped-start={layout.startsBeforeWindow}
+                            data-clipped-end={layout.endsAfterWindow}
+                            style={{
+                              top: layout.top,
+                              height: layout.height,
+                              left: `${4 + laneOffset}%`,
+                              width: `${92 - laneOffset}%`,
+                              zIndex: 2 + lane,
+                            }}
+                            onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}
+                          >
+                            <strong>{entry.title}</strong>
+                            <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>
+                            {layout.height >= 54 && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : entry.schedulingType}</small>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className={weekStyles.mobileDayFooter}>
+            <div>
+              <strong>{selectedDay.toLocaleDateString("en", { weekday: "long" })}</strong>
+              <span>{selectedDay.toLocaleDateString("en", { month: "long", day: "numeric" })}</span>
+            </div>
+            <button type="button" onClick={() => onAddOnDate(selectedDay)}><Plus aria-hidden="true" size={16} /> Add</button>
+          </div>
+        </section>
       ) : (
         <section className={workloadStyles.workload} aria-label="Weekly workload">
           <div className={workloadStyles.summaryGrid}>
@@ -363,19 +501,6 @@ export function WeekView({
           </p>
         </section>
       )}
-
-      <ConfirmActionSheet
-        open={deleteEvent !== null}
-        title={deleteEvent?.recurring ? "Delete recurring event?" : "Delete event?"}
-        message={deleteEvent
-          ? `“${deleteEvent.title}”${deleteEvent.recurring ? " and all of its occurrences" : ""} will be removed. This cannot be undone.`
-          : ""}
-        confirmLabel="Delete Event"
-        destructive
-        pending={deleting}
-        onCancel={() => setDeleteEvent(null)}
-        onConfirm={() => void confirmDelete()}
-      />
     </div>
   );
 }
