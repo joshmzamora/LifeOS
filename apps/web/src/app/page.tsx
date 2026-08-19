@@ -3,6 +3,7 @@ import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
+import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
 import { NativeTactileBridge } from "@/components/native-tactile-bridge";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
@@ -45,6 +46,7 @@ export default function Home() {
       <DesktopWebChrome />
       <NativeContextInteractions />
       <NativeTactileBridge />
+      <MobileSelectedDateBridge />
       <MobileQuietAssistant />
       <NativeTabletChrome />
       <TabletMoreNotes />
