@@ -297,6 +297,13 @@ function optionalDetailsAnswer(text: string): string | undefined {
   return value || undefined;
 }
 
+function conversationalSubject(text: string): string | undefined {
+  if (!text.trim() || text.length > 80 || /[?]/.test(text)) return undefined;
+  const value = eventTitleFromText(text);
+  if (!value || /^(?:yes|no|okay|ok|sure|thanks?|please)$/i.test(value)) return undefined;
+  return value;
+}
+
 function isPronounTarget(value: string | undefined): boolean {
   return Boolean(value && /^(?:it|this|that|this one|that one|the session|the task)$/i.test(value.trim()));
 }
@@ -309,7 +316,13 @@ export function continueCoordinatorUnderstanding(
   originalText = "",
 ): CoordinatorUnderstanding {
   const fresh = deterministicUnderstanding(answer, now);
-  if (pending.kind === "unknown" || (fresh.kind !== "unknown" && fresh.kind !== pending.kind)) return fresh;
+  if (pending.kind === "unknown") {
+    if (fresh.kind !== "unknown") return fresh;
+    const combined = [originalText, answer].filter(Boolean).join(" ");
+    const combinedUnderstanding = deterministicUnderstanding(combined, now);
+    return combinedUnderstanding.kind === "unknown" ? fresh : combinedUnderstanding;
+  }
+  if (fresh.kind !== "unknown" && fresh.kind !== pending.kind) return fresh;
   if (pending.kind === "create_task") {
     return {
       ...pending,
@@ -676,10 +689,17 @@ export function resolveCoordinatorUnderstanding(
     return commandResult(intent, understanding, adapter, conversationId);
   }
 
+  const subject = conversationalSubject(options.originalText ?? text);
   return {
     kind: "clarification",
     summary: understanding.summary,
-    questions: [clarification("intent", "What would you like me to add or change?", "intent")],
+    questions: [clarification(
+      "intent",
+      subject
+        ? `What should I do with ${subject}? Give me a day or time to add it as an event, or tell me if it’s a task.`
+        : "What would you like me to add or change?",
+      "intent",
+    )],
     adapter,
     pending: pending(),
   };
@@ -698,7 +718,10 @@ export async function interpretCoordinatorInput(options: {
 }): Promise<CoordinatorResult> {
   const now = options.now ?? new Date();
   const conversationId = options.pending?.conversationId ?? options.conversationId ?? crypto.randomUUID();
-  const originalText = options.pending?.originalText ?? options.text;
+  const priorText = options.pending?.originalText ?? options.text;
+  const cumulativeText = options.pending
+    ? [options.pending.originalText, options.text].filter(Boolean).join(" ")
+    : options.text;
   let understanding = options.pending
     ? continueCoordinatorUnderstanding(options.pending.understanding, options.text, now, options.pending.originalText)
     : deterministicUnderstanding(options.text, now);
@@ -712,7 +735,8 @@ export async function interpretCoordinatorInput(options: {
       now: now.toISOString(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       pendingUnderstanding: options.pending?.understanding,
-      originalRequest: options.pending?.originalText,
+      originalRequest: priorText,
+      conversationSoFar: cumulativeText,
       tasks: options.snapshot.tasks.map((task: Task) => ({ id: task.id, title: task.title, due: task.due, completed: task.completed })),
       workSessions: options.snapshot.workSessions.map((session) => ({
         id: session.id,
@@ -741,19 +765,16 @@ export async function interpretCoordinatorInput(options: {
       adapter = "deterministic fallback";
     }
   }
-  const resolvedText = options.pending
-    ? `${options.pending.originalText}\nFollow-up: ${options.text}`
-    : options.text;
   return resolveCoordinatorUnderstanding(
     understanding,
-    resolvedText,
+    cumulativeText,
     options.snapshot,
     options.preferences,
     now,
     adapter,
     {
       conversationId,
-      originalText,
+      originalText: cumulativeText,
       referencedWorkSessionId: options.referencedWorkSessionId,
     },
   );
