@@ -41,6 +41,7 @@ import "./native-tactile.css";
 import "./native-system-behavior.css";
 import "./week-apple-native.css";
 import "./week-native-direct.css";
+import "./native-ui-clean.css";
 
 export default function Home() {
   return (
