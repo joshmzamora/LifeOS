@@ -318,3 +318,25 @@
   .inbox-view .inbox-list > li,
   .inbox-view [class*="actions"] { transition: none; }
 }
+
+/* Keep coordinator cleanup scoped to its actual structural groups. */
+.settings-view section[aria-labelledby="coordinator-settings"] > div[class*="panel"] {
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.settings-view section[aria-labelledby="coordinator-settings"] > div[class*="panel"] > div[class*="group"] {
+  gap: 10px;
+  padding-top: 18px;
+  border-top-color: var(--native-divider);
+}
+
+.settings-view section[aria-labelledby="coordinator-settings"] [class*="groupHeader"] {
+  gap: 14px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.settings-view [class*="backupPanel"] { margin-top: 8px; }
+.settings-view [class*="connectionPanel"],
+.settings-view [class*="watchPanel"] { margin-top: 0; }
