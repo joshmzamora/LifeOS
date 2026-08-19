@@ -17,19 +17,20 @@ function activeCoreView(): string | undefined {
 
 export function TodoSurface() {
   const store = useLifeOSStore();
+  const refresh = store.refresh;
+  const toggleStoreTask = store.toggleTask;
+  const deleteStoreTask = store.deleteTask;
+  const undoStoreChange = store.undoChangeSet;
   const [workspace, setWorkspace] = useState<HTMLElement | null>(null);
   const [active, setActive] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
+  const [preferences] = useState<LifeOSPreferences>(() =>
+    typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(window.localStorage));
   const [receipt, setReceipt] = useState<ApplyLifeChangeProposalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [undoing, setUndoing] = useState(false);
   const wasActive = useRef(false);
-
-  useEffect(() => {
-    setPreferences(loadPreferences(window.localStorage));
-  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -41,7 +42,7 @@ export function TodoSurface() {
       setActive(nextActive);
       if (nextActive) {
         document.documentElement.dataset.lifeosTodoView = "true";
-        if (!wasActive.current) void store.refresh();
+        if (!wasActive.current) void refresh();
       } else {
         delete document.documentElement.dataset.lifeosTodoView;
         if (wasActive.current) {
@@ -69,7 +70,7 @@ export function TodoSurface() {
       if (frame) window.cancelAnimationFrame(frame);
       delete document.documentElement.dataset.lifeosTodoView;
     };
-  }, [store]);
+  }, [refresh]);
 
   const openAdd = useCallback(() => {
     setEditingTask(null);
@@ -101,12 +102,12 @@ export function TodoSurface() {
   }, []);
 
   const toggleTask = useCallback((id: string) => {
-    void applyMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.").catch(() => undefined);
-  }, [applyMutation, store]);
+    void applyMutation(() => toggleStoreTask(id), "LifeOS couldn’t update that task.").catch(() => undefined);
+  }, [applyMutation, toggleStoreTask]);
 
   const deleteTask = useCallback(async (id: string) => {
-    await applyMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.");
-  }, [applyMutation, store]);
+    await applyMutation(() => deleteStoreTask(id), "LifeOS couldn’t delete that task.");
+  }, [applyMutation, deleteStoreTask]);
 
   const proposalApplied = useCallback((result: ApplyLifeChangeProposalResponse) => {
     setReceipt(result);
@@ -120,14 +121,14 @@ export function TodoSurface() {
     setUndoing(true);
     setError(null);
     try {
-      await store.undoChangeSet(receipt.changeSetId);
+      await undoStoreChange(receipt.changeSetId);
       setReceipt(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "LifeOS couldn’t undo that change.");
     } finally {
       setUndoing(false);
     }
-  }, [receipt, store, undoing]);
+  }, [receipt, undoStoreChange, undoing]);
 
   if (!workspace || !active) return null;
 
