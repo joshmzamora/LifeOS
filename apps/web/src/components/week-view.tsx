@@ -24,6 +24,7 @@ interface WeekViewProps {
   onSelectDate(date: Date): void;
   onAddOnDate?(date: Date): void;
   onEditEvent(id: string): void;
+  onDeleteEvent?(id: string): Promise<void>;
   preferences: LifeOSPreferences;
 }
 
@@ -36,7 +37,6 @@ type WeekEntry =
       end: Date;
       schedulingType: SchedulingType;
       eventId: string;
-      recurring: boolean;
     }
   | {
       kind: "work";
@@ -179,7 +179,6 @@ export function WeekView({
       end: item.end,
       schedulingType: item.schedulingType,
       eventId: item.eventId,
-      recurring: Boolean(item.recurrence),
     }));
     const work = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day)).map((session): WeekEntry => ({
       kind: "work",
@@ -225,7 +224,7 @@ export function WeekView({
       autoScrolledWeek.current = weekKey;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [anchorDate, mode, preferences.planningDayEnd, preferences.planningDayStart]);
+  }, [days, mode, now, visibleWindow]);
 
   function changeMode(next: WeekMode) {
     setMode(next);
@@ -307,10 +306,7 @@ export function WeekView({
                 <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
                   <span>{day.toLocaleDateString("en", { weekday: "narrow" })}</span>
                   <strong>{day.getDate()}</strong>
-                  <i className={weekStyles.dayDots} aria-hidden="true">
-                    {hasFixed && <b data-type="fixed" />}
-                    {hasFlexible && <b data-type="flexible" />}
-                  </i>
+                  <i className={weekStyles.dayDots} aria-hidden="true">{hasFixed && <b data-type="fixed" />}{hasFlexible && <b data-type="flexible" />}</i>
                 </button>
               );
             })}
@@ -333,9 +329,7 @@ export function WeekView({
 
           <div ref={timelineScroll} className={weekStyles.timelineScroll}>
             <div className={weekStyles.timeline} style={{ height: timelineHeight }}>
-              <div className={weekStyles.timeRail} aria-hidden="true">
-                {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}
-              </div>
+              <div className={weekStyles.timeRail} aria-hidden="true">{visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}</div>
               <div className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
                   const timedEntries = (entriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
