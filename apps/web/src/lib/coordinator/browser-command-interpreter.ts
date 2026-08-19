@@ -64,6 +64,8 @@ function dateHintFromText(text: string): CoordinatorUnderstanding["dateHint"] {
 }
 
 function durationMinutes(text: string): number | undefined {
+  if (/\bhalf\s+(?:an?\s+)?hour\b/i.test(text)) return 30;
+  if (/\bquarter\s+(?:of\s+)?(?:an?\s+)?hour\b/i.test(text)) return 15;
   const match = /(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight)\s*(hours?|hrs?|minutes?|mins?)\b/i.exec(text);
   if (!match) return undefined;
   const words: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
@@ -101,14 +103,22 @@ function eventClockFromText(text: string): { hours: number; minutes: number } | 
   return { hours, minutes };
 }
 
+function eventClockLabel(clock: { hours: number; minutes: number }): string {
+  const date = new Date(2000, 0, 1, clock.hours, clock.minutes, 0, 0);
+  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
 function eventTimesFromText(text: string, now: Date): { start?: string; end?: string } {
   const date = namedDay(text, now);
   const clock = eventClockFromText(text);
   if (!date || !clock) return {};
   const start = new Date(date);
   start.setHours(clock.hours, clock.minutes, 0, 0);
-  const length = durationMinutes(text) ?? 60;
-  return { start: start.toISOString(), end: new Date(start.getTime() + length * MINUTE).toISOString() };
+  const length = durationMinutes(text);
+  return {
+    start: start.toISOString(),
+    ...(length ? { end: new Date(start.getTime() + length * MINUTE).toISOString() } : {}),
+  };
 }
 
 function cleanTarget(value: string): string {
@@ -134,18 +144,47 @@ function taskTitleFromText(text: string): string | undefined {
     .trim() || undefined;
 }
 
+function titleCaseEvent(value: string): string {
+  const clean = value.replace(/\s+/g, " ").trim();
+  if (!clean || clean !== clean.toLowerCase()) return clean;
+  const small = new Set(["a", "an", "and", "at", "for", "in", "of", "on", "or", "the", "to"]);
+  return clean.split(" ").map((word, index) => {
+    if (!word) return word;
+    if (index > 0 && small.has(word)) return word;
+    return `${word[0].toUpperCase()}${word.slice(1)}`;
+  }).join(" ");
+}
+
 function eventTitleFromText(text: string): string | undefined {
-  const explicit = /(?:add|schedule|put)\s+(?:an?\s+)?(?:event\s+)?(.+?)(?=\s+(?:today|tomorrow|tonight|on\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b|\s+(?:today|tomorrow|tonight)\b|\s+at\s+\d|$)/i.exec(text)?.[1];
-  const bare = /^(.+?)\s+(?:(?:on|this|next)\s+)?(?:today|tomorrow|tonight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.exec(text)?.[1];
-  return (explicit ?? bare)?.replace(/^(?:a|an|the)\s+/i, "").trim() || undefined;
+  const withoutCommand = text
+    .replace(/^(?:please\s+)?(?:add|schedule|put)\s+(?:(?:an?|the)\s+)?(?:event\s+)?/i, "")
+    .replace(/^(?:event|appointment)\s*[:\-]\s*/i, "");
+  const value = withoutCommand
+    .replace(/\b(?:on\s+)?(?:(?:this|next)\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+\d{1,2}(?!:)(?!\s*(?:a\.?m\.?|p\.?m\.?)\b))?\b/gi, " ")
+    .replace(/\b(?:on\s+)?(?:today|tomorrow|tonight)\b/gi, " ")
+    .replace(/\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b/gi, " ")
+    .replace(/\b(?:at\s+)?\d{1,2}:\d{2}\b/gi, " ")
+    .replace(/\bfor\s+(?:half\s+(?:an?\s+)?hour|quarter\s+(?:of\s+)?(?:an?\s+)?hour|(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight)\s*(?:hours?|hrs?|minutes?|mins?))\b/gi, " ")
+    .replace(/\b(?:note|notes|details?)\s*[:\-].*$/i, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[,;:\-\s]+|[,;:\-\s]+$/g, "")
+    .trim();
+  return value ? titleCaseEvent(value) : undefined;
+}
+
+function eventNotesFromText(text: string): string | undefined {
+  const match = /\b(?:note|notes|details?)\s*[:\-]\s*(.+)$/i.exec(text);
+  return match?.[1]?.replace(/[.!?]+$/g, "").trim() || undefined;
 }
 
 function looksLikeBareEventRequest(text: string, now: Date): boolean {
   if (/\?$/.test(text) || /^(?:what|when|where|who|why|how|can|could|would|should|do|does|is|are)\b/i.test(text)) return false;
-  return Boolean(
-    namedDay(text, now)
-    && /\b(?:event|meeting|appointment|class|call|interview|practice|dinner|lunch|brunch|reservation)\b/i.test(text),
-  );
+  const title = eventTitleFromText(text);
+  if (!title) return false;
+  const hasClock = Boolean(eventClockFromText(text));
+  const hasDateAndEventCue = Boolean(namedDay(text, now))
+    && /\b(?:event|meeting|appointment|class|call|interview|practice|dinner|lunch|brunch|reservation)\b/i.test(text);
+  return hasClock || hasDateAndEventCue;
 }
 
 export function deterministicUnderstanding(text: string, now = new Date()): CoordinatorUnderstanding {
@@ -216,11 +255,14 @@ export function deterministicUnderstanding(text: string, now = new Date()): Coor
   if (explicitEvent || naturalDatedAdd || bareDatedEvent) {
     const times = eventTimesFromText(value, now);
     const title = eventTitleFromText(value);
+    const notes = eventNotesFromText(value);
     return {
       kind: "create_event",
       summary: "Add a fixed calendar event.",
       title,
       ...times,
+      notes,
+      optionalDetailsResolved: Boolean(notes || /\bno\s+(?:extra\s+)?(?:details|notes)\b/i.test(value)),
       confidence: title && times.start ? 0.96 : title ? 0.84 : 0.55,
     };
   }
@@ -236,6 +278,23 @@ function usefulTitleAnswer(text: string): string | undefined {
     return undefined;
   }
   return value;
+}
+
+function usefulEventTitleAnswer(text: string): string | undefined {
+  const value = usefulTitleAnswer(text);
+  return value ? titleCaseEvent(value) : undefined;
+}
+
+function isNoOptionalDetailsAnswer(text: string): boolean {
+  return /^(?:no|none|nothing|nope|skip|that's it|thats it|no details|no notes)[.!]?$/i.test(text.trim());
+}
+
+function optionalDetailsAnswer(text: string): string | undefined {
+  const value = text
+    .replace(/^(?:note|notes|details?)\s*[:\-]?\s*/i, "")
+    .replace(/[.!?]+$/g, "")
+    .trim();
+  return value || undefined;
 }
 
 function isPronounTarget(value: string | undefined): boolean {
@@ -261,13 +320,28 @@ export function continueCoordinatorUnderstanding(
     };
   }
   if (pending.kind === "create_event") {
+    const requiredAlreadyComplete = Boolean(pending.title && pending.start && pending.end);
+    if (requiredAlreadyComplete && pending.optionalDetailsResolved !== true) {
+      return {
+        ...pending,
+        notes: isNoOptionalDetailsAnswer(answer) ? pending.notes : optionalDetailsAnswer(answer),
+        optionalDetailsResolved: true,
+        confidence: Math.max(pending.confidence, 0.95),
+      };
+    }
+
     const combined = [originalText, answer].filter(Boolean).join(" ");
     const times = eventTimesFromText(combined, now);
+    const length = durationMinutes(answer);
+    const start = pending.start ?? times.start;
+    const end = pending.end
+      ?? times.end
+      ?? (pending.start && length ? new Date(Date.parse(pending.start) + length * MINUTE).toISOString() : undefined);
     return {
       ...pending,
-      title: pending.title ?? usefulTitleAnswer(answer),
-      start: pending.start ?? times.start,
-      end: pending.end ?? times.end,
+      title: pending.title ?? usefulEventTitleAnswer(answer),
+      start,
+      end,
       confidence: Math.max(pending.confidence, 0.9),
     };
   }
@@ -375,8 +449,13 @@ function matchingSession(
   return { kind: "resolved", session: scored[0].session };
 }
 
-function clarification(id: string, question: string, answersPath: string): ClarificationQuestion {
-  return { id, question, answersPath, answerKind: "text" };
+function clarification(
+  id: string,
+  question: string,
+  answersPath: string,
+  answerKind: ClarificationQuestion["answerKind"] = "text",
+): ClarificationQuestion {
+  return { id, question, answersPath, answerKind };
 }
 
 function requestedPeriodWindow(
@@ -473,9 +552,9 @@ export function resolveCoordinatorUnderstanding(
     const question = !understanding.title
       ? clarification("task-title", "What do you need to get done?", "task.title")
       : !understanding.estimatedMinutes
-        ? clarification("task-effort", "About how long will it take?", "task.estimatedMinutes")
+        ? clarification("task-effort", "About how long will it take?", "task.estimatedMinutes", "duration")
         : !understanding.due
-          ? clarification("task-due", "When does it need to be finished?", "task.due")
+          ? clarification("task-due", "When does it need to be finished?", "task.due", "date")
           : undefined;
     if (question) return { kind: "clarification", summary: understanding.summary, questions: [question], adapter, pending: pending() };
     const dueDate = new Date(understanding.due!);
@@ -497,14 +576,21 @@ export function resolveCoordinatorUnderstanding(
 
   if (understanding.kind === "create_event") {
     const mentionedDate = namedDay(text, now);
+    const clock = eventClockFromText(text);
     const dateLabel = mentionedDate?.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" });
     const question = !understanding.title
-      ? clarification("event-title", "What is the event?", "event.title")
+      ? clarification("event-title", "What should I call the event?", "event.title")
       : !understanding.start
-        ? clarification("event-start", dateLabel ? `What time should ${understanding.title} start on ${dateLabel}?` : `What day and time should ${understanding.title} start?`, "event.start")
+        ? !mentionedDate && clock
+          ? clarification("event-date", `What day is ${understanding.title}? I have ${eventClockLabel(clock)}.`, "event.start", "date")
+          : dateLabel
+            ? clarification("event-start", `What time should ${understanding.title} start on ${dateLabel}?`, "event.start", "time")
+            : clarification("event-start", `What day and time should ${understanding.title} start?`, "event.start", "time")
         : !understanding.end
-          ? clarification("event-end", "When does it end, or how long is it?", "event.end")
-          : undefined;
+          ? clarification("event-duration", `How long should ${understanding.title} last?`, "event.end", "duration")
+          : understanding.optionalDetailsResolved !== true
+            ? clarification("event-details", `Anything else to add to ${understanding.title}? You can add a room, location, or note, or say “no”.`, "event.notes")
+            : undefined;
     if (question) return { kind: "clarification", summary: understanding.summary, questions: [question], adapter, pending: pending() };
     return commandResult({
       kind: "create_event",
@@ -514,6 +600,7 @@ export function resolveCoordinatorUnderstanding(
         end: understanding.end,
         category: "Personal",
         schedulingType: "fixed",
+        notes: understanding.notes,
       },
     }, understanding, adapter, conversationId);
   }
@@ -616,7 +703,11 @@ export async function interpretCoordinatorInput(options: {
     ? continueCoordinatorUnderstanding(options.pending.understanding, options.text, now, options.pending.originalText)
     : deterministicUnderstanding(options.text, now);
   let adapter = "deterministic";
+
   if (options.adapter) {
+    const deterministicUnderstandingBeforeModel = understanding;
+    const allowModelOverride = deterministicUnderstandingBeforeModel.kind === "unknown"
+      || isPronounTarget(deterministicUnderstandingBeforeModel.target);
     const context = JSON.stringify({
       now: now.toISOString(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -634,24 +725,19 @@ export async function interpretCoordinatorInput(options: {
     });
     try {
       const modelUnderstanding = await options.adapter.interpret(options.text, context, options.signal);
-      understanding = options.pending
-        ? {
-            ...understanding,
-            ...modelUnderstanding,
-            kind: modelUnderstanding.kind === "unknown" ? understanding.kind : modelUnderstanding.kind,
-            title: modelUnderstanding.title ?? understanding.title,
-            target: modelUnderstanding.target ?? understanding.target,
-            due: modelUnderstanding.due ?? understanding.due,
-            estimatedMinutes: modelUnderstanding.estimatedMinutes ?? understanding.estimatedMinutes,
-            start: modelUnderstanding.start ?? understanding.start,
-            end: modelUnderstanding.end ?? understanding.end,
-            dateHint: modelUnderstanding.dateHint ?? understanding.dateHint,
-            notBefore: modelUnderstanding.notBefore ?? understanding.notBefore,
-          }
-        : modelUnderstanding;
-      adapter = options.adapter.id;
+      if (allowModelOverride) {
+        understanding = modelUnderstanding;
+        adapter = options.adapter.id;
+      } else {
+        // A recognized deterministic request keeps its user-stated facts. The
+        // optional model may still run for availability/health, but it cannot
+        // silently fill or rewrite event dates, times, durations, or notes.
+        understanding = deterministicUnderstandingBeforeModel;
+        adapter = "deterministic guarded";
+      }
     } catch (error) {
-      if (understanding.kind === "unknown") throw error;
+      if (deterministicUnderstandingBeforeModel.kind === "unknown") throw error;
+      understanding = deterministicUnderstandingBeforeModel;
       adapter = "deterministic fallback";
     }
   }

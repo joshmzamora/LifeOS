@@ -1,0 +1,61 @@
+/* Final coordinator feedback guardrail. This intentionally loads last so a
+   mutation receipt can never inherit a full-screen/card height from another
+   mobile surface. */
+
+@media (max-width: 720px) {
+  .workspace > .change-receipt {
+    box-sizing: border-box !important;
+    width: calc(100vw - 24px) !important;
+    min-width: 0 !important;
+    max-width: 520px !important;
+    height: auto !important;
+    min-height: 56px !important;
+    max-height: 104px !important;
+    position: fixed !important;
+    inset: auto 12px calc(158px + env(safe-area-inset-bottom)) 12px !important;
+    z-index: 40 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto 34px !important;
+    align-items: center !important;
+    align-content: center !important;
+    gap: 8px !important;
+    margin: 0 auto !important;
+    padding: 8px 8px 8px 14px !important;
+    overflow: hidden !important;
+    border-radius: 18px !important;
+  }
+
+  .workspace > .change-receipt ~ .change-receipt {
+    bottom: calc(222px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .workspace > .change-receipt > span {
+    min-width: 0;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.28;
+  }
+
+  .workspace > .change-receipt button {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    max-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 11px !important;
+    white-space: nowrap;
+    border-radius: 12px !important;
+  }
+
+  .workspace > .change-receipt .change-receipt-close {
+    width: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+  }
+}
