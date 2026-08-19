@@ -10,6 +10,12 @@ describe("week calendar layout", () => {
     expect(window.hours.at(-1)).toBe(22);
   });
 
+  it("never extends the visible grid beyond midnight", () => {
+    const window = weekVisibleWindow("21:00", "23:30");
+    expect(window.endMinute).toBe(24 * 60);
+    expect(window.hours.at(-1)).toBe(23);
+  });
+
   it("lays timed entries on an hourly pixel grid", () => {
     const window = weekVisibleWindow("08:00", "22:00");
     const start = new Date(2026, 7, 19, 9, 30);
