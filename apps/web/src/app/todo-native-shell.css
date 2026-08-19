@@ -1,0 +1,27 @@
+html[data-lifeos-todo-view="true"] .mobile-quick-add {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(10px) scale(.94);
+}
+
+html[data-lifeos-todo-view="true"] .workspace {
+  scroll-behavior: smooth;
+}
+
+@media (max-width: 720px) {
+  .mobile-nav-wrap .primary-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html[data-lifeos-todo-view="true"] button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
