@@ -29,6 +29,10 @@ function clickNavigation(index: number): void {
 
 function openNewItem(): void {
   closeModes();
+  if (document.documentElement.dataset.lifeosTodoView === "true") {
+    document.querySelector<HTMLButtonElement>("[data-todo-add='true']")?.click();
+    return;
+  }
   document.querySelector<HTMLButtonElement>(".sidebar-add")?.click();
 }
 
@@ -103,7 +107,7 @@ export function DesktopWebChrome() {
         openNotes();
         return;
       }
-      if (key === "1" || key === "2" || key === "3" || key === "4") {
+      if (key === "1" || key === "2" || key === "3" || key === "4" || key === "5") {
         event.preventDefault();
         clickNavigation(Number(key) - 1);
       }
@@ -138,7 +142,7 @@ export function DesktopWebChrome() {
         <span className="desktop-web-tool-copy"><strong>Gym</strong><small>Open training mode</small></span>
         <kbd>G</kbd>
       </button>
-      <span className="desktop-web-shortcut-note"><kbd>1</kbd>–<kbd>4</kbd> switch views</span>
+      <span className="desktop-web-shortcut-note"><kbd>1</kbd>–<kbd>5</kbd> switch views</span>
     </section>,
     sidebar,
   );
