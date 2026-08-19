@@ -45,6 +45,8 @@ import "./native-ui-clean.css";
 import "./native-navigation-clean.css";
 import "./today-native-focus.css";
 import "./add-item-native.css";
+import "./inbox-settings-native.css";
+import "./inbox-settings-native-structure.css";
 
 export default function Home() {
   return (
