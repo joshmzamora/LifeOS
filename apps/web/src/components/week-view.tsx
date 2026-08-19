@@ -8,7 +8,6 @@ import {
   currentTimeTop,
   isAllDayLike,
   layoutTimedEntry,
-  localMinuteOfDay,
   moveCalendarRange,
   resizeCalendarRange,
   WEEK_HOUR_HEIGHT,
@@ -573,6 +572,7 @@ export function WeekView({
     if (draft.start.getTime() === gesture.entry.start.getTime() && draft.end.getTime() === gesture.entry.end.getTime()) return;
     setSavingEventId(gesture.entry.eventId);
     void onRescheduleEvent(gesture.entry.eventId, draft.start, draft.end)
+      .catch(() => undefined)
       .finally(() => setSavingEventId((current) => current === gesture.entry.eventId ? null : current));
   }
 
@@ -775,35 +775,44 @@ export function WeekView({
       )}
 
       {eventPreview && (
-        <aside
-          className="week-native-event-preview"
-          role="dialog"
-          aria-label={`${eventPreview.entry.title} event details`}
-          style={{ left: eventPreview.left, top: eventPreview.top }}
-        >
-          <div className="week-native-event-preview-head">
-            <span data-type={eventPreview.entry.schedulingType} />
-            <div>
-              <small>{eventPreview.entry.category || "Event"}</small>
-              <strong>{eventPreview.entry.title}</strong>
+        <>
+          <button
+            type="button"
+            className="week-native-preview-dismiss"
+            aria-label="Close event preview"
+            tabIndex={-1}
+            onClick={() => setEventPreview(null)}
+          />
+          <aside
+            className="week-native-event-preview"
+            role="dialog"
+            aria-label={`${eventPreview.entry.title} event details`}
+            style={{ left: eventPreview.left, top: eventPreview.top }}
+          >
+            <div className="week-native-event-preview-head">
+              <span data-type={eventPreview.entry.schedulingType} />
+              <div>
+                <small>{eventPreview.entry.category || "Event"}</small>
+                <strong>{eventPreview.entry.title}</strong>
+              </div>
+              <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview"><X aria-hidden="true" size={15} /></button>
             </div>
-            <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview"><X aria-hidden="true" size={15} /></button>
-          </div>
-          <p className="week-native-event-preview-time">
-            {eventPreview.entry.start.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
-            <span>{formatTime(eventPreview.entry.start, preferences.timeFormat)}–{formatTime(eventPreview.entry.end, preferences.timeFormat)}</span>
-          </p>
-          {eventPreview.entry.notes && <p className="week-native-event-preview-notes">{eventPreview.entry.notes}</p>}
-          <div className="week-native-event-preview-meta">
-            <span>{eventPreview.entry.schedulingType}</span>
-            {eventPreview.entry.recurring && <span>Repeats weekly</span>}
-          </div>
-          {!eventPreview.entry.recurring && onRescheduleEvent && <p className="week-native-event-preview-hint">Drag the event to move it. Drag its bottom edge to resize.</p>}
-          {eventPreview.entry.recurring && <p className="week-native-event-preview-hint">Open Edit to change this repeating event safely.</p>}
-          <button className="week-native-event-preview-edit" type="button" onClick={() => { const id = eventPreview.entry.eventId; setEventPreview(null); onEditEvent(id); }}>
-            <Pencil aria-hidden="true" size={14} /> Edit event
-          </button>
-        </aside>
+            <p className="week-native-event-preview-time">
+              {eventPreview.entry.start.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
+              <span>{formatTime(eventPreview.entry.start, preferences.timeFormat)}–{formatTime(eventPreview.entry.end, preferences.timeFormat)}</span>
+            </p>
+            {eventPreview.entry.notes && <p className="week-native-event-preview-notes">{eventPreview.entry.notes}</p>}
+            <div className="week-native-event-preview-meta">
+              <span>{eventPreview.entry.schedulingType}</span>
+              {eventPreview.entry.recurring && <span>Repeats weekly</span>}
+            </div>
+            {!eventPreview.entry.recurring && onRescheduleEvent && <p className="week-native-event-preview-hint">Drag the event to move it. Drag its bottom edge to resize.</p>}
+            {eventPreview.entry.recurring && <p className="week-native-event-preview-hint">Open Edit to change this repeating event safely.</p>}
+            <button className="week-native-event-preview-edit" type="button" onClick={() => { const id = eventPreview.entry.eventId; setEventPreview(null); onEditEvent(id); }}>
+              <Pencil aria-hidden="true" size={14} /> Edit event
+            </button>
+          </aside>
+        </>
       )}
     </div>
   );
