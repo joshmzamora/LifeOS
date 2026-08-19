@@ -1,0 +1,511 @@
+/* Today should feel like a native daily workspace, not a dashboard of cards. */
+
+.today-view {
+  --today-native-divider: color-mix(in srgb, var(--line-dark) 54%, transparent);
+  --today-native-fill: color-mix(in srgb, var(--surface) 70%, transparent);
+  --today-native-fill-strong: color-mix(in srgb, var(--surface) 90%, white);
+  --today-native-accent: var(--green);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Visual hierarchy: date, day selector, what matters now, capture, then supporting detail. */
+.today-view > .view-header { order: 0; }
+.today-view > .day-strip { order: 10; }
+.today-view > .focus-strip { order: 20; }
+.today-view > section[aria-labelledby="coordinator-title"] { order: 30; }
+.today-view > .drift-alert { order: 35; }
+.today-view > section[aria-labelledby="today-todo-title"] { order: 40; }
+.today-view > section[aria-labelledby="committed-plan-title"] { order: 45; }
+.today-view > section[aria-labelledby="plan-preview-title"] { order: 46; }
+.today-view > section[aria-labelledby="daily-briefing-title"] { order: 50; }
+.today-view > .timeline-section { order: 60; }
+.today-view > .task-section { order: 70; }
+
+.today-view .view-header {
+  min-height: 78px;
+  align-items: flex-end;
+  margin: 0 0 4px;
+  padding-bottom: 12px;
+  border-bottom: 0;
+}
+
+.today-view .view-header .eyebrow {
+  margin-bottom: 3px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.today-view .view-header h1 {
+  font-family: var(--sans);
+  font-size: clamp(34px, 4vw, 44px);
+  font-weight: 760;
+  line-height: .98;
+  letter-spacing: -.04em;
+}
+
+.today-view .view-header .add-button {
+  min-height: 36px;
+  padding-inline: 12px;
+  border: 1px solid color-mix(in srgb, var(--green) 18%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, white);
+  color: var(--green);
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.today-view .view-header .add-button:last-child {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+}
+
+.today-view .day-strip {
+  margin: 0 0 15px;
+  padding: 4px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--today-native-divider);
+  border-radius: 0;
+  background: transparent;
+}
+
+.today-view .day-chip {
+  min-height: 58px;
+  border-radius: 12px;
+}
+
+.today-view .day-chip:hover {
+  background: color-mix(in srgb, var(--green-soft) 24%, transparent);
+}
+
+.today-view .day-chip[data-selected="true"] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.today-view .day-chip[data-selected="true"] strong {
+  min-width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+}
+
+.today-view .day-chip[aria-current="date"]:not([data-selected="true"]) strong {
+  color: var(--green);
+}
+
+.today-view .day-chip i {
+  display: none;
+}
+
+/* The native Today hero: one quiet, glanceable answer to “what now?” */
+.today-view > .focus-strip {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 16px 2px 17px;
+  border: 0;
+  border-bottom: 1px solid var(--today-native-divider);
+}
+
+.today-view > .focus-strip .focus-time {
+  min-width: 72px;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+
+.today-view > .focus-strip .focus-time svg {
+  width: 16px;
+  height: 16px;
+}
+
+.today-view > .focus-strip .focus-copy h2 {
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: clamp(20px, 2.5vw, 27px);
+  font-weight: 740;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-view > .focus-strip .focus-copy p {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* Capture should be present without becoming a permanent hero card. */
+.today-view > section[aria-labelledby="coordinator-title"] {
+  margin: 0 0 13px;
+  border-color: var(--today-native-divider);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 54%, transparent);
+  box-shadow: none;
+}
+
+.today-view > .drift-alert {
+  margin: 0 0 12px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* Turn the task preview into a native grouped list. */
+.today-view > section[aria-labelledby="today-todo-title"] {
+  margin: 0 0 14px;
+  border: 0;
+  border-top: 1px solid var(--today-native-divider);
+  border-bottom: 1px solid var(--today-native-divider);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.today-view > section[aria-labelledby="today-todo-title"] > div:first-child {
+  min-height: 48px;
+  padding: 8px 2px;
+  border-bottom-color: var(--today-native-divider);
+}
+
+.today-view > section[aria-labelledby="today-todo-title"] ul {
+  padding-inline: 0;
+}
+
+.today-view > section[aria-labelledby="today-todo-title"] li {
+  min-height: 58px;
+  padding-inline: 2px;
+  border-bottom-color: color-mix(in srgb, var(--line) 68%, transparent);
+}
+
+/* Supporting cards flatten into sections so the page reads as one canvas. */
+.today-view > section[aria-labelledby="daily-briefing-title"],
+.today-view > section[aria-labelledby="committed-plan-title"],
+.today-view > section[aria-labelledby="plan-preview-title"],
+.today-view > .timeline-section,
+.today-view > .task-section {
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.today-view > section[aria-labelledby="daily-briefing-title"] {
+  padding: 14px 2px 4px;
+  border-top: 1px solid var(--today-native-divider);
+}
+
+.today-view .section-heading {
+  min-height: 34px;
+  margin: 0;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--today-native-divider);
+}
+
+.today-view .section-heading h2,
+.today-view .settings-section > h2 {
+  font-size: 12px;
+  font-weight: 720;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.today-view .timeline {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.today-view .timeline-item {
+  min-height: 62px;
+  grid-template-columns: 66px 15px minmax(0, 1fr);
+}
+
+.today-view .timeline-item > time {
+  padding-top: 17px;
+  font-size: 10px;
+}
+
+.today-view .timeline-marker::before {
+  left: 7px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.today-view .timeline-marker::after {
+  top: 20px;
+  left: 3px;
+  width: 9px;
+  height: 9px;
+  border-width: 2px;
+}
+
+.today-view .timeline-content {
+  min-height: 62px;
+  padding: 10px 2px 10px 10px;
+}
+
+.today-view .timeline-content h3 {
+  font-size: 13px;
+  font-weight: 690;
+}
+
+.today-view .timeline-content p,
+.today-view .type-label {
+  font-size: 9px;
+}
+
+.today-view .timeline-item[data-past="true"] {
+  opacity: .58;
+}
+
+.today-view .timeline-item[data-current="true"] {
+  opacity: 1;
+}
+
+.today-view .timeline-item[data-current="true"] .timeline-content h3 {
+  color: var(--green);
+}
+
+.today-view .timeline-now-badge {
+  display: inline-flex;
+  margin-top: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green-soft) 66%, white);
+  color: var(--green);
+  font-size: 8px;
+  font-weight: 760;
+}
+
+.today-view .empty-line {
+  min-height: 58px;
+  padding-inline: 2px;
+  border-bottom-color: var(--today-native-divider);
+}
+
+@media (max-width: 720px) {
+  .today-view {
+    padding-bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+
+  .today-view .view-header {
+    min-height: 66px;
+    align-items: flex-end;
+    margin: 0;
+    padding: 2px 0 9px;
+  }
+
+  .today-view .view-header .eyebrow {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 10px;
+  }
+
+  .today-view .view-header h1 {
+    font-size: 34px;
+  }
+
+  .today-view .view-header .today-date-default {
+    display: none;
+  }
+
+  .today-view .view-header .today-date-phone {
+    display: inline;
+  }
+
+  .today-view .view-header .add-button,
+  .today-view .view-header .add-button:not(:last-child) {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .today-view .view-header .add-button span,
+  .today-view .view-header .add-button:not(:last-child) span {
+    display: none;
+  }
+
+  .today-view .day-strip {
+    gap: 1px;
+    margin: 0 -5px 9px;
+    padding: 2px 5px 10px;
+  }
+
+  .today-view .day-chip {
+    min-height: 48px;
+    border-radius: 9px;
+  }
+
+  .today-view .day-chip span {
+    font-size: 8px;
+    font-weight: 650;
+  }
+
+  .today-view .day-chip strong {
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 650;
+  }
+
+  .today-view .day-chip[data-selected="true"] strong {
+    min-width: 28px;
+    height: 28px;
+  }
+
+  .today-view > .focus-strip {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    margin-bottom: 8px;
+    padding: 13px 1px 14px;
+  }
+
+  .today-view > .focus-strip .focus-time {
+    min-width: 0;
+    font-size: 9px;
+  }
+
+  .today-view > .focus-strip .focus-copy h2 {
+    font-size: 22px;
+    white-space: normal;
+  }
+
+  .today-view > .focus-strip .focus-copy p {
+    margin-top: 3px;
+    font-size: 10.5px;
+  }
+
+  .today-view > section[aria-labelledby="coordinator-title"] {
+    margin-bottom: 10px;
+    border-width: 1px 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .today-view > section[aria-labelledby="today-todo-title"] {
+    margin-bottom: 9px;
+  }
+
+  .today-view > section[aria-labelledby="today-todo-title"] > div:first-child {
+    min-height: 44px;
+  }
+
+  .today-view > section[aria-labelledby="today-todo-title"] li {
+    min-height: 56px;
+  }
+
+  .today-view > section[aria-labelledby="daily-briefing-title"],
+  .today-view > section[aria-labelledby="committed-plan-title"],
+  .today-view > section[aria-labelledby="plan-preview-title"],
+  .today-view > .timeline-section,
+  .today-view > .task-section {
+    margin-top: 15px;
+  }
+
+  .today-view .timeline-item {
+    min-height: 58px;
+    grid-template-columns: 48px 14px minmax(0, 1fr);
+  }
+
+  .today-view .timeline-item > time {
+    padding-top: 15px;
+    font-size: 9px;
+  }
+
+  .today-view .timeline-marker::after {
+    top: 18px;
+  }
+
+  .today-view .timeline-content {
+    min-height: 58px;
+    padding: 8px 1px 8px 8px;
+  }
+
+  .today-view .timeline-content h3 {
+    font-size: 13px;
+  }
+
+  .today-view .timeline-content p {
+    font-size: 9px;
+  }
+
+  .today-view .timeline-content [aria-label^="Manage "] {
+    opacity: .38;
+  }
+
+  .today-view .timeline-item:focus-within .timeline-content [aria-label^="Manage "],
+  .today-view .timeline-item:active .timeline-content [aria-label^="Manage "] {
+    opacity: 1;
+  }
+
+  .today-view > section[aria-labelledby="daily-briefing-title"] {
+    padding-top: 12px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .today-view > .focus-strip {
+    padding-block: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="today-todo-title"] {
+    border-radius: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .timeline-section,
+  html[data-lifeos-standalone="true"] .today-view .task-section {
+    border-radius: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .today-view {
+    max-width: 980px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .focus-strip {
+    margin-bottom: 14px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] {
+    max-width: 760px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="today-todo-title"] {
+    max-width: 760px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
+    grid-template-columns: minmax(190px, .65fr) minmax(380px, 1.35fr);
+    gap: 8px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-view .day-chip,
+  .today-view .add-button,
+  .today-view .timeline-item {
+    transition: none !important;
+  }
+}
