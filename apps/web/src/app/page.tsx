@@ -5,6 +5,7 @@ import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
+import { NativeSystemBehavior } from "@/components/native-system-behavior";
 import { NativeTactileBridge } from "@/components/native-tactile-bridge";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { NoteContextApproval } from "@/components/note-context-approval";
@@ -35,6 +36,7 @@ import "./today-hierarchy.css";
 import "./iphone-coordinator-fixes.css";
 import "./todo-native-shell.css";
 import "./native-tactile.css";
+import "./native-system-behavior.css";
 
 export default function Home() {
   return (
@@ -46,6 +48,7 @@ export default function Home() {
       <DesktopWebChrome />
       <NativeContextInteractions />
       <NativeTactileBridge />
+      <NativeSystemBehavior />
       <MobileSelectedDateBridge />
       <MobileQuietAssistant />
       <NativeTabletChrome />
