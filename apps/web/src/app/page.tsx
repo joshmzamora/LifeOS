@@ -23,32 +23,6 @@ import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
 import { WeekNativeCalendarBridge } from "@/components/week-native-calendar-bridge";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
-import "./native-tablet.css";
-import "./utd-hub-shell.css";
-import "./mobile-polish.css";
-import "./phone-final.css";
-import "./simple-native-mobile.css";
-import "./simple-native-composer.css";
-import "./mobile-sheet-polish.css";
-import "./quiet-mobile-add.css";
-import "./desktop-web.css";
-import "./desktop-web-responsive.css";
-import "./today-clean.css";
-import "./today-hierarchy.css";
-import "./iphone-coordinator-fixes.css";
-import "./todo-native-shell.css";
-import "./native-tactile.css";
-import "./native-system-behavior.css";
-import "./week-apple-native.css";
-import "./week-native-direct.css";
-import "./native-ui-clean.css";
-import "./native-navigation-clean.css";
-import "./today-native-focus.css";
-import "./add-item-native.css";
-import "./inbox-settings-native.css";
-import "./inbox-settings-native-structure.css";
-import "./native-secondary-surfaces.css";
-import "./native-ui-consistency.css";
 
 export default function Home() {
   return (

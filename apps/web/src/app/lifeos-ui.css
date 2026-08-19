@@ -1,0 +1,53 @@
+/*
+ * Canonical LifeOS global UI cascade.
+ *
+ * Keep imports in this order. Earlier files provide platform/feature behavior;
+ * later files refine presentation. native-ui-consistency.css is deliberately
+ * last so every surface resolves to the shared visual contract.
+ *
+ * Prefer component CSS modules or shared tokens for new work. Do not add a new
+ * one-off polish stylesheet without first checking whether an existing layer
+ * owns the surface.
+ */
+
+/* Runtime/platform foundation. */
+@import "./native-mobile.css";
+@import "./neural-voice.css";
+@import "./ios26-glass.css";
+@import "./ios26-interactions.css";
+@import "./ios26-gestures.css";
+@import "./liquid-nav-reference.css";
+@import "./native-app-polish.css";
+
+/* Device shells and primary layout. */
+@import "./native-tablet.css";
+@import "./utd-hub-shell.css";
+@import "./mobile-polish.css";
+@import "./phone-final.css";
+@import "./simple-native-mobile.css";
+@import "./simple-native-composer.css";
+@import "./mobile-sheet-polish.css";
+@import "./quiet-mobile-add.css";
+@import "./desktop-web.css";
+@import "./desktop-web-responsive.css";
+
+/* Feature surfaces. */
+@import "./today-clean.css";
+@import "./today-hierarchy.css";
+@import "./iphone-coordinator-fixes.css";
+@import "./todo-native-shell.css";
+@import "./native-tactile.css";
+@import "./native-system-behavior.css";
+@import "./week-apple-native.css";
+@import "./week-native-direct.css";
+
+/* Native visual refinement. */
+@import "./native-ui-clean.css";
+@import "./native-navigation-clean.css";
+@import "./today-native-focus.css";
+@import "./add-item-native.css";
+@import "./inbox-settings-native.css";
+@import "./native-secondary-surfaces.css";
+
+/* Shared contract. Keep last. */
+@import "./native-ui-consistency.css";
