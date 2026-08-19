@@ -8,7 +8,7 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
   return {
     id,
     title: id,
-    priority: "medium",
+    priority: "normal",
     schedulingType: "flexible",
     completed: false,
     createdAt: NOW.toISOString(),
