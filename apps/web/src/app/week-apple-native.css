@@ -64,6 +64,10 @@
     background: color-mix(in srgb, var(--green) 10%, white) !important;
   }
 
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > section[aria-label="Week calendar"] > div:last-child {
+    display: none !important;
+  }
+
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] {
     overscroll-behavior-x: none;
   }
