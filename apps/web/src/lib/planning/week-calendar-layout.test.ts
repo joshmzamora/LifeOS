@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { currentTimeTop, isAllDayLike, layoutTimedEntry, weekVisibleWindow, WEEK_HOUR_HEIGHT } from "./week-calendar-layout";
+import {
+  currentTimeTop,
+  isAllDayLike,
+  layoutTimedEntry,
+  moveCalendarRange,
+  resizeCalendarRange,
+  snapCalendarMinute,
+  weekVisibleWindow,
+  WEEK_HOUR_HEIGHT,
+} from "./week-calendar-layout";
 
 describe("week calendar layout", () => {
   it("pads the planning window by one hour", () => {
@@ -40,5 +49,36 @@ describe("week calendar layout", () => {
   it("places the current-time indicator", () => {
     const window = weekVisibleWindow("08:00", "22:00");
     expect(currentTimeTop(new Date(2026, 7, 19, 8, 0), window)).toBe(WEEK_HOUR_HEIGHT);
+  });
+
+  it("snaps direct manipulation to quarter-hour increments", () => {
+    expect(snapCalendarMinute(9 * 60 + 7)).toBe(9 * 60);
+    expect(snapCalendarMinute(9 * 60 + 8)).toBe(9 * 60 + 15);
+  });
+
+  it("moves an event to another day while preserving its duration", () => {
+    const window = weekVisibleWindow("08:00", "22:00");
+    const moved = moveCalendarRange(
+      new Date(2026, 7, 19, 9, 30),
+      new Date(2026, 7, 19, 10, 30),
+      new Date(2026, 7, 21),
+      13 * 60 + 8,
+      window,
+    );
+    expect(moved.start.getDate()).toBe(21);
+    expect(moved.start.getHours()).toBe(13);
+    expect(moved.start.getMinutes()).toBe(15);
+    expect(moved.end.getTime() - moved.start.getTime()).toBe(60 * 60_000);
+  });
+
+  it("resizes an event with a fifteen-minute minimum", () => {
+    const window = weekVisibleWindow("08:00", "22:00");
+    const resized = resizeCalendarRange(new Date(2026, 7, 19, 9, 30), 9 * 60 + 32, window);
+    expect(resized.end.getHours()).toBe(9);
+    expect(resized.end.getMinutes()).toBe(45);
+
+    const minimum = resizeCalendarRange(new Date(2026, 7, 19, 9, 30), 9 * 60 + 31, window, 30);
+    expect(minimum.end.getHours()).toBe(10);
+    expect(minimum.end.getMinutes()).toBe(0);
   });
 });
