@@ -43,6 +43,34 @@ function feedback(kind: FeedbackKind): void {
   else vibrate([10, 28, 14]);
 }
 
+function annotateTodoSurface(): void {
+  const root = document.querySelector<HTMLElement>('[data-todo-view="true"]');
+  if (!root) return;
+
+  root.querySelectorAll<HTMLElement>("article").forEach((row) => {
+    row.dataset.lifeosTaskRow = "true";
+    const directButtons = Array.from(row.children).filter((child): child is HTMLButtonElement => child instanceof HTMLButtonElement);
+    const toggle = directButtons.find((button) => /^(Complete|Mark incomplete):/.test(button.getAttribute("aria-label") ?? ""));
+    const edit = directButtons.find((button) => button !== toggle);
+    const more = row.querySelector<HTMLButtonElement>('button[aria-label^="More actions for "]');
+    toggle?.setAttribute("data-lifeos-task-toggle", "true");
+    edit?.setAttribute("data-lifeos-task-edit", "true");
+    more?.setAttribute("data-lifeos-task-more", "true");
+  });
+
+  root.querySelectorAll<HTMLElement>('section[aria-label="Task summary"] > button').forEach((button) => {
+    button.dataset.todoSummary = "true";
+  });
+  const filters = root.querySelector<HTMLElement>('div[aria-label="Task filters"]');
+  if (filters) {
+    filters.dataset.todoFilters = "true";
+    filters.querySelectorAll<HTMLElement>("button").forEach((button) => {
+      button.dataset.todoFilter = "true";
+    });
+    filters.parentElement?.setAttribute("data-todo-toolbar", "true");
+  }
+}
+
 function resetSwipe(row: HTMLElement, animate = true): void {
   const body = row.querySelector<HTMLElement>('[data-lifeos-task-edit="true"]');
   const duration = animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 165 : 0;
@@ -74,6 +102,19 @@ export function NativeTactileBridge() {
     let swipe: TodoSwipe | null = null;
     let longPress: LongPress | null = null;
     let suppressClickUntil = 0;
+    let annotateFrame = 0;
+
+    const scheduleAnnotation = () => {
+      if (annotateFrame) return;
+      annotateFrame = window.requestAnimationFrame(() => {
+        annotateFrame = 0;
+        annotateTodoSurface();
+      });
+    };
+
+    const observer = new MutationObserver(scheduleAnnotation);
+    observer.observe(document.body, { childList: true, subtree: true });
+    scheduleAnnotation();
 
     const cancelLongPress = () => {
       if (!longPress) return;
@@ -225,6 +266,8 @@ export function NativeTactileBridge() {
     document.addEventListener("pointerup", finish, { passive: true, capture: true });
     document.addEventListener("pointercancel", cancel, { passive: true, capture: true });
     return () => {
+      observer.disconnect();
+      if (annotateFrame) window.cancelAnimationFrame(annotateFrame);
       cancelLongPress();
       if (swipe) resetSwipe(swipe.row, false);
       document.removeEventListener("click", onClick, true);
