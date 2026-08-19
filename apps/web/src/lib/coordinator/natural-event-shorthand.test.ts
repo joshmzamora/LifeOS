@@ -25,11 +25,16 @@ describe("natural event shorthand", () => {
     if (result.kind !== "command" || result.intent.kind !== "create_event") return;
 
     expect(result.intent.event.title).toBe("sirius hall meeting");
-    const start = new Date(result.intent.event.start);
+    const startValue = result.intent.event.start;
+    const endValue = result.intent.event.end;
+    expect(startValue).toBeDefined();
+    expect(endValue).toBeDefined();
+    if (!startValue || !endValue) return;
+    const start = new Date(startValue);
     expect(start.getDay()).toBe(0);
     expect(start.getHours()).toBe(16);
     expect(start.getMinutes()).toBe(30);
-    expect(Date.parse(result.intent.event.end) - Date.parse(result.intent.event.start)).toBe(60 * 60_000);
+    expect(Date.parse(endValue) - Date.parse(startValue)).toBe(60 * 60_000);
   });
 
   it("asks only for the missing time when a bare meeting already includes its day", async () => {
