@@ -1,13 +1,16 @@
 "use client";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
   layoutTimedEntry,
+  localMinuteOfDay,
+  moveCalendarRange,
+  resizeCalendarRange,
   WEEK_HOUR_HEIGHT,
   weekVisibleWindow,
 } from "@/lib/planning/week-calendar-layout";
@@ -25,19 +28,25 @@ interface WeekViewProps {
   onAddOnDate?(date: Date): void;
   onEditEvent(id: string): void;
   onDeleteEvent?(id: string): Promise<void>;
+  onRescheduleEvent?(id: string, start: Date, end: Date): Promise<void>;
   preferences: LifeOSPreferences;
 }
 
+type CalendarEventEntry = {
+  kind: "event";
+  key: string;
+  title: string;
+  start: Date;
+  end: Date;
+  schedulingType: SchedulingType;
+  eventId: string;
+  category: string;
+  notes?: string;
+  recurring: boolean;
+};
+
 type WeekEntry =
-  | {
-      kind: "event";
-      key: string;
-      title: string;
-      start: Date;
-      end: Date;
-      schedulingType: SchedulingType;
-      eventId: string;
-    }
+  | CalendarEventEntry
   | {
       kind: "work";
       key: string;
@@ -58,12 +67,42 @@ type SlotGesture = {
   clientY: number;
   timer: number;
 };
+type EventGesture = {
+  pointerId: number;
+  pointerType: string;
+  mode: "move" | "resize";
+  entry: CalendarEventEntry;
+  originalDayIndex: number;
+  startX: number;
+  startY: number;
+  grabOffsetMinutes: number;
+  active: boolean;
+  timer: number;
+};
+type EventDraft = {
+  eventId: string;
+  title: string;
+  start: Date;
+  end: Date;
+  dayIndex: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  mode: "move" | "resize";
+};
+type EventPreview = {
+  entry: CalendarEventEntry;
+  left: number;
+  top: number;
+};
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
 const SLOT_LONG_PRESS_MS = 420;
+const EVENT_DRAG_LONG_PRESS_MS = 280;
 
 function sessionStatusLabel(status: WorkSessionStatus): string {
   if (status === "in_progress") return "In progress";
@@ -160,6 +199,10 @@ function laneEntries(entries: WeekEntry[]): Array<{ entry: WeekEntry; lane: numb
   });
 }
 
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
 export function WeekView({
   data,
   anchorDate,
@@ -167,10 +210,15 @@ export function WeekView({
   onSelectDate,
   onAddOnDate,
   onEditEvent,
+  onRescheduleEvent,
   preferences,
 }: WeekViewProps) {
   const [mode, setMode] = useState<WeekMode>(initialWeekMode);
   const [now, setNow] = useState(() => new Date());
+  const [eventPreview, setEventPreview] = useState<EventPreview | null>(null);
+  const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
+  const [savingEventId, setSavingEventId] = useState<string | null>(null);
+  const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
     const index = days.findIndex((day) => isSameLocalDay(day, new Date()));
@@ -179,9 +227,15 @@ export function WeekView({
   const selectedDay = days[Math.min(selectedDayIndex, 6)] ?? days[0];
   const restoredAnchor = useRef(false);
   const timelineScroll = useRef<HTMLDivElement | null>(null);
+  const timelineRoot = useRef<HTMLDivElement | null>(null);
+  const dayColumns = useRef<HTMLDivElement | null>(null);
   const autoScrolledWeek = useRef<string | null>(null);
   const swipeWeek = useRef<SwipeWeekGesture | null>(null);
   const slotGesture = useRef<SlotGesture | null>(null);
+  const eventGesture = useRef<EventGesture | null>(null);
+  const eventDraftRef = useRef<EventDraft | null>(null);
+  const suppressEventClick = useRef<string | null>(null);
+  const weekDirectionTimer = useRef<number | undefined>(undefined);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(data.events, days[0], weekEnd);
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
@@ -202,6 +256,9 @@ export function WeekView({
       end: item.end,
       schedulingType: item.schedulingType,
       eventId: item.eventId,
+      category: item.category,
+      notes: item.notes,
+      recurring: Boolean(item.recurrence),
     }));
     const work = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day)).map((session): WeekEntry => ({
       kind: "work",
@@ -222,6 +279,8 @@ export function WeekView({
 
   useEffect(() => () => {
     if (slotGesture.current) window.clearTimeout(slotGesture.current.timer);
+    if (eventGesture.current?.timer) window.clearTimeout(eventGesture.current.timer);
+    if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
   }, []);
 
   useEffect(() => {
@@ -255,11 +314,16 @@ export function WeekView({
 
   function changeMode(next: WeekMode) {
     setMode(next);
+    setEventPreview(null);
     saveWeekMode(next);
   }
 
   function moveWeek(offset: number) {
+    setEventPreview(null);
+    setWeekDirection(offset > 0 ? "forward" : "backward");
     onChangeAnchor(addDays(anchorDate, offset * 7));
+    if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
+    weekDirectionTimer.current = window.setTimeout(() => setWeekDirection(null), 260);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(6);
   }
 
@@ -268,20 +332,25 @@ export function WeekView({
     const nextDays = getWeekDays(next, preferences.weekStartsOn);
     const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
     setSelectedDayIndex(Math.max(0, index));
+    setEventPreview(null);
+    setWeekDirection(null);
     onChangeAnchor(next);
   }
 
   function selectDay(index: number) {
     setSelectedDayIndex(index);
+    setEventPreview(null);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
   }
 
   function launchAdd(date: Date, hasTime = false) {
+    setEventPreview(null);
     saveAddContext(date, hasTime);
     window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click());
   }
 
   function addOnDate(day: Date) {
+    setEventPreview(null);
     if (onAddOnDate) {
       onAddOnDate(day);
       return;
@@ -358,11 +427,168 @@ export function WeekView({
     moveWeek(dx < 0 ? 1 : -1);
   }
 
+  function previewEvent(entry: CalendarEventEntry, element: HTMLElement) {
+    if (suppressEventClick.current === entry.eventId) {
+      suppressEventClick.current = null;
+      return;
+    }
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      onEditEvent(entry.eventId);
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    const width = 310;
+    const height = 236;
+    let left = rect.right + 12;
+    if (left + width > window.innerWidth - 12) left = rect.left - width - 12;
+    setEventPreview({
+      entry,
+      left: clamp(left, 12, Math.max(12, window.innerWidth - width - 12)),
+      top: clamp(rect.top, 12, Math.max(12, window.innerHeight - height - 12)),
+    });
+  }
+
+  function setDraft(next: EventDraft | null) {
+    eventDraftRef.current = next;
+    setEventDraft(next);
+  }
+
+  function activateEventGesture(gesture: EventGesture) {
+    if (eventGesture.current !== gesture || gesture.active) return;
+    gesture.active = true;
+    setEventPreview(null);
+    if (navigator.vibrate && standaloneApp()) navigator.vibrate(8);
+    updateEventGesture(gesture, gesture.startX, gesture.startY);
+  }
+
+  function targetDayIndex(clientX: number, originalDayIndex: number): number {
+    if (window.matchMedia("(max-width: 720px)").matches) return selectedDayIndex;
+    const rect = dayColumns.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return originalDayIndex;
+    return clamp(Math.floor(((clientX - rect.left) / rect.width) * 7), 0, 6);
+  }
+
+  function updateEventGesture(gesture: EventGesture, clientX: number, clientY: number) {
+    const columnsRect = dayColumns.current?.getBoundingClientRect();
+    const rootRect = timelineRoot.current?.getBoundingClientRect();
+    if (!columnsRect || !rootRect || columnsRect.width <= 0) return;
+    const phone = window.matchMedia("(max-width: 720px)").matches;
+    const dayIndex = gesture.mode === "resize"
+      ? gesture.originalDayIndex
+      : targetDayIndex(clientX, gesture.originalDayIndex);
+    const minuteAtPointer = visibleWindow.startMinute + ((clientY - columnsRect.top) / WEEK_HOUR_HEIGHT) * 60;
+    const range = gesture.mode === "resize"
+      ? resizeCalendarRange(gesture.entry.start, minuteAtPointer, visibleWindow)
+      : moveCalendarRange(
+          gesture.entry.start,
+          gesture.entry.end,
+          days[dayIndex] ?? days[gesture.originalDayIndex],
+          minuteAtPointer - gesture.grabOffsetMinutes,
+          visibleWindow,
+        );
+    const layout = layoutTimedEntry(range.start, range.end, visibleWindow);
+    if (!layout) return;
+    const columnWidth = phone ? columnsRect.width : columnsRect.width / 7;
+    const left = columnsRect.left - rootRect.left + (phone ? 0 : dayIndex * columnWidth) + 4;
+    setDraft({
+      eventId: gesture.entry.eventId,
+      title: gesture.entry.title,
+      start: range.start,
+      end: range.end,
+      dayIndex,
+      left,
+      top: layout.top,
+      width: Math.max(28, columnWidth - 8),
+      height: layout.height,
+      mode: gesture.mode,
+    });
+  }
+
+  function beginEventGesture(
+    event: ReactPointerEvent<HTMLElement>,
+    entry: CalendarEventEntry,
+    dayIndex: number,
+    mode: "move" | "resize",
+  ) {
+    if (!onRescheduleEvent || entry.recurring || savingEventId === entry.eventId) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (eventGesture.current?.timer) window.clearTimeout(eventGesture.current.timer);
+    const durationMinutes = Math.max(15, (entry.end.getTime() - entry.start.getTime()) / 60_000);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const grabOffsetMinutes = mode === "resize"
+      ? durationMinutes
+      : clamp(((event.clientY - rect.top) / Math.max(1, rect.height)) * durationMinutes, 0, Math.max(0, durationMinutes - 1));
+    const gesture: EventGesture = {
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      mode,
+      entry,
+      originalDayIndex: dayIndex,
+      startX: event.clientX,
+      startY: event.clientY,
+      grabOffsetMinutes,
+      active: false,
+      timer: 0,
+    };
+    if (event.pointerType === "touch" || event.pointerType === "pen") {
+      gesture.timer = window.setTimeout(() => activateEventGesture(gesture), EVENT_DRAG_LONG_PRESS_MS);
+    }
+    eventGesture.current = gesture;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  function moveEventGesture(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = eventGesture.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+    if (!gesture.active) {
+      if (gesture.pointerType === "mouse" && distance > 4) {
+        activateEventGesture(gesture);
+      } else if (gesture.pointerType !== "mouse" && distance > 12) {
+        if (gesture.timer) window.clearTimeout(gesture.timer);
+        eventGesture.current = null;
+      }
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    updateEventGesture(gesture, event.clientX, event.clientY);
+  }
+
+  function finishEventGesture(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = eventGesture.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    if (gesture.timer) window.clearTimeout(gesture.timer);
+    eventGesture.current = null;
+    if (!gesture.active) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const draft = eventDraftRef.current;
+    setDraft(null);
+    suppressEventClick.current = gesture.entry.eventId;
+    window.setTimeout(() => {
+      if (suppressEventClick.current === gesture.entry.eventId) suppressEventClick.current = null;
+    }, 360);
+    if (!draft || draft.eventId !== gesture.entry.eventId || !onRescheduleEvent) return;
+    if (draft.start.getTime() === gesture.entry.start.getTime() && draft.end.getTime() === gesture.entry.end.getTime()) return;
+    setSavingEventId(gesture.entry.eventId);
+    void onRescheduleEvent(gesture.entry.eventId, draft.start, draft.end)
+      .finally(() => setSavingEventId((current) => current === gesture.entry.eventId ? null : current));
+  }
+
+  function cancelEventGesture(event: ReactPointerEvent<HTMLElement>) {
+    const gesture = eventGesture.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    if (gesture.timer) window.clearTimeout(gesture.timer);
+    eventGesture.current = null;
+    setDraft(null);
+  }
+
   const todayIndex = days.findIndex((day) => isSameLocalDay(day, now));
   const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
 
   return (
-    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true">
+    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-week-direction={weekDirection ?? undefined}>
       <header className={`view-header week-header ${weekStyles.header}`}>
         <div className={weekStyles.headerCopy}>
           <p className="eyebrow">Calendar</p>
@@ -383,7 +609,7 @@ export function WeekView({
       </div>
 
       {mode === "calendar" ? (
-        <section className={weekStyles.calendarShell} aria-label="Week calendar">
+        <section className={weekStyles.calendarShell} aria-label="Week calendar" key={days[0].toISOString()}>
           <div className={weekStyles.dayStrip} onPointerDown={startWeekSwipe} onPointerUp={finishWeekSwipe} onPointerCancel={() => { swipeWeek.current = null; }}>
             <div className={weekStyles.dayStripSpacer} aria-hidden="true" />
             {days.map((day, index) => {
@@ -407,7 +633,15 @@ export function WeekView({
                 {days.map((day, index) => (
                   <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
                     {(entriesByDay[index] ?? []).filter((entry) => isAllDayLike(entry.start, entry.end)).map((entry) => (
-                      <button key={entry.key} type="button" className={weekStyles.allDayEvent} data-type={entry.schedulingType} onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}>{entry.title}</button>
+                      <button
+                        key={entry.key}
+                        type="button"
+                        className={weekStyles.allDayEvent}
+                        data-type={entry.schedulingType}
+                        onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onSelectDate(day)}
+                      >
+                        {entry.title}
+                      </button>
                     ))}
                   </div>
                 ))}
@@ -415,13 +649,13 @@ export function WeekView({
             </div>
           )}
 
-          <div ref={timelineScroll} className={weekStyles.timelineScroll}>
-            <div className={weekStyles.timeline} style={{ height: timelineHeight }}>
+          <div ref={timelineScroll} className={weekStyles.timelineScroll} onScroll={() => eventPreview && setEventPreview(null)}>
+            <div ref={timelineRoot} className={weekStyles.timeline} style={{ height: timelineHeight }}>
               <div className={weekStyles.timeRail} aria-hidden="true">
                 {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}
                 {nowTopInRail !== null && <strong className={weekStyles.nowTimeLabel} style={{ top: nowTopInRail }}>{formatTime(now, preferences.timeFormat)}</strong>}
               </div>
-              <div className={weekStyles.dayColumns}>
+              <div ref={dayColumns} className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
                   const timedEntries = (entriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
                   const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow) : null;
@@ -447,21 +681,41 @@ export function WeekView({
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;
+                        const directManipulation = entry.kind === "event" && Boolean(onRescheduleEvent) && !entry.recurring;
                         return (
                           <button
                             key={entry.key}
                             type="button"
-                            className={weekStyles.timedEvent}
+                            className={`${weekStyles.timedEvent} ${entry.kind === "event" ? "week-native-event" : ""}`}
                             data-type={entry.schedulingType}
                             data-status={entry.kind === "work" ? entry.status : undefined}
+                            data-direct-manipulation={directManipulation || undefined}
+                            data-saving={entry.kind === "event" && savingEventId === entry.eventId || undefined}
                             data-clipped-start={layout.startsBeforeWindow}
                             data-clipped-end={layout.endsAfterWindow}
                             style={{ top: layout.top, height: layout.height, left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%`, zIndex: 2 + lane }}
-                            onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onSelectDate(day)}
+                            onPointerDown={(event) => entry.kind === "event" && beginEventGesture(event, entry, index, "move")}
+                            onPointerMove={moveEventGesture}
+                            onPointerUp={finishEventGesture}
+                            onPointerCancel={cancelEventGesture}
+                            onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onSelectDate(day)}
                           >
                             <strong>{entry.title}</strong>
                             <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>
                             {layout.height >= 54 && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : entry.schedulingType}</small>}
+                            {directManipulation && (
+                              <i
+                                className="week-native-resize-handle"
+                                aria-hidden="true"
+                                onPointerDown={(event) => {
+                                  event.stopPropagation();
+                                  beginEventGesture(event, entry, index, "resize");
+                                }}
+                                onPointerMove={moveEventGesture}
+                                onPointerUp={finishEventGesture}
+                                onPointerCancel={cancelEventGesture}
+                              />
+                            )}
                           </button>
                         );
                       })}
@@ -469,6 +723,18 @@ export function WeekView({
                   );
                 })}
               </div>
+
+              {eventDraft && (
+                <div
+                  className="week-native-drag-ghost"
+                  data-mode={eventDraft.mode}
+                  style={{ left: eventDraft.left, top: eventDraft.top, width: eventDraft.width, height: eventDraft.height }}
+                  aria-live="polite"
+                >
+                  <strong>{eventDraft.title}</strong>
+                  <span>{formatTime(eventDraft.start, preferences.timeFormat)}–{formatTime(eventDraft.end, preferences.timeFormat)}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -506,6 +772,38 @@ export function WeekView({
           </div>
           <p className={workloadStyles.note}>Workload is a planning signal, not a score. Fixed commitments, planned work, and nearby deadlines raise pressure so LifeOS can move flexible work before a day becomes unrealistic.</p>
         </section>
+      )}
+
+      {eventPreview && (
+        <aside
+          className="week-native-event-preview"
+          role="dialog"
+          aria-label={`${eventPreview.entry.title} event details`}
+          style={{ left: eventPreview.left, top: eventPreview.top }}
+        >
+          <div className="week-native-event-preview-head">
+            <span data-type={eventPreview.entry.schedulingType} />
+            <div>
+              <small>{eventPreview.entry.category || "Event"}</small>
+              <strong>{eventPreview.entry.title}</strong>
+            </div>
+            <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview"><X aria-hidden="true" size={15} /></button>
+          </div>
+          <p className="week-native-event-preview-time">
+            {eventPreview.entry.start.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
+            <span>{formatTime(eventPreview.entry.start, preferences.timeFormat)}–{formatTime(eventPreview.entry.end, preferences.timeFormat)}</span>
+          </p>
+          {eventPreview.entry.notes && <p className="week-native-event-preview-notes">{eventPreview.entry.notes}</p>}
+          <div className="week-native-event-preview-meta">
+            <span>{eventPreview.entry.schedulingType}</span>
+            {eventPreview.entry.recurring && <span>Repeats weekly</span>}
+          </div>
+          {!eventPreview.entry.recurring && onRescheduleEvent && <p className="week-native-event-preview-hint">Drag the event to move it. Drag its bottom edge to resize.</p>}
+          {eventPreview.entry.recurring && <p className="week-native-event-preview-hint">Open Edit to change this repeating event safely.</p>}
+          <button className="week-native-event-preview-edit" type="button" onClick={() => { const id = eventPreview.entry.eventId; setEventPreview(null); onEditEvent(id); }}>
+            <Pencil aria-hidden="true" size={14} /> Edit event
+          </button>
+        </aside>
       )}
     </div>
   );
