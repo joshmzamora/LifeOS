@@ -14,6 +14,7 @@ import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstra
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { TabletMoreNotes } from "@/components/tablet-more-notes";
+import { TodoSurface } from "@/components/todo-surface";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
 import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
@@ -31,6 +32,7 @@ import "./desktop-web-responsive.css";
 import "./today-clean.css";
 import "./today-hierarchy.css";
 import "./iphone-coordinator-fixes.css";
+import "./todo-native-shell.css";
 
 export default function Home() {
   return (
@@ -38,6 +40,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <TodoSurface />
       <DesktopWebChrome />
       <NativeContextInteractions />
       <MobileSheetGestures />

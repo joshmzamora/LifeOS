@@ -1,21 +1,23 @@
 "use client";
 
-import { CalendarDays, Dumbbell, Inbox, ListTodo, MoreHorizontal, NotebookPen, School, Settings, X } from "lucide-react";
+import { CalendarDays, Dumbbell, Inbox, ListChecks, ListTodo, MoreHorizontal, NotebookPen, School, Settings, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
-type UnifiedView = "today" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
-type PrimaryView = "today" | "week" | "more";
+type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
+type PrimaryView = "today" | "todo" | "week" | "more";
 
 const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> = {
   today: 0,
-  week: 1,
-  inbox: 2,
-  settings: 3,
+  todo: 1,
+  week: 2,
+  inbox: 3,
+  settings: 4,
 };
 
 const ITEMS = [
   { id: "today" as const, label: "Today", icon: ListTodo },
+  { id: "todo" as const, label: "To Do", icon: ListChecks },
   { id: "week" as const, label: "Week", icon: CalendarDays },
   { id: "more" as const, label: "More", icon: MoreHorizontal },
 ];
@@ -25,12 +27,12 @@ function readActiveView(): UnifiedView {
   if (document.documentElement.dataset.lifeosGymView === "true") return "gym";
   if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
   const core = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
-  if (core === "today" || core === "week" || core === "inbox" || core === "settings") return core;
+  if (core === "today" || core === "todo" || core === "week" || core === "inbox" || core === "settings") return core;
   return "today";
 }
 
 function primaryView(view: UnifiedView): PrimaryView {
-  if (view === "today" || view === "week") return view;
+  if (view === "today" || view === "todo" || view === "week") return view;
   return "more";
 }
 
@@ -59,7 +61,7 @@ function activateView(view: UnifiedView): void {
 function shouldIgnoreSwipe(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return true;
   return Boolean(target.closest(
-    "button, a, input, select, textarea, [role='button'], [contenteditable='true'], .day-strip, .task-list > li, .inbox-list > li, .timeline-item, [data-work-session-id]",
+    "button, a, input, select, textarea, [role='button'], [contenteditable='true'], .day-strip, .task-list > li, .inbox-list > li, .timeline-item, [data-work-session-id], [data-todo-view='true'] article",
   ));
 }
 
@@ -82,7 +84,7 @@ export function UnifiedMobileNavigation() {
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [moreOpen, setMoreOpen] = useState(false);
   const activePrimary = primaryView(activeView);
-  const activeIndex = moreOpen ? 2 : Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
+  const activeIndex = moreOpen ? 3 : Math.max(0, ITEMS.findIndex((item) => item.id === activePrimary));
   const navStyle = {
     "--tab-count": ITEMS.length,
     "--active-index": activeIndex,
@@ -100,7 +102,7 @@ export function UnifiedMobileNavigation() {
     const rootObserver = new MutationObserver(sync);
     rootObserver.observe(root, {
       attributes: true,
-      attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view", "data-lifeos-gym-view", "data-lifeos-notes-view"],
+      attributeFilter: ["data-lifeos-utd-enabled", "data-lifeos-utd-view", "data-lifeos-gym-view", "data-lifeos-notes-view", "data-lifeos-todo-view"],
     });
 
     const bodyObserver = new MutationObserver(sync);
@@ -199,7 +201,7 @@ export function UnifiedMobileNavigation() {
       if (index < 0) return;
       const nextIndex = dx < 0 ? index + 1 : index - 1;
       const next = items[nextIndex]?.id;
-      if (next === "today" || next === "week") activateView(next);
+      if (next === "today" || next === "todo" || next === "week") activateView(next);
       if (next === "more") setMoreOpen(true);
     };
 
@@ -300,7 +302,7 @@ export function UnifiedMobileNavigation() {
 
     if (next === "more") {
       setMoreOpen(true);
-    } else if (next === "today" || next === "week") {
+    } else if (next === "today" || next === "todo" || next === "week") {
       setMoreOpen(false);
       activateView(next);
     }

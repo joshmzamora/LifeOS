@@ -1,13 +1,14 @@
 "use client";
 
-import { CalendarDays, Inbox, ListTodo, Settings } from "lucide-react";
+import { CalendarDays, Inbox, ListChecks, ListTodo, Settings } from "lucide-react";
 import { useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
-export type AppView = "today" | "week" | "inbox" | "settings";
+export type AppView = "today" | "todo" | "week" | "inbox" | "settings";
 
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof ListTodo }> = [
   { id: "today", label: "Today", icon: ListTodo },
+  { id: "todo", label: "To Do", icon: ListChecks },
   { id: "week", label: "Week", icon: CalendarDays },
   { id: "inbox", label: "Inbox", icon: Inbox },
   { id: "settings", label: "Settings", icon: Settings },

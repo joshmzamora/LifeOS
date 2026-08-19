@@ -1,11 +1,13 @@
 "use client";
 
 import type { Task } from "@lifeos/core";
-import { Check, ListTodo, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronRight, ListTodo, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { tasksForTodayView, todoDueMeta } from "@/lib/today/today-todo";
 import styles from "./item-management.module.css";
+
+const TODAY_TASK_PREVIEW_LIMIT = 4;
 
 export function TodayTodoList({
   tasks,
@@ -25,8 +27,13 @@ export function TodayTodoList({
   onDeleteTask(id: string): Promise<void>;
 }) {
   const visibleTasks = tasksForTodayView(tasks, selectedDate, now);
+  const previewTasks = visibleTasks.slice(0, TODAY_TASK_PREVIEW_LIMIT);
   const [deleteTask, setDeleteTask] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  function openTodoWorkspace() {
+    document.querySelector<HTMLButtonElement>('.sidebar .nav-item[data-index="1"]')?.click();
+  }
 
   async function confirmDeleteTask() {
     if (!deleteTask || deleting) return;
@@ -45,19 +52,29 @@ export function TodayTodoList({
         <div className={styles.todoTitle}>
           <span className={styles.todoTitleIcon} aria-hidden="true"><ListTodo size={17} /></span>
           <div className={styles.todoTitleCopy}>
-            <h2 id="today-todo-title">To do</h2>
-            <span>{visibleTasks.length === 0 ? "Nothing open" : `${visibleTasks.length} open task${visibleTasks.length === 1 ? "" : "s"}`}</span>
+            <h2 id="today-todo-title">Tasks</h2>
+            <span>
+              {visibleTasks.length === 0
+                ? "Nothing open"
+                : visibleTasks.length > TODAY_TASK_PREVIEW_LIMIT
+                  ? `${visibleTasks.length} open · next ${TODAY_TASK_PREVIEW_LIMIT}`
+                  : `${visibleTasks.length} open task${visibleTasks.length === 1 ? "" : "s"}`}
+            </span>
           </div>
         </div>
-        <button className={styles.todoAdd} type="button" onClick={onAddTask}>
-          <Plus aria-hidden="true" size={14} />
-          Task
-        </button>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <button className={styles.todoAdd} type="button" onClick={openTodoWorkspace}>
+            Open <ChevronRight aria-hidden="true" size={14} />
+          </button>
+          <button className={styles.todoAdd} type="button" onClick={onAddTask}>
+            <Plus aria-hidden="true" size={14} /> Task
+          </button>
+        </span>
       </div>
 
-      {visibleTasks.length > 0 ? (
+      {previewTasks.length > 0 ? (
         <ul className={styles.todoList}>
-          {visibleTasks.map((task) => {
+          {previewTasks.map((task) => {
             const due = todoDueMeta(task, now);
             return (
               <li className={styles.todoItem} key={task.id} data-task-id={task.id}>

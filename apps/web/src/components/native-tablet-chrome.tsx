@@ -31,8 +31,10 @@ export function NativeTabletChrome() {
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="1"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+2"));
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="2"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+3"));
       document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="3"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+4"));
+      document.querySelectorAll<HTMLElement>('.primary-nav button[data-index="4"]').forEach((button) => button.setAttribute("aria-keyshortcuts", "Meta+5"));
       document.querySelector<HTMLElement>(".sidebar-add")?.setAttribute("aria-keyshortcuts", "Meta+N");
       document.querySelector<HTMLElement>(".mobile-quick-add")?.setAttribute("aria-keyshortcuts", "Meta+N");
+      document.querySelector<HTMLElement>("[data-todo-add='true']")?.setAttribute("aria-keyshortcuts", "Meta+N");
       return true;
     };
 
@@ -52,7 +54,11 @@ export function NativeTabletChrome() {
 
       event.preventDefault();
       if (shortcut.kind === "new") {
-        document.querySelector<HTMLButtonElement>(".sidebar-add")?.click();
+        if (root.dataset.lifeosTodoView === "true") {
+          document.querySelector<HTMLButtonElement>("[data-todo-add='true']")?.click();
+        } else {
+          document.querySelector<HTMLButtonElement>(".sidebar-add")?.click();
+        }
         return;
       }
 
