@@ -160,8 +160,8 @@ function eventTitleFromText(text: string): string | undefined {
     .replace(/^(?:please\s+)?(?:add|schedule|put)\s+(?:(?:an?|the)\s+)?(?:event\s+)?/i, "")
     .replace(/^(?:event|appointment)\s*[:\-]\s*/i, "");
   const value = withoutCommand
-    .replace(/\b(?:on\s+)?(?:today|tomorrow|tonight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/gi, " ")
-    .replace(/\b(?:this|next)\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/gi, " ")
+    .replace(/\b(?:(?:this|next)\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+\d{1,2})?\b/gi, " ")
+    .replace(/\b(?:on\s+)?(?:today|tomorrow|tonight)\b/gi, " ")
     .replace(/\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b/gi, " ")
     .replace(/\b(?:at\s+)?\d{1,2}:\d{2}\b/gi, " ")
     .replace(/\bfor\s+(?:half\s+(?:an?\s+)?hour|quarter\s+(?:of\s+)?(?:an?\s+)?hour|(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight)\s*(?:hours?|hrs?|minutes?|mins?))\b/gi, " ")
@@ -704,11 +704,10 @@ export async function interpretCoordinatorInput(options: {
     : deterministicUnderstanding(options.text, now);
   let adapter = "deterministic";
 
-  // Deterministic parsing owns any intent it can recognize. This prevents a
-  // connected model from silently filling in a date, time, duration, or note
-  // that the user did not actually state. The model remains a fallback for
-  // genuinely unknown phrasing.
-  if (options.adapter && understanding.kind === "unknown") {
+  if (options.adapter) {
+    const deterministicUnderstandingBeforeModel = understanding;
+    const allowModelOverride = deterministicUnderstandingBeforeModel.kind === "unknown"
+      || isPronounTarget(deterministicUnderstandingBeforeModel.target);
     const context = JSON.stringify({
       now: now.toISOString(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -725,10 +724,20 @@ export async function interpretCoordinatorInput(options: {
       events: options.snapshot.events.map((event) => ({ title: event.title, start: event.start, end: event.end })),
     });
     try {
-      understanding = await options.adapter.interpret(options.text, context, options.signal);
-      adapter = options.adapter.id;
+      const modelUnderstanding = await options.adapter.interpret(options.text, context, options.signal);
+      if (allowModelOverride) {
+        understanding = modelUnderstanding;
+        adapter = options.adapter.id;
+      } else {
+        // A recognized deterministic request keeps its user-stated facts. The
+        // optional model may still run for availability/health, but it cannot
+        // silently fill or rewrite event dates, times, durations, or notes.
+        understanding = deterministicUnderstandingBeforeModel;
+        adapter = "deterministic guarded";
+      }
     } catch (error) {
-      if (understanding.kind === "unknown") throw error;
+      if (deterministicUnderstandingBeforeModel.kind === "unknown") throw error;
+      understanding = deterministicUnderstandingBeforeModel;
       adapter = "deterministic fallback";
     }
   }
