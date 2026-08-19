@@ -49,9 +49,21 @@ type WeekEntry =
     };
 
 type SwipeWeekGesture = { pointerId: number; startX: number; startY: number };
+type SlotGesture = {
+  pointerId: number;
+  day: Date;
+  column: HTMLDivElement;
+  startX: number;
+  startY: number;
+  clientY: number;
+  timer: number;
+};
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
+const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
+const SLOT_LONG_PRESS_MS = 420;
 
 function sessionStatusLabel(status: WorkSessionStatus): string {
   if (status === "in_progress") return "In progress";
@@ -95,6 +107,16 @@ function saveWeekMode(mode: WeekMode): void {
     window.localStorage.setItem(WEEK_MODE_STORAGE_KEY, mode);
   } catch {
     // Display preference only.
+  }
+}
+
+function saveAddContext(date: Date, hasTime: boolean): void {
+  try {
+    window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+    if (hasTime) window.sessionStorage.setItem(SELECTED_DATE_HAS_TIME_KEY, "true");
+    else window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
+  } catch {
+    // Add still opens with normal defaults if session storage is unavailable.
   }
 }
 
@@ -159,6 +181,7 @@ export function WeekView({
   const timelineScroll = useRef<HTMLDivElement | null>(null);
   const autoScrolledWeek = useRef<string | null>(null);
   const swipeWeek = useRef<SwipeWeekGesture | null>(null);
+  const slotGesture = useRef<SlotGesture | null>(null);
   const weekEnd = addDays(days[6], 1);
   const occurrences = expandEvents(data.events, days[0], weekEnd);
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
@@ -195,6 +218,10 @@ export function WeekView({
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => () => {
+    if (slotGesture.current) window.clearTimeout(slotGesture.current.timer);
   }, []);
 
   useEffect(() => {
@@ -249,13 +276,71 @@ export function WeekView({
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
   }
 
+  function launchAdd(date: Date, hasTime = false) {
+    saveAddContext(date, hasTime);
+    window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click());
+  }
+
   function addOnDate(day: Date) {
     if (onAddOnDate) {
       onAddOnDate(day);
       return;
     }
-    onSelectDate(day);
-    window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click());
+    launchAdd(day, false);
+  }
+
+  function dateForSlot(day: Date, column: HTMLDivElement, clientY: number): Date {
+    const rect = column.getBoundingClientRect();
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+    const rawMinute = visibleWindow.startMinute + (y / WEEK_HOUR_HEIGHT) * 60;
+    const snappedMinute = Math.max(0, Math.min(24 * 60 - 15, Math.round(rawMinute / 15) * 15));
+    const date = new Date(day);
+    date.setHours(Math.floor(snappedMinute / 60), snappedMinute % 60, 0, 0);
+    return date;
+  }
+
+  function createAtSlot(day: Date, column: HTMLDivElement, clientY: number) {
+    const date = dateForSlot(day, column, clientY);
+    if (navigator.vibrate && standaloneApp()) navigator.vibrate([8, 20, 10]);
+    launchAdd(date, true);
+  }
+
+  function startSlotPress(event: ReactPointerEvent<HTMLDivElement>, day: Date) {
+    if (event.target !== event.currentTarget) return;
+    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if (slotGesture.current) window.clearTimeout(slotGesture.current.timer);
+    const column = event.currentTarget;
+    const clientY = event.clientY;
+    const gesture: SlotGesture = {
+      pointerId: event.pointerId,
+      day,
+      column,
+      startX: event.clientX,
+      startY: event.clientY,
+      clientY,
+      timer: 0,
+    };
+    gesture.timer = window.setTimeout(() => {
+      if (slotGesture.current !== gesture) return;
+      slotGesture.current = null;
+      createAtSlot(gesture.day, gesture.column, gesture.clientY);
+    }, SLOT_LONG_PRESS_MS);
+    slotGesture.current = gesture;
+  }
+
+  function moveSlotPress(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = slotGesture.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 11) return;
+    window.clearTimeout(gesture.timer);
+    slotGesture.current = null;
+  }
+
+  function finishSlotPress(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = slotGesture.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    window.clearTimeout(gesture.timer);
+    slotGesture.current = null;
   }
 
   function startWeekSwipe(event: ReactPointerEvent<HTMLElement>) {
@@ -272,6 +357,9 @@ export function WeekView({
     if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
     moveWeek(dx < 0 ? 1 : -1);
   }
+
+  const todayIndex = days.findIndex((day) => isSameLocalDay(day, now));
+  const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
 
   return (
     <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true">
@@ -329,13 +417,31 @@ export function WeekView({
 
           <div ref={timelineScroll} className={weekStyles.timelineScroll}>
             <div className={weekStyles.timeline} style={{ height: timelineHeight }}>
-              <div className={weekStyles.timeRail} aria-hidden="true">{visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}</div>
+              <div className={weekStyles.timeRail} aria-hidden="true">
+                {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}
+                {nowTopInRail !== null && <strong className={weekStyles.nowTimeLabel} style={{ top: nowTopInRail }}>{formatTime(now, preferences.timeFormat)}</strong>}
+              </div>
               <div className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
                   const timedEntries = (entriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
                   const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow) : null;
                   return (
-                    <div className={weekStyles.dayColumn} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} key={day.toISOString()} style={{ height: timelineHeight }}>
+                    <div
+                      className={weekStyles.dayColumn}
+                      data-selected={index === selectedDayIndex}
+                      data-today={isSameLocalDay(day, now)}
+                      key={day.toISOString()}
+                      style={{ height: timelineHeight }}
+                      onPointerDown={(event) => startSlotPress(event, day)}
+                      onPointerMove={moveSlotPress}
+                      onPointerUp={finishSlotPress}
+                      onPointerCancel={finishSlotPress}
+                      onDoubleClick={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        createAtSlot(day, event.currentTarget, event.clientY);
+                      }}
+                      aria-label={`${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })} timeline. Double-click, or touch and hold, empty time to add an event.`}
+                    >
                       {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
                       {laneEntries(timedEntries).map(({ entry, lane }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
