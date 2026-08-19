@@ -160,7 +160,7 @@ function eventTitleFromText(text: string): string | undefined {
     .replace(/^(?:please\s+)?(?:add|schedule|put)\s+(?:(?:an?|the)\s+)?(?:event\s+)?/i, "")
     .replace(/^(?:event|appointment)\s*[:\-]\s*/i, "");
   const value = withoutCommand
-    .replace(/\b(?:on\s+)?(?:(?:this|next)\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+\d{1,2})?\b/gi, " ")
+    .replace(/\b(?:on\s+)?(?:(?:this|next)\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+\d{1,2}(?!:)(?!\s*(?:a\.?m\.?|p\.?m\.?)\b))?\b/gi, " ")
     .replace(/\b(?:on\s+)?(?:today|tomorrow|tonight)\b/gi, " ")
     .replace(/\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b/gi, " ")
     .replace(/\b(?:at\s+)?\d{1,2}:\d{2}\b/gi, " ")
