@@ -5,6 +5,17 @@ export interface CalendarDayTarget {
   dayIndex: number;
 }
 
+export interface CalendarOverlapItem<T> {
+  value: T;
+  start: number;
+  end: number;
+}
+
+export interface CalendarOverlapLayout<T> extends CalendarOverlapItem<T> {
+  lane: number;
+  laneCount: number;
+}
+
 export function adjacentCalendarDayTarget(
   selectedDayIndex: number,
   direction: CalendarDayDirection,
@@ -24,4 +35,47 @@ export function calendarSwipeDirection(
   if (Math.abs(deltaX) < threshold) return null;
   if (Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return null;
   return deltaX < 0 ? 1 : -1;
+}
+
+export function layoutCalendarOverlaps<T>(
+  items: CalendarOverlapItem<T>[],
+): CalendarOverlapLayout<T>[] {
+  const sorted = items
+    .map((item, index) => ({ ...item, index }))
+    .sort((first, second) => first.start - second.start || first.end - second.end || first.index - second.index);
+  const result: CalendarOverlapLayout<T>[] = [];
+
+  let cursor = 0;
+  while (cursor < sorted.length) {
+    const cluster: typeof sorted = [];
+    let clusterEnd = sorted[cursor].end;
+    cluster.push(sorted[cursor]);
+    cursor += 1;
+
+    while (cursor < sorted.length && sorted[cursor].start < clusterEnd) {
+      clusterEnd = Math.max(clusterEnd, sorted[cursor].end);
+      cluster.push(sorted[cursor]);
+      cursor += 1;
+    }
+
+    const laneEnds: number[] = [];
+    const placed = cluster.map((item) => {
+      let lane = laneEnds.findIndex((end) => end <= item.start);
+      if (lane < 0) lane = laneEnds.length;
+      laneEnds[lane] = item.end;
+      return { item, lane };
+    });
+    const laneCount = Math.max(1, laneEnds.length);
+    for (const { item, lane } of placed) {
+      result.push({
+        value: item.value,
+        start: item.start,
+        end: item.end,
+        lane,
+        laneCount,
+      });
+    }
+  }
+
+  return result;
 }
