@@ -14,3 +14,12 @@ export function shouldAutoApplyCoordinatorProposal(
   return proposal.mutations.length > 0 && proposal.mutations.every((change) =>
     change.entityType === "event" && change.before === null && change.after !== null);
 }
+
+export function coordinatorAppliedSummary(intent: AtomicLifeOSIntent, fallback: string): string {
+  if (intent.kind !== "create_event" || !intent.event.title || !intent.event.start) return fallback;
+  const start = new Date(intent.event.start);
+  if (!Number.isFinite(start.getTime())) return fallback;
+  const date = start.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const time = start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return `Added ${intent.event.title} · ${date} · ${time}.`;
+}
