@@ -95,6 +95,8 @@ function eventClockFromText(text: string): { hours: number; minutes: number } | 
   const suffix = match[3]?.toLowerCase();
   if (suffix === "pm" && hours < 12) hours += 12;
   if (suffix === "am" && hours === 12) hours = 0;
+  if (!suffix && hours >= 1 && hours <= 6 && !/\b(?:morning|a\.?m\.?)\b/i.test(text)) hours += 12;
+  if (!suffix && hours < 12 && /\b(?:afternoon|evening|tonight|night)\b/i.test(text)) hours += 12;
   if (hours > 23 || minutes > 59) return undefined;
   return { hours, minutes };
 }
@@ -134,7 +136,16 @@ function taskTitleFromText(text: string): string | undefined {
 
 function eventTitleFromText(text: string): string | undefined {
   const explicit = /(?:add|schedule|put)\s+(?:an?\s+)?(?:event\s+)?(.+?)(?=\s+(?:today|tomorrow|tonight|on\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b|\s+(?:today|tomorrow|tonight)\b|\s+at\s+\d|$)/i.exec(text)?.[1];
-  return explicit?.replace(/^(?:a|an|the)\s+/i, "").trim() || undefined;
+  const bare = /^(.+?)\s+(?:(?:on|this|next)\s+)?(?:today|tomorrow|tonight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.exec(text)?.[1];
+  return (explicit ?? bare)?.replace(/^(?:a|an|the)\s+/i, "").trim() || undefined;
+}
+
+function looksLikeBareEventRequest(text: string, now: Date): boolean {
+  if (/\?$/.test(text) || /^(?:what|when|where|who|why|how|can|could|would|should|do|does|is|are)\b/i.test(text)) return false;
+  return Boolean(
+    namedDay(text, now)
+    && /\b(?:event|meeting|appointment|class|call|interview|practice|dinner|lunch|brunch|reservation)\b/i.test(text),
+  );
 }
 
 export function deterministicUnderstanding(text: string, now = new Date()): CoordinatorUnderstanding {
@@ -201,7 +212,8 @@ export function deterministicUnderstanding(text: string, now = new Date()): Coor
   }
   const explicitEvent = /\b(?:add|schedule|put)\b.*\b(?:event|meeting|appointment|class)\b/i.test(value);
   const naturalDatedAdd = /^(?:please\s+)?(?:add|schedule|put)\s+.+\b(?:today|tomorrow|tonight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(value);
-  if (explicitEvent || naturalDatedAdd) {
+  const bareDatedEvent = looksLikeBareEventRequest(value, now);
+  if (explicitEvent || naturalDatedAdd || bareDatedEvent) {
     const times = eventTimesFromText(value, now);
     const title = eventTitleFromText(value);
     return {
@@ -209,7 +221,7 @@ export function deterministicUnderstanding(text: string, now = new Date()): Coor
       summary: "Add a fixed calendar event.",
       title,
       ...times,
-      confidence: title && times.start ? 0.9 : title ? 0.76 : 0.55,
+      confidence: title && times.start ? 0.96 : title ? 0.84 : 0.55,
     };
   }
   return { kind: "unknown", summary: "More information is needed.", confidence: 0 };
@@ -580,7 +592,7 @@ export function resolveCoordinatorUnderstanding(
   return {
     kind: "clarification",
     summary: understanding.summary,
-    questions: [clarification("intent", "I can add work, move a scheduled session, replan part of your day, or tell you what’s next. What should I do?", "intent")],
+    questions: [clarification("intent", "What would you like me to add or change?", "intent")],
     adapter,
     pending: pending(),
   };
