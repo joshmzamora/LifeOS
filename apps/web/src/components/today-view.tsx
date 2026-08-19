@@ -17,6 +17,7 @@ import {
   PlanPreview,
   type PlanPreviewState,
 } from "@/components/plan-preview";
+import { TodayTodoList } from "@/components/today-todo-list";
 import {
   endOfLocalDay,
   expandEvents,
@@ -314,7 +315,7 @@ export function TodayView({
             <span className="today-date-phone">{selectedDate.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}</span>
           </h1>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
+        <div className={styles.headerActions}>
           {(hasPlannableWork || activePlanPreviewState.status !== "idle") && (
             <button
               className="add-button"
@@ -353,6 +354,18 @@ export function TodayView({
       )}
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
+
+      {isToday && !isCompletelyEmpty && (
+        <TodayTodoList
+          tasks={data.tasks}
+          selectedDate={selectedDate}
+          now={now}
+          onAddTask={onAddTask}
+          onToggleTask={onToggleTask}
+          onEditTask={onEditTask}
+          onDeleteTask={onDeleteTask}
+        />
+      )}
 
       {!isCompletelyEmpty && (
         <DailyBriefingCard
@@ -446,9 +459,10 @@ export function TodayView({
             )}
           </section>
 
-          {dueTasks.length > 0 && (
+          {!isToday && dueTasks.length > 0 && (
             <TaskList
               tasks={dueTasks}
+              selectedDate={selectedDate}
               onToggleTask={onToggleTask}
               onEditTask={onEditTask}
               onDeleteTask={onDeleteTask}
@@ -490,11 +504,13 @@ export function TodayView({
 
 function TaskList({
   tasks,
+  selectedDate,
   onToggleTask,
   onEditTask,
   onDeleteTask,
 }: {
   tasks: Task[];
+  selectedDate: Date;
   onToggleTask(id: string): void;
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
@@ -514,9 +530,9 @@ function TaskList({
   }
 
   return (
-    <section className="task-section" aria-labelledby="due-today-title">
+    <section className="task-section" aria-labelledby="due-day-title">
       <div className="section-heading">
-        <h2 id="due-today-title">Due today</h2>
+        <h2 id="due-day-title">Due {selectedDate.toLocaleDateString("en", { weekday: "long" })}</h2>
         <span>{tasks.filter((task) => !task.completed).length} open</span>
       </div>
       <ul className="task-list">
