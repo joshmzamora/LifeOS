@@ -193,6 +193,17 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
 }
 
+function calendarMutationNeedsRefresh(mutations: MutationRecord[]): boolean {
+  return mutations.some((mutation) => {
+    if (mutation.type === "childList") return true;
+    if (mutation.attributeName === "aria-pressed") return true;
+    if (mutation.attributeName !== "style") return false;
+    const target = mutation.target;
+    return target instanceof HTMLButtonElement
+      && Boolean(target.parentElement?.matches('div[aria-label$="touch and hold, empty time to add an event."]'));
+  });
+}
+
 export function WeekNativeCalendarBridge() {
   useEffect(() => {
     let attachedRoot: HTMLElement | null = null;
@@ -258,7 +269,8 @@ export function WeekNativeCalendarBridge() {
       updateNowButton(root);
     };
 
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((mutations) => {
+      if (!calendarMutationNeedsRefresh(mutations)) return;
       attach();
       if (!attachedRoot) return;
       const nextSelected = selectedDayIndex(attachedRoot);
