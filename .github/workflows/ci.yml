@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # Avoid consuming hosted-runner minutes for every intermediate coding commit.
+    # A final PR validation runs when the PR is opened/reopened or marked ready.
     types: [opened, reopened, ready_for_review]
   push:
     branches: [main]
