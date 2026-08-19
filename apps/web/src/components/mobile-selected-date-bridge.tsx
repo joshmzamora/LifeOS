@@ -22,6 +22,14 @@ function selectedDateContext(): { value: string; label: string } | null {
   }
 }
 
+function saveSelectedDate(date: Date): void {
+  try {
+    window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+  } catch {
+    // Calendar creation still works if session storage is unavailable.
+  }
+}
+
 function applySelectedDate(): void {
   const sheet = document.querySelector<HTMLElement>(".sheet-backdrop .add-sheet");
   if (!sheet) return;
@@ -52,11 +60,31 @@ export function MobileSelectedDateBridge() {
       });
     };
 
+    const interceptWeekAdd = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>('[data-week-calendar="true"] button[aria-label^="Add on "]');
+      if (!button) return;
+      const label = button.getAttribute("aria-label")?.replace(/^Add on\s+/, "");
+      if (!label) return;
+      const date = new Date(label);
+      if (!Number.isFinite(date.getTime())) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      saveSelectedDate(date);
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click();
+      });
+    };
+
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", interceptWeekAdd, true);
     schedule();
     return () => {
       observer.disconnect();
+      document.removeEventListener("click", interceptWeekAdd, true);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
