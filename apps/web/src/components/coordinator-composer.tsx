@@ -833,8 +833,8 @@ export function CoordinatorComposer({
                 <button
                   type="button"
                   key={option.label}
-                  data-active={Math.abs(option.rate - speechRate) < 0.001}
-                  aria-pressed={Math.abs(option.rate - speechRate) < 0.001}
+                  data-active={Math.abs(speechRate - option.rate) < 0.001}
+                  aria-pressed={Math.abs(speechRate - option.rate) < 0.001}
                   onClick={() => saveSpeechRate(option.rate)}
                 >
                   {option.label}
