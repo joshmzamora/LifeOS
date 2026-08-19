@@ -13,7 +13,7 @@ const COMPACT_ENTER_PX = 18;
 const COMPACT_EXIT_PX = 8;
 const KEYBOARD_ENTER_PX = 96;
 const KEYBOARD_EXIT_PX = 54;
-const VIEW_IDS = ["today", "week", "inbox", "settings"] as const;
+const VIEW_IDS = ["today", "todo", "week", "inbox", "settings"] as const;
 const VIEW_HISTORY_LIMIT = 12;
 
 type NativeView = (typeof VIEW_IDS)[number];
