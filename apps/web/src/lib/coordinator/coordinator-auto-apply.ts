@@ -20,6 +20,10 @@ export function coordinatorAppliedSummary(intent: AtomicLifeOSIntent, fallback: 
   const start = new Date(intent.event.start);
   if (!Number.isFinite(start.getTime())) return fallback;
   const date = start.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-  const time = start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return `Added ${intent.event.title} · ${date} · ${time}.`;
+  const startTime = start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const end = intent.event.end ? new Date(intent.event.end) : undefined;
+  const endTime = end && Number.isFinite(end.getTime())
+    ? end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : undefined;
+  return `Added ${intent.event.title} · ${date} · ${startTime}${endTime ? `–${endTime}` : ""}.`;
 }
