@@ -82,6 +82,15 @@
     min-height: 30px;
     padding-inline: 13px;
   }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
+    border-radius: 22px;
+    box-shadow: 0 18px 44px rgba(25,32,30,.065), inset 0 1px 0 rgba(255,255,255,.82);
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] button {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
