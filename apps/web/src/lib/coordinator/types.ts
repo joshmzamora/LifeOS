@@ -21,6 +21,8 @@ export interface CoordinatorUnderstanding {
   estimatedMinutes?: number;
   start?: string;
   end?: string;
+  notes?: string;
+  optionalDetailsResolved?: boolean;
   dateHint?: "today" | "tomorrow" | "tonight" | "morning" | "afternoon" | "evening";
   notBefore?: string;
   confidence: number;
