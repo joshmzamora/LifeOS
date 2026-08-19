@@ -49,6 +49,269 @@
   -webkit-touch-callout: none;
 }
 
+[data-week-calendar="true"][data-week-direction="forward"] section[aria-label="Week calendar"] {
+  animation: lifeos-week-forward 220ms cubic-bezier(.22,.8,.32,1);
+}
+
+[data-week-calendar="true"][data-week-direction="backward"] section[aria-label="Week calendar"] {
+  animation: lifeos-week-backward 220ms cubic-bezier(.22,.8,.32,1);
+}
+
+@keyframes lifeos-week-forward {
+  from { opacity: .58; transform: translateX(18px) scale(.997); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes lifeos-week-backward {
+  from { opacity: .58; transform: translateX(-18px) scale(.997); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.week-native-event[data-direct-manipulation="true"] {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.week-native-event[data-direct-manipulation="true"]:active {
+  cursor: grabbing;
+}
+
+.week-native-event[data-saving="true"] {
+  opacity: .56;
+  filter: saturate(.8);
+}
+
+.week-native-resize-handle {
+  width: 100%;
+  height: 13px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: block;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.week-native-resize-handle::after {
+  content: "";
+  width: 18px;
+  height: 3px;
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: .16;
+  transform: translateX(-50%);
+  transition: opacity 100ms ease, transform 100ms ease;
+}
+
+.week-native-event:hover .week-native-resize-handle::after,
+.week-native-event:focus-visible .week-native-resize-handle::after,
+.week-native-resize-handle:active::after {
+  opacity: .55;
+  transform: translateX(-50%) scaleX(1.1);
+}
+
+.week-native-drag-ghost {
+  position: absolute;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--green) 48%, white);
+  border-left: 3px solid var(--green);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--green) 15%, rgba(255,255,255,.96));
+  color: color-mix(in srgb, var(--green) 78%, var(--ink));
+  box-shadow: 0 12px 30px rgba(24,57,50,.18), inset 0 1px 0 rgba(255,255,255,.82);
+  pointer-events: none;
+  transform: scale(1.015);
+}
+
+.week-native-drag-ghost[data-mode="resize"] {
+  border-bottom-color: var(--green);
+  box-shadow: 0 9px 24px rgba(24,57,50,.14), inset 0 -3px 0 color-mix(in srgb, var(--green) 46%, transparent);
+}
+
+.week-native-drag-ghost strong,
+.week-native-drag-ghost span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-native-drag-ghost strong {
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+
+.week-native-drag-ghost span {
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-native-event-preview {
+  width: min(310px, calc(100vw - 24px));
+  position: fixed;
+  z-index: 1800;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--line-dark) 58%, rgba(255,255,255,.86));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 89%, rgba(255,255,255,.82));
+  box-shadow: 0 24px 70px rgba(20,29,27,.18), inset 0 1px 0 rgba(255,255,255,.9);
+  color: var(--ink);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  animation: lifeos-event-preview-in 155ms cubic-bezier(.2,.75,.25,1);
+}
+
+@keyframes lifeos-event-preview-in {
+  from { opacity: 0; transform: translateY(5px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.week-native-event-preview-head {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 30px;
+  align-items: start;
+  gap: 9px;
+}
+
+.week-native-event-preview-head > span {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--fixed);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixed) 12%, transparent);
+}
+
+.week-native-event-preview-head > span[data-type="flexible"] { background: var(--flexible); }
+.week-native-event-preview-head > span[data-type="optional"] { background: var(--optional); }
+
+.week-native-event-preview-head > div {
+  min-width: 0;
+}
+
+.week-native-event-preview-head small,
+.week-native-event-preview-head strong {
+  display: block;
+}
+
+.week-native-event-preview-head small {
+  margin-bottom: 3px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.week-native-event-preview-head strong {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 760;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+}
+
+.week-native-event-preview-head button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper-deep) 72%, transparent);
+  color: var(--ink-soft);
+}
+
+.week-native-event-preview-time,
+.week-native-event-preview-notes,
+.week-native-event-preview-hint {
+  margin: 0;
+}
+
+.week-native-event-preview-time {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 670;
+}
+
+.week-native-event-preview-time span {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 590;
+}
+
+.week-native-event-preview-notes {
+  max-height: 72px;
+  overflow: hidden;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--paper-deep) 62%, transparent);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.week-native-event-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.week-native-event-preview-meta span {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper-deep) 72%, transparent);
+  color: var(--ink-soft);
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.week-native-event-preview-hint {
+  color: var(--ink-soft);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.week-native-event-preview-edit {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--green) 11%, white);
+  color: var(--green);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 750;
+}
+
+.week-native-event-preview button:active {
+  transform: scale(.97);
+}
+
 @media (pointer: fine) {
   [data-week-calendar="true"] [aria-label$="touch and hold, empty time to add an event."] {
     cursor: cell;
@@ -106,6 +369,15 @@
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] {
     overscroll-behavior-x: none;
   }
+
+  html[data-lifeos-standalone="true"] .week-native-resize-handle::after {
+    opacity: .28;
+  }
+
+  html[data-lifeos-standalone="true"] .week-native-drag-ghost {
+    border-radius: 9px;
+    box-shadow: 0 13px 34px rgba(24,57,50,.2), inset 0 1px 0 rgba(255,255,255,.86);
+  }
 }
 
 @media (min-width: 721px) and (max-width: 1180px) and (pointer: coarse) {
@@ -126,10 +398,32 @@
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] button {
     -webkit-tap-highlight-color: transparent;
   }
+
+  html[data-lifeos-standalone="true"] .week-native-event-preview {
+    width: 330px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  html[data-lifeos-standalone="true"] .week-native-resize-handle {
+    height: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .week-native-resize-handle::after {
+    width: 22px;
+    opacity: .35;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-week-calendar="true"] [aria-label="Week view mode"] button {
+  [data-week-calendar="true"] [aria-label="Week view mode"] button,
+  .week-native-resize-handle::after {
     transition: none !important;
+  }
+
+  [data-week-calendar="true"][data-week-direction="forward"] section[aria-label="Week calendar"],
+  [data-week-calendar="true"][data-week-direction="backward"] section[aria-label="Week calendar"],
+  .week-native-event-preview {
+    animation: none !important;
   }
 }
