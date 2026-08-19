@@ -23,7 +23,7 @@ describe("native week day navigation", () => {
     expect(calendarSwipeDirection(-80, 90)).toBeNull();
   });
 
-  it("gives overlapping events side-by-side lanes", () => {
+  it("gives overlapping entries side-by-side lanes", () => {
     const layout = layoutCalendarOverlaps([
       { value: "a", start: 9 * 60, end: 10 * 60 },
       { value: "b", start: 9 * 60 + 30, end: 10 * 60 + 30 },
@@ -34,7 +34,20 @@ describe("native week day navigation", () => {
     expect(layout.find((item) => item.value === "c")).toMatchObject({ lane: 0, laneCount: 1 });
   });
 
-  it("treats back-to-back events as non-overlapping", () => {
+  it("keeps a long overlap cluster at the required lane count", () => {
+    const layout = layoutCalendarOverlaps([
+      { value: "a", start: 540, end: 720 },
+      { value: "b", start: 570, end: 600 },
+      { value: "c", start: 600, end: 660 },
+    ]);
+    expect(layout.map((item) => [item.value, item.lane, item.laneCount])).toEqual([
+      ["a", 0, 2],
+      ["b", 1, 2],
+      ["c", 1, 2],
+    ]);
+  });
+
+  it("treats back-to-back entries as non-overlapping", () => {
     const layout = layoutCalendarOverlaps([
       { value: "a", start: 540, end: 600 },
       { value: "b", start: 600, end: 660 },
