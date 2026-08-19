@@ -78,6 +78,11 @@
   transform: scale(.94);
 }
 
+.week-native-now-jump:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--green) 42%, transparent);
+  outline-offset: 2px;
+}
+
 [data-week-calendar="true"][data-native-day-direction="forward"]
   [data-native-day-pager="true"]
   div[data-selected="true"][aria-label$="touch and hold, empty time to add an event."] {
