@@ -26,6 +26,21 @@
   touch-action: pan-y;
 }
 
+[data-native-overlap="true"] {
+  padding-left: 5px !important;
+  padding-right: 4px !important;
+  border-radius: 5px !important;
+  box-shadow: 0 1px 3px rgba(25,32,30,.075) !important;
+}
+
+[data-native-overlap="true"] > strong {
+  font-size: 9.5px !important;
+}
+
+[data-native-overlap="true"] > span {
+  font-size: 8px !important;
+}
+
 .week-native-now-jump {
   min-width: 48px;
   height: 32px;
@@ -97,6 +112,10 @@
     height: 34px;
     padding-inline: 12px;
     font-size: 10.5px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-native-overlap="true"] > strong {
+    font-size: 10px !important;
   }
 }
 
