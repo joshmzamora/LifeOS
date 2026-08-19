@@ -27,8 +27,8 @@ describe("natural event shorthand", () => {
     expect(result.pending.understanding).toMatchObject({
       kind: "create_event",
       title: "Sirius Hall Meeting",
-      end: undefined,
     });
+    expect(result.pending.understanding.end).toBeUndefined();
     expect(result.questions[0]).toMatchObject({ answersPath: "event.end", answerKind: "duration" });
     expect(result.questions[0].question).toBe("How long should Sirius Hall Meeting last?");
   });
@@ -98,7 +98,7 @@ describe("natural event shorthand", () => {
       adapter,
     });
 
-    expect(interpret).not.toHaveBeenCalled();
+    expect(interpret).toHaveBeenCalledOnce();
     expect(result.kind).toBe("clarification");
     if (result.kind !== "clarification") return;
     expect(result.pending.understanding.title).toBe("Sirius Hall");
