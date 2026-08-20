@@ -1,5 +1,3 @@
-@import "./coordinator-feedback-polish.css";
-
 /* Final standalone-only polish: prioritize native app chrome and touch behavior
    without adding work to the liquid-glass scrub hot path. */
 
