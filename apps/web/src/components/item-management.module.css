@@ -426,6 +426,283 @@
   line-height: 1.35;
 }
 
+/* Task review is intentionally a single, thumb-friendly mobile decision surface. */
+.quickTaskSheet {
+  width: min(100%, 760px);
+  max-height: min(92dvh, 860px);
+  padding: 0 28px 28px;
+  border-radius: 34px 34px 0 0;
+  background: color-mix(in srgb, var(--surface) 97%, white);
+  box-shadow: 0 -18px 70px rgba(16, 33, 29, 0.18);
+}
+
+.quickTaskHandle {
+  width: 76px;
+  height: 6px;
+  margin: 14px auto 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-soft) 26%, transparent);
+}
+
+.quickTaskHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.quickTaskHeader > div {
+  min-width: 0;
+}
+
+.quickTaskHeader h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(34px, 7vw, 52px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.quickTaskHeader p {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 17px;
+  font-weight: 520;
+  line-height: 1.35;
+}
+
+.quickTaskClose {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--paper-deep) 70%, white);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 110ms ease, background 120ms ease;
+}
+
+.quickTaskClose:active {
+  transform: scale(0.94);
+}
+
+.quickTaskBody {
+  display: grid;
+  gap: 24px;
+}
+
+.quickTaskPreview {
+  min-height: 152px;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 26px;
+  border: 1px solid color-mix(in srgb, var(--line-dark) 58%, transparent);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface) 98%, white);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.quickTaskPreviewIcon {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--green-soft) 76%, white);
+  color: var(--green);
+}
+
+.quickTaskPreview > div {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.quickTaskPreview small {
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quickTaskPreview strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 780;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quickTaskPreview p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.quickTaskSchedule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--green-soft) 38%, white);
+  color: var(--green);
+}
+
+.quickTaskSchedule > svg {
+  flex: 0 0 auto;
+}
+
+.quickTaskSchedule > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.quickTaskSchedule small {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.quickTaskSchedule strong {
+  color: var(--green);
+  font-size: 13px;
+}
+
+.quickTaskSchedule span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.quickTaskNote,
+.quickTaskHint {
+  margin: -8px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--optional-soft) 70%, white);
+  color: color-mix(in srgb, var(--ink-soft) 88%, var(--ink));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.quickTaskQuestion {
+  display: grid;
+  gap: 7px;
+}
+
+.quickTaskQuestion h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+}
+
+.quickTaskQuestion > p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.quickEstimateGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.quickEstimateGrid button {
+  min-height: 112px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 16px 8px;
+  border: 1px solid color-mix(in srgb, var(--line-dark) 58%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 97%, white);
+  color: var(--green);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(20, 48, 41, 0.035);
+  transition: transform 110ms ease, border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.quickEstimateGrid button span {
+  font-size: 15px;
+  font-weight: 760;
+}
+
+.quickEstimateGrid button:active {
+  transform: scale(0.95);
+}
+
+.quickEstimateGrid button[data-selected="true"] {
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
+  background: color-mix(in srgb, var(--green-soft) 72%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 20%, transparent);
+}
+
+.quickEstimateGrid button:disabled,
+.quickTaskClose:disabled,
+.quickTaskActions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.quickTaskActions {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.quickTaskPrimary,
+.quickTaskSecondary {
+  min-height: 68px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 22px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 780;
+  transition: transform 110ms ease, filter 120ms ease, background 120ms ease;
+}
+
+.quickTaskPrimary {
+  border: 0;
+  background: var(--green);
+  color: white;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--green) 20%, transparent);
+}
+
+.quickTaskSecondary {
+  border: 1.5px solid var(--green);
+  background: transparent;
+  color: var(--green);
+}
+
+.quickTaskPrimary:active:not(:disabled),
+.quickTaskSecondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
 @media (max-width: 640px) {
   .rowEnd {
     gap: 6px;
@@ -494,6 +771,95 @@
   .todoEmpty {
     padding: 16px 13px;
   }
+
+  .quickTaskSheet {
+    width: 100%;
+    max-height: 91dvh;
+    padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 30px 30px 0 0;
+  }
+
+  .quickTaskHandle {
+    width: 58px;
+    height: 5px;
+    margin: 10px auto 16px;
+  }
+
+  .quickTaskHeader {
+    margin-bottom: 20px;
+  }
+
+  .quickTaskHeader h2 {
+    font-size: 39px;
+  }
+
+  .quickTaskHeader p {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+
+  .quickTaskClose {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+  }
+
+  .quickTaskBody {
+    gap: 20px;
+  }
+
+  .quickTaskPreview {
+    min-height: 126px;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .quickTaskPreviewIcon {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+  }
+
+  .quickTaskPreview strong {
+    font-size: 18px;
+  }
+
+  .quickTaskPreview p {
+    font-size: 13px;
+  }
+
+  .quickTaskQuestion h3 {
+    font-size: 20px;
+  }
+
+  .quickTaskQuestion > p {
+    font-size: 13px;
+  }
+
+  .quickEstimateGrid {
+    gap: 8px;
+    margin-top: 9px;
+  }
+
+  .quickEstimateGrid button {
+    min-height: 92px;
+    gap: 7px;
+    padding: 12px 4px;
+    border-radius: 18px;
+  }
+
+  .quickEstimateGrid button span {
+    font-size: 13px;
+  }
+
+  .quickTaskPrimary,
+  .quickTaskSecondary {
+    min-height: 58px;
+    border-radius: 17px;
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -507,5 +873,28 @@
 
   .todoMeta {
     gap: 4px;
+  }
+
+  .quickTaskSheet {
+    padding-inline: 16px;
+  }
+
+  .quickTaskHeader h2 {
+    font-size: 36px;
+  }
+
+  .quickTaskPreview {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .quickTaskPreviewIcon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+  }
+
+  .quickEstimateGrid button {
+    min-height: 86px;
   }
 }
