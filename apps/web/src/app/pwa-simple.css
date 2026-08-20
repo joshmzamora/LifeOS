@@ -1,0 +1,577 @@
+/*
+ * Standalone PWA simplicity contract.
+ *
+ * This file is intentionally presentation-only and is loaded after the shared
+ * visual contract. It resolves older high-specificity mobile polish layers into
+ * one quiet rule: one title, one primary action, rows instead of cards, and no
+ * explanatory UI when the state already explains itself.
+ */
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] {
+    --lifeos-pwa-gutter: 14px;
+    --lifeos-pwa-control: 36px;
+    --lifeos-pwa-row: 52px;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    background: var(--lifeos-ui-bg) !important;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-top: calc(max(8px, env(safe-area-inset-top)) + 1px) !important;
+    padding-inline: var(--lifeos-pwa-gutter) !important;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* The floating global Add duplicates per-screen creation controls. */
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    display: none !important;
+  }
+
+  /* One quiet large-title language across every primary PWA destination. */
+  html[data-lifeos-standalone="true"] .today-view .view-header h1,
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header h1,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1,
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong,
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1,
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
+    font-size: 28px !important;
+    font-weight: 720 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header,
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header {
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 0 6px !important;
+  }
+
+  html[data-lifeos-standalone="true"] :where(
+    .view-header .eyebrow,
+    .view-header > div > p,
+    [data-week-calendar="true"] > header [class*="range"],
+    [data-todo-view="true"] > header p
+  ) {
+    display: none !important;
+  }
+
+  /* App-wide controls stay tactile without turning into chrome. */
+  html[data-lifeos-standalone="true"] :where(
+    .add-button,
+    [data-todo-view="true"] button,
+    [data-week-calendar="true"] button,
+    .settings-view button
+  ) {
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] :where(
+    .settings-section,
+    .today-view > section,
+    [data-todo-view="true"] article,
+    [data-week-calendar="true"] section
+  ) {
+    box-shadow: none !important;
+  }
+
+  /* Bottom navigation is a utility, not a visual feature. */
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) {
+    min-height: 54px !important;
+    padding: 2px 4px 3px !important;
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 16px !important;
+    background: color-mix(in srgb, var(--lifeos-ui-surface) 96%, transparent) !important;
+    box-shadow: 0 3px 12px rgba(25, 32, 30, .055) !important;
+    backdrop-filter: blur(18px) saturate(108%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(108%) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) > button {
+    min-height: 48px !important;
+    gap: 1px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) > button > span {
+    font-size: 9px !important;
+    font-weight: 560 !important;
+  }
+
+  /* TODAY --------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"] .today-view {
+    gap: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header {
+    min-height: 46px !important;
+    padding-bottom: 4px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header [class*="headerActions"] {
+    gap: 3px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header .add-button {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: var(--green) !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header .add-button span {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-strip {
+    min-height: 44px !important;
+    margin: 0 -2px 5px !important;
+    padding: 0 2px 6px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-chip {
+    min-height: 40px !important;
+    border-radius: 8px !important;
+  }
+
+  /* Empty task and empty timeline sections add information without value. */
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"]:has([class*="todoEmpty"]),
+  html[data-lifeos-standalone="true"] .today-view section.timeline-section:has(.empty-line),
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="daily-briefing-title"][data-attention="false"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] {
+    margin: 5px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoTitleIcon"],
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoTitleCopy"] > span,
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoHeader"] > span > button:first-child {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoHeader"] {
+    min-height: 38px !important;
+    padding: 0 0 4px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] h2 {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoAdd"] {
+    min-height: 30px !important;
+    padding: 0 7px !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .section-heading {
+    min-height: 26px !important;
+    padding: 0 0 4px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .section-heading > span,
+  html[data-lifeos-standalone="true"] .today-view .timeline-item .type-label {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .section-heading h2 {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+  }
+
+  /* Coordinator rests as one input. Advanced voice controls remain available
+     while the composer is focused instead of occupying the page permanently. */
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] {
+    margin: 10px 0 2px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] > div:first-child > div:first-child {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] > div:first-child {
+    min-height: 0 !important;
+    margin: 0 !important;
+    justify-content: flex-end !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] > [aria-label="Voice options"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"]:has(form:focus-within) > [aria-label="Voice options"] {
+    display: flex !important;
+    min-height: 30px !important;
+    margin: 0 0 6px !important;
+    gap: 4px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] [aria-label="Voice options"] button {
+    min-height: 28px !important;
+    padding: 4px 7px !important;
+    border-radius: 8px !important;
+    font-size: 9px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] [aria-label="Voice options"] small {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
+    border: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 14px !important;
+    background: var(--lifeos-ui-surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="daily-briefing-title"][data-attention="true"] {
+    margin: 8px 0 0 !important;
+    padding: 7px 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  /* TO DO --------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header h1 {
+    font-size: 28px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-add="true"] {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-add="true"] span {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="empty"] {
+    min-height: 150px !important;
+    padding: 18px 8px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="emptyIcon"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="empty"] h2 {
+    font-size: 17px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="empty"] p {
+    margin: 4px 0 7px !important;
+    font-size: 10px !important;
+  }
+
+  /* WEEK ---------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1 {
+    font-size: 28px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] {
+    gap: 2px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] button {
+    min-width: 34px !important;
+    height: 34px !important;
+    padding: 0 7px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"] {
+    min-height: 30px !important;
+    margin: 0 0 4px !important;
+    padding: 2px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: var(--lifeos-ui-fill) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"] button {
+    min-height: 26px !important;
+    padding-inline: 9px !important;
+    border: 0 !important;
+    border-radius: 7px !important;
+    font-size: 9px !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
+    margin-inline: calc(-1 * var(--lifeos-pwa-gutter)) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--lifeos-ui-divider) !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="mobileDayFooter"] {
+    display: none !important;
+  }
+
+  /* INBOX + SETTINGS ---------------------------------------------------- */
+  html[data-lifeos-standalone="true"] .inbox-view .view-intro,
+  html[data-lifeos-standalone="true"] .settings-view .view-header p,
+  html[data-lifeos-standalone="true"] .settings-view [class*="settingsSectionHeading"] p,
+  html[data-lifeos-standalone="true"] .settings-view [class*="preferenceNote"],
+  html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .settings-view .settings-section {
+    margin-top: 14px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] .settings-view .settings-section > h2,
+  html[data-lifeos-standalone="true"] .settings-view [class*="settingsSectionHeading"] h2 {
+    margin: 0 0 5px !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .settings-view [class*="routineList"] > li,
+  html[data-lifeos-standalone="true"] .settings-view [class*="preferenceRow"] {
+    min-height: var(--lifeos-pwa-row) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .settings-view [class*="backupPanel"] > div:first-child p {
+    display: none !important;
+  }
+
+  /* MORE ---------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] {
+    padding: 6px !important;
+    border-radius: 18px !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] > div:first-child {
+    min-height: 40px !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] > div:last-child {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] > div:last-child > button {
+    min-height: 50px !important;
+    padding: 6px 8px !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] [class*="moreIcon"] {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-label="More destinations"] small {
+    display: none !important;
+  }
+
+  /* NOTES --------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_surface"],
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_noteList"] {
+    background: var(--lifeos-ui-bg) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbar"] {
+    min-height: calc(48px + env(safe-area-inset-top)) !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong {
+    font-size: 26px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] small,
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_listHeader"] small,
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_editorIdentity"] small,
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_noteTypeIcon"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button {
+    min-height: 52px !important;
+    padding: 6px 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* GYM ----------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_shell"] {
+    background: var(--lifeos-ui-bg) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] {
+    min-height: calc(48px + env(safe-area-inset-top)) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1 {
+    font-size: 26px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_screen"] {
+    gap: 10px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] :where(
+    [class*="gym-surface_quickWorkout"],
+    [class*="gym-surface_nativeList"],
+    [class*="gym-surface_settingsList"],
+    [class*="gym-surface_prList"],
+    [class*="gym-surface_routineCard"],
+    [class*="gym-surface_historyCard"],
+    [class*="gym-surface_exerciseCard"]
+  ) {
+    border-radius: 10px !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] :where(
+    [class*="gym-surface_miniStats"],
+    [class*="gym-surface_progressCards"]
+  ) {
+    border: 0 !important;
+    border-top: 1px solid var(--lifeos-ui-divider) !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  /* UTD ----------------------------------------------------------------- */
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="appHeader"] {
+    min-height: calc(48px + env(safe-area-inset-top)) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
+    font-size: 26px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] :where(
+    [class*="intro"] p,
+    [class*="sectionEyebrow"],
+    [class*="statusCard"] small,
+    [class*="actionTile"] small
+  ) {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] :where(
+    [class*="statusGrid"],
+    [class*="actionGrid"],
+    [class*="essentialsGrid"],
+    [class*="garageGrid"],
+    [class*="compactEvents"],
+    [class*="eventList"]
+  ) {
+    gap: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] :where(
+    [class*="statusCard"],
+    [class*="actionTile"],
+    [class*="garageCard"],
+    [class*="compactEvents"] article,
+    [class*="eventList"] article
+  ) {
+    min-height: 52px !important;
+    padding: 7px 4px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] :where(
+    [class*="statusIcon"],
+    [class*="actionIcon"]
+  ) {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 7px !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  /* The iPad PWA follows the same hierarchy without shrinking touch targets. */
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] :where(
+    .today-view .view-header h1,
+    [data-todo-view="true"] > header h1,
+    [data-week-calendar="true"] > header h1
+  ) {
+    font-size: 30px !important;
+  }
+
+  html[data-lifeos-standalone="true"] :where(
+    .settings-section,
+    .today-view > section,
+    [data-todo-view="true"] article,
+    [data-week-calendar="true"] section
+  ) {
+    box-shadow: none !important;
+  }
+}
