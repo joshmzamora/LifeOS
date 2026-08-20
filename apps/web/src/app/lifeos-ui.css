@@ -2,8 +2,9 @@
  * Canonical LifeOS global UI cascade.
  *
  * Keep imports in this order. Earlier files provide platform/feature behavior;
- * later files refine presentation. native-ui-consistency.css is deliberately
- * last so every surface resolves to the shared visual contract.
+ * later files refine presentation. native-ui-consistency.css owns the shared
+ * visual contract; pwa-simple.css is the final standalone-only resolution layer
+ * so older mobile polish cannot overpower the simplified PWA hierarchy.
  *
  * Prefer component CSS modules or shared tokens for new work. Do not add a new
  * one-off polish stylesheet without first checking whether an existing layer
@@ -49,5 +50,8 @@
 @import "./inbox-settings-native.css";
 @import "./native-secondary-surfaces.css";
 
-/* Shared contract. Keep last. */
+/* Shared visual contract. */
 @import "./native-ui-consistency.css";
+
+/* Standalone PWA resolution. Keep last. */
+@import "./pwa-simple.css";
