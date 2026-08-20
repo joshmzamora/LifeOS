@@ -122,6 +122,20 @@
   html[data-lifeos-standalone="true"] [data-native-overlap="true"] > strong {
     font-size: 10px !important;
   }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] div[aria-hidden="true"] > strong[style] {
+    left: 1px !important;
+    right: 4px !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 1px !important;
+    overflow: hidden !important;
+    font-size: 7.5px !important;
+    letter-spacing: -.02em !important;
+    text-align: right !important;
+    text-overflow: clip !important;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
