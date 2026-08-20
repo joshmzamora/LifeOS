@@ -308,6 +308,7 @@ export function MobileUsabilityBridge() {
     };
 
     const onClickCapture = (event: MouseEvent) => {
+      if (!event.isTrusted) return;
       const now = performance.now();
       const row = taskRow(event.target);
       if (row && row === suppressedRow && now < suppressTaskClickUntil) {
