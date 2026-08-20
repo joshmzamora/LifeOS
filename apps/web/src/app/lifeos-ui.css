@@ -58,3 +58,6 @@
 
 /* Final primary-screen density pass for iPhone Today / To Do / Week. */
 @import "./mobile-primary-ui.css";
+
+/* Final thumb-first interaction and spacing contract. */
+@import "./mobile-usability.css";
