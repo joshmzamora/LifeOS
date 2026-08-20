@@ -3,8 +3,8 @@
  *
  * Keep imports in this order. Earlier files provide platform/feature behavior;
  * later files refine presentation. native-ui-consistency.css owns the shared
- * visual contract; pwa-simple.css is the final standalone-only resolution layer
- * so older mobile polish cannot overpower the simplified PWA hierarchy.
+ * visual contract; standalone layers resolve older mobile polish into the
+ * simplified iPhone hierarchy.
  *
  * Prefer component CSS modules or shared tokens for new work. Do not add a new
  * one-off polish stylesheet without first checking whether an existing layer
@@ -53,5 +53,8 @@
 /* Shared visual contract. */
 @import "./native-ui-consistency.css";
 
-/* Standalone PWA resolution. Keep last. */
+/* Standalone PWA resolution. */
 @import "./pwa-simple.css";
+
+/* Final primary-screen density pass for iPhone Today / To Do / Week. */
+@import "./mobile-primary-ui.css";
