@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import styles from "./confirm-action-sheet.module.css";
 
 interface ConfirmActionSheetProps {
@@ -42,9 +43,9 @@ export function ConfirmActionSheet({
     };
   }, [open, pending, onCancel]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className={styles.backdrop}
       role="presentation"
@@ -77,6 +78,7 @@ export function ConfirmActionSheet({
           </button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
