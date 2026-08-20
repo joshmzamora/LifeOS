@@ -1,13 +1,9 @@
 name: CI
 
+# Hosted-runner minutes are intentionally opt-in. Normal feature branches, PRs,
+# and merges do not start GitHub Actions. Run this workflow manually when a
+# hosted production validation is worth the monthly Actions usage.
 on:
-  pull_request:
-    branches: [main]
-    # Avoid consuming hosted-runner minutes for every intermediate coding commit.
-    # A final PR validation runs when the PR is opened/reopened or marked ready.
-    types: [opened, reopened, ready_for_review]
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +15,6 @@ permissions:
 
 jobs:
   validate:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,7 +28,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Lint
         run: npm run lint
@@ -44,8 +39,7 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build web app
-        run: npm run build
-
+      # OpenNext performs the production Next.js build as part of the Worker build,
+      # so a separate `npm run build` would duplicate the most expensive build work.
       - name: Build Cloudflare Worker
         run: npm run build:worker
