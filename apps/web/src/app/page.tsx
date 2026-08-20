@@ -17,6 +17,7 @@ import { OutlookCalendarIntegration } from "@/components/outlook-calendar-integr
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
+import { SettingsVersionSurface } from "@/components/settings-version-surface";
 import { TabletMoreNotes } from "@/components/tablet-more-notes";
 import { TodoSurface } from "@/components/todo-surface";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
@@ -48,6 +49,7 @@ export default function Home() {
       <GymSurface />
       <NotesSurface />
       <NoteContextApproval />
+      <SettingsVersionSurface />
       <UnifiedMobileNavigation />
       <ProactiveWhatNowSurface />
       <ContextualTodayCompanion />
