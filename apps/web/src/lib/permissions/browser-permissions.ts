@@ -1,0 +1,49 @@
+"use client";
+
+export type LifeOSBrowserPermission = "geolocation" | "microphone" | "camera";
+export type LifeOSBrowserPermissionState = PermissionState | "unsupported";
+
+type NotificationPermissionApi = Pick<typeof Notification, "permission" | "requestPermission">;
+type PermissionsApi = Pick<Permissions, "query">;
+
+function currentNotificationApi(): NotificationPermissionApi | undefined {
+  return typeof Notification === "undefined" ? undefined : Notification;
+}
+
+function currentPermissionsApi(): PermissionsApi | undefined {
+  return typeof navigator === "undefined" ? undefined : navigator.permissions;
+}
+
+export function readNotificationPermission(
+  notificationApi: NotificationPermissionApi | undefined = currentNotificationApi(),
+): LifeOSBrowserPermissionState {
+  if (!notificationApi) return "unsupported";
+  return notificationApi.permission === "default" ? "prompt" : notificationApi.permission;
+}
+
+export async function ensureNotificationPermission(
+  notificationApi: NotificationPermissionApi | undefined = currentNotificationApi(),
+): Promise<LifeOSBrowserPermissionState> {
+  const current = readNotificationPermission(notificationApi);
+  if (current !== "prompt" || !notificationApi) return current;
+  const requested = await notificationApi.requestPermission();
+  return requested === "default" ? "prompt" : requested;
+}
+
+export async function queryBrowserPermission(
+  name: LifeOSBrowserPermission,
+  permissionsApi: PermissionsApi | undefined = currentPermissionsApi(),
+): Promise<LifeOSBrowserPermissionState> {
+  if (!permissionsApi) return "unsupported";
+  try {
+    const status = await permissionsApi.query({ name: name as PermissionName });
+    return status.state;
+  } catch {
+    // Safari/iOS and older browsers may not expose every permission through Permissions.query().
+    return "unsupported";
+  }
+}
+
+export function permissionAllowsAttempt(state: LifeOSBrowserPermissionState): boolean {
+  return state !== "denied";
+}

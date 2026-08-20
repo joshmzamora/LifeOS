@@ -7,6 +7,7 @@ import {
   type StoredPushSubscription,
 } from "./notification-coordinator";
 import type { PublicNotificationCoordinatorState } from "./notification-coordination-response";
+import { ensureNotificationPermission } from "@/lib/permissions/browser-permissions";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 
 export interface NotificationCoordinationResponse {
@@ -187,7 +188,10 @@ export async function enablePushNotifications(
   if (!supportsPushNotifications()) {
     throw new Error("This browser does not support app notifications.");
   }
-  const permission = await Notification.requestPermission();
+  const permission = await ensureNotificationPermission();
+  if (permission === "denied") {
+    throw new Error("Notification access is blocked. Allow notifications for LifeOS in browser or system settings, then try again.");
+  }
   if (permission !== "granted") throw new Error("Notification permission was not granted.");
   const configuration = await getNotificationCoordination();
   if (!configuration.configured || !configuration.publicKey) {
