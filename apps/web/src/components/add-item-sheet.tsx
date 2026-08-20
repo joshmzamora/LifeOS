@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event, SchedulingType, Task, TaskPriority } from "@lifeos/core";
-import { ArrowLeft, CalendarClock, CalendarPlus, CheckSquare2, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarPlus, CheckSquare2, CircleDashed, Clock3, PencilLine, ShieldCheck, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
 import type { NewEventInput, NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { toDateInputValue } from "@/lib/dates/calendar";
@@ -61,6 +61,7 @@ export function taskDueFromDateInput(due: string): string | undefined {
 }
 
 const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
+const QUICK_ESTIMATES = [15, 30, 60] as const;
 
 export function AddItemSheet({
   open,
@@ -281,6 +282,44 @@ export function AddItemSheet({
   const fallbackSchedulingType = editing?.schedulingType ?? (kind === "event" ? "fixed" : "flexible");
   const selectedSchedulingType = draftString(draft, "schedulingType", fallbackSchedulingType);
 
+  async function handleQuickTaskEstimate(minutes: number) {
+    const title = draftString(draft, "title", "").trim();
+    if (!title) {
+      setProposal(null);
+      setFormError("Add a title before choosing a duration.");
+      return;
+    }
+
+    const nextDraft: FormDraft = { ...(draft ?? {}), estimatedMinutes: String(minutes) };
+    setDraft(nextDraft);
+    writeFormDraft(draftKey, nextDraft);
+    setSubmitting(true);
+    setFormError(null);
+
+    try {
+      const due = draftString(nextDraft, "due", "");
+      const taskInput: NewTaskInput = {
+        title,
+        due: taskDueFromDateInput(due),
+        estimatedMinutes: minutes,
+        priority: draftString(nextDraft, "priority", currentTask?.priority ?? "normal") as TaskPriority,
+        schedulingType: draftString(nextDraft, "schedulingType", fallbackSchedulingType) as SchedulingType,
+        notes: draftString(nextDraft, "notes", "").trim() || undefined,
+      };
+      const nextProposal = editingTask
+        ? await onProposeTaskUpdate(editingTask.id, taskInput)
+        : await onProposeTask(
+            taskInput,
+            draftHas(nextDraft, "planNow", true) ? "capture_and_schedule" : "capture",
+          );
+      setProposal(nextProposal);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "LifeOS could not update this task. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   if (proposal) {
     const blocks = proposal.preview?.schedule.blocks ?? [];
     const warning = proposal.preview?.schedule.unscheduled[0];
@@ -289,6 +328,114 @@ export function AddItemSheet({
       hour: "numeric",
       minute: "2-digit",
     }).format(new Date(value));
+
+    if (kind === "task" && !editingTask) {
+      const taskChange = proposal.mutations.find((change) => change.entityType === "task");
+      const taskItem = taskChange?.after ?? taskChange?.before;
+      const taskTitle = taskItem && "title" in taskItem ? taskItem.title : draftString(draft, "title", "New task");
+      const estimateValue = Number(draftString(draft, "estimatedMinutes", ""));
+      const selectedEstimate = Number.isFinite(estimateValue) && estimateValue > 0 ? estimateValue : null;
+
+      return (
+        <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && closeSheet()}>
+          <section className={`add-sheet ${styles.quickTaskSheet}`} role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
+            <div className={styles.quickTaskHandle} aria-hidden="true" />
+            <header className={styles.quickTaskHeader}>
+              <div>
+                <h2 id="quick-task-title">Add task</h2>
+                <p>Review and confirm the details below.</p>
+              </div>
+              <button className={styles.quickTaskClose} type="button" onClick={closeSheet} aria-label="Close" disabled={busy}>
+                <X aria-hidden="true" size={24} />
+              </button>
+            </header>
+
+            <div className={styles.quickTaskBody}>
+              <div className={styles.quickTaskPreview}>
+                <span className={styles.quickTaskPreviewIcon}>
+                  <CheckSquare2 aria-hidden="true" size={29} />
+                </span>
+                <div>
+                  <small>New task</small>
+                  <strong>{taskTitle}</strong>
+                  <p>Will be added to your To Do list</p>
+                </div>
+              </div>
+
+              {blocks.length > 0 && (
+                <div className={styles.quickTaskSchedule} role="status">
+                  <CalendarClock aria-hidden="true" size={19} />
+                  <div>
+                    <small>LifeOS also found time</small>
+                    <strong>
+                      {formatTime(blocks[0].start)}–{new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(blocks[0].end))}
+                    </strong>
+                    {blocks.length > 1 && <span>+ {blocks.length - 1} more block{blocks.length === 2 ? "" : "s"}</span>}
+                  </div>
+                </div>
+              )}
+
+              {warning && (
+                <div className={styles.quickTaskNote} role="status">
+                  LifeOS can add the task, but could not reserve time yet. {warning.detail}
+                </div>
+              )}
+
+              <div className={styles.quickTaskQuestion}>
+                <h3>How long will it take?</h3>
+                <p>This helps us plan your day better.</p>
+                <div className={styles.quickEstimateGrid} role="group" aria-label="Task duration">
+                  {QUICK_ESTIMATES.map((minutes) => (
+                    <button
+                      key={minutes}
+                      type="button"
+                      data-selected={selectedEstimate === minutes}
+                      onClick={() => void handleQuickTaskEstimate(minutes)}
+                      disabled={busy}
+                    >
+                      <Clock3 aria-hidden="true" size={25} />
+                      <span>{minutes === 60 ? "1 hr" : `${minutes} min`}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => { setProposal(null); setFormError(null); }}
+                    disabled={busy}
+                  >
+                    <CircleDashed aria-hidden="true" size={25} />
+                    <span>Custom</span>
+                  </button>
+                </div>
+              </div>
+
+              {proposal.status === "needs_clarification" && (
+                <p className={styles.quickTaskHint} role="status">Choose a duration to continue.</p>
+              )}
+              {formError && <p className={styles.formError} role="alert">{formError}</p>}
+
+              <div className={styles.quickTaskActions}>
+                <button
+                  type="button"
+                  className={styles.quickTaskPrimary}
+                  onClick={() => void handleApplyProposal()}
+                  disabled={busy || proposal.status !== "ready_for_review"}
+                >
+                  {applying ? "Creating…" : submitting ? "Updating…" : "Create task"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.quickTaskSecondary}
+                  onClick={() => { setProposal(null); setFormError(null); }}
+                  disabled={busy}
+                >
+                  <PencilLine aria-hidden="true" size={20} /> Edit details
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      );
+    }
 
     return (
       <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && closeSheet()}>
@@ -438,6 +585,7 @@ export function AddItemSheet({
                     <input type="time" name="end" defaultValue={draftString(draft, "end", defaults.end)} required />
                   </label>
                 </div>
+
                 <div className="form-row">
                   <label className="field">
                     <span>Repeats</span>
