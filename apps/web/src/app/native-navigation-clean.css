@@ -18,23 +18,20 @@
 
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
     nav[aria-label="Primary navigation"]:not(.primary-nav) > span[aria-hidden="true"] {
-    top: 4px !important;
+    top: auto !important;
     left: 4px !important;
-    height: calc(100% - 8px) !important;
+    bottom: 2px !important;
+    height: 2px !important;
     width: calc((100% - 8px) / var(--tab-count)) !important;
-    border-radius: 19px !important;
+    border-radius: 999px !important;
+    background: var(--green) !important;
+    box-shadow: none !important;
   }
 
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
     nav[aria-label="Primary navigation"]:not(.primary-nav) > span[aria-hidden="true"]::before {
-    border-color: rgba(255,255,255,.74) !important;
-    border-radius: inherit !important;
-    background: rgba(255,255,255,.64) !important;
-    box-shadow:
-      0 2px 8px rgba(24,31,28,.07),
-      inset 0 1px 0 rgba(255,255,255,.92) !important;
-    backdrop-filter: blur(10px) saturate(115%) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(115%) !important;
+    content: none !important;
+    display: none !important;
   }
 
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
