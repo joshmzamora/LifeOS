@@ -53,6 +53,13 @@ function taskContent(row: HTMLElement): HTMLElement[] {
   return Array.from(row.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
 }
 
+function prepareTaskRows(): void {
+  for (const row of document.querySelectorAll<HTMLElement>('[data-todo-task="true"]')) {
+    row.style.gridTemplateColumns = "48px minmax(0, 1fr) 44px";
+    row.style.columnGap = "0";
+  }
+}
+
 function clearTaskTransform(row: HTMLElement, immediate = false): void {
   for (const element of taskContent(row)) {
     element.style.transition = immediate ? "none" : "transform 150ms cubic-bezier(.22,.72,.2,1)";
@@ -121,12 +128,15 @@ function selectWeekDay(root: HTMLElement, direction: -1 | 1): void {
 
 function scrollSelectedCards(): void {
   if (!standaloneMobile()) return;
+  prepareTaskRows();
+
   const todaySelected = document.querySelector<HTMLElement>('.today-view .day-strip .day-chip[data-selected="true"]');
   todaySelected?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
 
   const weekRoot = document.querySelector<HTMLElement>('[data-week-calendar="true"]');
   const weekSelected = weekRoot ? selectedDayStripButton(weekRoot) : null;
   weekSelected?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  weekRoot?.querySelector<HTMLElement>("header h1")?.setAttribute("aria-label", "Week");
 }
 
 export function MobileUsabilityBridge() {
