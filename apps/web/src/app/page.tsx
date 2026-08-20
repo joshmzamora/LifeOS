@@ -4,6 +4,7 @@ import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
+import { MobileUsabilityBridge } from "@/components/mobile-usability-bridge";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
 import { NativeRuntimePolish } from "@/components/native-runtime-polish";
 import { NativeSystemBehavior } from "@/components/native-system-behavior";
@@ -38,6 +39,7 @@ export default function Home() {
       <NativeSystemBehavior />
       <NativeRuntimePolish />
       <MobileSelectedDateBridge />
+      <MobileUsabilityBridge />
       <MobileQuietAssistant />
       <NativeTabletChrome />
       <TabletMoreNotes />
