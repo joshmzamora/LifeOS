@@ -9,13 +9,11 @@ import {
   Circle,
   Clock3,
   Flag,
-  Inbox,
   ListFilter,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -26,7 +24,6 @@ import {
   groupTodoTasks,
   sortTodoTasks,
   todoBucket,
-  todoCounts,
   todoDueLabel,
   type TodoFilter,
   type TodoSort,
@@ -151,16 +148,11 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [query]);
 
-  const counts = useMemo(() => todoCounts(tasks, now), [tasks, now]);
   const visible = useMemo(
     () => sortTodoTasks(filterTodoTasks(tasks, filter, query, now), sort, now),
     [filter, now, query, sort, tasks],
   );
   const groups = useMemo(() => groupTodoTasks(visible, now), [now, visible]);
-  const openMinutes = useMemo(
-    () => tasks.filter((task) => !task.completed).reduce((total, task) => total + (task.estimatedMinutes ?? 0), 0),
-    [tasks],
-  );
 
   async function confirmDeleteTask() {
     if (!deleteTask || deleting) return;
@@ -178,42 +170,18 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
 
   return (
     <div className={`view ${styles.view}`} data-todo-view="true">
-      <header className={styles.header} data-todo-header="true">
-        <div className={styles.titleBlock}>
-          <p className={styles.eyebrow}>Tasks</p>
-          <div className={styles.titleRow}>
-            <h1>To Do</h1>
-            <span className={styles.openBadge} data-todo-open-count="true">{counts.open}</span>
-          </div>
-          <p className={styles.subtitle}>A calm home for everything you need to get done.</p>
+      <header className={styles.header}>
+        <div className={styles.titleRow}>
+          <h1>To Do</h1>
         </div>
         <button className={styles.primaryAdd} type="button" onClick={onAdd} data-todo-add="true">
-          <Plus aria-hidden="true" size={18} />
-          <span>New task</span>
+          <Plus aria-hidden="true" size={17} />
+          <span>Add task</span>
         </button>
       </header>
 
-      <section className={styles.summary} aria-label="Task summary" data-todo-summary="true">
-        <button type="button" data-active={filter === "open"} onClick={() => setFilter("open")}>
-          <span className={styles.summaryIcon}><Sparkles aria-hidden="true" size={17} /></span>
-          <span><strong>{counts.open}</strong><small>Open</small></span>
-        </button>
-        <button type="button" data-active={filter === "today"} onClick={() => setFilter("today")}>
-          <span className={styles.summaryIcon}><CalendarDays aria-hidden="true" size={17} /></span>
-          <span><strong>{counts.today}</strong><small>Today</small></span>
-        </button>
-        <button type="button" data-active={filter === "upcoming"} onClick={() => setFilter("upcoming")}>
-          <span className={styles.summaryIcon}><Clock3 aria-hidden="true" size={17} /></span>
-          <span><strong>{counts.upcoming}</strong><small>Upcoming</small></span>
-        </button>
-        <button type="button" data-active={filter === "completed"} onClick={() => setFilter("completed")}>
-          <span className={styles.summaryIcon}><Check aria-hidden="true" size={17} /></span>
-          <span><strong>{counts.completed}</strong><small>Done</small></span>
-        </button>
-      </section>
-
-      <div className={styles.toolbar} data-todo-toolbar="true">
-        <div className={styles.filters} aria-label="Task filters" data-todo-filters="true">
+      <div className={styles.toolbar}>
+        <div className={styles.filters} aria-label="Task filters">
           {FILTERS.map((item) => (
             <button
               key={item.id}
@@ -223,28 +191,29 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
               onClick={() => setFilter(item.id)}
             >
               {item.label}
-              {item.id === "anytime" && counts.anytime > 0 ? <span>{counts.anytime}</span> : null}
             </button>
           ))}
         </div>
         <div className={styles.tools}>
           <label className={styles.search} data-todo-search="true">
-            <Search aria-hidden="true" size={16} />
+            <Search aria-hidden="true" size={15} />
             <input
               ref={searchRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search tasks"
+              placeholder="Search"
               aria-label="Search tasks"
             />
             {query ? (
-              <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X aria-hidden="true" size={14} /></button>
+              <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
+                <X aria-hidden="true" size={14} />
+              </button>
             ) : <kbd>/</kbd>}
           </label>
           <label className={styles.sortControl} data-todo-sort="true">
             <ListFilter aria-hidden="true" size={15} />
             <span>{selectedSort}</span>
-            <ChevronDown aria-hidden="true" size={14} />
+            <ChevronDown aria-hidden="true" size={13} />
             <select value={sort} onChange={(event) => setSort(event.target.value as TodoSort)} aria-label="Sort tasks">
               {SORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
@@ -258,11 +227,9 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
             <section className={styles.group} key={group.id} data-group={group.id} data-todo-group="true">
               <header className={styles.groupHeader}>
                 <div>
-                  <span className={styles.groupDot} />
                   <h2>{group.label}</h2>
                   <small>{group.tasks.length}</small>
                 </div>
-                {group.id === "upcoming" && <span>{openMinutes > 0 ? `${Math.round(openMinutes / 60 * 10) / 10}h open work` : "Future work"}</span>}
               </header>
               <div className={styles.list} data-todo-list="true">
                 {group.tasks.map((task) => {
@@ -276,14 +243,22 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
                   const menuOpen = menuTaskId === task.id;
 
                   return (
-                    <article className={styles.task} key={task.id} data-completed={task.completed} data-priority={task.priority} data-todo-task="true">
+                    <article
+                      className={styles.task}
+                      key={task.id}
+                      data-completed={task.completed}
+                      data-priority={task.priority}
+                      data-todo-task="true"
+                    >
                       <button
                         className={styles.check}
                         type="button"
                         onClick={() => onToggleTask(task.id)}
                         aria-label={`${task.completed ? "Mark incomplete" : "Complete"}: ${task.title}`}
                       >
-                        {task.completed ? <Check aria-hidden="true" size={15} strokeWidth={3} /> : <Circle aria-hidden="true" size={22} strokeWidth={1.6} />}
+                        {task.completed
+                          ? <Check aria-hidden="true" size={14} strokeWidth={3} />
+                          : <Circle aria-hidden="true" size={21} strokeWidth={1.5} />}
                       </button>
 
                       <button className={styles.taskBody} type="button" onClick={() => onEditTask(task.id)}>
@@ -291,10 +266,21 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
                         {task.notes ? <span className={styles.notes}>{task.notes}</span> : null}
                         <span className={styles.meta}>
                           <span className={styles.due} data-bucket={dueBucket}>{dueLabel}</span>
-                          <span className={styles.priority} data-todo-meta="priority"><Flag aria-hidden="true" size={12} /> {priorityLabel(task.priority)}</span>
-                          {task.estimatedMinutes ? <span className={styles.estimate} data-todo-meta="estimate"><Clock3 aria-hidden="true" size={12} /> {task.estimatedMinutes} min</span> : null}
-                          <span className={styles.scheduleType} data-type={task.schedulingType} data-todo-meta="schedule-type">{task.schedulingType}</span>
-                          {nextSession ? <span className={styles.session} data-todo-meta="session"><CalendarDays aria-hidden="true" size={12} /> {sessionLabel(nextSession, now)}</span> : null}
+                          {task.priority !== "normal" ? (
+                            <span className={styles.priority} data-todo-meta="priority">
+                              <Flag aria-hidden="true" size={11} /> {priorityLabel(task.priority)}
+                            </span>
+                          ) : null}
+                          {task.estimatedMinutes ? (
+                            <span className={styles.estimate} data-todo-meta="estimate">
+                              <Clock3 aria-hidden="true" size={11} /> {task.estimatedMinutes} min
+                            </span>
+                          ) : null}
+                          {nextSession ? (
+                            <span className={styles.session} data-todo-meta="session">
+                              <CalendarDays aria-hidden="true" size={11} /> {sessionLabel(nextSession, now)}
+                            </span>
+                          ) : null}
                         </span>
                         {effort.estimatedMinutes > 0 && (effort.completedMinutes > 0 || effort.committedMinutes > 0) ? (
                           <span className={styles.effort} data-todo-effort="true" aria-label={`${progress}% of estimated effort completed`}>
@@ -312,7 +298,7 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
                           aria-expanded={menuOpen}
                           onClick={() => setMenuTaskId(menuOpen ? null : task.id)}
                         >
-                          <MoreHorizontal aria-hidden="true" size={19} />
+                          <MoreHorizontal aria-hidden="true" size={18} />
                         </button>
                         {menuOpen && (
                           <div className={styles.menu} role="menu" data-todo-menu="true">
@@ -334,10 +320,11 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
         </div>
       ) : (
         <section className={styles.empty}>
-          <span className={styles.emptyIcon}>{query ? <Search aria-hidden="true" size={25} /> : filter === "completed" ? <Check aria-hidden="true" size={25} /> : <Inbox aria-hidden="true" size={25} />}</span>
-          <h2>{query ? "No matching tasks" : filter === "completed" ? "Nothing completed yet" : "You’re clear"}</h2>
-          <p>{query ? "Try a different search or clear the filter." : filter === "completed" ? "Completed tasks will collect here without cluttering your active list." : "Add a task when something deserves your attention."}</p>
-          {!query && filter !== "completed" ? <button type="button" onClick={onAdd}><Plus aria-hidden="true" size={16} /> Add task</button> : null}
+          <h2>{query ? "No matching tasks" : filter === "completed" ? "No completed tasks" : "No tasks"}</h2>
+          <p>{query ? "Try another search." : filter === "completed" ? "Completed tasks will appear here." : "Add something when it needs your attention."}</p>
+          {!query && filter !== "completed" ? (
+            <button type="button" onClick={onAdd}><Plus aria-hidden="true" size={15} /> Add task</button>
+          ) : null}
         </section>
       )}
 
