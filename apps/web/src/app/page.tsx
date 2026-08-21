@@ -19,6 +19,7 @@ import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstra
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { SettingsVersionSurface } from "@/components/settings-version-surface";
+import { ShoppingEntryAutoOpenBridge } from "@/components/shopping-entry-auto-open-bridge";
 import { ShoppingKindSwitchBridge } from "@/components/shopping-kind-switch-bridge";
 import { TabletMoreNotes } from "@/components/tablet-more-notes";
 import { TodoAddKindPickerBridge } from "@/components/todo-add-kind-picker-bridge";
@@ -37,6 +38,7 @@ export default function Home() {
       <LifeOSApp />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
+      <ShoppingEntryAutoOpenBridge />
       <ShoppingKindSwitchBridge />
       <WeekNativeCalendarBridge />
       <TodoSurface />
