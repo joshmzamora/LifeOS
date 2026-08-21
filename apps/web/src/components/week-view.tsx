@@ -1,7 +1,7 @@
 "use client";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, X } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
@@ -98,10 +98,16 @@ type EventPreview = {
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
+const WEEK_WHOLE_DAY_STORAGE_KEY = "lifeos.week-whole-day.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
 const SLOT_LONG_PRESS_MS = 420;
 const EVENT_DRAG_LONG_PRESS_MS = 280;
+const FULL_DAY_WINDOW = {
+  startMinute: 0,
+  endMinute: 24 * 60,
+  hours: Array.from({ length: 24 }, (_, index) => index),
+};
 
 function sessionStatusLabel(status: WorkSessionStatus): string {
   if (status === "in_progress") return "In progress";
@@ -143,6 +149,23 @@ function initialWeekMode(): WeekMode {
 function saveWeekMode(mode: WeekMode): void {
   try {
     window.localStorage.setItem(WEEK_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Display preference only.
+  }
+}
+
+function initialWholeDay(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(WEEK_WHOLE_DAY_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function saveWholeDay(value: boolean): void {
+  try {
+    window.localStorage.setItem(WEEK_WHOLE_DAY_STORAGE_KEY, String(value));
   } catch {
     // Display preference only.
   }
@@ -213,6 +236,7 @@ export function WeekView({
   preferences,
 }: WeekViewProps) {
   const [mode, setMode] = useState<WeekMode>(initialWeekMode);
+  const [wholeDay, setWholeDay] = useState(initialWholeDay);
   const [now, setNow] = useState(() => new Date());
   const [eventPreview, setEventPreview] = useState<EventPreview | null>(null);
   const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
@@ -244,7 +268,9 @@ export function WeekView({
     Date.parse(session.plannedEnd) > days[0].getTime());
   const workload = createWeekWorkloadSummary(data, anchorDate, preferences.weekStartsOn);
   const dailyCapacityMinutes = planningDayHours(preferences) * 60;
-  const visibleWindow = weekVisibleWindow(preferences.planningDayStart, preferences.planningDayEnd);
+  const visibleWindow = wholeDay
+    ? FULL_DAY_WINDOW
+    : weekVisibleWindow(preferences.planningDayStart, preferences.planningDayEnd);
   const timelineHeight = ((visibleWindow.endMinute - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT;
   const entriesByDay = days.map((day) => {
     const events = occurrences.filter((item) => isSameLocalDay(item.start, day)).map((item): WeekEntry => ({
@@ -297,7 +323,7 @@ export function WeekView({
 
   useEffect(() => {
     if (mode !== "calendar") return;
-    const weekKey = days[0].toISOString();
+    const weekKey = `${days[0].toISOString()}:${wholeDay ? "whole" : "planning"}`;
     if (autoScrolledWeek.current === weekKey) return;
     const frame = window.requestAnimationFrame(() => {
       const element = timelineScroll.current;
@@ -309,12 +335,21 @@ export function WeekView({
       autoScrolledWeek.current = weekKey;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [days, mode, now, visibleWindow]);
+  }, [days, mode, now, visibleWindow, wholeDay]);
 
   function changeMode(next: WeekMode) {
     setMode(next);
     setEventPreview(null);
     saveWeekMode(next);
+  }
+
+  function changeCalendarRange(nextWholeDay: boolean) {
+    setMode("calendar");
+    setWholeDay(nextWholeDay);
+    setEventPreview(null);
+    autoScrolledWeek.current = null;
+    saveWeekMode("calendar");
+    saveWholeDay(nextWholeDay);
   }
 
   function moveWeek(offset: number) {
@@ -604,7 +639,8 @@ export function WeekView({
       </header>
 
       <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
-        <button type="button" data-active={mode === "calendar"} onClick={() => changeMode("calendar")}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
+        <button type="button" data-active={mode === "calendar" && !wholeDay} onClick={() => changeCalendarRange(false)}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
+        <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
         <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
       </div>
 
