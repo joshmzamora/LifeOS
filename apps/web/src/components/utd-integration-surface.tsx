@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   DEFAULT_UTD_INTEGRATION_PREFERENCES,
@@ -86,16 +86,10 @@ export function UtdIntegrationSurface() {
   const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
   const [workspaceHost, setWorkspaceHost] = useState<HTMLElement | null>(null);
   const [navHosts, setNavHosts] = useState<HTMLElement[]>([]);
-  const restoredUtdView = useRef(false);
 
   const openUtdView = useCallback(() => {
     setUtdActive(true);
     document.documentElement.dataset.lifeosUtdView = "true";
-    try {
-      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "utd");
-    } catch {
-      // Tab restoration is a convenience.
-    }
     document.querySelector<HTMLElement>(".workspace")?.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
@@ -119,21 +113,14 @@ export function UtdIntegrationSurface() {
   }, [preferences.enabled]);
 
   useEffect(() => {
-    if (restoredUtdView.current) return;
-    restoredUtdView.current = true;
-    if (!preferences.enabled) return;
-    let frame: number | null = null;
     try {
       if (window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) === "utd") {
-        frame = window.requestAnimationFrame(openUtdView);
+        window.sessionStorage.removeItem(ACTIVE_VIEW_STORAGE_KEY);
       }
     } catch {
-      // Tab restoration is a convenience.
+      // Clearing the legacy UTD tab value is only a navigation convenience.
     }
-    return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
-  }, [openUtdView, preferences.enabled]);
+  }, []);
 
   useEffect(() => {
     const handleNavigationClick = (event: MouseEvent) => {
