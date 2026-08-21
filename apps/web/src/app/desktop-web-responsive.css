@@ -19,47 +19,112 @@
   }
 }
 
-/* Desktop Today should read as one calm page, not a stack of dashboard cards. */
+/*
+ * Desktop is intentionally spacious, but it should not look like a phone UI
+ * floating in the middle of a monitor. Keep the mobile visual language while
+ * using desktop width for hierarchy and scanning.
+ */
 @media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .workspace {
+    padding: 26px clamp(30px, 3vw, 52px) 64px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .view,
+  html[data-lifeos-desktop-web="true"] .error-banner,
+  html[data-lifeos-desktop-web="true"] .connection-banner,
+  html[data-lifeos-desktop-web="true"] .change-receipt {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .today-view,
+    .settings-view,
+    [data-todo-view="true"],
+    [data-week-calendar="true"],
+    .view:has(> .inbox-list)
+  ) > :is(.view-header, header):first-child {
+    min-height: 70px;
+    padding: 0 0 14px;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .today-view,
+    .settings-view,
+    [data-todo-view="true"],
+    [data-week-calendar="true"]
+  ) > :is(.view-header, header):first-child h1 {
+    font-size: clamp(36px, 3.2vw, 44px);
+    line-height: 1;
+    letter-spacing: -.052em;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Today                                                               */
+  /* ------------------------------------------------------------------ */
+
   html[data-lifeos-desktop-web="true"] .today-view {
-    max-width: 900px;
+    width: min(100%, 960px);
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .view-header {
-    order: 1;
-    min-height: 68px;
-    padding: 0 0 10px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view > .view-header h1 {
-    font-size: clamp(34px, 3.2vw, 40px);
-    letter-spacing: -.05em;
+    order: 0;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .view-header .eyebrow {
     margin-bottom: 4px;
-    font-size: 11px;
     color: var(--ink-soft);
+    font-size: 11px;
+  }
+
+  /* One recommendation surface is enough on desktop. */
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-contextual-today-host="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-proactive-what-now-host="true"] {
+    order: 1;
+    margin: 0 0 16px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-proactive-what-now-host="true"] > section {
+    margin: 0 !important;
+    padding: 15px 0 17px !important;
+    border: 0 !important;
+    border-top: 1px solid var(--lifeos-desktop-border) !important;
+    border-bottom: 1px solid var(--lifeos-desktop-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .day-strip {
     order: 2;
-    gap: 4px;
-    margin: 0 0 14px;
-    padding: 0;
-    overscroll-behavior-inline: contain;
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0 0 18px;
+    padding: 0 0 14px;
+    overflow: visible;
+    border-bottom: 1px solid var(--lifeos-desktop-border);
+    background: transparent;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip {
-    width: 58px;
-    min-width: 58px;
-    min-height: 58px;
-    flex-basis: 58px;
-    grid-template-rows: 16px 24px;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 62px;
+    flex: none !important;
+    grid-template-rows: 16px 26px;
     gap: 1px;
     padding: 7px 5px;
-    border-color: transparent;
-    border-radius: 14px;
+    border: 1px solid transparent;
+    border-radius: 13px;
     background: transparent;
     box-shadow: none;
   }
@@ -71,12 +136,12 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip span {
-    font-size: 9px;
+    font-size: 9.5px;
     letter-spacing: .04em;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip strong {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip i {
@@ -86,47 +151,19 @@
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] {
     border-color: transparent;
     background: var(--green);
+    color: white;
     box-shadow: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] {
-    order: 3;
-    margin: 0 0 18px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
-    min-height: 56px;
-    padding: 5px 6px 5px 13px;
-    border-radius: 14px;
-    box-shadow: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea) {
-    min-height: 42px;
-    padding-block: 7px;
-    font-size: 14px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form button {
-    width: 42px;
-    min-width: 42px;
-    height: 42px;
-    min-height: 42px;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .drift-alert {
-    order: 4;
+    order: 3;
     margin: 0 0 16px;
   }
 
-  html[data-lifeos-desktop-web="true"] .today-view > .daily-briefing-card {
-    display: none !important;
-  }
-
   html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="today-todo-title"] {
-    order: 5;
-    margin: 0 0 18px;
-    padding: 0 0 16px;
+    order: 4;
+    margin: 0 0 20px;
+    padding: 0 0 17px;
     border: 0 !important;
     border-bottom: 1px solid var(--lifeos-desktop-border) !important;
     border-radius: 0 !important;
@@ -135,18 +172,16 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .committed-plan {
-    order: 6;
+    order: 5;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .plan-preview {
-    order: 7;
+    order: 6;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .focus-strip {
-    order: 8;
-    grid-template-columns: 70px minmax(0, 1fr);
-    gap: 12px;
-    margin: 4px 0 18px;
+    order: 7;
+    margin: 0 0 18px;
     padding: 14px 0;
     border: 0;
     border-top: 1px solid var(--lifeos-desktop-border);
@@ -156,14 +191,10 @@
     box-shadow: none;
   }
 
-  html[data-lifeos-desktop-web="true"] .today-view > .focus-strip .focus-copy h2 {
-    font-size: 22px;
-  }
-
   html[data-lifeos-desktop-web="true"] .today-view > .timeline-section,
   html[data-lifeos-desktop-web="true"] .today-view > .task-section {
-    order: 9;
-    margin-top: 0;
+    order: 8;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -172,18 +203,18 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > .task-section {
-    order: 10;
-    margin-top: 18px;
+    order: 9;
+    margin-top: 20px;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .section-heading {
-    margin-bottom: 0;
-    padding: 0 0 9px;
+    margin: 0;
+    padding: 0 0 10px;
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .timeline-item {
     min-height: 58px;
-    grid-template-columns: 64px 13px minmax(0, 1fr);
+    grid-template-columns: 66px 13px minmax(0, 1fr);
     border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   }
 
@@ -209,37 +240,60 @@
     opacity: 1;
   }
 
-  html[data-lifeos-desktop-web="true"] .today-view .committed-plan,
-  html[data-lifeos-desktop-web="true"] .today-view .plan-preview {
+  /* The desktop page already has Now + Tasks + Timeline. Do not repeat them. */
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] {
+    order: 10;
+    margin: 22px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--lifeos-desktop-border);
+    background: transparent;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
+    min-height: 56px;
+    padding: 5px 6px 5px 13px;
     border-radius: 14px;
     box-shadow: none;
   }
 
-  /* Shared desktop hierarchy: same title rhythm across every core view. */
-  html[data-lifeos-desktop-web="true"] :is(.settings-view, [data-todo-view="true"], [data-week-calendar="true"]) {
-    width: min(100%, 900px);
-    margin-inline: auto;
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea) {
+    min-height: 42px;
+    padding-block: 7px;
+    font-size: 14px;
   }
 
-  html[data-lifeos-desktop-web="true"] :is(.settings-view > .view-header, [data-todo-view="true"] > header, [data-week-calendar="true"] > header) {
-    min-height: 68px;
-    padding: 0 0 12px;
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form button {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    min-height: 42px;
   }
 
-  html[data-lifeos-desktop-web="true"] :is(.settings-view > .view-header, [data-todo-view="true"] > header, [data-week-calendar="true"] > header) h1 {
-    font-size: clamp(34px, 3.2vw, 40px);
-    letter-spacing: -.05em;
+  /* ------------------------------------------------------------------ */
+  /* To Do                                                               */
+  /* ------------------------------------------------------------------ */
+
+  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] {
+    width: min(100%, 980px);
+    margin-left: 0;
+    margin-right: auto;
   }
 
-  /* To Do: one quiet list, not toolbar + cards + more cards. */
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 18px;
-    padding-bottom: 12px;
+    padding: 0 0 12px;
+    border: 0;
     border-bottom: 1px solid var(--lifeos-desktop-border);
+    background: transparent;
+    box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] {
@@ -274,9 +328,9 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-search="true"] {
-    width: 230px;
+    width: 240px;
     min-height: 40px;
-    flex: 0 0 230px;
+    flex: 0 0 240px;
     border-color: transparent;
     background: var(--lifeos-desktop-fill);
   }
@@ -304,10 +358,6 @@
     margin-top: 22px;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-todo-group="true"] > header {
-    padding: 0 0 8px;
-  }
-
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"] {
     min-height: 62px;
     border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
@@ -330,10 +380,6 @@
     font-weight: 640;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] [class*="meta"] {
-    opacity: .72;
-  }
-
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"] button[aria-label^="More actions"] {
     opacity: 0;
   }
@@ -343,22 +389,14 @@
     opacity: .72;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="empty"] {
-    min-height: 260px;
-    padding: 42px 20px;
-  }
+  /* ------------------------------------------------------------------ */
+  /* Week                                                                */
+  /* ------------------------------------------------------------------ */
 
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="empty"]::before {
-    width: 52px;
-    height: 52px;
-    margin-bottom: 13px;
-    border-radius: 16px;
-    font-size: 24px;
-  }
-
-  /* Week: keep the calendar useful, but remove the giant framed-app-inside-app look. */
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] {
-    width: min(100%, 1080px);
+    width: min(100%, 1120px);
+    margin-left: 0;
+    margin-right: auto;
     gap: 6px;
   }
 
@@ -422,18 +460,18 @@
     color: var(--green);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timelineScroll"] {
-    border-bottom: 1px solid var(--lifeos-desktop-border);
-    background: transparent;
-  }
-
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timelineScroll"],
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timeRail"] {
     background: transparent;
   }
 
-  /* Inbox: a simple queue with separators instead of one large rounded card. */
+  /* ------------------------------------------------------------------ */
+  /* Inbox + Settings                                                    */
+  /* ------------------------------------------------------------------ */
+
   html[data-lifeos-desktop-web="true"] .view:has(> .inbox-list) {
-    max-width: 900px;
+    width: min(100%, 940px);
+    max-width: 940px;
   }
 
   html[data-lifeos-desktop-web="true"] .inbox-list {
@@ -455,13 +493,11 @@
     background: color-mix(in srgb, var(--surface) 42%, transparent);
   }
 
-  html[data-lifeos-desktop-web="true"] .inbox-list li button {
-    box-shadow: none;
-  }
-
-  /* Settings: sections are headings + rows, not a stack of large cards. */
   html[data-lifeos-desktop-web="true"] .settings-view {
-    max-width: 860px;
+    width: min(100%, 900px);
+    max-width: 900px;
+    margin-left: 0;
+    margin-right: auto;
   }
 
   html[data-lifeos-desktop-web="true"] .settings-view > .view-header .eyebrow {
@@ -485,10 +521,6 @@
     letter-spacing: -.025em;
   }
 
-  html[data-lifeos-desktop-web="true"] .settings-section :is(input, select, textarea) {
-    box-shadow: none;
-  }
-
   html[data-lifeos-desktop-web="true"] .settings-section [class*="routineList"] li {
     min-height: 64px;
     padding: 12px 0;
@@ -509,24 +541,18 @@
     opacity: 1;
   }
 
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceList"] {
+  html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceList"],
+  html[data-lifeos-desktop-web="true"] .settings-section [class*="backupPanel"] {
     border: 0;
     border-radius: 0;
     background: transparent;
+    box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceRow"] {
     min-height: 54px;
     padding-inline: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="backupPanel"] {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
   }
 
   html[data-lifeos-desktop-web="true"] .architecture-notes {
@@ -551,10 +577,92 @@
     border-left: 1px solid var(--lifeos-desktop-border);
   }
 
-  /* Editors should feel like a focused utility, not another full page. */
+  /* Focused utility instead of a page-sized editor. */
   html[data-lifeos-desktop-web="true"] .add-sheet {
     width: min(580px, calc(100vw - 56px));
     border-radius: 20px;
+  }
+}
+
+/* A wide monitor gets a real desktop Today layout: plan on the left, command on the right. */
+@media (min-width: 1180px) {
+  html[data-lifeos-desktop-web="true"] .today-view {
+    width: min(100%, 1180px);
+    max-width: 1180px;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .view-header,
+  html[data-lifeos-desktop-web="true"] .today-view > .drift-alert {
+    grid-column: 1 / -1;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .view-header {
+    order: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .drift-alert {
+    order: 1;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-proactive-what-now-host="true"] {
+    grid-column: 1;
+    order: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .day-strip {
+    grid-column: 1;
+    order: 3;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="today-todo-title"] {
+    grid-column: 1;
+    order: 4;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .committed-plan {
+    grid-column: 1;
+    order: 5;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .plan-preview {
+    grid-column: 1;
+    order: 6;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .focus-strip {
+    grid-column: 1;
+    order: 7;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section {
+    grid-column: 1;
+    order: 8;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
+    grid-column: 1;
+    order: 9;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] {
+    grid-column: 2;
+    order: 2;
+    position: sticky;
+    top: 24px;
+    margin: 0;
+    padding: 17px;
+    border: 1px solid var(--lifeos-desktop-border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] form > div {
+    background: var(--paper);
   }
 }
 
