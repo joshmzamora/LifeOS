@@ -2,12 +2,15 @@
 
 import { useEffect } from "react";
 
+function textOf(element: Element | null): string {
+  return (element?.textContent ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
 /**
- * The To Do surface has its own add button, while the shared add-flow enhancer
- * owns the Event / Task / Shopping item picker. Route only real user taps on
- * the To Do add button through that shared picker. Programmatic clicks from
- * the picker are intentionally ignored so choosing Task or Shopping item can
- * continue into the task editor without looping back into the picker.
+ * The To Do surface has multiple add entry points, while the shared add-flow
+ * enhancer owns the Event / Task / Shopping item picker. Route only real user
+ * taps through that picker. Programmatic clicks from the picker are ignored so
+ * choosing Task or Shopping can continue directly into the editor.
  */
 export function TodoAddKindPickerBridge() {
   useEffect(() => {
@@ -15,7 +18,11 @@ export function TodoAddKindPickerBridge() {
       if (!event.isTrusted) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (!target.closest("[data-todo-add='true']")) return;
+
+      const explicitAdd = target.closest<HTMLButtonElement>("[data-todo-add='true']");
+      const todoButton = target.closest<HTMLButtonElement>("[data-todo-view='true'] button");
+      const fallbackAdd = todoButton && textOf(todoButton).startsWith("add task") ? todoButton : null;
+      if (!explicitAdd && !fallbackAdd) return;
 
       event.preventDefault();
       event.stopPropagation();
