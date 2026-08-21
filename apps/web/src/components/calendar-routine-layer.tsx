@@ -177,7 +177,8 @@ function findPlacement(
   if (!preferred) return null;
   const duration = Math.max(15, Math.round(routine.estimatedMinutes));
   const startLimit = Math.max(visible.startMinute, preferred.start);
-  const endLimit = Math.min(visible.endMinute, preferred.end);
+  const spill = routine.schedulingType === "flexible" ? 30 : 0;
+  const endLimit = Math.min(visible.endMinute, preferred.end + spill);
   if (endLimit <= startLimit) return null;
 
   let candidate = snapUp(startLimit);
@@ -230,7 +231,7 @@ function routineElement(
   button.dataset.conflict = String(placement.conflict);
   button.dataset.exact = String(placement.exact);
   button.style.top = `${((placement.start - visibleStart) / 60) * WEEK_HOUR_HEIGHT}px`;
-  button.style.height = `${Math.max(24, ((placement.end - placement.start) / 60) * WEEK_HOUR_HEIGHT)}px`;
+  button.style.height = `${Math.max(16, ((placement.end - placement.start) / 60) * WEEK_HOUR_HEIGHT)}px`;
 
   const title = createText("strong", routine.title);
   const time = createText("span", `${formatMinute(placement.start, preferences)}–${formatMinute(placement.end, preferences)}`);
@@ -280,7 +281,8 @@ function renderLegend(root: HTMLElement, routineCount: number): void {
     toolbar.querySelector(".lifeos-outlook-view-switch")?.insertAdjacentElement("beforebegin", legend);
   }
   const count = legend.querySelector<HTMLElement>(".lifeos-calendar-routine-count");
-  if (count) count.textContent = `${routineCount} routine blocks`;
+  const next = `${routineCount} routine blocks`;
+  if (count && count.textContent !== next) count.textContent = next;
 }
 
 function renderRoutines(root: HTMLElement, snapshot: LifeOSSnapshot): void {
@@ -326,12 +328,11 @@ function renderRoutines(root: HTMLElement, snapshot: LifeOSSnapshot): void {
 
 function mutationIsOnlyRoutineLayer(mutation: MutationRecord): boolean {
   if (mutation.type !== "childList") return false;
+  const target = mutation.target;
+  if (target instanceof Element && target.closest(`${ROUTINE_SELECTOR}, .lifeos-calendar-legend`)) return true;
   const nodes = [...mutation.addedNodes, ...mutation.removedNodes];
   if (nodes.length === 0) return false;
-  return nodes.every((node) => {
-    if (!(node instanceof Element)) return false;
-    return node.matches(`${ROUTINE_SELECTOR}, .lifeos-calendar-legend`) || Boolean(node.closest(ROUTINE_SELECTOR));
-  });
+  return nodes.every((node) => node instanceof Element && node.matches(`${ROUTINE_SELECTOR}, .lifeos-calendar-legend`));
 }
 
 function topForMinute(minute: number, visibleStart: number): number {
