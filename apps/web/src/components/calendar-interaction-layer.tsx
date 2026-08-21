@@ -64,8 +64,26 @@ function previewFromElement(element: HTMLButtonElement): RoutinePreview | null {
   };
 }
 
-function openRoutineEditor(id: string): void {
-  window.dispatchEvent(new CustomEvent("lifeos:edit-routine", { detail: id }));
+function openRoutineEditor(title: string): void {
+  const settings = document.querySelector<HTMLButtonElement>('.sidebar .nav-item[data-index="3"]')
+    ?? Array.from(document.querySelectorAll<HTMLButtonElement>(".nav-item"))
+      .find((button) => button.textContent?.trim() === "Settings")
+    ?? null;
+  settings?.click();
+
+  const tryOpen = (remaining: number) => {
+    window.requestAnimationFrame(() => {
+      const manager = Array.from(document.querySelectorAll<HTMLElement>('[aria-label^="Manage "]'))
+        .find((element) => element.getAttribute("aria-label") === `Manage ${title}`);
+      const edit = manager?.querySelector<HTMLButtonElement>("button");
+      if (edit) {
+        edit.click();
+        return;
+      }
+      if (remaining > 0) tryOpen(remaining - 1);
+    });
+  };
+  tryOpen(8);
 }
 
 export function CalendarInteractionLayer() {
@@ -128,8 +146,9 @@ export function CalendarInteractionLayer() {
       if (routine?.dataset.routineId) {
         event.preventDefault();
         event.stopPropagation();
+        const title = routine.querySelector("strong")?.textContent?.trim() || "Routine";
         setPreview(null);
-        openRoutineEditor(routine.dataset.routineId);
+        openRoutineEditor(title);
         return;
       }
 
@@ -192,8 +211,9 @@ export function CalendarInteractionLayer() {
           type="button"
           className={styles.edit}
           onClick={() => {
+            const title = preview.title;
             setPreview(null);
-            openRoutineEditor(preview.id);
+            openRoutineEditor(title);
           }}
         >
           <Pencil aria-hidden="true" size={14} /> Edit
