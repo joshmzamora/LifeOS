@@ -5,7 +5,6 @@ import { WEEK_HOUR_HEIGHT } from "@/lib/planning/week-calendar-layout";
 import styles from "./outlook-calendar-experience.module.css";
 
 type CalendarView = "day" | "three" | "workweek" | "week";
-
 type SlotGesture = {
   pointerId: number;
   pointerType: string;
@@ -31,9 +30,7 @@ function calendarSection(root: HTMLElement): HTMLElement | null {
 }
 
 function dayTabs(root: HTMLElement): HTMLButtonElement[] {
-  const section = calendarSection(root);
-  if (!section) return [];
-  return Array.from(section.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).slice(0, 7);
+  return Array.from(calendarSection(root)?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? []).slice(0, 7);
 }
 
 function dayColumns(root: HTMLElement): HTMLElement[] {
@@ -53,38 +50,30 @@ function selectedDayIndex(root: HTMLElement): number {
   return index >= 0 ? index : 0;
 }
 
-function mobileLayout(): boolean {
+function isMobile(): boolean {
   return window.matchMedia(MOBILE_QUERY).matches;
 }
 
-function viewStorageKey(): string {
-  return mobileLayout() ? MOBILE_VIEW_KEY : DESKTOP_VIEW_KEY;
-}
-
-function defaultView(): CalendarView {
-  return mobileLayout() ? "day" : "week";
+function storageKey(): string {
+  return isMobile() ? MOBILE_VIEW_KEY : DESKTOP_VIEW_KEY;
 }
 
 function loadView(): CalendarView {
   try {
-    const value = window.localStorage.getItem(viewStorageKey());
+    const value = window.localStorage.getItem(storageKey());
     if (value === "day" || value === "three" || value === "workweek" || value === "week") return value;
   } catch {
-    // Calendar view preference is optional.
+    // View persistence is optional.
   }
-  return defaultView();
+  return isMobile() ? "day" : "week";
 }
 
 function saveView(view: CalendarView): void {
   try {
-    window.localStorage.setItem(viewStorageKey(), view);
+    window.localStorage.setItem(storageKey(), view);
   } catch {
-    // Calendar view preference is optional.
+    // View persistence is optional.
   }
-}
-
-function weekdayName(column: HTMLElement): string {
-  return column.getAttribute("aria-label")?.split(",", 1)[0]?.trim() ?? "";
 }
 
 function visibleIndexes(root: HTMLElement, view: CalendarView): number[] {
@@ -97,8 +86,8 @@ function visibleIndexes(root: HTMLElement, view: CalendarView): number[] {
   }
   if (view === "workweek") {
     return columns.flatMap((column, index) => {
-      const day = weekdayName(column);
-      return day === "Saturday" || day === "Sunday" ? [] : [index];
+      const weekday = column.getAttribute("aria-label")?.split(",", 1)[0]?.trim();
+      return weekday === "Saturday" || weekday === "Sunday" ? [] : [index];
     });
   }
   return columns.map((_, index) => index);
@@ -110,20 +99,13 @@ function setHidden(element: HTMLElement | undefined, hidden: boolean): void {
   if (!hidden && element.dataset.outlookHidden) delete element.dataset.outlookHidden;
 }
 
-function updateGrid(columns: HTMLElement | null, visibleCount: number): void {
-  if (!columns) return;
-  const next = `repeat(${Math.max(1, visibleCount)}, minmax(0, 1fr))`;
-  if (columns.style.gridTemplateColumns !== next) columns.style.gridTemplateColumns = next;
-}
-
-function toolbar(root: HTMLElement): HTMLElement | null {
-  return root.querySelector<HTMLElement>(".lifeos-outlook-calendar-toolbar");
+function setGrid(element: HTMLElement | null, value: string): void {
+  if (element && element.style.gridTemplateColumns !== value) element.style.gridTemplateColumns = value;
 }
 
 function syncToolbar(root: HTMLElement, view: CalendarView): void {
   for (const button of root.querySelectorAll<HTMLButtonElement>(".lifeos-outlook-calendar-toolbar [data-outlook-view]")) {
-    const active = button.dataset.outlookView === view;
-    const next = String(active);
+    const next = String(button.dataset.outlookView === view);
     if (button.dataset.active !== next) button.dataset.active = next;
     if (button.getAttribute("aria-pressed") !== next) button.setAttribute("aria-pressed", next);
   }
@@ -139,24 +121,25 @@ function applyView(root: HTMLElement, view: CalendarView): void {
     syncToolbar(root, view);
     return;
   }
+
   const visible = new Set(visibleIndexes(root, view));
-  tabs.forEach((tab, index) => setHidden(tab, !visible.has(index)));
-  columns.forEach((column, index) => setHidden(column, !visible.has(index)));
-  allDay.forEach((column, index) => setHidden(column, !visible.has(index)));
+  tabs.forEach((item, index) => setHidden(item, !visible.has(index)));
+  columns.forEach((item, index) => setHidden(item, !visible.has(index)));
+  allDay.forEach((item, index) => setHidden(item, !visible.has(index)));
 
   const count = Math.max(1, visible.size);
-  const strip = calendarSection(root)?.querySelector<HTMLElement>('[class*="dayStrip"]');
-  const stripColumns = `var(--week-time-width) repeat(${count}, minmax(0, 1fr))`;
-  if (strip && strip.style.gridTemplateColumns !== stripColumns) strip.style.gridTemplateColumns = stripColumns;
-  updateGrid(columns[0]?.parentElement ?? null, count);
-  updateGrid(allDay[0]?.parentElement ?? null, count);
+  setGrid(calendarSection(root)?.querySelector<HTMLElement>('[class*="dayStrip"]') ?? null, `var(--week-time-width) repeat(${count}, minmax(0, 1fr))`);
+  setGrid(columns[0]?.parentElement ?? null, `repeat(${count}, minmax(0, 1fr))`);
+  setGrid(allDay[0]?.parentElement ?? null, `repeat(${count}, minmax(0, 1fr))`);
   syncToolbar(root, view);
 }
 
-function createToolbar(root: HTMLElement, onView: (view: CalendarView) => void): HTMLElement {
-  const existing = toolbar(root);
-  if (existing) return existing;
+function calendarToolbar(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>(".lifeos-outlook-calendar-toolbar");
+}
 
+function createToolbar(root: HTMLElement, setView: (view: CalendarView) => void): void {
+  if (calendarToolbar(root)) return;
   const element = document.createElement("div");
   element.className = "lifeos-outlook-calendar-toolbar";
   element.setAttribute("role", "toolbar");
@@ -170,7 +153,6 @@ function createToolbar(root: HTMLElement, onView: (view: CalendarView) => void):
       <button type="button" data-outlook-view="week" aria-pressed="false">Week</button>
     </div>
   `;
-
   element.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button") : null;
     if (!button) return;
@@ -179,76 +161,62 @@ function createToolbar(root: HTMLElement, onView: (view: CalendarView) => void):
       return;
     }
     const view = button.dataset.outlookView as CalendarView | undefined;
-    if (view) onView(view);
+    if (view) setView(view);
   });
-
   const header = root.querySelector("header");
   if (header) header.insertAdjacentElement("afterend", element);
   else root.prepend(element);
-  return element;
 }
 
-function afterCalendarCommit(callback: () => void, frames = 4): void {
-  const run = (remaining: number) => {
-    if (remaining <= 0) {
-      callback();
-      return;
-    }
-    window.requestAnimationFrame(() => run(remaining - 1));
+function afterFrames(callback: () => void, frames = 3): void {
+  const step = (remaining: number) => {
+    if (remaining <= 0) return callback();
+    window.requestAnimationFrame(() => step(remaining - 1));
   };
-  run(frames);
+  step(frames);
 }
 
-function navigateSelectedDays(root: HTMLElement, amount: number, view: CalendarView): void {
+function moveSelectedDays(root: HTMLElement, amount: number, view: CalendarView): void {
   const tabs = dayTabs(root);
-  const current = selectedDayIndex(root);
-  const raw = current + amount;
+  const raw = selectedDayIndex(root) + amount;
   if (raw >= 0 && raw < tabs.length) {
     tabs[raw]?.click();
-    afterCalendarCommit(() => {
-      const nextRoot = weekRoot();
-      if (nextRoot) applyView(nextRoot, view);
+    afterFrames(() => {
+      const next = weekRoot();
+      if (next) applyView(next, view);
     }, 2);
     return;
   }
 
   const targetIndex = raw < 0 ? ((raw % 7) + 7) % 7 : raw % 7;
   const selector = raw < 0 ? 'button[aria-label="Previous week"]' : 'button[aria-label="Next week"]';
-  const weekButton = root.querySelector<HTMLButtonElement>(selector);
-  if (!weekButton) return;
-  weekButton.dataset.outlookBypass = "true";
-  weekButton.click();
-  afterCalendarCommit(() => {
-    const nextRoot = weekRoot();
-    if (!nextRoot) return;
-    dayTabs(nextRoot)[targetIndex]?.click();
-    afterCalendarCommit(() => {
+  const button = root.querySelector<HTMLButtonElement>(selector);
+  if (!button) return;
+  button.dataset.outlookBypass = "true";
+  button.click();
+  afterFrames(() => {
+    const next = weekRoot();
+    if (!next) return;
+    dayTabs(next)[targetIndex]?.click();
+    afterFrames(() => {
       const settled = weekRoot();
       if (settled) applyView(settled, view);
     }, 2);
   });
 }
 
-function clearDurationPreset(): void {
+function setDurationPreset(minutes?: number): void {
   try {
-    window.sessionStorage.removeItem(SELECTED_DURATION_KEY);
+    if (minutes && minutes !== 60) window.sessionStorage.setItem(SELECTED_DURATION_KEY, String(minutes));
+    else window.sessionStorage.removeItem(SELECTED_DURATION_KEY);
   } catch {
-    // A one-hour editor default remains available.
+    // The event editor will use its normal one-hour default.
   }
 }
 
-function saveDurationPreset(minutes: number): void {
-  try {
-    window.sessionStorage.setItem(SELECTED_DURATION_KEY, String(minutes));
-  } catch {
-    // A one-hour editor default remains available.
-  }
-}
-
-function launchAtPointer(column: HTMLElement, clientX: number, clientY: number, durationMinutes?: number): void {
+function openAtPointer(column: HTMLElement, clientX: number, clientY: number, duration = 60): void {
   if (document.querySelector(".sheet-backdrop .add-sheet")) return;
-  if (durationMinutes && durationMinutes !== 60) saveDurationPreset(durationMinutes);
-  else clearDurationPreset();
+  setDurationPreset(duration);
   column.dispatchEvent(new MouseEvent("dblclick", {
     bubbles: true,
     cancelable: true,
@@ -258,7 +226,7 @@ function launchAtPointer(column: HTMLElement, clientX: number, clientY: number, 
   }));
 }
 
-function positionDraft(gesture: SlotGesture, clientY: number): void {
+function drawDraft(gesture: SlotGesture, clientY: number): void {
   if (!gesture.draft) {
     gesture.draft = document.createElement("div");
     gesture.draft.className = "lifeos-outlook-slot-draft";
@@ -268,33 +236,29 @@ function positionDraft(gesture: SlotGesture, clientY: number): void {
   const rect = gesture.column.getBoundingClientRect();
   const start = Math.max(0, Math.min(rect.height, gesture.startY - rect.top));
   const end = Math.max(0, Math.min(rect.height, clientY - rect.top));
-  const top = Math.min(start, end);
-  const rawHeight = Math.max(Math.abs(end - start), WEEK_HOUR_HEIGHT / 2);
-  gesture.draft.style.top = `${top}px`;
-  gesture.draft.style.height = `${rawHeight}px`;
+  gesture.draft.style.top = `${Math.min(start, end)}px`;
+  gesture.draft.style.height = `${Math.max(Math.abs(end - start), WEEK_HOUR_HEIGHT / 2)}px`;
 }
 
-function removeDraft(gesture: SlotGesture | null): void {
+function clearDraft(gesture: SlotGesture | null): void {
   gesture?.draft?.remove();
   if (gesture) gesture.draft = null;
 }
 
-function eventButton(target: EventTarget | null): HTMLButtonElement | null {
-  if (!(target instanceof Element)) return null;
-  return target.closest<HTMLButtonElement>("button.week-native-event");
+function calendarEventButton(target: EventTarget | null): HTMLButtonElement | null {
+  return target instanceof Element ? target.closest<HTMLButtonElement>("button.week-native-event") : null;
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+function typingTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
 }
 
 export function OutlookCalendarExperience() {
   useEffect(() => {
     let attachedRoot: HTMLElement | null = null;
     let currentView = loadView();
-    let slotGesture: SlotGesture | null = null;
-    let previousMobile = mobileLayout();
+    let gesture: SlotGesture | null = null;
+    let wasMobile = isMobile();
 
     const setView = (view: CalendarView) => {
       currentView = view;
@@ -305,11 +269,8 @@ export function OutlookCalendarExperience() {
 
     const attach = () => {
       const root = weekRoot();
-      if (!root) {
-        attachedRoot = null;
-        return;
-      }
       attachedRoot = root;
+      if (!root) return;
       createToolbar(root, setView);
       applyView(root, currentView);
     };
@@ -324,22 +285,21 @@ export function OutlookCalendarExperience() {
         return;
       }
       const label = button.getAttribute("aria-label");
-      if (label !== "Previous week" && label !== "Next week") return;
-      if (currentView !== "day" && currentView !== "three") return;
+      if ((label !== "Previous week" && label !== "Next week") || (currentView !== "day" && currentView !== "three")) return;
       event.preventDefault();
       event.stopPropagation();
       const direction = label === "Next week" ? 1 : -1;
-      navigateSelectedDays(root, direction * (currentView === "three" ? 3 : 1), currentView);
+      moveSelectedDays(root, direction * (currentView === "three" ? 3 : 1), currentView);
     };
 
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button > 0 || !(event.target instanceof HTMLElement)) return;
       const root = attachedRoot;
       if (!root || !root.contains(event.target)) return;
-      if (eventButton(event.target) || event.target.closest("button, .week-native-event-preview, .week-native-drag-ghost")) return;
+      if (calendarEventButton(event.target) || event.target.closest("button, .week-native-event-preview, .week-native-drag-ghost")) return;
       const column = event.target.closest<HTMLElement>('div[aria-label$="touch and hold, empty time to add an event."]');
       if (!column || event.target !== column) return;
-      slotGesture = {
+      gesture = {
         pointerId: event.pointerId,
         pointerType: event.pointerType,
         column,
@@ -352,47 +312,50 @@ export function OutlookCalendarExperience() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      const gesture = slotGesture;
       if (!gesture || gesture.pointerId !== event.pointerId) return;
       gesture.lastY = event.clientY;
       const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
       if (distance < 8 && !gesture.moved) return;
-      gesture.moved = true;
-      positionDraft(gesture, event.clientY);
-      if (gesture.pointerType === "touch" || gesture.pointerType === "pen") event.preventDefault();
-    };
-
-    const finishSlotGesture = (event: PointerEvent, cancelled = false) => {
-      const gesture = slotGesture;
-      if (!gesture || gesture.pointerId !== event.pointerId) return;
-      slotGesture = null;
-      removeDraft(gesture);
-      if (cancelled || document.querySelector(".sheet-backdrop .add-sheet")) return;
-      const earlierY = Math.min(gesture.startY, gesture.lastY);
-      if (!gesture.moved) {
-        launchAtPointer(gesture.column, gesture.startX, gesture.startY, 60);
+      if (gesture.pointerType === "touch") {
+        clearDraft(gesture);
+        gesture = null;
         return;
       }
-      const rawMinutes = (Math.abs(gesture.lastY - gesture.startY) / WEEK_HOUR_HEIGHT) * 60;
-      const duration = Math.max(30, Math.min(8 * 60, Math.round(rawMinutes / 15) * 15));
-      launchAtPointer(gesture.column, gesture.startX, earlierY, duration);
+      gesture.moved = true;
+      drawDraft(gesture, event.clientY);
+      if (gesture.pointerType === "pen") event.preventDefault();
     };
 
-    const onPointerUp = (event: PointerEvent) => finishSlotGesture(event);
-    const onPointerCancel = (event: PointerEvent) => finishSlotGesture(event, true);
+    const finishGesture = (event: PointerEvent, cancelled = false) => {
+      const active = gesture;
+      if (!active || active.pointerId !== event.pointerId) return;
+      gesture = null;
+      clearDraft(active);
+      if (cancelled || document.querySelector(".sheet-backdrop .add-sheet")) return;
+      if (!active.moved) {
+        openAtPointer(active.column, active.startX, active.startY);
+        return;
+      }
+      const rawMinutes = (Math.abs(active.lastY - active.startY) / WEEK_HOUR_HEIGHT) * 60;
+      const duration = Math.max(30, Math.min(8 * 60, Math.round(rawMinutes / 15) * 15));
+      openAtPointer(active.column, active.startX, Math.min(active.startY, active.lastY), duration);
+    };
+
+    const onPointerUp = (event: PointerEvent) => finishGesture(event);
+    const onPointerCancel = (event: PointerEvent) => finishGesture(event, true);
 
     const onDoubleClick = (event: MouseEvent) => {
-      const button = eventButton(event.target);
-      if (!button || mobileLayout()) return;
+      const button = calendarEventButton(event.target);
+      if (!button || isMobile()) return;
       event.preventDefault();
       event.stopPropagation();
       button.click();
-      afterCalendarCommit(() => document.querySelector<HTMLButtonElement>(".week-native-event-preview-edit")?.click(), 2);
+      afterFrames(() => document.querySelector<HTMLButtonElement>(".week-native-event-preview-edit")?.click(), 2);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       const root = weekRoot();
-      if (!root || isTypingTarget(event.target)) return;
+      if (!root || typingTarget(event.target)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "n") {
         event.preventDefault();
         root.querySelector<HTMLButtonElement>('button[aria-label^="Add on "]')?.click();
@@ -404,7 +367,7 @@ export function OutlookCalendarExperience() {
         setView("day");
       } else if (event.key === "2") {
         event.preventDefault();
-        setView(mobileLayout() ? "three" : "workweek");
+        setView(isMobile() ? "three" : "workweek");
       } else if (event.key === "3") {
         event.preventDefault();
         setView("week");
@@ -412,9 +375,9 @@ export function OutlookCalendarExperience() {
     };
 
     const onResize = () => {
-      const nextMobile = mobileLayout();
-      if (nextMobile !== previousMobile) {
-        previousMobile = nextMobile;
+      const mobile = isMobile();
+      if (mobile !== wasMobile) {
+        wasMobile = mobile;
         currentView = loadView();
       }
       const root = weekRoot();
@@ -423,22 +386,11 @@ export function OutlookCalendarExperience() {
 
     const observer = new MutationObserver((mutations) => {
       const root = weekRoot();
-      if (root !== attachedRoot) {
-        attach();
-        return;
-      }
-      if (!root) return;
-      if (mutations.some((mutation) => mutation.type === "childList" || mutation.attributeName === "aria-pressed")) {
-        applyView(root, currentView);
-      }
+      if (root !== attachedRoot) return attach();
+      if (root && mutations.some((item) => item.type === "childList" || item.attributeName === "aria-pressed")) applyView(root, currentView);
     });
 
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["aria-pressed"],
-    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
     document.addEventListener("click", onClickCapture, true);
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointermove", onPointerMove, { capture: true, passive: false });
@@ -451,7 +403,7 @@ export function OutlookCalendarExperience() {
 
     return () => {
       observer.disconnect();
-      removeDraft(slotGesture);
+      clearDraft(gesture);
       document.removeEventListener("click", onClickCapture, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
@@ -460,7 +412,7 @@ export function OutlookCalendarExperience() {
       document.removeEventListener("dblclick", onDoubleClick, true);
       document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
-      toolbar(attachedRoot ?? document.body)?.remove();
+      calendarToolbar(attachedRoot ?? document.body)?.remove();
     };
   }, []);
 
