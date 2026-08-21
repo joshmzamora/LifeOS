@@ -1,3 +1,4 @@
+import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
@@ -32,6 +33,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <AddFlowEnhancer />
       <WeekNativeCalendarBridge />
       <TodoSurface />
       <DesktopWebChrome />
