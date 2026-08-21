@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 type AddPreset = "event" | "task" | "shopping";
 type TaskPreset = Exclude<AddPreset, "event">;
 
-const RUNTIME_STYLES = `
+const STYLES = `
 .lifeos-add-kind-backdrop {
   position: fixed;
   inset: 0;
@@ -22,7 +22,6 @@ const RUNTIME_STYLES = `
 
 .lifeos-add-kind-picker {
   width: min(100%, 560px);
-  overflow: hidden;
   padding: 10px 16px 18px;
   border: 1px solid rgba(20, 32, 27, .09);
   border-radius: 28px;
@@ -101,7 +100,7 @@ const RUNTIME_STYLES = `
   color: #14201b;
   cursor: pointer;
   text-align: left;
-  transition: transform 90ms ease, border-color 120ms ease, background 120ms ease;
+  transition: transform 90ms ease, background 120ms ease;
 }
 
 .lifeos-add-kind-option:active {
@@ -166,7 +165,6 @@ const RUNTIME_STYLES = `
   color: var(--green);
   font-size: 13px;
   font-weight: 700;
-  transition: transform 90ms ease, background 120ms ease;
 }
 
 .lifeos-task-more-options:active {
@@ -224,9 +222,7 @@ const RUNTIME_STYLES = `
     border-radius: 24px;
   }
 
-  .lifeos-add-kind-handle {
-    display: none;
-  }
+  .lifeos-add-kind-handle { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -239,12 +235,16 @@ const RUNTIME_STYLES = `
 }
 `;
 
-function elementText(element: Element): string {
+function readText(element: Element): string {
   return (element.textContent ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-function setText(element: Element | null | undefined, value: string): void {
+function writeText(element: Element | null | undefined, value: string): void {
   if (element && element.textContent !== value) element.textContent = value;
+}
+
+function firstVisible<T extends HTMLElement>(items: T[]): T | null {
+  return items.find((item) => item.getClientRects().length > 0) ?? items[0] ?? null;
 }
 
 function genericAddButton(target: EventTarget | null): HTMLButtonElement | null {
@@ -252,33 +252,29 @@ function genericAddButton(target: EventTarget | null): HTMLButtonElement | null 
   const button = target.closest<HTMLButtonElement>("button");
   if (!button) return null;
   if (button.matches(".sidebar-add, .mobile-quick-add, .desktop-web-tool-primary")) return button;
-  if (button.closest(".today-view") && button.classList.contains("add-button") && elementText(button).includes("add item")) {
+  if (button.closest(".today-view") && button.classList.contains("add-button") && readText(button).includes("add item")) {
     return button;
   }
   return null;
 }
 
-function visibleElement<T extends HTMLElement>(items: T[]): T | null {
-  return items.find((item) => item.getClientRects().length > 0) ?? items[0] ?? null;
-}
-
 function todoNavigationButton(): HTMLButtonElement | null {
   const buttons = [...document.querySelectorAll<HTMLButtonElement>(".primary-nav .nav-item")];
-  return visibleElement(buttons.filter((button) => elementText(button) === "to do"));
+  return firstVisible(buttons.filter((button) => readText(button) === "to do"));
 }
 
 function todoAddButton(): HTMLButtonElement | null {
-  return visibleElement([...document.querySelectorAll<HTMLButtonElement>("[data-todo-add='true']")]);
+  return firstVisible([...document.querySelectorAll<HTMLButtonElement>("[data-todo-add='true']")]);
 }
 
-function changeCheckbox(input: HTMLInputElement, checked: boolean): void {
+function setCheckbox(input: HTMLInputElement, checked: boolean): void {
   if (input.checked === checked) return;
   input.checked = checked;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function changeRadio(input: HTMLInputElement): void {
+function setRadio(input: HTMLInputElement): void {
   if (input.checked) return;
   input.checked = true;
   input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -296,33 +292,31 @@ export function AddFlowEnhancer() {
     activeTaskPreset.current = preset;
     launchingTaskPreset.current = preset;
 
-    const clickAdd = (attempt = 0) => {
+    const tryOpen = (attempt = 0) => {
       const add = todoAddButton();
       if (add) {
         add.click();
         launchingTaskPreset.current = null;
         return;
       }
-      if (attempt >= 16) {
-        launchingTaskPreset.current = null;
-        return;
-      }
-      window.requestAnimationFrame(() => clickAdd(attempt + 1));
+      if (attempt < 18) window.requestAnimationFrame(() => tryOpen(attempt + 1));
+      else launchingTaskPreset.current = null;
     };
 
-    const directAdd = todoAddButton();
-    if (directAdd) {
-      directAdd.click();
+    const direct = todoAddButton();
+    if (direct) {
+      direct.click();
       launchingTaskPreset.current = null;
       return;
     }
 
     todoNavigationButton()?.click();
-    window.requestAnimationFrame(() => clickAdd());
+    window.requestAnimationFrame(() => tryOpen());
   }, []);
 
   const choosePreset = useCallback((preset: AddPreset) => {
     setPickerOpen(false);
+
     if (preset === "event") {
       activeTaskPreset.current = null;
       const original = sourceButton.current;
@@ -343,11 +337,12 @@ export function AddFlowEnhancer() {
   useEffect(() => {
     const style = document.createElement("style");
     style.id = "lifeos-simple-add-flow-styles";
-    style.textContent = RUNTIME_STYLES;
+    style.textContent = STYLES;
     document.head.appendChild(style);
 
     const handleClick = (event: MouseEvent) => {
       const target = event.target;
+
       if (target instanceof Element) {
         const todoAdd = target.closest<HTMLButtonElement>("[data-todo-add='true']");
         if (todoAdd) {
@@ -392,23 +387,20 @@ export function AddFlowEnhancer() {
       sheet.dataset.lifeosTaskPreset = preset;
 
       if (preset === "shopping") {
-        setText(heading, "New shopping item");
+        writeText(heading, "New shopping item");
         const titleInput = form.querySelector<HTMLInputElement>("input[name='title']");
-        if (titleInput && titleInput.placeholder !== "What do you need to buy?") {
-          titleInput.placeholder = "What do you need to buy?";
-        }
-        const titleLabel = titleInput?.closest("label")?.querySelector<HTMLElement>(":scope > span");
-        setText(titleLabel, "Item");
+        if (titleInput) titleInput.placeholder = "What do you need to buy?";
+        writeText(titleInput?.closest("label")?.querySelector<HTMLElement>(":scope > span"), "Item");
       }
 
       if (form.dataset.lifeosTaskDefaults !== "true") {
         form.dataset.lifeosTaskDefaults = "true";
         form.dataset.lifeosTaskDetails = "collapsed";
         const plan = form.querySelector<HTMLInputElement>("input[name='planNow']");
-        if (plan) changeCheckbox(plan, false);
+        if (plan) setCheckbox(plan, false);
         if (preset === "shopping") {
           const optional = form.querySelector<HTMLInputElement>("input[name='schedulingType'][value='optional']");
-          if (optional) changeRadio(optional);
+          if (optional) setRadio(optional);
         }
       }
 
@@ -419,7 +411,7 @@ export function AddFlowEnhancer() {
         form.querySelector<HTMLTextAreaElement>("textarea[name='notes']")?.closest<HTMLElement>("label") ?? null,
       ];
       advanced.forEach((element) => {
-        if (element && element.dataset.lifeosAdvancedField !== "true") element.dataset.lifeosAdvancedField = "true";
+        if (element) element.dataset.lifeosAdvancedField = "true";
       });
 
       let toggle = form.querySelector<HTMLButtonElement>(".lifeos-task-more-options");
@@ -431,83 +423,92 @@ export function AddFlowEnhancer() {
         toggle.addEventListener("click", () => {
           const expanded = form.dataset.lifeosTaskDetails === "expanded";
           form.dataset.lifeosTaskDetails = expanded ? "collapsed" : "expanded";
-          setText(toggle, expanded ? "More options" : "Hide extra options");
+          writeText(toggle, expanded ? "More options" : "Hide extra options");
         });
         form.querySelector(".form-actions")?.before(toggle);
       }
     };
 
-    const skipScheduling = (sheet: HTMLElement) => {
+    const submitWithoutScheduling = (sheet: HTMLElement) => {
       const edit = [...sheet.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => elementText(button).includes("edit details"));
+        .find((button) => readText(button).includes("edit details"));
       if (!edit) return;
       edit.click();
 
       const retry = (attempt = 0) => {
         const form = document.querySelector<HTMLFormElement>(".add-sheet .item-form");
         if (!form) {
-          if (attempt < 16) window.requestAnimationFrame(() => retry(attempt + 1));
+          if (attempt < 18) window.requestAnimationFrame(() => retry(attempt + 1));
           return;
         }
         const plan = form.querySelector<HTMLInputElement>("input[name='planNow']");
-        if (plan) changeCheckbox(plan, false);
+        if (plan) setCheckbox(plan, false);
         const submit = [...form.querySelectorAll<HTMLButtonElement>("button[type='submit']")]
-          .find((button) => elementText(button).includes("review"));
+          .find((button) => readText(button).includes("review"));
         submit?.click();
       };
+
       window.requestAnimationFrame(() => retry());
     };
 
     const enhanceTaskReview = (sheet: HTMLElement) => {
       const heading = sheet.querySelector<HTMLElement>("h2");
-      const headingValue = heading ? elementText(heading) : "";
-      if (!heading || (!headingValue.includes("add task") && !headingValue.includes("add shopping item"))) return;
+      if (!heading) return;
+      const headingText = readText(heading);
+      if (!headingText.includes("add task") && !headingText.includes("add shopping item")) return;
 
       const preset = activeTaskPreset.current ?? "task";
       if (preset === "shopping") {
-        setText(heading, "Add shopping item");
-        const preview = [...sheet.querySelectorAll<HTMLElement>("small")]
+        writeText(heading, "Add shopping item");
+        const previewLabel = [...sheet.querySelectorAll<HTMLElement>("small")]
           .find((item) => item.textContent?.trim() === "New task");
-        setText(preview, "Shopping item");
+        writeText(previewLabel, "Shopping item");
       }
 
       const durationHeading = [...sheet.querySelectorAll<HTMLElement>("h3")]
         .find((item) => item.textContent?.trim().toLowerCase() === "how long will it take?");
-      const question = durationHeading?.parentElement as HTMLElement | null;
-      if (!question) return;
-      if (question.dataset.lifeosDurationQuestion !== "true") question.dataset.lifeosDurationQuestion = "true";
+      if (!durationHeading) return;
+
+      const question = durationHeading.parentElement;
+      if (!(question instanceof HTMLElement)) return;
+      question.dataset.lifeosDurationQuestion = "true";
 
       const primary = [...sheet.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => elementText(button).includes("create task") || elementText(button).includes("add item"));
+        .find((button) => readText(button).includes("create task") || readText(button).includes("add item"));
       const required = Boolean(primary?.disabled);
-      const requiredValue = String(required);
-      if (sheet.dataset.lifeosDurationRequired !== requiredValue) sheet.dataset.lifeosDurationRequired = requiredValue;
+      sheet.dataset.lifeosDurationRequired = String(required);
 
-      const helper = durationHeading.nextElementSibling as HTMLElement | null;
-      const helperText = required
-        ? "Only needed because Find time is on. Choose one, or skip scheduling."
-        : "Optional. Add it only if you want LifeOS to use it for planning.";
-      setText(helper, helperText);
+      const helper = durationHeading.nextElementSibling;
+      if (helper instanceof HTMLElement) {
+        writeText(
+          helper,
+          required
+            ? "Only needed because Find time is on. Choose one, or save without scheduling."
+            : "Optional. Add it only if you want LifeOS to use it for planning.",
+        );
+      }
 
-      let toggle = sheet.querySelector<HTMLButtonElement>(".lifeos-duration-toggle");
-      const selected = question.querySelector<HTMLElement>("button[data-selected='true'] span")?.textContent?.trim();
-      if (!toggle) {
-        toggle = document.createElement("button");
-        toggle.type = "button";
-        toggle.className = "lifeos-duration-toggle";
-        toggle.innerHTML = "<span>Duration</span><span>Optional</span>";
-        toggle.addEventListener("click", () => {
+      let durationToggle = sheet.querySelector<HTMLButtonElement>(".lifeos-duration-toggle");
+      if (!durationToggle) {
+        durationToggle = document.createElement("button");
+        durationToggle.type = "button";
+        durationToggle.className = "lifeos-duration-toggle";
+        durationToggle.innerHTML = "<span>Duration</span><span>Optional</span>";
+        durationToggle.addEventListener("click", () => {
           sheet.dataset.lifeosDurationExpanded = sheet.dataset.lifeosDurationExpanded === "true" ? "false" : "true";
         });
-        question.before(toggle);
+        question.before(durationToggle);
       }
-      const toggleValue = selected || (required ? "Choose or skip" : "Optional");
-      const toggleValueNode = toggle.querySelector<HTMLElement>("span:last-child");
-      setText(toggleValueNode, toggleValue);
+
+      const selected = question.querySelector<HTMLElement>("button[data-selected='true'] span")?.textContent?.trim();
+      writeText(
+        durationToggle.querySelector<HTMLElement>("span:last-child"),
+        selected || (required ? "Choose or skip" : "Optional"),
+      );
 
       const oldHint = [...sheet.querySelectorAll<HTMLElement>("p")]
         .find((item) => item.textContent?.trim() === "Choose a duration to continue.");
-      if (oldHint && oldHint.style.display !== "none") oldHint.style.display = "none";
+      if (oldHint) oldHint.style.display = "none";
 
       let skip = sheet.querySelector<HTMLButtonElement>(".lifeos-skip-scheduling");
       if (required && !skip) {
@@ -515,13 +516,13 @@ export function AddFlowEnhancer() {
         skip.type = "button";
         skip.className = "lifeos-skip-scheduling";
         skip.textContent = "Save without finding time";
-        skip.addEventListener("click", () => skipScheduling(sheet));
+        skip.addEventListener("click", () => submitWithoutScheduling(sheet));
         question.after(skip);
       }
-      if (!required) skip?.remove();
+      if (!required && skip) skip.remove();
 
-      if (preset === "shopping" && primary && elementText(primary).includes("create task")) {
-        setText(primary, "Add item");
+      if (preset === "shopping" && primary && readText(primary).includes("create task")) {
+        writeText(primary, "Add item");
       }
     };
 
@@ -537,8 +538,8 @@ export function AddFlowEnhancer() {
         }
         return;
       }
-      hadSheet = true;
 
+      hadSheet = true;
       const form = sheet.querySelector<HTMLFormElement>("form.item-form");
       if (form) enhanceTaskForm(sheet, form);
       else enhanceTaskReview(sheet);
