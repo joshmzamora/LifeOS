@@ -1,0 +1,179 @@
+.bridge {
+  display: none !important;
+}
+
+:global(.lifeos-outlook-calendar-toolbar) {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 96%, white);
+  box-shadow: 0 4px 18px rgba(25, 32, 30, .045);
+}
+
+:global(.lifeos-outlook-new-event) {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+:global(.lifeos-outlook-view-switch) {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--paper-deep) 74%, white);
+}
+
+:global(.lifeos-outlook-view-switch button) {
+  min-height: 31px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:global(.lifeos-outlook-view-switch button:hover) {
+  background: color-mix(in srgb, var(--surface) 88%, white);
+  color: var(--ink);
+}
+
+:global(.lifeos-outlook-view-switch button[data-active="true"]) {
+  background: var(--surface);
+  color: var(--green);
+  box-shadow: 0 1px 4px rgba(25, 32, 30, .08);
+}
+
+:global([data-week-calendar="true"] [data-outlook-hidden="true"]) {
+  display: none !important;
+}
+
+:global(.lifeos-outlook-slot-draft) {
+  min-height: 32px;
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--green) 48%, transparent);
+  border-left: 3px solid var(--green);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--green) 12%, white);
+  color: var(--green);
+  box-shadow: 0 4px 16px rgba(25, 32, 30, .10);
+  pointer-events: none;
+}
+
+:global(.lifeos-outlook-slot-draft strong) {
+  font-size: 11px;
+  font-weight: 760;
+  line-height: 1.15;
+}
+
+:global(.lifeos-outlook-slot-draft span) {
+  font-size: 9px;
+  font-weight: 620;
+  opacity: .78;
+}
+
+@media (min-width: 721px) {
+  :global(.lifeos-outlook-view-switch [data-outlook-view="three"]) {
+    display: none;
+  }
+
+  :global([data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"]) {
+    border-radius: 8px;
+  }
+
+  :global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event) {
+    cursor: default;
+  }
+
+  :global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-direct-manipulation="true"]) {
+    cursor: grab;
+  }
+
+  :global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-direct-manipulation="true"]:active) {
+    cursor: grabbing;
+  }
+}
+
+@media (max-width: 720px) {
+  :global(.lifeos-outlook-calendar-toolbar) {
+    position: sticky;
+    top: 0;
+    z-index: 38;
+    gap: 8px;
+    margin: 0 -2px;
+    padding: 6px 2px 8px;
+    border: 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    box-shadow: none;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  :global(.lifeos-outlook-new-event) {
+    min-height: 34px;
+    padding: 0 11px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+
+  :global(.lifeos-outlook-view-switch) {
+    margin-left: auto;
+    overflow: hidden;
+  }
+
+  :global(.lifeos-outlook-view-switch button) {
+    min-height: 30px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
+  :global(.lifeos-outlook-view-switch [data-outlook-view="workweek"]) {
+    display: none;
+  }
+
+  :global([data-week-calendar="true"][data-outlook-view="day"] [class*="dayTab"]) {
+    min-width: 0;
+  }
+
+  :global(.lifeos-outlook-slot-draft) {
+    left: 3%;
+    right: 3%;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.lifeos-outlook-view-switch button),
+  :global(.lifeos-outlook-new-event),
+  :global(.lifeos-outlook-slot-draft) {
+    transition: none !important;
+    animation: none !important;
+  }
+}

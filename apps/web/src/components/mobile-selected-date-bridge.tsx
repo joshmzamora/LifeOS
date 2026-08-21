@@ -4,9 +4,20 @@ import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
+const SELECTED_DATE_DURATION_KEY = "lifeos.selected-date-duration-minutes.v1";
 
 function inputTime(date: Date): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function selectedDurationMinutes(): number {
+  try {
+    const raw = window.sessionStorage.getItem(SELECTED_DATE_DURATION_KEY);
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 15 && value <= 12 * 60 ? value : 60;
+  } catch {
+    return 60;
+  }
 }
 
 function selectedDateContext(): {
@@ -25,7 +36,7 @@ function selectedDateContext(): {
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
     const hasTime = window.sessionStorage.getItem(SELECTED_DATE_HAS_TIME_KEY) === "true";
-    const end = new Date(date.getTime() + 60 * 60_000);
+    const end = new Date(date.getTime() + selectedDurationMinutes() * 60_000);
     return {
       value: `${year}-${month}-${day}`,
       label: hasTime
@@ -46,6 +57,15 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+function clearTimePreset(): void {
+  try {
+    window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
+    window.sessionStorage.removeItem(SELECTED_DATE_DURATION_KEY);
+  } catch {
+    // The applied values are already in the editor.
+  }
+}
+
 function applySelectedDate(): void {
   const sheet = document.querySelector<HTMLElement>(".sheet-backdrop .add-sheet");
   if (!sheet) return;
@@ -64,11 +84,7 @@ function applySelectedDate(): void {
     const endInput = sheet.querySelector<HTMLInputElement>('input[name="end"]');
     if (startInput) setInputValue(startInput, selectedDate.start);
     if (endInput) setInputValue(endInput, selectedDate.end);
-    try {
-      window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
-    } catch {
-      // The applied values are already in the editor.
-    }
+    clearTimePreset();
   }
 
   sheet.dataset.lifeosSelectedDateApplied = heading;
