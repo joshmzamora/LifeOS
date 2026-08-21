@@ -144,8 +144,22 @@
   transform: scale(.985);
 }
 
-:global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event) {
+:global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event),
+:global([data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] > button:not(.lifeos-calendar-routine)),
+:global([data-week-calendar="true"][data-outlook-calendar="true"] [class*="allDayColumn"] > button) {
   cursor: pointer !important;
+}
+
+:global([data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] > button:not(.lifeos-calendar-routine):hover),
+:global([data-week-calendar="true"][data-outlook-calendar="true"] [class*="allDayColumn"] > button:hover) {
+  z-index: 23 !important;
+  filter: saturate(1.06) brightness(1.015);
+  box-shadow: 0 4px 12px rgba(25, 32, 30, .1) !important;
+}
+
+:global([data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] > button:not(.lifeos-calendar-routine):active),
+:global([data-week-calendar="true"][data-outlook-calendar="true"] [class*="allDayColumn"] > button:active) {
+  transform: scale(.985);
 }
 
 :global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event:focus-visible) {
@@ -200,6 +214,11 @@
   :global(.lifeos-calendar-routine[data-calendar-interactive="true"]:hover) {
     filter: none;
     box-shadow: 0 1px 2px rgba(25, 32, 30, .05) !important;
+  }
+
+  :global([data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] > button:not(.lifeos-calendar-routine):hover),
+  :global([data-week-calendar="true"][data-outlook-calendar="true"] [class*="allDayColumn"] > button:hover) {
+    filter: none;
   }
 }
 
