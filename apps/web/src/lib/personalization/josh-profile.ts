@@ -11,6 +11,7 @@ export interface PersonalLifeOSProfile {
 
 const FALL_2026_END = "2026-12-09T23:59:59-06:00";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const WEEKDAYS = [1, 2, 3, 4, 5];
 
 function weekly(daysOfWeek: number[]) {
   return {
@@ -24,8 +25,26 @@ function weekly(daysOfWeek: number[]) {
 export const JOSH_PROFILE: PersonalLifeOSProfile = {
   id: "josh",
   label: "Josh",
-  version: 2,
+  version: 3,
   events: [
+    {
+      title: "Sleep · target",
+      start: "2026-08-23T23:15:00-05:00",
+      end: "2026-08-24T07:15:00-05:00",
+      category: "Health",
+      schedulingType: "fixed",
+      recurrence: weekly(EVERY_DAY),
+      notes: "Default sleep anchor for the semester. Protect roughly eight hours unless a real commitment requires a change.",
+    },
+    {
+      title: "OPEN / FLEX · do not prebook",
+      start: "2026-08-29T14:00:00-05:00",
+      end: "2026-08-29T17:00:00-05:00",
+      category: "LifeOS",
+      schedulingType: "fixed",
+      recurrence: weekly([6]),
+      notes: "Protected weekly capacity for surprise homework, campus opportunities, errands, friends, recovery, or anything that slipped. Leave it open until the week actually needs it.",
+    },
     {
       title: "ECS 1210 · Foundations of Engineering and CS I",
       start: "2026-08-24T10:00:00-05:00",
@@ -110,6 +129,15 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
   ],
   routines: [
     {
+      title: "Morning launch",
+      active: true,
+      daysOfWeek: WEEKDAYS,
+      preferredWindow: { start: "07:15", end: "07:55" },
+      estimatedMinutes: 30,
+      schedulingType: "flexible",
+      notes: "Get ready, water, quick food if useful, check the day, and leave with buffer. Keep the phone out of the loop until the launch is done.",
+    },
+    {
       title: "Lunch",
       active: true,
       daysOfWeek: EVERY_DAY,
@@ -146,6 +174,15 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       notes: "Use when needed for longer assignments, exam review, or anything left from the asynchronous Calc III week.",
     },
     {
+      title: "Class lock-in · 15 minute review",
+      active: true,
+      daysOfWeek: WEEKDAYS,
+      preferredWindow: { start: "12:45", end: "16:45" },
+      estimatedMinutes: 15,
+      schedulingType: "flexible",
+      notes: "Same-day retrieval: what did I learn, what is unclear, what needs practice, and what deadlines or follow-ups were mentioned? Prioritize Calc III, ENGR 2300, Physics, and ECS 1210.",
+    },
+    {
       title: "Engineering study · MWF",
       active: true,
       daysOfWeek: [1, 3, 5],
@@ -162,6 +199,33 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       estimatedMinutes: 120,
       schedulingType: "flexible",
       notes: "Use the gap before afternoon physics for focused work.",
+    },
+    {
+      title: "Academic rescue / office hours",
+      active: true,
+      daysOfWeek: [2, 4],
+      preferredWindow: { start: "12:00", end: "14:20" },
+      estimatedMinutes: 45,
+      schedulingType: "optional",
+      notes: "Use this instead of normal study when confidence is low: professor or TA office hours, tutoring, PLTL/SI, or focused catch-up on the course creating the most risk.",
+    },
+    {
+      title: "Engineering / research opportunity block",
+      active: true,
+      daysOfWeek: [2, 5],
+      preferredWindow: { start: "17:00", end: "20:30" },
+      estimatedMinutes: 90,
+      schedulingType: "flexible",
+      notes: "Protected time for a high-value engineering commitment: research, Comet Robotics, Dallas Formula Racing, CAD/electronics, a competition, professor meeting, or a portfolio project. Prefer depth in one or two commitments over joining everything.",
+    },
+    {
+      title: "Career capital",
+      active: true,
+      daysOfWeek: [5],
+      preferredWindow: { start: "16:30", end: "18:15" },
+      estimatedMinutes: 60,
+      schedulingType: "flexible",
+      notes: "Rotate through resume, LinkedIn, internship search, 12twenty, recruiter follow-ups, portfolio work, certifications, and interview prep.",
     },
     {
       title: "Gym · Upper A",
@@ -209,6 +273,24 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       notes: "Easy cardio, walking, or recovery on non-lifting days.",
     },
     {
+      title: "Life admin",
+      active: true,
+      daysOfWeek: [0],
+      preferredWindow: { start: "09:30", end: "11:30" },
+      estimatedMinutes: 75,
+      schedulingType: "flexible",
+      notes: "Laundry, room reset, trash, packages, important email, finances, toiletries, haircut planning, and other small maintenance before it leaks into the school week.",
+    },
+    {
+      title: "Food reset",
+      active: true,
+      daysOfWeek: [0],
+      preferredWindow: { start: "11:30", end: "12:30" },
+      estimatedMinutes: 30,
+      schedulingType: "optional",
+      notes: "Restock easy breakfast/snack/protein options and make sure the next few days have decent food available without turning meal planning into a project.",
+    },
+    {
       title: "Weekly review + plan",
       active: true,
       daysOfWeek: [0],
@@ -216,6 +298,24 @@ export const JOSH_PROFILE: PersonalLifeOSProfile = {
       estimatedMinutes: 90,
       schedulingType: "flexible",
       notes: "Review the coming week, assignments, exams, and priorities.",
+    },
+    {
+      title: "UTD opportunity scan",
+      active: true,
+      daysOfWeek: [0],
+      preferredWindow: { start: "17:00", end: "18:00" },
+      estimatedMinutes: 25,
+      schedulingType: "flexible",
+      notes: "Check Comet Calendar, ECS, Honors, 12twenty, clubs, research, competitions, and anything with an application deadline. Put worthwhile opportunities directly into LifeOS.",
+    },
+    {
+      title: "Social / campus life",
+      active: true,
+      daysOfWeek: [5],
+      preferredWindow: { start: "19:00", end: "23:30" },
+      estimatedMinutes: 180,
+      schedulingType: "optional",
+      notes: "Protect a real block for friends, campus events, recreation, or doing something spontaneous. Do not automatically convert every open Friday into engineering work.",
     },
     {
       title: "Prep tomorrow",
