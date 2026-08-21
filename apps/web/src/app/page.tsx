@@ -1,6 +1,7 @@
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { CalendarRoutineLayer } from "@/components/calendar-routine-layer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
+import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
@@ -45,6 +46,7 @@ export default function Home() {
       <WeekNativeCalendarBridge />
       <OutlookCalendarExperience />
       <CalendarRoutineLayer />
+      <DesktopCalendarWidthFix />
       <TodoSurface />
       <DesktopWebChrome />
       <NativeContextInteractions />
