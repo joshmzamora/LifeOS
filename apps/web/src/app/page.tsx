@@ -20,6 +20,7 @@ import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { SettingsVersionSurface } from "@/components/settings-version-surface";
 import { TabletMoreNotes } from "@/components/tablet-more-notes";
+import { TodoAddKindPickerBridge } from "@/components/todo-add-kind-picker-bridge";
 import { TodoSurface } from "@/components/todo-surface";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
@@ -33,6 +34,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
       <WeekNativeCalendarBridge />
       <TodoSurface />
