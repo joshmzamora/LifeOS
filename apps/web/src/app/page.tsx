@@ -1,4 +1,5 @@
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
+import { CalendarRoutineLayer } from "@/components/calendar-routine-layer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
@@ -43,6 +44,7 @@ export default function Home() {
       <ShoppingKindSwitchBridge />
       <WeekNativeCalendarBridge />
       <OutlookCalendarExperience />
+      <CalendarRoutineLayer />
       <TodoSurface />
       <DesktopWebChrome />
       <NativeContextInteractions />
