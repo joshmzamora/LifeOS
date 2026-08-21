@@ -29,8 +29,6 @@
 @import "./simple-native-composer.css";
 @import "./mobile-sheet-polish.css";
 @import "./quiet-mobile-add.css";
-@import "./desktop-web.css";
-@import "./desktop-web-responsive.css";
 
 /* Feature surfaces. */
 @import "./today-clean.css";
@@ -61,3 +59,12 @@
 
 /* Final thumb-first interaction and spacing contract. */
 @import "./mobile-usability.css";
+
+/*
+ * Desktop must resolve last. Several feature/native layers above contain
+ * broad selectors that also match desktop markup; importing the PC layers
+ * here ensures the desktop hierarchy wins instead of being partially
+ * overwritten and collapsing back into a tiny phone-like column.
+ */
+@import "./desktop-web.css";
+@import "./desktop-web-responsive.css";
