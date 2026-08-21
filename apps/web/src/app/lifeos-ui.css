@@ -72,3 +72,6 @@
 
 /* Appearance resolves after every platform layer so light/dark tokens win consistently. */
 @import "./dark-theme.css";
+
+/* Final calendar-only mobile refinement. */
+@import "./mobile-calendar-refinement.css";
