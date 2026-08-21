@@ -123,7 +123,12 @@ export function ShoppingKindSwitchBridge() {
 
     document.addEventListener("click", handleClick, true);
     const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-lifeos-task-preset"],
+    });
     schedule();
 
     return () => {
