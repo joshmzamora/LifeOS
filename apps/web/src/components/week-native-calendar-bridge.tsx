@@ -161,7 +161,8 @@ function percent(value: number): string {
 function layoutOverlappingEntries(root: HTMLElement): void {
   for (const column of dayColumnsForLayout(root)) {
     const buttons = Array.from(column.children).filter(
-      (element): element is HTMLButtonElement => element instanceof HTMLButtonElement,
+      (element): element is HTMLButtonElement =>
+        element instanceof HTMLButtonElement && !element.classList.contains("lifeos-calendar-routine"),
     );
     const items = buttons.flatMap((button) => {
       const top = Number.parseFloat(button.style.top);
@@ -200,6 +201,7 @@ function calendarMutationNeedsRefresh(mutations: MutationRecord[]): boolean {
     if (mutation.attributeName !== "style") return false;
     const target = mutation.target;
     return target instanceof HTMLButtonElement
+      && !target.classList.contains("lifeos-calendar-routine")
       && Boolean(target.parentElement?.matches('div[aria-label$="touch and hold, empty time to add an event."]'));
   });
 }
