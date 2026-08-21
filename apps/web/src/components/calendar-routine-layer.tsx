@@ -21,16 +21,15 @@ type DragState = {
   pointerType: string;
   routineId: string;
   element: HTMLButtonElement;
-  column: HTMLElement;
   startY: number;
   originalTop: number;
   active: boolean;
+  moved: boolean;
   timer?: number;
 };
 
 const ROUTINE_SELECTOR = ".lifeos-calendar-routine";
 const WHOLE_DAY_STORAGE_KEY = "lifeos.week-whole-day.v1";
-const MOBILE_QUERY = "(max-width: 720px)";
 const FULL_DAY_WINDOW = { startMinute: 0, endMinute: 24 * 60 };
 
 function weekRoot(): HTMLElement | null {
@@ -174,11 +173,11 @@ function findPlacement(
   occupied: MinuteRange[],
   visible: { startMinute: number; endMinute: number },
 ): RoutinePlacement | null {
-  const exact = routineWindow(routine);
-  if (!exact) return null;
+  const preferred = routineWindow(routine);
+  if (!preferred) return null;
   const duration = Math.max(15, Math.round(routine.estimatedMinutes));
-  const startLimit = Math.max(visible.startMinute, exact.start);
-  const endLimit = Math.min(visible.endMinute, exact.end);
+  const startLimit = Math.max(visible.startMinute, preferred.start);
+  const endLimit = Math.min(visible.endMinute, preferred.end);
   if (endLimit <= startLimit) return null;
 
   let candidate = snapUp(startLimit);
@@ -380,21 +379,19 @@ export function CalendarRoutineLayer() {
       if (!event.isPrimary || event.button > 0 || !(event.target instanceof Element)) return;
       const button = event.target.closest<HTMLButtonElement>(`${ROUTINE_SELECTOR}[data-movable="true"]`);
       if (!button || !snapshot) return;
-      const column = button.parentElement;
       const routineId = button.dataset.routineId;
-      if (!column || !routineId) return;
+      if (!routineId) return;
       const state: DragState = {
         pointerId: event.pointerId,
         pointerType: event.pointerType,
         routineId,
         element: button,
-        column,
         startY: event.clientY,
         originalTop: Number.parseFloat(button.style.top) || 0,
         active: event.pointerType === "mouse",
+        moved: false,
       };
-      if (state.active) button.dataset.dragging = "true";
-      else if (event.pointerType === "touch" || event.pointerType === "pen") {
+      if (event.pointerType === "touch" || event.pointerType === "pen") {
         state.timer = window.setTimeout(() => activateDrag(state), 360);
       }
       drag = state;
@@ -411,7 +408,10 @@ export function CalendarRoutineLayer() {
         }
         return;
       }
+      if (!state.moved && Math.abs(delta) < 4) return;
+      state.moved = true;
       event.preventDefault();
+      state.element.dataset.dragging = "true";
       const preferences = loadPreferences(window.localStorage);
       const visible = visibleWindow(preferences);
       const duration = snapshot?.routines.find((item) => item.id === state.routineId)?.estimatedMinutes ?? 30;
@@ -462,7 +462,7 @@ export function CalendarRoutineLayer() {
       drag = null;
       if (state.timer) window.clearTimeout(state.timer);
       delete state.element.dataset.dragging;
-      if (!state.active || cancelled) {
+      if (!state.active || !state.moved || cancelled) {
         if (cancelled) scheduleRender();
         return;
       }
@@ -470,6 +470,8 @@ export function CalendarRoutineLayer() {
       void persistDrop(state);
     };
 
+    const onPointerUp = (event: PointerEvent) => finishDrag(event);
+    const onPointerCancel = (event: PointerEvent) => finishDrag(event, true);
     const observer = new MutationObserver((mutations) => {
       if (mutations.every(mutationIsOnlyRoutineLayer)) return;
       scheduleRender();
@@ -487,8 +489,8 @@ export function CalendarRoutineLayer() {
     window.addEventListener("resize", onResize);
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointermove", onPointerMove, { capture: true, passive: false });
-    document.addEventListener("pointerup", (event) => finishDrag(event), true);
-    document.addEventListener("pointercancel", (event) => finishDrag(event, true), true);
+    document.addEventListener("pointerup", onPointerUp, true);
+    document.addEventListener("pointercancel", onPointerCancel, true);
 
     void refresh();
 
@@ -500,7 +502,8 @@ export function CalendarRoutineLayer() {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
-      // Pointer-up/cancel handlers are removed with the component when the page unloads.
+      document.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("pointercancel", onPointerCancel, true);
       const root = weekRoot();
       if (root) removeRoutineBlocks(root);
     };
