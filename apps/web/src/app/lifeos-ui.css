@@ -69,3 +69,6 @@
 @import "./desktop-web.css";
 @import "./desktop-web-responsive.css";
 @import "./desktop-core-refinement.css";
+
+/* Appearance resolves after every platform layer so light/dark tokens win consistently. */
+@import "./dark-theme.css";

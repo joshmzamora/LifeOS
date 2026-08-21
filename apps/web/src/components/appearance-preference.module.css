@@ -1,0 +1,89 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.grid button {
+  min-width: 0;
+  min-height: 78px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 14px;
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, background 120ms ease, transform 100ms ease, box-shadow 120ms ease;
+}
+
+.grid button:hover {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line-dark));
+  background: color-mix(in srgb, var(--green-soft) 26%, var(--surface));
+}
+
+.grid button:active {
+  transform: scale(.985);
+}
+
+.grid button[data-selected="true"] {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green-soft) 42%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--green) 16%, transparent);
+}
+
+.icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green-soft) 66%, var(--surface));
+  color: var(--green);
+}
+
+.copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.copy strong {
+  font-size: 12px;
+  font-weight: 740;
+}
+
+.copy small {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.check {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--line-dark);
+  border-radius: 50%;
+}
+
+.grid button[data-selected="true"] .check {
+  border: 4px solid var(--green);
+  background: var(--surface);
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .grid button {
+    min-height: 66px;
+    border-radius: 14px;
+  }
+}

@@ -1,4 +1,6 @@
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
+import { AppearanceController } from "@/components/appearance-controller";
+import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
 import { CalendarRoutineLayer } from "@/components/calendar-routine-layer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
@@ -33,12 +35,31 @@ import { UtdIntegrationSurface } from "@/components/utd-integration-surface";
 import { WeekNativeCalendarBridge } from "@/components/week-native-calendar-bridge";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 
+const APPEARANCE_INIT = `(() => {
+  try {
+    const value = localStorage.getItem("lifeos.appearance.v1");
+    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
+    const resolved = appearance === "system"
+      ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+      : appearance;
+    const root = document.documentElement;
+    root.dataset.lifeosAppearance = appearance;
+    root.dataset.lifeosTheme = resolved;
+    root.style.colorScheme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#151917" : "#f4f1e8");
+  } catch {}
+})();`;
+
 export default function Home() {
   return (
     <>
+      <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
+      <AppearanceController />
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <AppearanceSettingsSurface />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
       <ShoppingEntryAutoOpenBridge />
