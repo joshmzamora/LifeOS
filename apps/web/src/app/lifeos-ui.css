@@ -76,3 +76,6 @@
 /* Final calendar-only mobile refinement. */
 @import "./mobile-calendar-refinement.css";
 @import "./mobile-calendar-focus.css";
+
+/* Audit consolidation resolves remaining mobile cascade conflicts without changing theme tokens. */
+@import "./mobile-ui-audit.css";
