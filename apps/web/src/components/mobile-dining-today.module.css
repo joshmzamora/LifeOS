@@ -1,0 +1,103 @@
+.root {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  :global(html[data-lifeos-standalone="true"]) .root {
+    min-height: calc(100dvh - 72px - env(safe-area-inset-bottom));
+    display: block;
+    padding: calc(env(safe-area-inset-top) + 28px) 16px calc(96px + env(safe-area-inset-bottom));
+    background: #0a0a0a;
+    color: #f4f4f4;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .header {
+    margin-bottom: 24px;
+  }
+
+  .kicker {
+    display: block;
+    margin-bottom: 7px;
+    color: #5bd58a;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+
+  .header h1 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(30px, 9vw, 39px);
+    font-weight: 760;
+    line-height: 1.02;
+    letter-spacing: -.045em;
+  }
+
+  .alerts {
+    display: grid;
+    gap: 12px;
+  }
+
+  .card {
+    min-height: 112px;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 12px;
+    padding: 17px 15px;
+    border: 1px solid #343434;
+    border-radius: 14px;
+    background: #202020;
+    color: #f3f3f3;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .card:active {
+    background: #292929;
+    transform: scale(.992);
+  }
+
+  .icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #173624;
+    color: #5bd58a;
+  }
+
+  .copy {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .copy small {
+    color: #5bd58a;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .01em;
+  }
+
+  .copy strong {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 680;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+  }
+
+  .copy > span {
+    color: #ababab;
+    font-size: 13px;
+    font-weight: 450;
+    line-height: 1.35;
+  }
+
+  .external {
+    color: #888888;
+  }
+}
