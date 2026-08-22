@@ -1,4 +1,5 @@
 import "./outlook-green-mobile.css";
+import "./outlook-green-mobile-final.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
