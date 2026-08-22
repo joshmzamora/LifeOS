@@ -77,5 +77,8 @@
 @import "./mobile-calendar-refinement.css";
 @import "./mobile-calendar-focus.css";
 
+/* Secondary full-screen/mobile tools share touch and dark-mode behavior. */
+@import "./mobile-secondary-ui.css";
+
 /* Audit consolidation resolves remaining mobile cascade conflicts without changing theme tokens. */
 @import "./mobile-ui-audit.css";
