@@ -75,6 +75,17 @@ function clearTimePreset(): void {
   }
 }
 
+function mutationTouchesAddSheet(mutation: MutationRecord): boolean {
+  const target = mutation.target;
+  if (target instanceof Element && target.closest(".sheet-backdrop .add-sheet")) return true;
+  if (mutation.type !== "childList") return false;
+  return [...mutation.addedNodes, ...mutation.removedNodes].some((node) => {
+    if (!(node instanceof Element)) return false;
+    return node.matches(".sheet-backdrop, .add-sheet")
+      || Boolean(node.querySelector(".sheet-backdrop .add-sheet, .add-sheet"));
+  });
+}
+
 function applySelectedDate(): void {
   if (!standaloneMobile()) return;
 
@@ -116,7 +127,10 @@ export function MobileSelectedDateBridge() {
     };
 
     const media = window.matchMedia(MOBILE_QUERY);
-    const observer = new MutationObserver(schedule);
+    const observer = new MutationObserver((mutations) => {
+      if (!media.matches || !mutations.some(mutationTouchesAddSheet)) return;
+      schedule();
+    });
     observer.observe(document.body, { childList: true, subtree: true });
     media.addEventListener("change", schedule);
     schedule();
