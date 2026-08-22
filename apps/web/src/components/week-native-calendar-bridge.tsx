@@ -215,6 +215,7 @@ export function WeekNativeCalendarBridge() {
     let selectionTimer: number | undefined;
 
     const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
       if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
       if (!(event.target instanceof Element)) return;
       if (event.target.closest("button, .week-native-drag-ghost, .week-native-event-preview")) return;
@@ -223,8 +224,9 @@ export function WeekNativeCalendarBridge() {
 
     const onPointerUp = (event: PointerEvent) => {
       const start = swipe;
+      if (!start || start.pointerId !== event.pointerId) return;
       swipe = null;
-      if (!start || start.pointerId !== event.pointerId || !attachedRoot) return;
+      if (!attachedRoot) return;
       if (!window.matchMedia("(max-width: 720px)").matches) return;
       const direction = calendarSwipeDirection(event.clientX - start.startX, event.clientY - start.startY);
       if (!direction) return;
@@ -232,8 +234,8 @@ export function WeekNativeCalendarBridge() {
       if (navigator.vibrate && document.documentElement.dataset.lifeosStandalone === "true") navigator.vibrate(5);
     };
 
-    const onPointerCancel = () => {
-      swipe = null;
+    const onPointerCancel = (event: PointerEvent) => {
+      if (swipe?.pointerId === event.pointerId) swipe = null;
     };
 
     const onScroll = () => {
@@ -258,6 +260,7 @@ export function WeekNativeCalendarBridge() {
         attachedScroller.removeEventListener("scroll", onScroll);
       }
 
+      swipe = null;
       attachedRoot = root;
       attachedScroller = scroller;
       previousSelected = root ? selectedDayIndex(root) : -1;
