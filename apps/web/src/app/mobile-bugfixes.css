@@ -1,0 +1,24 @@
+/* Final targeted mobile bug fixes. Keep this layer narrow and behavior-focused. */
+
+@media (max-width: 720px) {
+  /* Calendar header actions must meet the 44px mobile touch-target minimum. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] button,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="headerAdd"] {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* The add-type picker can exceed short/landscape phone viewports. Keep it reachable. */
+  html[data-lifeos-standalone="true"] .lifeos-add-kind-picker {
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-add-kind-backdrop {
+    overflow: hidden;
+  }
+}
