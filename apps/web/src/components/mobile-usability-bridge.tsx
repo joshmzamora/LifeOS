@@ -3,10 +3,14 @@
 import { useEffect } from "react";
 
 const MOBILE_SELECTION_SURFACE = '.today-view, [data-week-calendar="true"]';
+const MOBILE_QUERY = "(max-width: 720px)";
+
+function standaloneLifeOS(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true";
+}
 
 function standaloneMobile(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    && window.matchMedia("(max-width: 720px)").matches;
+  return standaloneLifeOS() && window.matchMedia(MOBILE_QUERY).matches;
 }
 
 function selectedDayStripButton(root: HTMLElement): HTMLButtonElement | null {
@@ -53,9 +57,10 @@ function scrollSelectedCards(): void {
 
 export function MobileUsabilityBridge() {
   useEffect(() => {
-    if (!standaloneMobile()) return;
+    if (!standaloneLifeOS()) return;
 
     let frame = 0;
+    const media = window.matchMedia(MOBILE_QUERY);
 
     const scheduleSelectedScroll = () => {
       if (frame) return;
@@ -66,7 +71,8 @@ export function MobileUsabilityBridge() {
     };
 
     const observer = new MutationObserver((mutations) => {
-      if (mutations.some(mutationTouchesSelectionSurface)) scheduleSelectedScroll();
+      if (!media.matches || !mutations.some(mutationTouchesSelectionSurface)) return;
+      scheduleSelectedScroll();
     });
     observer.observe(document.body, {
       childList: true,
@@ -74,10 +80,12 @@ export function MobileUsabilityBridge() {
       attributes: true,
       attributeFilter: ["data-selected", "aria-pressed", "data-active-view"],
     });
+    media.addEventListener("change", scheduleSelectedScroll);
     scheduleSelectedScroll();
 
     return () => {
       observer.disconnect();
+      media.removeEventListener("change", scheduleSelectedScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
