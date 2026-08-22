@@ -1,0 +1,134 @@
+.surface {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  :global(html[data-lifeos-standalone="true"]) .surface {
+    position: fixed;
+    inset: 0 0 calc(72px + max(env(safe-area-inset-bottom), 7px));
+    z-index: 2147482000;
+    display: block;
+    overflow-y: auto;
+    padding: calc(env(safe-area-inset-top) + 24px) 20px 28px;
+    background: #111111;
+    color: #f5f5f5;
+    overscroll-behavior: contain;
+  }
+
+  .header {
+    min-height: 74px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+
+  .header > div {
+    min-width: 0;
+  }
+
+  .header span {
+    display: block;
+    margin-bottom: 5px;
+    color: #8e8e8e;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .02em;
+  }
+
+  .header h1 {
+    margin: 0;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 36px;
+    font-weight: 760;
+    line-height: 1;
+    letter-spacing: -.04em;
+  }
+
+  .header svg {
+    flex: 0 0 auto;
+    margin-bottom: 4px;
+    color: #bdbdbd;
+  }
+
+  .list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .profile {
+    min-height: 86px;
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid #2f2f2f;
+    border-radius: 16px;
+    background: #202020;
+    color: #ffffff;
+    font: inherit;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .profile[data-active="true"] {
+    border-color: color-mix(in srgb, var(--outlook-green, #5bd58a) 58%, #2f2f2f);
+    background: #232824;
+  }
+
+  .profile:active:not(:disabled) {
+    transform: scale(.992);
+    background: #292929;
+  }
+
+  .profile:disabled {
+    opacity: .72;
+  }
+
+  .avatar {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #343434;
+    color: #f7f7f7;
+    font-size: 20px;
+    font-weight: 720;
+  }
+
+  .profile[data-active="true"] .avatar {
+    background: var(--outlook-green, #5bd58a);
+    color: #0b2315;
+  }
+
+  .copy {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .copy strong {
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .copy small {
+    color: #9b9b9b;
+    font-size: 12px;
+    font-weight: 520;
+  }
+
+  .check {
+    justify-self: end;
+    color: var(--outlook-green, #5bd58a);
+  }
+}
