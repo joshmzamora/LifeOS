@@ -5,6 +5,12 @@ import { useEffect } from "react";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
 const SELECTED_DATE_DURATION_KEY = "lifeos.selected-date-duration-minutes.v1";
+const MOBILE_QUERY = "(max-width: 720px)";
+
+function standaloneMobile(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true"
+    && window.matchMedia(MOBILE_QUERY).matches;
+}
 
 function inputTime(date: Date): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
@@ -67,6 +73,8 @@ function clearTimePreset(): void {
 }
 
 function applySelectedDate(): void {
+  if (!standaloneMobile()) return;
+
   const sheet = document.querySelector<HTMLElement>(".sheet-backdrop .add-sheet");
   if (!sheet) return;
   const heading = sheet.querySelector<HTMLElement>("#add-sheet-title")?.textContent?.trim().toLowerCase();
@@ -93,6 +101,8 @@ function applySelectedDate(): void {
 
 export function MobileSelectedDateBridge() {
   useEffect(() => {
+    if (!standaloneMobile()) return;
+
     let frame = 0;
     const schedule = () => {
       if (frame) return;
