@@ -49,6 +49,7 @@ export function MobileCalendarFocus() {
   useEffect(() => {
     let root: HTMLElement | null = null;
     let scroller: HTMLElement | null = null;
+    let listeningScroller: HTMLElement | null = null;
     let scrollTimer: number | undefined;
     let centerFrame = 0;
 
@@ -72,6 +73,12 @@ export function MobileCalendarFocus() {
       scrollTimer = window.setTimeout(stopScrollingState, SCROLL_IDLE_MS);
     };
 
+    const detachScrollListener = () => {
+      if (!listeningScroller) return;
+      listeningScroller.removeEventListener("scroll", onScroll);
+      listeningScroller = null;
+    };
+
     const scheduleCenter = (behavior: ScrollBehavior = "smooth") => {
       if (centerFrame) window.cancelAnimationFrame(centerFrame);
       centerFrame = window.requestAnimationFrame(() => {
@@ -83,21 +90,29 @@ export function MobileCalendarFocus() {
     const attach = () => {
       const nextRoot = calendarRoot();
       const nextScroller = nextRoot ? timelineScroller(nextRoot) : null;
-      if (nextRoot === root && nextScroller === scroller) {
-        syncFocusState();
+      const nodesChanged = nextRoot !== root || nextScroller !== scroller;
+
+      if (nodesChanged) {
+        detachScrollListener();
+        clearCalendarState(root);
+        root = nextRoot;
+        scroller = nextScroller;
+      }
+
+      if (!root || !scroller || !isMobileCalendar()) {
+        detachScrollListener();
+        clearCalendarState(root);
         return;
       }
 
-      if (scroller) scroller.removeEventListener("scroll", onScroll);
-      clearCalendarState(root);
+      if (listeningScroller !== scroller) {
+        detachScrollListener();
+        scroller.addEventListener("scroll", onScroll, { passive: true });
+        listeningScroller = scroller;
+      }
 
-      root = nextRoot;
-      scroller = nextScroller;
-      if (!root || !scroller || !isMobileCalendar()) return;
-
-      scroller.addEventListener("scroll", onScroll, { passive: true });
       syncFocusState();
-      scheduleCenter("auto");
+      if (nodesChanged) scheduleCenter("auto");
     };
 
     const observer = new MutationObserver((mutations) => {
@@ -107,11 +122,8 @@ export function MobileCalendarFocus() {
     });
 
     const onResize = () => {
-      if (!isMobileCalendar()) {
-        clearCalendarState(root);
-        return;
-      }
       attach();
+      if (!isMobileCalendar()) return;
       syncFocusState();
       if (root) scheduleCenter("auto");
     };
@@ -128,7 +140,7 @@ export function MobileCalendarFocus() {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", onResize);
-      if (scroller) scroller.removeEventListener("scroll", onScroll);
+      detachScrollListener();
       if (scrollTimer !== undefined) window.clearTimeout(scrollTimer);
       if (centerFrame) window.cancelAnimationFrame(centerFrame);
       clearCalendarState(root);
