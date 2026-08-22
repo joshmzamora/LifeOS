@@ -36,12 +36,16 @@ type MoreSheetDrag = {
 };
 
 const TODO_ROW = '[data-lifeos-task-row="true"]';
+const TOUCH_QUERY = "(max-width: 1024px)";
 const SWIPE_THRESHOLD = 68;
 const LONG_PRESS_MS = 430;
 
+function standaloneLifeOS(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true";
+}
+
 function standaloneTouchApp(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    && window.matchMedia("(max-width: 1024px)").matches;
+  return standaloneLifeOS() && window.matchMedia(TOUCH_QUERY).matches;
 }
 
 function feedback(kind: FeedbackKind): void {
@@ -121,8 +125,9 @@ function resisted(delta: number): number {
 
 export function NativeTactileBridge() {
   useEffect(() => {
-    if (!standaloneTouchApp()) return;
+    if (!standaloneLifeOS()) return;
 
+    const media = window.matchMedia(TOUCH_QUERY);
     let swipe: TodoSwipe | null = null;
     let longPress: LongPress | null = null;
     let moreDrag: MoreSheetDrag | null = null;
@@ -130,16 +135,12 @@ export function NativeTactileBridge() {
     let annotateFrame = 0;
 
     const scheduleAnnotation = () => {
-      if (annotateFrame) return;
+      if (!media.matches || annotateFrame) return;
       annotateFrame = window.requestAnimationFrame(() => {
         annotateFrame = 0;
-        annotateTodoSurface();
+        if (media.matches) annotateTodoSurface();
       });
     };
-
-    const observer = new MutationObserver(scheduleAnnotation);
-    observer.observe(document.body, { childList: true, subtree: true });
-    scheduleAnnotation();
 
     const cancelLongPress = () => {
       if (!longPress) return;
@@ -148,7 +149,40 @@ export function NativeTactileBridge() {
       longPress = null;
     };
 
+    const clearActiveTouchState = () => {
+      cancelLongPress();
+      if (swipe) {
+        resetSwipe(swipe.row, false);
+        swipe = null;
+      }
+      if (moreDrag) {
+        resetMoreSheet(moreDrag.sheet, false);
+        moreDrag = null;
+      }
+      suppressClickUntil = 0;
+    };
+
+    const onMediaChange = () => {
+      if (media.matches) {
+        scheduleAnnotation();
+        return;
+      }
+      if (annotateFrame) {
+        window.cancelAnimationFrame(annotateFrame);
+        annotateFrame = 0;
+      }
+      clearActiveTouchState();
+    };
+
+    const observer = new MutationObserver(() => {
+      if (media.matches) scheduleAnnotation();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    media.addEventListener("change", onMediaChange);
+    scheduleAnnotation();
+
     const onClick = (event: MouseEvent) => {
+      if (!media.matches) return;
       if (event.detail > 0 && performance.now() < suppressClickUntil) {
         event.preventDefault();
         event.stopPropagation();
@@ -167,6 +201,7 @@ export function NativeTactileBridge() {
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (!media.matches) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -207,7 +242,7 @@ export function NativeTactileBridge() {
       };
 
       const timer = window.setTimeout(() => {
-        if (!longPress || longPress.pointerId !== event.pointerId) return;
+        if (!media.matches || !longPress || longPress.pointerId !== event.pointerId) return;
         const more = row.querySelector<HTMLButtonElement>('[data-lifeos-task-more="true"]');
         if (!more) return;
         row.dataset.lifeosLongPressArmed = "true";
@@ -222,6 +257,7 @@ export function NativeTactileBridge() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!media.matches) return;
       if (moreDrag?.pointerId === event.pointerId) {
         event.preventDefault();
         moreDrag.previousY = moreDrag.lastY;
@@ -276,6 +312,7 @@ export function NativeTactileBridge() {
     };
 
     const finish = (event: PointerEvent) => {
+      if (!media.matches) return;
       if (moreDrag?.pointerId === event.pointerId) {
         const current = moreDrag;
         moreDrag = null;
@@ -347,10 +384,9 @@ export function NativeTactileBridge() {
     document.addEventListener("pointercancel", cancel, { passive: true, capture: true });
     return () => {
       observer.disconnect();
+      media.removeEventListener("change", onMediaChange);
       if (annotateFrame) window.cancelAnimationFrame(annotateFrame);
-      cancelLongPress();
-      if (swipe) resetSwipe(swipe.row, false);
-      if (moreDrag) resetMoreSheet(moreDrag.sheet, false);
+      clearActiveTouchState();
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
