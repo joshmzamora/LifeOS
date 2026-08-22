@@ -3,7 +3,6 @@
 import {
   CalendarDays,
   Dumbbell,
-  Inbox,
   LayoutGrid,
   ListChecks,
   Menu,
@@ -16,7 +15,7 @@ import { useEffect, useState } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
-type TabId = "inbox" | "calendar" | "todo" | "apps";
+type TabId = "calendar" | "todo" | "apps";
 
 const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> = {
   today: 0,
@@ -26,8 +25,7 @@ const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> 
   settings: 4,
 };
 
-const TABS: Array<{ id: TabId; label: string; icon: typeof Inbox }> = [
-  { id: "inbox", label: "Inbox", icon: Inbox },
+const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "apps", label: "Apps", icon: LayoutGrid },
@@ -43,7 +41,6 @@ function readActiveView(): UnifiedView {
 }
 
 function tabForView(view: UnifiedView): TabId {
-  if (view === "inbox") return "inbox";
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
   return "apps";
@@ -176,10 +173,6 @@ export function UnifiedMobileNavigation() {
                 <CalendarDays aria-hidden="true" size={24} />
                 <span>Calendar</span>
               </button>
-              <button type="button" data-active={activeView === "inbox"} onClick={() => openDestination("inbox")}>
-                <Inbox aria-hidden="true" size={24} />
-                <span>Inbox</span>
-              </button>
 
               <span className={styles.drawerDivider} aria-hidden="true" />
 
@@ -219,7 +212,6 @@ export function UnifiedMobileNavigation() {
                   return;
                 }
                 setDrawerOpen(false);
-                if (item.id === "inbox") activateView("inbox");
                 if (item.id === "calendar") activateView("week");
                 if (item.id === "todo") activateView("todo");
               }}
