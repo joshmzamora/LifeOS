@@ -1,6 +1,7 @@
 import "./outlook-green-mobile.css";
 import "./outlook-green-mobile-final.css";
 import "./mobile-bottom-nav-persistence.css";
+import "./desktop-calendar-clean.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
@@ -8,6 +9,7 @@ import { CalendarInteractionLayer } from "@/components/calendar-interaction-laye
 import { CalendarRoutineLayer } from "@/components/calendar-routine-layer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
+import { DesktopClassCalendarFilter } from "@/components/desktop-class-calendar-filter";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
@@ -74,6 +76,7 @@ export default function Home() {
       <OutlookCalendarExperience />
       <OutlookGreenMobileChrome />
       <CalendarRoutineLayer />
+      <DesktopClassCalendarFilter />
       <CalendarInteractionLayer />
       <MobileCalendarFocus />
       <DesktopCalendarWidthFix />
