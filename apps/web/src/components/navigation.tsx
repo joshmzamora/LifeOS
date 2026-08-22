@@ -26,6 +26,10 @@ function standaloneApp(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true";
 }
 
+function phoneApp(): boolean {
+  return standaloneApp() && window.matchMedia("(max-width: 720px)").matches;
+}
+
 function workspaceElement(): HTMLElement | null {
   return document.querySelector<HTMLElement>(".workspace");
 }
@@ -58,9 +62,15 @@ function saveActiveView(view: AppView): void {
 function loadActiveView(): AppView | null {
   try {
     const value = window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY);
+    // Calendar is the phone-PWA home. Inbox was removed from that shell, so
+    // migrate old sessions and new installs to the same visible destination.
+    if (phoneApp() && (!value || value === "inbox")) {
+      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "week");
+      return "week";
+    }
     return ITEMS.some((item) => item.id === value) ? value as AppView : null;
   } catch {
-    return null;
+    return phoneApp() ? "week" : null;
   }
 }
 

@@ -2,6 +2,10 @@
   display: none;
 }
 
+.searchOverlay {
+  display: none;
+}
+
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .actions {
     display: flex;
@@ -16,24 +20,150 @@
     place-items: center;
     padding: 0;
     border: 0;
+    border-radius: 50%;
     background: transparent;
     color: #f3f3f3;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .actions button:active {
-    opacity: .62;
+    background: #303030;
+    opacity: .72;
   }
 
   :global(html[data-lifeos-standalone="true"]) :global([data-week-calendar="true"] > header h1[data-outlook-mobile-month]) {
-    font-size: 0 !important;
+    color: #ffffff !important;
+    font-size: 36px !important;
+    font-weight: 760 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
   }
 
   :global(html[data-lifeos-standalone="true"]) :global([data-week-calendar="true"] > header h1[data-outlook-mobile-month])::after {
-    content: attr(data-outlook-mobile-month);
+    content: none !important;
+    display: none !important;
+  }
+
+  .searchOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 260;
+    display: flex;
+    flex-direction: column;
+    padding: max(calc(env(safe-area-inset-top) + 10px), 18px) 14px max(env(safe-area-inset-bottom), 14px);
+    background: #111111;
+    color: #f4f4f4;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .searchHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #343434;
+  }
+
+  .searchField {
+    min-width: 0;
+    height: 44px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 9px;
+    background: #282828;
+    color: #a8a8a8;
+  }
+
+  .searchField input {
+    min-width: 0;
+    width: 100%;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
     color: #ffffff;
-    font-size: 36px;
-    font-weight: 760;
-    line-height: 1;
-    letter-spacing: -.04em;
+    font: inherit;
+    font-size: 16px;
+  }
+
+  .searchField input::placeholder {
+    color: #969696;
+  }
+
+  .searchField button {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #a8a8a8;
+  }
+
+  .cancel {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--outlook-green, #5bd58a);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .searchResults {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-top: 8px;
+    overscroll-behavior: contain;
+  }
+
+  .searchResults > p {
+    margin: 44px 12px 0;
+    color: #9d9d9d;
+    font-size: 15px;
+    text-align: center;
+  }
+
+  .searchResults > button {
+    width: 100%;
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid #303030;
+    background: transparent;
+    color: #f5f5f5;
+    font: inherit;
+    text-align: left;
+  }
+
+  .searchResults > button:active {
+    background: #242424;
+  }
+
+  .searchResults strong {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 590;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .searchResults span {
+    color: #a8a8a8;
+    font-size: 13px;
   }
 }
