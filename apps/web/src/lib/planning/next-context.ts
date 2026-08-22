@@ -5,6 +5,7 @@ import { defaultCampusTransition, estimateTransition } from "./transition-time";
 export interface NextContext {
   kind: "current" | "next" | "open";
   title: string;
+  eventId?: string;
   start?: string;
   end?: string;
   location?: string;
@@ -25,6 +26,7 @@ export function getNextContext(snapshot: LifeOSSnapshot, now = new Date()): Next
     return {
       kind: "current",
       title: current.title,
+      eventId: current.eventId,
       start: current.start.toISOString(),
       end: current.end.toISOString(),
       location: locationFromNotes(snapshot.events.find((event) => event.id === current.eventId)?.notes),
@@ -41,6 +43,7 @@ export function getNextContext(snapshot: LifeOSSnapshot, now = new Date()): Next
   return {
     kind: "next",
     title: next.title,
+    eventId: next.eventId,
     start: next.start.toISOString(),
     end: next.end.toISOString(),
     location,
