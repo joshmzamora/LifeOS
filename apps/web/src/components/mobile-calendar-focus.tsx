@@ -22,6 +22,16 @@ function selectedDayTab(root: HTMLElement): HTMLButtonElement | null {
   return root.querySelector<HTMLButtonElement>('section[aria-label="Week calendar"] button[aria-pressed="true"]');
 }
 
+function isWeekDaySelectionMutation(mutation: MutationRecord, root: HTMLElement | null): boolean {
+  if (!root || mutation.type !== "attributes" || mutation.attributeName !== "aria-pressed") return false;
+  const target = mutation.target;
+  if (!(target instanceof HTMLButtonElement) || !root.contains(target)) return false;
+  const section = target.closest('section[aria-label="Week calendar"]');
+  if (!section || !root.contains(section)) return false;
+  const dayTabs = Array.from(section.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).slice(0, 7);
+  return dayTabs.includes(target);
+}
+
 function centerSelectedDay(root: HTMLElement, behavior: ScrollBehavior = "smooth"): void {
   if (!isMobileCalendar()) return;
   selectedDayTab(root)?.scrollIntoView({ behavior, block: "nearest", inline: "center" });
@@ -83,7 +93,7 @@ export function MobileCalendarFocus() {
     };
 
     const observer = new MutationObserver((mutations) => {
-      const selectedChanged = mutations.some((mutation) => mutation.attributeName === "aria-pressed");
+      const selectedChanged = mutations.some((mutation) => isWeekDaySelectionMutation(mutation, root));
       attach();
       if (selectedChanged && root) scheduleCenter();
     });
