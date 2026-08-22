@@ -58,9 +58,14 @@ export function MobileCalendarFocus() {
       delete document.documentElement.dataset.lifeosCalendarScrolling;
     };
 
-    const onScroll = () => {
+    const syncFocusState = () => {
       if (!root || !scroller || !isMobileCalendar()) return;
       root.dataset.mobileCalendarFocus = scroller.scrollTop > FOCUS_SCROLL_TOP ? "true" : "false";
+    };
+
+    const onScroll = () => {
+      if (!root || !scroller || !isMobileCalendar()) return;
+      syncFocusState();
       root.dataset.mobileCalendarScrolling = "true";
       document.documentElement.dataset.lifeosCalendarScrolling = "true";
       if (scrollTimer !== undefined) window.clearTimeout(scrollTimer);
@@ -78,7 +83,10 @@ export function MobileCalendarFocus() {
     const attach = () => {
       const nextRoot = calendarRoot();
       const nextScroller = nextRoot ? timelineScroller(nextRoot) : null;
-      if (nextRoot === root && nextScroller === scroller) return;
+      if (nextRoot === root && nextScroller === scroller) {
+        syncFocusState();
+        return;
+      }
 
       if (scroller) scroller.removeEventListener("scroll", onScroll);
       clearCalendarState(root);
@@ -88,7 +96,7 @@ export function MobileCalendarFocus() {
       if (!root || !scroller || !isMobileCalendar()) return;
 
       scroller.addEventListener("scroll", onScroll, { passive: true });
-      root.dataset.mobileCalendarFocus = scroller.scrollTop > FOCUS_SCROLL_TOP ? "true" : "false";
+      syncFocusState();
       scheduleCenter("auto");
     };
 
@@ -104,6 +112,7 @@ export function MobileCalendarFocus() {
         return;
       }
       attach();
+      syncFocusState();
       if (root) scheduleCenter("auto");
     };
 
