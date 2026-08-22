@@ -23,8 +23,11 @@
     -webkit-touch-callout: none;
   }
 
-  :global(html[data-lifeos-unified-mobile-nav="true"]) :global(.mobile-nav-wrap) {
-    opacity: 0 !important;
+  /* The legacy mobile navigation stays mounted as the state bridge used by
+     UnifiedMobileNavigation, but it must never paint underneath the new bar. */
+  :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) {
+    display: none !important;
+    visibility: hidden !important;
     pointer-events: none !important;
   }
 
