@@ -39,6 +39,13 @@
   flex: 0 0 auto;
 }
 
+@media (min-width: 900px) {
+  :global(html[data-lifeos-desktop-web="true"] .sidebar) .nav {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 720px) {
   .nav {
     grid-template-columns: repeat(5, minmax(0, 1fr));

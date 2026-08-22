@@ -221,6 +221,7 @@ export function UnifiedMobileNavigation() {
               type="button"
               className={styles.item}
               data-active={active}
+              data-lifeos-unified-tab={item.id}
               aria-current={active ? "page" : undefined}
               onClick={() => {
                 if (item.id === "apps") {
