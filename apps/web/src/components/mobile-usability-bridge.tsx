@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 
-const MOBILE_SELECTION_SURFACE = ".today-view";
+const TODAY_VIEW = ".today-view";
+const TODAY_DAY_STRIP = ".today-view .day-strip";
 const MOBILE_QUERY = "(max-width: 720px)";
 
 function standaloneLifeOS(): boolean {
@@ -19,7 +20,7 @@ function mutationTouchesSelectionSurface(mutation: MutationRecord): boolean {
 
   if (mutation.type === "attributes") {
     if (mutation.attributeName === "data-selected") {
-      return target.matches('.today-view .day-strip .day-chip');
+      return target.matches(`${TODAY_DAY_STRIP} .day-chip`);
     }
     if (mutation.attributeName === "data-active-view") {
       return target.matches('.primary-nav[data-active-view]');
@@ -28,17 +29,20 @@ function mutationTouchesSelectionSurface(mutation: MutationRecord): boolean {
   }
 
   if (mutation.type !== "childList") return false;
-  if (target.closest(MOBILE_SELECTION_SURFACE)) return true;
+  if (target.matches(TODAY_DAY_STRIP) || Boolean(target.closest(TODAY_DAY_STRIP))) return true;
+
   return [...mutation.addedNodes, ...mutation.removedNodes].some((node) => {
     if (!(node instanceof Element)) return false;
-    return node.matches(MOBILE_SELECTION_SURFACE)
-      || Boolean(node.querySelector(MOBILE_SELECTION_SURFACE));
+    return node.matches(TODAY_VIEW)
+      || node.matches(TODAY_DAY_STRIP)
+      || Boolean(node.querySelector(TODAY_VIEW))
+      || Boolean(node.querySelector(TODAY_DAY_STRIP));
   });
 }
 
 function scrollSelectedTodayCard(): void {
   if (!standaloneMobile()) return;
-  const selected = document.querySelector<HTMLElement>('.today-view .day-strip .day-chip[data-selected="true"]');
+  const selected = document.querySelector<HTMLElement>(`${TODAY_DAY_STRIP} .day-chip[data-selected="true"]`);
   selected?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
 }
 
