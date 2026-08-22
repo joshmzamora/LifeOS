@@ -1,0 +1,36 @@
+@media (min-width: 721px) {
+  /* Hard desktop-only filter. This does not depend on the React cleanup bridge,
+     so dynamically injected routine/work blocks cannot flash or remain visible. */
+  [data-week-calendar="true"] .lifeos-calendar-routine,
+  [data-week-calendar="true"] .lifeos-calendar-legend,
+  [data-week-calendar="true"] .lifeos-calendar-routine-count {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  [data-week-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] > button:not(.week-native-event[data-type="fixed"]) {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  [data-week-calendar="true"] [class*="allDayRail"] button[data-type]:not([data-type="fixed"]) {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Strip the remaining desktop calendar chrome down to the class schedule. */
+  [data-week-calendar="true"] .lifeos-outlook-new-event,
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
+  [data-week-calendar="true"] [class*="dayDots"],
+  [data-week-calendar="true"] .week-native-now-jump {
+    display: none !important;
+  }
+
+  [data-week-calendar="true"] button.week-native-event[data-type="fixed"] {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}
