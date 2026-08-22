@@ -190,6 +190,10 @@
     width: auto;
     top: auto !important;
     bottom: calc(82px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 106px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     border-radius: 16px;
     padding: 14px;
     box-shadow: 0 16px 44px rgba(25, 32, 30, .2);
@@ -199,15 +203,23 @@
     font-size: 15px;
   }
 
+  .close {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    margin: -6px -6px -6px 0;
+    border-radius: 11px;
+  }
+
   .time,
   .notes {
     font-size: 11px;
   }
 
   .edit {
-    min-height: 36px;
-    padding-inline: 12px;
-    border-radius: 9px;
+    min-height: 44px;
+    padding-inline: 14px;
+    border-radius: 10px;
     font-size: 11px;
   }
 
