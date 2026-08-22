@@ -23,6 +23,7 @@ import { NotesSurface } from "@/components/notes-surface";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
 import { OutlookCalendarExperience } from "@/components/outlook-calendar-experience";
 import { OutlookCalendarIntegration } from "@/components/outlook-calendar-integration";
+import { OutlookGreenMobileChrome } from "@/components/outlook-green-mobile-chrome";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
@@ -67,6 +68,7 @@ export default function Home() {
       <ShoppingKindSwitchBridge />
       <WeekNativeCalendarBridge />
       <OutlookCalendarExperience />
+      <OutlookGreenMobileChrome />
       <CalendarRoutineLayer />
       <CalendarInteractionLayer />
       <MobileCalendarFocus />
