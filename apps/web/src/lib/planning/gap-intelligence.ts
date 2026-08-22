@@ -18,9 +18,17 @@ export interface GapSuggestion {
   usableMinutes: number;
 }
 
+function normalizeLocation(value: string | undefined): string | null {
+  const normalized = value?.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return normalized || null;
+}
+
 export function classifyGap(context: GapContext): GapSuggestion {
   const minutes = Math.max(0, context.minutes);
-  const transitionBuffer = context.beforeLocation && context.afterLocation && context.beforeLocation !== context.afterLocation ? 15 : 5;
+  const beforeLocation = normalizeLocation(context.beforeLocation);
+  const afterLocation = normalizeLocation(context.afterLocation);
+  const changesLocation = Boolean(beforeLocation && afterLocation && beforeLocation !== afterLocation);
+  const transitionBuffer = changesLocation ? 15 : 5;
   const usableMinutes = Math.max(0, minutes - transitionBuffer);
 
   if (usableMinutes < 15) {
