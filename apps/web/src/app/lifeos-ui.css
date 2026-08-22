@@ -80,5 +80,8 @@
 /* Secondary full-screen/mobile tools share touch and dark-mode behavior. */
 @import "./mobile-secondary-ui.css";
 
+/* Add flows, confirmation sheets, and task actions resolve as one mobile overlay system. */
+@import "./mobile-overlay-ui.css";
+
 /* Audit consolidation resolves remaining mobile cascade conflicts without changing theme tokens. */
 @import "./mobile-ui-audit.css";
