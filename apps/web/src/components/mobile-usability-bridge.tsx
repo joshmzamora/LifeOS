@@ -14,16 +14,6 @@ type TaskSwipeGesture = {
   locked: boolean;
 };
 
-type WeekSwipeGesture = {
-  pointerId: number;
-  root: HTMLElement;
-  startX: number;
-  startY: number;
-  lastX: number;
-  lastY: number;
-  startedAt: number;
-};
-
 function standaloneMobile(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true"
     && window.matchMedia("(max-width: 720px)").matches;
@@ -92,40 +82,6 @@ function selectedDayStripButton(root: HTMLElement): HTMLButtonElement | null {
   return root.querySelector<HTMLButtonElement>('[class*="dayStrip"] button[aria-pressed="true"]');
 }
 
-function weekDayButtons(root: HTMLElement): HTMLButtonElement[] {
-  const strip = root.querySelector<HTMLElement>('[class*="dayStrip"]');
-  if (!strip) return [];
-  return Array.from(strip.querySelectorAll<HTMLButtonElement>("button")).filter((button) => button.querySelector("strong"));
-}
-
-function selectWeekDay(root: HTMLElement, direction: -1 | 1): void {
-  const buttons = weekDayButtons(root);
-  const selected = selectedDayStripButton(root);
-  const index = selected ? buttons.indexOf(selected) : -1;
-  if (index < 0) return;
-  const nextIndex = index + direction;
-  if (buttons[nextIndex]) {
-    buttons[nextIndex].click();
-    haptic(5);
-    return;
-  }
-
-  const weekButton = root.querySelector<HTMLButtonElement>(direction > 0
-    ? 'button[aria-label="Next week"]'
-    : 'button[aria-label="Previous week"]');
-  if (!weekButton) return;
-  weekButton.click();
-  haptic(6);
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      const refreshed = document.querySelector<HTMLElement>('[data-week-calendar="true"]');
-      if (!refreshed) return;
-      const refreshedButtons = weekDayButtons(refreshed);
-      refreshedButtons[direction > 0 ? 0 : refreshedButtons.length - 1]?.click();
-    });
-  });
-}
-
 function scrollSelectedCards(): void {
   if (!standaloneMobile()) return;
   prepareTaskRows();
@@ -144,10 +100,8 @@ export function MobileUsabilityBridge() {
     if (!standaloneMobile()) return;
 
     let taskGesture: TaskSwipeGesture | null = null;
-    let weekGesture: WeekSwipeGesture | null = null;
     let suppressedRow: HTMLElement | null = null;
     let suppressTaskClickUntil = 0;
-    let suppressWeekClickUntil = 0;
     let frame = 0;
 
     const scheduleSelectedScroll = () => {
@@ -171,74 +125,48 @@ export function MobileUsabilityBridge() {
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
 
       const row = taskRow(event.target);
-      if (row && !taskSwipeExcluded(event.target)) {
-        taskGesture = {
-          pointerId: event.pointerId,
-          row,
-          startX: event.clientX,
-          startY: event.clientY,
-          lastX: event.clientX,
-          previousX: event.clientX,
-          lastAt: event.timeStamp,
-          previousAt: event.timeStamp,
-          locked: false,
-        };
-        return;
-      }
-
-      if (!(event.target instanceof Element)) return;
-      const root = event.target.closest<HTMLElement>('[data-week-calendar="true"]');
-      if (!root) return;
-      const inDayStrip = Boolean(event.target.closest('[class*="dayStrip"]'));
-      const inTimeline = Boolean(event.target.closest('[class*="timelineScroll"]'));
-      if (!inDayStrip && !inTimeline) return;
-      if (inTimeline && event.target.closest("button, input, select, textarea, [role='button']")) return;
-      weekGesture = {
+      if (!row || taskSwipeExcluded(event.target)) return;
+      taskGesture = {
         pointerId: event.pointerId,
-        root,
+        row,
         startX: event.clientX,
         startY: event.clientY,
         lastX: event.clientX,
-        lastY: event.clientY,
-        startedAt: event.timeStamp,
+        previousX: event.clientX,
+        lastAt: event.timeStamp,
+        previousAt: event.timeStamp,
+        locked: false,
       };
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (taskGesture?.pointerId === event.pointerId) {
-        const gesture = taskGesture;
-        const dx = event.clientX - gesture.startX;
-        const dy = event.clientY - gesture.startY;
-        if (!gesture.locked) {
-          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 1.1) {
-            taskGesture = null;
-            clearTaskTransform(gesture.row, true);
-            return;
-          }
-          if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.18) return;
-          gesture.locked = true;
-          gesture.row.dataset.lifeosMobileSwiping = "true";
-          gesture.row.dataset.lifeosMobileSwipeLeading = gesture.row.dataset.completed === "true" ? "Reopen" : "Complete";
-          gesture.row.dataset.lifeosMobileSwipeTrailing = "More";
+      if (taskGesture?.pointerId !== event.pointerId) return;
+      const gesture = taskGesture;
+      const dx = event.clientX - gesture.startX;
+      const dy = event.clientY - gesture.startY;
+      if (!gesture.locked) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+          taskGesture = null;
+          clearTaskTransform(gesture.row, true);
+          return;
         }
-
-        event.preventDefault();
-        gesture.previousX = gesture.lastX;
-        gesture.previousAt = gesture.lastAt;
-        gesture.lastX = event.clientX;
-        gesture.lastAt = event.timeStamp;
-        const limit = dx >= 0 ? 104 : -104;
-        const resisted = Math.abs(dx) <= 78 ? dx : Math.sign(dx) * (78 + (Math.abs(dx) - 78) * .24);
-        const x = dx >= 0 ? Math.min(limit, resisted) : Math.max(limit, resisted);
-        gesture.row.dataset.lifeosMobileSwipeDirection = x >= 0 ? "leading" : "trailing";
-        moveTask(gesture.row, x);
-        return;
+        if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.18) return;
+        gesture.locked = true;
+        gesture.row.dataset.lifeosMobileSwiping = "true";
+        gesture.row.dataset.lifeosMobileSwipeLeading = gesture.row.dataset.completed === "true" ? "Reopen" : "Complete";
+        gesture.row.dataset.lifeosMobileSwipeTrailing = "More";
       }
 
-      if (weekGesture?.pointerId === event.pointerId) {
-        weekGesture.lastX = event.clientX;
-        weekGesture.lastY = event.clientY;
-      }
+      event.preventDefault();
+      gesture.previousX = gesture.lastX;
+      gesture.previousAt = gesture.lastAt;
+      gesture.lastX = event.clientX;
+      gesture.lastAt = event.timeStamp;
+      const limit = dx >= 0 ? 104 : -104;
+      const resisted = Math.abs(dx) <= 78 ? dx : Math.sign(dx) * (78 + (Math.abs(dx) - 78) * .24);
+      const x = dx >= 0 ? Math.min(limit, resisted) : Math.max(limit, resisted);
+      gesture.row.dataset.lifeosMobileSwipeDirection = x >= 0 ? "leading" : "trailing";
+      moveTask(gesture.row, x);
     };
 
     const finishTask = (event: PointerEvent) => {
@@ -284,49 +212,23 @@ export function MobileUsabilityBridge() {
       return true;
     };
 
-    const finishWeek = (event: PointerEvent) => {
-      if (!weekGesture || weekGesture.pointerId !== event.pointerId) return false;
-      const gesture = weekGesture;
-      weekGesture = null;
-      const dx = event.clientX - gesture.startX;
-      const dy = event.clientY - gesture.startY;
-      const elapsed = Math.max(1, event.timeStamp - gesture.startedAt);
-      const horizontal = Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35;
-      const flick = Math.abs(dx) >= 30 && Math.abs(dx / elapsed) >= .42 && Math.abs(dx) > Math.abs(dy) * 1.45;
-      if (!horizontal && !flick) return false;
-      suppressWeekClickUntil = performance.now() + 220;
-      selectWeekDay(gesture.root, dx < 0 ? 1 : -1);
-      return true;
-    };
-
     const onPointerUp = (event: PointerEvent) => {
-      const handledTask = finishTask(event);
-      const handledWeek = finishWeek(event);
-      if (handledTask || handledWeek) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      if (!finishTask(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
     };
 
     const onPointerCancel = (event: PointerEvent) => {
-      if (taskGesture?.pointerId === event.pointerId) {
-        const row = taskGesture.row;
-        taskGesture = null;
-        clearTaskTransform(row);
-      }
-      if (weekGesture?.pointerId === event.pointerId) weekGesture = null;
+      if (taskGesture?.pointerId !== event.pointerId) return;
+      const row = taskGesture.row;
+      taskGesture = null;
+      clearTaskTransform(row);
     };
 
     const onClickCapture = (event: MouseEvent) => {
       if (!event.isTrusted) return;
-      const now = performance.now();
       const row = taskRow(event.target);
-      if (row && row === suppressedRow && now < suppressTaskClickUntil) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (now < suppressWeekClickUntil && event.target instanceof Element && event.target.closest('[data-week-calendar="true"] [class*="dayStrip"]')) {
+      if (row && row === suppressedRow && performance.now() < suppressTaskClickUntil) {
         event.preventDefault();
         event.stopPropagation();
       }
