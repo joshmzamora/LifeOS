@@ -75,10 +75,10 @@
   }
 
   html[data-lifeos-standalone="true"] .sheet-header > button {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   html[data-lifeos-standalone="true"] .kind-switch {
