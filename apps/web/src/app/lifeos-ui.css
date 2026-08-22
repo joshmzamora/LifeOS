@@ -85,3 +85,6 @@
 
 /* Audit consolidation resolves remaining mobile cascade conflicts without changing theme tokens. */
 @import "./mobile-ui-audit.css";
+
+/* Narrow behavior fixes that must win over all prior mobile layers. */
+@import "./mobile-bugfixes.css";
