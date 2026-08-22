@@ -10,14 +10,15 @@ import {
   School,
   Settings,
   Sun,
+  UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
-type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
-type TabId = "today" | "calendar" | "todo" | "apps";
+type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "profiles" | "settings";
+type TabId = "today" | "calendar" | "todo" | "profiles" | "apps";
 
-const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> = {
+const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes" | "profiles">, number> = {
   today: 0,
   todo: 1,
   week: 2,
@@ -29,10 +30,12 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "today", label: "Today", icon: Sun },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
+  { id: "profiles", label: "Profiles", icon: UsersRound },
   { id: "apps", label: "Apps", icon: LayoutGrid },
 ];
 
 function readActiveView(): UnifiedView {
+  if (document.documentElement.dataset.lifeosProfilesView === "true") return "profiles";
   if (document.documentElement.dataset.lifeosNotesView === "true") return "notes";
   if (document.documentElement.dataset.lifeosGymView === "true") return "gym";
   if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
@@ -45,10 +48,20 @@ function tabForView(view: UnifiedView): TabId {
   if (view === "today") return "today";
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
+  if (view === "profiles") return "profiles";
   return "apps";
 }
 
 function activateView(view: UnifiedView): void {
+  if (view === "profiles") {
+    window.dispatchEvent(new Event("lifeos:close-notes"));
+    window.dispatchEvent(new Event("lifeos:close-gym"));
+    window.dispatchEvent(new Event("lifeos:open-profiles"));
+    return;
+  }
+
+  window.dispatchEvent(new Event("lifeos:close-profiles"));
+
   if (view === "notes") {
     window.dispatchEvent(new Event("lifeos:close-gym"));
     window.dispatchEvent(new Event("lifeos:open-notes"));
@@ -95,6 +108,7 @@ export function UnifiedMobileNavigation() {
         "data-lifeos-utd-view",
         "data-lifeos-gym-view",
         "data-lifeos-notes-view",
+        "data-lifeos-profiles-view",
         "data-lifeos-todo-view",
       ],
     });
@@ -210,6 +224,7 @@ export function UnifiedMobileNavigation() {
               aria-current={active ? "page" : undefined}
               onClick={() => {
                 if (item.id === "apps") {
+                  window.dispatchEvent(new Event("lifeos:close-profiles"));
                   setDrawerOpen((current) => !current);
                   return;
                 }
@@ -217,6 +232,7 @@ export function UnifiedMobileNavigation() {
                 if (item.id === "today") activateView("today");
                 if (item.id === "calendar") activateView("week");
                 if (item.id === "todo") activateView("todo");
+                if (item.id === "profiles") activateView("profiles");
               }}
             >
               <Icon aria-hidden="true" size={25} strokeWidth={active ? 2.15 : 1.8} />
