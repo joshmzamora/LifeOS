@@ -97,6 +97,39 @@ describe("recommendNow", () => {
     expect([result.primary, ...result.alternatives].some((item) => item.kind === "gym")).toBe(true);
   });
 
+  it("keeps the exact event identity when repeated titles exist", () => {
+    const result = recommendNow({
+      snapshot: snapshot({
+        events: [
+          {
+            id: "old-lab",
+            title: "Lab meeting",
+            start: "2026-08-18T13:00:00.000Z",
+            end: "2026-08-18T14:00:00.000Z",
+            category: "meeting",
+            schedulingType: "fixed",
+            createdAt: "2026-08-17T12:00:00.000Z",
+            updatedAt: "2026-08-17T12:00:00.000Z",
+          },
+          {
+            id: "current-lab",
+            title: "Lab meeting",
+            start: "2026-08-18T15:00:00.000Z",
+            end: "2026-08-18T16:00:00.000Z",
+            category: "meeting",
+            schedulingType: "fixed",
+            createdAt: "2026-08-17T12:00:00.000Z",
+            updatedAt: "2026-08-17T12:00:00.000Z",
+          },
+        ],
+      }),
+      now: new Date("2026-08-18T15:15:00.000Z"),
+    });
+
+    expect(result.primary.kind).toBe("attend_event");
+    expect(result.primary.entityId).toBe("current-lab");
+  });
+
   it("prioritizes preparing for an event when there is no useful work block", () => {
     const result = recommendNow({
       snapshot: snapshot({
@@ -116,5 +149,6 @@ describe("recommendNow", () => {
 
     expect(result.primary.kind).toBe("prepare_event");
     expect(result.primary.title).toBe("Lab meeting");
+    expect(result.primary.entityId).toBe("meeting");
   });
 });
