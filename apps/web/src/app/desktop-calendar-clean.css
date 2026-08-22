@@ -1,0 +1,196 @@
+@media (min-width: 721px) {
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] {
+    width: min(100%, 1180px) !important;
+    gap: 10px !important;
+    margin: 0 auto !important;
+    padding-bottom: 18px !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] > header {
+    min-height: 62px !important;
+    padding: 0 2px 5px !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] > header .eyebrow {
+    margin-bottom: 4px !important;
+    color: var(--ink-soft) !important;
+    font-size: 10px !important;
+    font-weight: 650 !important;
+    letter-spacing: .01em !important;
+    text-transform: none !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] > header h1 {
+    margin: 0 !important;
+    font-size: clamp(32px, 3vw, 40px) !important;
+    font-weight: 720 !important;
+    line-height: .98 !important;
+    letter-spacing: -.045em !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] > header [class*="range"] {
+    margin-top: 5px !important;
+    color: var(--ink-soft) !important;
+    font-size: 10px !important;
+    font-weight: 560 !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] .lifeos-outlook-calendar-toolbar {
+    min-height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    margin: -2px 0 2px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] .lifeos-outlook-new-event,
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] .lifeos-calendar-legend,
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] [role="group"][aria-label="Week view mode"],
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] [class*="dayDots"],
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] [data-desktop-calendar-hidden="true"] {
+    display: none !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] .lifeos-outlook-view-switch {
+    justify-self: auto !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    border-radius: 9px !important;
+    background: color-mix(in srgb, var(--paper-deep) 62%, white) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] .lifeos-outlook-view-switch button {
+    min-height: 30px !important;
+    padding: 0 11px !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+    font-weight: 650 !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] {
+    --week-time-width: 58px !important;
+    overflow: hidden !important;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 34%, transparent) !important;
+    border-radius: 14px !important;
+    background: var(--surface) !important;
+    box-shadow: 0 2px 10px rgba(20, 28, 25, .035) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+    min-height: 54px !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--line-dark) 28%, transparent) !important;
+    background: color-mix(in srgb, var(--surface) 98%, var(--paper)) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+    min-height: 54px !important;
+    grid-template-rows: 14px 28px 1px !important;
+    padding: 4px 2px !important;
+    border-right-color: color-mix(in srgb, var(--line) 48%, transparent) !important;
+    background: transparent !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
+    font-size: 9px !important;
+    font-weight: 650 !important;
+    letter-spacing: .045em !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+    width: 27px !important;
+    height: 27px !important;
+    font-size: 14px !important;
+    font-weight: 650 !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+    height: clamp(600px, calc(100dvh - 230px), 900px) !important;
+    background: var(--surface) !important;
+    scrollbar-width: thin !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
+    border-right: 1px solid color-mix(in srgb, var(--line-dark) 28%, transparent) !important;
+    background: color-mix(in srgb, var(--surface) 98%, var(--paper)) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
+    padding-right: 8px !important;
+    color: color-mix(in srgb, var(--ink-soft) 86%, transparent) !important;
+    font-size: 9px !important;
+    font-weight: 590 !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] {
+    border-right-color: color-mix(in srgb, var(--line-dark) 20%, transparent) !important;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        color-mix(in srgb, var(--line) 22%, transparent) 31px,
+        color-mix(in srgb, var(--line) 22%, transparent) 32px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 63px,
+        color-mix(in srgb, var(--line-dark) 24%, transparent) 63px,
+        color-mix(in srgb, var(--line-dark) 24%, transparent) 64px
+      ) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] button.week-native-event[data-type="fixed"] {
+    border: 1px solid color-mix(in srgb, var(--green) 24%, transparent) !important;
+    border-left: 3px solid var(--green) !important;
+    border-radius: 6px !important;
+    background: color-mix(in srgb, var(--green) 8%, var(--surface)) !important;
+    color: color-mix(in srgb, var(--green) 58%, var(--ink)) !important;
+    box-shadow: none !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] button.week-native-event[data-type="fixed"]:hover {
+    filter: none !important;
+    background: color-mix(in srgb, var(--green) 12%, var(--surface)) !important;
+    box-shadow: 0 4px 12px rgba(20, 28, 25, .07) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] button.week-native-event[data-type="fixed"] strong {
+    font-size: 10.5px !important;
+    font-weight: 740 !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] button.week-native-event[data-type="fixed"] > span {
+    font-size: 8.5px !important;
+    opacity: .76 !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] button.week-native-event[data-type="fixed"] > small,
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] .week-native-resize-handle {
+    display: none !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] [class*="allDayRail"][data-desktop-calendar-empty="true"] {
+    display: none !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] [class*="allDayRail"] {
+    min-height: 30px !important;
+    background: var(--surface) !important;
+  }
+
+  [data-week-calendar="true"][data-desktop-class-calendar="true"] [class*="allDayLabel"] {
+    color: var(--ink-soft) !important;
+    font-size: 9px !important;
+    text-transform: none !important;
+  }
+}
