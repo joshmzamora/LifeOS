@@ -28,13 +28,17 @@ export function applyAppearance(appearance: LifeOSAppearance): "light" | "dark" 
     appearance,
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
+  const outlookPhone = root.dataset.lifeosStandalone === "true"
+    && window.matchMedia("(max-width: 720px)").matches;
+  const applied = outlookPhone ? "dark" : resolved;
+
   root.dataset.lifeosAppearance = appearance;
-  root.dataset.lifeosTheme = resolved;
-  root.style.colorScheme = resolved;
+  root.dataset.lifeosTheme = applied;
+  root.style.colorScheme = applied;
 
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  themeMeta?.setAttribute("content", resolved === "dark" ? "#151a18" : "#f4f1e8");
-  return resolved;
+  themeMeta?.setAttribute("content", applied === "dark" ? "#202020" : "#f4f1e8");
+  return applied;
 }
 
 export function saveAppearance(appearance: LifeOSAppearance): void {
