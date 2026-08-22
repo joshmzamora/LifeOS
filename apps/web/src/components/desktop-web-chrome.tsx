@@ -18,13 +18,14 @@ function interactiveTarget(target: EventTarget | null): boolean {
 }
 
 function closeModes(): void {
+  window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
 }
 
 function clickNavigation(index: number): void {
-  closeModes();
-  document.querySelector<HTMLButtonElement>(`.sidebar .nav-item[data-index="${index}"]`)?.click();
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-lifeos-unified-tab]"));
+  tabs[index]?.click();
 }
 
 function openNewItem(): void {
@@ -37,11 +38,13 @@ function openNewItem(): void {
 }
 
 function openGym(): void {
+  window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:open-gym"));
 }
 
 function openNotes(): void {
+  window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
   window.dispatchEvent(new Event("lifeos:open-notes"));
 }
@@ -142,7 +145,7 @@ export function DesktopWebChrome() {
         <span className="desktop-web-tool-copy"><strong>Gym</strong><small>Open training mode</small></span>
         <kbd>G</kbd>
       </button>
-      <span className="desktop-web-shortcut-note"><kbd>1</kbd>–<kbd>5</kbd> switch views</span>
+      <span className="desktop-web-shortcut-note"><kbd>1</kbd>–<kbd>5</kbd> switch tabs</span>
     </section>,
     sidebar,
   );
