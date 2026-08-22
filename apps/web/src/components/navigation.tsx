@@ -62,15 +62,15 @@ function saveActiveView(view: AppView): void {
 function loadActiveView(): AppView | null {
   try {
     const value = window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY);
-    // Inbox is no longer part of the phone UI. Migrate old standalone sessions
-    // to Calendar so an installed PWA cannot reopen on a removed destination.
-    if (value === "inbox" && phoneApp()) {
+    // Calendar is the phone-PWA home. Inbox was removed from that shell, so
+    // migrate old sessions and new installs to the same visible destination.
+    if (phoneApp() && (!value || value === "inbox")) {
       window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "week");
       return "week";
     }
     return ITEMS.some((item) => item.id === value) ? value as AppView : null;
   } catch {
-    return null;
+    return phoneApp() ? "week" : null;
   }
 }
 
