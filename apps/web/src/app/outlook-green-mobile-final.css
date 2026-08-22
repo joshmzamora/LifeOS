@@ -1,0 +1,14 @@
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button:first-child > span {
+    font-size: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button:first-child > span::after {
+    content: "Mail";
+    font-size: 11.5px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header button[aria-label^="Add on "] {
+    display: none !important;
+  }
+}
