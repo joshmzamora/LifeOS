@@ -8,6 +8,7 @@ import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
+import { MobileCalendarFocus } from "@/components/mobile-calendar-focus";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { MobileUsabilityBridge } from "@/components/mobile-usability-bridge";
@@ -69,6 +70,7 @@ export default function Home() {
       <OutlookCalendarExperience />
       <CalendarRoutineLayer />
       <CalendarInteractionLayer />
+      <MobileCalendarFocus />
       <DesktopCalendarWidthFix />
       <TodoSurface />
       <DesktopWebChrome />
