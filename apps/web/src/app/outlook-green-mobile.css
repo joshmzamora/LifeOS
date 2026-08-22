@@ -1,0 +1,625 @@
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] {
+    --outlook-green: #5bd58a;
+    --paper: #0a0a0a;
+    --paper-deep: #101010;
+    --surface: #202020;
+    --ink: #f4f4f4;
+    --ink-soft: #a9a9a9;
+    --line: #393939;
+    --line-dark: #494949;
+    --green: var(--outlook-green);
+    --green-soft: #183725;
+    --lifeos-ui-divider: #3a3a3a;
+    --lifeos-ui-fill: #242424;
+    color-scheme: dark;
+    background: #0a0a0a !important;
+  }
+
+  html[data-lifeos-standalone="true"] body,
+  html[data-lifeos-standalone="true"] .app-shell,
+  html[data-lifeos-standalone="true"] .workspace {
+    background: #0a0a0a !important;
+    color: #f4f4f4 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+
+  html[data-lifeos-standalone="true"] button:focus-visible,
+  html[data-lifeos-standalone="true"] input:focus-visible,
+  html[data-lifeos-standalone="true"] select:focus-visible,
+  html[data-lifeos-standalone="true"] textarea:focus-visible {
+    outline-color: color-mix(in srgb, var(--outlook-green) 62%, transparent) !important;
+  }
+
+  /* Outlook-style To Do */
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 16px calc(104px + env(safe-area-inset-bottom)) !important;
+    background: #0d0d0d !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header {
+    min-height: calc(92px + env(safe-area-inset-top)) !important;
+    margin: 0 -16px !important;
+    padding: calc(env(safe-area-inset-top) + 27px) 18px 18px !important;
+    align-items: flex-end !important;
+    background: #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header h1 {
+    margin: 0 !important;
+    color: #fff !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 35px !important;
+    font-weight: 760 !important;
+    line-height: 1 !important;
+    letter-spacing: -.035em !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header [data-todo-add="true"] {
+    display: none !important;
+  }
+
+  [data-outlook-todo-sectionbar="true"],
+  [data-outlook-todo-add="true"],
+  [data-outlook-todo-mobile-search="true"],
+  [data-outlook-todo-completed="true"],
+  [data-todo-mobile-star="true"] {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-sectionbar="true"] {
+    min-height: 76px;
+    display: grid !important;
+    grid-template-columns: 45px auto minmax(0, 1fr) 45px 45px;
+    align-items: center;
+    margin: 0 0 12px;
+    border-bottom: 1px solid #4a4a4a;
+    color: #eeeeee;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-sectionbar="true"] > strong {
+    color: var(--outlook-green);
+    font-size: 21px;
+    font-weight: 520;
+    letter-spacing: -.02em;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-sectionbar="true"] button,
+  html[data-lifeos-standalone="true"] [data-outlook-todo-sectionbar="true"] label {
+    width: 45px;
+    height: 52px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--outlook-green);
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-sectionbar="true"] [data-outlook-todo-menu="true"] {
+    color: #eeeeee;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-sort="true"] select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-mobile-search="true"] {
+    min-height: 48px;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin: -2px 0 12px;
+    padding: 0 14px;
+    border: 1px solid #3e3e3e;
+    border-radius: 7px;
+    background: #222222;
+    color: var(--outlook-green);
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-mobile-search="true"] input {
+    min-width: 0;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #f4f4f4;
+    font-size: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-mobile-search="true"] input::placeholder {
+    color: #929292;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-mobile-search="true"] button {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #a9a9a9;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-add="true"] {
+    width: 100%;
+    min-height: 55px;
+    display: flex !important;
+    align-items: center;
+    gap: 17px;
+    margin: 0 0 13px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 0;
+    background: #242424;
+    color: var(--outlook-green);
+    font-size: 18px;
+    font-weight: 430;
+    text-align: left;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-add="true"]:active {
+    background: #2c2c2c;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > div:not([data-outlook-todo-sectionbar]):not([data-todo-groups]),
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-search="true"],
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-sort="true"] {
+    /* Existing desktop controls are intentionally suppressed below. */
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="toolbar"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-groups="true"] {
+    display: grid !important;
+    gap: 8px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-group="true"] {
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-group="true"] > header {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-list="true"],
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed-list="true"] {
+    display: grid !important;
+    gap: 8px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] {
+    min-height: 63px !important;
+    display: grid !important;
+    grid-template-columns: 55px minmax(0, 1fr) 55px !important;
+    align-items: center !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: #242424 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"]:active {
+    background: #2b2b2b !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-child {
+    width: 55px !important;
+    height: 63px !important;
+    color: var(--outlook-green) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-child svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:nth-child(2) {
+    min-width: 0 !important;
+    min-height: 63px !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 0 !important;
+    color: #f4f4f4 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:nth-child(2) > span:first-child {
+    width: 100% !important;
+    overflow: hidden !important;
+    color: #f4f4f4 !important;
+    font-size: 18px !important;
+    font-weight: 430 !important;
+    line-height: 1.25 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [class*="notes"],
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [class*="meta"],
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-effort="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"][data-completed="true"] > button:nth-child(2) > span:first-child {
+    color: #999999 !important;
+    text-decoration: line-through !important;
+    text-decoration-thickness: 1px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-desktop-more="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-mobile-star="true"] {
+    display: grid !important;
+    place-items: center;
+    color: var(--outlook-green);
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-menu-root] > button {
+    width: 55px !important;
+    height: 63px !important;
+    opacity: 1 !important;
+    color: var(--outlook-green) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-menu="true"] {
+    top: 58px !important;
+    right: 7px !important;
+    border-color: #454545 !important;
+    background: #292929 !important;
+    color: #fff !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .42) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-menu="true"] button {
+    color: #f1f1f1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed="true"] {
+    display: block !important;
+    margin-top: 14px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed-toggle="true"] {
+    width: 100%;
+    min-height: 54px;
+    display: grid;
+    grid-template-columns: 40px auto auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 8px;
+    padding: 0 7px;
+    border: 0;
+    background: transparent;
+    color: #eeeeee;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed-toggle="true"] svg {
+    transition: transform 120ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed-toggle="true"] svg[data-open="false"] {
+    transform: rotate(-90deg);
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed-toggle="true"] strong {
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-todo-completed-toggle="true"] span {
+    color: #a2a2a2;
+    font-size: 17px;
+    font-weight: 430;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="empty"] {
+    min-height: 130px !important;
+    color: #a6a6a6 !important;
+  }
+
+  /* Outlook-style Calendar */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] {
+    width: 100% !important;
+    max-width: none !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 0 calc(88px + env(safe-area-inset-bottom)) !important;
+    background: #1f1f1f !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header {
+    min-height: calc(104px + env(safe-area-inset-top)) !important;
+    margin: 0 !important;
+    padding: calc(env(safe-area-inset-top) + 26px) 20px 18px !important;
+    align-items: flex-end !important;
+    border: 0 !important;
+    background: #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="headerCopy"] {
+    min-width: 0;
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    gap: 14px;
+    padding-left: 58px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="headerCopy"]::before {
+    content: "L";
+    width: 44px;
+    height: 44px;
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--outlook-green);
+    color: #0b2315;
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header .eyebrow,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="range"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1 {
+    max-width: 60vw;
+    overflow: hidden;
+    margin: 0 !important;
+    color: #fff !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 36px !important;
+    font-weight: 760 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] > button[aria-label="Previous week"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] > button[aria-label="Next week"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="todayJump"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="headerAdd"] {
+    width: 44px !important;
+    height: 44px !important;
+    display: grid !important;
+    place-items: center !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #f1f1f1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-outlook-calendar-toolbar,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
+    --week-time-width: 56px !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #202020 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+    min-height: 84px !important;
+    grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid #363636 !important;
+    background: #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-view="day"] section[aria-label="Week calendar"] [class*="dayTab"][data-outlook-hidden="true"] {
+    display: grid !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+    border-right: 0 !important;
+    background: #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+    min-width: 0 !important;
+    min-height: 84px !important;
+    grid-template-rows: 24px 42px 5px !important;
+    align-content: center !important;
+    padding: 5px 1px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #e7e7e7 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
+    align-self: end !important;
+    color: #f1f1f1 !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    letter-spacing: .02em !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+    width: 39px !important;
+    height: 39px !important;
+    display: grid !important;
+    place-items: center !important;
+    justify-self: center !important;
+    border-radius: 50% !important;
+    color: #e8e8e8 !important;
+    font-size: 19px !important;
+    font-weight: 480 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"] > strong,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][aria-pressed="true"] > strong {
+    background: var(--outlook-green) !important;
+    color: #092314 !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayDots"] {
+    opacity: .4 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"] {
+    min-height: 74px !important;
+    border-bottom: 1px solid #343434 !important;
+    background: #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="allDayLabel"] {
+    color: #f0f0f0 !important;
+    font-size: 12px !important;
+    text-transform: capitalize !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumn"] {
+    background: #242424 !important;
+    border-color: #343434 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+    height: calc(100dvh - 260px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    min-height: 430px !important;
+    overflow-y: auto !important;
+    background: #202020 !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"]::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
+    border-right: 1px solid #3a3a3a !important;
+    background: #080808 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
+    padding-right: 8px !important;
+    color: #e8e8e8 !important;
+    font-size: 12px !important;
+    font-weight: 520 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="nowTimeLabel"] {
+    color: var(--outlook-green) !important;
+    font-size: 12px !important;
+    font-weight: 560 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] {
+    border-right: 0 !important;
+    background-color: #202020 !important;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        #363636 31px,
+        #363636 32px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 63px,
+        #484848 63px,
+        #484848 64px
+      ) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
+    background-color: #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="nowLine"] {
+    background: var(--outlook-green) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="nowLine"] > span {
+    background: var(--outlook-green) !important;
+    box-shadow: 0 0 0 2px #202020 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] button.week-native-event {
+    border-color: color-mix(in srgb, var(--outlook-green) 45%, transparent) !important;
+    background: #29392f !important;
+    color: #e8f7ed !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="mobileDayFooter"] {
+    display: none !important;
+  }
+
+  /* Outlook floating add button */
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    width: 64px !important;
+    height: 64px !important;
+    right: 18px !important;
+    left: auto !important;
+    bottom: calc(83px + max(env(safe-area-inset-bottom), 7px)) !important;
+    z-index: 82 !important;
+    display: grid !important;
+    place-items: center !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--outlook-green) !important;
+    color: #0b2114 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .38) !important;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add svg {
+    width: 31px !important;
+    height: 31px !important;
+    stroke-width: 1.7 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add,
+  html[data-lifeos-standalone="true"][data-lifeos-sheet-open="true"] .mobile-quick-add {
+    display: none !important;
+  }
+}
