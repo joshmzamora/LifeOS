@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "settings";
-type TabId = "calendar" | "todo" | "apps";
+type TabId = "today" | "calendar" | "todo" | "apps";
 
 const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> = {
   today: 0,
@@ -26,6 +26,7 @@ const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes">, number> 
 };
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
+  { id: "today", label: "Today", icon: Sun },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "apps", label: "Apps", icon: LayoutGrid },
@@ -41,6 +42,7 @@ function readActiveView(): UnifiedView {
 }
 
 function tabForView(view: UnifiedView): TabId {
+  if (view === "today") return "today";
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
   return "apps";
@@ -141,7 +143,7 @@ export function UnifiedMobileNavigation() {
   };
 
   return (
-    <div className={styles.wrap} data-outlook-mobile-nav="true">
+    <div className={styles.wrap} data-outlook-mobile-nav="true" data-active-tab={activeTab}>
       {drawerOpen && (
         <>
           <button
@@ -163,7 +165,7 @@ export function UnifiedMobileNavigation() {
             <nav className={styles.drawerItems} aria-label="LifeOS destinations">
               <button type="button" data-active={activeView === "today"} onClick={() => openDestination("today")}>
                 <Sun aria-hidden="true" size={24} />
-                <span>My Day</span>
+                <span>Today</span>
               </button>
               <button type="button" data-active={activeView === "todo"} onClick={() => openDestination("todo")}>
                 <ListChecks aria-hidden="true" size={24} />
@@ -212,6 +214,7 @@ export function UnifiedMobileNavigation() {
                   return;
                 }
                 setDrawerOpen(false);
+                if (item.id === "today") activateView("today");
                 if (item.id === "calendar") activateView("week");
                 if (item.id === "todo") activateView("todo");
               }}
