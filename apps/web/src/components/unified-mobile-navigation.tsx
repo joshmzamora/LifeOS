@@ -157,8 +157,9 @@ export function UnifiedMobileNavigation() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const root = document.documentElement;
+    if (root.dataset.lifeosStandalone !== "true") return;
     const media = window.matchMedia("(max-width: 720px)");
-    if (!media.matches || document.documentElement.dataset.lifeosStandalone !== "true") return;
 
     let pointerId: number | null = null;
     let startX = 0;
@@ -167,8 +168,16 @@ export function UnifiedMobileNavigation() {
     let lastY = 0;
     let startedAt = 0;
 
+    const clearSwipe = () => {
+      pointerId = null;
+    };
+
+    const onMediaChange = () => {
+      if (!media.matches) clearSwipe();
+    };
+
     const onPointerDown = (event: PointerEvent) => {
-      if (moreOpen) return;
+      if (!media.matches || moreOpen) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       if (event.clientX < 24 || event.clientX > window.innerWidth - 24) return;
       if (shouldIgnoreSwipe(event.target)) return;
@@ -180,17 +189,21 @@ export function UnifiedMobileNavigation() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (pointerId !== event.pointerId) return;
+      if (!media.matches || pointerId !== event.pointerId) return;
       lastX = event.clientX;
       lastY = event.clientY;
     };
 
     const finish = (event: PointerEvent) => {
       if (pointerId !== event.pointerId) return;
+      if (!media.matches) {
+        clearSwipe();
+        return;
+      }
       const dx = lastX - startX;
       const dy = lastY - startY;
       const elapsed = Math.max(1, event.timeStamp - startedAt);
-      pointerId = null;
+      clearSwipe();
 
       const horizontal = Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.35;
       const quickFlick = Math.abs(dx) > 42 && Math.abs(dx / elapsed) > 0.42 && Math.abs(dx) > Math.abs(dy) * 1.5;
@@ -205,12 +218,17 @@ export function UnifiedMobileNavigation() {
       if (next === "more") setMoreOpen(true);
     };
 
-    const cancel = () => { pointerId = null; };
+    const cancel = (event: PointerEvent) => {
+      if (pointerId === event.pointerId) clearSwipe();
+    };
+
+    media.addEventListener("change", onMediaChange);
     document.addEventListener("pointerdown", onPointerDown, { passive: true });
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerup", finish, { passive: true });
     document.addEventListener("pointercancel", cancel, { passive: true });
     return () => {
+      media.removeEventListener("change", onMediaChange);
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerup", finish);
