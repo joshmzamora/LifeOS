@@ -1,5 +1,6 @@
 import "./outlook-green-mobile.css";
 import "./outlook-green-mobile-final.css";
+import "./mobile-bottom-nav-persistence.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
@@ -11,6 +12,7 @@ import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarFocus } from "@/components/mobile-calendar-focus";
+import { MobileDiningToday } from "@/components/mobile-dining-today";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { MobileUsabilityBridge } from "@/components/mobile-usability-bridge";
@@ -63,6 +65,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <MobileDiningToday />
       <AppearanceSettingsSurface />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
