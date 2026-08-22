@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const MOBILE_SELECTION_SURFACE = '.today-view, [data-week-calendar="true"]';
+const MOBILE_SELECTION_SURFACE = ".today-view";
 const MOBILE_QUERY = "(max-width: 720px)";
 
 function standaloneLifeOS(): boolean {
@@ -13,10 +13,6 @@ function standaloneMobile(): boolean {
   return standaloneLifeOS() && window.matchMedia(MOBILE_QUERY).matches;
 }
 
-function selectedDayStripButton(root: HTMLElement): HTMLButtonElement | null {
-  return root.querySelector<HTMLButtonElement>('[class*="dayStrip"] button[aria-pressed="true"]');
-}
-
 function mutationTouchesSelectionSurface(mutation: MutationRecord): boolean {
   const target = mutation.target;
   if (!(target instanceof Element)) return false;
@@ -24,9 +20,6 @@ function mutationTouchesSelectionSurface(mutation: MutationRecord): boolean {
   if (mutation.type === "attributes") {
     if (mutation.attributeName === "data-selected") {
       return target.matches('.today-view .day-strip .day-chip');
-    }
-    if (mutation.attributeName === "aria-pressed") {
-      return Boolean(target.closest('[data-week-calendar="true"] [class*="dayStrip"]'));
     }
     if (mutation.attributeName === "data-active-view") {
       return target.matches('.primary-nav[data-active-view]');
@@ -43,16 +36,10 @@ function mutationTouchesSelectionSurface(mutation: MutationRecord): boolean {
   });
 }
 
-function scrollSelectedCards(): void {
+function scrollSelectedTodayCard(): void {
   if (!standaloneMobile()) return;
-
-  const todaySelected = document.querySelector<HTMLElement>('.today-view .day-strip .day-chip[data-selected="true"]');
-  todaySelected?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-
-  const weekRoot = document.querySelector<HTMLElement>('[data-week-calendar="true"]');
-  const weekSelected = weekRoot ? selectedDayStripButton(weekRoot) : null;
-  weekSelected?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  weekRoot?.querySelector<HTMLElement>("header h1")?.setAttribute("aria-label", "Week");
+  const selected = document.querySelector<HTMLElement>('.today-view .day-strip .day-chip[data-selected="true"]');
+  selected?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
 }
 
 export function MobileUsabilityBridge() {
@@ -66,7 +53,7 @@ export function MobileUsabilityBridge() {
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
-        scrollSelectedCards();
+        scrollSelectedTodayCard();
       });
     };
 
@@ -78,7 +65,7 @@ export function MobileUsabilityBridge() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-selected", "aria-pressed", "data-active-view"],
+      attributeFilter: ["data-selected", "data-active-view"],
     });
     media.addEventListener("change", scheduleSelectedScroll);
     scheduleSelectedScroll();
