@@ -1,4 +1,5 @@
 import { JOSH_PROFILE, type PersonalLifeOSProfile } from "./josh-profile";
+import { JOEL_PROFILE } from "./joel-profile";
 
 export interface PersonalProfileStorage {
   getItem(key: string): string | null;
@@ -11,6 +12,7 @@ export const DEFAULT_PERSONAL_PROFILE_ID = "josh";
 
 const PROFILES: Record<string, PersonalLifeOSProfile> = {
   josh: JOSH_PROFILE,
+  joel: JOEL_PROFILE,
 };
 
 function normalizedProfileId(value: string | undefined | null): string | null {

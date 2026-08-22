@@ -16,6 +16,7 @@ import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarFocus } from "@/components/mobile-calendar-focus";
 import { MobileDiningToday } from "@/components/mobile-dining-today";
+import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
 import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-bridge";
 import { MobileUsabilityBridge } from "@/components/mobile-usability-bridge";
@@ -69,6 +70,7 @@ export default function Home() {
       <WorkspacePersonalStateSync />
       <LifeOSApp />
       <MobileDiningToday />
+      <MobileProfilesSurface />
       <AppearanceSettingsSurface />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
