@@ -41,6 +41,16 @@ describe("adaptive routine policy", () => {
     expect(result.selected.map((item) => item.id)).toEqual(["mon", "wed"]);
   });
 
+  it("maximizes weekly coverage before preference score when recovery creates a greedy trap", () => {
+    const result = selectAdaptiveRoutineCandidates({
+      timesPerWeek: 2,
+      preferredDays: [3],
+      recoveryHours: 60,
+    }, [candidates[0], candidates[2], candidates[3]]);
+    expect(result.selected.map((item) => item.id)).toEqual(["mon", "fri"]);
+    expect(result.shortfall).toBe(0);
+  });
+
   it("does not schedule avoided days", () => {
     const result = selectAdaptiveRoutineCandidates({
       timesPerWeek: 2,
