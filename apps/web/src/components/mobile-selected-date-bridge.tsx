@@ -66,12 +66,13 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function clearTimePreset(): void {
+function clearSelectedDatePreset(): void {
   try {
+    window.sessionStorage.removeItem(SELECTED_DATE_STORAGE_KEY);
     window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
     window.sessionStorage.removeItem(SELECTED_DATE_DURATION_KEY);
   } catch {
-    // The applied values are already in the editor.
+    // The applied values are already owned by the editor.
   }
 }
 
@@ -106,11 +107,11 @@ function applySelectedDate(): void {
     const endInput = sheet.querySelector<HTMLInputElement>('input[name="end"]');
     if (startInput) setInputValue(startInput, selectedDate.start);
     if (endInput) setInputValue(endInput, selectedDate.end);
-    clearTimePreset();
   }
 
   sheet.dataset.lifeosSelectedDateApplied = heading;
   sheet.querySelector<HTMLElement>(".sheet-header")?.setAttribute("data-lifeos-selected-date-label", selectedDate.label);
+  clearSelectedDatePreset();
 }
 
 export function MobileSelectedDateBridge() {
