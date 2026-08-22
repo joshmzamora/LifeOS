@@ -16,7 +16,6 @@ import { MobileSelectedDateBridge } from "@/components/mobile-selected-date-brid
 import { MobileUsabilityBridge } from "@/components/mobile-usability-bridge";
 import { NativeContextInteractions } from "@/components/native-context-interactions";
 import { NativeRuntimePolish } from "@/components/native-runtime-polish";
-import { NativeSystemBehavior } from "@/components/native-system-behavior";
 import { NativeTactileBridge } from "@/components/native-tactile-bridge";
 import { NativeTabletChrome } from "@/components/native-tablet-chrome";
 import { NoteContextApproval } from "@/components/note-context-approval";
@@ -27,6 +26,7 @@ import { OutlookCalendarIntegration } from "@/components/outlook-calendar-integr
 import { OutlookGreenMobileChrome } from "@/components/outlook-green-mobile-chrome";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
+import { ResponsiveNativeSystemBehavior } from "@/components/responsive-native-system-behavior";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { SettingsVersionSurface } from "@/components/settings-version-surface";
 import { ShoppingKindSwitchBridge } from "@/components/shopping-kind-switch-bridge";
@@ -78,7 +78,7 @@ export default function Home() {
       <DesktopWebChrome />
       <NativeContextInteractions />
       <NativeTactileBridge />
-      <NativeSystemBehavior />
+      <ResponsiveNativeSystemBehavior />
       <NativeRuntimePolish />
       <MobileSelectedDateBridge />
       <MobileUsabilityBridge />
