@@ -16,10 +16,10 @@ type ActionSheetDrag = {
 };
 
 const SCROLL_KEY = "lifeos.native.tab-scroll.v1";
+const TOUCH_QUERY = "(max-width: 1024px)";
 
-function standaloneTouchShell(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    && window.matchMedia("(max-width: 1024px)").matches;
+function standaloneLifeOS(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true";
 }
 
 function currentCoreView(): CoreView | null {
@@ -75,8 +75,9 @@ function resetActionSheetDrag(drag: ActionSheetDrag, animate = true): void {
 
 export function NativeRuntimePolish() {
   useEffect(() => {
-    if (!standaloneTouchShell()) return;
+    if (!standaloneLifeOS()) return;
 
+    const media = window.matchMedia(TOUCH_QUERY);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const positions: Partial<Record<CoreView, number>> = {};
     let activeView = currentCoreView();
@@ -105,6 +106,7 @@ export function NativeRuntimePolish() {
     };
 
     const annotateFormInputs = () => {
+      if (!media.matches) return;
       document.querySelectorAll<HTMLInputElement>('.add-sheet input[type="number"]').forEach((input) => {
         input.inputMode = "decimal";
       });
@@ -118,6 +120,7 @@ export function NativeRuntimePolish() {
 
     const syncView = () => {
       syncFrame = 0;
+      if (!media.matches) return;
       annotateFormInputs();
       const next = currentCoreView();
       if (!next || next === activeView) return;
@@ -127,6 +130,7 @@ export function NativeRuntimePolish() {
       activeView = next;
       const restore = positions[next] ?? 0;
       window.requestAnimationFrame(() => {
+        if (!media.matches) return;
         const nextSurface = workspace();
         if (!nextSurface || currentCoreView() !== next) return;
         nextSurface.scrollTo({ top: restore, behavior: "auto" });
@@ -134,8 +138,29 @@ export function NativeRuntimePolish() {
     };
 
     const scheduleSync = () => {
-      if (syncFrame) return;
+      if (!media.matches || syncFrame) return;
       syncFrame = window.requestAnimationFrame(syncView);
+    };
+
+    const clearTouchState = () => {
+      if (syncFrame) {
+        window.cancelAnimationFrame(syncFrame);
+        syncFrame = 0;
+      }
+      if (actionDrag) {
+        resetActionSheetDrag(actionDrag, false);
+        actionDrag = null;
+      }
+    };
+
+    const onMediaChange = () => {
+      if (media.matches) {
+        activeView = currentCoreView();
+        scheduleSync();
+      } else {
+        persistScroll();
+        clearTouchState();
+      }
     };
 
     const observer = new MutationObserver(scheduleSync);
@@ -145,9 +170,11 @@ export function NativeRuntimePolish() {
       attributes: true,
       attributeFilter: ["data-active-view"],
     });
+    media.addEventListener("change", onMediaChange);
     scheduleSync();
 
     const onClick = (event: MouseEvent) => {
+      if (!media.matches) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const button = target.closest<HTMLButtonElement>('nav[aria-label="Primary navigation"] > button');
@@ -157,13 +184,14 @@ export function NativeRuntimePolish() {
       const surface = workspace();
       if (!surface || surface.scrollTop <= 8) return;
       window.requestAnimationFrame(() => {
+        if (!media.matches) return;
         workspace()?.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
         positions[view] = 0;
       });
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.isComposing) return;
+      if (!media.matches || event.key !== "Enter" || event.isComposing) return;
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
 
@@ -182,10 +210,13 @@ export function NativeRuntimePolish() {
       if (!next) return;
       event.preventDefault();
       next.focus({ preventScroll: true });
-      window.setTimeout(() => next.scrollIntoView({ block: "center", behavior: "auto" }), 40);
+      window.setTimeout(() => {
+        if (media.matches) next.scrollIntoView({ block: "center", behavior: "auto" });
+      }, 40);
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (!media.matches) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -211,13 +242,12 @@ export function NativeRuntimePolish() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!actionDrag || actionDrag.pointerId !== event.pointerId) return;
+      if (!media.matches || !actionDrag || actionDrag.pointerId !== event.pointerId) return;
       event.preventDefault();
       actionDrag.previousY = actionDrag.lastY;
       actionDrag.previousAt = actionDrag.lastAt;
       actionDrag.lastY = event.clientY;
       actionDrag.lastAt = event.timeStamp;
-
       const raw = event.clientY - actionDrag.startY;
       const y = raw < 0 ? Math.max(-10, raw * .12) : raw < 170 ? raw : 170 + (raw - 170) * .28;
       const progress = Math.min(1, Math.max(0, y) / 220);
@@ -229,6 +259,10 @@ export function NativeRuntimePolish() {
       if (!actionDrag || actionDrag.pointerId !== event.pointerId) return;
       const current = actionDrag;
       actionDrag = null;
+      if (!media.matches) {
+        resetActionSheetDrag(current, false);
+        return;
+      }
       const dy = Math.max(0, current.lastY - current.startY);
       const elapsed = Math.max(1, current.lastAt - current.previousAt);
       const velocity = (current.lastY - current.previousY) / elapsed;
@@ -266,8 +300,8 @@ export function NativeRuntimePolish() {
     return () => {
       persistScroll();
       observer.disconnect();
-      if (syncFrame) window.cancelAnimationFrame(syncFrame);
-      if (actionDrag) resetActionSheetDrag(actionDrag, false);
+      media.removeEventListener("change", onMediaChange);
+      clearTouchState();
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
