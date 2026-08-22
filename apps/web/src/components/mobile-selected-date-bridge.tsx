@@ -7,9 +7,12 @@ const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
 const SELECTED_DATE_DURATION_KEY = "lifeos.selected-date-duration-minutes.v1";
 const MOBILE_QUERY = "(max-width: 720px)";
 
+function standaloneLifeOS(): boolean {
+  return document.documentElement.dataset.lifeosStandalone === "true";
+}
+
 function standaloneMobile(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    && window.matchMedia(MOBILE_QUERY).matches;
+  return standaloneLifeOS() && window.matchMedia(MOBILE_QUERY).matches;
 }
 
 function inputTime(date: Date): string {
@@ -101,7 +104,7 @@ function applySelectedDate(): void {
 
 export function MobileSelectedDateBridge() {
   useEffect(() => {
-    if (!standaloneMobile()) return;
+    if (!standaloneLifeOS()) return;
 
     let frame = 0;
     const schedule = () => {
@@ -112,11 +115,14 @@ export function MobileSelectedDateBridge() {
       });
     };
 
+    const media = window.matchMedia(MOBILE_QUERY);
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
+    media.addEventListener("change", schedule);
     schedule();
     return () => {
       observer.disconnect();
+      media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
