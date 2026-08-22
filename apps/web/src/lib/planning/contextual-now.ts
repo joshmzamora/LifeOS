@@ -119,6 +119,7 @@ function taskForSession(snapshot: LifeOSSnapshot, session: WorkSession): Task | 
 
 function currentEvent(snapshot: LifeOSSnapshot, context: NextContext): Event | undefined {
   if (context.kind !== "current") return undefined;
+  if (context.eventId) return snapshot.events.find((event) => event.id === context.eventId);
   return snapshot.events.find((event) => event.title === context.title && event.start <= (context.start ?? event.start));
 }
 
@@ -162,19 +163,20 @@ export function recommendNow(input: ContextualNowInput): ContextualNowResult {
       title: nextContext.title,
       detail: nextContext.location ? `Now · ${nextContext.location}` : "Happening now",
       score: 900,
-      entityId: event?.id,
+      entityId: event?.id ?? nextContext.eventId,
       startsAt: nextContext.start,
       endsAt: nextContext.end,
     });
   } else if (nextContext.kind === "next" && (nextContext.minutesUntilStart ?? Number.POSITIVE_INFINITY) <= 30) {
     suggestions.push({
-      id: `event:${nextContext.title}:prepare`,
+      id: `event:${nextContext.eventId ?? nextContext.title}:prepare`,
       kind: "prepare_event",
       title: nextContext.title,
       detail: nextContext.leaveBy
         ? `Leave by ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(nextContext.leaveBy))}`
         : `Starts in ${nextContext.minutesUntilStart} min`,
       score: 760,
+      entityId: nextContext.eventId,
       startsAt: nextContext.start,
       endsAt: nextContext.end,
     });
@@ -217,11 +219,12 @@ export function recommendNow(input: ContextualNowInput): ContextualNowResult {
 
   if (nextContext.kind === "next") {
     suggestions.push({
-      id: `event:${nextContext.title}:next`,
+      id: `event:${nextContext.eventId ?? nextContext.title}:next`,
       kind: "prepare_event",
       title: nextContext.title,
       detail: `Next fixed item${nextContext.minutesUntilStart !== undefined ? ` · ${nextContext.minutesUntilStart} min` : ""}`,
       score: 80,
+      entityId: nextContext.eventId,
       startsAt: nextContext.start,
       endsAt: nextContext.end,
     });
