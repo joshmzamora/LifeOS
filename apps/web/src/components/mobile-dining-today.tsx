@@ -40,17 +40,17 @@ export function MobileDiningToday() {
         return;
       }
 
-      const workspace = document.querySelector<HTMLElement>(".workspace");
-      if (!workspace) {
+      const todayView = document.querySelector<HTMLElement>(".today-view");
+      if (!todayView) {
         clear();
         return;
       }
 
-      if (!inserted || !inserted.isConnected || inserted.parentElement !== workspace) {
+      if (!inserted || !inserted.isConnected || inserted.parentElement !== todayView) {
         inserted?.remove();
         inserted = document.createElement("div");
         inserted.dataset.lifeosDiningTodayHost = "true";
-        workspace.append(inserted);
+        todayView.append(inserted);
       }
       setHost((current) => current === inserted ? current : inserted);
     };
