@@ -73,10 +73,6 @@
 /* Appearance resolves after every platform layer so light/dark tokens win consistently. */
 @import "./dark-theme.css";
 
-/* Final calendar-only mobile refinement. */
-@import "./mobile-calendar-refinement.css";
-@import "./mobile-calendar-focus.css";
-
 /* Secondary tools keep touch behavior, then resolve onto the shared LifeOS palette. */
 @import "./mobile-secondary-ui.css";
 @import "./secondary-surface-theme.css";
@@ -84,8 +80,7 @@
 /* Add flows, confirmation sheets, and task actions resolve as one mobile overlay system. */
 @import "./mobile-overlay-ui.css";
 
-/* Audit consolidation resolves remaining mobile cascade conflicts without changing theme tokens. */
+/* Audit consolidation resolves remaining shared mobile conflicts without owning Calendar. */
 @import "./mobile-ui-audit.css";
 
-/* Calendar width must resolve after the audit layer so all seven days fit on phones. */
-@import "./mobile-calendar-week-strip.css";
+/* Phone Calendar is loaded once at page level after shared mobile fixes. */
