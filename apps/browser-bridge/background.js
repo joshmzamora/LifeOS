@@ -46,7 +46,15 @@ async function pendingRequests() {
 async function requestById(requestId) {
   const key = `${REQUEST_PREFIX}${requestId}`;
   const stored = await chrome.storage.session.get(key);
-  return stored[key] ? { key, ...stored[key] } : null;
+  const request = stored[key];
+  if (!request) return null;
+
+  if (typeof request.createdAt !== "number" || Date.now() - request.createdAt > MAX_REQUEST_AGE_MS) {
+    await chrome.storage.session.remove(key);
+    return null;
+  }
+
+  return { key, ...request };
 }
 
 async function createProviderTab(provider) {
@@ -86,10 +94,16 @@ async function focusTab(tabId) {
   }
 }
 
-async function finishRequest(message, sendResponse) {
+async function finishRequest(message, sender, sendResponse) {
   const request = await requestById(message.requestId);
   if (!request || typeof request.originTabId !== "number") {
     sendResponse({ ok: false, error: "The LifeOS request is no longer waiting." });
+    return;
+  }
+
+  const senderTabId = sender.tab?.id;
+  if (typeof request.assistantTabId === "number" && senderTabId !== request.assistantTabId) {
+    sendResponse({ ok: false, error: "This assistant tab does not own the LifeOS request." });
     return;
   }
 
@@ -185,7 +199,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "lifeos:assistant-response" || message.type === "lifeos:assistant-error") {
-    void finishRequest(message, sendResponse);
+    void finishRequest(message, sender, sendResponse);
     return true;
   }
 
