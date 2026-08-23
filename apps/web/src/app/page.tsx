@@ -1,5 +1,3 @@
-import "./calendar-profile-compare-fullscreen.css";
-import "./calendar-profile-compare-time-align.css";
 import "./desktop-todo-simple.css";
 import "./mobile-desktop-parity.css";
 import "./dark-theme.css";
@@ -7,10 +5,9 @@ import "./responsive-presentation.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
+import { CalendarClassesOnly } from "@/components/calendar-classes-only";
 import { CalendarDirectAddBridge } from "@/components/calendar-direct-add-bridge";
 import { CalendarInteractionLayer } from "@/components/calendar-interaction-layer";
-import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
-import { CalendarRoutineLayer } from "@/components/calendar-routine-layer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
@@ -75,14 +72,13 @@ export default function Home() {
       <MobileDiningToday />
       <MobileProfilesSurface />
       <AppearanceSettingsSurface />
+      <CalendarClassesOnly />
       <CalendarDirectAddBridge />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
       <ShoppingKindSwitchBridge />
       <WeekNativeCalendarBridge />
       <OutlookCalendarExperience />
-      <CalendarProfileCompare />
-      <CalendarRoutineLayer />
       <CalendarInteractionLayer />
       <MobileCalendarFocus />
       <DesktopCalendarWidthFix />
