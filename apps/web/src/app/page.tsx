@@ -1,7 +1,6 @@
 import "./outlook-green-mobile.css";
 import "./outlook-green-mobile-final.css";
 import "./mobile-bottom-nav-persistence.css";
-import "./desktop-calendar-clean.css";
 import "./calendar-profile-compare-fullscreen.css";
 import "./calendar-profile-compare-time-align.css";
 import "./today-command-composer-hidden.css";
