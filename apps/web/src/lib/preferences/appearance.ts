@@ -34,7 +34,7 @@ export function applyAppearance(appearance: LifeOSAppearance): "light" | "dark" 
   root.style.colorScheme = applied;
 
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  themeMeta?.setAttribute("content", applied === "dark" ? "#202020" : "#f4f1e8");
+  themeMeta?.setAttribute("content", applied === "dark" ? "#151917" : "#f4f1e8");
   return applied;
 }
 
