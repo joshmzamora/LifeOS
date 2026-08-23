@@ -68,7 +68,6 @@ export function MobileCalendarFocus() {
       if (!root || !scroller || !isMobileCalendar()) return;
       syncFocusState();
       root.dataset.mobileCalendarScrolling = "true";
-      document.documentElement.dataset.lifeosCalendarScrolling = "true";
       if (scrollTimer !== undefined) window.clearTimeout(scrollTimer);
       scrollTimer = window.setTimeout(stopScrollingState, SCROLL_IDLE_MS);
     };
