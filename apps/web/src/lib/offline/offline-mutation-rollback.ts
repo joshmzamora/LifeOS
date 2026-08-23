@@ -6,17 +6,23 @@ function compareOfflineMutationOrder(left: OfflineMutationRecord, right: Offline
 }
 
 /**
- * A mutation's snapshotBefore already contains every optimistic mutation that
- * was queued before it. When rolling that mutation back, replaying older queue
- * entries would apply those changes twice. Only still-pending entries queued
- * after the rollback anchor belong on top of snapshotBefore.
+ * snapshotBefore includes every optimistic mutation that existed when a record
+ * was queued. If an older mutation later failed, using a newer snapshotBefore
+ * would resurrect that rejected change during an undo/discard rollback. Anchor
+ * from the earliest failed predecessor (or the mutation being rolled back) and
+ * replay only the still-pending records that belong after that clean boundary.
  */
 export function projectSnapshotAfterOfflineRollback(
-  snapshotBefore: LifeOSSnapshot,
   anchor: OfflineMutationRecord,
   remaining: OfflineMutationRecord[],
 ): LifeOSSnapshot {
-  const later = remaining.filter((record) =>
-    record.status === "pending" && compareOfflineMutationOrder(record, anchor) > 0);
-  return projectPendingOfflineMutations(snapshotBefore, later);
+  const basis = remaining
+    .filter((record) => record.status === "failed" && compareOfflineMutationOrder(record, anchor) < 0)
+    .reduce(
+      (earliest, record) => compareOfflineMutationOrder(record, earliest) < 0 ? record : earliest,
+      anchor,
+    );
+  const laterPending = remaining.filter((record) =>
+    record.status === "pending" && compareOfflineMutationOrder(record, basis) > 0);
+  return projectPendingOfflineMutations(basis.snapshotBefore, laterPending);
 }
