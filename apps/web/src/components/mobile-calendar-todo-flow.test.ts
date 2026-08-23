@@ -55,4 +55,18 @@ describe("mobile Calendar and To Do flow", () => {
     expect(css).toContain('[class*="dayColumn"]:not([data-outlook-hidden="true"])');
     expect(css).toContain('[class*="allDayColumn"]:not([data-outlook-hidden="true"])');
   });
+
+  it("separates Calendar navigation state from one-time editor presets", () => {
+    const directAdd = read("./calendar-direct-add-bridge.tsx");
+    const selectedDate = read("./mobile-selected-date-bridge.tsx");
+
+    expect(directAdd).toContain('const CALENDAR_ADD_CONTEXT_STORAGE_KEY = "lifeos.calendar-add-context.v1";');
+    expect(directAdd).toContain("if (!event.isTrusted && markCalendarAddContext())");
+    expect(directAdd).not.toContain("return Boolean(window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY));");
+
+    expect(selectedDate).toContain('const CALENDAR_ADD_CONTEXT_STORAGE_KEY = "lifeos.calendar-add-context.v1";');
+    expect(selectedDate).toContain('window.sessionStorage.getItem(CALENDAR_ADD_CONTEXT_STORAGE_KEY) !== "true"');
+    expect(selectedDate).toContain("window.sessionStorage.removeItem(CALENDAR_ADD_CONTEXT_STORAGE_KEY);");
+    expect(selectedDate).not.toContain("window.sessionStorage.removeItem(SELECTED_DATE_STORAGE_KEY);");
+  });
 });
