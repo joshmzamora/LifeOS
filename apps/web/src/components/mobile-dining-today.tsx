@@ -71,7 +71,6 @@ export function MobileDiningToday() {
   const [diningError, setDiningError] = useState<string | null>(null);
   const [menuPeriods, setMenuPeriods] = useState<UtdDiningMenuPeriod[]>([]);
   const [activePeriodId, setActivePeriodId] = useState<string | null>(null);
-  const [menuLoading, setMenuLoading] = useState(false);
   const [menuLoaded, setMenuLoaded] = useState(false);
   const [menuMessage, setMenuMessage] = useState<string | null>(null);
   const [fullMenuOpen, setFullMenuOpen] = useState(false);
@@ -174,10 +173,6 @@ export function MobileDiningToday() {
     };
   }, [fullMenuOpen]);
 
-  useEffect(() => {
-    if (activePanel !== "menu") setFullMenuOpen(false);
-  }, [activePanel]);
-
   const openNow = dining?.openNow ?? [];
   const diningHallWest = useMemo(() => (
     dining?.locations?.find((location) => /dining\s+hall\s+west/i.test(location.venue)) ?? null
@@ -198,32 +193,44 @@ export function MobileDiningToday() {
     };
   }, [activeMenuPeriod]);
 
-  const loadMenu = useCallback(async (locationId: string) => {
-    setMenuLoading(true);
-    setMenuMessage(null);
-    try {
-      const params = new URLSearchParams({ locationId });
-      const response = await fetch(`/api/integrations/utd/dining/menu?${params}`, { cache: "no-store" });
-      const body = await response.json() as MenuResponse;
-      if (!response.ok) throw new Error(body.error || "Menu unavailable.");
-      const periods = body.periods ?? [];
-      setMenuPeriods(periods);
-      setActivePeriodId(periods[0]?.id ?? null);
-      setMenuMessage(body.message ?? (periods.length === 0 ? "No Dining Hall West menu is published right now." : null));
-    } catch {
-      setMenuPeriods([]);
-      setActivePeriodId(null);
-      setMenuMessage("The live Dining Hall West menu could not be loaded right now.");
-    } finally {
-      setMenuLoaded(true);
-      setMenuLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (activePanel !== "menu" || menuLoaded || menuLoading || !diningHallWest?.id) return;
-    void loadMenu(diningHallWest.id);
-  }, [activePanel, diningHallWest?.id, loadMenu, menuLoaded, menuLoading]);
+    if (activePanel !== "menu" || menuLoaded || !diningHallWest?.id) return;
+    const controller = new AbortController();
+    const locationId = diningHallWest.id;
+
+    void (async () => {
+      try {
+        const params = new URLSearchParams({ locationId });
+        const response = await fetch(`/api/integrations/utd/dining/menu?${params}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const body = await response.json() as MenuResponse;
+        if (!response.ok) throw new Error(body.error || "Menu unavailable.");
+        const periods = body.periods ?? [];
+        setMenuPeriods(periods);
+        setActivePeriodId(periods[0]?.id ?? null);
+        setMenuMessage(body.message ?? (periods.length === 0 ? "No Dining Hall West menu is published right now." : null));
+      } catch {
+        if (controller.signal.aborted) return;
+        setMenuPeriods([]);
+        setActivePeriodId(null);
+        setMenuMessage("The live Dining Hall West menu could not be loaded right now.");
+      } finally {
+        if (!controller.signal.aborted) setMenuLoaded(true);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [activePanel, diningHallWest?.id, menuLoaded]);
+
+  const menuLoading = activePanel === "menu" && Boolean(diningHallWest?.id) && !menuLoaded;
+
+  const togglePanel = (panel: DiningPanel) => {
+    const next = activePanel === panel ? null : panel;
+    if (next !== "menu") setFullMenuOpen(false);
+    setActivePanel(next);
+  };
 
   const toggleMenuCategory = useCallback((periodId: string, categoryId: string) => {
     const key = expansionKey(periodId, categoryId);
@@ -257,7 +264,7 @@ export function MobileDiningToday() {
               className={styles.card}
               type="button"
               aria-expanded={activePanel === "open"}
-              onClick={() => setActivePanel((current) => current === "open" ? null : "open")}
+              onClick={() => togglePanel("open")}
             >
               <span className={styles.icon}><BellRing aria-hidden="true" size={22} /></span>
               <span className={styles.copy}>
@@ -308,7 +315,7 @@ export function MobileDiningToday() {
               className={styles.card}
               type="button"
               aria-expanded={activePanel === "menu"}
-              onClick={() => setActivePanel((current) => current === "menu" ? null : "menu")}
+              onClick={() => togglePanel("menu")}
             >
               <span className={styles.icon}><Utensils aria-hidden="true" size={22} /></span>
               <span className={styles.copy}>

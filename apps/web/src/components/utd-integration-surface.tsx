@@ -87,7 +87,7 @@ function UtdSettings({
 
 export function UtdIntegrationSurface() {
   const [preferences, setPreferences] = useState<UtdIntegrationPreferences>(initialPreferences);
-  const [joshProfileActive, setJoshProfileActive] = useState(false);
+  const [joshProfileActive] = useState(activeProfileIsJosh);
   const [utdActive, setUtdActive] = useState(false);
   const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
   const [workspaceHost, setWorkspaceHost] = useState<HTMLElement | null>(null);
@@ -113,17 +113,12 @@ export function UtdIntegrationSurface() {
   }, [closeUtdView]);
 
   useEffect(() => {
-    setJoshProfileActive(activeProfileIsJosh());
-  }, []);
-
-  useEffect(() => {
     if (joshProfileActive && preferences.enabled) document.documentElement.dataset.lifeosUtdEnabled = "true";
     else delete document.documentElement.dataset.lifeosUtdEnabled;
-    if (!joshProfileActive) closeUtdView();
     return () => {
       delete document.documentElement.dataset.lifeosUtdEnabled;
     };
-  }, [closeUtdView, joshProfileActive, preferences.enabled]);
+  }, [joshProfileActive, preferences.enabled]);
 
   useEffect(() => {
     try {

@@ -113,6 +113,8 @@ export function MobileProfilesSurface() {
     };
     const show = () => {
       syncProfile();
+      setFeedsLoading(true);
+      setFeedMessage(null);
       setOpen(true);
       root.dataset.lifeosProfilesView = "true";
     };
@@ -135,8 +137,6 @@ export function MobileProfilesSurface() {
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setFeedsLoading(true);
-    setFeedMessage(null);
     void Promise.all(PROFILES.map(async (profile) => {
       if (!storedWorkspace(profile.id)) return [profile.id, undefined] as const;
       try {
@@ -318,7 +318,7 @@ export function MobileProfilesSurface() {
           })}
         </div>
 
-        <p className={styles.subscriptionNote}>Anyone with one of these links can read that profile's classes. Regenerate it if it is ever shared accidentally.</p>
+        <p className={styles.subscriptionNote}>Anyone with one of these links can read that profile’s classes. Regenerate it if it is ever shared accidentally.</p>
         {feedMessage && <p className={styles.feedMessage} role="status">{feedMessage}</p>}
       </section>
     </main>

@@ -59,7 +59,7 @@ describe("personal LifeOS profiles", () => {
     const coursework = JOSH_PROFILE.routines.find((routine) => routine.title === "Dallas College Calculus III · Online coursework");
     const catchUp = JOSH_PROFILE.routines.find((routine) => routine.title === "Dallas College Calculus III · Weekly catch-up");
 
-    expect(JOSH_PROFILE.version).toBe(2);
+    expect(JOSH_PROFILE.version).toBe(3);
     expect(JOSH_PROFILE.events.some((event) => event.title.includes("Dallas College Calculus III"))).toBe(false);
     expect(coursework).toMatchObject({
       active: true,

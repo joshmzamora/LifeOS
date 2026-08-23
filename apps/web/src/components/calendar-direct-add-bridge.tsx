@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const MANUAL_CLASS_TITLES_STORAGE_KEY = "lifeos.calendar-class-titles.v1";
+const MANUAL_CLASS_TITLES_CHANGE_EVENT = "lifeos:calendar-class-titles-change";
 const GENERIC_ADD_CLASSES = ["mobile-quick-add", "sidebar-add", "desktop-web-tool-primary"] as const;
 
 function normalizeTitle(value: string): string {
@@ -86,6 +87,7 @@ function rememberManualClassTitle(title: string): void {
       : [];
     if (titles.includes(normalized)) return;
     window.localStorage.setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...titles, normalized]));
+    window.dispatchEvent(new CustomEvent(MANUAL_CLASS_TITLES_CHANGE_EVENT));
   } catch {
     // Calendar quick-add remains usable even if local storage is unavailable.
   }

@@ -55,7 +55,8 @@ describe("offline rollback projection", () => {
 
     const restored = projectSnapshotAfterOfflineRollback(anchor, [failed]);
 
-    expect(restored.tasks[0]).toMatchObject({ completed: false, completedAt: undefined });
+    expect(restored.tasks[0]).toMatchObject({ completed: false });
+    expect(restored.tasks[0]).not.toHaveProperty("completedAt");
     expect(restored.routines[0].active).toBe(true);
   });
 
