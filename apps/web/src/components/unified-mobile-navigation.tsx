@@ -31,7 +31,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "profiles", label: "Profiles", icon: UsersRound },
-  { id: "apps", label: "Apps", icon: LayoutGrid },
+  { id: "apps", label: "More", icon: LayoutGrid },
 ];
 
 function readActiveView(): UnifiedView {
