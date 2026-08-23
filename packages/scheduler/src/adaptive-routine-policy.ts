@@ -19,15 +19,24 @@ function validWeekday(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= 6;
 }
 
+function boundedNumber(value: number, minimum: number, maximum: number, fallback: number): number {
+  if (Number.isNaN(value)) return fallback;
+  if (value === Infinity) return maximum;
+  if (value === -Infinity) return minimum;
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
 export function normalizeAdaptiveRoutinePolicy(policy: AdaptiveRoutinePolicy): AdaptiveRoutinePolicy {
   const preferredDays = [...new Set(policy.preferredDays ?? [])].filter(validWeekday).sort((a, b) => a - b);
   const avoidDays = [...new Set(policy.avoidDays ?? [])].filter(validWeekday).sort((a, b) => a - b);
+  const timesPerWeek = Math.round(boundedNumber(policy.timesPerWeek, 1, 7, 1));
   return {
-    timesPerWeek: Math.max(1, Math.min(7, Math.round(policy.timesPerWeek))),
+    timesPerWeek,
     ...(preferredDays.length > 0 ? { preferredDays } : {}),
     ...(avoidDays.length > 0 ? { avoidDays } : {}),
     ...(policy.recoveryHours !== undefined
-      ? { recoveryHours: Math.max(0, Math.min(168, policy.recoveryHours)) }
+      ? { recoveryHours: boundedNumber(policy.recoveryHours, 0, 168, 0) }
       : {}),
   };
 }
