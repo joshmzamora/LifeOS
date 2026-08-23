@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { tasksForTodayView, todoDueMeta } from "@/lib/today/today-todo";
 import styles from "./item-management.module.css";
+import mobileStyles from "./today-todo-list.module.css";
 
 const TODAY_TASK_PREVIEW_LIMIT = 4;
 
@@ -63,10 +64,10 @@ export function TodayTodoList({
           </div>
         </div>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <button className={styles.todoAdd} type="button" onClick={openTodoWorkspace}>
+          <button className={`${styles.todoAdd} ${mobileStyles.action}`} type="button" onClick={openTodoWorkspace}>
             Open <ChevronRight aria-hidden="true" size={14} />
           </button>
-          <button className={styles.todoAdd} type="button" onClick={onAddTask}>
+          <button className={`${styles.todoAdd} ${mobileStyles.action}`} type="button" onClick={onAddTask}>
             <Plus aria-hidden="true" size={14} /> Task
           </button>
         </span>
@@ -77,9 +78,9 @@ export function TodayTodoList({
           {previewTasks.map((task) => {
             const due = todoDueMeta(task, now);
             return (
-              <li className={styles.todoItem} key={task.id} data-task-id={task.id}>
+              <li className={`${styles.todoItem} ${mobileStyles.row}`} key={task.id} data-task-id={task.id}>
                 <button
-                  className={styles.todoCheck}
+                  className={`${styles.todoCheck} ${mobileStyles.check}`}
                   type="button"
                   onClick={() => onToggleTask(task.id)}
                   aria-label={`Complete: ${task.title}`}
@@ -97,7 +98,7 @@ export function TodayTodoList({
                     {task.estimatedMinutes ? <span>{task.estimatedMinutes} min</span> : null}
                   </div>
                 </div>
-                <div className={styles.actions} aria-label={`Manage ${task.title}`}>
+                <div className={`${styles.actions} ${mobileStyles.manage}`} aria-label={`Manage ${task.title}`}>
                   <button type="button" onClick={() => onEditTask(task.id)} aria-label={`Edit ${task.title}`}>
                     <Pencil aria-hidden="true" size={14} />
                   </button>
@@ -120,7 +121,7 @@ export function TodayTodoList({
             <strong>All clear</strong>
             <span>Add something you want to get done, even if it does not have a deadline yet.</span>
           </div>
-          <button className={styles.todoAdd} type="button" onClick={onAddTask}>Add task</button>
+          <button className={`${styles.todoAdd} ${mobileStyles.action}`} type="button" onClick={onAddTask}>Add task</button>
         </div>
       )}
 
