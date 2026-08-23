@@ -120,8 +120,15 @@ export function preflightFullWorkspaceRestore(
     + collisions.notes.length
     + collisions.personalState.length;
   const targetHasData = hasCountedData(existing) || hasPersonalState(target.personalState);
-  const backupHasMissingAudio = backup.completeness.missingAudioNoteIds.length > 0
-    || backup.completeness.audioIncluded < backup.completeness.audioExpected;
+  const inferredMissingAudioCount = Math.max(
+    0,
+    backup.completeness.audioExpected - backup.completeness.audioIncluded,
+  );
+  const missingAudioCount = Math.max(
+    backup.completeness.missingAudioNoteIds.length,
+    inferredMissingAudioCount,
+  );
+  const backupHasMissingAudio = missingAudioCount > 0;
   const sourceWorkspaceDiffers = Boolean(
     target.workspaceId && target.workspaceId !== backup.workspaceId,
   );
@@ -134,7 +141,7 @@ export function preflightFullWorkspaceRestore(
     warnings.push(`${collisionCount} incoming item${collisionCount === 1 ? "" : "s"} collide with existing IDs or personal state.`);
   }
   if (backupHasMissingAudio) {
-    warnings.push(`${backup.completeness.missingAudioNoteIds.length} voice recording${backup.completeness.missingAudioNoteIds.length === 1 ? " is" : "s are"} missing from this backup.`);
+    warnings.push(`${missingAudioCount} voice recording${missingAudioCount === 1 ? " is" : "s are"} missing from this backup.`);
   }
   if (sourceWorkspaceDiffers) {
     warnings.push("This backup came from a different LifeOS workspace.");
