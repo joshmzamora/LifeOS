@@ -67,13 +67,13 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
   return normalizePreferences(payload) satisfies LifeOSPreferences;
 }
 
-function applyRemote(namespace: PersonalStateNamespace, payload: unknown): void {
+function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boolean {
   const normalized = normalizedRemotePayload(namespace, payload);
-  if (!normalized) return;
+  if (!normalized) return false;
   try {
     window.localStorage.setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
   } catch {
-    return;
+    return false;
   }
 
   if (namespace === "academics") {
@@ -82,6 +82,7 @@ function applyRemote(namespace: PersonalStateNamespace, payload: unknown): void 
   window.dispatchEvent(new CustomEvent<AppliedPersonalStateDetail>(PERSONAL_STATE_APPLIED_EVENT, {
     detail: { namespace, payload: normalized },
   }));
+  return true;
 }
 
 export function WorkspacePersonalStateSync() {
@@ -99,8 +100,8 @@ export function WorkspacePersonalStateSync() {
           const local = currentPayload(namespace);
           const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace));
           if (cancelled) return;
-          if (hydrated.changed) applyRemote(namespace, hydrated.payload);
-          fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+          const applied = hydrated.changed ? applyRemote(namespace, hydrated.payload) : true;
+          fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : local));
         } catch {
           // A storage/backend failure in one namespace must not disable syncing for the others.
         }
@@ -130,8 +131,8 @@ export function WorkspacePersonalStateSync() {
               hasPersistedLocalValue(namespace),
             );
             if (hydrated.changed) {
-              applyRemote(namespace, hydrated.payload);
-              fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+              const applied = applyRemote(namespace, hydrated.payload);
+              fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
             } else if (previous === undefined) {
               fingerprints.current.set(namespace, nextFingerprint);
             }
