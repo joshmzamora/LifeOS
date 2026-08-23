@@ -14,9 +14,10 @@ export interface PreferenceStorage {
 }
 
 export const PREFERENCES_STORAGE_KEY = "lifeos.preferences";
+const SUNDAY_WEEK_START_MIGRATION_KEY = "lifeos.preferences.sunday-week-start.v1";
 
 export const DEFAULT_PREFERENCES: LifeOSPreferences = {
-  weekStartsOn: 1,
+  weekStartsOn: 0,
   planningDayStart: "07:00",
   planningDayEnd: "22:00",
   timeFormat: "12-hour",
@@ -52,13 +53,25 @@ export function normalizePreferences(value: unknown): LifeOSPreferences {
   };
 }
 
+function migrateWeekStartPreference(
+  storage: PreferenceStorage,
+  preferences: LifeOSPreferences,
+): LifeOSPreferences {
+  if (storage.getItem(SUNDAY_WEEK_START_MIGRATION_KEY) === "true") return preferences;
+
+  const migrated = { ...preferences, weekStartsOn: 0 as const };
+  storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(migrated));
+  storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
+  return migrated;
+}
+
 export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
   const serialized = storage.getItem(PREFERENCES_STORAGE_KEY);
-  if (!serialized) return { ...DEFAULT_PREFERENCES };
+  if (!serialized) return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   try {
-    return normalizePreferences(JSON.parse(serialized));
+    return migrateWeekStartPreference(storage, normalizePreferences(JSON.parse(serialized)));
   } catch {
-    return { ...DEFAULT_PREFERENCES };
+    return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   }
 }
 
