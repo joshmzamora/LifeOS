@@ -356,7 +356,7 @@
 
   .subscriptionActions button {
     flex: 1 1 auto;
-    min-height: 42px;
+    min-height: 44px;
   }
 }
 
