@@ -47,78 +47,6 @@
   line-height: 1.5;
 }
 
-.backupPanel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 28px;
-  align-items: center;
-  margin-top: 14px;
-  padding: 18px;
-  border: 1px solid var(--line-dark);
-  border-radius: 10px;
-  background: #fffef9;
-}
-
-.backupPanel strong {
-  display: block;
-  margin-bottom: 5px;
-  font-size: 13px;
-}
-
-.backupPanel p,
-.backupMessage {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 10px;
-  line-height: 1.55;
-}
-
-.backupActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.backupActions button {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 11px;
-  border: 1px solid var(--line-dark);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 720;
-}
-
-.backupActions button:first-child {
-  border-color: var(--green);
-  background: var(--green);
-  color: white;
-}
-
-.backupActions button:hover {
-  transform: translateY(-1px);
-}
-
-.backupMessage {
-  margin-top: 10px;
-}
-
-.hiddenInput {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (max-width: 620px) {
   .preferenceRow {
     grid-template-columns: 1fr;
@@ -132,16 +60,6 @@
 
   .timeRange {
     justify-content: flex-start;
-  }
-
-  .backupPanel {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .backupActions {
-    justify-content: flex-start;
-    flex-wrap: wrap;
   }
 
   :global(html[data-lifeos-standalone="true"]) .preferenceList {
@@ -195,48 +113,5 @@
 
   :global(html[data-lifeos-standalone="true"]) .preferenceNote {
     margin: 9px 4px 0;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .backupPanel {
-    gap: 16px;
-    margin-top: 10px;
-    padding: 16px;
-    border-color: rgba(255, 255, 255, 0.62);
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.48);
-    box-shadow:
-      0 7px 24px rgba(25, 32, 30, 0.05),
-      inset 0 1px 0 rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .backupActions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .backupActions button {
-    min-height: 44px;
-    justify-content: center;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.42);
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .backupActions button:first-child {
-    background: var(--green);
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .backupActions button:active {
-    transform: scale(.975);
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .backupMessage {
-    margin: 10px 4px 0;
-    padding: 9px 11px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--green-soft) 48%, transparent);
-    color: var(--green);
   }
 }

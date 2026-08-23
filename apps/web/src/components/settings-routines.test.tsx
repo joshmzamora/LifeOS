@@ -33,23 +33,22 @@ function renderSettings(routines: Routine[]): string {
       onEditRoutine: () => undefined,
       onSetRoutineActive: () => undefined,
       onDeleteRoutine: () => undefined,
-      onDownloadBackup: () => undefined,
-      onInspectBackup: async () => ({ itemCount: 0, changingWorkspace: false }),
-      onRestoreBackup: async () => false,
     }),
   );
 }
 
 describe("routine management UI", () => {
-  it("offers routine creation from an empty settings state", () => {
+  it("offers routine creation from an empty settings state without removed recovery or coordinator setup", () => {
     const html = renderSettings([]);
     expect(html).toContain("Routines");
     expect(html).toContain("Add routine");
     expect(html).toContain("No routines yet");
-    expect(html).toContain("Backup and recovery");
-    expect(html).toContain("Download backup");
-    expect(html).toContain("Restore backup");
-    expect(html).toContain("treat it like a password");
+    expect(html).toContain("Calendar");
+    expect(html).not.toContain("Backup and recovery");
+    expect(html).not.toContain("Download backup");
+    expect(html).not.toContain("Restore backup");
+    expect(html).not.toContain("Coordinator");
+    expect(html).not.toContain("Connected model");
   });
 
   it("renders active and inactive routines with edit, toggle, and delete controls", () => {
