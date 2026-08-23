@@ -120,6 +120,42 @@
   color: var(--green);
 }
 
+@media (min-width: 900px) {
+  :global(html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-today-recreation-host="true"]) {
+    grid-column: 1 !important;
+    grid-row: 11 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .root {
+    width: 100%;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--lifeos-desktop-border);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+}
+
+@media (min-width: 1180px) {
+  :global(html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-today-recreation-host="true"]) {
+    grid-column: 2 !important;
+    grid-row: 10 !important;
+    align-self: start !important;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .root {
+    padding: 16px;
+  }
+
+  .facilities {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+}
+
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .root {
     width: 100%;
