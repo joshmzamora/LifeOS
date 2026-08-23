@@ -1,5 +1,14 @@
 /* Fullscreen is opt-in. The default comparison stays a popup so the calendar
    remains visible behind it. */
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="1"] {
+  grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+}
+
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="2"],
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="3"] {
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+}
+
 section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
   width: 100vw !important;
   max-width: none !important;
@@ -26,9 +35,5 @@ section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="
     height: 100dvh !important;
     inset: 0 !important;
     padding-bottom: env(safe-area-inset-bottom) !important;
-  }
-
-  html[data-lifeos-standalone="true"] section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] ~ button[aria-label="Close schedule comparison"] {
-    bottom: 0 !important;
   }
 }
