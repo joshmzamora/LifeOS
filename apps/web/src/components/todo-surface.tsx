@@ -6,13 +6,13 @@ import { AlertCircle, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AddItemSheet } from "@/components/add-item-sheet";
+import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "@/components/navigation";
 import { TodoView } from "@/components/todo-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { DEFAULT_PREFERENCES, loadPreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
 
 function activeCoreView(): string | undefined {
-  return document.querySelector<HTMLElement>(".sidebar .primary-nav")?.dataset.activeView
-    ?? document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
+  return document.documentElement.dataset.lifeosActiveView;
 }
 
 export function TodoSurface() {
@@ -34,6 +34,7 @@ export function TodoSurface() {
 
   useEffect(() => {
     let frame = 0;
+    const root = document.documentElement;
     const sync = () => {
       frame = 0;
       const nextWorkspace = document.querySelector<HTMLElement>(".workspace");
@@ -41,10 +42,10 @@ export function TodoSurface() {
       const nextActive = activeCoreView() === "todo";
       setActive(nextActive);
       if (nextActive) {
-        document.documentElement.dataset.lifeosTodoView = "true";
+        root.dataset.lifeosTodoView = "true";
         if (!wasActive.current) void refresh();
       } else {
-        delete document.documentElement.dataset.lifeosTodoView;
+        delete root.dataset.lifeosTodoView;
         if (wasActive.current) {
           // Other LifeOS surfaces keep their own store instance. The existing
           // resume refresh hook makes this a lightweight cross-surface sync.
@@ -57,18 +58,16 @@ export function TodoSurface() {
       if (frame) return;
       frame = window.requestAnimationFrame(sync);
     };
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-active-view"],
-    });
+
+    const workspaceObserver = new MutationObserver(schedule);
+    workspaceObserver.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, schedule);
     schedule();
     return () => {
-      observer.disconnect();
+      workspaceObserver.disconnect();
+      window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, schedule);
       if (frame) window.cancelAnimationFrame(frame);
-      delete document.documentElement.dataset.lifeosTodoView;
+      delete root.dataset.lifeosTodoView;
     };
   }, [refresh]);
 
