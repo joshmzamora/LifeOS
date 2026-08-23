@@ -1,0 +1,161 @@
+import type { Event, LifeOSSnapshot } from "@lifeos/core";
+
+const CLASS_CATEGORY = "UT Dallas";
+const CALENDAR_TIME_ZONE = "America/Chicago";
+const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const;
+
+function escapeText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/,/g, "\\,")
+    .replace(/;/g, "\\;");
+}
+
+function foldLine(line: string): string {
+  const encoder = new TextEncoder();
+  const folded: string[] = [];
+  let current = "";
+  let currentBytes = 0;
+
+  for (const character of line) {
+    const bytes = encoder.encode(character).byteLength;
+    if (current && currentBytes + bytes > 74) {
+      folded.push(current);
+      current = ` ${character}`;
+      currentBytes = 1 + bytes;
+    } else {
+      current += character;
+      currentBytes += bytes;
+    }
+  }
+
+  if (current) folded.push(current);
+  return folded.join("\r\n");
+}
+
+function dateParts(value: string, timeZone = CALENDAR_TIME_ZONE): Record<string, string> | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  return Object.fromEntries(
+    formatter.formatToParts(date)
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+}
+
+function localDateTime(value: string): string | null {
+  const parts = dateParts(value);
+  if (!parts) return null;
+  const { year, month, day, hour, minute, second } = parts;
+  if (!year || !month || !day || !hour || !minute || !second) return null;
+  return `${year}${month}${day}T${hour}${minute}${second}`;
+}
+
+function utcDateTime(value: string): string | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function recurrenceRule(event: Event): string | null {
+  if (!event.recurrence || event.recurrence.frequency !== "weekly") return null;
+  const interval = Math.max(1, Math.floor(event.recurrence.interval || 1));
+  const days = (event.recurrence.daysOfWeek ?? [])
+    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
+    .map((day) => WEEKDAYS[day]);
+  const parts = [`FREQ=WEEKLY`, `INTERVAL=${interval}`];
+  if (days.length > 0) parts.push(`BYDAY=${days.join(",")}`);
+  if (event.recurrence.until) {
+    const until = utcDateTime(event.recurrence.until);
+    if (until) parts.push(`UNTIL=${until}`);
+  }
+  return parts.join(";");
+}
+
+function eventLocation(event: Event): string | null {
+  const notes = event.notes ?? "";
+  const explicit = /(?:^|\n)Location:\s*([^\n]+)/i.exec(notes)?.[1]?.trim();
+  return explicit || null;
+}
+
+function eventLines(event: Event): string[] {
+  const start = localDateTime(event.start);
+  const end = localDateTime(event.end);
+  if (!start || !end) return [];
+  const stamp = utcDateTime(event.updatedAt || event.createdAt) ?? utcDateTime(new Date().toISOString());
+  const rule = recurrenceRule(event);
+  const location = eventLocation(event);
+
+  return [
+    "BEGIN:VEVENT",
+    `UID:${escapeText(`lifeos-${event.id}@lifeos`)}`,
+    ...(stamp ? [`DTSTAMP:${stamp}`, `LAST-MODIFIED:${stamp}`] : []),
+    `SUMMARY:${escapeText(event.title)}`,
+    `DTSTART;TZID=${CALENDAR_TIME_ZONE}:${start}`,
+    `DTEND;TZID=${CALENDAR_TIME_ZONE}:${end}`,
+    ...(rule ? [`RRULE:${rule}`] : []),
+    ...(location ? [`LOCATION:${escapeText(location)}`] : []),
+    ...(event.notes ? [`DESCRIPTION:${escapeText(event.notes)}`] : []),
+    `CATEGORIES:${escapeText(CLASS_CATEGORY)}`,
+    "END:VEVENT",
+  ];
+}
+
+function timeZoneLines(): string[] {
+  return [
+    "BEGIN:VTIMEZONE",
+    `TZID:${CALENDAR_TIME_ZONE}`,
+    `X-LIC-LOCATION:${CALENDAR_TIME_ZONE}`,
+    "BEGIN:DAYLIGHT",
+    "TZOFFSETFROM:-0600",
+    "TZOFFSETTO:-0500",
+    "TZNAME:CDT",
+    "DTSTART:19700308T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+    "END:DAYLIGHT",
+    "BEGIN:STANDARD",
+    "TZOFFSETFROM:-0500",
+    "TZOFFSETTO:-0600",
+    "TZNAME:CST",
+    "DTSTART:19701101T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+    "END:STANDARD",
+    "END:VTIMEZONE",
+  ];
+}
+
+export function classCalendarEvents(snapshot: LifeOSSnapshot): Event[] {
+  return snapshot.events
+    .filter((event) => event.category === CLASS_CATEGORY && event.schedulingType === "fixed")
+    .sort((left, right) => left.start.localeCompare(right.start) || left.title.localeCompare(right.title));
+}
+
+export function renderLifeOSClassCalendar(snapshot: LifeOSSnapshot, profileLabel: string): string {
+  const label = profileLabel.trim() || "LifeOS";
+  const calendarName = `LifeOS - ${label}`;
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//LifeOS//Class Calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escapeText(calendarName)}`,
+    `X-WR-TIMEZONE:${CALENDAR_TIME_ZONE}`,
+    "X-PUBLISHED-TTL:PT4H",
+    ...timeZoneLines(),
+    ...classCalendarEvents(snapshot).flatMap(eventLines),
+    "END:VCALENDAR",
+  ];
+  return `${lines.map(foldLine).join("\r\n")}\r\n`;
+}
