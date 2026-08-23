@@ -87,6 +87,12 @@
     display: none !important;
   }
 
+  /* Calendar add is event-specific on phones. The selected day/time already comes
+     from the Calendar entry point, so don't make the user choose Event vs Task again. */
+  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] .add-sheet .kind-switch {
+    display: none !important;
+  }
+
   /* Seven equal date columns, no horizontal scrolling and no time-gutter spacer. */
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
     --week-time-width: 46px !important;
