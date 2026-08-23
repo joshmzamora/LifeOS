@@ -309,6 +309,10 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export function outlookCalendarIsLifeOSPublished(calendarName: string): boolean {
+  return /^LifeOS\s*-\s*/i.test(calendarName.trim());
+}
+
 function graphUtcDateTime(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const item = value as GraphDateTime;
@@ -389,7 +393,9 @@ async function fetchCalendars(): Promise<Array<{ id: string; name: string }>> {
     const calendar = value as GraphCalendar;
     const id = text(calendar.id);
     if (!id) return [];
-    return [{ id, name: text(calendar.name) || "Outlook" }];
+    const name = text(calendar.name) || "Outlook";
+    if (outlookCalendarIsLifeOSPublished(name)) return [];
+    return [{ id, name }];
   }).slice(0, MAX_CALENDARS);
 }
 
