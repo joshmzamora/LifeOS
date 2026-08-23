@@ -1,6 +1,15 @@
-/* The profile day comparison is a destination, not a modal card. Give it the
-   entire viewport on desktop and the installed phone app. */
-section[role="dialog"][aria-label="Compare profile calendars"] {
+/* Fullscreen is opt-in. The default comparison stays a popup so the calendar
+   remains visible behind it. */
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="1"] {
+  grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+}
+
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="2"],
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="3"] {
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+}
+
+section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
   width: 100vw !important;
   max-width: none !important;
   height: 100dvh !important;
@@ -14,25 +23,17 @@ section[role="dialog"][aria-label="Compare profile calendars"] {
   transform: none !important;
 }
 
-button[aria-label="Close schedule comparison"] {
-  inset: 0 !important;
-}
-
 @supports not (height: 100dvh) {
-  section[role="dialog"][aria-label="Compare profile calendars"] {
+  section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
     height: 100vh !important;
   }
 }
 
 @media (max-width: 720px) {
-  html[data-lifeos-standalone="true"] section[role="dialog"][aria-label="Compare profile calendars"] {
+  html[data-lifeos-standalone="true"] section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
     width: 100vw !important;
     height: 100dvh !important;
     inset: 0 !important;
     padding-bottom: env(safe-area-inset-bottom) !important;
-  }
-
-  html[data-lifeos-standalone="true"] button[aria-label="Close schedule comparison"] {
-    bottom: 0 !important;
   }
 }

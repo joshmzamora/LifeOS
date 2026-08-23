@@ -50,7 +50,7 @@
   inset: 5dvh auto auto 50%;
   z-index: 2147482400;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--compare-line);
   border-radius: 20px;
@@ -58,6 +58,10 @@
   color: var(--compare-ink);
   box-shadow: 0 28px 90px rgba(0, 0, 0, .28);
   transform: translateX(-50%);
+}
+
+.panel[data-fullscreen="true"] {
+  border-radius: 0;
 }
 
 :global(html[data-lifeos-theme="dark"]) .panel {
@@ -80,7 +84,7 @@
   border-bottom: 1px solid var(--compare-line);
 }
 
-.panelHeader > div {
+.headingCopy {
   min-width: 0;
 }
 
@@ -107,6 +111,13 @@
   font-size: 13px;
 }
 
+.headerActions,
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .close {
   width: 40px;
   height: 40px;
@@ -121,8 +132,35 @@
   cursor: pointer;
 }
 
+.fullscreenButton,
+.peopleButton {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--compare-line);
+  border-radius: 10px;
+  background: var(--compare-surface);
+  color: var(--compare-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fullscreenButton:hover,
+.peopleButton:hover,
+.peopleButton[data-active="true"],
+.close:hover {
+  background: var(--compare-surface-2);
+}
+
 .toolbar {
   min-height: 58px;
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -162,9 +200,183 @@
 }
 
 .dateControls button:hover,
-.filter:hover,
-.close:hover {
+.filter:hover {
   background: var(--compare-surface-2);
+}
+
+.peoplePickerWrap {
+  position: relative;
+}
+
+.profilePicker {
+  width: min(360px, calc(100vw - 32px));
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  overflow: hidden;
+  border: 1px solid var(--compare-line);
+  border-radius: 16px;
+  background: var(--compare-surface);
+  color: var(--compare-ink);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .22);
+}
+
+.profilePickerHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--compare-line);
+}
+
+.profilePickerHeader strong,
+.profilePickerHeader small,
+.choiceCopy strong,
+.choiceCopy small,
+.selectAllRow strong,
+.selectAllRow small {
+  display: block;
+}
+
+.profilePickerHeader strong {
+  font-size: 14px;
+}
+
+.profilePickerHeader small,
+.choiceCopy small,
+.selectAllRow small {
+  margin-top: 2px;
+  color: var(--compare-muted);
+  font-size: 10px;
+}
+
+.profilePickerHeader > button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--compare-muted);
+  cursor: pointer;
+}
+
+.profilePickerHeader > button:hover {
+  background: var(--compare-surface-2);
+  color: var(--compare-ink);
+}
+
+.selectAllRow,
+.profileChoice {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+}
+
+.selectAllRow {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--compare-line);
+  background: color-mix(in srgb, var(--compare-green) 5%, var(--compare-surface));
+}
+
+.selectAllRow input,
+.profileChoice input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--compare-green);
+}
+
+.profileChoices {
+  padding: 6px;
+}
+
+.profileChoice {
+  min-height: 58px;
+  padding: 7px 10px;
+  border-radius: 10px;
+}
+
+.profileChoice:hover {
+  background: var(--compare-surface-2);
+}
+
+.profileChoice[data-current="true"] {
+  cursor: default;
+  opacity: .82;
+}
+
+.choiceAvatar {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--compare-surface-2);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.choiceAvatar[data-profile="josh"] {
+  background: color-mix(in srgb, var(--compare-green) 18%, var(--compare-surface));
+  color: var(--compare-green);
+}
+
+.choiceAvatar[data-profile="joel"] {
+  background: color-mix(in srgb, #4c7fd1 16%, var(--compare-surface));
+  color: #4c7fd1;
+}
+
+.choiceAvatar[data-profile="arav"] {
+  background: color-mix(in srgb, #9b6fd0 16%, var(--compare-surface));
+  color: #8a5ac2;
+}
+
+.choiceCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.choiceCopy strong,
+.selectAllRow strong {
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.profilePickerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--compare-line);
+  background: var(--compare-bg);
+}
+
+.profilePickerFooter span {
+  color: var(--compare-muted);
+  font-size: 10px;
+}
+
+.profilePickerFooter button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--compare-green);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .filter {
@@ -184,6 +396,21 @@
   border-color: color-mix(in srgb, var(--compare-green) 55%, var(--compare-line));
   background: color-mix(in srgb, var(--compare-green) 12%, var(--compare-bg));
   color: var(--compare-green);
+}
+
+.selectionHint {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--compare-line);
+  background: color-mix(in srgb, var(--compare-green) 8%, var(--compare-surface));
+  color: var(--compare-green);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  text-align: center;
 }
 
 .timelineScroller {
@@ -235,7 +462,18 @@
 .columns {
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.columns[data-count="1"] {
+  grid-template-columns: minmax(320px, 1fr);
+}
+
+.columns[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(280px, 1fr));
+}
+
+.columns[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(250px, 1fr));
 }
 
 .profileColumn {
@@ -284,6 +522,11 @@
 .profileColumn[data-profile="joel"] .avatar {
   background: color-mix(in srgb, #4c7fd1 16%, var(--compare-surface));
   color: color-mix(in srgb, #4c7fd1 82%, var(--compare-ink));
+}
+
+.profileColumn[data-profile="arav"] .avatar {
+  background: color-mix(in srgb, #9b6fd0 16%, var(--compare-surface));
+  color: color-mix(in srgb, #9b6fd0 82%, var(--compare-ink));
 }
 
 .profileHeader strong,
@@ -354,6 +597,12 @@
   background: color-mix(in srgb, #4c7fd1 8%, var(--compare-surface));
 }
 
+.profileColumn[data-profile="arav"] .event {
+  border-color: color-mix(in srgb, #9b6fd0 25%, var(--compare-line));
+  border-left-color: #9b6fd0;
+  background: color-mix(in srgb, #9b6fd0 8%, var(--compare-surface));
+}
+
 .event strong,
 .event span,
 .event small {
@@ -419,10 +668,10 @@
 
   :global(html[data-lifeos-standalone="true"]) .backdrop {
     bottom: calc(72px + max(env(safe-area-inset-bottom), 7px));
-    background: rgba(0, 0, 0, .28);
+    background: rgba(0, 0, 0, .42);
   }
 
-  :global(html[data-lifeos-standalone="true"]) .panel {
+  :global(html[data-lifeos-standalone="true"]) .panel:not([data-fullscreen="true"]) {
     --compare-bg: #111111;
     --compare-surface: #1f1f1f;
     --compare-surface-2: #181818;
@@ -430,36 +679,45 @@
     --compare-muted: #9c9c9c;
     --compare-line: #343434;
     --compare-green: #5bd58a;
-    width: 100%;
-    height: auto;
-    position: fixed;
-    inset: 0 0 calc(72px + max(env(safe-area-inset-bottom), 7px));
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    transform: none;
+    width: calc(100vw - 24px);
+    height: min(78dvh, 760px);
+    inset: auto auto calc(84px + max(env(safe-area-inset-bottom), 7px)) 50%;
+    border: 1px solid var(--compare-line);
+    border-radius: 20px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .44);
+    transform: translateX(-50%);
   }
 
   .panelHeader {
-    min-height: calc(94px + env(safe-area-inset-top));
-    padding: calc(env(safe-area-inset-top) + 20px) 16px 14px;
+    min-height: 82px;
+    padding: 14px 14px 12px;
   }
 
   .panelHeader h2 {
-    font-size: 26px;
+    font-size: 22px;
   }
 
   .panelHeader p {
-    max-width: 74vw;
+    max-width: 52vw;
     overflow: hidden;
-    font-size: 11px;
+    font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .fullscreenButton {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+
+  .fullscreenButton span {
+    display: none;
+  }
+
   .toolbar {
     min-height: 54px;
-    padding: 8px 12px;
+    padding: 8px 10px;
   }
 
   .dateControls button {
@@ -469,15 +727,49 @@
     font-size: 11px;
   }
 
+  .peopleButton {
+    width: 36px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  .peopleButton span {
+    display: none;
+  }
+
   .filter {
     min-height: 34px;
     padding-inline: 10px;
     font-size: 10px;
   }
 
+  .profilePicker {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: calc(96px + max(env(safe-area-inset-bottom), 7px));
+    left: 12px;
+    width: auto;
+    max-height: 64dvh;
+    overflow: auto;
+    border-radius: 18px;
+  }
+
   .timelineGrid {
     min-width: 100%;
     grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .columns[data-count="1"] {
+    grid-template-columns: minmax(260px, 1fr);
+  }
+
+  .columns[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+  }
+
+  .columns[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(210px, 1fr));
   }
 
   .timeRail > span {
@@ -532,14 +824,14 @@
     gap: 7px;
   }
 
+  .toolbarActions {
+    justify-content: flex-end;
+  }
+
   .dateControls {
     width: 100%;
     display: grid;
     grid-template-columns: 36px 1fr 36px;
-  }
-
-  .filter {
-    align-self: flex-start;
   }
 
   .timelineGrid {
