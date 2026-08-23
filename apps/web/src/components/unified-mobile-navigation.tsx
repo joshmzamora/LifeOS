@@ -12,7 +12,7 @@ import {
   Sun,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   LIFEOS_CORE_NAVIGATE_EVENT,
   LIFEOS_CORE_VIEW_CHANGED_EVENT,
@@ -23,6 +23,8 @@ import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = AppView | "utd" | "gym" | "notes" | "profiles";
 type TabId = "today" | "calendar" | "todo" | "apps";
+
+const MOBILE_CALENDAR_VIEW_KEY = "lifeos.calendar.outlook-view.mobile.v1";
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "today", label: "Today", icon: Sun },
@@ -92,6 +94,16 @@ export function UnifiedMobileNavigation() {
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const activeTab = drawerOpen ? "apps" : tabForView(activeView);
+
+  useLayoutEffect(() => {
+    try {
+      if (window.localStorage.getItem(MOBILE_CALENDAR_VIEW_KEY) === null) {
+        window.localStorage.setItem(MOBILE_CALENDAR_VIEW_KEY, "three");
+      }
+    } catch {
+      // Calendar view persistence is optional.
+    }
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -164,7 +176,7 @@ export function UnifiedMobileNavigation() {
             aria-label="Close apps menu"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className={styles.drawer} aria-label="LifeOS apps">
+          <aside className={styles.drawer} aria-label="LifeOS apps" data-lifeos-more-drawer="true">
             <header className={styles.drawerHeader}>
               <div data-mobile-desktop-drawer-brand="true">
                 <span aria-hidden="true">L</span>
@@ -176,25 +188,10 @@ export function UnifiedMobileNavigation() {
             </header>
 
             <nav className={styles.drawerItems} aria-label="LifeOS destinations">
-              <button type="button" data-active={activeView === "today"} onClick={() => openDestination("today")}>
-                <Sun aria-hidden="true" size={21} />
-                <span>Today</span>
-              </button>
-              <button type="button" data-active={activeView === "week"} onClick={() => openDestination("week")}>
-                <CalendarDays aria-hidden="true" size={21} />
-                <span>Calendar</span>
-              </button>
-              <button type="button" data-active={activeView === "todo"} onClick={() => openDestination("todo")}>
-                <ListChecks aria-hidden="true" size={21} />
-                <span>To Do</span>
-              </button>
               <button type="button" data-active={activeView === "profiles"} onClick={() => openDestination("profiles")}>
                 <UsersRound aria-hidden="true" size={21} />
                 <span>Profiles</span>
               </button>
-
-              <span className={styles.drawerDivider} aria-hidden="true" />
-
               {joshProfileActive && (
                 <button type="button" data-active={activeView === "notes"} onClick={() => openDestination("notes")}>
                   <NotebookPen aria-hidden="true" size={21} />
