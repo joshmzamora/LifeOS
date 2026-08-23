@@ -3,6 +3,12 @@
    only owns selected-day visibility and scroll-driven focus behavior. */
 
 @media (max-width: 720px) {
+  /* The workspace already reserves room for the floating bottom navigation.
+     Do not reserve that space a second time inside Calendar. */
+  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] [data-week-calendar="true"] {
+    padding-bottom: 0 !important;
+  }
+
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header,
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1,
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="range"],
