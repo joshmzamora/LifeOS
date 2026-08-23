@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const MANUAL_CLASS_TITLES_STORAGE_KEY = "lifeos.calendar-class-titles.v1";
 const GENERIC_ADD_CLASSES = ["mobile-quick-add", "sidebar-add", "desktop-web-tool-primary"] as const;
 
 function visibleCalendar(): HTMLElement | null {
@@ -33,9 +34,85 @@ function letPresetClickReachReact(add: HTMLButtonElement): void {
   });
 }
 
+function calendarNewEventSheet(): HTMLElement | null {
+  if (!visibleCalendar()) return null;
+  for (const sheet of document.querySelectorAll<HTMLElement>(".add-sheet")) {
+    if (sheet.getClientRects().length === 0) continue;
+    if (sheet.querySelector<HTMLElement>("#add-sheet-title")?.textContent?.trim() === "New event") return sheet;
+  }
+  return null;
+}
+
+function decorateCalendarEventSheet(): void {
+  const sheet = calendarNewEventSheet();
+  if (!sheet) return;
+  sheet.dataset.lifeosCalendarQuickAdd = "true";
+
+  // Calendar already chose Event, so do not expose the generic Event / Task /
+  // Shopping type switch inside this editor.
+  const kindSwitch = sheet.querySelector<HTMLElement>(".kind-switch");
+  if (kindSwitch) {
+    kindSwitch.style.setProperty("display", "none", "important");
+    kindSwitch.setAttribute("aria-hidden", "true");
+  }
+
+  const submit = sheet.querySelector<HTMLButtonElement>('form.item-form button[type="submit"].button-primary');
+  if (submit) {
+    const label = submit.disabled ? "Adding…" : "Add";
+    if (submit.textContent !== label) submit.textContent = label;
+  }
+}
+
+function rememberManualClassTitle(title: string): void {
+  const normalized = title.trim();
+  if (!normalized) return;
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    const titles = Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
+    if (titles.includes(normalized)) return;
+    window.localStorage.setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...titles, normalized]));
+  } catch {
+    // Calendar quick-add remains usable even if local storage is unavailable.
+  }
+}
+
 /** Calendar Add always means Event. To Do keeps its Task / Shopping picker. */
 export function CalendarDirectAddBridge() {
   useEffect(() => {
+    let pendingQuickAddTitle: string | null = null;
+    let frame = 0;
+
+    const syncQuickAdd = () => {
+      frame = 0;
+      decorateCalendarEventSheet();
+
+      if (!pendingQuickAddTitle || !visibleCalendar()) return;
+      const proposalTitle = document.querySelector<HTMLElement>("#proposal-sheet-title");
+      if (!proposalTitle || proposalTitle.textContent?.trim() !== "Check this change") return;
+      const proposalSheet = proposalTitle.closest<HTMLElement>(".add-sheet");
+      const apply = proposalSheet?.querySelector<HTMLButtonElement>("button.button-primary");
+      if (!apply || apply.disabled || !apply.textContent?.includes("Apply changes")) return;
+
+      const title = pendingQuickAddTitle;
+      pendingQuickAddTitle = null;
+      rememberManualClassTitle(title);
+      apply.click();
+    };
+
+    const scheduleSync = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(syncQuickAdd);
+    };
+
+    const handleSubmit = (event: SubmitEvent) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const sheet = form.closest<HTMLElement>(".add-sheet");
+      if (!sheet || sheet !== calendarNewEventSheet()) return;
+      pendingQuickAddTitle = form.querySelector<HTMLInputElement>('input[name="title"]')?.value.trim() || null;
+      scheduleSync();
+    };
+
     const handleClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -68,10 +145,26 @@ export function CalendarDirectAddBridge() {
       eventAdd.click();
     };
 
+    const observer = new MutationObserver(scheduleSync);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["disabled"],
+    });
+
     // Capture at window level so this runs before AddFlowEnhancer's
     // document-level picker handler on both desktop and mobile.
     window.addEventListener("click", handleClick, true);
-    return () => window.removeEventListener("click", handleClick, true);
+    window.addEventListener("submit", handleSubmit, true);
+    scheduleSync();
+    return () => {
+      window.removeEventListener("click", handleClick, true);
+      window.removeEventListener("submit", handleSubmit, true);
+      observer.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   return null;
