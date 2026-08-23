@@ -1,5 +1,5 @@
 /* To Do is task-only, so its task editor never needs the shared item-type switch. */
-html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] .add-sheet .kind-switch {
+html[data-lifeos-todo-view="true"] .add-sheet .kind-switch {
   display: none !important;
 }
 
