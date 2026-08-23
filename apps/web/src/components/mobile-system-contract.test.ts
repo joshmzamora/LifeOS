@@ -16,17 +16,21 @@ describe("mobile presentation contract", () => {
     expect(page).not.toContain("mobile-calendar-pc-fix.css");
   });
 
-  it("loads targeted mobile bugfixes after page presentation layers", () => {
+  it("loads targeted mobile bugfixes before the canonical phone calendar layer", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");
-    const bugfixes = read("../app/mobile-bugfixes.css");
 
     expect(page.indexOf('import "./mobile-bugfixes.css";')).toBeGreaterThan(
       page.indexOf('import "./responsive-presentation.css";'),
     );
+    expect(page.indexOf('import "./mobile-calendar-refinement.css";')).toBeGreaterThan(
+      page.indexOf('import "./mobile-bugfixes.css";'),
+    );
+    expect(page.indexOf('import "./mobile-calendar-focus.css";')).toBeGreaterThan(
+      page.indexOf('import "./mobile-calendar-refinement.css";'),
+    );
     expect(globalUi).not.toContain('@import "./mobile-bugfixes.css";');
-    expect(bugfixes).toContain("grid-template-rows: auto auto minmax(0, 1fr) !important;");
-    expect(bugfixes).toContain("repeat(7, minmax(0, 1fr)) !important;");
+    expect(globalUi).not.toContain("mobile-calendar-week-strip.css");
   });
 
   it("keeps the phone primary navigation at four destinations", () => {
@@ -47,28 +51,23 @@ describe("mobile presentation contract", () => {
     expect(bugfixes.slice(primaryButtonRule, primaryButtonRule + 220)).not.toContain("min-height: 42px !important;");
   });
 
-  it("keeps mobile calendar controls touch-safe in normal and focus modes", () => {
-    const bugfixes = read("../app/mobile-bugfixes.css");
+  it("keeps mobile calendar controls touch-safe without restoring the removed range switch", () => {
+    const refinement = read("../app/mobile-calendar-refinement.css");
     const focus = read("../app/mobile-calendar-focus.css");
-    const finalViewSwitchButton = bugfixes.lastIndexOf(
-      'html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch > button {',
+    const normalHeaderButton = refinement.indexOf(
+      'html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] button {',
     );
-    const focusViewSwitchButton = focus.lastIndexOf(
-      'html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-view-switch button {',
-    );
-    const focusHeaderButton = focus.lastIndexOf(
+    const focusHeaderButton = focus.indexOf(
       'html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] > header [class*="controls"] button {',
     );
 
-    expect(finalViewSwitchButton).toBeGreaterThan(-1);
-    expect(bugfixes.slice(finalViewSwitchButton, finalViewSwitchButton + 180)).toContain("min-height: 44px !important;");
-    expect(bugfixes.slice(finalViewSwitchButton, finalViewSwitchButton + 180)).not.toContain("min-height: 38px !important;");
-    expect(focusViewSwitchButton).toBeGreaterThan(-1);
-    expect(focus.slice(focusViewSwitchButton, focusViewSwitchButton + 180)).toContain("min-height: 44px !important;");
-    expect(focus.slice(focusViewSwitchButton, focusViewSwitchButton + 180)).not.toContain("min-height: 26px !important;");
+    expect(normalHeaderButton).toBeGreaterThan(-1);
+    expect(refinement.slice(normalHeaderButton, normalHeaderButton + 300)).toContain("min-height: 44px !important;");
     expect(focusHeaderButton).toBeGreaterThan(-1);
     expect(focus.slice(focusHeaderButton, focusHeaderButton + 300)).toContain("min-height: 44px !important;");
-    expect(focus.slice(focusHeaderButton, focusHeaderButton + 300)).not.toContain("min-height: 31px !important;");
+    expect(refinement).toContain(".lifeos-outlook-calendar-toolbar,");
+    expect(refinement).toContain("display: none !important;");
+    expect(focus).not.toContain("lifeos-outlook-view-switch");
   });
 
   it("keeps mobile add-sheet actions touch-safe", () => {
