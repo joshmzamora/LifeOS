@@ -38,6 +38,25 @@ describe("calendar helpers", () => {
     expect(occurrences.map((item) => item.start.getDay())).toEqual([1, 3]);
   });
 
+  it("does not include non-recurring events that only touch a range boundary", () => {
+    const rangeStart = new Date(2026, 7, 4, 0, 0, 0, 0);
+    const rangeEnd = new Date(2026, 7, 5, 0, 0, 0, 0);
+    const endsAtStart: Event = {
+      ...baseEvent,
+      id: "ends-at-start",
+      start: new Date(2026, 7, 3, 23).toISOString(),
+      end: rangeStart.toISOString(),
+    };
+    const startsAtEnd: Event = {
+      ...baseEvent,
+      id: "starts-at-end",
+      start: rangeEnd.toISOString(),
+      end: new Date(2026, 7, 5, 1).toISOString(),
+    };
+
+    expect(expandEvents([endsAtStart, startsAtEnd], rangeStart, rangeEnd)).toEqual([]);
+  });
+
   it("keeps recurring week intervals stable across daylight-saving changes", () => {
     const originalTimeZone = process.env.TZ;
     process.env.TZ = "America/Chicago";
