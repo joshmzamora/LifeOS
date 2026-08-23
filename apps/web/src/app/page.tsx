@@ -50,6 +50,7 @@ import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface
 import { ResponsiveNativeSystemBehavior } from "@/components/responsive-native-system-behavior";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { SettingsVersionSurface } from "@/components/settings-version-surface";
+import { SharedCalendarEvent } from "@/components/shared-calendar-event";
 import { ShoppingKindSwitchBridge } from "@/components/shopping-kind-switch-bridge";
 import { TabletMoreNotes } from "@/components/tablet-more-notes";
 import { TodayRecreationHours } from "@/components/today-recreation-hours";
@@ -97,6 +98,7 @@ export default function Home() {
       <WeekNativeCalendarBridge />
       <OutlookCalendarExperience />
       <CalendarProfileCompare />
+      <SharedCalendarEvent />
       <CalendarInteractionLayer />
       <MobileCalendarFocus />
       <DesktopCalendarWidthFix />
