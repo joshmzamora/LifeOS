@@ -1,0 +1,38 @@
+/* The profile day comparison is a destination, not a modal card. Give it the
+   entire viewport on desktop and the installed phone app. */
+section[role="dialog"][aria-label="Compare profile calendars"] {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+button[aria-label="Close schedule comparison"] {
+  inset: 0 !important;
+}
+
+@supports not (height: 100dvh) {
+  section[role="dialog"][aria-label="Compare profile calendars"] {
+    height: 100vh !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] section[role="dialog"][aria-label="Compare profile calendars"] {
+    width: 100vw !important;
+    height: 100dvh !important;
+    inset: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+
+  html[data-lifeos-standalone="true"] button[aria-label="Close schedule comparison"] {
+    bottom: 0 !important;
+  }
+}
