@@ -8,6 +8,7 @@ import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
 import { CalendarClassesOnly } from "@/components/calendar-classes-only";
 import { CalendarDirectAddBridge } from "@/components/calendar-direct-add-bridge";
+import { CalendarEventDropPersistence } from "@/components/calendar-event-drop-persistence";
 import { CalendarInteractionLayer } from "@/components/calendar-interaction-layer";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
@@ -75,6 +76,7 @@ export default function Home() {
       <AppearanceSettingsSurface />
       <CalendarClassesOnly />
       <CalendarDirectAddBridge />
+      <CalendarEventDropPersistence />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
       <ShoppingKindSwitchBridge />
