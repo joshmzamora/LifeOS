@@ -73,13 +73,14 @@ export function expandEvents(events: Event[], rangeStart: Date, rangeEnd: Date):
     const recurrenceEnd = event.recurrence.until ? new Date(event.recurrence.until) : rangeEnd;
     const days = event.recurrence.daysOfWeek ?? [originalStart.getDay()];
     const anchorWeek = startOfWeek(originalStart);
+    const searchStart = startOfLocalDay(new Date(rangeStart.getTime() - Math.max(0, duration)));
 
     for (
-      let day = startOfLocalDay(rangeStart);
-      day <= rangeEnd;
+      let day = searchStart;
+      day < rangeEnd;
       day = addDays(day, 1)
     ) {
-      if (day < startOfLocalDay(originalStart) || day > recurrenceEnd || !days.includes(day.getDay())) {
+      if (day < startOfLocalDay(originalStart) || !days.includes(day.getDay())) {
         continue;
       }
 
@@ -95,12 +96,21 @@ export function expandEvents(events: Event[], rangeStart: Date, rangeEnd: Date):
         originalStart.getHours(),
         originalStart.getMinutes(),
       );
+      const occurrenceEnd = new Date(occurrenceStart.getTime() + duration);
+      if (
+        occurrenceStart < originalStart ||
+        occurrenceStart > recurrenceEnd ||
+        occurrenceStart >= rangeEnd ||
+        occurrenceEnd <= rangeStart
+      ) {
+        continue;
+      }
       occurrences.push({
         ...event,
         eventId: event.id,
         occurrenceId: `${event.id}:${toDateInputValue(day)}`,
         start: occurrenceStart,
-        end: new Date(occurrenceStart.getTime() + duration),
+        end: occurrenceEnd,
       });
     }
   }
