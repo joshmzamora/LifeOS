@@ -7,14 +7,21 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile calendar week strip", () => {
-  it("keeps all seven days visible without a horizontal view switch", () => {
-    const cascade = read("../app/lifeos-ui.css");
+  it("keeps all seven days visible and removes the phone view switch", () => {
+    const page = read("../app/page.tsx");
     const css = read("../app/mobile-calendar-week-strip.css");
 
-    expect(cascade).toContain('@import "./mobile-ui-audit.css";\n\n/* Calendar width must resolve after the audit layer so all seven days fit on phones. */\n@import "./mobile-calendar-week-strip.css";');
-    expect(css).toContain('.lifeos-outlook-calendar-toolbar {\n    display: none !important;');
-    expect(css).toContain('grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;');
-    expect(css).toContain('[class*="dayTab"] {');
+    const bugfixImport = page.indexOf('import "./mobile-bugfixes.css";');
+    const finalImport = page.indexOf('import "./mobile-calendar-week-strip.css";');
+    expect(bugfixImport).toBeGreaterThan(-1);
+    expect(finalImport).toBeGreaterThan(bugfixImport);
+
+    expect(css).toContain('html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar');
+    expect(css).toContain("display: none !important;");
+    expect(css).toContain('grid-template-columns: repeat(7, minmax(0, 1fr)) !important;');
+    expect(css).toContain('[class*="dayStripSpacer"]');
+    expect(css).toContain('display: none !important;');
+    expect(css).toContain('[class*="dayTab"]');
     expect(css).toContain('min-width: 0 !important;');
     expect(css).toContain('overflow-x: hidden !important;');
     expect(css).toContain('touch-action: pan-y !important;');
