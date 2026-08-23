@@ -2,6 +2,15 @@
   display: none !important;
 }
 
+@media (min-width: 900px) {
+  :global(html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"] > strong) {
+    background: var(--green) !important;
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+    opacity: 1 !important;
+  }
+}
+
 @media (min-width: 1100px) {
   :global(html[data-lifeos-desktop-web="true"] .workspace:has([data-week-calendar="true"])) {
     padding: 28px clamp(24px, 2.2vw, 44px) 48px !important;
