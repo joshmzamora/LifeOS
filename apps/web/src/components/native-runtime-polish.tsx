@@ -38,7 +38,7 @@ function navButtonView(button: HTMLButtonElement): CoreView | null {
   const label = button.textContent?.replace(/\s+/g, " ").trim().toLowerCase();
   if (label === "today") return "today";
   if (label === "to do") return "todo";
-  if (label === "week") return "week";
+  if (label === "week" || label === "calendar") return "week";
   return null;
 }
 
