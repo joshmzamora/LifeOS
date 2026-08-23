@@ -27,7 +27,16 @@ export function estimateTransition(
   return { travelMinutes, preparationMinutes, totalMinutes, leaveBy };
 }
 
+function normalizedLocation(value?: string): string | undefined {
+  const normalized = value?.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+  return normalized || undefined;
+}
+
 export function defaultCampusTransition(from?: string, to?: string): TransitionRule {
-  if (!from || !to || from === to) return { from, to, mode: "walk", minutes: 5, preparationMinutes: 5 };
+  const normalizedFrom = normalizedLocation(from);
+  const normalizedTo = normalizedLocation(to);
+  if (!normalizedFrom || !normalizedTo || normalizedFrom === normalizedTo) {
+    return { from, to, mode: "walk", minutes: 5, preparationMinutes: 5 };
+  }
   return { from, to, mode: "walk", minutes: 10, preparationMinutes: 5 };
 }
