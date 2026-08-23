@@ -6,11 +6,12 @@ import { resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/person
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import styles from "./mobile-profiles-surface.module.css";
 
-type ProfileId = "josh" | "joel";
+type ProfileId = "josh" | "joel" | "arav";
 
 const PROFILES: Array<{ id: ProfileId; label: string; initial: string }> = [
   { id: "josh", label: "Josh", initial: "J" },
   { id: "joel", label: "Joel", initial: "J" },
+  { id: "arav", label: "Arav", initial: "A" },
 ];
 
 function workspaceKey(profileId: ProfileId): string {
@@ -19,8 +20,8 @@ function workspaceKey(profileId: ProfileId): string {
 
 function currentProfileId(): ProfileId {
   try {
-    const profile = resolvePersonalProfile(window.localStorage);
-    return profile?.id === "joel" ? "joel" : "josh";
+    const profileId = resolvePersonalProfile(window.localStorage)?.id;
+    return profileId === "joel" || profileId === "arav" ? profileId : "josh";
   } catch {
     return "josh";
   }
