@@ -7,6 +7,7 @@ import "./calendar-profile-compare-fullscreen.css";
 import "./calendar-profile-compare-time-align.css";
 import "./today-command-composer-hidden.css";
 import "./desktop-todo-simple.css";
+import "./mobile-desktop-parity.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
@@ -21,6 +22,7 @@ import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurface } from "@/components/gym-surface";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarFocus } from "@/components/mobile-calendar-focus";
+import { MobileDesktopChrome } from "@/components/mobile-desktop-chrome";
 import { MobileDiningToday } from "@/components/mobile-dining-today";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { MobileQuietAssistant } from "@/components/mobile-quiet-assistant";
@@ -75,6 +77,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <MobileDesktopChrome />
       <MobileDiningToday />
       <MobileProfilesSurface />
       <AppearanceSettingsSurface />
