@@ -401,20 +401,21 @@
 
   .toolbar {
     top: max(0px, env(safe-area-inset-top));
-    gap: 4px;
+    gap: 6px;
     margin: 0 0 10px;
     padding: 4px 0 6px;
   }
   .filters { width: 100%; gap: 12px; padding-right: 2px; }
-  .filters button { min-height: 28px; font-size: 10.5px; }
-  .tools { gap: 3px; }
-  .search { min-height: 34px; border-radius: 9px; }
-  .search input { height: 32px; font-size: 16px; }
+  .filters button { min-height: 44px; font-size: 10.5px; }
+  .tools { gap: 4px; }
+  .search { min-height: 44px; border-radius: 10px; }
+  .search input { height: 42px; font-size: 16px; }
+  .search button { width: 36px; height: 36px; }
   .search kbd { display: none; }
   .sortControl {
-    width: 34px;
-    min-width: 34px;
-    min-height: 34px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
     justify-content: center;
     padding: 0;
   }
@@ -426,12 +427,12 @@
   .groupHeader h2 { font-size: 10px; }
 
   .task {
-    min-height: 52px;
-    grid-template-columns: 30px minmax(0, 1fr) 28px;
+    min-height: 56px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 2px;
     padding: 4px 0;
   }
-  .check { width: 30px; height: 40px; }
+  .check { width: 44px; height: 44px; }
   .taskBody { gap: 2px; padding: 4px 0; }
   .taskTitle { font-size: 14px; }
   .notes { font-size: 9.5px; }
@@ -440,7 +441,7 @@
   .task[data-completed="true"] .due,
   .task[data-completed="true"] .effort { display: none; }
   .effort { display: none; }
-  .more { width: 28px; height: 40px; opacity: .48; }
+  .more { width: 44px; height: 44px; opacity: .62; }
 
   .menu {
     width: auto;
@@ -464,7 +465,7 @@
   .titleRow h1 { font-size: 27px; }
   .filters { gap: 10px; }
   .filters button { font-size: 10px; }
-  .task { grid-template-columns: 28px minmax(0, 1fr) 28px; }
+  .task { grid-template-columns: 44px minmax(0, 1fr) 44px; }
   .meta > span:nth-of-type(n+4) { display: none; }
 }
 
