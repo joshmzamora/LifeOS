@@ -249,7 +249,8 @@
     right: 10px !important;
     bottom: 10px !important;
     min-width: 54px !important;
-    height: 40px !important;
+    height: 44px !important;
+    min-height: 44px !important;
     border-radius: 12px !important;
     background: color-mix(in srgb, var(--surface) 91%, transparent) !important;
     box-shadow: 0 5px 16px rgba(25, 32, 30, .12) !important;
