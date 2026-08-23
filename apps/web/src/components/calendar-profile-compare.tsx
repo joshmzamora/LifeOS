@@ -1,10 +1,18 @@
 "use client";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { ChevronLeft, ChevronRight, UsersRound, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  UsersRound,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { expandEvents } from "@/lib/dates/calendar";
+import { ARAV_PROFILE } from "@/lib/personalization/arav-profile";
 import { JOSH_PROFILE } from "@/lib/personalization/josh-profile";
 import { JOEL_PROFILE } from "@/lib/personalization/joel-profile";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -12,7 +20,7 @@ import { WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 import styles from "./calendar-profile-compare.module.css";
 
-type ProfileId = "josh" | "joel";
+type ProfileId = "josh" | "joel" | "arav";
 
 type ComparableEvent = {
   title: string;
@@ -34,10 +42,16 @@ type DayEvent = {
 
 type DaySchedules = Record<ProfileId, DayEvent[]>;
 
-const PROFILE_LABELS: Record<ProfileId, string> = { josh: "Josh", joel: "Joel" };
+const PROFILE_IDS: ProfileId[] = ["josh", "joel", "arav"];
+const PROFILE_LABELS: Record<ProfileId, string> = {
+  josh: "Josh",
+  joel: "Joel",
+  arav: "Arav",
+};
 const PROFILE_EVENTS: Record<ProfileId, ComparableEvent[]> = {
   josh: JOSH_PROFILE.events,
   joel: JOEL_PROFILE.events,
+  arav: ARAV_PROFILE.events,
 };
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",
@@ -65,13 +79,6 @@ function addDays(date: Date, amount: number): Date {
   return next;
 }
 
-function dayKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function selectedCalendarDate(): Date {
   const root = weekRoot();
   if (!root) return startOfDay(new Date());
@@ -81,7 +88,12 @@ function selectedCalendarDate(): Date {
   );
   if (tabs.length !== 7) return startOfDay(new Date());
 
-  const selectedIndex = Math.max(0, tabs.findIndex((tab) => tab.dataset.selected === "true" || tab.getAttribute("aria-pressed") === "true"));
+  const selectedIndex = Math.max(
+    0,
+    tabs.findIndex(
+      (tab) => tab.dataset.selected === "true" || tab.getAttribute("aria-pressed") === "true",
+    ),
+  );
   const firstDayNumber = Number(tabs[0]?.querySelector("strong")?.textContent);
   if (!Number.isFinite(firstDayNumber)) return startOfDay(new Date());
 
@@ -102,14 +114,19 @@ function selectedCalendarDate(): Date {
   }
   if (!Number.isFinite(year)) year = new Date().getFullYear();
 
-  const first = new Date(year, monthIndex >= 0 ? monthIndex : new Date().getMonth(), firstDayNumber);
+  const first = new Date(
+    year,
+    monthIndex >= 0 ? monthIndex : new Date().getMonth(),
+    firstDayNumber,
+  );
   first.setHours(0, 0, 0, 0);
   return addDays(first, selectedIndex);
 }
 
 function currentProfileId(): ProfileId {
   try {
-    return resolvePersonalProfile(window.localStorage)?.id === "joel" ? "joel" : "josh";
+    const id = resolvePersonalProfile(window.localStorage)?.id;
+    return PROFILE_IDS.includes(id as ProfileId) ? (id as ProfileId) : "josh";
   } catch {
     return "josh";
   }
@@ -122,6 +139,10 @@ function profileWorkspaceId(profileId: ProfileId): string | null {
   } catch {
     return null;
   }
+}
+
+function emptySchedules(): DaySchedules {
+  return { josh: [], joel: [], arav: [] };
 }
 
 function normalizeExpandedEvents(events: LifeOSEvent[], date: Date): DayEvent[] {
@@ -179,7 +200,12 @@ function recurringOccurrence(event: ComparableEvent, occurrenceDate: Date): DayE
   }
 
   const start = new Date(candidateDay);
-  start.setHours(templateStart.getHours(), templateStart.getMinutes(), templateStart.getSeconds(), templateStart.getMilliseconds());
+  start.setHours(
+    templateStart.getHours(),
+    templateStart.getMinutes(),
+    templateStart.getSeconds(),
+    templateStart.getMilliseconds(),
+  );
   if (recurrence.until && start.getTime() > Date.parse(recurrence.until)) return null;
 
   const end = new Date(start.getTime() + Math.max(1, templateEnd.getTime() - templateStart.getTime()));
@@ -203,7 +229,9 @@ function staticEventsForDay(events: ComparableEvent[], date: Date): DayEvent[] {
     if (recurrence) {
       for (const occurrenceDate of [addDays(dayStart, -1), dayStart]) {
         const occurrence = recurringOccurrence(event, occurrenceDate);
-        if (occurrence && occurrence.end > dayStart && occurrence.start < dayEnd) result.push(occurrence);
+        if (occurrence && occurrence.end > dayStart && occurrence.start < dayEnd) {
+          result.push(occurrence);
+        }
       }
       continue;
     }
@@ -225,12 +253,18 @@ function staticEventsForDay(events: ComparableEvent[], date: Date): DayEvent[] {
   return result.sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime());
 }
 
-async function profileEventsForDay(profileId: ProfileId, date: Date, active: boolean): Promise<DayEvent[]> {
+async function profileEventsForDay(
+  profileId: ProfileId,
+  date: Date,
+  active: boolean,
+): Promise<DayEvent[]> {
   try {
     const workspaceId = active ? undefined : profileWorkspaceId(profileId) ?? undefined;
     if (!active && !workspaceId) return staticEventsForDay(PROFILE_EVENTS[profileId], date);
     const snapshot = await new WorkerLifeOSRepository({ workspaceId }).getSnapshot();
-    if (!active && snapshot.events.length === 0) return staticEventsForDay(PROFILE_EVENTS[profileId], date);
+    if (!active && snapshot.events.length === 0) {
+      return staticEventsForDay(PROFILE_EVENTS[profileId], date);
+    }
     return normalizeExpandedEvents(snapshot.events, date);
   } catch {
     return staticEventsForDay(PROFILE_EVENTS[profileId], date);
@@ -252,18 +286,17 @@ function locationLabel(notes?: string): string | null {
   return first.replace(/^Location:\s*/i, "");
 }
 
-function profileColorToken(profileId: ProfileId): string {
-  return profileId === "josh" ? "josh" : "joel";
-}
-
 export function CalendarProfileCompare() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [profilePickerOpen, setProfilePickerOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [date, setDate] = useState(() => startOfDay(new Date()));
   const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
+  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(PROFILE_IDS);
   const [classesOnly, setClassesOnly] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [schedules, setSchedules] = useState<DaySchedules>({ josh: [], joel: [] });
+  const [schedules, setSchedules] = useState<DaySchedules>(() => emptySchedules());
 
   useEffect(() => {
     let frame = 0;
@@ -272,13 +305,22 @@ export function CalendarProfileCompare() {
       const root = weekRoot();
       const nextHost = root ? headerActionsHost(root) : null;
       setHost((current) => current === nextHost ? current : nextHost);
-      if (!root) setOpen(false);
+      if (!root) {
+        setOpen(false);
+        setProfilePickerOpen(false);
+        setFullscreen(false);
+      }
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(sync);
     };
     const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-active-view"] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-active-view"],
+    });
     window.addEventListener("resize", schedule);
     schedule();
     return () => {
@@ -290,8 +332,12 @@ export function CalendarProfileCompare() {
 
   useEffect(() => {
     const openCompare = () => {
-      setActiveProfile(currentProfileId());
+      const current = currentProfileId();
+      setActiveProfile(current);
+      setSelectedProfiles(PROFILE_IDS);
       setDate(selectedCalendarDate());
+      setFullscreen(false);
+      setProfilePickerOpen(true);
       setOpen(true);
     };
     window.addEventListener("lifeos:open-calendar-profile-compare", openCompare);
@@ -301,41 +347,68 @@ export function CalendarProfileCompare() {
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      if (profilePickerOpen) {
+        setProfilePickerOpen(false);
+      } else if (fullscreen) {
+        setFullscreen(false);
+      } else {
+        setOpen(false);
+      }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [open]);
+  }, [fullscreen, open, profilePickerOpen]);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    const current = activeProfile;
+    const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
     setLoading(true);
-    void Promise.all([
-      profileEventsForDay("josh", date, current === "josh"),
-      profileEventsForDay("joel", date, current === "joel"),
-    ]).then(([josh, joel]) => {
-      if (!cancelled) setSchedules({ josh, joel });
+
+    void Promise.all(
+      requestedProfiles.map(async (profileId) => [
+        profileId,
+        await profileEventsForDay(profileId, date, profileId === activeProfile),
+      ] as const),
+    ).then((entries) => {
+      if (cancelled) return;
+      const next = emptySchedules();
+      for (const [profileId, events] of entries) next[profileId] = events;
+      setSchedules(next);
     }).finally(() => {
       if (!cancelled) setLoading(false);
     });
+
     return () => {
       cancelled = true;
     };
-  }, [activeProfile, date, open]);
+  }, [activeProfile, date, open, selectedProfiles]);
 
-  const otherProfile: ProfileId = activeProfile === "josh" ? "joel" : "josh";
+  const orderedProfiles = useMemo<ProfileId[]>(() => [
+    activeProfile,
+    ...PROFILE_IDS.filter(
+      (profileId) => profileId !== activeProfile && selectedProfiles.includes(profileId),
+    ),
+  ], [activeProfile, selectedProfiles]);
+
+  const comparedProfiles = useMemo(
+    () => orderedProfiles.filter((profileId) => profileId !== activeProfile),
+    [activeProfile, orderedProfiles],
+  );
+  const allSelected = PROFILE_IDS.every((profileId) => selectedProfiles.includes(profileId));
+
   const visibleSchedules = useMemo<DaySchedules>(() => {
     if (!classesOnly) return schedules;
     return {
       josh: schedules.josh.filter((event) => event.category === "UT Dallas"),
       joel: schedules.joel.filter((event) => event.category === "UT Dallas"),
+      arav: schedules.arav.filter((event) => event.category === "UT Dallas"),
     };
   }, [classesOnly, schedules]);
 
   const range = useMemo(() => {
-    const events = [...visibleSchedules[activeProfile], ...visibleSchedules[otherProfile]];
+    const events = orderedProfiles.flatMap((profileId) => visibleSchedules[profileId]);
     const starts = events.map((event) => minutesIntoDay(event.start));
     const ends = events.map((event) => minutesIntoDay(event.end));
     const earliest = starts.length ? Math.min(...starts) : 8 * 60;
@@ -343,14 +416,31 @@ export function CalendarProfileCompare() {
     const startMinute = Math.max(0, Math.min(8 * 60, Math.floor((earliest - 30) / 60) * 60));
     const endMinute = Math.min(24 * 60, Math.max(18 * 60, Math.ceil((latest + 30) / 60) * 60));
     return { startMinute, endMinute };
-  }, [activeProfile, otherProfile, visibleSchedules]);
+  }, [orderedProfiles, visibleSchedules]);
 
   const canvasHeight = Math.max(540, (range.endMinute - range.startMinute) * PIXELS_PER_MINUTE);
   const hourMarks = useMemo(() => {
     const marks: number[] = [];
-    for (let minute = range.startMinute; minute <= range.endMinute; minute += 60) marks.push(minute);
+    for (let minute = range.startMinute; minute <= range.endMinute; minute += 60) {
+      marks.push(minute);
+    }
     return marks;
   }, [range.endMinute, range.startMinute]);
+
+  const toggleProfile = (profileId: ProfileId) => {
+    if (profileId === activeProfile) return;
+    setSelectedProfiles((current) => {
+      const next = new Set(current);
+      if (next.has(profileId)) next.delete(profileId);
+      else next.add(profileId);
+      next.add(activeProfile);
+      return PROFILE_IDS.filter((id) => next.has(id));
+    });
+  };
+
+  const toggleAllProfiles = () => {
+    setSelectedProfiles(allSelected ? [activeProfile] : PROFILE_IDS);
+  };
 
   if (!host) return null;
 
@@ -358,7 +448,7 @@ export function CalendarProfileCompare() {
     <div className={styles.action} data-calendar-profile-compare-action="true">
       <button
         type="button"
-        aria-label="Compare this day with another profile"
+        aria-label="Compare this day with other profiles"
         aria-expanded={open}
         onClick={() => window.dispatchEvent(new Event("lifeos:open-calendar-profile-compare"))}
       >
@@ -374,7 +464,11 @@ export function CalendarProfileCompare() {
   const renderColumn = (profileId: ProfileId) => {
     const events = visibleSchedules[profileId];
     return (
-      <section className={styles.profileColumn} data-profile={profileColorToken(profileId)} aria-label={`${PROFILE_LABELS[profileId]} schedule`}>
+      <section
+        className={styles.profileColumn}
+        data-profile={profileId}
+        aria-label={`${PROFILE_LABELS[profileId]} schedule`}
+      >
         <header className={styles.profileHeader}>
           <span className={styles.avatar} aria-hidden="true">{PROFILE_LABELS[profileId][0]}</span>
           <div>
@@ -397,15 +491,26 @@ export function CalendarProfileCompare() {
             const dayEnd = addDays(dayStart, 1);
             const clippedStart = event.start < dayStart ? dayStart : event.start;
             const clippedEnd = event.end > dayEnd ? dayEnd : event.end;
-            const top = Math.max(0, (minutesIntoDay(clippedStart) - range.startMinute) * PIXELS_PER_MINUTE);
-            const rawHeight = Math.max(1, (clippedEnd.getTime() - clippedStart.getTime()) / 60_000) * PIXELS_PER_MINUTE;
+            const top = Math.max(
+              0,
+              (minutesIntoDay(clippedStart) - range.startMinute) * PIXELS_PER_MINUTE,
+            );
+            const rawHeight = Math.max(
+              1,
+              (clippedEnd.getTime() - clippedStart.getTime()) / 60_000,
+            ) * PIXELS_PER_MINUTE;
             const eventStyle: CSSProperties = {
               top,
               height: Math.max(38, rawHeight),
             };
             const location = locationLabel(event.notes);
             return (
-              <article className={styles.event} style={eventStyle} key={event.key} title={`${event.title} · ${timeLabel(event.start)}–${timeLabel(event.end)}`}>
+              <article
+                className={styles.event}
+                style={eventStyle}
+                key={event.key}
+                title={`${event.title} · ${timeLabel(event.start)}–${timeLabel(event.end)}`}
+              >
                 <strong>{event.title}</strong>
                 <span>{timeLabel(event.start)}–{timeLabel(event.end)}</span>
                 {location ? <small>{location}</small> : null}
@@ -419,42 +524,185 @@ export function CalendarProfileCompare() {
 
   const comparison = createPortal(
     <>
-      <button className={styles.backdrop} type="button" aria-label="Close schedule comparison" onClick={() => setOpen(false)} />
-      <section className={styles.panel} role="dialog" aria-modal="true" aria-label="Compare profile calendars">
+      <button
+        className={styles.backdrop}
+        type="button"
+        aria-label="Close schedule comparison"
+        onClick={() => setOpen(false)}
+      />
+      <section
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Compare profile calendars"
+        data-fullscreen={fullscreen}
+        data-profile-count={orderedProfiles.length}
+      >
         <header className={styles.panelHeader}>
-          <div>
+          <div className={styles.headingCopy}>
             <span className={styles.eyebrow}>Calendar</span>
             <h2>Compare schedules</h2>
-            <p>{date.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+            <p>
+              {date.toLocaleDateString([], {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </p>
           </div>
-          <button className={styles.close} type="button" aria-label="Close comparison" onClick={() => setOpen(false)}>
-            <X aria-hidden="true" size={22} />
-          </button>
+          <div className={styles.headerActions}>
+            <button
+              className={styles.fullscreenButton}
+              type="button"
+              aria-label={fullscreen ? "Exit full screen comparison" : "Open comparison full screen"}
+              onClick={() => setFullscreen((current) => !current)}
+            >
+              {fullscreen
+                ? <Minimize2 aria-hidden="true" size={18} />
+                : <Maximize2 aria-hidden="true" size={18} />}
+              <span>{fullscreen ? "Exit full screen" : "Full screen"}</span>
+            </button>
+            <button
+              className={styles.close}
+              type="button"
+              aria-label="Close comparison"
+              onClick={() => setOpen(false)}
+            >
+              <X aria-hidden="true" size={22} />
+            </button>
+          </div>
         </header>
 
         <div className={styles.toolbar}>
           <div className={styles.dateControls}>
-            <button type="button" aria-label="Previous day" onClick={() => setDate((current) => addDays(current, -1))}>
+            <button
+              type="button"
+              aria-label="Previous day"
+              onClick={() => setDate((current) => addDays(current, -1))}
+            >
               <ChevronLeft aria-hidden="true" size={19} />
             </button>
             <button type="button" onClick={() => setDate(startOfDay(new Date()))}>Today</button>
-            <button type="button" aria-label="Next day" onClick={() => setDate((current) => addDays(current, 1))}>
+            <button
+              type="button"
+              aria-label="Next day"
+              onClick={() => setDate((current) => addDays(current, 1))}
+            >
               <ChevronRight aria-hidden="true" size={19} />
             </button>
           </div>
-          <button
-            type="button"
-            className={styles.filter}
-            data-active={classesOnly}
-            aria-pressed={classesOnly}
-            onClick={() => setClassesOnly((current) => !current)}
-          >
-            Classes only
-          </button>
+
+          <div className={styles.toolbarActions}>
+            <div className={styles.peoplePickerWrap}>
+              <button
+                type="button"
+                className={styles.peopleButton}
+                data-active={profilePickerOpen}
+                aria-expanded={profilePickerOpen}
+                aria-haspopup="dialog"
+                onClick={() => setProfilePickerOpen((current) => !current)}
+              >
+                <UsersRound aria-hidden="true" size={17} />
+                <span>{orderedProfiles.length} {orderedProfiles.length === 1 ? "person" : "people"}</span>
+              </button>
+
+              {profilePickerOpen ? (
+                <div className={styles.profilePicker} role="dialog" aria-label="Choose profiles to compare">
+                  <div className={styles.profilePickerHeader}>
+                    <div>
+                      <strong>Compare with</strong>
+                      <small>Your current profile stays included.</small>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close profile picker"
+                      onClick={() => setProfilePickerOpen(false)}
+                    >
+                      <X aria-hidden="true" size={18} />
+                    </button>
+                  </div>
+
+                  <label className={styles.selectAllRow}>
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleAllProfiles}
+                    />
+                    <span>
+                      <strong>Select all</strong>
+                      <small>Show every profile side by side</small>
+                    </span>
+                  </label>
+
+                  <div className={styles.profileChoices}>
+                    {PROFILE_IDS.map((profileId) => {
+                      const isCurrent = profileId === activeProfile;
+                      const checked = selectedProfiles.includes(profileId);
+                      return (
+                        <label
+                          className={styles.profileChoice}
+                          data-current={isCurrent}
+                          key={profileId}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={isCurrent}
+                            onChange={() => toggleProfile(profileId)}
+                          />
+                          <span
+                            className={styles.choiceAvatar}
+                            data-profile={profileId}
+                            aria-hidden="true"
+                          >
+                            {PROFILE_LABELS[profileId][0]}
+                          </span>
+                          <span className={styles.choiceCopy}>
+                            <strong>{PROFILE_LABELS[profileId]}</strong>
+                            <small>{isCurrent ? "Current profile" : "Include in comparison"}</small>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div className={styles.profilePickerFooter}>
+                    <span>
+                      {comparedProfiles.length > 0
+                        ? `Comparing with ${comparedProfiles.length} ${comparedProfiles.length === 1 ? "profile" : "profiles"}`
+                        : "Choose at least one other profile"}
+                    </span>
+                    <button type="button" onClick={() => setProfilePickerOpen(false)}>Done</button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              className={styles.filter}
+              data-active={classesOnly}
+              aria-pressed={classesOnly}
+              onClick={() => setClassesOnly((current) => !current)}
+            >
+              Classes only
+            </button>
+          </div>
         </div>
 
+        {comparedProfiles.length === 0 ? (
+          <button
+            type="button"
+            className={styles.selectionHint}
+            onClick={() => setProfilePickerOpen(true)}
+          >
+            Choose at least one profile to compare with {PROFILE_LABELS[activeProfile]}.
+          </button>
+        ) : null}
+
         <div className={styles.timelineScroller}>
-          {loading ? <div className={styles.loading}>Loading both schedules…</div> : null}
+          {loading ? <div className={styles.loading}>Loading selected schedules…</div> : null}
           <div className={styles.timelineGrid}>
             <aside className={styles.timeRail} style={{ height: canvasHeight }} aria-hidden="true">
               {hourMarks.map((minute) => {
@@ -467,9 +715,8 @@ export function CalendarProfileCompare() {
                 );
               })}
             </aside>
-            <div className={styles.columns}>
-              {renderColumn(activeProfile)}
-              {renderColumn(otherProfile)}
+            <div className={styles.columns} data-count={orderedProfiles.length}>
+              {orderedProfiles.map(renderColumn)}
             </div>
           </div>
         </div>
