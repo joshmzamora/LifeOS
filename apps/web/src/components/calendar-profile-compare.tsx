@@ -293,7 +293,7 @@ export function CalendarProfileCompare() {
   const [fullscreen, setFullscreen] = useState(false);
   const [date, setDate] = useState(() => startOfDay(new Date()));
   const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
-  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(PROFILE_IDS);
+  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(["josh"]);
   const [classesOnly, setClassesOnly] = useState(true);
   const [loading, setLoading] = useState(false);
   const [schedules, setSchedules] = useState<DaySchedules>(() => emptySchedules());
@@ -334,7 +334,7 @@ export function CalendarProfileCompare() {
     const openCompare = () => {
       const current = currentProfileId();
       setActiveProfile(current);
-      setSelectedProfiles(PROFILE_IDS);
+      setSelectedProfiles([current]);
       setDate(selectedCalendarDate());
       setFullscreen(false);
       setProfilePickerOpen(true);
@@ -612,7 +612,7 @@ export function CalendarProfileCompare() {
                   <div className={styles.profilePickerHeader}>
                     <div>
                       <strong>Compare with</strong>
-                      <small>Your current profile stays included.</small>
+                      <small>{PROFILE_LABELS[activeProfile]} is included automatically.</small>
                     </div>
                     <button
                       type="button"
@@ -631,7 +631,7 @@ export function CalendarProfileCompare() {
                     />
                     <span>
                       <strong>Select all</strong>
-                      <small>Show every profile side by side</small>
+                      <small>Add every other profile</small>
                     </span>
                   </label>
 
@@ -660,7 +660,7 @@ export function CalendarProfileCompare() {
                           </span>
                           <span className={styles.choiceCopy}>
                             <strong>{PROFILE_LABELS[profileId]}</strong>
-                            <small>{isCurrent ? "Current profile" : "Include in comparison"}</small>
+                            <small>{isCurrent ? "You · always included" : "Include in comparison"}</small>
                           </span>
                         </label>
                       );
@@ -671,7 +671,7 @@ export function CalendarProfileCompare() {
                     <span>
                       {comparedProfiles.length > 0
                         ? `Comparing with ${comparedProfiles.length} ${comparedProfiles.length === 1 ? "profile" : "profiles"}`
-                        : "Choose at least one other profile"}
+                        : "Choose someone to compare with"}
                     </span>
                     <button type="button" onClick={() => setProfilePickerOpen(false)}>Done</button>
                   </div>
