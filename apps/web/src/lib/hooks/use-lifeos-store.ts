@@ -34,6 +34,7 @@ import {
   projectPendingOfflineMutations,
   type OfflineMutationRecord,
 } from "@/lib/offline/offline-mutation-queue";
+import { projectSnapshotAfterOfflineRollback } from "@/lib/offline/offline-mutation-rollback";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
@@ -216,7 +217,7 @@ export function useLifeOSStore(): LifeOSStore {
 
     await removeFailedOfflineMutations(workspaceId);
     const remaining = await readOfflineMutations(workspaceId);
-    const restored = projectPendingOfflineMutations(failed[0].snapshotBefore, remaining);
+    const restored = projectSnapshotAfterOfflineRollback(failed[0], remaining);
     commitData(restored);
     try {
       await writeCachedSnapshot(workspaceId, restored);
@@ -354,7 +355,7 @@ export function useLifeOSStore(): LifeOSStore {
 
     await removeOfflineMutation(record.id);
     const remaining = (await readOfflineMutations(workspaceId)).filter((item) => item.id !== record.id);
-    const restored = projectPendingOfflineMutations(record.snapshotBefore, remaining);
+    const restored = projectSnapshotAfterOfflineRollback(record, remaining);
     commitData(restored);
     try {
       await writeCachedSnapshot(workspaceId, restored);
