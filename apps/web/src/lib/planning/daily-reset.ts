@@ -48,7 +48,11 @@ export function createEveningReset(snapshot: LifeOSSnapshot, date = new Date()):
     const planned = new Date(session.plannedStart);
     return planned >= start && planned <= end;
   });
-  const completedTasks = snapshot.tasks.filter((task) => task.completed).length;
+  const completedTasks = snapshot.tasks.filter((task) => {
+    if (!task.completed || !task.completedAt) return false;
+    const completedAt = new Date(task.completedAt);
+    return completedAt >= start && completedAt <= end;
+  }).length;
   const openTasks = snapshot.tasks.filter((task) => !task.completed).length;
   const completedSessions = sessions.filter((session) => session.status === "completed").length;
   const slippedSessions = sessions.filter((session) => session.status === "planned" && new Date(session.plannedEnd) < date).length;
