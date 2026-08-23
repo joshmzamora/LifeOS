@@ -1,0 +1,73 @@
+/* Keep the PC calendar controls in one compact toolbar row. */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) auto !important;
+    grid-auto-rows: auto;
+    align-items: center;
+    column-gap: 10px !important;
+    row-gap: 9px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  /* The Outlook toolbar only provides the outer chrome. Its controls and the
+     native Calendar / Full day switch share one desktop row. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
+    display: contents !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"]::before {
+    content: "";
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 54px;
+    align-self: stretch;
+    position: relative;
+    z-index: 0;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 48%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--surface) 98%, white);
+    box-shadow: 0 2px 8px rgba(25, 32, 30, .035);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-new-event {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    margin-left: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    width: max-content !important;
+    margin: 0 !important;
+    position: relative;
+    z-index: 1;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch {
+    grid-column: 4;
+    grid-row: 2;
+    align-self: center;
+    justify-self: end;
+    margin-right: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > section[aria-label="Week calendar"],
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [class*="workload"] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+  }
+}
