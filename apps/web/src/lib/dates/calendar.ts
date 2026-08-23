@@ -58,7 +58,7 @@ export function expandEvents(events: Event[], rangeStart: Date, rangeEnd: Date):
     const duration = originalEnd.getTime() - originalStart.getTime();
 
     if (!event.recurrence) {
-      if (originalStart <= rangeEnd && originalEnd >= rangeStart) {
+      if (originalStart < rangeEnd && originalEnd > rangeStart) {
         occurrences.push({
           ...event,
           eventId: event.id,
