@@ -13,11 +13,25 @@ function sharedAddButton(): HTMLButtonElement | null {
   return candidates.find((button) => button.isConnected && !button.disabled) ?? null;
 }
 
+function hideEventChoice(attempt = 0): void {
+  const picker = document.querySelector<HTMLElement>(".lifeos-add-kind-picker");
+  if (!picker) {
+    if (attempt < 12) window.requestAnimationFrame(() => hideEventChoice(attempt + 1));
+    return;
+  }
+
+  const eventOption = [...picker.querySelectorAll<HTMLButtonElement>(".lifeos-add-kind-option")]
+    .find((button) => textOf(button).startsWith("event"));
+  if (eventOption) eventOption.style.display = "none";
+}
+
 /**
  * The To Do surface has multiple add entry points, while the shared add-flow
  * enhancer owns the Event / Task / Shopping item picker. Route only real user
  * taps through that picker. Programmatic clicks from the picker are ignored so
  * choosing Task or Shopping can continue directly into the editor.
+ *
+ * To Do intentionally has no Event choice: calendar events belong in Calendar.
  */
 export function TodoAddKindPickerBridge() {
   useEffect(() => {
@@ -38,10 +52,10 @@ export function TodoAddKindPickerBridge() {
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      // Relay through a real LifeOS Add control. AddFlowEnhancer stores that
-      // control as the picker source, so choosing Event can replay its actual
-      // click handler instead of a synthetic button with no behavior attached.
+      // Relay through a real LifeOS Add control so the shared picker still owns
+      // Task / Shopping creation, then remove Event only for this To Do launch.
       sharedAdd.click();
+      window.requestAnimationFrame(() => hideEventChoice());
     };
 
     document.addEventListener("click", handleClick, true);
