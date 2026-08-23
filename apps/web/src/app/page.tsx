@@ -7,6 +7,7 @@ import "./calendar-profile-compare-fullscreen.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
+import { CalendarDirectAddBridge } from "@/components/calendar-direct-add-bridge";
 import { CalendarInteractionLayer } from "@/components/calendar-interaction-layer";
 import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { CalendarRoutineLayer } from "@/components/calendar-routine-layer";
@@ -74,6 +75,7 @@ export default function Home() {
       <MobileDiningToday />
       <MobileProfilesSurface />
       <AppearanceSettingsSurface />
+      <CalendarDirectAddBridge />
       <TodoAddKindPickerBridge />
       <AddFlowEnhancer />
       <ShoppingKindSwitchBridge />
