@@ -60,11 +60,18 @@ describe("mobile presentation contract", () => {
     const focusHeaderButton = focus.indexOf(
       'html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] > header [class*="controls"] button {',
     );
+    const nowJump = refinement.indexOf(
+      'html[data-lifeos-standalone="true"] .week-native-now-jump {',
+    );
 
     expect(normalHeaderButton).toBeGreaterThan(-1);
     expect(refinement.slice(normalHeaderButton, normalHeaderButton + 300)).toContain("min-height: 44px !important;");
     expect(focusHeaderButton).toBeGreaterThan(-1);
     expect(focus.slice(focusHeaderButton, focusHeaderButton + 300)).toContain("min-height: 44px !important;");
+    expect(nowJump).toBeGreaterThan(-1);
+    expect(refinement.slice(nowJump, nowJump + 260)).toContain("height: 44px !important;");
+    expect(refinement.slice(nowJump, nowJump + 260)).toContain("min-height: 44px !important;");
+    expect(refinement.slice(nowJump, nowJump + 260)).not.toContain("height: 40px !important;");
     expect(refinement).toContain(".lifeos-outlook-calendar-toolbar,");
     expect(refinement).toContain("display: none !important;");
     expect(focus).not.toContain("lifeos-outlook-view-switch");
