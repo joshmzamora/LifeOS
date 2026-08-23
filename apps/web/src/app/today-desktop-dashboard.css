@@ -1,0 +1,169 @@
+/* Desktop Today is a dashboard, not a stretched phone feed. */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .today-view {
+    width: min(100%, 1220px) !important;
+    max-width: 1220px !important;
+    margin-inline: auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    column-gap: 32px !important;
+    row-gap: 18px !important;
+    align-items: start !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > * {
+    min-width: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .view-header {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    padding-bottom: 18px !important;
+    border-bottom: 1px solid var(--lifeos-desktop-border) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-proactive-what-now-host="true"],
+  html[data-lifeos-desktop-web="true"] .today-view > .focus-strip {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-proactive-what-now-host="true"] > section,
+  html[data-lifeos-desktop-web="true"] .today-view > .focus-strip {
+    margin: 0 !important;
+    padding: 18px 20px !important;
+    border: 1px solid color-mix(in srgb, var(--green) 18%, var(--line)) !important;
+    border-radius: 16px !important;
+    background: color-mix(in srgb, var(--green-soft) 30%, var(--surface)) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .day-strip {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    max-width: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    margin: 0 !important;
+    padding: 0 0 18px !important;
+    overflow: visible !important;
+    border-bottom: 1px solid var(--lifeos-desktop-border) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view .day-chip {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 64px !important;
+    flex: none !important;
+    border-radius: 13px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .drift-alert {
+    grid-column: 1 !important;
+    grid-row: 4 !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="today-todo-title"] {
+    grid-column: 1 !important;
+    grid-row: 5 !important;
+    margin: 0 !important;
+    padding: 16px 18px 18px !important;
+    border: 1px solid var(--lifeos-desktop-border) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .committed-plan {
+    grid-column: 1 !important;
+    grid-row: 6 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .plan-preview {
+    grid-column: 1 !important;
+    grid-row: 7 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section {
+    grid-column: 1 !important;
+    grid-row: 8 !important;
+    margin: 0 !important;
+    padding: 16px 18px 18px !important;
+    border: 1px solid var(--lifeos-desktop-border) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
+    grid-column: 1 !important;
+    grid-row: 9 !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"] {
+    grid-column: 1 !important;
+    grid-row: 10 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"] > section {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 18px !important;
+    border: 1px solid var(--lifeos-desktop-border) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"] > section > header {
+    align-items: flex-start !important;
+    margin-bottom: 12px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"] > section > div {
+    grid-template-columns: 1fr !important;
+    gap: 9px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"] a {
+    min-height: 82px !important;
+    padding: 13px !important;
+    border-radius: 12px !important;
+  }
+
+  /* The embedded command composer was intentionally removed from Today. */
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"],
+  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
+    display: none !important;
+  }
+}
+
+/* Use the monitor when it is available; collapse naturally before the rail gets cramped. */
+@media (min-width: 1180px) {
+  html[data-lifeos-desktop-web="true"] .today-view {
+    grid-template-columns: minmax(620px, 1fr) minmax(300px, 340px) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"] {
+    grid-column: 2 !important;
+    grid-row: 2 / span 8 !important;
+    position: sticky !important;
+    top: 30px !important;
+    align-self: start !important;
+  }
+}
+
+/* Smaller PC windows keep the same hierarchy without squeezing either column. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  html[data-lifeos-desktop-web="true"] .today-view {
+    width: min(100%, 900px) !important;
+  }
+}
