@@ -8,6 +8,7 @@ import "./calendar-profile-compare-time-align.css";
 import "./desktop-typography-scale.css";
 import "./remove-eyebrows.css";
 import "./desktop-calendar-controls.css";
+import "./desktop-calendar-outlook-final.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
