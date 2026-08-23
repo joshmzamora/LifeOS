@@ -48,6 +48,7 @@ import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { SettingsVersionSurface } from "@/components/settings-version-surface";
 import { ShoppingKindSwitchBridge } from "@/components/shopping-kind-switch-bridge";
 import { TabletMoreNotes } from "@/components/tablet-more-notes";
+import { TodayRecreationHours } from "@/components/today-recreation-hours";
 import { TodoSurface } from "@/components/todo-surface";
 import { UnifiedMobileNavigation } from "@/components/unified-mobile-navigation";
 import { UniversalCommand } from "@/components/universal-command";
@@ -81,6 +82,7 @@ export default function Home() {
       <LifeOSApp />
       <MobileDesktopChrome />
       <MobileDiningToday />
+      <TodayRecreationHours />
       <MobileProfilesSurface />
       <AppearanceSettingsSurface />
       <CalendarClassesOnly />
