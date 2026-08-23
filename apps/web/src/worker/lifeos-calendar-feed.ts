@@ -18,8 +18,8 @@ function json(data: unknown, status = 200): Response {
 
 function normalizeProfileLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const normalized = value.trim();
-  return normalized.length > 0 && normalized.length <= 40 ? normalized : null;
+  const normalized = value.trim().replace(/\s+/g, " ");
+  return /^[A-Za-z0-9 ._-]{1,40}$/.test(normalized) ? normalized : null;
 }
 
 export class LifeOSCalendarFeed extends DurableObject<CloudflareEnv> {
@@ -78,9 +78,10 @@ export class LifeOSCalendarFeed extends DurableObject<CloudflareEnv> {
       if (!response.ok) return new Response("Calendar feed unavailable", { status: 502 });
       const snapshot = await response.json() as LifeOSSnapshot;
       const calendar = renderLifeOSClassCalendar(snapshot, config.profileLabel);
+      const fileLabel = config.profileLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "calendar";
       const headers = new Headers({
         "content-type": "text/calendar; charset=utf-8",
-        "content-disposition": `inline; filename="lifeos-${config.profileLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "calendar"}.ics"`,
+        "content-disposition": `inline; filename="lifeos-${fileLabel}.ics"`,
         "cache-control": "no-store, max-age=0",
         "x-content-type-options": "nosniff",
       });
