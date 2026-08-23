@@ -57,6 +57,55 @@ describe("calendar helpers", () => {
     expect(expandEvents([endsAtStart, startsAtEnd], rangeStart, rangeEnd)).toEqual([]);
   });
 
+  it("applies the same range-boundary rule to recurring occurrences", () => {
+    const rangeStart = new Date(2026, 7, 10, 0, 0, 0, 0);
+    const rangeEnd = new Date(2026, 7, 11, 0, 0, 0, 0);
+    const event: Event = {
+      ...baseEvent,
+      start: new Date(2026, 7, 3, 0, 0).toISOString(),
+      end: new Date(2026, 7, 3, 1, 0).toISOString(),
+      recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [2] },
+    };
+
+    expect(expandEvents([event], rangeStart, rangeEnd)).toEqual([]);
+  });
+
+  it("includes an overnight recurring occurrence that starts before the range", () => {
+    const event: Event = {
+      ...baseEvent,
+      start: new Date(2026, 7, 3, 23, 0).toISOString(),
+      end: new Date(2026, 7, 4, 1, 0).toISOString(),
+      recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [1] },
+    };
+    const rangeStart = new Date(2026, 7, 11, 0, 0, 0, 0);
+    const rangeEnd = new Date(2026, 7, 11, 2, 0, 0, 0);
+    const occurrences = expandEvents([event], rangeStart, rangeEnd);
+
+    expect(occurrences).toHaveLength(1);
+    expect(occurrences[0].start).toEqual(new Date(2026, 7, 10, 23, 0));
+    expect(occurrences[0].end).toEqual(new Date(2026, 7, 11, 1, 0));
+  });
+
+  it("does not generate a recurrence after its exact until time", () => {
+    const event: Event = {
+      ...baseEvent,
+      start: new Date(2026, 7, 3, 15, 0).toISOString(),
+      end: new Date(2026, 7, 3, 16, 0).toISOString(),
+      recurrence: {
+        frequency: "weekly",
+        interval: 1,
+        daysOfWeek: [1],
+        until: new Date(2026, 7, 10, 12, 0).toISOString(),
+      },
+    };
+
+    expect(expandEvents(
+      [event],
+      new Date(2026, 7, 10, 0, 0),
+      new Date(2026, 7, 11, 0, 0),
+    )).toEqual([]);
+  });
+
   it("keeps recurring week intervals stable across daylight-saving changes", () => {
     const originalTimeZone = process.env.TZ;
     process.env.TZ = "America/Chicago";
