@@ -169,7 +169,7 @@ export function plannedWorkSessionMinutes(session: WorkSession): number {
 export function completedWorkSessionMinutes(session: WorkSession): number {
   if (session.status !== "completed") return 0;
   const actual = session.actual?.actualMinutes;
-  return typeof actual === "number" && Number.isFinite(actual) && actual > 0
+  return typeof actual === "number" && Number.isFinite(actual) && actual >= 0
     ? Math.round(actual)
     : plannedWorkSessionMinutes(session);
 }
