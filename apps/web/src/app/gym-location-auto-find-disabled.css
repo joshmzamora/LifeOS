@@ -1,0 +1,8 @@
+/* Temporary: keep Gym logging available while location-based auto-find is disabled. */
+html[data-lifeos-gym-view="true"] button:has(svg.lucide-map-pin) {
+  display: none !important;
+}
+
+html[data-lifeos-gym-view="true"] button:has(svg.lucide-map-pin) + label {
+  display: none !important;
+}
