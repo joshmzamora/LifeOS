@@ -40,7 +40,12 @@ self.addEventListener("fetch", (event) => {
       }
       return response;
     } catch {
-      return (await caches.match(event.request)) || (await caches.match("/"));
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      if (event.request.mode === "navigate") {
+        return (await caches.match("/")) || Response.error();
+      }
+      return Response.error();
     }
   })());
 });
