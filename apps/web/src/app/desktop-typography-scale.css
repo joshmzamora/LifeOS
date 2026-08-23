@@ -81,8 +81,9 @@
     font-size: 20px !important;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"] small,
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"] span {
+  /* Calendar-specific styles own weekday labels. Do not revive the hidden
+     one-letter source text underneath the desktop SUN / MON / TUE labels. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"] small {
     font-size: 12px !important;
   }
 }
