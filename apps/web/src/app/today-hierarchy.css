@@ -5,6 +5,13 @@
   display: none;
 }
 
+/* Today should stay focused on the day itself. The global LifeOS command entry
+   remains available elsewhere, but the embedded coordinator does not belong on
+   the Today surface. */
+.today-view > section[aria-labelledby="coordinator-title"] {
+  display: none !important;
+}
+
 @media (max-width: 720px) {
   .today-view {
     display: flex;
