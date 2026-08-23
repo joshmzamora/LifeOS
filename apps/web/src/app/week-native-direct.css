@@ -89,7 +89,7 @@
 }
 
 .week-native-now-jump:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--green) 42%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--green) 36%, transparent);
   outline-offset: 2px;
 }
 
@@ -145,6 +145,47 @@
     letter-spacing: -.02em !important;
     text-align: right !important;
     text-overflow: clip !important;
+  }
+
+  /* Mobile calendar is always one selected day with the full week visible above it. */
+  html[data-lifeos-standalone="true"] .lifeos-outlook-calendar-toolbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="dayStrip"] {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    overflow-x: hidden !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="dayTab"][data-outlook-hidden="true"] {
+    display: grid !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="dayColumn"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="dayColumn"][data-selected="true"] {
+    display: block !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="allDayColumn"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"]
+    section[aria-label="Week calendar"] [class*="allDayColumn"][data-selected="true"] {
+    display: flex !important;
   }
 }
 
