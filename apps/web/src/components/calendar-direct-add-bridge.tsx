@@ -91,22 +91,36 @@ function rememberManualClassTitle(title: string): void {
   }
 }
 
+function visibleProposalSheet(): HTMLElement | null {
+  const title = document.querySelector<HTMLElement>("#proposal-sheet-title");
+  if (!title || title.textContent?.trim() !== "Check this change") return null;
+  const sheet = title.closest<HTMLElement>(".add-sheet");
+  return sheet && sheet.getClientRects().length > 0 ? sheet : null;
+}
+
 /** Calendar Add always means Event. To Do keeps its Task / Shopping picker. */
 export function CalendarDirectAddBridge() {
   useEffect(() => {
     let pendingQuickAddTitle: string | null = null;
+    let pendingAppliedTitle: string | null = null;
     let frame = 0;
 
     const syncQuickAdd = () => {
       frame = 0;
       decorateCalendarEventSheet();
 
-      if (!pendingQuickAddTitle || !visibleCalendar()) return;
-      const proposalTitle = document.querySelector<HTMLElement>("#proposal-sheet-title");
-      if (!proposalTitle || proposalTitle.textContent?.trim() !== "Check this change") return;
-      const proposalSheet = proposalTitle.closest<HTMLElement>(".add-sheet");
-      const apply = proposalSheet?.querySelector<HTMLButtonElement>("button.button-primary");
-      if (!proposalSheet || !apply || apply.disabled || !apply.textContent?.includes("Apply changes")) return;
+      const proposalSheet = visibleProposalSheet();
+      if (pendingAppliedTitle && !proposalSheet) {
+        // AddItemSheet keeps the proposal open when applying fails and only
+        // closes it after onApplyProposal resolves. Persist the class title
+        // after that close so a failed quick-add never pollutes the filter.
+        rememberManualClassTitle(pendingAppliedTitle);
+        pendingAppliedTitle = null;
+      }
+
+      if (!pendingQuickAddTitle || !visibleCalendar() || !proposalSheet) return;
+      const apply = proposalSheet.querySelector<HTMLButtonElement>("button.button-primary");
+      if (!apply || apply.disabled || !apply.textContent?.includes("Apply changes")) return;
 
       const title = pendingQuickAddTitle;
       const proposalTitles = Array.from(proposalSheet.querySelectorAll<HTMLElement>("strong"))
@@ -120,7 +134,7 @@ export function CalendarDirectAddBridge() {
       }
 
       pendingQuickAddTitle = null;
-      rememberManualClassTitle(title);
+      pendingAppliedTitle = title;
       apply.click();
     };
 
@@ -135,12 +149,27 @@ export function CalendarDirectAddBridge() {
       const sheet = form.closest<HTMLElement>(".add-sheet");
       if (!sheet || sheet !== calendarNewEventSheet()) return;
       pendingQuickAddTitle = form.querySelector<HTMLInputElement>('input[name="title"]')?.value.trim() || null;
+      pendingAppliedTitle = null;
       scheduleSync();
     };
 
     const handleClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+
+      if (pendingAppliedTitle) {
+        const proposalSheet = target.closest<HTMLElement>(".add-sheet");
+        const proposalButton = target.closest<HTMLButtonElement>("button");
+        if (
+          proposalSheet?.querySelector("#proposal-sheet-title") &&
+          proposalButton &&
+          !(proposalButton.classList.contains("button-primary") && proposalButton.textContent?.includes("Apply changes"))
+        ) {
+          // The user explicitly left or edited a failed review. Do not treat
+          // that proposal disappearing as a successful apply.
+          pendingAppliedTitle = null;
+        }
+      }
 
       const add = target.closest<HTMLButtonElement>(
         ".mobile-quick-add, .sidebar-add, .desktop-web-tool-primary",
@@ -170,6 +199,21 @@ export function CalendarDirectAddBridge() {
       eventAdd.click();
     };
 
+    const handleMouseDown = (event: MouseEvent) => {
+      if (!pendingAppliedTitle || !(event.target instanceof HTMLElement)) return;
+      if (!event.target.classList.contains("sheet-backdrop")) return;
+      const proposalSheet = visibleProposalSheet();
+      const apply = proposalSheet?.querySelector<HTMLButtonElement>("button.button-primary");
+      if (proposalSheet && apply && !apply.disabled) pendingAppliedTitle = null;
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !pendingAppliedTitle) return;
+      const proposalSheet = visibleProposalSheet();
+      const apply = proposalSheet?.querySelector<HTMLButtonElement>("button.button-primary");
+      if (proposalSheet && apply && !apply.disabled) pendingAppliedTitle = null;
+    };
+
     const observer = new MutationObserver(scheduleSync);
     observer.observe(document.body, {
       childList: true,
@@ -182,10 +226,14 @@ export function CalendarDirectAddBridge() {
     // Capture at window level so this runs before AddFlowEnhancer's
     // document-level picker handler on both desktop and mobile.
     window.addEventListener("click", handleClick, true);
+    window.addEventListener("mousedown", handleMouseDown, true);
+    window.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("submit", handleSubmit, true);
     scheduleSync();
     return () => {
       window.removeEventListener("click", handleClick, true);
+      window.removeEventListener("mousedown", handleMouseDown, true);
+      window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("submit", handleSubmit, true);
       observer.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
