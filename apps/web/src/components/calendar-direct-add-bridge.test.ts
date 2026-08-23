@@ -22,11 +22,10 @@ describe("calendar quick-add proposal ownership", () => {
 
   it("persists manual class titles only after the apply review has closed", () => {
     const source = readBridge();
-    const clickApply = source.indexOf("apply.click();");
-    const persistAfterApply = source.indexOf("rememberManualClassTitle(pendingAppliedTitle)");
 
-    expect(clickApply).toBeGreaterThan(-1);
-    expect(persistAfterApply).toBeGreaterThan(clickApply);
+    expect(source).toContain("if (pendingAppliedTitle && !proposalSheet)");
+    expect(source).toContain("rememberManualClassTitle(pendingAppliedTitle);");
+    expect(source).toContain("pendingAppliedTitle = title;\n      apply.click();");
     expect(source).not.toContain("rememberManualClassTitle(title);\n      apply.click();");
   });
 });
