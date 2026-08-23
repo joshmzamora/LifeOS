@@ -1,12 +1,9 @@
-import "./outlook-green-mobile.css";
-import "./outlook-green-mobile-final.css";
-import "./mobile-bottom-nav-persistence.css";
 import "./calendar-profile-compare-fullscreen.css";
 import "./calendar-profile-compare-time-align.css";
 import "./today-command-composer-hidden.css";
 import "./desktop-todo-simple.css";
 import "./mobile-desktop-parity.css";
-import "./mobile-desktop-parity-final.css";
+import "./responsive-presentation.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
