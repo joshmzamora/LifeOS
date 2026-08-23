@@ -13,19 +13,16 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  LIFEOS_CORE_NAVIGATE_EVENT,
+  LIFEOS_CORE_VIEW_CHANGED_EVENT,
+  type AppView,
+} from "@/components/navigation";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
-type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "profiles" | "settings";
+type UnifiedView = AppView | "utd" | "gym" | "notes" | "profiles";
 type TabId = "today" | "calendar" | "todo" | "apps";
-
-const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes" | "profiles">, number> = {
-  today: 0,
-  todo: 1,
-  week: 2,
-  inbox: 3,
-  settings: 4,
-};
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "today", label: "Today", icon: Sun },
@@ -35,11 +32,12 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
 ];
 
 function readActiveView(): UnifiedView {
-  if (document.documentElement.dataset.lifeosProfilesView === "true") return "profiles";
-  if (document.documentElement.dataset.lifeosNotesView === "true") return "notes";
-  if (document.documentElement.dataset.lifeosGymView === "true") return "gym";
-  if (document.documentElement.dataset.lifeosUtdView === "true") return "utd";
-  const core = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
+  const root = document.documentElement;
+  if (root.dataset.lifeosProfilesView === "true") return "profiles";
+  if (root.dataset.lifeosNotesView === "true") return "notes";
+  if (root.dataset.lifeosGymView === "true") return "gym";
+  if (root.dataset.lifeosUtdView === "true") return "utd";
+  const core = root.dataset.lifeosActiveView;
   if (core === "today" || core === "todo" || core === "week" || core === "inbox" || core === "settings") return core;
   return "today";
 }
@@ -49,6 +47,10 @@ function tabForView(view: UnifiedView): TabId {
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
   return "apps";
+}
+
+function navigateCore(view: AppView): void {
+  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: view }));
 }
 
 function activateView(view: UnifiedView): void {
@@ -81,7 +83,7 @@ function activateView(view: UnifiedView): void {
     return;
   }
 
-  document.querySelector<HTMLButtonElement>(`.mobile-nav-wrap .nav-item[data-index="${CORE_INDEX[view]}"]`)?.click();
+  navigateCore(view);
 }
 
 export function UnifiedMobileNavigation() {
@@ -105,6 +107,7 @@ export function UnifiedMobileNavigation() {
     rootObserver.observe(root, {
       attributes: true,
       attributeFilter: [
+        "data-lifeos-active-view",
         "data-lifeos-utd-enabled",
         "data-lifeos-utd-view",
         "data-lifeos-gym-view",
@@ -114,17 +117,11 @@ export function UnifiedMobileNavigation() {
       ],
     });
 
-    const bodyObserver = new MutationObserver(sync);
-    bodyObserver.observe(document.body, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-active-view", "data-active"],
-    });
-
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, sync);
     sync();
     return () => {
       rootObserver.disconnect();
-      bodyObserver.disconnect();
+      window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, sync);
       delete root.dataset.lifeosUnifiedMobileNav;
     };
   }, []);
@@ -171,7 +168,7 @@ export function UnifiedMobileNavigation() {
             <header className={styles.drawerHeader}>
               <div data-mobile-desktop-drawer-brand="true">
                 <span aria-hidden="true">L</span>
-                <strong>LifeOS</strong>
+                <strong>More</strong>
               </div>
               <button type="button" aria-label="Close apps menu" onClick={() => setDrawerOpen(false)}>
                 <Menu aria-hidden="true" size={22} />
@@ -183,13 +180,13 @@ export function UnifiedMobileNavigation() {
                 <Sun aria-hidden="true" size={21} />
                 <span>Today</span>
               </button>
-              <button type="button" data-active={activeView === "todo"} onClick={() => openDestination("todo")}>
-                <ListChecks aria-hidden="true" size={21} />
-                <span>To Do</span>
-              </button>
               <button type="button" data-active={activeView === "week"} onClick={() => openDestination("week")}>
                 <CalendarDays aria-hidden="true" size={21} />
                 <span>Calendar</span>
+              </button>
+              <button type="button" data-active={activeView === "todo"} onClick={() => openDestination("todo")}>
+                <ListChecks aria-hidden="true" size={21} />
+                <span>To Do</span>
               </button>
               <button type="button" data-active={activeView === "profiles"} onClick={() => openDestination("profiles")}>
                 <UsersRound aria-hidden="true" size={21} />
@@ -237,7 +234,6 @@ export function UnifiedMobileNavigation() {
               aria-current={active ? "page" : undefined}
               onClick={() => {
                 if (item.id === "apps") {
-                  window.dispatchEvent(new Event("lifeos:close-profiles"));
                   setDrawerOpen((current) => !current);
                   return;
                 }
