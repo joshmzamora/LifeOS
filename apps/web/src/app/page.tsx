@@ -15,6 +15,7 @@ import "./mobile-calendar-focus.css";
 import "./mobile-todo-accessibility.css";
 import "./mobile-quick-add-hidden.css";
 import "./mobile-today-recreation-order.css";
+import "./gym-location-auto-find-disabled.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
@@ -26,7 +27,7 @@ import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
 import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
-import { GymSurface } from "@/components/gym-surface";
+import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarFocus } from "@/components/mobile-calendar-focus";
 import { MobileDesktopChrome } from "@/components/mobile-desktop-chrome";
@@ -112,7 +113,7 @@ export default function Home() {
       <TabletMoreNotes />
       <UtdIntegrationSurface />
       <OutlookCalendarIntegration />
-      <GymSurface />
+      <GymSurfaceWithoutLocationAutoFind />
       <NotesSurface />
       <NoteContextApproval />
       <SettingsVersionSurface />
