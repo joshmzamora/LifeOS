@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ARAV_PROFILE } from "./arav-profile";
 import { JOSH_PROFILE } from "./josh-profile";
 import {
   PERSONAL_PROFILE_STORAGE_KEY,
@@ -19,6 +20,25 @@ describe("personal LifeOS profiles", () => {
   it("can turn the Josh layer off without changing shared LifeOS data", () => {
     expect(resolvePersonalProfile(storage("none"))).toBeNull();
     expect(resolvePersonalProfile(storage("josh"))?.id).toBe("josh");
+  });
+
+  it("resolves the Arav profile", () => {
+    expect(resolvePersonalProfile(storage("arav"))?.id).toBe("arav");
+    expect(resolvePersonalProfile(storage("arav"))?.label).toBe("Arav");
+  });
+
+  it("keeps Arav's Fall 2026 class schedule fixed", () => {
+    const chemLecture = ARAV_PROFILE.events.find((event) => event.title === "CHEM 1315 · HN1");
+    const chemLab = ARAV_PROFILE.events.find((event) => event.title === "CHEM 1115 · HN1");
+    const seminar = ARAV_PROFILE.events.find((event) => event.title === "Business Seminar");
+
+    expect(chemLecture?.recurrence?.daysOfWeek).toEqual([1, 3, 5]);
+    expect(chemLecture?.start).toBe("2026-08-24T09:00:00-05:00");
+    expect(chemLab?.recurrence?.daysOfWeek).toEqual([2]);
+    expect(chemLab?.start).toBe("2026-08-25T08:00:00-05:00");
+    expect(seminar?.recurrence?.daysOfWeek).toEqual([3]);
+    expect(seminar?.start).toBe("2026-08-26T10:00:00-05:00");
+    expect(ARAV_PROFILE.events.every((event) => event.schedulingType === "fixed")).toBe(true);
   });
 
   it("keeps the Fall 2026 UTD schedule in the Josh profile", () => {
