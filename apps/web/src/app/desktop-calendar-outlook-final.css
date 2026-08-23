@@ -255,3 +255,150 @@
     height: clamp(690px, calc(100dvh - 174px), 1080px) !important;
   }
 }
+
+/* Final clean command-bar pass for desktop Calendar. */
+@media (min-width: 900px) {
+  /* The Outlook-style Day / Work week / Week switch is the only view control
+     we keep in the command bar. The legacy Calendar / Full day / Workload
+     group is redundant here and adds a second visual hierarchy. */
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+    display: none !important;
+  }
+
+  /* New event remains the sole strong action. */
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-new-event {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding-inline: 13px !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    font-weight: 760 !important;
+  }
+
+  /* One quiet segmented view selector. */
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch {
+    min-height: 34px !important;
+    height: 34px !important;
+    display: inline-flex !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 38%, transparent) !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding-inline: 11px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: color-mix(in srgb, var(--ink) 78%, var(--ink-soft)) !important;
+    box-shadow: none !important;
+    font-size: 10.5px !important;
+    font-weight: 690 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button[data-outlook-view="three"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button[data-outlook-view="workweek"],
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button[data-outlook-view="week"] {
+    border-left: 1px solid color-mix(in srgb, var(--line-dark) 34%, transparent) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button:hover {
+    background: color-mix(in srgb, var(--surface) 68%, transparent) !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button[data-active="true"] {
+    background: color-mix(in srgb, var(--green) 7%, var(--surface)) !important;
+    color: var(--green) !important;
+    box-shadow: none !important;
+  }
+
+  /* Previous / Today / next read as one control instead of three cards. */
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] {
+    gap: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(1),
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(2),
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(3) {
+    min-width: 34px !important;
+    height: 34px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(1) {
+    border: 1px solid color-mix(in srgb, var(--line-dark) 38%, transparent) !important;
+    border-right: 0 !important;
+    border-radius: 8px 0 0 8px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(2) {
+    min-width: 60px !important;
+    padding-inline: 12px !important;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 38%, transparent) !important;
+    border-right: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(3) {
+    border: 1px solid color-mix(in srgb, var(--line-dark) 38%, transparent) !important;
+    border-radius: 0 8px 8px 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(1):hover,
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(2):hover,
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button:nth-of-type(3):hover {
+    background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
+  }
+
+  /* Compare is related, but secondary, so give it breathing room. */
+  html[data-lifeos-desktop-web="true"] body [data-calendar-profile-compare-action="true"] {
+    margin-left: 9px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-calendar-profile-compare-action="true"] button {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 0 12px !important;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 38%, transparent) !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] body [data-calendar-profile-compare-action="true"] button:hover {
+    background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  /* With the redundant Calendar control gone, pull the view switch closer to
+     the grouped date navigation instead of leaving an artificial hole. */
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
+    right: 232px !important;
+    max-width: calc(100% - 468px) !important;
+    gap: 8px !important;
+  }
+}
