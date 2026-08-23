@@ -1,0 +1,5 @@
+/* Keep the command center available globally, but remove the embedded composer
+   from the Today view on every viewport. */
+.today-view > section[aria-labelledby="coordinator-title"] {
+  display: none !important;
+}
