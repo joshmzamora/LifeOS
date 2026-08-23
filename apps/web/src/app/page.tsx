@@ -11,6 +11,7 @@ import "./desktop-calendar-controls.css";
 import "./desktop-calendar-outlook-final.css";
 import "./mobile-bugfixes.css";
 import "./mobile-todo-accessibility.css";
+import "./mobile-quick-add-hidden.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
