@@ -24,6 +24,7 @@ type PendingDrop = {
   width: string;
   height: string;
   initialError: string;
+  preexistingMatches: HTMLButtonElement[];
 };
 
 const EVENT_SELECTOR = '[data-week-calendar="true"] button.week-native-event';
@@ -56,13 +57,18 @@ function targetDayLabel(ghost: HTMLElement): string {
   return nearest?.getAttribute("aria-label") ?? "";
 }
 
-function matchingPersistedEvent(pending: PendingDrop): HTMLButtonElement | null {
+function matchingEvents(dayLabel: string, title: string, time: string): HTMLButtonElement[] {
   const column = [...document.querySelectorAll<HTMLElement>(DAY_COLUMN_SELECTOR)]
-    .find((item) => item.getAttribute("aria-label") === pending.dayLabel);
-  if (!column) return null;
+    .find((item) => item.getAttribute("aria-label") === dayLabel);
+  if (!column) return [];
   return [...column.querySelectorAll<HTMLButtonElement>(":scope > button.week-native-event")]
-    .find((button) => text(button.querySelector("strong")) === pending.title
-      && text(button.querySelector(":scope > span")) === pending.time) ?? null;
+    .filter((button) => text(button.querySelector("strong")) === title
+      && text(button.querySelector(":scope > span")) === time);
+}
+
+function matchingPersistedEvent(pending: PendingDrop): HTMLButtonElement | null {
+  return matchingEvents(pending.dayLabel, pending.title, pending.time)
+    .find((button) => button === pending.source || !pending.preexistingMatches.includes(button)) ?? null;
 }
 
 function currentCalendarError(): string {
@@ -113,6 +119,7 @@ export function CalendarEventDropPersistence() {
       // A click or zero-distance drag should keep the normal event untouched.
       if (dayLabel === source.dayLabel && time === source.time) return;
 
+      const preexistingMatches = matchingEvents(dayLabel, title, time);
       source.element.dataset.lifeosOptimisticSourceHidden = "true";
       setPending({
         host,
@@ -126,6 +133,7 @@ export function CalendarEventDropPersistence() {
         width: ghost.style.width,
         height: ghost.style.height,
         initialError: currentCalendarError(),
+        preexistingMatches,
       });
     };
 
