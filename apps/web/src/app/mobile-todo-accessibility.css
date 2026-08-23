@@ -7,4 +7,14 @@
   html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] .add-sheet .kind-switch {
     display: none !important;
   }
+
+  /* Keep the enhancer's canonical task disclosure control singular after mobile sheet rerenders. */
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] .add-sheet .lifeos-task-more-options {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"]
+    .add-sheet .item-form > .lifeos-task-more-options:not(:has(~ .lifeos-task-more-options)) {
+    display: flex !important;
+  }
 }
