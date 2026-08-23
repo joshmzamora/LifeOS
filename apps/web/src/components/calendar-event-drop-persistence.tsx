@@ -23,6 +23,7 @@ type PendingDrop = {
   top: string;
   width: string;
   height: string;
+  initialError: string;
 };
 
 const EVENT_SELECTOR = '[data-week-calendar="true"] button.week-native-event';
@@ -38,17 +39,18 @@ function dayLabelFor(element: Element | null): string {
 }
 
 function targetDayLabel(ghost: HTMLElement): string {
-  const center = ghost.getBoundingClientRect().left + ghost.getBoundingClientRect().width / 2;
+  const rect = ghost.getBoundingClientRect();
+  const center = rect.left + rect.width / 2;
   const columns = [...document.querySelectorAll<HTMLElement>(DAY_COLUMN_SELECTOR)];
   const direct = columns.find((column) => {
-    const rect = column.getBoundingClientRect();
-    return center >= rect.left && center <= rect.right;
+    const columnRect = column.getBoundingClientRect();
+    return center >= columnRect.left && center <= columnRect.right;
   });
   if (direct) return direct.getAttribute("aria-label") ?? "";
   const nearest = columns
     .map((column) => {
-      const rect = column.getBoundingClientRect();
-      return { column, distance: Math.abs(center - (rect.left + rect.width / 2)) };
+      const columnRect = column.getBoundingClientRect();
+      return { column, distance: Math.abs(center - (columnRect.left + columnRect.width / 2)) };
     })
     .sort((a, b) => a.distance - b.distance)[0]?.column;
   return nearest?.getAttribute("aria-label") ?? "";
@@ -63,8 +65,14 @@ function matchingPersistedEvent(pending: PendingDrop): HTMLButtonElement | null 
       && text(button.querySelector(":scope > span")) === pending.time) ?? null;
 }
 
-function calendarSaveFailed(): boolean {
-  const message = text(document.querySelector(".error-banner")).toLowerCase();
+function currentCalendarError(): string {
+  return text(document.querySelector(".error-banner"));
+}
+
+function calendarSaveFailed(pending: PendingDrop): boolean {
+  const current = currentCalendarError();
+  if (!current || current === pending.initialError) return false;
+  const message = current.toLowerCase();
   return message.includes("calendar event")
     && (message.includes("couldn") || message.includes("failed") || message.includes("error"));
 }
@@ -117,6 +125,7 @@ export function CalendarEventDropPersistence() {
         top: ghost.style.top,
         width: ghost.style.width,
         height: ghost.style.height,
+        initialError: currentCalendarError(),
       });
     };
 
@@ -147,7 +156,7 @@ export function CalendarEventDropPersistence() {
         clear();
         return;
       }
-      if (calendarSaveFailed()) {
+      if (calendarSaveFailed(pending)) {
         clear();
         return;
       }
