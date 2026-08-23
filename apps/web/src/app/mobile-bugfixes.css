@@ -13,7 +13,7 @@
     scroll-padding-bottom: calc(var(--lifeos-mobile-nav-height) + 18px) !important;
   }
 
-  /* One consistent top bar across Today, Calendar and To Do. */
+  /* One consistent top bar across primary screens. */
   html[data-lifeos-standalone="true"] .lifeos-mobile-desktop-topbar {
     min-height: 58px !important;
     height: 58px !important;
@@ -98,10 +98,9 @@
     grid-column: 1 / -1;
   }
 
-  /* The in-page headings were desktop-sized on a phone. Bring content into view sooner. */
+  /* Today and To Do headings were desktop-sized on a phone. Calendar owns its own header rules. */
   html[data-lifeos-standalone="true"] .today-view > .view-header,
-  html[data-lifeos-standalone="true"] .view[data-todo-view="true"] > header,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header {
+  html[data-lifeos-standalone="true"] .view[data-todo-view="true"] > header {
     min-height: 48px !important;
     margin-top: 0 !important;
     margin-bottom: 6px !important;
@@ -110,8 +109,7 @@
   }
 
   html[data-lifeos-standalone="true"] .today-view > .view-header h1,
-  html[data-lifeos-standalone="true"] .view[data-todo-view="true"] > header h1,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1 {
+  html[data-lifeos-standalone="true"] .view[data-todo-view="true"] > header h1 {
     margin-block: 0 !important;
     font-size: clamp(29px, 7.6vw, 33px) !important;
     line-height: .98 !important;
@@ -176,69 +174,6 @@
     line-height: 1 !important;
   }
 
-  /* Calendar: use the Outlook-style all-day rail directly above the timeline. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
-    min-height: 44px !important;
-    margin: 2px 0 6px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-new-event {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch {
-    width: 100% !important;
-    min-height: 44px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch > button {
-    min-height: 44px !important;
-  }
-
-  /* Calendar grid: remove negative phone offsets and give full time labels a real gutter. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
-    --week-time-width: 52px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin-inline: 0 !important;
-    overflow-x: hidden !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin-inline: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
-    width: var(--week-time-width) !important;
-    overflow: visible !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] span {
-    padding-right: 7px !important;
-    overflow: visible !important;
-    font-size: 9.5px !important;
-    white-space: nowrap !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"] {
-    margin-left: var(--week-time-width) !important;
-  }
-
-  /* Calendar header actions must meet the 44px mobile touch-target minimum. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] button,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="headerAdd"] {
-    width: 44px !important;
-    min-width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-  }
-
   /* The add-type picker can exceed short/landscape phone viewports. Keep it reachable. */
   html[data-lifeos-standalone="true"] .lifeos-add-kind-picker {
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom)));
@@ -252,7 +187,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Density pass 2: make this file the final mobile composition owner. */
+  /* Density pass 2: make this file the final shared mobile composition owner. */
   /* ------------------------------------------------------------------ */
 
   html[data-lifeos-standalone="true"] {
@@ -335,105 +270,6 @@
 
   html[data-lifeos-standalone="true"] .today-view > [data-lifeos-dining-today-host="true"] > section > header {
     margin-bottom: 10px !important;
-  }
-
-  /* Calendar: one add action, one view switch, then the actual calendar. */
-  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] [data-week-calendar="true"] {
-    grid-template-rows: auto auto minmax(0, 1fr) !important;
-    gap: 6px !important;
-  }
-
-  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] [data-week-calendar="true"] > [role="group"][aria-label="Week view mode"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header {
-    min-height: 42px !important;
-    margin-bottom: 0 !important;
-    padding: 0 0 4px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1 {
-    font-size: clamp(26px, 7vw, 30px) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="headerAdd"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] {
-    gap: 3px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] button {
-    width: 44px !important;
-    min-width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] [class*="todayJump"] {
-    width: auto !important;
-    min-width: 58px !important;
-    padding-inline: 9px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
-    min-height: 44px !important;
-    margin: 0 0 2px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch {
-    min-height: 44px !important;
-    padding: 2px !important;
-    border-radius: 11px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch > button {
-    min-height: 44px !important;
-    border-radius: 9px !important;
-  }
-
-  /* Week overview must show Sunday through Saturday without horizontal clipping. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
-    --week-time-width: 46px !important;
-    min-width: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
-    min-width: 0 !important;
-    min-height: 52px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-view="week"] section[aria-label="Week calendar"] [class*="dayStrip"] {
-    grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-view="week"] section[aria-label="Week calendar"] [class*="dayColumns"],
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-view="week"] section[aria-label="Week calendar"] [class*="allDayColumns"] {
-    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-    min-width: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
-    min-width: 0 !important;
-    min-height: 52px !important;
-    padding: 2px 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
-    font-size: 8.5px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
-    width: 25px !important;
-    height: 25px !important;
-    font-size: 13px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] span {
-    padding-right: 5px !important;
-    font-size: 9px !important;
   }
 
   /* Sheets and the keyboard own the bottom edge while open. */
