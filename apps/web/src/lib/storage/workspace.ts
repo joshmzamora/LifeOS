@@ -106,9 +106,13 @@ export function setWorkspaceId(workspaceId: string): void {
     environment.storage.setItem(WORKSPACE_KEY, workspaceId);
     syncWorkspaceBridge(environment, workspaceId);
   } catch {
-    const value = bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS);
-    document.cookie = window.location.protocol === "https:"
-      ? value
-      : value.replace(/; Secure$/, "");
+    try {
+      const value = bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS);
+      document.cookie = window.location.protocol === "https:"
+        ? value
+        : value.replace(/; Secure$/, "");
+    } catch {
+      // The restored workspace remains active in memory when persistence is fully blocked.
+    }
   }
 }
