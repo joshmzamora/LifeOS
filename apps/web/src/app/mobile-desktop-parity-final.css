@@ -1,0 +1,73 @@
+@media (max-width: 899px) {
+  /* Preserve the normal dark theme after the light PC palette parity layer. */
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] {
+    --paper: #151917;
+    --paper-deep: #101412;
+    --surface: #1d2320;
+    --ink: #edf2ee;
+    --ink-soft: #a4aea8;
+    --line: #303834;
+    --line-dark: #46514b;
+    --green: #8fcdb5;
+    --green-soft: #223a31;
+    --fixed: #e28a68;
+    --fixed-soft: #4a2d24;
+    --flexible: #73abc1;
+    --flexible-soft: #263b43;
+    --optional: #c8ac81;
+    --optional-soft: #40372b;
+    --lifeos-mobile-desktop-border: rgba(237, 242, 238, .105);
+    --lifeos-mobile-desktop-fill: rgba(237, 242, 238, .07);
+    --lifeos-mobile-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+  }
+
+  /* The broad class-name selectors in the parity layer intentionally beat
+     legacy CSS modules. Restore the actual week-grid containers here so
+     similarly named spacer/column classes do not inherit container layout. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div[class*="dayStrip"] {
+    min-width: 760px !important;
+    display: grid !important;
+    grid-template-columns: var(--week-time-width) repeat(7, minmax(96px, 1fr)) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div[class*="dayStrip"] > div[class*="dayStripSpacer"] {
+    min-width: 0 !important;
+    display: block !important;
+    grid-template-columns: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumns"] {
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(96px, 1fr)) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumns"] > [class*="allDayColumn"] {
+    min-width: 0 !important;
+    display: flex !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"] {
+    min-width: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(96px, 1fr)) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] div[aria-label$="timeline. Double-click, or touch and hold, empty time to add an event."] {
+    min-width: 0 !important;
+    display: block !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] > div[class*="timeline"] {
+    min-width: 760px !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] .lifeos-mobile-desktop-topbar,
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"],
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] [data-todo-list="true"],
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] [data-todo-task="true"],
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] [data-week-calendar="true"] section[aria-label="Week calendar"],
+  html[data-lifeos-standalone="true"][data-lifeos-theme="dark"] main[aria-label="Profiles"] section[aria-label="Choose a profile"] {
+    background: var(--surface) !important;
+  }
+}
