@@ -379,18 +379,18 @@
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
-    min-height: 42px !important;
+    min-height: 44px !important;
     margin: 0 0 2px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch {
-    min-height: 42px !important;
+    min-height: 44px !important;
     padding: 2px !important;
     border-radius: 11px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-view-switch > button {
-    min-height: 38px !important;
+    min-height: 44px !important;
     border-radius: 9px !important;
   }
 
