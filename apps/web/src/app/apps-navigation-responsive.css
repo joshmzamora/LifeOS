@@ -1,54 +1,10 @@
 /*
- * Responsive More launcher presentation.
+ * Desktop-only More launcher integration.
  *
- * Mobile owns full navigation because there is no persistent sidebar.
- * Desktop already has primary navigation, so More expands only secondary
- * destinations beneath the More row instead of opening a second full drawer.
+ * Phone navigation is fully owned by unified-mobile-navigation.module.css.
+ * Keeping mobile rules out of this global file prevents the tab count, drawer
+ * geometry, and safe-area math from being overridden by import order.
  */
-
-@media (max-width: 720px) {
-  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header [data-mobile-desktop-drawer-brand="true"] > span {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header [data-mobile-desktop-drawer-brand="true"] > strong {
-    font-size: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header [data-mobile-desktop-drawer-brand="true"] > strong::after {
-    content: "More";
-    color: var(--ink);
-    font-size: 19px;
-    font-weight: 720;
-    letter-spacing: -.03em;
-  }
-
-  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header > button svg {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header > button::before {
-    content: "×";
-    display: block;
-    color: var(--ink);
-    font-size: 28px;
-    font-weight: 380;
-    line-height: 1;
-  }
-
-  /* Keep the More drawer in the same familiar order while Profiles now lives
-     inside the drawer instead of taking a primary navigation slot. */
-  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(1) { order: 1; }
-  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(2) { order: 3; }
-  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(3) { order: 2; }
-  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(4) { order: 4; }
-  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > span[aria-hidden="true"] { order: 5; }
-  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5) { order: 6; }
-}
 
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] {
@@ -62,12 +18,10 @@
     order: 1;
   }
 
-  /* Desktop does not need a modal backdrop for the More launcher. */
   html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] > button[aria-label="Close apps menu"] {
     display: none !important;
   }
 
-  /* Expand secondary destinations directly beneath More in the sidebar. */
   html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] {
     order: 2;
     width: 100% !important;
@@ -96,8 +50,6 @@
     border-left: 1px solid color-mix(in srgb, var(--line) 82%, transparent) !important;
   }
 
-  /* Today, To Do, and Calendar already exist immediately above in the desktop
-     sidebar. Profiles and the remaining secondary destinations live in More. */
   html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(-n + 3),
   html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > span[aria-hidden="true"] {
     display: none !important;
