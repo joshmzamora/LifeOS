@@ -71,6 +71,24 @@ describe("mobile presentation contract", () => {
     expect(focus.slice(focusHeaderButton, focusHeaderButton + 300)).not.toContain("min-height: 31px !important;");
   });
 
+  it("keeps mobile add-sheet actions touch-safe", () => {
+    const nativeEditor = read("../app/add-item-native.css");
+    const cancelButton = nativeEditor.indexOf(
+      'html[data-lifeos-standalone="true"] .add-sheet .sheet-header > button {',
+    );
+    const deleteButton = nativeEditor.indexOf(
+      'html[data-lifeos-standalone="true"] .add-sheet .form-actions button[class*="deleteButton"] {',
+    );
+
+    expect(cancelButton).toBeGreaterThan(-1);
+    expect(nativeEditor.slice(cancelButton, cancelButton + 240)).toContain("height: 44px;");
+    expect(nativeEditor.slice(cancelButton, cancelButton + 240)).toContain("min-height: 44px;");
+    expect(nativeEditor.slice(cancelButton, cancelButton + 240)).not.toContain("height: 36px;");
+    expect(deleteButton).toBeGreaterThan(-1);
+    expect(nativeEditor.slice(deleteButton, deleteButton + 220)).toContain("min-height: 44px;");
+    expect(nativeEditor.slice(deleteButton, deleteButton + 220)).not.toContain("min-height: 42px;");
+  });
+
   it("does not shrink phone calendar events back to unreadable text", () => {
     const responsiveCss = read("../app/responsive-presentation.css");
 
