@@ -3,6 +3,7 @@
 import { MoreHorizontal, NotebookPen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./tablet-more-notes.module.css";
 
 function isWideStandaloneIpad(): boolean {
@@ -15,6 +16,7 @@ function isWideStandaloneIpad(): boolean {
 export function TabletMoreNotes() {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [joshProfileActive, setJoshProfileActive] = useState(false);
   const [active, setActive] = useState(false);
 
   useEffect(() => {
@@ -22,6 +24,7 @@ export function TabletMoreNotes() {
     const sync = () => {
       const next = isWideStandaloneIpad();
       setEnabled(next);
+      setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
       setSidebar(next ? document.querySelector<HTMLElement>(".sidebar") : null);
       setActive(root.dataset.lifeosNotesView === "true");
     };
@@ -40,7 +43,7 @@ export function TabletMoreNotes() {
     };
   }, []);
 
-  if (!enabled || !sidebar) return null;
+  if (!enabled || !joshProfileActive || !sidebar) return null;
 
   return createPortal(
     <section className={styles.more} aria-label="More">
