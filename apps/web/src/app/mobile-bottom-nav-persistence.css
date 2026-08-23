@@ -36,11 +36,4 @@
   html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button > span {
     font-size: 10.2px !important;
   }
-
-  html[data-lifeos-standalone="true"][data-lifeos-dining-today="true"] .today-view,
-  html[data-lifeos-standalone="true"][data-lifeos-dining-today="true"] .mobile-quick-add,
-  html[data-lifeos-standalone="true"][data-lifeos-dining-today="true"] [data-lifeos-proactive-what-now-host],
-  html[data-lifeos-standalone="true"][data-lifeos-dining-today="true"] [data-lifeos-contextual-today-host] {
-    display: none !important;
-  }
 }
