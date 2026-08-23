@@ -27,8 +27,8 @@ function json(data: unknown, status = 200): Response {
 
 function normalizeProfileLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const normalized = value.trim();
-  return normalized.length > 0 && normalized.length <= 40 ? normalized : null;
+  const normalized = value.trim().replace(/\s+/g, " ");
+  return /^[A-Za-z0-9 ._-]{1,40}$/.test(normalized) ? normalized : null;
 }
 
 function randomFeedToken(): string {
