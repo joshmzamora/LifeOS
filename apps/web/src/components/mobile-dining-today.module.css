@@ -111,6 +111,19 @@
   color: var(--ink-soft);
 }
 
+@media (min-width: 900px) {
+  :global(html[data-lifeos-desktop-web="true"] .today-view > [data-lifeos-dining-today-host="true"]) {
+    order: 11;
+    width: 100%;
+    min-width: 0;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .root {
+    width: 100%;
+    margin: 24px 0 0;
+  }
+}
+
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .root {
     width: 100%;
