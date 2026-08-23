@@ -5,14 +5,15 @@ import {
   normalizePreferences,
   planningDayHours,
   planningRulesForPreferences,
+  PREFERENCES_STORAGE_KEY,
   savePreferences,
 } from "./preferences";
 
-function memoryStorage(initial: string | null = null) {
-  let value = initial;
+function memoryStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
   return {
-    getItem: () => value,
-    setItem: (_key: string, next: string) => { value = next; },
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, next: string) => { values.set(key, next); },
   };
 }
 
@@ -24,6 +25,25 @@ describe("LifeOS preferences", () => {
       planningDayEnd: "later",
       timeFormat: "military",
     })).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("starts full weeks on Sunday by default", () => {
+    expect(DEFAULT_PREFERENCES.weekStartsOn).toBe(0);
+  });
+
+  it("migrates an existing Monday-start calendar to Sunday once", () => {
+    const storage = memoryStorage({
+      [PREFERENCES_STORAGE_KEY]: JSON.stringify({
+        ...DEFAULT_PREFERENCES,
+        weekStartsOn: 1,
+      }),
+    });
+
+    expect(loadPreferences(storage).weekStartsOn).toBe(0);
+
+    const mondayPreferences = { ...DEFAULT_PREFERENCES, weekStartsOn: 1 as const };
+    savePreferences(storage, mondayPreferences);
+    expect(loadPreferences(storage)).toEqual(mondayPreferences);
   });
 
   it("round-trips editable calendar preferences through storage", () => {
