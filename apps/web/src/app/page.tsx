@@ -3,6 +3,7 @@ import "./calendar-profile-compare-time-align.css";
 import "./today-command-composer-hidden.css";
 import "./desktop-todo-simple.css";
 import "./mobile-desktop-parity.css";
+import "./dark-theme.css";
 import "./responsive-presentation.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
