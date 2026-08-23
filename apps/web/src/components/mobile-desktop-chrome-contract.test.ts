@@ -15,4 +15,13 @@ describe("mobile desktop chrome add routing", () => {
     );
     expect(source).toContain('document.querySelector<HTMLButtonElement>("[data-todo-add=\'true\']")?.click();');
   });
+
+  it("routes Calendar directly to its selected-day event action", () => {
+    const source = read("./mobile-desktop-chrome.tsx");
+
+    expect(source).toContain('root.dataset.lifeosActiveView === "week"');
+    expect(source).toContain(
+      'document.querySelector<HTMLButtonElement>(\'[data-week-calendar="true"] button[aria-label^="Add on "]\')?.click();',
+    );
+  });
 });

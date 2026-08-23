@@ -59,4 +59,13 @@ describe("mobile calendar layout contract", () => {
     );
     expect(focus).not.toContain("lifeos-outlook-view-switch");
   });
+
+  it("keeps phone Calendar add event-specific", () => {
+    const refinement = read("../app/mobile-calendar-refinement.css");
+
+    expect(refinement).toContain(
+      'html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] .add-sheet .kind-switch',
+    );
+    expect(refinement).toContain("display: none !important;");
+  });
 });
