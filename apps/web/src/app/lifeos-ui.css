@@ -86,3 +86,6 @@
 
 /* Audit consolidation resolves remaining mobile cascade conflicts without changing theme tokens. */
 @import "./mobile-ui-audit.css";
+
+/* Calendar width must resolve after the audit layer so all seven days fit on phones. */
+@import "./mobile-calendar-week-strip.css";
