@@ -34,4 +34,27 @@ describe("To Do add behavior", () => {
       ".item-form > .lifeos-task-more-options:not(:has(~ .lifeos-task-more-options))",
     );
   });
+
+  it("keeps the default phone task composer focused on title and one continue action", () => {
+    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+
+    expect(mobileTodo).toContain('.item-form[data-lifeos-task-details="collapsed"] .field-title input');
+    expect(mobileTodo).toContain("min-height: 56px !important;");
+    expect(mobileTodo).toContain(
+      '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-secondary',
+    );
+    expect(mobileTodo).toContain(
+      '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-primary',
+    );
+    expect(mobileTodo).toContain("flex: 1 1 100% !important;");
+  });
+
+  it("does not show an optional duration disclosure in the default phone review", () => {
+    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+
+    expect(mobileTodo).toContain(
+      '.add-sheet[data-lifeos-duration-required="false"] .lifeos-duration-toggle',
+    );
+    expect(mobileTodo).toContain("display: none !important;");
+  });
 });
