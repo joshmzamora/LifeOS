@@ -1,6 +1,23 @@
 /* Final desktop-only calendar geometry overrides.
    Kept separate so older component-level wide-screen rules cannot scale the
    calendar chrome back up. No rules in this file apply below 900px. */
+@media (min-width: 900px) {
+  /* Calendar / Full day are not a persistent desktop toolbar anymore, but do
+     not strand someone in a saved Full day or Workload state. In either case
+     expose only the compact Calendar return control. */
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"]:has(button:nth-child(2)[data-active="true"]) button:nth-child(1),
+  html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"]:has(button:nth-child(3)[data-active="true"]) button:nth-child(1) {
+    display: inline-flex !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    padding-inline: 9px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    border-radius: 7px !important;
+    background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
+    font-size: 9.5px !important;
+  }
+}
+
 @media (min-width: 1200px) {
   html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
     right: 306px !important;
