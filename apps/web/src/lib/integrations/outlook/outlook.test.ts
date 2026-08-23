@@ -2,6 +2,7 @@ import type { Event as LifeOSEvent } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import {
   normalizeOutlookGraphEvent,
+  outlookCalendarIsLifeOSPublished,
   outlookEventIsCurrent,
   outlookExternalIdFromEvent,
   outlookIntegrationCommand,
@@ -58,6 +59,12 @@ describe("Outlook calendar normalization", () => {
       end: { dateTime: "2026-08-24T16:00:00", timeZone: "UTC" },
       isCancelled: true,
     }, CALENDAR)).toBeNull();
+  });
+
+  it("recognizes LifeOS-published calendars so they are not imported back into LifeOS", () => {
+    expect(outlookCalendarIsLifeOSPublished("LifeOS - Josh")).toBe(true);
+    expect(outlookCalendarIsLifeOSPublished(" lifeos - Joel ")).toBe(true);
+    expect(outlookCalendarIsLifeOSPublished("School")).toBe(false);
   });
 });
 
