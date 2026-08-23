@@ -1,12 +1,19 @@
 "use client";
 
-import { Check, UserRound } from "lucide-react";
+import { CalendarDays, Check, Copy, Link2, RefreshCw, Unlink, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
-import { getWorkspaceId, setWorkspaceId, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
+import { getWorkspaceId, setWorkspaceId, WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import styles from "./mobile-profiles-surface.module.css";
 
 type ProfileId = "josh" | "joel" | "arav";
+
+interface CalendarFeedStatus {
+  enabled: boolean;
+  token?: string;
+  profileLabel?: string;
+  updatedAt?: string;
+}
 
 const PROFILES: Array<{ id: ProfileId; label: string; initial: string }> = [
   { id: "josh", label: "Josh", initial: "J" },
@@ -38,23 +45,64 @@ function rememberCurrentWorkspace(profileId: ProfileId): void {
   }
 }
 
-function workspaceFor(profileId: ProfileId): string {
+function storedWorkspace(profileId: ProfileId): string | null {
   try {
-    const key = workspaceKey(profileId);
-    const stored = window.localStorage.getItem(key);
-    if (stored && WORKSPACE_ID_PATTERN.test(stored)) return stored;
+    const stored = window.localStorage.getItem(workspaceKey(profileId));
+    return stored && WORKSPACE_ID_PATTERN.test(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function workspaceFor(profileId: ProfileId): string {
+  const existing = storedWorkspace(profileId);
+  if (existing) return existing;
+  try {
     const created = crypto.randomUUID();
-    window.localStorage.setItem(key, created);
+    window.localStorage.setItem(workspaceKey(profileId), created);
     return created;
   } catch {
     return crypto.randomUUID();
   }
 }
 
+function feedUrl(status: CalendarFeedStatus | undefined): string | null {
+  if (!status?.enabled || !status.token || typeof window === "undefined") return null;
+  return `${window.location.origin}/calendar/${status.token}.ics`;
+}
+
+async function requestCalendarFeed(
+  profileId: ProfileId,
+  method: "GET" | "POST" | "DELETE",
+  profileLabel?: string,
+  regenerate = false,
+): Promise<CalendarFeedStatus> {
+  const workspaceId = storedWorkspace(profileId);
+  if (!workspaceId) throw new Error("Open this profile once before creating its calendar link.");
+  const response = await fetch("/api/calendar-feed", {
+    method,
+    cache: "no-store",
+    headers: {
+      [WORKSPACE_HEADER]: workspaceId,
+      ...(method === "POST" ? { "content-type": "application/json" } : {}),
+    },
+    ...(method === "POST"
+      ? { body: JSON.stringify({ profileLabel, regenerate }) }
+      : {}),
+  });
+  const body = await response.json() as CalendarFeedStatus & { error?: string };
+  if (!response.ok) throw new Error(body.error || `Calendar feed request failed with ${response.status}.`);
+  return body;
+}
+
 export function MobileProfilesSurface() {
   const [open, setOpen] = useState(false);
   const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
   const [switching, setSwitching] = useState<ProfileId | null>(null);
+  const [feeds, setFeeds] = useState<Partial<Record<ProfileId, CalendarFeedStatus>>>({});
+  const [feedsLoading, setFeedsLoading] = useState(false);
+  const [feedBusy, setFeedBusy] = useState<ProfileId | null>(null);
+  const [feedMessage, setFeedMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -84,6 +132,29 @@ export function MobileProfilesSurface() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setFeedsLoading(true);
+    setFeedMessage(null);
+    void Promise.all(PROFILES.map(async (profile) => {
+      if (!storedWorkspace(profile.id)) return [profile.id, undefined] as const;
+      try {
+        const status = await requestCalendarFeed(profile.id, "GET");
+        return [profile.id, status] as const;
+      } catch {
+        return [profile.id, { enabled: false }] as const;
+      }
+    })).then((entries) => {
+      if (cancelled) return;
+      setFeeds(Object.fromEntries(entries.filter((entry) => entry[1] !== undefined)) as Partial<Record<ProfileId, CalendarFeedStatus>>);
+      setFeedsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const selectProfile = (profileId: ProfileId) => {
@@ -102,6 +173,49 @@ export function MobileProfilesSurface() {
       window.location.reload();
     } catch {
       setSwitching(null);
+    }
+  };
+
+  const updateFeed = async (profile: (typeof PROFILES)[number], regenerate = false) => {
+    if (feedBusy) return;
+    setFeedBusy(profile.id);
+    setFeedMessage(regenerate ? `Replacing ${profile.label}'s private calendar link…` : `Creating ${profile.label}'s private calendar link…`);
+    try {
+      const status = await requestCalendarFeed(profile.id, "POST", profile.label, regenerate);
+      setFeeds((current) => ({ ...current, [profile.id]: status }));
+      setFeedMessage(regenerate
+        ? `${profile.label}'s old link is disabled. Use the new link in Outlook.`
+        : `${profile.label}'s class calendar link is ready for Outlook.`);
+    } catch (error) {
+      setFeedMessage(error instanceof Error ? error.message : "Calendar link could not be created.");
+    } finally {
+      setFeedBusy(null);
+    }
+  };
+
+  const disableFeed = async (profile: (typeof PROFILES)[number]) => {
+    if (feedBusy) return;
+    setFeedBusy(profile.id);
+    setFeedMessage(`Disabling ${profile.label}'s calendar link…`);
+    try {
+      const status = await requestCalendarFeed(profile.id, "DELETE");
+      setFeeds((current) => ({ ...current, [profile.id]: status }));
+      setFeedMessage(`${profile.label}'s calendar link is disabled.`);
+    } catch (error) {
+      setFeedMessage(error instanceof Error ? error.message : "Calendar link could not be disabled.");
+    } finally {
+      setFeedBusy(null);
+    }
+  };
+
+  const copyFeed = async (profile: (typeof PROFILES)[number], status: CalendarFeedStatus | undefined) => {
+    const url = feedUrl(status);
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setFeedMessage(`${profile.label}'s Outlook subscription link copied.`);
+    } catch {
+      setFeedMessage("Copy failed. Select the private link below and copy it manually.");
     }
   };
 
@@ -137,6 +251,75 @@ export function MobileProfilesSurface() {
             </button>
           );
         })}
+      </section>
+
+      <section className={styles.subscriptions} aria-labelledby="calendar-subscriptions-title">
+        <div className={styles.subscriptionsHeader}>
+          <span className={styles.subscriptionIcon} aria-hidden="true"><CalendarDays size={18} /></span>
+          <div>
+            <h2 id="calendar-subscriptions-title">Calendar subscriptions</h2>
+            <p>Private, read-only class links for Outlook. Each profile gets its own link.</p>
+          </div>
+        </div>
+
+        <div className={styles.subscriptionList}>
+          {PROFILES.map((profile) => {
+            const workspaceReady = Boolean(storedWorkspace(profile.id));
+            const status = feeds[profile.id];
+            const url = feedUrl(status);
+            const busy = feedBusy === profile.id;
+            return (
+              <article key={profile.id} className={styles.subscriptionCard}>
+                <div className={styles.subscriptionTopRow}>
+                  <div>
+                    <strong>{profile.label}</strong>
+                    <span>{status?.enabled ? "Outlook link active" : workspaceReady ? "No link yet" : "Open profile once first"}</span>
+                  </div>
+                  {status?.enabled && <span className={styles.feedActive}>Active</span>}
+                </div>
+
+                {url && (
+                  <input
+                    className={styles.feedField}
+                    type="text"
+                    value={url}
+                    readOnly
+                    aria-label={`${profile.label} private Outlook subscription link`}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                )}
+
+                <div className={styles.subscriptionActions}>
+                  {status?.enabled ? (
+                    <>
+                      <button type="button" onClick={() => void copyFeed(profile, status)} disabled={Boolean(feedBusy)}>
+                        <Copy aria-hidden="true" size={14} /> Copy link
+                      </button>
+                      <button type="button" onClick={() => void updateFeed(profile, true)} disabled={Boolean(feedBusy)}>
+                        <RefreshCw aria-hidden="true" size={14} className={busy ? styles.spin : undefined} /> Regenerate
+                      </button>
+                      <button type="button" onClick={() => void disableFeed(profile)} disabled={Boolean(feedBusy)}>
+                        <Unlink aria-hidden="true" size={14} /> Disable
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.feedPrimary}
+                      onClick={() => void updateFeed(profile)}
+                      disabled={!workspaceReady || Boolean(feedBusy) || feedsLoading}
+                    >
+                      <Link2 aria-hidden="true" size={14} /> {busy ? "Creating…" : "Create Outlook link"}
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <p className={styles.subscriptionNote}>Anyone with one of these links can read that profile's classes. Regenerate it if it is ever shared accidentally.</p>
+        {feedMessage && <p className={styles.feedMessage} role="status">{feedMessage}</p>}
       </section>
     </main>
   );

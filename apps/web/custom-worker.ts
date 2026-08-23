@@ -1,8 +1,10 @@
 // The OpenNext worker is generated at build time.
 // @ts-expect-error Generated module is not present before the Cloudflare build.
 import handler from "./.open-next/worker.js";
+import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 
-export { LifeOSUserWithPersonalState as LifeOSUser } from "./src/worker/lifeos-user-with-personal-state";
+export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
+export { LifeOSUserWithCalendarFeed as LifeOSUser } from "./src/worker/lifeos-user-with-calendar-feed";
 
 interface WorkersAiBinding {
   run(
@@ -14,6 +16,7 @@ interface WorkersAiBinding {
 
 type LifeOSWorkerEnv = CloudflareEnv & {
   AI?: WorkersAiBinding;
+  LIFEOS_CALENDAR_FEEDS: DurableObjectNamespace<LifeOSCalendarFeed>;
 };
 
 const REMOTE_NEURAL_VOICE_MODEL = "@cf/deepgram/aura-2-en";
@@ -24,6 +27,7 @@ const REMOTE_NEURAL_SPEAKERS: Record<string, string> = {
   am_michael: "apollo",
   am_fenrir: "orion",
 };
+const CALENDAR_FEED_PATH = /^\/calendar\/([a-f0-9]{64})\.ics$/;
 
 function jsonError(message: string, status: number): Response {
   return Response.json({ error: message }, { status });
@@ -82,11 +86,23 @@ async function neuralVoiceResponse(request: Request, env: LifeOSWorkerEnv): Prom
   }
 }
 
+async function calendarFeedResponse(request: Request, env: LifeOSWorkerEnv, token: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") return jsonError("Method not allowed.", 405);
+  const id = env.LIFEOS_CALENDAR_FEEDS.idFromName(token);
+  return env.LIFEOS_CALENDAR_FEEDS.get(id).fetch("https://lifeos.internal/calendar.ics", {
+    method: request.method,
+  });
+}
+
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/neural-voice") {
       return neuralVoiceResponse(request, env as LifeOSWorkerEnv);
+    }
+    const calendarFeed = CALENDAR_FEED_PATH.exec(url.pathname);
+    if (calendarFeed) {
+      return calendarFeedResponse(request, env as LifeOSWorkerEnv, calendarFeed[1]);
     }
     return handler.fetch(request, env, ctx);
   },

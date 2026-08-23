@@ -16,11 +16,19 @@
       {
         "name": "LIFEOS_USERS",
         "class_name": "LifeOSUser"
+      },
+      {
+        "name": "LIFEOS_CALENDAR_FEEDS",
+        "class_name": "LifeOSCalendarFeed"
       }
     ]
   },
   "exports": {
     "LifeOSUser": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "LifeOSCalendarFeed": {
       "type": "durable-object",
       "storage": "sqlite"
     }
