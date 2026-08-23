@@ -1,0 +1,5 @@
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [class*="filters"] button {
+    min-height: 44px !important;
+  }
+}
