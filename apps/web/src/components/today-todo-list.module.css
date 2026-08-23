@@ -1,0 +1,15 @@
+@media (max-width: 640px) {
+  .action {
+    min-height: 44px;
+  }
+
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+
+  .check,
+  .manage > button {
+    width: 44px;
+    height: 44px;
+  }
+}
