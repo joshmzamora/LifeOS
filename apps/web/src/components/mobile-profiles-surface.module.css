@@ -116,6 +116,165 @@
   color: var(--green);
 }
 
+.subscriptions {
+  display: grid;
+  gap: 14px;
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.subscriptionsHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.subscriptionIcon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green-soft) 58%, var(--surface));
+  color: var(--green);
+}
+
+.subscriptionsHeader h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.subscriptionsHeader p,
+.subscriptionNote,
+.feedMessage {
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.subscriptionList {
+  display: grid;
+  gap: 10px;
+}
+
+.subscriptionCard {
+  display: grid;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.subscriptionTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.subscriptionTopRow > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.subscriptionTopRow strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.subscriptionTopRow span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.feedActive {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green-soft) 40%, var(--surface));
+  color: var(--green) !important;
+  font-size: 10px !important;
+  font-weight: 700;
+}
+
+.feedField {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  outline: none;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.feedField:focus {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+}
+
+.subscriptionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.subscriptionActions button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.subscriptionActions button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
+}
+
+.subscriptionActions button:disabled {
+  cursor: default;
+  opacity: .52;
+}
+
+.subscriptionActions .feedPrimary {
+  border-color: color-mix(in srgb, var(--green) 48%, var(--line));
+  background: var(--green);
+  color: var(--surface);
+}
+
+.feedMessage {
+  margin-top: 0;
+  color: var(--ink);
+}
+
+.spin {
+  animation: profile-feed-spin 850ms linear infinite;
+}
+
+@keyframes profile-feed-spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .surface {
     position: fixed;
@@ -185,6 +344,20 @@
   .copy small {
     font-size: 11px;
   }
+
+  .subscriptions {
+    margin-top: 22px;
+    padding-top: 18px;
+  }
+
+  .subscriptionCard {
+    padding: 13px;
+  }
+
+  .subscriptionActions button {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
 }
 
 @media (min-width: 721px) and (max-width: 899px) {
@@ -237,6 +410,15 @@
 
   .copy small {
     font-size: 11px;
+  }
+
+  .subscriptions {
+    width: min(100%, 820px);
+    margin: 30px auto 0;
+  }
+
+  .subscriptionList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -291,6 +473,15 @@
 
   :global(html[data-lifeos-desktop-web="true"]) .copy small {
     font-size: 11px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .subscriptions {
+    width: min(100%, 940px);
+    margin: 34px auto 0;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .subscriptionList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
