@@ -6,6 +6,19 @@ const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const MANUAL_CLASS_TITLES_STORAGE_KEY = "lifeos.calendar-class-titles.v1";
 const GENERIC_ADD_CLASSES = ["mobile-quick-add", "sidebar-add", "desktop-web-tool-primary"] as const;
 
+function normalizeTitle(value: string): string {
+  return value.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+}
+
+export function quickAddProposalMatchesTitle(pendingTitle: string, proposalTitles: Iterable<string>): boolean {
+  const expected = normalizeTitle(pendingTitle);
+  if (!expected) return false;
+  for (const title of proposalTitles) {
+    if (normalizeTitle(title) === expected) return true;
+  }
+  return false;
+}
+
 function visibleCalendar(): HTMLElement | null {
   const calendar = document.querySelector<HTMLElement>('[data-week-calendar="true"]');
   if (!calendar || calendar.getClientRects().length === 0) return null;
@@ -93,9 +106,19 @@ export function CalendarDirectAddBridge() {
       if (!proposalTitle || proposalTitle.textContent?.trim() !== "Check this change") return;
       const proposalSheet = proposalTitle.closest<HTMLElement>(".add-sheet");
       const apply = proposalSheet?.querySelector<HTMLButtonElement>("button.button-primary");
-      if (!apply || apply.disabled || !apply.textContent?.includes("Apply changes")) return;
+      if (!proposalSheet || !apply || apply.disabled || !apply.textContent?.includes("Apply changes")) return;
 
       const title = pendingQuickAddTitle;
+      const proposalTitles = Array.from(proposalSheet.querySelectorAll<HTMLElement>("strong"))
+        .map((element) => element.textContent ?? "");
+      if (!quickAddProposalMatchesTitle(title, proposalTitles)) {
+        // A different proposal means the quick-add submission no longer owns
+        // the visible review sheet. Drop the stale auto-apply intent instead
+        // of applying an unrelated change.
+        pendingQuickAddTitle = null;
+        return;
+      }
+
       pendingQuickAddTitle = null;
       rememberManualClassTitle(title);
       apply.click();
