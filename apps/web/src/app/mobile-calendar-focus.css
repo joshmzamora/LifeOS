@@ -1,12 +1,31 @@
 /* Mobile calendar focus mode.
    Base phone calendar layout belongs to mobile-calendar-refinement.css. This file
-   only owns selected-day visibility and scroll-driven focus behavior. */
+   owns final selected-day behavior plus the week-screen spacing that must resolve
+   after the shared mobile shell. */
 
 @media (max-width: 720px) {
   /* The workspace already reserves room for the floating bottom navigation.
      Do not reserve that space a second time inside Calendar. */
   html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] [data-week-calendar="true"] {
     padding-bottom: 0 !important;
+  }
+
+  /* Let the calendar itself use the full phone width. Keep the month controls
+     aligned to the normal content gutter while the date strip and timeline span
+     edge to edge. */
+  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] .workspace {
+    padding-inline: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] [data-week-calendar="true"] > header {
+    margin-inline: var(--lifeos-mobile-gutter, 18px) !important;
+  }
+
+  /* The persistent Calendar/LifeOS toolbar was slightly taller than needed.
+     Keep the 44px add target while tightening the surrounding chrome. */
+  html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] .lifeos-mobile-desktop-topbar {
+    min-height: 52px !important;
+    height: 52px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header,
@@ -27,6 +46,9 @@
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
     position: relative !important;
     z-index: 22 !important;
+    box-sizing: border-box !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"] {
