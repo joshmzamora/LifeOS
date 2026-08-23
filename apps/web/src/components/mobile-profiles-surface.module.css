@@ -2,134 +2,182 @@
   display: none;
 }
 
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.header > div {
+  min-width: 0;
+}
+
+.header span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 560;
+  line-height: .98;
+  letter-spacing: -.04em;
+}
+
+.header svg {
+  flex: 0 0 auto;
+  margin-bottom: 6px;
+  color: var(--green);
+}
+
+.list {
+  display: grid;
+}
+
+.profile {
+  display: grid;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  box-shadow: none;
+  transition: border-color 140ms ease, background 140ms ease, transform 100ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.profile:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
+  background: color-mix(in srgb, var(--green-soft) 18%, var(--surface));
+}
+
+.profile[data-active="true"] {
+  border-color: color-mix(in srgb, var(--green) 50%, var(--line));
+  background: color-mix(in srgb, var(--green-soft) 44%, var(--surface));
+}
+
+.profile:active:not(:disabled) {
+  transform: scale(.992);
+}
+
+.profile:disabled {
+  opacity: .72;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper-deep);
+  color: var(--ink);
+  font-weight: 720;
+}
+
+.profile[data-active="true"] .avatar {
+  background: var(--green);
+  color: var(--surface);
+}
+
+.copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 680;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy small {
+  color: var(--ink-soft);
+  font-weight: 540;
+}
+
+.check {
+  justify-self: end;
+  color: var(--green);
+}
+
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .surface {
     position: fixed;
-    inset: 0 0 calc(72px + max(env(safe-area-inset-bottom), 7px));
-    z-index: 2147482000;
+    inset: var(--lifeos-shell-top, calc(56px + env(safe-area-inset-top))) 0 var(--lifeos-bottom-nav-height, calc(68px + max(env(safe-area-inset-bottom), 7px)));
+    z-index: 106;
     display: block;
     overflow-y: auto;
-    padding: calc(env(safe-area-inset-top) + 24px) 20px 28px;
-    background: #111111;
-    color: #f5f5f5;
+    padding: 22px 14px 30px;
+    background: var(--paper);
+    color: var(--ink);
     overscroll-behavior: contain;
   }
 
   .header {
-    min-height: 74px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 18px;
-    margin-bottom: 28px;
-  }
-
-  .header > div {
-    min-width: 0;
-  }
-
-  .header span {
-    display: block;
-    margin-bottom: 5px;
-    color: #8e8e8e;
-    font-size: 12px;
-    font-weight: 650;
-    letter-spacing: .02em;
+    min-height: 66px;
+    gap: 16px;
+    margin: 0 0 20px;
+    padding-bottom: 14px;
   }
 
   .header h1 {
-    margin: 0;
-    color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 36px;
-    font-weight: 760;
-    line-height: 1;
-    letter-spacing: -.04em;
   }
 
   .header svg {
-    flex: 0 0 auto;
     margin-bottom: 4px;
-    color: #bdbdbd;
   }
 
   .list {
-    display: grid;
-    gap: 12px;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .profile {
-    min-height: 86px;
-    display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) 28px;
-    align-items: center;
+    min-height: 88px;
+    grid-template-columns: 54px minmax(0, 1fr) 26px;
     gap: 14px;
-    padding: 14px 16px;
-    border: 1px solid #2f2f2f;
-    border-radius: 16px;
-    background: #202020;
-    color: #ffffff;
-    font: inherit;
-    text-align: left;
-    -webkit-tap-highlight-color: transparent;
+    padding: 14px 15px;
+  }
+
+  .profile:hover:not(:disabled) {
+    border-color: var(--line);
+    background: var(--surface);
   }
 
   .profile[data-active="true"] {
-    border-color: color-mix(in srgb, var(--outlook-green, #5bd58a) 58%, #2f2f2f);
-    background: #232824;
-  }
-
-  .profile:active:not(:disabled) {
-    transform: scale(.992);
-    background: #292929;
-  }
-
-  .profile:disabled {
-    opacity: .72;
+    border-color: color-mix(in srgb, var(--green) 50%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 44%, var(--surface));
   }
 
   .avatar {
     width: 52px;
     height: 52px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #343434;
-    color: #f7f7f7;
     font-size: 20px;
-    font-weight: 720;
-  }
-
-  .profile[data-active="true"] .avatar {
-    background: var(--outlook-green, #5bd58a);
-    color: #0b2315;
-  }
-
-  .copy {
-    min-width: 0;
-    display: grid;
-    gap: 4px;
   }
 
   .copy strong {
-    overflow: hidden;
-    color: #ffffff;
-    font-size: 19px;
-    font-weight: 650;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 18px;
   }
 
   .copy small {
-    color: #9b9b9b;
-    font-size: 12px;
-    font-weight: 520;
-  }
-
-  .check {
-    justify-self: end;
-    color: var(--outlook-green, #5bd58a);
+    font-size: 11px;
   }
 }
 
@@ -149,43 +197,16 @@
   .header {
     width: min(100%, 820px);
     min-height: 78px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
     gap: 22px;
     margin: 0 auto 26px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .header span {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--ink-soft);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
   }
 
   .header h1 {
-    margin: 0;
-    color: var(--ink);
-    font-size: clamp(36px, 6vw, 48px);
-    font-weight: 650;
-    line-height: .98;
-    letter-spacing: -.04em;
-  }
-
-  .header svg {
-    flex: 0 0 auto;
-    margin-bottom: 6px;
-    color: var(--green);
+    font-size: clamp(38px, 6vw, 48px);
   }
 
   .list {
     width: min(100%, 820px);
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin: 0 auto;
@@ -193,82 +214,30 @@
 
   .profile {
     min-height: 104px;
-    display: grid;
     grid-template-columns: 58px minmax(0, 1fr) 26px;
-    align-items: center;
     gap: 15px;
     padding: 16px 18px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    text-align: left;
-    box-shadow: none;
-  }
-
-  .profile[data-active="true"] {
-    border-color: color-mix(in srgb, var(--green) 48%, var(--line));
-    background: color-mix(in srgb, var(--green-soft) 42%, var(--surface));
-  }
-
-  .profile:active:not(:disabled) {
-    transform: scale(.992);
-  }
-
-  .profile:disabled {
-    opacity: .72;
   }
 
   .avatar {
     width: 54px;
     height: 54px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--paper-deep);
-    color: var(--ink);
     font-size: 20px;
-    font-weight: 720;
-  }
-
-  .profile[data-active="true"] .avatar {
-    background: var(--green);
-    color: var(--surface);
-  }
-
-  .copy {
-    min-width: 0;
-    display: grid;
-    gap: 4px;
   }
 
   .copy strong {
-    overflow: hidden;
-    color: var(--ink);
     font-size: 18px;
-    font-weight: 680;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .copy small {
-    color: var(--ink-soft);
     font-size: 11px;
-    font-weight: 540;
-  }
-
-  .check {
-    justify-self: end;
-    color: var(--green);
   }
 }
 
 @media (min-width: 900px) {
   :global(html[data-lifeos-desktop-web="true"]) .surface {
     position: fixed;
-    inset: 0 0 0 236px;
+    inset: 0 0 0 248px;
     z-index: 36;
     display: block;
     overflow-y: auto;
@@ -281,124 +250,41 @@
   :global(html[data-lifeos-desktop-web="true"]) .header {
     width: min(100%, 940px);
     min-height: 82px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
     gap: 24px;
     margin: 0 auto 30px;
     padding-bottom: 18px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .header span {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--ink-soft);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .header h1 {
-    margin: 0;
-    color: var(--ink);
-    font-family: var(--display);
-    font-size: clamp(38px, 4vw, 52px);
-    font-weight: 560;
-    line-height: .98;
-    letter-spacing: -.04em;
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .header svg {
-    flex: 0 0 auto;
-    margin-bottom: 7px;
-    color: var(--green);
+    font-size: clamp(40px, 4vw, 52px);
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .list {
     width: min(100%, 940px);
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     margin: 0 auto;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .profile {
-    min-height: 112px;
-    display: grid;
-    grid-template-columns: 62px minmax(0, 1fr) 28px;
-    align-items: center;
+    min-height: 108px;
+    grid-template-columns: 60px minmax(0, 1fr) 28px;
     gap: 16px;
     padding: 18px 20px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 92%, white);
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    text-align: left;
-    box-shadow: 0 4px 14px rgba(25, 32, 30, .035);
-    transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .profile:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--green) 42%, var(--line));
-    background: var(--surface);
-    transform: translateY(-1px);
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .profile[data-active="true"] {
-    border-color: color-mix(in srgb, var(--green) 52%, var(--line));
-    background: color-mix(in srgb, var(--green-soft) 42%, var(--surface));
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .profile:disabled {
-    opacity: .72;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .avatar {
-    width: 58px;
-    height: 58px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--paper-deep);
-    color: var(--ink);
+    width: 56px;
+    height: 56px;
     font-size: 21px;
-    font-weight: 720;
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .profile[data-active="true"] .avatar {
-    background: var(--green);
-    color: var(--surface);
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .copy {
-    min-width: 0;
-    display: grid;
-    gap: 5px;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .copy strong {
-    overflow: hidden;
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 680;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 19px;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .copy small {
-    color: var(--ink-soft);
-    font-size: 12px;
-    font-weight: 540;
-  }
-
-  :global(html[data-lifeos-desktop-web="true"]) .check {
-    justify-self: end;
-    color: var(--green);
+    font-size: 11px;
   }
 }
 
