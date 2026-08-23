@@ -30,6 +30,14 @@ function currentPayload(namespace: PersonalStateNamespace): unknown {
   return loadPreferences(window.localStorage);
 }
 
+function hasPersistedLocalValue(namespace: PersonalStateNamespace): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS[namespace]) !== null;
+  } catch {
+    return false;
+  }
+}
+
 function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unknown): unknown | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
   if (namespace === "gym") {
@@ -87,13 +95,15 @@ export function WorkspacePersonalStateSync() {
     const initialize = async () => {
       for (const namespace of Object.keys(STORAGE_KEYS) as PersonalStateNamespace[]) {
         if (cancelled) return;
-        const key = STORAGE_KEYS[namespace];
-        const hasPersistedLocalValue = window.localStorage.getItem(key) !== null;
-        const local = currentPayload(namespace);
-        const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue);
-        if (cancelled) return;
-        if (hydrated.changed) applyRemote(namespace, hydrated.payload);
-        fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+        try {
+          const local = currentPayload(namespace);
+          const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace));
+          if (cancelled) return;
+          if (hydrated.changed) applyRemote(namespace, hydrated.payload);
+          fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+        } catch {
+          // A storage/backend failure in one namespace must not disable syncing for the others.
+        }
       }
     };
 
@@ -102,26 +112,31 @@ export function WorkspacePersonalStateSync() {
       syncing.current = true;
       try {
         for (const namespace of Object.keys(STORAGE_KEYS) as PersonalStateNamespace[]) {
-          const payload = currentPayload(namespace);
-          const nextFingerprint = JSON.stringify(payload);
-          const previous = fingerprints.current.get(namespace);
-          if (previous !== undefined && previous !== nextFingerprint) {
-            await queuePersonalStateSync(namespace, payload);
-            const result = await flushPersonalState(namespace);
-            if (result === "cloud") fingerprints.current.set(namespace, nextFingerprint);
-            continue;
-          }
+          if (cancelled) return;
+          try {
+            const payload = currentPayload(namespace);
+            const nextFingerprint = JSON.stringify(payload);
+            const previous = fingerprints.current.get(namespace);
+            if (previous !== undefined && previous !== nextFingerprint) {
+              await queuePersonalStateSync(namespace, payload);
+              const result = await flushPersonalState(namespace);
+              if (result === "cloud") fingerprints.current.set(namespace, nextFingerprint);
+              continue;
+            }
 
-          const hydrated = await hydratePersonalState(
-            namespace,
-            payload,
-            window.localStorage.getItem(STORAGE_KEYS[namespace]) !== null,
-          );
-          if (hydrated.changed) {
-            applyRemote(namespace, hydrated.payload);
-            fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
-          } else if (previous === undefined) {
-            fingerprints.current.set(namespace, nextFingerprint);
+            const hydrated = await hydratePersonalState(
+              namespace,
+              payload,
+              hasPersistedLocalValue(namespace),
+            );
+            if (hydrated.changed) {
+              applyRemote(namespace, hydrated.payload);
+              fingerprints.current.set(namespace, JSON.stringify(hydrated.payload));
+            } else if (previous === undefined) {
+              fingerprints.current.set(namespace, nextFingerprint);
+            }
+          } catch {
+            // Retry this namespace on the next scheduled/focus/online sync.
           }
         }
       } finally {
