@@ -277,7 +277,7 @@
   }
 
   html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button {
-    min-height: 42px !important;
+    min-height: 44px !important;
     gap: 0 !important;
     padding: 1px 3px !important;
   }
