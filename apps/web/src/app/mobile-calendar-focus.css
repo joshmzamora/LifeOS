@@ -39,6 +39,43 @@
     z-index: 22 !important;
   }
 
+  /* Outlook view state owns the visible day count. The base phone calendar still
+     contains a selected-day-only fallback, so restore the grid tracks and only
+     let data-outlook-hidden decide which columns disappear. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+    display: block !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumns"] {
+    display: grid !important;
+    min-width: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] div[aria-label$="touch and hold, empty time to add an event."]:not([data-outlook-hidden="true"]) {
+    display: block !important;
+    min-width: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumns"] > div:not([data-outlook-hidden="true"]) {
+    display: flex !important;
+    min-width: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"] {
+    box-sizing: border-box !important;
+    padding-left: var(--week-time-width) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"][data-outlook-view="week"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+    grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"][data-outlook-view="week"] section[aria-label="Week calendar"] [class*="dayColumns"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"][data-outlook-view="week"] section[aria-label="Week calendar"] [class*="allDayColumns"] {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
     background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
     box-shadow: 0 7px 18px rgba(25, 32, 30, .08) !important;
