@@ -1,0 +1,146 @@
+/*
+ * Responsive Apps launcher presentation.
+ *
+ * Mobile owns full navigation because there is no persistent sidebar.
+ * Desktop already has primary navigation, so Apps expands only secondary
+ * destinations beneath the Apps row instead of opening a second full drawer.
+ */
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header [data-mobile-desktop-drawer-brand="true"] > span {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header [data-mobile-desktop-drawer-brand="true"] > strong {
+    font-size: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header [data-mobile-desktop-drawer-brand="true"] > strong::after {
+    content: "Apps";
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 720;
+    letter-spacing: -.03em;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header > button svg {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header > button::before {
+    content: "×";
+    display: block;
+    color: var(--ink);
+    font-size: 28px;
+    font-weight: 380;
+    line-height: 1;
+  }
+
+  /* Match the drawer order to the five-tab navigation: Today, Calendar,
+     To Do, Profiles, then secondary apps. */
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(1) { order: 1; }
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(2) { order: 3; }
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(3) { order: 2; }
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(4) { order: 4; }
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > span[aria-hidden="true"] { order: 5; }
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5) { order: 6; }
+}
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 192px !important;
+    pointer-events: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
+    order: 1;
+  }
+
+  /* Desktop does not need a modal backdrop for an app launcher. */
+  html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] > button[aria-label="Close apps menu"] {
+    display: none !important;
+  }
+
+  /* Expand secondary destinations directly beneath Apps in the sidebar. */
+  html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] {
+    order: 2;
+    width: 100% !important;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    margin: 7px 0 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    animation: none !important;
+    pointer-events: auto !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] {
+    display: grid !important;
+    gap: 2px !important;
+    margin: 0 2px 0 14px !important;
+    padding: 7px 0 0 8px !important;
+    border-left: 1px solid color-mix(in srgb, var(--line) 82%, transparent) !important;
+  }
+
+  /* Primary destinations already exist immediately above in the desktop
+     sidebar. Keep only the secondary Apps destinations in the expansion. */
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(-n + 4),
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > span[aria-hidden="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5) {
+    min-height: 40px !important;
+    display: grid !important;
+    grid-template-columns: 24px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5):hover {
+    background: color-mix(in srgb, var(--ink) 4.5%, transparent) !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5)[data-active="true"] {
+    background: color-mix(in srgb, var(--green-soft) 72%, transparent) !important;
+    color: var(--green) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5)[data-active="true"]::before {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5) svg {
+    width: 17px !important;
+    height: 17px !important;
+    stroke-width: 1.85 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] nav[aria-label="LifeOS destinations"] > button:nth-of-type(n + 5) span {
+    color: inherit !important;
+    font-size: 12px !important;
+    font-weight: 620 !important;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 960px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-mobile-nav="true"] {
+    width: 160px !important;
+  }
+}
