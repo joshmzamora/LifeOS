@@ -59,6 +59,31 @@ describe("LifeOS preferences", () => {
     expect(loadPreferences(storage)).toEqual(preferences);
   });
 
+  it("falls back to defaults when preference storage cannot be read", () => {
+    const storage = {
+      getItem: () => { throw new Error("storage blocked"); },
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+
+    expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("keeps preferences usable when persistence writes are blocked", () => {
+    const preferences = {
+      weekStartsOn: 1 as const,
+      planningDayStart: "06:30",
+      planningDayEnd: "23:15",
+      timeFormat: "24-hour" as const,
+    };
+    const storage = {
+      getItem: (key: string) => key === PREFERENCES_STORAGE_KEY ? JSON.stringify(preferences) : "true",
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+
+    expect(() => savePreferences(storage, preferences)).not.toThrow();
+    expect(loadPreferences(storage)).toEqual(preferences);
+  });
+
   it("maps planning-day preferences to scheduler rules", () => {
     const preferences = { ...DEFAULT_PREFERENCES, planningDayStart: "08:15", planningDayEnd: "17:45" };
     expect(planningRulesForPreferences(preferences)).toEqual({

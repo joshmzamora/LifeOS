@@ -57,16 +57,30 @@ function migrateWeekStartPreference(
   storage: PreferenceStorage,
   preferences: LifeOSPreferences,
 ): LifeOSPreferences {
-  if (storage.getItem(SUNDAY_WEEK_START_MIGRATION_KEY) === "true") return preferences;
+  try {
+    if (storage.getItem(SUNDAY_WEEK_START_MIGRATION_KEY) === "true") return preferences;
+  } catch {
+    return { ...preferences, weekStartsOn: 0 };
+  }
 
   const migrated = { ...preferences, weekStartsOn: 0 as const };
-  storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(migrated));
-  storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
+  try {
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(migrated));
+    storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
+  } catch {
+    // Preferences remain usable in memory when persistent browser storage is unavailable.
+  }
   return migrated;
 }
 
 export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
-  const serialized = storage.getItem(PREFERENCES_STORAGE_KEY);
+  let serialized: string | null;
+  try {
+    serialized = storage.getItem(PREFERENCES_STORAGE_KEY);
+  } catch {
+    return { ...DEFAULT_PREFERENCES };
+  }
+
   if (!serialized) return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   try {
     return migrateWeekStartPreference(storage, normalizePreferences(JSON.parse(serialized)));
@@ -76,7 +90,11 @@ export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
 }
 
 export function savePreferences(storage: PreferenceStorage, preferences: LifeOSPreferences): void {
-  storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(normalizePreferences(preferences)));
+  try {
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(normalizePreferences(preferences)));
+  } catch {
+    // The active preferences still live in React state even when persistence is blocked.
+  }
 }
 
 export function planningRulesForPreferences(preferences: LifeOSPreferences): {
