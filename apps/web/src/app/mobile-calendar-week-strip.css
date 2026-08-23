@@ -1,30 +1,29 @@
 /* Final phone calendar width contract.
    Keep the seven-day selector fully visible and remove the redundant view switch. */
 @media (max-width: 720px) {
-  [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
     display: none !important;
   }
 
-  [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] {
     overflow-x: hidden !important;
     overscroll-behavior-x: none !important;
   }
 
-  [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
     width: 100% !important;
     max-width: 100% !important;
-    grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
     padding-inline: 0 !important;
     overflow-x: hidden !important;
     touch-action: pan-y !important;
   }
 
-  [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
-    display: block !important;
-    min-width: 0 !important;
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+    display: none !important;
   }
 
-  [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
     width: auto !important;
     min-width: 0 !important;
     max-width: 100% !important;
