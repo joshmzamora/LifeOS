@@ -37,4 +37,27 @@ describe("calendar helpers", () => {
     expect(occurrences).toHaveLength(2);
     expect(occurrences.map((item) => item.start.getDay())).toEqual([1, 3]);
   });
+
+  it("keeps recurring week intervals stable across daylight-saving changes", () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "America/Chicago";
+
+    try {
+      const event: Event = {
+        ...baseEvent,
+        start: new Date(2026, 2, 2, 9).toISOString(),
+        end: new Date(2026, 2, 2, 10).toISOString(),
+        recurrence: { frequency: "weekly", interval: 2, daysOfWeek: [1] },
+      };
+      const occurrences = expandEvents(
+        [event],
+        new Date(2026, 2, 2),
+        new Date(2026, 2, 16, 23, 59),
+      );
+
+      expect(occurrences.map((item) => item.start.getDate())).toEqual([2, 16]);
+    } finally {
+      process.env.TZ = originalTimeZone;
+    }
+  });
 });
