@@ -1,7 +1,7 @@
 "use client";
 
-import { CalendarPlus, Check, UsersRound, X } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Check, UsersRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { requestApplyLifeChangeProposal, requestManualProposal } from "@/lib/commands/life-change-client";
 import type { EventInput } from "@/lib/items/item-operations";
@@ -15,6 +15,12 @@ type Profile = {
   id: ProfileId;
   label: string;
   initial: string;
+};
+
+type PendingShare = {
+  activeProfile: ProfileId;
+  targets: ProfileId[];
+  input: EventInput;
 };
 
 const PROFILES: Profile[] = [
@@ -64,36 +70,52 @@ function workspaceForProfile(profileId: ProfileId, activeProfile: ProfileId): st
   }
 }
 
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function dateValue(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function timeValue(date: Date): string {
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function nextHalfHour(): Date {
-  const next = new Date();
-  next.setSeconds(0, 0);
-  const minutes = next.getMinutes();
-  const rounded = Math.ceil((minutes + 1) / 30) * 30;
-  next.setMinutes(rounded);
-  return next;
-}
-
 function localDateTime(date: string, time: string): string {
   return new Date(`${date}T${time}:00`).toISOString();
 }
 
-async function addEventToWorkspace(
-  input: EventInput,
-  profile: Profile,
-  workspaceId: string,
-): Promise<void> {
+function eventInputFromForm(form: HTMLFormElement): EventInput | null {
+  const data = new FormData(form);
+  const title = String(data.get("title") ?? "").trim();
+  const date = String(data.get("date") ?? "");
+  const start = String(data.get("start") ?? "");
+  const end = String(data.get("end") ?? "");
+  if (!title || !date || !start || !end) return null;
+
+  const startIso = localDateTime(date, start);
+  let endIso = localDateTime(date, end);
+  if (new Date(endIso) <= new Date(startIso)) {
+    const nextDay = new Date(endIso);
+    nextDay.setDate(nextDay.getDate() + 1);
+    endIso = nextDay.toISOString();
+  }
+
+  const repeats = data.get("repeats") === "weekly";
+  return {
+    title,
+    start: startIso,
+    end: endIso,
+    category: String(data.get("category") ?? ""),
+    schedulingType: String(data.get("schedulingType") ?? "fixed") as EventInput["schedulingType"],
+    recurrence: repeats
+      ? {
+          frequency: "weekly",
+          interval: 1,
+          daysOfWeek: [new Date(startIso).getDay()],
+        }
+      : undefined,
+    notes: String(data.get("notes") ?? "").trim() || undefined,
+  };
+}
+
+function isNewEventForm(form: HTMLFormElement): boolean {
+  if (!form.matches(".add-sheet .item-form")) return false;
+  if (!form.querySelector('input[name="date"]')) return false;
+  const sheet = form.closest<HTMLElement>(".add-sheet");
+  return sheet?.querySelector<HTMLElement>("#add-sheet-title")?.textContent?.trim() === "New event";
+}
+
+async function addEventToWorkspace(input: EventInput, profile: Profile, workspaceId: string): Promise<void> {
   const proposal = await requestManualProposal(
     { kind: "create_event", event: input },
     `Add shared event “${input.title}” to ${profile.label}'s calendar.`,
@@ -104,302 +126,180 @@ async function addEventToWorkspace(
 
 export function SharedCalendarEvent() {
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const [open, setOpen] = useState(false);
   const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
-  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(["josh"]);
-  const [savedProfiles, setSavedProfiles] = useState<ProfileId[]>([]);
-  const [frozenInput, setFrozenInput] = useState<EventInput | null>(null);
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [category, setCategory] = useState("Personal");
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [tone, setTone] = useState<"success" | "error" | "neutral">("neutral");
+  const [selectedTargets, setSelectedTargets] = useState<ProfileId[]>([]);
+  const selectedTargetsRef = useRef<ProfileId[]>([]);
+  const pendingShareRef = useRef<PendingShare | null>(null);
+  const awaitingApplyRef = useRef(false);
+  const sheetOpenRef = useRef(false);
+  const sharingRef = useRef(false);
+
+  useEffect(() => {
+    selectedTargetsRef.current = selectedTargets;
+  }, [selectedTargets]);
 
   useEffect(() => {
     let frame = 0;
-    const syncHost = () => {
+
+    const finishShare = async (pending: PendingShare) => {
+      if (sharingRef.current || !pending.targets.length) return;
+      sharingRef.current = true;
+      const results = await Promise.allSettled(pending.targets.map(async (profileId) => {
+        const profile = PROFILES.find((candidate) => candidate.id === profileId);
+        if (!profile) throw new Error("Unknown calendar profile.");
+        const workspaceId = workspaceForProfile(profileId, pending.activeProfile);
+        await addEventToWorkspace(pending.input, profile, workspaceId);
+        return profileId;
+      }));
+
+      const succeeded = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+      const failed = pending.targets.filter((profileId) => !succeeded.includes(profileId));
+      if (succeeded.length) {
+        window.dispatchEvent(new Event("pageshow"));
+        window.dispatchEvent(new CustomEvent("lifeos:shared-calendar-event-created", {
+          detail: { profiles: succeeded, title: pending.input.title },
+        }));
+      }
+      if (failed.length) {
+        console.error("LifeOS could not add a shared event to every selected calendar.", { failed });
+      }
+      sharingRef.current = false;
+    };
+
+    const sync = () => {
       frame = 0;
-      const toolbar = document.querySelector<HTMLElement>(".lifeos-outlook-calendar-toolbar");
-      if (!toolbar) {
+      const sheet = document.querySelector<HTMLElement>(".add-sheet");
+      const form = document.querySelector<HTMLFormElement>(".add-sheet .item-form");
+      const sheetOpen = Boolean(sheet);
+
+      if (sheetOpen && !sheetOpenRef.current) {
+        sheetOpenRef.current = true;
+        pendingShareRef.current = null;
+        awaitingApplyRef.current = false;
+        setSelectedTargets([]);
+        const profileId = currentProfileId();
+        setActiveProfile(profileId);
+        rememberCurrentWorkspace(profileId);
+      }
+
+      if (!sheetOpen && sheetOpenRef.current) {
+        sheetOpenRef.current = false;
+        setHost(null);
+        const pending = pendingShareRef.current;
+        const shouldShare = awaitingApplyRef.current && pending;
+        pendingShareRef.current = null;
+        awaitingApplyRef.current = false;
+        setSelectedTargets([]);
+        if (shouldShare) void finishShare(pending);
+        return;
+      }
+
+      if (awaitingApplyRef.current && sheet?.querySelector('[role="alert"]')) {
+        awaitingApplyRef.current = false;
+      }
+
+      if (!form || !isNewEventForm(form)) {
         setHost(null);
         return;
       }
-      let nextHost = toolbar.querySelector<HTMLElement>("[data-lifeos-shared-event-host]");
+
+      const profileId = currentProfileId();
+      if (profileId !== activeProfile) setActiveProfile(profileId);
+      rememberCurrentWorkspace(profileId);
+
+      let nextHost = form.querySelector<HTMLElement>("[data-lifeos-shared-event-inline-host]");
       if (!nextHost) {
-        nextHost = document.createElement("span");
-        nextHost.dataset.lifeosSharedEventHost = "true";
-        nextHost.className = "lifeos-shared-event-host";
-        const newEvent = toolbar.querySelector<HTMLElement>(".lifeos-outlook-new-event");
-        if (newEvent) newEvent.insertAdjacentElement("afterend", nextHost);
-        else toolbar.prepend(nextHost);
+        nextHost = document.createElement("div");
+        nextHost.dataset.lifeosSharedEventInlineHost = "true";
+        nextHost.className = "lifeos-shared-event-inline-host";
+        const schedulingType = form.querySelector("fieldset.scheduling-type");
+        if (schedulingType) form.insertBefore(nextHost, schedulingType);
+        else form.append(nextHost);
       }
       setHost((current) => current === nextHost ? current : nextHost);
     };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(syncHost);
+
+    const scheduleSync = () => {
+      if (!frame) frame = window.requestAnimationFrame(sync);
     };
-    const observer = new MutationObserver(schedule);
+
+    const onSubmit = (event: SubmitEvent) => {
+      if (!(event.target instanceof HTMLFormElement) || !isNewEventForm(event.target)) return;
+      const targets = selectedTargetsRef.current;
+      if (!targets.length) {
+        pendingShareRef.current = null;
+        return;
+      }
+      const input = eventInputFromForm(event.target);
+      if (!input) {
+        pendingShareRef.current = null;
+        return;
+      }
+      const profileId = currentProfileId();
+      rememberCurrentWorkspace(profileId);
+      pendingShareRef.current = {
+        activeProfile: profileId,
+        targets: [...targets],
+        input,
+      };
+      awaitingApplyRef.current = false;
+    };
+
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !pendingShareRef.current) return;
+      const button = event.target.closest<HTMLButtonElement>(".add-sheet .button-primary");
+      if (!button || button.disabled) return;
+      if (button.textContent?.includes("Apply changes")) awaitingApplyRef.current = true;
+    };
+
+    const observer = new MutationObserver(scheduleSync);
     observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", schedule);
-    schedule();
+    document.addEventListener("submit", onSubmit, true);
+    document.addEventListener("click", onClick, true);
+    scheduleSync();
+
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", schedule);
+      document.removeEventListener("submit", onSubmit, true);
+      document.removeEventListener("click", onClick, true);
       if (frame) window.cancelAnimationFrame(frame);
-      document.querySelector<HTMLElement>("[data-lifeos-shared-event-host]")?.remove();
+      document.querySelector<HTMLElement>("[data-lifeos-shared-event-inline-host]")?.remove();
     };
-  }, []);
+  }, [activeProfile]);
 
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) setOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [busy, open]);
+  if (!host) return null;
 
-  const allSaved = selectedProfiles.length > 0 && selectedProfiles.every((id) => savedProfiles.includes(id));
-  const locked = savedProfiles.length > 0;
-  const selectedLabels = useMemo(
-    () => PROFILES.filter((profile) => selectedProfiles.includes(profile.id)).map((profile) => profile.label),
-    [selectedProfiles],
-  );
-
-  const openComposer = () => {
-    const profileId = currentProfileId();
-    rememberCurrentWorkspace(profileId);
-    const startAt = nextHalfHour();
-    const endAt = new Date(startAt.getTime() + 60 * 60_000);
-    setActiveProfile(profileId);
-    setSelectedProfiles([profileId]);
-    setSavedProfiles([]);
-    setFrozenInput(null);
-    setTitle("");
-    setDate(dateValue(startAt));
-    setStart(timeValue(startAt));
-    setEnd(timeValue(endAt));
-    setCategory("Personal");
-    setNotes("");
-    setMessage(null);
-    setTone("neutral");
-    setBusy(false);
-    setOpen(true);
-  };
-
-  const closeComposer = () => {
-    if (busy) return;
-    setOpen(false);
-  };
-
-  const toggleProfile = (profileId: ProfileId) => {
-    if (busy || locked) return;
-    setSelectedProfiles((current) => current.includes(profileId)
-      ? current.filter((id) => id !== profileId)
-      : [...current, profileId]);
-    setMessage(null);
-  };
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (busy || allSaved) return;
-    if (!selectedProfiles.length) {
-      setTone("error");
-      setMessage("Choose at least one calendar.");
-      return;
-    }
-    if (!title.trim() || !date || !start || !end) {
-      setTone("error");
-      setMessage("Add a title, date, start time, and end time.");
-      return;
-    }
-
-    let input = frozenInput;
-    if (!input) {
-      const startIso = localDateTime(date, start);
-      let endIso = localDateTime(date, end);
-      if (new Date(endIso) <= new Date(startIso)) {
-        const nextDay = new Date(endIso);
-        nextDay.setDate(nextDay.getDate() + 1);
-        endIso = nextDay.toISOString();
-      }
-      input = {
-        title: title.trim(),
-        start: startIso,
-        end: endIso,
-        category: category.trim() || "Personal",
-        schedulingType: "fixed",
-        notes: notes.trim() || undefined,
-        recurrence: undefined,
-      };
-    }
-
-    const pending = selectedProfiles.filter((profileId) => !savedProfiles.includes(profileId));
-    if (!pending.length) return;
-
-    setBusy(true);
-    setMessage(`Adding to ${pending.length === 1 ? "calendar" : `${pending.length} calendars`}…`);
-    setTone("neutral");
-
-    const results = await Promise.allSettled(pending.map(async (profileId) => {
-      const profile = PROFILES.find((candidate) => candidate.id === profileId);
-      if (!profile) throw new Error("Unknown calendar profile.");
-      const workspaceId = workspaceForProfile(profileId, activeProfile);
-      await addEventToWorkspace(input, profile, workspaceId);
-      return profileId;
-    }));
-
-    const succeeded = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
-    const failed = pending.filter((profileId) => !succeeded.includes(profileId));
-    const nextSaved = Array.from(new Set([...savedProfiles, ...succeeded]));
-    setSavedProfiles(nextSaved);
-    if (succeeded.length) setFrozenInput(input);
-
-    if (succeeded.length) {
-      window.dispatchEvent(new Event("pageshow"));
-      window.dispatchEvent(new CustomEvent("lifeos:shared-calendar-event-created", {
-        detail: { profiles: succeeded, title: input.title },
-      }));
-    }
-
-    if (!failed.length && selectedProfiles.every((profileId) => nextSaved.includes(profileId))) {
-      setTone("success");
-      setMessage(`Added to ${selectedLabels.join(selectedLabels.length > 1 ? " and " : "")}.`);
-    } else if (failed.length) {
-      const failedNames = PROFILES.filter((profile) => failed.includes(profile.id)).map((profile) => profile.label);
-      setTone("error");
-      setMessage(
-        succeeded.length || savedProfiles.length
-          ? `Saved to the other selected calendars, but ${failedNames.join(" and ")} failed. Retry the remaining calendar${failedNames.length === 1 ? "" : "s"}.`
-          : `Could not add the event to ${failedNames.join(" and ")}. Try again.`,
-      );
-      if (!succeeded.length && !savedProfiles.length) setFrozenInput(null);
-    }
-    setBusy(false);
-  };
-
-  const launcher = host ? createPortal(
-    <button
-      type="button"
-      className={styles.launcher}
-      aria-label="Add one event to multiple calendars"
-      onClick={openComposer}
-    >
-      <UsersRound aria-hidden="true" size={14} />
-      <span>Share event</span>
-    </button>,
-    host,
-  ) : null;
-
-  if (!open) return launcher;
-
-  const modal = createPortal(
-    <>
-      <button className={styles.backdrop} type="button" aria-label="Close shared event" onClick={closeComposer} />
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="shared-event-title">
-        <header className={styles.header}>
-          <div className={styles.heading}>
-            <span className={styles.icon}><CalendarPlus aria-hidden="true" size={18} /></span>
-            <div>
-              <h2 id="shared-event-title">Add shared event</h2>
-              <p>Put the same event on your calendar and a friend&apos;s calendar.</p>
-            </div>
-          </div>
-          <button className={styles.close} type="button" aria-label="Close" onClick={closeComposer} disabled={busy}>
-            <X aria-hidden="true" size={19} />
-          </button>
-        </header>
-
-        <form className={styles.form} onSubmit={submit}>
-          <div className={styles.fields}>
-            <label className={styles.fullField}>
-              <span>Event</span>
+  const availableProfiles = PROFILES.filter((profile) => profile.id !== activeProfile);
+  return createPortal(
+    <fieldset className={styles.calendars}>
+      <legend>
+        <UsersRound aria-hidden="true" size={14} />
+        <span>Share with</span>
+        <small>optional</small>
+      </legend>
+      <div className={styles.profileList}>
+        {availableProfiles.map((profile) => {
+          const selected = selectedTargets.includes(profile.id);
+          return (
+            <label className={styles.profile} data-selected={selected} key={profile.id}>
               <input
-                autoFocus
-                type="text"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Dinner, study session, game night…"
-                disabled={busy || locked}
+                type="checkbox"
+                checked={selected}
+                onChange={() => setSelectedTargets((current) => current.includes(profile.id)
+                  ? current.filter((id) => id !== profile.id)
+                  : [...current, profile.id])}
               />
+              <span className={styles.avatar}>{profile.initial}</span>
+              <span className={styles.profileCopy}>
+                <strong>{profile.label}</strong>
+                <small>Add this event to their calendar</small>
+              </span>
+              <span className={styles.check} aria-hidden="true">{selected && <Check size={14} />}</span>
             </label>
-
-            <label>
-              <span>Date</span>
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} disabled={busy || locked} />
-            </label>
-            <label>
-              <span>Category</span>
-              <input type="text" value={category} onChange={(event) => setCategory(event.target.value)} disabled={busy || locked} />
-            </label>
-            <label>
-              <span>Starts</span>
-              <input type="time" value={start} onChange={(event) => setStart(event.target.value)} disabled={busy || locked} />
-            </label>
-            <label>
-              <span>Ends</span>
-              <input type="time" value={end} onChange={(event) => setEnd(event.target.value)} disabled={busy || locked} />
-            </label>
-            <label className={styles.fullField}>
-              <span>Notes</span>
-              <textarea
-                rows={3}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Location or anything everyone should know"
-                disabled={busy || locked}
-              />
-            </label>
-          </div>
-
-          <fieldset className={styles.calendars} disabled={busy || locked}>
-            <legend>Add to calendars</legend>
-            <div className={styles.profileList}>
-              {PROFILES.map((profile) => {
-                const selected = selectedProfiles.includes(profile.id);
-                const saved = savedProfiles.includes(profile.id);
-                const current = profile.id === activeProfile;
-                return (
-                  <label className={styles.profile} data-selected={selected} data-saved={saved} key={profile.id}>
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => toggleProfile(profile.id)}
-                    />
-                    <span className={styles.avatar} data-profile={profile.id} aria-hidden="true">{profile.initial}</span>
-                    <span className={styles.profileCopy}>
-                      <strong>{profile.label}{current ? " · You" : ""}</strong>
-                      <small>{saved ? "Added" : current ? "Your calendar" : "Friend calendar"}</small>
-                    </span>
-                    <span className={styles.check} aria-hidden="true">{selected ? <Check size={16} /> : null}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <p className={styles.explainer}>Each calendar gets its own copy, so anyone can edit their copy later without changing everyone else&apos;s.</p>
-          {message && <p className={styles.message} data-tone={tone} role="status">{message}</p>}
-
-          <footer className={styles.footer}>
-            <button className={styles.secondary} type="button" onClick={closeComposer} disabled={busy}>Cancel</button>
-            {allSaved ? (
-              <button className={styles.primary} type="button" onClick={closeComposer}>Done</button>
-            ) : (
-              <button className={styles.primary} type="submit" disabled={busy || selectedProfiles.length === 0}>
-                {busy ? "Adding…" : savedProfiles.length > 0 ? "Retry remaining" : selectedProfiles.length > 1 ? `Add to ${selectedProfiles.length} calendars` : "Add event"}
-              </button>
-            )}
-          </footer>
-        </form>
-      </section>
-    </>,
-    document.body,
+          );
+        })}
+      </div>
+    </fieldset>,
+    host,
   );
-
-  return <>{launcher}{modal}</>;
 }
