@@ -5,15 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./mobile-dining-today.module.css";
 
-const MOBILE_QUERY = "(max-width: 720px)";
 const DINING_URL = "https://services.utdallas.edu/dining/";
 const DHW_MENU_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
 const WEEKDAY_SLUGS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
-
-function phoneStandalone(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    && window.matchMedia(MOBILE_QUERY).matches;
-}
 
 function activeCoreView(): string | undefined {
   return document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView
@@ -34,7 +28,6 @@ export function MobileDiningToday() {
     let frame = 0;
 
     const clear = () => {
-      delete document.documentElement.dataset.lifeosDiningToday;
       inserted?.remove();
       inserted = null;
       setHost(null);
@@ -42,7 +35,7 @@ export function MobileDiningToday() {
 
     const sync = () => {
       frame = 0;
-      if (!phoneStandalone() || activeCoreView() !== "today") {
+      if (activeCoreView() !== "today") {
         clear();
         return;
       }
@@ -53,7 +46,6 @@ export function MobileDiningToday() {
         return;
       }
 
-      document.documentElement.dataset.lifeosDiningToday = "true";
       if (!inserted || !inserted.isConnected || inserted.parentElement !== workspace) {
         inserted?.remove();
         inserted = document.createElement("div");
@@ -74,12 +66,10 @@ export function MobileDiningToday() {
       attributes: true,
       attributeFilter: ["data-active-view"],
     });
-    window.addEventListener("resize", schedule);
     schedule();
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", schedule);
       if (frame) window.cancelAnimationFrame(frame);
       clear();
     };
@@ -91,15 +81,18 @@ export function MobileDiningToday() {
   if (!host) return null;
 
   return createPortal(
-    <main className={styles.root} aria-label="Today dining alerts">
+    <section className={styles.root} aria-label="UTD dining shortcuts">
       <header className={styles.header}>
-        <span className={styles.kicker}>Today</span>
-        <h1>{dateLabel}</h1>
+        <div>
+          <span className={styles.kicker}>UTD Dining</span>
+          <h2>Today’s dining</h2>
+        </div>
+        <span className={styles.date}>{dateLabel}</span>
       </header>
 
-      <section className={styles.alerts} aria-label="Dining alerts">
+      <div className={styles.alerts}>
         <a className={styles.card} href={diningHref} target="_blank" rel="noreferrer">
-          <span className={styles.icon}><BellRing aria-hidden="true" size={23} /></span>
+          <span className={styles.icon}><BellRing aria-hidden="true" size={22} /></span>
           <span className={styles.copy}>
             <small>UTD Dining</small>
             <strong>What’s open today</strong>
@@ -109,7 +102,7 @@ export function MobileDiningToday() {
         </a>
 
         <a className={styles.card} href={DHW_MENU_URL} target="_blank" rel="noreferrer">
-          <span className={styles.icon}><Utensils aria-hidden="true" size={23} /></span>
+          <span className={styles.icon}><Utensils aria-hidden="true" size={22} /></span>
           <span className={styles.copy}>
             <small>Dining Hall West</small>
             <strong>What’s the food today?</strong>
@@ -117,8 +110,8 @@ export function MobileDiningToday() {
           </span>
           <ExternalLink className={styles.external} aria-hidden="true" size={18} />
         </a>
-      </section>
-    </main>,
+      </div>
+    </section>,
     host,
   );
 }
