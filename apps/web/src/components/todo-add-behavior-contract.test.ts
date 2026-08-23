@@ -18,7 +18,7 @@ describe("To Do add behavior", () => {
     expect(surface).toContain("onAdd={openAdd}");
 
     const kindSwitchRule = mobileTodo.indexOf(
-      'html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] .add-sheet .kind-switch',
+      'html[data-lifeos-todo-view="true"] .add-sheet .kind-switch',
     );
     const mobileMedia = mobileTodo.indexOf("@media (max-width: 720px)");
     expect(kindSwitchRule).toBeGreaterThanOrEqual(0);
