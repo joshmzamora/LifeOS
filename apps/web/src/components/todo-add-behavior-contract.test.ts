@@ -16,10 +16,14 @@ describe("To Do add behavior", () => {
     expect(page).not.toContain("todo-add-kind-picker-bridge");
     expect(surface).toContain('initialKind="task"');
     expect(surface).toContain("onAdd={openAdd}");
-    expect(mobileTodo).toContain(
+
+    const kindSwitchRule = mobileTodo.indexOf(
       'html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] .add-sheet .kind-switch',
     );
-    expect(mobileTodo).toContain("display: none !important;");
+    const mobileMedia = mobileTodo.indexOf("@media (max-width: 720px)");
+    expect(kindSwitchRule).toBeGreaterThanOrEqual(0);
+    expect(kindSwitchRule).toBeLessThan(mobileMedia);
+    expect(mobileTodo.slice(kindSwitchRule, mobileMedia)).toContain("display: none !important;");
   });
 
   it("shows only one More options disclosure in the standalone mobile task editor", () => {
