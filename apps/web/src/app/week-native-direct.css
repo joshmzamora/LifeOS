@@ -15,6 +15,15 @@
   z-index: 1800;
 }
 
+@media (min-width: 721px) {
+  /* The shared view entrance animation leaves a transform on the calendar,
+     which makes fixed event previews use calendar-local coordinates instead
+     of the viewport coordinates returned by getBoundingClientRect(). */
+  [data-week-calendar="true"] {
+    transform: none !important;
+  }
+}
+
 .week-native-event {
   -webkit-touch-callout: none;
 }
