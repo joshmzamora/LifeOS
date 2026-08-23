@@ -153,7 +153,7 @@
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"]
-    section[aria-label="Week calendar"] [class*="dayStrip"] {
+    section[aria-label="Week calendar"] > [class*="dayStrip"] {
     grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
     overflow-x: hidden !important;
   }
@@ -169,22 +169,22 @@
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"]
-    section[aria-label="Week calendar"] [class*="dayColumn"] {
+    section[aria-label="Week calendar"] div[data-selected][aria-label$="touch and hold, empty time to add an event."] {
     display: none !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"]
-    section[aria-label="Week calendar"] [class*="dayColumn"][data-selected="true"] {
+    section[aria-label="Week calendar"] div[data-selected="true"][aria-label$="touch and hold, empty time to add an event."] {
     display: block !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"]
-    section[aria-label="Week calendar"] [class*="allDayColumn"] {
+    section[aria-label="Week calendar"] [class*="allDayColumns"] > [class*="allDayColumn"] {
     display: none !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"]
-    section[aria-label="Week calendar"] [class*="allDayColumn"][data-selected="true"] {
+    section[aria-label="Week calendar"] [class*="allDayColumns"] > [class*="allDayColumn"][data-selected="true"] {
     display: flex !important;
   }
 }
