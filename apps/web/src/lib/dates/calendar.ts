@@ -45,6 +45,10 @@ export function isSameLocalDay(first: Date, second: Date): boolean {
   return toDateInputValue(first) === toDateInputValue(second);
 }
 
+function localCalendarDayNumber(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (24 * 60 * 60 * 1000);
+}
+
 export function expandEvents(events: Event[], rangeStart: Date, rangeEnd: Date): EventOccurrence[] {
   const occurrences: EventOccurrence[] = [];
 
@@ -80,7 +84,7 @@ export function expandEvents(events: Event[], rangeStart: Date, rangeEnd: Date):
       }
 
       const weeksFromAnchor = Math.floor(
-        (startOfWeek(day).getTime() - anchorWeek.getTime()) / (7 * 24 * 60 * 60 * 1000),
+        (localCalendarDayNumber(startOfWeek(day)) - localCalendarDayNumber(anchorWeek)) / 7,
       );
       if (weeksFromAnchor % event.recurrence.interval !== 0) continue;
 
