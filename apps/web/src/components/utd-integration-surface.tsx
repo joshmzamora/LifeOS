@@ -10,6 +10,7 @@ import {
   setUtdIntegrationEnabled,
   type UtdIntegrationPreferences,
 } from "@/lib/integrations/utd/preferences";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { AcademicOverview } from "./academic-overview";
 import { SemesterPressureOverview } from "./semester-pressure-overview";
 import { UtdHub } from "./utd-hub";
@@ -20,6 +21,10 @@ const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 function initialPreferences(): UtdIntegrationPreferences {
   if (typeof window === "undefined") return DEFAULT_UTD_INTEGRATION_PREFERENCES;
   return loadUtdIntegrationPreferences(window.localStorage);
+}
+
+function activeProfileIsJosh(): boolean {
+  return typeof window !== "undefined" && resolvePersonalProfile(window.localStorage)?.id === "josh";
 }
 
 function sameElements(current: HTMLElement[], next: HTMLElement[]): boolean {
@@ -82,12 +87,14 @@ function UtdSettings({
 
 export function UtdIntegrationSurface() {
   const [preferences, setPreferences] = useState<UtdIntegrationPreferences>(initialPreferences);
+  const [joshProfileActive, setJoshProfileActive] = useState(false);
   const [utdActive, setUtdActive] = useState(false);
   const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
   const [workspaceHost, setWorkspaceHost] = useState<HTMLElement | null>(null);
   const [navHosts, setNavHosts] = useState<HTMLElement[]>([]);
 
   const openUtdView = useCallback(() => {
+    if (!activeProfileIsJosh()) return;
     setUtdActive(true);
     document.documentElement.dataset.lifeosUtdView = "true";
     document.querySelector<HTMLElement>(".workspace")?.scrollTo({ top: 0, behavior: "auto" });
@@ -99,18 +106,24 @@ export function UtdIntegrationSurface() {
   }, []);
 
   const changePreferences = useCallback((next: UtdIntegrationPreferences) => {
+    if (!activeProfileIsJosh()) return;
     const saved = saveUtdIntegrationPreferences(window.localStorage, next);
     setPreferences(saved);
     if (!saved.enabled) closeUtdView();
   }, [closeUtdView]);
 
   useEffect(() => {
-    if (preferences.enabled) document.documentElement.dataset.lifeosUtdEnabled = "true";
+    setJoshProfileActive(activeProfileIsJosh());
+  }, []);
+
+  useEffect(() => {
+    if (joshProfileActive && preferences.enabled) document.documentElement.dataset.lifeosUtdEnabled = "true";
     else delete document.documentElement.dataset.lifeosUtdEnabled;
+    if (!joshProfileActive) closeUtdView();
     return () => {
       delete document.documentElement.dataset.lifeosUtdEnabled;
     };
-  }, [preferences.enabled]);
+  }, [closeUtdView, joshProfileActive, preferences.enabled]);
 
   useEffect(() => {
     try {
@@ -161,12 +174,12 @@ export function UtdIntegrationSurface() {
 
   return (
     <>
-      {settingsHost && createPortal(
+      {joshProfileActive && settingsHost && createPortal(
         <UtdSettings preferences={preferences} onChange={changePreferences} />,
         settingsHost,
       )}
 
-      {preferences.enabled && navHosts.map((host, index) => createPortal(
+      {joshProfileActive && preferences.enabled && navHosts.map((host, index) => createPortal(
         <button
           type="button"
           className={`nav-item ${styles.utdNavItem}`}
@@ -182,7 +195,7 @@ export function UtdIntegrationSurface() {
         `utd-nav-${index}`,
       ))}
 
-      {workspaceHost && createPortal(
+      {joshProfileActive && workspaceHost && createPortal(
         <section className={`view ${styles.utdViewHost}`} data-lifeos-utd-view-host="true">
           <UtdHub preferences={preferences} onChangePreferences={changePreferences} />
           <AcademicOverview />

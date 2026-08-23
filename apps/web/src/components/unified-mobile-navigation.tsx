@@ -13,6 +13,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "profiles" | "settings";
@@ -87,6 +88,7 @@ function activateView(view: UnifiedView): void {
 
 export function UnifiedMobileNavigation() {
   const [utdEnabled, setUtdEnabled] = useState(false);
+  const [joshProfileActive, setJoshProfileActive] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const activeTab = drawerOpen ? "apps" : tabForView(activeView);
@@ -97,6 +99,7 @@ export function UnifiedMobileNavigation() {
 
     const sync = () => {
       setUtdEnabled(root.dataset.lifeosUtdEnabled === "true");
+      setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
       setActiveView(readActiveView());
     };
 
@@ -197,15 +200,17 @@ export function UnifiedMobileNavigation() {
 
               <span className={styles.drawerDivider} aria-hidden="true" />
 
-              <button type="button" data-active={activeView === "notes"} onClick={() => openDestination("notes")}>
-                <NotebookPen aria-hidden="true" size={21} />
-                <span>Notes</span>
-              </button>
+              {joshProfileActive && (
+                <button type="button" data-active={activeView === "notes"} onClick={() => openDestination("notes")}>
+                  <NotebookPen aria-hidden="true" size={21} />
+                  <span>Notes</span>
+                </button>
+              )}
               <button type="button" data-active={activeView === "gym"} onClick={() => openDestination("gym")}>
                 <Dumbbell aria-hidden="true" size={21} />
                 <span>Gym</span>
               </button>
-              {utdEnabled && (
+              {joshProfileActive && utdEnabled && (
                 <button type="button" data-active={activeView === "utd"} onClick={() => openDestination("utd")}>
                   <School aria-hidden="true" size={21} />
                   <span>UTD</span>
