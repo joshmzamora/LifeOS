@@ -50,18 +50,30 @@ export function PersonalProfileBootstrap() {
 
     void (async () => {
       const snapshot = await repository.getSnapshot();
-      const existingEventTitles = new Set(snapshot.events.map((event) => event.title));
+      const existingEventsByTitle = new Map(snapshot.events.map((event) => [event.title, event]));
       const existingRoutineTitles = new Set(snapshot.routines.map((routine) => routine.title));
 
       for (const event of profile.events) {
-        if (existingEventTitles.has(event.title)) continue;
+        const existing = existingEventsByTitle.get(event.title);
+        if (existing) {
+          if (profile.id === "josh" && event.category === "UT Dallas") {
+            const proposal = await requestManualProposal(
+              { kind: "update_event", eventId: existing.id, patch: event },
+              `Sync “${event.title}” to the current ${profile.label} class schedule.`,
+              { workspaceId },
+            );
+            await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+          }
+          continue;
+        }
+
         const proposal = await requestManualProposal(
           { kind: "create_event", event },
           `Add “${event.title}” from the ${profile.label} profile.`,
           { workspaceId },
         );
         await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
-        existingEventTitles.add(event.title);
+        existingEventsByTitle.set(event.title, { ...event, id: "profile-seed" } as typeof snapshot.events[number]);
       }
 
       for (const routine of profile.routines) {
