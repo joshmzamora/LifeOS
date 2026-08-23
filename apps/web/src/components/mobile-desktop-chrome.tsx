@@ -65,25 +65,33 @@ export function MobileDesktopChrome() {
       if (!frame) frame = window.requestAnimationFrame(sync);
     };
 
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.body, {
+    const bodyObserver = new MutationObserver(schedule);
+    bodyObserver.observe(document.body, {
       subtree: true,
       childList: true,
       attributes: true,
+      attributeFilter: ["data-active-view"],
+    });
+
+    const rootObserver = new MutationObserver(schedule);
+    rootObserver.observe(root, {
+      attributes: true,
       attributeFilter: [
-        "data-active-view",
+        "data-lifeos-standalone",
         "data-lifeos-profiles-view",
         "data-lifeos-notes-view",
         "data-lifeos-gym-view",
         "data-lifeos-utd-view",
       ],
     });
+
     media.addEventListener("change", schedule);
     window.addEventListener("pageshow", schedule);
     schedule();
 
     return () => {
-      observer.disconnect();
+      bodyObserver.disconnect();
+      rootObserver.disconnect();
       media.removeEventListener("change", schedule);
       window.removeEventListener("pageshow", schedule);
       if (frame) window.cancelAnimationFrame(frame);
