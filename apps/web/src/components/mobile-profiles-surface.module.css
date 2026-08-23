@@ -278,25 +278,31 @@
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .surface {
     position: fixed;
-    inset: var(--lifeos-shell-top, calc(56px + env(safe-area-inset-top))) 0 var(--lifeos-bottom-nav-height, calc(68px + max(env(safe-area-inset-bottom), 7px)));
+    inset: var(--lifeos-mobile-topbar-height, calc(56px + env(safe-area-inset-top))) 0 calc(var(--lifeos-mobile-nav-height, 68px) + 16px) 0;
     z-index: 106;
     display: block;
     overflow-y: auto;
-    padding: 22px 14px 30px;
+    padding: 18px 14px 28px;
     background: var(--paper);
     color: var(--ink);
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .header {
-    min-height: 66px;
+    min-height: 62px;
     gap: 16px;
-    margin: 0 0 20px;
-    padding-bottom: 14px;
+    margin: 0 0 16px;
+    padding-bottom: 13px;
+  }
+
+  .header span {
+    display: none;
   }
 
   .header h1 {
-    font-size: 36px;
+    font-size: 34px;
+    font-weight: 650;
   }
 
   .header svg {
@@ -305,14 +311,14 @@
 
   .list {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 9px;
   }
 
   .profile {
-    min-height: 88px;
-    grid-template-columns: 54px minmax(0, 1fr) 26px;
-    gap: 14px;
-    padding: 14px 15px;
+    min-height: 82px;
+    grid-template-columns: 50px minmax(0, 1fr) 24px;
+    gap: 13px;
+    padding: 12px 14px;
   }
 
   .profile:hover:not(:disabled) {
@@ -326,13 +332,13 @@
   }
 
   .avatar {
-    width: 52px;
-    height: 52px;
-    font-size: 20px;
+    width: 48px;
+    height: 48px;
+    font-size: 19px;
   }
 
   .copy strong {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .copy small {
@@ -340,8 +346,8 @@
   }
 
   .subscriptions {
-    margin-top: 24px;
-    padding-top: 20px;
+    margin-top: 22px;
+    padding-top: 18px;
   }
 
   .subscriptionCard {
@@ -350,13 +356,14 @@
 
   .subscriptionActions button {
     flex: 1 1 auto;
+    min-height: 42px;
   }
 }
 
 @media (min-width: 721px) and (max-width: 899px) {
   :global(html[data-lifeos-standalone="true"]) .surface {
     position: fixed;
-    inset: var(--lifeos-shell-top, calc(56px + env(safe-area-inset-top))) 0 0;
+    inset: var(--lifeos-mobile-topbar-height, calc(56px + env(safe-area-inset-top))) 0 0;
     z-index: 106;
     display: block;
     overflow-y: auto;

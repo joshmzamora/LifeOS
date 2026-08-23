@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "@/components/navigation";
 
 const MOBILE_QUERY = "(max-width: 899px)";
 
@@ -24,7 +25,7 @@ function currentLabel(): string {
   if (root.dataset.lifeosNotesView === "true") return "Notes";
   if (root.dataset.lifeosGymView === "true") return "Gym";
   if (root.dataset.lifeosUtdView === "true") return "UTD";
-  const active = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav")?.dataset.activeView;
+  const active = root.dataset.lifeosActiveView;
   return active ? VIEW_LABELS[active] ?? "LifeOS" : "LifeOS";
 }
 
@@ -65,19 +66,12 @@ export function MobileDesktopChrome() {
       if (!frame) frame = window.requestAnimationFrame(sync);
     };
 
-    const bodyObserver = new MutationObserver(schedule);
-    bodyObserver.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-active-view"],
-    });
-
     const rootObserver = new MutationObserver(schedule);
     rootObserver.observe(root, {
       attributes: true,
       attributeFilter: [
         "data-lifeos-standalone",
+        "data-lifeos-active-view",
         "data-lifeos-profiles-view",
         "data-lifeos-notes-view",
         "data-lifeos-gym-view",
@@ -87,13 +81,14 @@ export function MobileDesktopChrome() {
 
     media.addEventListener("change", schedule);
     window.addEventListener("pageshow", schedule);
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, schedule);
     schedule();
 
     return () => {
-      bodyObserver.disconnect();
       rootObserver.disconnect();
       media.removeEventListener("change", schedule);
       window.removeEventListener("pageshow", schedule);
+      window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, schedule);
       if (frame) window.cancelAnimationFrame(frame);
       delete root.dataset.lifeosMobileDesktopUi;
     };
@@ -102,16 +97,11 @@ export function MobileDesktopChrome() {
   if (!enabled) return null;
 
   return (
-    <header
-      className="lifeos-mobile-desktop-topbar"
-      aria-label="LifeOS toolbar"
-      style={{ gridTemplateColumns: "minmax(0, 1fr) 40px" }}
-    >
+    <header className="lifeos-mobile-desktop-topbar" aria-label="LifeOS toolbar">
       <div className="lifeos-mobile-desktop-brand">
-        <span aria-hidden="true">L</span>
         <div>
-          <strong>LifeOS</strong>
-          <small>{label}</small>
+          <strong>{label}</strong>
+          <small>LifeOS</small>
         </div>
       </div>
       {label !== "Calendar" ? (
