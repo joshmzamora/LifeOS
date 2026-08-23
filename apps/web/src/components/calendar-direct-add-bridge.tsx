@@ -27,14 +27,16 @@ export function CalendarDirectAddBridge() {
       const eventAdd = calendar.querySelector<HTMLButtonElement>('button[aria-label^="Add on "]');
       if (!eventAdd) return;
 
+      // Capture at window level so this always runs before AddFlowEnhancer's
+      // document-level picker handler. Calendar never shows the type chooser.
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
       eventAdd.click();
     };
 
-    document.addEventListener("click", handleClick, true);
-    return () => document.removeEventListener("click", handleClick, true);
+    window.addEventListener("click", handleClick, true);
+    return () => window.removeEventListener("click", handleClick, true);
   }, []);
 
   return null;
