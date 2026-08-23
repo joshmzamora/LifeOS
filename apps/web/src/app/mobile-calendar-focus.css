@@ -46,13 +46,13 @@
     -webkit-backdrop-filter: blur(16px) saturate(120%) !important;
   }
 
-  /* Focus mode: keep useful controls, remove explanatory chrome. */
+  /* Focus mode keeps the schedule dense without shrinking interactive controls below 44px. */
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] {
     gap: 2px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] > header {
-    min-height: 34px !important;
+    min-height: 48px !important;
     padding-bottom: 1px !important;
   }
 
@@ -69,30 +69,30 @@
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] > header [class*="controls"] button {
-    width: 31px !important;
-    min-width: 31px !important;
-    height: 31px !important;
-    min-height: 31px !important;
-    border-radius: 9px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    border-radius: 10px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] > header [class*="controls"] .today-jump {
     width: auto !important;
-    min-width: 48px !important;
+    min-width: 58px !important;
     padding-inline: 9px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-calendar-toolbar {
-    min-height: 32px !important;
+    min-height: 48px !important;
     padding-bottom: 2px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-view-switch {
-    min-height: 32px !important;
+    min-height: 48px !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-view-switch button {
-    min-height: 26px !important;
+    min-height: 44px !important;
     font-size: 9.5px !important;
   }
 
