@@ -1,0 +1,532 @@
+/*
+ * Phone screen parity with the PC presentation.
+ *
+ * Keep the mobile shell, touch behavior, drawers, and responsive calendar mode.
+ * This layer only makes the content inside primary screens follow the same
+ * hierarchy, surfaces, spacing, and controls as desktop, scaled for a phone.
+ */
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] {
+    --lifeos-mobile-screen-gutter: 14px;
+    --lifeos-mobile-screen-border: rgba(20, 32, 27, .105);
+    --lifeos-mobile-screen-fill: rgba(20, 32, 27, .055);
+    --lifeos-bottom-nav-height: calc(72px + max(env(safe-area-inset-bottom), 7px));
+  }
+
+  /* Keep the PC-like screen content, but preserve the phone shell. */
+  html[data-lifeos-standalone="true"] .workspace {
+    padding: calc(var(--lifeos-shell-top, 56px) + 16px) var(--lifeos-mobile-screen-gutter)
+      calc(var(--lifeos-bottom-nav-height) + 28px) !important;
+  }
+
+  html[data-lifeos-standalone="true"] :is(
+    .today-view,
+    [data-todo-view="true"],
+    [data-week-calendar="true"],
+    .settings-view
+  ) {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 auto !important;
+    padding-inline: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] :is(
+    .today-view,
+    [data-todo-view="true"],
+    [data-week-calendar="true"],
+    .settings-view
+  ) > :is(.view-header, header):first-child {
+    min-height: 70px !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 0 0 16px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-mobile-screen-border) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] :is(
+    .today-view,
+    [data-todo-view="true"],
+    [data-week-calendar="true"],
+    .settings-view
+  ) > :is(.view-header, header):first-child h1 {
+    margin: 0 !important;
+    color: var(--ink) !important;
+    font-size: clamp(31px, 9.2vw, 38px) !important;
+    font-weight: 735 !important;
+    line-height: 1 !important;
+    letter-spacing: -.052em !important;
+  }
+
+  html[data-lifeos-standalone="true"] .eyebrow {
+    display: block !important;
+    margin: 0 0 5px !important;
+    color: var(--green) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: -.01em !important;
+    text-transform: none !important;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Today: desktop hierarchy, one fluid column.                        */
+  /* ------------------------------------------------------------------ */
+
+  html[data-lifeos-standalone="true"] .today-view {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+    align-items: start !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > * {
+    min-width: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .view-header {
+    grid-row: 1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > [data-lifeos-proactive-what-now-host="true"],
+  html[data-lifeos-standalone="true"] .today-view > .focus-strip {
+    grid-row: 2 !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > [data-lifeos-proactive-what-now-host="true"] > section,
+  html[data-lifeos-standalone="true"] .today-view > .focus-strip {
+    margin: 0 !important;
+    padding: 16px !important;
+    border: 1px solid color-mix(in srgb, var(--green) 18%, var(--line)) !important;
+    border-radius: 16px !important;
+    background: color-mix(in srgb, var(--green-soft) 30%, var(--surface)) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .day-strip {
+    grid-row: 3 !important;
+    width: 100% !important;
+    display: flex !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 0 0 16px !important;
+    overflow-x: auto !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-mobile-screen-border) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    scrollbar-width: none !important;
+    scroll-snap-type: x proximity;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .day-strip::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-chip {
+    width: 66px !important;
+    min-width: 66px !important;
+    min-height: 70px !important;
+    flex: 0 0 66px !important;
+    display: grid !important;
+    grid-template-rows: 16px 28px 7px !important;
+    place-items: center !important;
+    align-content: center !important;
+    gap: 2px !important;
+    padding: 7px 5px !important;
+    border: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 15px !important;
+    background: var(--surface) !important;
+    color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    scroll-snap-align: start;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-chip strong {
+    color: var(--ink) !important;
+    font-size: 23px !important;
+    font-weight: 690 !important;
+    line-height: 1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] {
+    border-color: var(--green) !important;
+    background: var(--green) !important;
+    color: white !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] :is(span, strong) {
+    color: white !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .drift-alert {
+    grid-row: 4 !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="today-todo-title"] {
+    grid-row: 5 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .committed-plan {
+    grid-row: 6 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .plan-preview {
+    grid-row: 7 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .timeline-section {
+    grid-row: 8 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > .task-section {
+    grid-row: 9 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > [data-lifeos-dining-today-host="true"] {
+    grid-row: 10 !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view > :is(
+    section[aria-labelledby="today-todo-title"],
+    .timeline-section,
+    .committed-plan,
+    .plan-preview,
+    [data-lifeos-dining-today-host="true"] > section
+  ) {
+    margin: 0 !important;
+    padding: 16px !important;
+    border: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  /* Desktop intentionally removed these from Today; keep screen parity. */
+  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="coordinator-title"],
+  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
+    display: none !important;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* To Do: use the PC surface, wrap its utility row for touch.          */
+  /* ------------------------------------------------------------------ */
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header button[data-todo-add="true"] {
+    min-width: 104px !important;
+    min-height: 42px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    padding: 0 13px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--green) !important;
+    color: white !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > header button[data-todo-add="true"] span {
+    display: inline !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-outlook-todo-sectionbar="true"],
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-outlook-todo-mobile-search="true"],
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > button[data-outlook-todo-add="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] > div:has(> [aria-label="Task filters"]) {
+    position: static !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 14px 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 64%, transparent) !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [aria-label="Task filters"] {
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [aria-label="Task filters"]::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-search="true"] {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 66%, transparent) !important;
+    border-radius: 11px !important;
+    background: color-mix(in srgb, var(--paper) 92%, var(--ink) 2%) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-sort="true"] {
+    min-width: 104px !important;
+    min-height: 40px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 66%, transparent) !important;
+    border-radius: 11px !important;
+    background: color-mix(in srgb, var(--paper) 92%, var(--ink) 2%) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-groups="true"] {
+    display: grid !important;
+    gap: 14px !important;
+    margin-top: 14px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-list="true"] {
+    overflow: hidden !important;
+    border: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] {
+    min-height: 70px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 0 !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"]:last-child {
+    border-bottom: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-of-type {
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 68px !important;
+    min-height: 68px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:nth-of-type(2) {
+    min-height: 68px !important;
+    padding-block: 8px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [class*="taskTitle"] {
+    color: var(--ink) !important;
+    font-size: 15px !important;
+    font-weight: 620 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-mobile-star="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-desktop-more="true"],
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] button[aria-label^="More actions"] {
+    display: grid !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] section button[data-todo-add="true"] {
+    display: none !important;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Calendar: PC visual system, mobile calendar mode remains intact.    */
+  /* ------------------------------------------------------------------ */
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] {
+    display: grid !important;
+    gap: 10px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header {
+    align-items: center !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] {
+    gap: 5px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] button {
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 12px !important;
+    background: var(--surface) !important;
+    color: var(--green) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"]::-webkit-scrollbar,
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="calendarShell"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
+    overflow: hidden !important;
+    border: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 18px !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayStrip"] {
+    min-height: 78px !important;
+    gap: 6px !important;
+    padding: 7px 8px !important;
+    border-bottom: 1px solid var(--lifeos-mobile-screen-border) !important;
+    background: var(--paper) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"] {
+    min-height: 62px !important;
+    border: 1px solid transparent !important;
+    border-radius: 14px !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
+    border-color: var(--green) !important;
+    background: var(--green) !important;
+    color: white !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] * {
+    color: white !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="timelineScroll"],
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="timeRail"] {
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayColumn"] {
+    border-color: var(--lifeos-mobile-screen-border) !important;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Settings/secondary cards: same PC surface language.                */
+  /* ------------------------------------------------------------------ */
+
+  html[data-lifeos-standalone="true"] .settings-section,
+  html[data-lifeos-standalone="true"] .settings-view > section {
+    margin-top: 14px !important;
+    border-color: var(--lifeos-mobile-screen-border) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Restore the phone tab bar, inset inside the app instead of edge-to-edge. */
+  /* ------------------------------------------------------------------ */
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
+    height: calc(62px + max(env(safe-area-inset-bottom), 7px)) !important;
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    z-index: 120 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: start !important;
+    padding: 6px 5px max(6px, env(safe-area-inset-bottom)) !important;
+    overflow: hidden !important;
+    border: 1px solid var(--lifeos-mobile-screen-border) !important;
+    border-radius: 20px !important;
+    background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
+    box-shadow: 0 10px 30px rgba(20, 32, 27, .12) !important;
+    backdrop-filter: blur(20px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button {
+    min-width: 0 !important;
+    min-height: 50px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    padding: 2px 1px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button[data-active="true"] {
+    background: color-mix(in srgb, var(--green-soft) 66%, transparent) !important;
+    color: var(--green) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button > span {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    color: inherit !important;
+    font-size: 9px !important;
+    font-weight: 630 !important;
+    line-height: 1.05 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] {
+    bottom: calc(78px + max(env(safe-area-inset-bottom), 7px)) !important;
+  }
+
+  html[data-lifeos-keyboard="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"],
+  html[data-lifeos-sheet-open="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
+    transform: translateY(125%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
