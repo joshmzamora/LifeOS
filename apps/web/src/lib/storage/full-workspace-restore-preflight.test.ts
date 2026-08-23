@@ -137,4 +137,30 @@ describe("full workspace restore preflight", () => {
     expect(preflight.readyForEmptyWorkspaceRestore).toBe(false);
     expect(() => assertEmptyWorkspaceRestoreReady(preflight)).toThrow("missing voice recordings");
   });
+
+  it("reports inferred missing audio when the explicit missing-id list is incomplete", () => {
+    const audioNote: LifeNote = {
+      ...note(),
+      audio: {
+        mimeType: "audio/webm",
+        durationMs: 20_000,
+        byteLength: 42,
+        available: true,
+      },
+    };
+    const backup = createFullWorkspaceBackup({
+      snapshot: EMPTY_SNAPSHOT,
+      workspaceId: SOURCE_WORKSPACE,
+      notes: [audioNote],
+    });
+    const preflight = preflightFullWorkspaceRestore(backup, {
+      snapshot: EMPTY_SNAPSHOT,
+      notes: [],
+    });
+
+    expect(preflight.backupHasMissingAudio).toBe(true);
+    expect(preflight.missingAudioNoteIds).toEqual([]);
+    expect(preflight.warnings).toContain("1 voice recording is missing from this backup.");
+    expect(preflight.warnings).not.toContain("0 voice recordings are missing from this backup.");
+  });
 });
