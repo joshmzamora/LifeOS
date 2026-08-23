@@ -10,25 +10,29 @@ const TIMED_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] div[aria-label
 const ALL_DAY_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] [class*="allDayColumn"] > button';
 
 function activeClassTitles(): Set<string> {
+  const titles = new Set<string>();
+
   try {
     const profile = resolvePersonalProfile(window.localStorage);
-    const titles = new Set(
-      (profile?.events ?? [])
-        .filter((event) => event.category === CLASS_CATEGORY)
-        .map((event) => event.title.trim())
-        .filter(Boolean),
-    );
+    for (const event of profile?.events ?? []) {
+      if (event.category === CLASS_CATEGORY && event.title.trim()) titles.add(event.title.trim());
+    }
+  } catch {
+    // A damaged profile should not prevent manually saved class titles from working.
+  }
 
+  try {
     const saved = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
     if (Array.isArray(saved)) {
       for (const value of saved) {
         if (typeof value === "string" && value.trim()) titles.add(value.trim());
       }
     }
-    return titles;
   } catch {
-    return new Set();
+    // Ignore only the malformed manual-title value; profile classes stay usable.
   }
+
+  return titles;
 }
 
 function entryTitle(button: HTMLButtonElement): string {
