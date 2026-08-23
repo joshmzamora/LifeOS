@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 
 const CLASS_CATEGORY = "UT Dallas";
+const MANUAL_CLASS_TITLES_STORAGE_KEY = "lifeos.calendar-class-titles.v1";
 const CALENDAR_ROOT = '[data-week-calendar="true"]';
 const TIMED_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] div[aria-label$="timeline. Double-click, or touch and hold, empty time to add an event."] > button';
 const ALL_DAY_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] [class*="allDayColumn"] > button';
@@ -11,12 +12,20 @@ const ALL_DAY_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] [class*="all
 function activeClassTitles(): Set<string> {
   try {
     const profile = resolvePersonalProfile(window.localStorage);
-    return new Set(
+    const titles = new Set(
       (profile?.events ?? [])
         .filter((event) => event.category === CLASS_CATEGORY)
         .map((event) => event.title.trim())
         .filter(Boolean),
     );
+
+    const saved = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    if (Array.isArray(saved)) {
+      for (const value of saved) {
+        if (typeof value === "string" && value.trim()) titles.add(value.trim());
+      }
+    }
+    return titles;
   } catch {
     return new Set();
   }
@@ -92,11 +101,13 @@ export function CalendarClassesOnly() {
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("pageshow", schedule);
+    window.addEventListener("storage", schedule);
     schedule();
 
     return () => {
       observer.disconnect();
       window.removeEventListener("pageshow", schedule);
+      window.removeEventListener("storage", schedule);
       if (frame) window.cancelAnimationFrame(frame);
       const root = document.querySelector<HTMLElement>(CALENDAR_ROOT);
       if (root) delete root.dataset.classesOnly;
