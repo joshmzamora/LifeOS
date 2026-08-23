@@ -35,7 +35,7 @@ function openNewItem(): void {
   window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
   const root = document.documentElement;
-  if (root.dataset.lifeosTodoView === "true") {
+  if (root.dataset.lifeosTodoView === "true" || root.dataset.lifeosActiveView === "todo") {
     document.querySelector<HTMLButtonElement>("[data-todo-add='true']")?.click();
     return;
   }
