@@ -119,6 +119,7 @@ export function preflightFullWorkspaceRestore(
     + collisions.workSessions.length
     + collisions.notes.length
     + collisions.personalState.length;
+  const targetHasData = hasCountedData(existing) || hasPersonalState(target.personalState);
   const inferredMissingAudioCount = Math.max(
     0,
     backup.completeness.audioExpected - backup.completeness.audioIncluded,
