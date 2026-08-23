@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { resolveWorkspaceId } from "./workspace";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getWorkspaceId, resolveWorkspaceId, setWorkspaceId } from "./workspace";
 
 function createStorage(initial?: string) {
   const values = new Map<string, string>();
@@ -9,6 +9,10 @@ function createStorage(initial?: string) {
     setItem: (key: string, value: string) => values.set(key, value),
   };
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("workspace installation handoff", () => {
   it("keeps an existing workspace available for iOS installation", () => {
@@ -57,5 +61,28 @@ describe("workspace installation handoff", () => {
 
     expect(storage.getItem("lifeos.workspace")).toBe(workspaceId);
     expect(cookies[0]).toContain(workspaceId);
+  });
+
+  it("keeps a restored workspace active when local storage and cookies are blocked", () => {
+    const workspaceId = "workspace_12345678901234567890";
+    const blockedStorage = {
+      getItem: () => { throw new Error("storage blocked"); },
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+    const blockedDocument = {} as Document;
+    Object.defineProperty(blockedDocument, "cookie", {
+      configurable: true,
+      get: () => { throw new Error("cookies blocked"); },
+      set: () => { throw new Error("cookies blocked"); },
+    });
+
+    vi.stubGlobal("window", {
+      localStorage: blockedStorage,
+      location: { protocol: "https:" },
+    });
+    vi.stubGlobal("document", blockedDocument);
+
+    expect(() => setWorkspaceId(workspaceId)).not.toThrow();
+    expect(getWorkspaceId()).toBe(workspaceId);
   });
 });
