@@ -1,73 +1,406 @@
-/* Keep the PC calendar controls in one compact toolbar row. */
+/* Outlook-style calendar geometry for desktop web only.
+   Mobile/tablet calendar presentation is intentionally untouched. */
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
-    display: grid !important;
-    grid-template-columns: auto auto minmax(0, 1fr) auto !important;
-    grid-auto-rows: auto;
-    align-items: center;
-    column-gap: 10px !important;
-    row-gap: 9px !important;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  /* The Outlook toolbar only provides the outer chrome. Its controls and the
-     native Calendar / Full day switch share one desktop row. */
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
-    display: contents !important;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"]::before {
-    content: "";
-    grid-column: 1 / -1;
-    grid-row: 2;
-    min-height: 54px;
-    align-self: stretch;
     position: relative;
-    z-index: 0;
-    border: 1px solid color-mix(in srgb, var(--line-dark) 48%, transparent);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--surface) 98%, white);
-    box-shadow: 0 2px 8px rgba(25, 32, 30, .035);
-    pointer-events: none;
+    display: flex !important;
+    flex-direction: column;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Compact the old three-line title into one quiet date row. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header {
+    min-height: 48px !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header .eyebrow {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="headerCopy"] {
+    min-width: 0;
+    display: flex !important;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="headerCopy"] h1 {
+    order: 2;
+    margin: 0 !important;
+    color: var(--ink-soft) !important;
+    font-family: var(--sans) !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="range"] {
+    order: 1;
+    margin: 0 !important;
+    color: var(--ink) !important;
+    font-size: 17px !important;
+    font-weight: 760 !important;
+    line-height: 1 !important;
+    letter-spacing: -.015em !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="range"]::after {
+    content: "·";
+    margin-left: 8px;
+    color: color-mix(in srgb, var(--ink-soft) 48%, transparent);
+    font-weight: 500;
+  }
+
+  /* Native previous / Today / next + Compare stay at the far right. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] {
+    min-width: 0 !important;
+    flex: 0 0 auto;
+    gap: 1px !important;
+    margin-left: auto !important;
+    padding: 2px !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] > button {
+    min-width: 31px !important;
+    width: auto !important;
+    height: 31px !important;
+    padding-inline: 8px !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] [class*="todayJump"] {
+    min-width: 52px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-calendar-profile-compare-action="true"] {
+    display: inline-flex !important;
+    align-items: center;
+    margin: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-calendar-profile-compare-action="true"] button {
+    min-height: 31px !important;
+    height: 31px !important;
+    gap: 5px !important;
+    padding: 0 9px !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-calendar-profile-compare-action="true"] svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  /* Flatten the Outlook helper toolbar. It should feel like calendar chrome,
+     not a card sitting above another card. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
+    min-height: 37px !important;
+    display: flex !important;
+    align-items: center;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-new-event {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: center;
-    margin-left: 8px;
-    position: relative;
-    z-index: 1;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
-    width: max-content !important;
-    margin: 0 !important;
-    position: relative;
-    z-index: 1;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 11px !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+    font-weight: 750 !important;
+    box-shadow: none !important;
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch {
-    grid-column: 4;
-    grid-row: 2;
-    align-self: center;
-    justify-self: end;
-    margin-right: 8px;
-    position: relative;
-    z-index: 1;
+    margin-left: auto;
+    padding: 1px !important;
+    border-radius: 7px !important;
+    box-shadow: none !important;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > section[aria-label="Week calendar"],
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [class*="workload"] {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    min-width: 0;
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-view-switch button {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding-inline: 9px !important;
+    border-radius: 6px !important;
+    font-size: 9.5px !important;
+  }
+
+  /* Remove the redundant Calendar / Full day modes. Keep Workload as one
+     small utility rather than an entire third toolbar. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+    width: max-content !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] button:nth-child(1),
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] button:nth-child(2) {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] button:nth-child(3) {
+    min-height: 30px !important;
+    height: 30px !important;
+    padding-inline: 9px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    border-radius: 7px !important;
+    background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
+    font-size: 9.5px !important;
+  }
+
+  /* The calendar is the workspace, not a large rounded dashboard card. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > section[aria-label="Week calendar"] {
+    --week-time-width: 50px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 42%, transparent) !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* Tighter, easier-to-scan date headers. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"],
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+    min-height: 48px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+    grid-template-rows: 12px 24px 3px !important;
+    padding: 3px 2px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
+    font-size: 0 !important;
+    line-height: 1 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span::after {
+    color: var(--ink-soft);
+    font-size: 9px;
+    font-weight: 760;
+    letter-spacing: .045em;
+  }
+
+  /* Desktop full-week is Sunday-first in LifeOS. Spell the labels out so the
+     week is faster to scan than single-letter headings. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(1) > span::after { content: "SUN"; }
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(2) > span::after { content: "MON"; }
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(3) > span::after { content: "TUE"; }
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(4) > span::after { content: "WED"; }
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(5) > span::after { content: "THU"; }
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(6) > span::after { content: "FRI"; }
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:nth-of-type(7) > span::after { content: "SAT"; }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 13px !important;
+  }
+
+  /* Today is carried primarily by the green date circle. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"],
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
+    background-color: color-mix(in srgb, var(--green) 1.4%, white) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"] > strong {
+    background: var(--green) !important;
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+  }
+
+  /* All-day events sit directly between the date strip and hourly grid. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"] {
+    min-height: 25px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayLabel"] {
+    padding-top: 5px !important;
+    font-size: 8px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayEvent"] {
+    min-height: 20px !important;
+    padding: 2px 5px !important;
+    border-radius: 4px !important;
+    font-size: 8.5px !important;
+  }
+
+  /* Compact events while retaining the LifeOS soft fill + colored left edge. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event {
+    gap: 0 !important;
+    padding: 3px 5px 3px 7px !important;
+    border-left-width: 2px !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event strong {
+    display: -webkit-box !important;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9.5px !important;
+    font-weight: 760 !important;
+    line-height: 1.08 !important;
+    white-space: normal !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event > span {
+    margin-top: 1px;
+    font-size: 7.5px !important;
+    font-weight: 570 !important;
+    line-height: 1 !important;
+    opacity: .72;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event > small {
+    display: none !important;
+  }
+
+  /* Use recovered header space for the actual calendar. We intentionally do
+     not alter WEEK_HOUR_HEIGHT so drag/drop math remains identical. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+    height: clamp(620px, calc(100dvh - 235px), 980px) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
+    padding-right: 6px !important;
+    font-size: 8.5px !important;
+  }
+}
+
+/* Wide desktop: collapse the title, creation, view, workload, navigation and
+   Compare controls into a single command row. */
+@media (min-width: 1200px) {
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header {
+    min-height: 44px !important;
+    padding-right: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="headerCopy"] {
+    max-width: 245px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header [class*="controls"] {
+    position: relative;
+    z-index: 3;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
+    width: auto !important;
+    min-width: 0 !important;
+    position: absolute !important;
+    top: 6px;
+    right: 286px;
+    z-index: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+    position: absolute !important;
+    top: 7px;
+    right: 198px;
+    z-index: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+    height: clamp(650px, calc(100dvh - 178px), 1030px) !important;
+  }
+}
+
+/* On narrower desktop windows keep the same controls, but allow one slim
+   secondary row rather than forcing overlap. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
+    order: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+    position: absolute;
+    top: 54px;
+    right: 0;
+    z-index: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
+    padding-right: 82px !important;
+  }
+}
+
+/* Override the older large-screen enlargement rules. A 4K monitor should
+   gain calendar space rather than scale the chrome back up. */
+@media (min-width: 1600px) {
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header {
+    min-height: 44px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] > header h1 {
+    font-size: 12px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] .lifeos-outlook-calendar-toolbar {
+    min-height: 37px !important;
+    padding: 0 !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] .lifeos-outlook-new-event {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding-inline: 11px !important;
+    font-size: 10px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] .lifeos-outlook-view-switch button {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding-inline: 9px !important;
+    font-size: 9.5px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"],
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+    min-height: 48px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 13px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event strong {
+    font-size: 9.5px !important;
+    line-height: 1.08 !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event > span {
+    font-size: 7.5px !important;
+  }
+
+  body html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+    height: clamp(690px, calc(100dvh - 178px), 1080px) !important;
   }
 }
