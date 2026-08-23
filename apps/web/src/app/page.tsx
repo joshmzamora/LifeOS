@@ -1,11 +1,8 @@
 import "./desktop-todo-simple.css";
-import "./mobile-desktop-parity.css";
 import "./dark-theme.css";
 import "./responsive-presentation.css";
 import "./apps-navigation-responsive.css";
 import "./today-desktop-dashboard.css";
-import "./mobile-pc-screen-parity.css";
-import "./mobile-calendar-pc-fix.css";
 import "./calendar-profile-compare-fullscreen.css";
 import "./calendar-profile-compare-time-align.css";
 import "./desktop-typography-scale.css";
