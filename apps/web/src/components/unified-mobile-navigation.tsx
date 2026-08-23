@@ -5,12 +5,12 @@ import {
   Dumbbell,
   LayoutGrid,
   ListChecks,
-  Menu,
   NotebookPen,
   School,
   Settings,
   Sun,
   UsersRound,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -171,7 +171,7 @@ export function UnifiedMobileNavigation() {
                 <strong>More</strong>
               </div>
               <button type="button" aria-label="Close apps menu" onClick={() => setDrawerOpen(false)}>
-                <Menu aria-hidden="true" size={22} />
+                <X aria-hidden="true" size={22} />
               </button>
             </header>
 
