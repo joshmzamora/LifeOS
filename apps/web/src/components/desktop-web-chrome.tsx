@@ -3,6 +3,7 @@
 import { Command, Dumbbell, NotebookPen, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 
 const DESKTOP_QUERY = "(min-width: 900px)";
 
@@ -44,6 +45,7 @@ function openGym(): void {
 }
 
 function openNotes(): void {
+  if (resolvePersonalProfile(window.localStorage)?.id !== "josh") return;
   window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
   window.dispatchEvent(new Event("lifeos:open-notes"));
@@ -56,6 +58,7 @@ function openCommand(): void {
 export function DesktopWebChrome() {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [joshProfileActive, setJoshProfileActive] = useState(false);
   const commandShortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
     ? "⌘K"
     : "Ctrl K";
@@ -67,6 +70,7 @@ export function DesktopWebChrome() {
     const sync = () => {
       const next = isDesktopWeb();
       setEnabled(next);
+      setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
       if (next) root.dataset.lifeosDesktopWeb = "true";
       else delete root.dataset.lifeosDesktopWeb;
       setSidebar(next ? document.querySelector<HTMLElement>(".sidebar") : null);
@@ -105,7 +109,7 @@ export function DesktopWebChrome() {
         openGym();
         return;
       }
-      if (key === "v") {
+      if (key === "v" && joshProfileActive) {
         event.preventDefault();
         openNotes();
         return;
@@ -118,7 +122,7 @@ export function DesktopWebChrome() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled]);
+  }, [enabled, joshProfileActive]);
 
   if (!enabled || !sidebar) return null;
 
@@ -135,11 +139,13 @@ export function DesktopWebChrome() {
         <span className="desktop-web-tool-copy"><strong>Command</strong><small>Tell it what changed</small></span>
         <kbd>{commandShortcut}</kbd>
       </button>
-      <button type="button" className="desktop-web-tool" onClick={openNotes}>
-        <span className="desktop-web-tool-icon"><NotebookPen aria-hidden="true" size={16} /></span>
-        <span className="desktop-web-tool-copy"><strong>Notes</strong><small>Record & transcribe</small></span>
-        <kbd>V</kbd>
-      </button>
+      {joshProfileActive && (
+        <button type="button" className="desktop-web-tool" onClick={openNotes}>
+          <span className="desktop-web-tool-icon"><NotebookPen aria-hidden="true" size={16} /></span>
+          <span className="desktop-web-tool-copy"><strong>Notes</strong><small>Record & transcribe</small></span>
+          <kbd>V</kbd>
+        </button>
+      )}
       <button type="button" className="desktop-web-tool" onClick={openGym}>
         <span className="desktop-web-tool-icon"><Dumbbell aria-hidden="true" size={16} /></span>
         <span className="desktop-web-tool-copy"><strong>Gym</strong><small>Open training mode</small></span>
