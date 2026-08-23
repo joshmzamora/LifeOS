@@ -16,11 +16,21 @@
 }
 
 @media (min-width: 721px) {
-  /* The shared view entrance animation leaves a transform on the calendar,
-     which makes fixed event previews use calendar-local coordinates instead
-     of the viewport coordinates returned by getBoundingClientRect(). */
+  /* Event previews are positioned from viewport coordinates returned by
+     getBoundingClientRect(). Any transformed ancestor changes the containing
+     block for position: fixed and adds the shell/workspace offset a second
+     time. Keep the complete desktop Calendar ancestor chain out of transform
+     containing-block mode so the preview stays anchored to the clicked event. */
+  .app-shell:has(> .workspace > [data-week-calendar="true"]),
+  .workspace:has(> [data-week-calendar="true"]),
   [data-week-calendar="true"] {
     transform: none !important;
+    translate: none !important;
+    rotate: none !important;
+    scale: none !important;
+    perspective: none !important;
+    filter: none !important;
+    will-change: auto !important;
   }
 }
 
