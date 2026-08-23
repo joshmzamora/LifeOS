@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const CALENDAR_ADD_CONTEXT_STORAGE_KEY = "lifeos.calendar-add-context.v1";
 const MANUAL_CLASS_TITLES_STORAGE_KEY = "lifeos.calendar-class-titles.v1";
 const GENERIC_ADD_CLASSES = ["mobile-quick-add", "sidebar-add", "desktop-web-tool-primary"] as const;
 
@@ -25,9 +26,22 @@ function visibleCalendar(): HTMLElement | null {
   return calendar;
 }
 
+function markCalendarAddContext(): boolean {
+  try {
+    const selectedDate = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+    if (!selectedDate) return false;
+    const date = new Date(selectedDate);
+    if (!Number.isFinite(date.getTime())) return false;
+    window.sessionStorage.setItem(CALENDAR_ADD_CONTEXT_STORAGE_KEY, "true");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function hasCalendarAddContext(): boolean {
   try {
-    return Boolean(window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY));
+    return window.sessionStorage.getItem(CALENDAR_ADD_CONTEXT_STORAGE_KEY) === "true";
   } catch {
     return false;
   }
@@ -150,9 +164,19 @@ export function CalendarDirectAddBridge() {
       const calendar = visibleCalendar();
       if (!calendar) return;
 
-      // WeekView's slot/date launch path has already stored exactly where the
-      // event belongs. Do not bounce it back through the Calendar header Add,
-      // which loses the dragged time and can recurse into this bridge.
+      // WeekView relays slot/date quick-adds by programmatically clicking the
+      // shared Add button after it stores the chosen date/time. Mark that
+      // one-time relay explicitly. The selected-date key itself is also normal
+      // Calendar navigation state and must never be treated as proof of a
+      // pending add preset.
+      if (!event.isTrusted && markCalendarAddContext()) {
+        letPresetClickReachReact(add);
+        return;
+      }
+
+      // A marked relay may be re-dispatched by browser/framework plumbing. Let
+      // it continue to the Event editor without routing through the header Add
+      // again and losing its precise slot.
       if (hasCalendarAddContext()) {
         letPresetClickReachReact(add);
         return;
@@ -161,9 +185,9 @@ export function CalendarDirectAddBridge() {
       const eventAdd = calendar.querySelector<HTMLButtonElement>('button[aria-label^="Add on "]');
       if (!eventAdd) return;
 
-      // Calendar always owns Add as an Event action. The Calendar header will
-      // establish the selected-date context, and its relay will then pass
-      // straight through to the Event editor on the next click.
+      // Calendar always owns a direct Add as an Event action. The Calendar
+      // header establishes the selected-day context; WeekView's relay marks
+      // that context before the shared Add reaches React.
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
