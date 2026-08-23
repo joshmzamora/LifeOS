@@ -12,7 +12,6 @@ function visibleCalendar(): HTMLElement | null {
 export function CalendarDirectAddBridge() {
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
-      if (!event.isTrusted) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
 
@@ -27,14 +26,19 @@ export function CalendarDirectAddBridge() {
       const eventAdd = calendar.querySelector<HTMLButtonElement>('button[aria-label^="Add on "]');
       if (!eventAdd) return;
 
-      // Capture at window level so this always runs before AddFlowEnhancer's
-      // document-level picker handler. Calendar never shows the type chooser.
+      // Calendar always owns Add as an Event action. This intentionally also
+      // catches programmatic relays from the PC quick action and mobile topbar,
+      // both of which click the shared sidebar Add button under the hood.
+      // Without handling those synthetic clicks, AddFlowEnhancer opens the
+      // Event / Task / Shopping picker instead of going straight to New Event.
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
       eventAdd.click();
     };
 
+    // Capture at window level so this runs before AddFlowEnhancer's
+    // document-level picker handler on both desktop and mobile.
     window.addEventListener("click", handleClick, true);
     return () => window.removeEventListener("click", handleClick, true);
   }, []);
