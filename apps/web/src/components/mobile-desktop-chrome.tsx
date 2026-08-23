@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const MOBILE_QUERY = "(max-width: 899px)";
@@ -102,15 +102,11 @@ export function MobileDesktopChrome() {
   if (!enabled) return null;
 
   return (
-    <header className="lifeos-mobile-desktop-topbar" aria-label="LifeOS toolbar">
-      <button
-        type="button"
-        className="lifeos-mobile-desktop-menu"
-        aria-label="Open navigation"
-        onClick={() => window.dispatchEvent(new Event("lifeos:toggle-mobile-drawer"))}
-      >
-        <Menu aria-hidden="true" size={20} />
-      </button>
+    <header
+      className="lifeos-mobile-desktop-topbar"
+      aria-label="LifeOS toolbar"
+      style={{ gridTemplateColumns: "minmax(0, 1fr) 40px" }}
+    >
       <div className="lifeos-mobile-desktop-brand">
         <span aria-hidden="true">L</span>
         <div>
