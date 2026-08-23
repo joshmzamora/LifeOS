@@ -224,3 +224,51 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] :is(
   color: var(--ink) !important;
   box-shadow: none !important;
 }
+
+/* SECONDARY SHELL COORDINATION ------------------------------------------- */
+@media (max-width: 899px) {
+  /* Notes and Gym own their internal close/top bars. Avoid stacking the shared
+     LifeOS topbar on top of those purpose-built full-screen controls. */
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] .lifeos-mobile-desktop-topbar,
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] .lifeos-mobile-desktop-topbar {
+    display: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Gym has its own bottom tabs; Notes intentionally keeps the LifeOS bottom
+     navigation visible so the user can jump straight back to a core view. */
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
+    display: none !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 899px) {
+  /* The old secondary layouts assumed every >=721px screen had a 230px side
+     rail. Stage-two tablets use a topbar instead, so reclaim that space. */
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_surface"] {
+    bottom: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_shell"],
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] :is(
+    [class*="gym-surface_topBar"],
+    [class*="gym-surface_sessionTopBar"]
+  ) {
+    left: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] :is(
+    [class*="gym-surface_bottomTabs"],
+    [class*="gym-surface_restDock"]
+  ) {
+    width: min(440px, calc(100vw - 24px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_prToast"] {
+    left: 50% !important;
+  }
+}
