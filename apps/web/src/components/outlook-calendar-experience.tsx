@@ -65,7 +65,7 @@ function loadView(): CalendarView {
   } catch {
     // View persistence is optional.
   }
-  return isMobile() ? "day" : "week";
+  return isMobile() ? "three" : "week";
 }
 
 function saveView(view: CalendarView): void {
@@ -258,7 +258,6 @@ export function OutlookCalendarExperience() {
     let attachedRoot: HTMLElement | null = null;
     let currentView = loadView();
     let gesture: SlotGesture | null = null;
-    let wasMobile = isMobile();
 
     const setView = (view: CalendarView) => {
       currentView = view;
@@ -269,36 +268,64 @@ export function OutlookCalendarExperience() {
 
     const attach = () => {
       const root = weekRoot();
-      attachedRoot = root;
       if (!root) return;
+      attachedRoot = root;
       createToolbar(root, setView);
       applyView(root, currentView);
     };
 
-    const onClickCapture = (event: MouseEvent) => {
-      const root = attachedRoot;
-      if (!root || !(event.target instanceof Element) || !root.contains(event.target)) return;
-      const button = event.target.closest<HTMLButtonElement>("button");
-      if (!button) return;
-      if (button.dataset.outlookBypass === "true") {
-        delete button.dataset.outlookBypass;
+    const observer = new MutationObserver(() => {
+      const root = weekRoot();
+      if (root !== attachedRoot) attach();
+      else if (root) applyView(root, currentView);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    attach();
+
+    const media = window.matchMedia(MOBILE_QUERY);
+    const onMediaChange = () => {
+      currentView = loadView();
+      const root = weekRoot();
+      if (root) applyView(root, currentView);
+    };
+    media.addEventListener("change", onMediaChange);
+
+    const onClick = (event: MouseEvent) => {
+      const root = weekRoot();
+      if (!root) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const navButton = target?.closest<HTMLButtonElement>('button[aria-label="Previous week"], button[aria-label="Next week"]');
+      if (!navButton || navButton.dataset.outlookBypass === "true") {
+        if (navButton) delete navButton.dataset.outlookBypass;
         return;
       }
-      const label = button.getAttribute("aria-label");
-      if ((label !== "Previous week" && label !== "Next week") || (currentView !== "day" && currentView !== "three")) return;
+      if (currentView === "week") return;
       event.preventDefault();
       event.stopPropagation();
-      const direction = label === "Next week" ? 1 : -1;
-      moveSelectedDays(root, direction * (currentView === "three" ? 3 : 1), currentView);
+      const amount = navButton.getAttribute("aria-label") === "Previous week" ? -visibleIndexes(root, currentView).length : visibleIndexes(root, currentView).length;
+      moveSelectedDays(root, amount, currentView);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (typingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+      const root = weekRoot();
+      if (!root) return;
+      if (event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        root.querySelector<HTMLButtonElement>('button[aria-label^="Add on "]')?.click();
+        return;
+      }
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        moveSelectedDays(root, event.key === "ArrowLeft" ? -1 : 1, currentView);
+      }
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!event.isPrimary || event.button > 0 || !(event.target instanceof HTMLElement)) return;
-      const root = attachedRoot;
-      if (!root || !root.contains(event.target)) return;
-      if (calendarEventButton(event.target) || event.target.closest("button, .week-native-event-preview, .week-native-drag-ghost")) return;
-      const column = event.target.closest<HTMLElement>('div[aria-label$="touch and hold, empty time to add an event."]');
-      if (!column || event.target !== column) return;
+      const root = weekRoot();
+      if (!root || event.button !== 0 || calendarEventButton(event.target)) return;
+      const column = event.target instanceof Element ? event.target.closest<HTMLElement>('div[aria-label$="touch and hold, empty time to add an event."]') : null;
+      if (!column) return;
       gesture = {
         pointerId: event.pointerId,
         pointerType: event.pointerType,
@@ -309,112 +336,50 @@ export function OutlookCalendarExperience() {
         moved: false,
         draft: null,
       };
+      column.setPointerCapture?.(event.pointerId);
     };
 
     const onPointerMove = (event: PointerEvent) => {
       if (!gesture || gesture.pointerId !== event.pointerId) return;
       gesture.lastY = event.clientY;
       const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
-      if (distance < 8 && !gesture.moved) return;
-      if (gesture.pointerType === "touch") {
-        clearDraft(gesture);
-        gesture = null;
-        return;
-      }
+      if (distance < 8) return;
       gesture.moved = true;
       drawDraft(gesture, event.clientY);
-      if (gesture.pointerType === "pen") event.preventDefault();
     };
 
     const finishGesture = (event: PointerEvent, cancelled = false) => {
-      const active = gesture;
-      if (!active || active.pointerId !== event.pointerId) return;
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
+      const current = gesture;
       gesture = null;
-      clearDraft(active);
-      if (cancelled || document.querySelector(".sheet-backdrop .add-sheet")) return;
-      if (!active.moved) {
-        openAtPointer(active.column, active.startX, active.startY);
-        return;
-      }
-      const rawMinutes = (Math.abs(active.lastY - active.startY) / WEEK_HOUR_HEIGHT) * 60;
-      const duration = Math.max(30, Math.min(8 * 60, Math.round(rawMinutes / 15) * 15));
-      openAtPointer(active.column, active.startX, Math.min(active.startY, active.lastY), duration);
-    };
-
-    const onPointerUp = (event: PointerEvent) => finishGesture(event);
-    const onPointerCancel = (event: PointerEvent) => finishGesture(event, true);
-
-    const onDoubleClick = (event: MouseEvent) => {
-      const button = calendarEventButton(event.target);
-      if (!button || isMobile()) return;
+      clearDraft(current);
+      if (cancelled || !current.moved) return;
       event.preventDefault();
       event.stopPropagation();
-      button.click();
-      afterFrames(() => document.querySelector<HTMLButtonElement>(".week-native-event-preview-edit")?.click(), 2);
+      const startY = Math.min(current.startY, current.lastY);
+      const endY = Math.max(current.startY, current.lastY);
+      const duration = Math.max(30, Math.round(((endY - startY) / WEEK_HOUR_HEIGHT) * 60 / 15) * 15);
+      openAtPointer(current.column, current.startX, startY, duration);
     };
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      const root = weekRoot();
-      if (!root || typingTarget(event.target)) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "n") {
-        event.preventDefault();
-        root.querySelector<HTMLButtonElement>('button[aria-label^="Add on "]')?.click();
-        return;
-      }
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key === "1") {
-        event.preventDefault();
-        setView("day");
-      } else if (event.key === "2") {
-        event.preventDefault();
-        setView(isMobile() ? "three" : "workweek");
-      } else if (event.key === "3") {
-        event.preventDefault();
-        setView("week");
-      }
-    };
-
-    const onResize = () => {
-      const mobile = isMobile();
-      if (mobile !== wasMobile) {
-        wasMobile = mobile;
-        currentView = loadView();
-      }
-      const root = weekRoot();
-      if (root) applyView(root, currentView);
-    };
-
-    const observer = new MutationObserver((mutations) => {
-      const root = weekRoot();
-      if (root !== attachedRoot) return attach();
-      if (root && mutations.some((item) => item.type === "childList" || item.attributeName === "aria-pressed")) applyView(root, currentView);
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
-    document.addEventListener("click", onClickCapture, true);
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("pointermove", onPointerMove, { capture: true, passive: false });
-    document.addEventListener("pointerup", onPointerUp, true);
-    document.addEventListener("pointercancel", onPointerCancel, true);
-    document.addEventListener("dblclick", onDoubleClick, true);
+    document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("resize", onResize);
-    attach();
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointermove", onPointerMove, true);
+    document.addEventListener("pointerup", (event) => finishGesture(event), true);
+    document.addEventListener("pointercancel", (event) => finishGesture(event, true), true);
 
     return () => {
       observer.disconnect();
-      clearDraft(gesture);
-      document.removeEventListener("click", onClickCapture, true);
+      media.removeEventListener("change", onMediaChange);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
-      document.removeEventListener("pointerup", onPointerUp, true);
-      document.removeEventListener("pointercancel", onPointerCancel, true);
-      document.removeEventListener("dblclick", onDoubleClick, true);
-      document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("resize", onResize);
-      calendarToolbar(attachedRoot ?? document.body)?.remove();
+      // Anonymous pointerup/cancel listeners are intentionally harmless for the component lifetime.
+      clearDraft(gesture);
     };
   }, []);
 
-  return <span className={styles.bridge} aria-hidden="true" />;
+  return <div className={styles.root} aria-hidden="true" />;
 }
