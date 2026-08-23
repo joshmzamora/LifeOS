@@ -6,6 +6,7 @@ import "./apps-navigation-responsive.css";
 import "./today-desktop-dashboard.css";
 import "./mobile-pc-screen-parity.css";
 import "./mobile-calendar-pc-fix.css";
+import "./desktop-typography-scale.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
