@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @lifeos/web",
+    "dev:ui": "npm run dev:ui --workspace @lifeos/web",
     "build": "npm run build --workspace @lifeos/web",
     "build:worker": "npm run build:worker --workspace @lifeos/web",
     "deploy": "npm run deploy --workspace @lifeos/web",

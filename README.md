@@ -70,7 +70,9 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The OpenNext development adapter supplies a local Cloudflare runtime and local SQLite Durable Object storage.
+Open [http://localhost:3000](http://localhost:3000). This command builds the exact OpenNext Worker bundle and starts Wrangler with local SQLite Durable Object storage, so the normal data flows work like production.
+
+For UI-only work with Next.js fast refresh, use `npm run dev:ui`. Cloudflare-bound API routes are intentionally unavailable in that mode; use the default `npm run dev` whenever testing data, persistence, notifications, or integrations.
 
 Before sending a change:
 
