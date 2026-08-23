@@ -1,10 +1,13 @@
 "use client";
 
 import { CalendarDays, Inbox, ListChecks, Settings, Sun } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
 export type AppView = "today" | "todo" | "week" | "inbox" | "settings";
+
+export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
+export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sun }> = [
   { id: "today", label: "Today", icon: Sun },
@@ -81,21 +84,16 @@ function restoreScroll(view: AppView): void {
   });
 }
 
+function isAppView(value: unknown): value is AppView {
+  return typeof value === "string" && ITEMS.some((item) => item.id === value);
+}
+
 export function Navigation({ activeView, onChange }: NavigationProps) {
   const restored = useRef(false);
 
-  useEffect(() => {
-    if (restored.current || !standaloneApp()) return;
-    restored.current = true;
-    const stored = loadActiveView();
-    if (!stored || stored === activeView) return;
-    onChange(stored);
-    restoreScroll(stored);
-  }, [activeView, onChange]);
-
-  function selectView(nextView: AppView) {
+  const selectView = useCallback((nextView: AppView, scrollSameView = true) => {
     if (nextView === activeView) {
-      workspaceElement()?.scrollTo({ top: 0, behavior: "smooth" });
+      if (scrollSameView) workspaceElement()?.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -111,7 +109,31 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
     onChange(nextView);
     if (standaloneApp()) restoreScroll(nextView);
-  }
+  }, [activeView, onChange]);
+
+  useEffect(() => {
+    if (restored.current || !standaloneApp()) return;
+    restored.current = true;
+    const stored = loadActiveView();
+    if (!stored || stored === activeView) return;
+    selectView(stored, false);
+  }, [activeView, selectView]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.lifeosActiveView = activeView;
+    window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_VIEW_CHANGED_EVENT, { detail: activeView }));
+
+    const navigate: EventListener = (event) => {
+      const nextView = (event as CustomEvent<unknown>).detail;
+      if (isAppView(nextView)) selectView(nextView);
+    };
+    window.addEventListener(LIFEOS_CORE_NAVIGATE_EVENT, navigate);
+    return () => {
+      window.removeEventListener(LIFEOS_CORE_NAVIGATE_EVENT, navigate);
+      if (root.dataset.lifeosActiveView === activeView) delete root.dataset.lifeosActiveView;
+    };
+  }, [activeView, selectView]);
 
   return (
     <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView}>
