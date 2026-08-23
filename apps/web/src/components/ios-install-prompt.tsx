@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Download } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isAppleMobileDevice } from "@/lib/pwa/ios-install";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import styles from "./ios-install-prompt.module.css";
@@ -20,6 +20,15 @@ const APPLE_STEPS = [
   ["Open LifeOS", "Launch it from your Home Screen."],
 ] as const;
 
+const FOCUSABLE_SELECTOR = [
+  "button:not([disabled])",
+  "a[href]",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
 function standaloneApp(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true"
     || window.matchMedia("(display-mode: standalone)").matches
@@ -27,6 +36,7 @@ function standaloneApp(): boolean {
 }
 
 export function MobileInstallGate() {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [appleDevice, setAppleDevice] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -45,6 +55,10 @@ export function MobileInstallGate() {
         getWorkspaceId();
       } catch {
         // The install guide can still work even when browser storage is restricted.
+      }
+
+      if (document.documentElement.dataset.lifeosMobileBrowser === "true") {
+        dialogRef.current?.focus({ preventScroll: true });
       }
     });
 
@@ -67,6 +81,34 @@ export function MobileInstallGate() {
     };
   }, []);
 
+  function keepFocusInDialog(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      .filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+
+    if (focusable.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || active === dialog)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   async function installApp() {
     if (!installPrompt) return;
     await installPrompt.prompt();
@@ -76,7 +118,15 @@ export function MobileInstallGate() {
   }
 
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="mobile-install-title">
+    <div
+      ref={dialogRef}
+      className={styles.backdrop}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mobile-install-title"
+      tabIndex={-1}
+      onKeyDown={keepFocusInDialog}
+    >
       <div className={styles.stage}>
         <div className={styles.brand} aria-hidden="true">
           <span className={styles.appIcon}><i /></span>

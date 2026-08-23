@@ -8,6 +8,8 @@ describe("mobile installation gate", () => {
     const html = renderToStaticMarkup(createElement(MobileInstallGate));
 
     expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('tabindex="-1"');
     expect(html).toContain("Install LifeOS");
     expect(html).toContain("Add it to your device");
     expect(html).toContain("Install app or Add to Home Screen");
