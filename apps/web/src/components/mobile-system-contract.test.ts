@@ -16,6 +16,19 @@ describe("mobile presentation contract", () => {
     expect(page).not.toContain("mobile-calendar-pc-fix.css");
   });
 
+  it("loads targeted mobile bugfixes after page presentation layers", () => {
+    const page = read("../app/page.tsx");
+    const globalUi = read("../app/lifeos-ui.css");
+    const bugfixes = read("../app/mobile-bugfixes.css");
+
+    expect(page.indexOf('import "./mobile-bugfixes.css";')).toBeGreaterThan(
+      page.indexOf('import "./responsive-presentation.css";'),
+    );
+    expect(globalUi).not.toContain('@import "./mobile-bugfixes.css";');
+    expect(bugfixes).toContain("grid-template-rows: auto auto minmax(0, 1fr) !important;");
+    expect(bugfixes).toContain("repeat(7, minmax(0, 1fr)) !important;");
+  });
+
   it("keeps the phone primary navigation at four destinations", () => {
     const navigationCss = read("./unified-mobile-navigation.module.css");
 
