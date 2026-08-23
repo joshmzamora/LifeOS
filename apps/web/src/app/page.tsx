@@ -8,6 +8,7 @@ import "./calendar-profile-compare-time-align.css";
 import "./today-command-composer-hidden.css";
 import "./desktop-todo-simple.css";
 import "./mobile-desktop-parity.css";
+import "./mobile-desktop-parity-final.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
@@ -37,7 +38,6 @@ import { NotesSurface } from "@/components/notes-surface";
 import { OfflineMutationStatus } from "@/components/offline-mutation-status";
 import { OutlookCalendarExperience } from "@/components/outlook-calendar-experience";
 import { OutlookCalendarIntegration } from "@/components/outlook-calendar-integration";
-import { OutlookGreenMobileChrome } from "@/components/outlook-green-mobile-chrome";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ResponsiveNativeSystemBehavior } from "@/components/responsive-native-system-behavior";
@@ -87,7 +87,6 @@ export default function Home() {
       <ShoppingKindSwitchBridge />
       <WeekNativeCalendarBridge />
       <OutlookCalendarExperience />
-      <OutlookGreenMobileChrome />
       <CalendarProfileCompare />
       <CalendarRoutineLayer />
       <DesktopClassCalendarFilter />
