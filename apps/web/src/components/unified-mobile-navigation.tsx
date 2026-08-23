@@ -17,7 +17,7 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = "today" | "todo" | "week" | "inbox" | "utd" | "gym" | "notes" | "profiles" | "settings";
-type TabId = "today" | "calendar" | "todo" | "profiles" | "apps";
+type TabId = "today" | "calendar" | "todo" | "apps";
 
 const CORE_INDEX: Record<Exclude<UnifiedView, "utd" | "gym" | "notes" | "profiles">, number> = {
   today: 0,
@@ -31,7 +31,6 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "today", label: "Today", icon: Sun },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
-  { id: "profiles", label: "Profiles", icon: UsersRound },
   { id: "apps", label: "More", icon: LayoutGrid },
 ];
 
@@ -49,7 +48,6 @@ function tabForView(view: UnifiedView): TabId {
   if (view === "today") return "today";
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
-  if (view === "profiles") return "profiles";
   return "apps";
 }
 
@@ -247,7 +245,6 @@ export function UnifiedMobileNavigation() {
                 if (item.id === "today") activateView("today");
                 if (item.id === "calendar") activateView("week");
                 if (item.id === "todo") activateView("todo");
-                if (item.id === "profiles") activateView("profiles");
               }}
             >
               <Icon aria-hidden="true" size={25} strokeWidth={active ? 2.15 : 1.8} />
