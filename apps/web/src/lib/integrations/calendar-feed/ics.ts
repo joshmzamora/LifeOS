@@ -85,7 +85,7 @@ function recurrenceRule(event: Event): string | null {
 
 function eventLocation(event: Event): string | null {
   const notes = event.notes ?? "";
-  const explicit = /(?:^|\n)Location:\s*([^\n]+)/i.exec(notes)?.[1]?.trim();
+  const explicit = /Location:\s*([^\n]+)/i.exec(notes)?.[1]?.trim();
   return explicit || null;
 }
 
@@ -121,14 +121,14 @@ function timeZoneLines(): string[] {
     "TZOFFSETFROM:-0600",
     "TZOFFSETTO:-0500",
     "TZNAME:CDT",
-    "DTSTART:19700308T020000",
+    "DTSTART:20070311T020000",
     "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
     "END:DAYLIGHT",
     "BEGIN:STANDARD",
     "TZOFFSETFROM:-0500",
     "TZOFFSETTO:-0600",
     "TZNAME:CST",
-    "DTSTART:19701101T020000",
+    "DTSTART:20071104T020000",
     "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
     "END:STANDARD",
     "END:VTIMEZONE",
