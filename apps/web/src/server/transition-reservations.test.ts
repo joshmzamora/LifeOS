@@ -72,6 +72,17 @@ describe("transition reservations", () => {
     }));
   });
 
+  it("normalizes capitalization and whitespace before deciding a location changed", () => {
+    const reservations = transitionReservations([
+      event("class-a", "2026-08-10T13:00:00.000Z", "2026-08-10T13:30:00.000Z", "SCI   1.220"),
+      event("class-b", "2026-08-10T14:00:00.000Z", "2026-08-10T14:30:00.000Z", "  sci 1.220  "),
+    ], WINDOW, "UTC");
+    expect(reservations[1]).toEqual(expect.objectContaining({
+      start: "2026-08-10T13:50:00.000Z",
+      end: "2026-08-10T14:00:00.000Z",
+    }));
+  });
+
   it("does not invent transition time for commitments with no location", () => {
     const reservations = transitionReservations([
       event("class-a", "2026-08-10T13:00:00.000Z", "2026-08-10T13:30:00.000Z"),
