@@ -21,4 +21,13 @@ describe("To Do add behavior", () => {
     );
     expect(mobileTodo).toContain("display: none !important;");
   });
+
+  it("shows only one More options disclosure in the standalone mobile task editor", () => {
+    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+
+    expect(mobileTodo).toContain(".add-sheet .lifeos-task-more-options");
+    expect(mobileTodo).toContain(
+      ".item-form > .lifeos-task-more-options:not(:has(~ .lifeos-task-more-options))",
+    );
+  });
 });
