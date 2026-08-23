@@ -3,7 +3,6 @@
 import type { Task, WorkSession } from "@lifeos/core";
 import { taskEffortSummary } from "@lifeos/core";
 import {
-  ArrowUpDown,
   CalendarDays,
   Check,
   ChevronDown,
@@ -11,13 +10,10 @@ import {
   Clock3,
   Flag,
   ListFilter,
-  Menu,
   MoreHorizontal,
-  PanelRight,
   Pencil,
   Plus,
   Search,
-  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -109,10 +105,8 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
   const [menuTaskId, setMenuTaskId] = useState<string | null>(null);
   const [deleteTask, setDeleteTask] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [completedOpen, setCompletedOpen] = useState(true);
+  const [completedOpen, setCompletedOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const mobileSearchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -148,19 +142,12 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
       }
       if (event.key === "Escape") {
         setMenuTaskId(null);
-        setMobileSearchOpen(false);
         if (query) setQuery("");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [query]);
-
-  useEffect(() => {
-    if (!mobileSearchOpen) return;
-    const frame = window.requestAnimationFrame(() => mobileSearchRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
-  }, [mobileSearchOpen]);
 
   const visible = useMemo(
     () => sortTodoTasks(filterTodoTasks(tasks, filter, query, now), sort, now),
@@ -252,8 +239,7 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
             aria-expanded={menuOpen}
             onClick={() => setMenuTaskId(menuOpen ? null : task.id)}
           >
-            <span data-todo-desktop-more="true"><MoreHorizontal aria-hidden="true" size={18} /></span>
-            <span data-todo-mobile-star="true"><Star aria-hidden="true" size={23} fill={menuOpen ? "currentColor" : "none"} /></span>
+            <MoreHorizontal aria-hidden="true" size={18} />
           </button>
           {menuOpen && (
             <div className={styles.menu} role="menu" data-todo-menu="true">
@@ -282,59 +268,14 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
         </button>
       </header>
 
-      <div data-outlook-todo-sectionbar="true">
-        <button
-          type="button"
-          data-outlook-todo-menu="true"
-          aria-label="Open LifeOS menu"
-          onClick={() => window.dispatchEvent(new Event("lifeos:open-mobile-drawer"))}
+      <div className={styles.toolbar} data-todo-toolbar="true">
+        <div
+          className={styles.filters}
+          role="group"
+          aria-label="Task filters"
+          data-todo-filters="true"
+          data-outlook-todo-filters="true"
         >
-          <Menu aria-hidden="true" size={26} />
-        </button>
-        <strong>Tasks</strong>
-        <span data-outlook-todo-spacer="true" />
-        <label data-outlook-todo-sort="true" aria-label={`Sort tasks: ${selectedSort}`}>
-          <ArrowUpDown aria-hidden="true" size={23} />
-          <select value={sort} onChange={(event) => setSort(event.target.value as TodoSort)} aria-label="Sort tasks">
-            {SORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
-        <button
-          type="button"
-          data-outlook-todo-search-toggle="true"
-          aria-label="Search tasks"
-          aria-expanded={mobileSearchOpen}
-          onClick={() => setMobileSearchOpen((current) => !current)}
-        >
-          <PanelRight aria-hidden="true" size={23} />
-        </button>
-      </div>
-
-      {mobileSearchOpen && (
-        <label data-outlook-todo-mobile-search="true">
-          <Search aria-hidden="true" size={20} />
-          <input
-            ref={mobileSearchRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tasks"
-            aria-label="Search tasks"
-          />
-          {query ? (
-            <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
-              <X aria-hidden="true" size={18} />
-            </button>
-          ) : null}
-        </label>
-      )}
-
-      <button type="button" data-outlook-todo-add="true" data-todo-add="true" onClick={onAdd}>
-        <Plus aria-hidden="true" size={25} />
-        <span>Add a task</span>
-      </button>
-
-      <div className={styles.toolbar}>
-        <div className={styles.filters} aria-label="Task filters">
           {FILTERS.map((item) => (
             <button
               key={item.id}
@@ -406,13 +347,14 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
             type="button"
             data-outlook-todo-completed-toggle="true"
             aria-expanded={completedOpen}
+            aria-controls="todo-completed-list"
             onClick={() => setCompletedOpen((current) => !current)}
           >
             <ChevronDown aria-hidden="true" size={22} data-open={completedOpen} />
             <strong>Completed</strong>
             <span>{completedTasks.length}</span>
           </button>
-          {completedOpen && <div data-outlook-todo-completed-list="true">{completedTasks.map(renderTask)}</div>}
+          {completedOpen && <div id="todo-completed-list" data-outlook-todo-completed-list="true">{completedTasks.map(renderTask)}</div>}
         </section>
       )}
 
