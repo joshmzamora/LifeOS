@@ -7,7 +7,7 @@
     --outlook-green: var(--green);
     position: fixed;
     inset: 0;
-    z-index: 90;
+    z-index: 120;
     display: block;
     pointer-events: none;
     user-select: none;
@@ -22,41 +22,52 @@
   }
 
   :global(html[data-lifeos-standalone="true"]) :global(.mobile-nav-wrap) {
-    display: none !important;
+    width: 1px !important;
+    height: 1px !important;
+    position: fixed !important;
+    left: -24px !important;
+    bottom: -24px !important;
+    display: block !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
 
   .nav {
-    height: calc(72px + max(env(safe-area-inset-bottom), 7px));
+    height: var(--lifeos-mobile-nav-height, calc(68px + max(env(safe-area-inset-bottom), 7px)));
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 10px;
+    right: 10px;
+    bottom: max(8px, env(safe-area-inset-bottom));
     z-index: 7;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: start;
-    padding: 7px 5px max(env(safe-area-inset-bottom), 7px);
-    border-top: 1px solid var(--line);
-    background: color-mix(in srgb, var(--surface) 96%, transparent);
-    box-shadow: 0 -3px 16px rgba(20, 32, 27, .055);
-    backdrop-filter: blur(18px) saturate(130%);
-    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    gap: 3px;
+    padding: 6px 5px max(6px, env(safe-area-inset-bottom));
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    box-shadow: 0 10px 30px rgba(20, 32, 27, .12);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
     pointer-events: auto;
+    transition: transform 180ms ease, opacity 150ms ease;
   }
 
   .item {
     min-width: 0;
-    min-height: 57px;
+    min-height: 50px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     padding: 2px 1px;
     border: 0;
-    border-radius: 11px;
+    border-radius: 12px;
     background: transparent;
     color: var(--ink-soft);
     cursor: pointer;
@@ -65,8 +76,8 @@
   }
 
   .item svg {
-    width: 25px;
-    height: 25px;
+    width: 22px;
+    height: 22px;
     stroke: currentColor;
   }
 
@@ -74,49 +85,52 @@
     max-width: 100%;
     overflow: hidden;
     color: inherit;
-    font-size: 10px;
-    font-weight: 620;
-    line-height: 1.1;
+    font-size: 9.5px;
+    font-weight: 630;
+    line-height: 1.05;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .item[data-active="true"] {
-    background: color-mix(in srgb, var(--green-soft) 54%, transparent);
+    background: color-mix(in srgb, var(--green-soft) 66%, transparent);
     color: var(--green);
   }
 
   .item:active {
-    transform: scale(.97);
+    transform: scale(.96);
   }
 
   .drawerBackdrop {
     position: fixed;
-    inset: 0 0 calc(72px + max(env(safe-area-inset-bottom), 7px));
+    inset: 0 0 calc(var(--lifeos-mobile-nav-height, 68px) + 12px);
     z-index: 4;
     padding: 0;
     border: 0;
-    background: rgba(20, 32, 27, .26);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background: rgba(20, 32, 27, .28);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
     pointer-events: auto;
     animation: backdropIn 130ms ease-out both;
   }
 
   .drawer {
-    width: min(86vw, 318px);
+    max-height: min(68dvh, 560px);
     position: fixed;
-    top: calc(56px + env(safe-area-inset-top));
-    bottom: calc(72px + max(env(safe-area-inset-bottom), 7px));
-    left: 0;
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--lifeos-mobile-nav-height, 68px) + max(18px, env(safe-area-inset-bottom)));
     z-index: 6;
     overflow: hidden auto;
-    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
     color: var(--ink);
-    border-right: 1px solid var(--line);
-    box-shadow: 16px 0 44px rgba(20, 32, 27, .14);
+    box-shadow: 0 24px 64px rgba(20, 32, 27, .22);
+    backdrop-filter: blur(22px) saturate(130%);
+    -webkit-backdrop-filter: blur(22px) saturate(130%);
     pointer-events: auto;
-    animation: drawerIn 185ms cubic-bezier(.2, .82, .22, 1) both;
+    animation: sheetIn 180ms cubic-bezier(.2, .82, .22, 1) both;
     overscroll-behavior: contain;
     scrollbar-width: none;
   }
@@ -126,12 +140,33 @@
   }
 
   .drawerHeader {
-    height: 66px;
+    min-height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--line);
+    padding: 8px 12px 8px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .drawerHeader [data-mobile-desktop-drawer-brand="true"] {
+    display: flex;
+    align-items: center;
+  }
+
+  .drawerHeader [data-mobile-desktop-drawer-brand="true"] > span {
+    display: none;
+  }
+
+  .drawerHeader [data-mobile-desktop-drawer-brand="true"] > strong {
+    font-size: 20px;
+    font-weight: 740;
+    letter-spacing: -.035em;
   }
 
   .drawerHeader button {
@@ -141,29 +176,35 @@
     place-items: center;
     padding: 0;
     border: 0;
-    border-radius: 11px;
+    border-radius: 12px;
     background: color-mix(in srgb, var(--ink) 5%, transparent);
     color: var(--ink);
     cursor: pointer;
   }
 
+  .drawerHeader button svg {
+    transform: rotate(45deg);
+  }
+
   .drawerItems {
     display: grid;
-    gap: 3px;
-    padding: 12px 10px 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 12px 18px;
   }
 
   .drawerItems button {
-    min-height: 47px;
+    min-width: 0;
+    min-height: 58px;
     position: relative;
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 30px minmax(0, 1fr);
     align-items: center;
-    gap: 11px;
-    padding: 0 13px;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
+    gap: 9px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 96%, var(--ink) 1%);
     color: var(--ink-soft);
     cursor: pointer;
     font: inherit;
@@ -177,44 +218,36 @@
   }
 
   .drawerItems button span {
+    min-width: 0;
+    overflow: hidden;
     font-size: 13px;
-    font-weight: 620;
+    font-weight: 640;
     line-height: 1.15;
-    letter-spacing: -.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .drawerItems button[data-active="true"] {
-    background: var(--green-soft);
+    border-color: color-mix(in srgb, var(--green) 22%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 72%, var(--surface));
     color: var(--green);
-  }
-
-  .drawerItems button[data-active="true"]::before {
-    content: "";
-    width: 3px;
-    height: 20px;
-    position: absolute;
-    left: 3px;
-    top: 50%;
-    border-radius: 999px;
-    background: var(--green);
-    transform: translateY(-50%);
   }
 
   .drawerItems button:active,
   .drawerHeader button:active {
-    transform: scale(.98);
-    background: color-mix(in srgb, var(--green-soft) 54%, transparent);
+    transform: scale(.97);
   }
 
   .drawerDivider {
+    grid-column: 1 / -1;
     height: 1px;
-    margin: 7px 8px;
-    background: var(--line);
+    margin: 2px 4px;
+    background: color-mix(in srgb, var(--line) 82%, transparent);
   }
 
   :global(html[data-lifeos-keyboard="true"]) .nav,
   :global(html[data-lifeos-sheet-open="true"]) .nav {
-    transform: translateY(110%);
+    transform: translateY(125%);
     opacity: 0;
     pointer-events: none;
   }
@@ -441,6 +474,11 @@
 @keyframes drawerIn {
   from { transform: translateX(-18px); opacity: .82; }
   to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes sheetIn {
+  from { transform: translateY(18px) scale(.985); opacity: .82; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
 }
 
 @keyframes backdropIn {
