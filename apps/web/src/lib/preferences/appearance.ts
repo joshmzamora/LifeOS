@@ -24,13 +24,10 @@ export function resolvedAppearance(
 
 export function applyAppearance(appearance: LifeOSAppearance): "light" | "dark" {
   const root = document.documentElement;
-  const resolved = resolvedAppearance(
+  const applied = resolvedAppearance(
     appearance,
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
-  const outlookPhone = root.dataset.lifeosStandalone === "true"
-    && window.matchMedia("(max-width: 720px)").matches;
-  const applied = outlookPhone ? "dark" : resolved;
 
   root.dataset.lifeosAppearance = appearance;
   root.dataset.lifeosTheme = applied;
