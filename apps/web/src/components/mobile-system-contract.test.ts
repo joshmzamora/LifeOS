@@ -36,6 +36,17 @@ describe("mobile presentation contract", () => {
     expect(navigationCss).not.toContain("grid-template-columns: repeat(5");
   });
 
+  it("keeps final phone primary navigation targets touch-safe", () => {
+    const bugfixes = read("../app/mobile-bugfixes.css");
+    const primaryButtonRule = bugfixes.lastIndexOf(
+      'html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button {',
+    );
+
+    expect(primaryButtonRule).toBeGreaterThan(-1);
+    expect(bugfixes.slice(primaryButtonRule, primaryButtonRule + 220)).toContain("min-height: 44px !important;");
+    expect(bugfixes.slice(primaryButtonRule, primaryButtonRule + 220)).not.toContain("min-height: 42px !important;");
+  });
+
   it("does not shrink phone calendar events back to unreadable text", () => {
     const responsiveCss = read("../app/responsive-presentation.css");
 
