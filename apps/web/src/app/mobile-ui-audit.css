@@ -218,6 +218,11 @@
     font-size: 14px !important;
   }
 
+  /* Keep recovery actions thumb-safe when they collapse beneath alert copy on phones. */
+  html[data-lifeos-standalone="true"] .drift-alert button {
+    min-height: var(--lifeos-mobile-control) !important;
+  }
+
   /* Keep persistent status actions thumb-safe even outside the primary views. */
   html[data-lifeos-standalone="true"] .connection-banner button {
     min-height: var(--lifeos-mobile-control) !important;
