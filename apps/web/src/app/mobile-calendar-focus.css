@@ -1,13 +1,11 @@
 /* Mobile calendar focus mode.
-   This sits after the main mobile calendar refinement and only changes the
-   iPhone calendar while the timeline is actively being used. */
+   Base phone calendar layout belongs to mobile-calendar-refinement.css. This file
+   only owns selected-day visibility and scroll-driven focus behavior. */
 
 @media (max-width: 720px) {
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header,
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1,
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="range"],
-  html[data-lifeos-standalone="true"] .lifeos-outlook-calendar-toolbar,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
     transition:
       min-height 180ms cubic-bezier(.2,.8,.28,1),
@@ -19,43 +17,10 @@
       transform 180ms cubic-bezier(.2,.8,.28,1);
   }
 
-  /* Give the schedule a little more width. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
-    width: 44px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"] {
-    margin-left: 44px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
-    padding-right: 5px !important;
-    font-size: 8.5px !important;
-  }
-
-  /* Keep the selected date visually anchored when swiping between days. */
+  /* The week strip stays visible while the timeline itself shows only the selected day. */
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
     position: relative !important;
     z-index: 22 !important;
-  }
-
-  /* Phones show one selected day in the timeline, but the week strip always
-     keeps Sunday through Saturday visible so another day is one tap away. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] .lifeos-outlook-calendar-toolbar {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
-    display: block !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
-    grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
-    display: grid !important;
-    min-width: 0 !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"] {
@@ -98,7 +63,7 @@
     -webkit-backdrop-filter: blur(16px) saturate(120%) !important;
   }
 
-  /* Focus mode: keep useful controls, remove explanatory chrome. */
+  /* Focus mode compresses explanatory chrome while preserving touch targets. */
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] {
     gap: 2px !important;
   }
@@ -130,41 +95,14 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] > header [class*="controls"] .today-jump {
     width: auto !important;
-    min-width: 48px !important;
+    min-width: 58px !important;
     padding-inline: 9px !important;
   }
 
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-calendar-toolbar {
-    min-height: 44px !important;
-    padding-bottom: 2px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-view-switch {
-    min-height: 44px !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] .lifeos-outlook-view-switch button {
-    min-height: 44px !important;
-    font-size: 9.5px !important;
-  }
-
-  /* Calendar / Full day / Workload returns as soon as the user scrolls near the top. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] [role="group"][aria-label="Week view mode"] {
-    min-height: 0 !important;
-    max-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    border: 0 !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-  }
-
   html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-mobile-calendar-focus="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
-    height: clamp(520px, calc(100dvh - 205px), 760px) !important;
+    height: clamp(530px, calc(100dvh - 190px), 790px) !important;
   }
 
-  /* Cards should read as objects you can tap, not labels painted on a grid. */
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] :is(button.week-native-event, .lifeos-calendar-routine) {
     border-radius: 9px !important;
     box-shadow: 0 1px 3px rgba(25, 32, 30, .09), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
@@ -179,8 +117,7 @@
     opacity: .9 !important;
   }
 
-  /* The bottom nav is valuable when idle, but should not sit over the schedule
-     while the user is actively scrolling it. */
+  /* Get the bottom navigation out of the schedule while the user scrolls. */
   html[data-lifeos-standalone="true"][data-lifeos-calendar-scrolling="true"] nav[aria-label="Primary navigation"]:not(.primary-nav),
   html[data-lifeos-standalone="true"][data-lifeos-calendar-scrolling="true"] .mobile-nav-wrap {
     opacity: .16 !important;
@@ -194,7 +131,6 @@
     transition: opacity 170ms ease, transform 210ms cubic-bezier(.2,.8,.28,1) !important;
   }
 
-  /* Current time stays legible in both themes. */
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="nowTimeLabel"] {
     min-width: 36px !important;
     padding: 2px 3px !important;
@@ -222,8 +158,6 @@
 
 @media (prefers-reduced-motion: reduce) and (max-width: 720px) {
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header,
-  html[data-lifeos-standalone="true"] .lifeos-outlook-calendar-toolbar,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
   html[data-lifeos-standalone="true"] nav[aria-label="Primary navigation"]:not(.primary-nav),
   html[data-lifeos-standalone="true"] .mobile-nav-wrap {
     transition: none !important;
