@@ -41,4 +41,14 @@ describe("mobile presentation contract", () => {
     expect(layout).not.toContain("location.reload()");
     expect(layout).not.toContain("userScalable: false");
   });
+
+  it("allows explicit light mode in the phone PWA", () => {
+    const appearance = read("../lib/preferences/appearance.ts");
+    const preference = read("./appearance-preference.tsx");
+
+    expect(preference).toContain('{ value: "light", label: "Light"');
+    expect(appearance).toContain("const applied = resolvedAppearance(");
+    expect(appearance).not.toContain('outlookPhone ? "dark"');
+    expect(appearance).not.toContain('lifeosStandalone === "true"');
+  });
 });
