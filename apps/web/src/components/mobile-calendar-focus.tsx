@@ -18,8 +18,8 @@ function timelineScroller(root: HTMLElement): HTMLElement | null {
   return root.querySelector<HTMLElement>('section[aria-label="Week calendar"] [class*="timelineScroll"]');
 }
 
-function selectedDayTab(root: HTMLElement): HTMLButtonElement | null {
-  return root.querySelector<HTMLButtonElement>('section[aria-label="Week calendar"] button[aria-pressed="true"]');
+function dayStrip(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>('section[aria-label="Week calendar"] [class*="dayStrip"]');
 }
 
 function isWeekDaySelectionMutation(mutation: MutationRecord, root: HTMLElement | null): boolean {
@@ -32,9 +32,9 @@ function isWeekDaySelectionMutation(mutation: MutationRecord, root: HTMLElement 
   return dayTabs.includes(target);
 }
 
-function centerSelectedDay(root: HTMLElement, behavior: ScrollBehavior = "smooth"): void {
+function alignDayStrip(root: HTMLElement, behavior: ScrollBehavior = "smooth"): void {
   if (!isMobileCalendar()) return;
-  selectedDayTab(root)?.scrollIntoView({ behavior, block: "nearest", inline: "center" });
+  dayStrip(root)?.scrollTo({ left: 0, behavior });
 }
 
 function clearCalendarState(root: HTMLElement | null): void {
@@ -51,7 +51,7 @@ export function MobileCalendarFocus() {
     let scroller: HTMLElement | null = null;
     let listeningScroller: HTMLElement | null = null;
     let scrollTimer: number | undefined;
-    let centerFrame = 0;
+    let alignFrame = 0;
 
     const stopScrollingState = () => {
       if (!root) return;
@@ -79,11 +79,11 @@ export function MobileCalendarFocus() {
       listeningScroller = null;
     };
 
-    const scheduleCenter = (behavior: ScrollBehavior = "smooth") => {
-      if (centerFrame) window.cancelAnimationFrame(centerFrame);
-      centerFrame = window.requestAnimationFrame(() => {
-        centerFrame = 0;
-        if (root) centerSelectedDay(root, behavior);
+    const scheduleAlignment = (behavior: ScrollBehavior = "smooth") => {
+      if (alignFrame) window.cancelAnimationFrame(alignFrame);
+      alignFrame = window.requestAnimationFrame(() => {
+        alignFrame = 0;
+        if (root) alignDayStrip(root, behavior);
       });
     };
 
@@ -112,20 +112,20 @@ export function MobileCalendarFocus() {
       }
 
       syncFocusState();
-      if (nodesChanged) scheduleCenter("auto");
+      if (nodesChanged) scheduleAlignment("auto");
     };
 
     const observer = new MutationObserver((mutations) => {
       const selectedChanged = mutations.some((mutation) => isWeekDaySelectionMutation(mutation, root));
       attach();
-      if (selectedChanged && root) scheduleCenter();
+      if (selectedChanged && root) scheduleAlignment();
     });
 
     const onResize = () => {
       attach();
       if (!isMobileCalendar()) return;
       syncFocusState();
-      if (root) scheduleCenter("auto");
+      if (root) scheduleAlignment("auto");
     };
 
     observer.observe(document.body, {
@@ -142,7 +142,7 @@ export function MobileCalendarFocus() {
       window.removeEventListener("resize", onResize);
       detachScrollListener();
       if (scrollTimer !== undefined) window.clearTimeout(scrollTimer);
-      if (centerFrame) window.cancelAnimationFrame(centerFrame);
+      if (alignFrame) window.cancelAnimationFrame(alignFrame);
       clearCalendarState(root);
     };
   }, []);

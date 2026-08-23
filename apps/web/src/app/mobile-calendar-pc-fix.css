@@ -1,0 +1,291 @@
+/*
+ * Final phone Calendar parity pass.
+ *
+ * The mobile shell keeps touch behavior, but the Calendar surface itself uses
+ * the same light/surface tokens and multi-column structure as the PC calendar.
+ */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
+    --week-time-width: 46px !important;
+    min-width: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Keep the PC calendar toolbar, but let it wrap cleanly at phone width. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] .lifeos-outlook-calendar-toolbar {
+    position: static !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 0 0 10px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-outlook-new-event {
+    min-height: 40px !important;
+    padding: 0 12px !important;
+    border-radius: 11px !important;
+    background: var(--green) !important;
+    color: white !important;
+    font-size: 11px !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-outlook-view-switch {
+    min-width: 0 !important;
+    width: 100% !important;
+    justify-self: stretch !important;
+    justify-content: stretch !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 11px !important;
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-outlook-view-switch button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    padding: 0 5px !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    font-size: 10px !important;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-outlook-view-switch button[data-active="true"] {
+    background: var(--green-soft) !important;
+    color: var(--green) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
+    width: max-content !important;
+    max-width: 100% !important;
+    min-height: 42px !important;
+    gap: 2px !important;
+    margin: 0 0 10px !important;
+    padding: 3px !important;
+    overflow-x: auto !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 11px !important;
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"]::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
+    min-height: 34px !important;
+    padding: 0 11px !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    font-size: 10px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button[data-active="true"] {
+    background: var(--green-soft) !important;
+    color: var(--green) !important;
+    box-shadow: none !important;
+  }
+
+  /* The calendar card must be one coherent PC-style surface, not the old
+     dark/edge-to-edge phone timeline. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] {
+    --week-time-width: 46px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 62px !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: var(--paper) !important;
+    scroll-snap-type: none !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"]::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  /* OutlookCalendarExperience writes the visible column count inline. The
+     time-rail spacer must stay mounted so those columns line up with the grid. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+    display: block !important;
+    min-width: 0 !important;
+    border-right: 1px solid var(--line) !important;
+    background: var(--paper) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+    min-width: 0 !important;
+    min-height: 62px !important;
+    grid-template-rows: 15px 29px 6px !important;
+    gap: 1px !important;
+    padding: 5px 1px !important;
+    border: 0 !important;
+    border-right: 1px solid color-mix(in srgb, var(--line) 74%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    scroll-snap-align: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"] {
+    background: var(--green) !important;
+    color: white !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"] :is(span, strong, i) {
+    color: white !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
+    font-size: 8px !important;
+    font-weight: 680 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+    width: 28px !important;
+    height: 28px !important;
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 50% !important;
+    color: var(--ink) !important;
+    font-size: 14px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"] > strong {
+    background: rgba(255, 255, 255, .16) !important;
+    color: white !important;
+  }
+
+  /* Bring the all-day row back into the same column geometry as PC. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"] {
+    min-height: 34px !important;
+    display: grid !important;
+    grid-template-columns: var(--week-time-width) minmax(0, 1fr) !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayLabel"] {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: flex-end !important;
+    padding: 8px 6px 0 2px !important;
+    color: var(--ink-soft) !important;
+    font-size: 7px !important;
+    line-height: 1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumns"] {
+    min-width: 0 !important;
+    display: grid !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumn"]:not([data-outlook-hidden="true"]) {
+    display: flex !important;
+  }
+
+  /* Size the internal timeline to the usable viewport. The fixed inset tab bar
+     remains outside the calendar rather than covering the final hours. */
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+    height: clamp(320px, calc(100dvh - 500px), 520px) !important;
+    min-height: 320px !important;
+    max-height: 520px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border-radius: 0 0 16px 16px !important;
+    background: var(--surface) !important;
+    scrollbar-width: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"]::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
+    width: var(--week-time-width) !important;
+    border-right: 1px solid var(--line) !important;
+    background: var(--surface) !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
+    padding-right: 6px !important;
+    color: var(--ink-soft) !important;
+    font-size: 8px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumns"] {
+    min-width: 0 !important;
+    display: grid !important;
+    margin-left: var(--week-time-width) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"]:not([data-outlook-hidden="true"]) {
+    display: block !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [data-outlook-hidden="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] {
+    border-right-color: var(--line) !important;
+    background-color: var(--surface) !important;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        color-mix(in srgb, var(--line) 44%, transparent) 31px,
+        color-mix(in srgb, var(--line) 44%, transparent) 32px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 63px,
+        color-mix(in srgb, var(--line-dark) 28%, transparent) 63px,
+        color-mix(in srgb, var(--line-dark) 28%, transparent) 64px
+      ) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
+    background-color: color-mix(in srgb, var(--green) 3%, var(--surface)) !important;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    scroll-padding-bottom: calc(var(--lifeos-bottom-nav-height, 80px) + 22px) !important;
+  }
+}
