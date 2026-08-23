@@ -1,3 +1,4 @@
+import { JOSH_FALL_2026_CLASS_EVENTS } from "./josh-fall-2026-schedule";
 import { JOSH_PROFILE, type PersonalLifeOSProfile } from "./josh-profile";
 import { JOEL_PROFILE } from "./joel-profile";
 
@@ -10,8 +11,17 @@ export interface PersonalProfileStorage {
 export const PERSONAL_PROFILE_STORAGE_KEY = "lifeos.personal-profile.v1";
 export const DEFAULT_PERSONAL_PROFILE_ID = "josh";
 
+const JOSH_ACTIVE_PROFILE: PersonalLifeOSProfile = {
+  ...JOSH_PROFILE,
+  version: 4,
+  events: [
+    ...JOSH_PROFILE.events.filter((event) => event.category !== "UT Dallas"),
+    ...JOSH_FALL_2026_CLASS_EVENTS,
+  ],
+};
+
 const PROFILES: Record<string, PersonalLifeOSProfile> = {
-  josh: JOSH_PROFILE,
+  josh: JOSH_ACTIVE_PROFILE,
   joel: JOEL_PROFILE,
 };
 
