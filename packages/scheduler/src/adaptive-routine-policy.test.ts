@@ -23,6 +23,31 @@ describe("adaptive routine policy", () => {
     });
   });
 
+  it("normalizes non-finite numeric policy values instead of crashing selection", () => {
+    expect(normalizeAdaptiveRoutinePolicy({
+      timesPerWeek: Number.NaN,
+      recoveryHours: Number.NaN,
+    })).toEqual({
+      timesPerWeek: 1,
+      recoveryHours: 0,
+    });
+
+    expect(normalizeAdaptiveRoutinePolicy({
+      timesPerWeek: Infinity,
+      recoveryHours: Infinity,
+    })).toEqual({
+      timesPerWeek: 7,
+      recoveryHours: 168,
+    });
+
+    const result = selectAdaptiveRoutineCandidates({
+      timesPerWeek: Number.NaN,
+      recoveryHours: Number.NaN,
+    }, candidates);
+    expect(result.selected).toHaveLength(1);
+    expect(result.shortfall).toBe(0);
+  });
+
   it("uses preferred days without requiring an exact fixed weekday", () => {
     const result = selectAdaptiveRoutineCandidates({
       timesPerWeek: 2,
