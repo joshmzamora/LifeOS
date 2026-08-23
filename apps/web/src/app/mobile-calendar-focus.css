@@ -52,12 +52,12 @@
     min-width: 0 !important;
   }
 
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"]:not([data-outlook-hidden="true"]) {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] div[aria-label$="touch and hold, empty time to add an event."]:not([data-outlook-hidden="true"]) {
     display: block !important;
     min-width: 0 !important;
   }
 
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumn"]:not([data-outlook-hidden="true"]) {
+  html[data-lifeos-standalone="true"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumns"] > div:not([data-outlook-hidden="true"]) {
     display: flex !important;
     min-width: 0 !important;
   }
