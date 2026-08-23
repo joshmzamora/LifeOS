@@ -19,4 +19,12 @@ describe("Today recreation hours", () => {
     expect(surface).toContain("facility.hoursToday");
     expect(surface).not.toMatch(/Today · \d{1,2}:\d{2} [AP]M/);
   });
+
+  it("does not add device safe-area padding inside the middle of the mobile Today feed", () => {
+    const css = read("./today-recreation-hours.module.css");
+    const mobile = css.slice(css.indexOf("@media (max-width: 720px)"));
+
+    expect(mobile).toContain("padding: 18px 0 8px;");
+    expect(mobile).not.toContain("safe-area-inset-bottom");
+  });
 });
