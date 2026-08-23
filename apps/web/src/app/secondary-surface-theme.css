@@ -1,0 +1,274 @@
+/*
+ * Shared theme contract for full-screen secondary tools.
+ *
+ * Notes and Gym keep their specialized interaction layouts, but their chrome,
+ * cards, controls, and text use the same LifeOS palette at every viewport.
+ */
+
+/* NOTES ------------------------------------------------------------------ */
+html[data-lifeos-notes-view="true"] [class*="notes-surface_surface"] {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-notes-view="true"] :is(
+  [class*="notes-surface_topbar"],
+  [class*="notes-surface_editorHeader"],
+  [class*="notes-surface_pencilToolbar"]
+) {
+  border-color: var(--line) !important;
+  background: color-mix(in srgb, var(--surface) 93%, transparent) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteList"] {
+  border-color: var(--line) !important;
+  background: var(--paper-deep) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_editor"] {
+  background: var(--paper) !important;
+}
+
+html[data-lifeos-notes-view="true"] :is(
+  [class*="notes-surface_searchBox"],
+  [class*="notes-surface_toolGroup"],
+  [class*="notes-surface_pageControls"],
+  [class*="notes-surface_voiceHero"],
+  [class*="notes-surface_transcriptCard"],
+  [class*="notes-surface_liveTranscript"]
+) {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button {
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button[data-active="true"] {
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--line) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_noteTypeIcon"] {
+  background: var(--green-soft) !important;
+  color: var(--green) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_topbarActions"] [class*="newButton"] {
+  background: var(--green) !important;
+  color: white !important;
+}
+
+html[data-lifeos-notes-view="true"] :is(
+  [class*="notes-surface_closeButton"],
+  [class*="notes-surface_topbarActions"] > button:not([class*="newButton"]),
+  [class*="notes-surface_editorActions"] > button,
+  [class*="notes-surface_listHeader"] > button,
+  [class*="notes-surface_linkPopoverHeader"] > button
+) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_searchBox"] input {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-notes-view="true"] :is(
+  [class*="notes-surface_topbarTitle"] small,
+  [class*="notes-surface_listHeader"] small,
+  [class*="notes-surface_noteItemCopy"] small,
+  [class*="notes-surface_noteItemTime"],
+  [class*="notes-surface_editorIdentity"] small,
+  [class*="notes-surface_voiceHero"] small,
+  [class*="notes-surface_transcriptCard"] > span,
+  [class*="notes-surface_liveTranscript"] > span,
+  [class*="notes-surface_emptyEditor"] p
+) {
+  color: var(--ink-soft) !important;
+}
+
+html[data-lifeos-notes-view="true"] :is(
+  [class*="notes-surface_topbarTitle"] strong,
+  [class*="notes-surface_listHeader"] strong,
+  [class*="notes-surface_noteItemCopy"] strong,
+  [class*="notes-surface_editorIdentity"] strong,
+  [class*="notes-surface_transcriptCard"] p,
+  [class*="notes-surface_liveTranscript"] p,
+  [class*="notes-surface_recordingStatus"] strong
+) {
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"] {
+  border-color: var(--line-dark) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 20px 54px color-mix(in srgb, #000 24%, transparent) !important;
+}
+
+/* GYM -------------------------------------------------------------------- */
+html[data-lifeos-gym-view="true"] [class*="gym-surface_shell"] {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-gym-view="true"] :is(
+  [class*="gym-surface_topBar"],
+  [class*="gym-surface_sessionTopBar"]
+) {
+  border-color: var(--line) !important;
+  background: color-mix(in srgb, var(--surface) 93%, transparent) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_iconButton"] {
+  background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_quickWorkout"] {
+  background: var(--green) !important;
+  color: white !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_atGym"] {
+  background: var(--green-soft) !important;
+  color: var(--green) !important;
+}
+
+html[data-lifeos-gym-view="true"] :is(
+  [class*="gym-surface_nativeList"],
+  [class*="gym-surface_settingsList"],
+  [class*="gym-surface_prList"],
+  [class*="gym-surface_lastWorkout"],
+  [class*="gym-surface_miniStats"] > div,
+  [class*="gym-surface_progressCards"] > div,
+  [class*="gym-surface_routineCard"],
+  [class*="gym-surface_historyCard"],
+  [class*="gym-surface_exerciseCard"],
+  [class*="gym-surface_routineExercises"],
+  [class*="gym-surface_exerciseLibrary"]
+) {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+
+html[data-lifeos-gym-view="true"] :is(
+  [class*="gym-surface_routineEditor"],
+  [class*="gym-surface_historyDetails"]
+) {
+  border-color: var(--line) !important;
+  background: var(--paper-deep) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-gym-view="true"] :is(
+  [class*="gym-surface_createRoutineRow"] input,
+  [class*="gym-surface_weightEntry"] input,
+  [class*="gym-surface_routineEditor"] input,
+  [class*="gym-surface_routineEditor"] select,
+  [class*="gym-surface_setRow"] input,
+  [class*="gym-surface_search"] input
+) {
+  border-color: var(--line-dark) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_setRow"] input:focus {
+  border-color: color-mix(in srgb, var(--green) 50%, var(--line-dark)) !important;
+  background: color-mix(in srgb, var(--green-soft) 22%, var(--surface)) !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] {
+  border-color: var(--line) !important;
+  background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 12%, transparent) !important;
+}
+
+html[data-lifeos-gym-view="true"] :is(
+  [class*="gym-surface_rowCopy"] small,
+  [class*="gym-surface_lastWorkout"] small,
+  [class*="gym-surface_miniStats"] span,
+  [class*="gym-surface_progressCards"] span,
+  [class*="gym-surface_routineSummary"] small,
+  [class*="gym-surface_historySummary"] small,
+  [class*="gym-surface_exerciseHeader"] small
+) {
+  color: var(--ink-soft) !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="gym-surface_quickWorkout"] small {
+  color: rgba(255, 255, 255, .76) !important;
+}
+
+/* UTD uses its orange identity as an accent but shares LifeOS surfaces. */
+html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] :is(
+  [class*="statusCard"],
+  [class*="actionTile"],
+  [class*="compactEvents"],
+  [class*="eventList"],
+  [class*="diningShell"],
+  [class*="garageCard"]
+) {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+
+/* SECONDARY SHELL COORDINATION ------------------------------------------- */
+@media (max-width: 899px) {
+  /* Notes and Gym own their internal close/top bars. Avoid stacking the shared
+     LifeOS topbar on top of those purpose-built full-screen controls. */
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] .lifeos-mobile-desktop-topbar,
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] .lifeos-mobile-desktop-topbar {
+    display: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Gym has its own bottom tabs; Notes intentionally keeps the LifeOS bottom
+     navigation visible so the user can jump straight back to a core view. */
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
+    display: none !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 899px) {
+  /* The old secondary layouts assumed every >=721px screen had a 230px side
+     rail. Stage-two tablets use a topbar instead, so reclaim that space. */
+  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_surface"] {
+    bottom: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_shell"],
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] :is(
+    [class*="gym-surface_topBar"],
+    [class*="gym-surface_sessionTopBar"]
+  ) {
+    left: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] :is(
+    [class*="gym-surface_bottomTabs"],
+    [class*="gym-surface_restDock"]
+  ) {
+    width: min(440px, calc(100vw - 24px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_prToast"] {
+    left: 50% !important;
+  }
+}

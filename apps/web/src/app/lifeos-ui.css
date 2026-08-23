@@ -77,8 +77,9 @@
 @import "./mobile-calendar-refinement.css";
 @import "./mobile-calendar-focus.css";
 
-/* Secondary full-screen/mobile tools share touch and dark-mode behavior. */
+/* Secondary tools keep touch behavior, then resolve onto the shared LifeOS palette. */
 @import "./mobile-secondary-ui.css";
+@import "./secondary-surface-theme.css";
 
 /* Add flows, confirmation sheets, and task actions resolve as one mobile overlay system. */
 @import "./mobile-overlay-ui.css";

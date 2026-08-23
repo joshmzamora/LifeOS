@@ -4,7 +4,7 @@
 
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .wrap {
-    --outlook-green: #5bd58a;
+    --outlook-green: var(--green);
     position: fixed;
     inset: 0;
     z-index: 90;
@@ -38,9 +38,11 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: start;
     padding: 7px 5px max(env(safe-area-inset-bottom), 7px);
-    border-top: 1px solid #272727;
-    background: #050505;
-    box-shadow: 0 -1px 0 rgba(0, 0, 0, .78);
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    box-shadow: 0 -3px 16px rgba(20, 32, 27, .055);
+    backdrop-filter: blur(18px) saturate(130%);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
     pointer-events: auto;
   }
 
@@ -54,17 +56,17 @@
     gap: 4px;
     padding: 2px 1px;
     border: 0;
-    border-radius: 0;
+    border-radius: 11px;
     background: transparent;
-    color: #858585;
+    color: var(--ink-soft);
     cursor: pointer;
     font: inherit;
     -webkit-tap-highlight-color: transparent;
   }
 
   .item svg {
-    width: 26px;
-    height: 26px;
+    width: 25px;
+    height: 25px;
     stroke: currentColor;
   }
 
@@ -72,19 +74,20 @@
     max-width: 100%;
     overflow: hidden;
     color: inherit;
-    font-size: 10.2px;
-    font-weight: 590;
+    font-size: 10px;
+    font-weight: 620;
     line-height: 1.1;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .item[data-active="true"] {
-    color: var(--outlook-green);
+    background: color-mix(in srgb, var(--green-soft) 54%, transparent);
+    color: var(--green);
   }
 
   .item:active {
-    opacity: .72;
+    transform: scale(.97);
   }
 
   .drawerBackdrop {
@@ -93,22 +96,25 @@
     z-index: 4;
     padding: 0;
     border: 0;
-    background: rgba(0, 0, 0, .47);
+    background: rgba(20, 32, 27, .26);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     pointer-events: auto;
     animation: backdropIn 130ms ease-out both;
   }
 
   .drawer {
-    width: min(90vw, 430px);
+    width: min(86vw, 318px);
     position: fixed;
-    top: max(calc(env(safe-area-inset-top) + 89px), 106px);
+    top: calc(56px + env(safe-area-inset-top));
     bottom: calc(72px + max(env(safe-area-inset-bottom), 7px));
     left: 0;
     z-index: 6;
     overflow: hidden auto;
-    background: #222222;
-    color: #f4f4f4;
-    box-shadow: 14px 0 32px rgba(0, 0, 0, .26);
+    background: var(--surface);
+    color: var(--ink);
+    border-right: 1px solid var(--line);
+    box-shadow: 16px 0 44px rgba(20, 32, 27, .14);
     pointer-events: auto;
     animation: drawerIn 185ms cubic-bezier(.2, .82, .22, 1) both;
     overscroll-behavior: contain;
@@ -120,81 +126,90 @@
   }
 
   .drawerHeader {
-    height: 72px;
+    height: 66px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 27px 0 22px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
   }
 
   .drawerHeader button {
-    width: 43px;
-    height: 43px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     padding: 0;
     border: 0;
-    background: transparent;
-    color: #d7d7d7;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
     cursor: pointer;
   }
 
   .drawerItems {
     display: grid;
-    padding: 4px 0 24px;
+    gap: 3px;
+    padding: 12px 10px 24px;
   }
 
   .drawerItems button {
-    min-height: 64px;
+    min-height: 47px;
     position: relative;
     display: grid;
-    grid-template-columns: 46px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
     align-items: center;
-    gap: 16px;
-    padding: 0 30px 0 25px;
+    gap: 11px;
+    padding: 0 13px;
     border: 0;
+    border-radius: 12px;
     background: transparent;
-    color: #f2f2f2;
+    color: var(--ink-soft);
     cursor: pointer;
     font: inherit;
     text-align: left;
   }
 
   .drawerItems button svg {
-    width: 27px;
-    height: 27px;
-    stroke-width: 1.65;
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.8;
   }
 
   .drawerItems button span {
-    font-size: 20px;
-    font-weight: 430;
+    font-size: 13px;
+    font-weight: 620;
     line-height: 1.15;
-    letter-spacing: -.016em;
+    letter-spacing: -.01em;
   }
 
   .drawerItems button[data-active="true"] {
-    background: #3a3a3a;
-    color: #ffffff;
+    background: var(--green-soft);
+    color: var(--green);
   }
 
   .drawerItems button[data-active="true"]::before {
     content: "";
-    width: 4px;
+    width: 3px;
+    height: 20px;
     position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--outlook-green);
+    left: 3px;
+    top: 50%;
+    border-radius: 999px;
+    background: var(--green);
+    transform: translateY(-50%);
   }
 
   .drawerItems button:active,
   .drawerHeader button:active {
-    background: #343434;
+    transform: scale(.98);
+    background: color-mix(in srgb, var(--green-soft) 54%, transparent);
   }
 
   .drawerDivider {
     height: 1px;
-    margin: 8px 32px 10px;
-    background: #454545;
+    margin: 7px 8px;
+    background: var(--line);
   }
 
   :global(html[data-lifeos-keyboard="true"]) .nav,
@@ -239,33 +254,38 @@
 
   :global(html[data-lifeos-desktop-web="true"]) .item {
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: 12px;
+    gap: 11px;
     padding: 0 13px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 14px;
     background: transparent;
     color: var(--ink-soft);
     cursor: pointer;
     font: inherit;
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 630;
     text-align: left;
     pointer-events: auto;
-    transition: background 150ms ease, color 150ms ease;
+    transition: background 120ms ease, color 120ms ease, transform 100ms ease;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .item:hover {
-    background: rgba(255, 255, 255, .42);
+    background: color-mix(in srgb, var(--ink) 4.5%, transparent);
     color: var(--ink);
   }
 
+  :global(html[data-lifeos-desktop-web="true"]) .item:active {
+    transform: scale(.98);
+  }
+
   :global(html[data-lifeos-desktop-web="true"]) .item[data-active="true"] {
-    background: var(--green);
-    color: var(--surface);
+    background: var(--green-soft);
+    color: var(--green);
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .item svg {
@@ -279,8 +299,8 @@
     min-width: 0;
     overflow: hidden;
     color: inherit;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 630;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -292,23 +312,25 @@
     z-index: 49;
     padding: 0;
     border: 0;
-    background: rgba(14, 18, 17, .28);
+    background: rgba(20, 32, 27, .26);
     backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     pointer-events: auto;
     animation: backdropIn 130ms ease-out both;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawer {
-    width: 320px;
+    width: 318px;
     position: fixed;
     top: 0;
     bottom: 0;
-    left: 236px;
+    left: 248px;
     z-index: 50;
     overflow: hidden auto;
-    background: #202020;
-    color: #f4f4f4;
-    box-shadow: 18px 0 44px rgba(0, 0, 0, .24);
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 18px 0 44px rgba(20, 32, 27, .14);
     pointer-events: auto;
     animation: drawerIn 185ms cubic-bezier(.2, .82, .22, 1) both;
     scrollbar-width: none;
@@ -319,79 +341,90 @@
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerHeader {
-    height: 80px;
+    height: 76px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
-    border-bottom: 1px solid #303030;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerHeader button {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     padding: 0;
     border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: #d7d7d7;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
     cursor: pointer;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerHeader button:hover {
-    background: #2e2e2e;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerItems {
     display: grid;
-    padding: 12px 0 24px;
+    gap: 3px;
+    padding: 12px 10px 24px;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerItems button {
-    min-height: 58px;
+    min-height: 47px;
     position: relative;
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
-    padding: 0 22px;
+    gap: 11px;
+    padding: 0 13px;
     border: 0;
+    border-radius: 12px;
     background: transparent;
-    color: #efefef;
+    color: var(--ink-soft);
     cursor: pointer;
     font: inherit;
     text-align: left;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .drawerItems button:hover,
+  :global(html[data-lifeos-desktop-web="true"]) .drawerItems button:hover {
+    background: color-mix(in srgb, var(--ink) 4.5%, transparent);
+    color: var(--ink);
+  }
+
   :global(html[data-lifeos-desktop-web="true"]) .drawerItems button[data-active="true"] {
-    background: #303030;
+    background: var(--green-soft);
+    color: var(--green);
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerItems button[data-active="true"]::before {
     content: "";
     width: 3px;
+    height: 20px;
     position: absolute;
-    inset: 0 auto 0 0;
-    background: #5bd58a;
+    left: 3px;
+    top: 50%;
+    border-radius: 999px;
+    background: var(--green);
+    transform: translateY(-50%);
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerItems button svg {
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerItems button span {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 620;
   }
 
   :global(html[data-lifeos-desktop-web="true"]) .drawerDivider {
     height: 1px;
-    margin: 8px 22px;
-    background: #3a3a3a;
+    margin: 7px 8px;
+    background: var(--line);
   }
 }
 
