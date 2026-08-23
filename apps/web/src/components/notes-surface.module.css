@@ -256,7 +256,6 @@
   backdrop-filter: blur(18px) saturate(125%);
   -webkit-backdrop-filter: blur(18px) saturate(125%);
 }
-
 .editorIdentity {
   min-width: 0;
   display: flex;
@@ -724,11 +723,19 @@
 
   .topbar {
     min-height: 60px;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
     padding-top: max(6px, env(safe-area-inset-top));
   }
 
-  .closeButton { width: 38px; height: 38px; }
+  .closeButton,
+  .topbarActions > button,
+  .listHeader > button,
+  .editorActions > button,
+  .linkPopoverHeader > button {
+    width: 44px;
+    height: 44px;
+  }
+
   .topbarTitle strong { font-size: 18px; }
   .topbarActions .newButton { min-width: 48px; width: 48px; padding: 0; }
   .topbarActions .newButton span { display: none; }
@@ -757,7 +764,6 @@
   .editorHeader { min-height: 56px; padding-inline: 10px; }
   .editorIdentity > span { display: none; }
   .editorIdentity strong { max-width: 52vw; }
-  .editorActions > button { width: 34px; height: 34px; }
 
   .linkChips { padding-inline: 10px; }
 
