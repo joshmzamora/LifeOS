@@ -67,8 +67,10 @@ function rememberManualClassTitle(title: string): void {
   const normalized = title.trim();
   if (!normalized) return;
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
-    const titles = Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    const titles: string[] = Array.isArray(parsed)
+      ? parsed.filter((value: unknown): value is string => typeof value === "string")
+      : [];
     if (titles.includes(normalized)) return;
     window.localStorage.setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...titles, normalized]));
   } catch {
@@ -104,7 +106,7 @@ export function CalendarDirectAddBridge() {
       frame = window.requestAnimationFrame(syncQuickAdd);
     };
 
-    const handleSubmit = (event: SubmitEvent) => {
+    const handleSubmit = (event: Event) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
       const sheet = form.closest<HTMLElement>(".add-sheet");
