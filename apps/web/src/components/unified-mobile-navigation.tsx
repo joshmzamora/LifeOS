@@ -168,44 +168,53 @@ export function UnifiedMobileNavigation() {
           />
           <aside className={styles.drawer} aria-label="LifeOS apps">
             <header className={styles.drawerHeader}>
+              <div data-mobile-desktop-drawer-brand="true">
+                <span aria-hidden="true">L</span>
+                <strong>LifeOS</strong>
+              </div>
               <button type="button" aria-label="Close apps menu" onClick={() => setDrawerOpen(false)}>
-                <Menu aria-hidden="true" size={25} />
-              </button>
-              <button type="button" aria-label="Open settings" onClick={() => openDestination("settings")}>
-                <Settings aria-hidden="true" size={27} />
+                <Menu aria-hidden="true" size={22} />
               </button>
             </header>
 
             <nav className={styles.drawerItems} aria-label="LifeOS destinations">
               <button type="button" data-active={activeView === "today"} onClick={() => openDestination("today")}>
-                <Sun aria-hidden="true" size={24} />
+                <Sun aria-hidden="true" size={21} />
                 <span>Today</span>
               </button>
               <button type="button" data-active={activeView === "todo"} onClick={() => openDestination("todo")}>
-                <ListChecks aria-hidden="true" size={24} />
+                <ListChecks aria-hidden="true" size={21} />
                 <span>To Do</span>
               </button>
               <button type="button" data-active={activeView === "week"} onClick={() => openDestination("week")}>
-                <CalendarDays aria-hidden="true" size={24} />
+                <CalendarDays aria-hidden="true" size={21} />
                 <span>Calendar</span>
+              </button>
+              <button type="button" data-active={activeView === "profiles"} onClick={() => openDestination("profiles")}>
+                <UsersRound aria-hidden="true" size={21} />
+                <span>Profiles</span>
               </button>
 
               <span className={styles.drawerDivider} aria-hidden="true" />
 
               <button type="button" data-active={activeView === "notes"} onClick={() => openDestination("notes")}>
-                <NotebookPen aria-hidden="true" size={24} />
+                <NotebookPen aria-hidden="true" size={21} />
                 <span>Notes</span>
               </button>
               <button type="button" data-active={activeView === "gym"} onClick={() => openDestination("gym")}>
-                <Dumbbell aria-hidden="true" size={24} />
+                <Dumbbell aria-hidden="true" size={21} />
                 <span>Gym</span>
               </button>
               {utdEnabled && (
                 <button type="button" data-active={activeView === "utd"} onClick={() => openDestination("utd")}>
-                  <School aria-hidden="true" size={24} />
+                  <School aria-hidden="true" size={21} />
                   <span>UTD</span>
                 </button>
               )}
+              <button type="button" data-active={activeView === "settings"} onClick={() => openDestination("settings")}>
+                <Settings aria-hidden="true" size={21} />
+                <span>Settings</span>
+              </button>
             </nav>
           </aside>
         </>
