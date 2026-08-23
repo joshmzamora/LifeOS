@@ -1,0 +1,7 @@
+@media (max-width: 720px) {
+  /* The unified bottom navigation owns mobile actions. Keep the legacy quick-add
+     control available to programmatic add-flow bridges, but never render it. */
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    display: none !important;
+  }
+}
