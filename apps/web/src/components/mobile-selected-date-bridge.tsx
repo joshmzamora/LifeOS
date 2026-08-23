@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
+const CALENDAR_ADD_CONTEXT_STORAGE_KEY = "lifeos.calendar-add-context.v1";
 const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
 const SELECTED_DATE_DURATION_KEY = "lifeos.selected-date-duration-minutes.v1";
 
@@ -28,6 +29,9 @@ function selectedDateContext(): {
   end?: string;
 } | null {
   try {
+    // selected-date is also Calendar navigation state. Only apply it to an
+    // editor when CalendarDirectAddBridge marked a one-time add preset.
+    if (window.sessionStorage.getItem(CALENDAR_ADD_CONTEXT_STORAGE_KEY) !== "true") return null;
     const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
     if (!stored) return null;
     const date = new Date(stored);
@@ -59,7 +63,10 @@ function setInputValue(input: HTMLInputElement, value: string): void {
 
 function clearSelectedDatePreset(): void {
   try {
-    window.sessionStorage.removeItem(SELECTED_DATE_STORAGE_KEY);
+    // Preserve SELECTED_DATE_STORAGE_KEY because LifeOSApp owns it as the
+    // current Calendar navigation date. Only the one-time editor preset is
+    // consumed here.
+    window.sessionStorage.removeItem(CALENDAR_ADD_CONTEXT_STORAGE_KEY);
     window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
     window.sessionStorage.removeItem(SELECTED_DATE_DURATION_KEY);
   } catch {
