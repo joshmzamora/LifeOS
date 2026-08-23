@@ -1,3 +1,4 @@
+import { ARAV_PROFILE } from "./arav-profile";
 import { JOSH_FALL_2026_CLASS_EVENTS } from "./josh-fall-2026-schedule";
 import { JOSH_PROFILE, type PersonalLifeOSProfile } from "./josh-profile";
 import { JOEL_PROFILE } from "./joel-profile";
@@ -23,6 +24,7 @@ const JOSH_ACTIVE_PROFILE: PersonalLifeOSProfile = {
 const PROFILES: Record<string, PersonalLifeOSProfile> = {
   josh: JOSH_ACTIVE_PROFILE,
   joel: JOEL_PROFILE,
+  arav: ARAV_PROFILE,
 };
 
 function normalizedProfileId(value: string | undefined | null): string | null {
