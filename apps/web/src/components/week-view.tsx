@@ -495,11 +495,27 @@ export function WeekView({
     updateEventGesture(gesture, gesture.startX, gesture.startY);
   }
 
+  function renderedDayColumns(): Array<{ index: number; rect: DOMRect }> {
+    const container = dayColumns.current;
+    if (!container) return [];
+    return Array.from(container.children).flatMap((element, index) => {
+      if (!(element instanceof HTMLElement)) return [];
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 ? [{ index, rect }] : [];
+    });
+  }
+
   function targetDayIndex(clientX: number, originalDayIndex: number): number {
     if (window.matchMedia("(max-width: 720px)").matches) return selectedDayIndex;
-    const rect = dayColumns.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0) return originalDayIndex;
-    return clamp(Math.floor(((clientX - rect.left) / rect.width) * 7), 0, 6);
+    const columns = renderedDayColumns();
+    if (columns.length === 0) return originalDayIndex;
+    const direct = columns.find(({ rect }) => clientX >= rect.left && clientX <= rect.right);
+    if (direct) return direct.index;
+    return columns.reduce((nearest, candidate) => {
+      const nearestCenter = nearest.rect.left + nearest.rect.width / 2;
+      const candidateCenter = candidate.rect.left + candidate.rect.width / 2;
+      return Math.abs(clientX - candidateCenter) < Math.abs(clientX - nearestCenter) ? candidate : nearest;
+    }).index;
   }
 
   function updateEventGesture(gesture: EventGesture, clientX: number, clientY: number) {
@@ -522,8 +538,14 @@ export function WeekView({
         );
     const layout = layoutTimedEntry(range.start, range.end, visibleWindow);
     if (!layout) return;
-    const columnWidth = phone ? columnsRect.width : columnsRect.width / 7;
-    const left = columnsRect.left - rootRect.left + (phone ? 0 : dayIndex * columnWidth) + 4;
+    const targetColumn = dayColumns.current?.children.item(dayIndex);
+    const targetRect = targetColumn instanceof HTMLElement ? targetColumn.getBoundingClientRect() : null;
+    const fallbackWidth = phone ? columnsRect.width : columnsRect.width / 7;
+    const columnWidth = targetRect && targetRect.width > 0 ? targetRect.width : fallbackWidth;
+    const columnLeft = targetRect && targetRect.width > 0
+      ? targetRect.left
+      : columnsRect.left + (phone ? 0 : dayIndex * fallbackWidth);
+    const left = columnLeft - rootRect.left + 4;
     setDraft({
       eventId: gesture.entry.eventId,
       title: gesture.entry.title,
