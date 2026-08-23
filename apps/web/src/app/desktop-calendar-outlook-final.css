@@ -186,15 +186,16 @@
 
 @media (min-width: 1200px) {
   /* Keep creation, view switching, workload, navigation and Compare visually
-     close enough to read as one command row. */
+     close enough to read as one command row. Reserve the full content-sized
+     previous / Today / next + Compare cluster so Calendar cannot overlap it. */
   html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > .lifeos-outlook-calendar-toolbar {
-    right: 312px !important;
-    max-width: calc(100% - 548px) !important;
+    right: 340px !important;
+    max-width: calc(100% - 576px) !important;
     gap: 5px !important;
   }
 
   html[data-lifeos-desktop-web="true"] body [data-week-calendar="true"][data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
-    right: 220px !important;
+    right: 248px !important;
   }
 }
 
