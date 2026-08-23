@@ -596,7 +596,8 @@ export function AddItemSheet({
                   </label>
                   <label className="field">
                     <span>Category</span>
-                    <select name="category" defaultValue={draftString(draft, "category", currentEvent?.category ?? "Class")}>
+                    <select name="category" defaultValue={draftString(draft, "category", currentEvent?.category ?? "")}>
+                      <option value="" aria-label="No category" />
                       <option>Class</option>
                       <option>Work</option>
                       <option>Appointment</option>
