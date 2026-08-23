@@ -5,6 +5,7 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 
 const CLASS_CATEGORY = "UT Dallas";
 const MANUAL_CLASS_TITLES_STORAGE_KEY = "lifeos.calendar-class-titles.v1";
+const MANUAL_CLASS_TITLES_CHANGE_EVENT = "lifeos:calendar-class-titles-change";
 const CALENDAR_ROOT = '[data-week-calendar="true"]';
 const TIMED_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] div[aria-label$="timeline. Double-click, or touch and hold, empty time to add an event."] > button';
 const ALL_DAY_ENTRY_SELECTOR = 'section[aria-label="Week calendar"] [class*="allDayColumn"] > button';
@@ -91,6 +92,34 @@ function enforceClassesOnly(): void {
   }
 }
 
+function updateManualClassTitles(event: Event): void {
+  if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== "object") return;
+
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return;
+    const titles = parsed.filter((value: unknown): value is string => typeof value === "string");
+    const detail = event.detail as Record<string, unknown>;
+
+    if (
+      detail.type === "rename" &&
+      typeof detail.previousTitle === "string" &&
+      typeof detail.nextTitle === "string" &&
+      titles.includes(detail.previousTitle)
+    ) {
+      const next = titles.map((title) => title === detail.previousTitle ? detail.nextTitle as string : title);
+      window.localStorage.setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...new Set(next)]));
+    } else if (detail.type === "delete" && typeof detail.title === "string" && titles.includes(detail.title)) {
+      window.localStorage.setItem(
+        MANUAL_CLASS_TITLES_STORAGE_KEY,
+        JSON.stringify(titles.filter((title) => title !== detail.title)),
+      );
+    }
+  } catch {
+    // The calendar still refreshes from its current profile and visible DOM state.
+  }
+}
+
 export function CalendarClassesOnly() {
   useEffect(() => {
     let frame = 0;
@@ -103,15 +132,21 @@ export function CalendarClassesOnly() {
     };
 
     const observer = new MutationObserver(schedule);
+    const handleManualTitlesChange = (event: Event) => {
+      updateManualClassTitles(event);
+      schedule();
+    };
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("pageshow", schedule);
     window.addEventListener("storage", schedule);
+    window.addEventListener(MANUAL_CLASS_TITLES_CHANGE_EVENT, handleManualTitlesChange);
     schedule();
 
     return () => {
       observer.disconnect();
       window.removeEventListener("pageshow", schedule);
       window.removeEventListener("storage", schedule);
+      window.removeEventListener(MANUAL_CLASS_TITLES_CHANGE_EVENT, handleManualTitlesChange);
       if (frame) window.cancelAnimationFrame(frame);
       const root = document.querySelector<HTMLElement>(CALENDAR_ROOT);
       if (root) delete root.dataset.classesOnly;

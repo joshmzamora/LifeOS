@@ -97,6 +97,14 @@ export type NewTaskInput = TaskInput;
 export type NewRoutineInput = RoutineInput;
 
 const SYNCED_MUTATION_RETENTION_MS = 7 * 24 * 60 * 60 * 1_000;
+const WORKSPACE_SNAPSHOT_CHANGE_EVENT = "lifeos:workspace-snapshot-change";
+const MANUAL_CLASS_TITLES_CHANGE_EVENT = "lifeos:calendar-class-titles-change";
+
+type WorkspaceSnapshotChangeDetail = {
+  source: object;
+  snapshot: LifeOSSnapshot;
+  connection: LifeOSStore["connection"];
+};
 
 function mutationErrorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim()
@@ -106,6 +114,7 @@ function mutationErrorMessage(error: unknown): string {
 
 export function useLifeOSStore(): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
+  const storeToken = useRef<object>({});
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const syncInFlight = useRef<Promise<void> | null>(null);
   const [data, setData] = useState<LifeOSSnapshot>(EMPTY_SNAPSHOT);
@@ -119,6 +128,17 @@ export function useLifeOSStore(): LifeOSStore {
     dataRef.current = snapshot;
     setData(snapshot);
   }, []);
+
+  const publishSnapshot = useCallback((nextConnection: LifeOSStore["connection"]) => {
+    window.dispatchEvent(new CustomEvent<WorkspaceSnapshotChangeDetail>(WORKSPACE_SNAPSHOT_CHANGE_EVENT, {
+      detail: { source: storeToken.current, snapshot: dataRef.current, connection: nextConnection },
+    }));
+  }, []);
+
+  const publishRefreshedSnapshot = useCallback((snapshot: LifeOSSnapshot | undefined) => {
+    if (!snapshot) return;
+    publishSnapshot(repository.current?.lastReadSource === "cache" ? "cached" : "online");
+  }, [publishSnapshot]);
 
   const loadOfflineMutationState = useCallback(async (workspaceId: string) => {
     try {
@@ -189,7 +209,7 @@ export function useLifeOSStore(): LifeOSStore {
         }
       } finally {
         await loadOfflineMutationState(workspaceId);
-        await refresh();
+        publishRefreshedSnapshot(await refresh());
         setSyncingMutations(false);
       }
     })();
@@ -197,7 +217,7 @@ export function useLifeOSStore(): LifeOSStore {
       syncInFlight.current = null;
     });
     return syncInFlight.current;
-  }, [loadOfflineMutationState, refresh]);
+  }, [loadOfflineMutationState, publishRefreshedSnapshot, refresh]);
 
   const syncOfflineMutations = useCallback(
     () => syncOfflineMutationsInternal(false),
@@ -226,12 +246,13 @@ export function useLifeOSStore(): LifeOSStore {
     }
     await loadOfflineMutationState(workspaceId);
     if (navigator.onLine) {
-      await refresh();
+      publishRefreshedSnapshot(await refresh());
     } else {
       setConnection("cached");
       setError(null);
+      publishSnapshot("cached");
     }
-  }, [commitData, loadOfflineMutationState, refresh]);
+  }, [commitData, loadOfflineMutationState, publishRefreshedSnapshot, publishSnapshot, refresh]);
 
   useEffect(() => {
     publishOfflineMutationStatus(offlineMutations, syncingMutations);
@@ -247,6 +268,19 @@ export function useLifeOSStore(): LifeOSStore {
       window.removeEventListener(OFFLINE_MUTATION_DISCARD_FAILED_EVENT, discard);
     };
   }, [discardFailedOfflineMutations, retryFailedOfflineMutations]);
+
+  useEffect(() => {
+    const syncStoreSnapshot = (event: Event) => {
+      const detail = (event as CustomEvent<WorkspaceSnapshotChangeDetail>).detail;
+      if (!detail || detail.source === storeToken.current) return;
+      commitData(detail.snapshot);
+      setLoading(false);
+      setConnection(detail.connection);
+      setError(null);
+    };
+    window.addEventListener(WORKSPACE_SNAPSHOT_CHANGE_EVENT, syncStoreSnapshot);
+    return () => window.removeEventListener(WORKSPACE_SNAPSHOT_CHANGE_EVENT, syncStoreSnapshot);
+  }, [commitData]);
 
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
@@ -329,15 +363,15 @@ export function useLifeOSStore(): LifeOSStore {
 
   const applyLifeChangeProposal = useCallback(async (proposalId: string) => {
     const result = await requestApplyLifeChangeProposal(proposalId);
-    await refresh();
+    publishRefreshedSnapshot(await refresh());
     return result;
-  }, [refresh]);
+  }, [publishRefreshedSnapshot, refresh]);
 
   const undoChangeSet = useCallback(async (changeSetId: string): Promise<UndoChangeSetResponse> => {
     const offlineCommandId = offlineCommandIdFromChangeSet(changeSetId);
     if (!offlineCommandId) {
       const result = await requestUndoChangeSet(changeSetId);
-      await refresh();
+      publishRefreshedSnapshot(await refresh());
       return result;
     }
 
@@ -349,7 +383,7 @@ export function useLifeOSStore(): LifeOSStore {
     if (record.status === "synced" && record.appliedResult) {
       const result = await requestUndoChangeSet(record.appliedResult.changeSetId, { workspaceId });
       await removeOfflineMutation(record.id);
-      await refresh();
+      publishRefreshedSnapshot(await refresh());
       return result;
     }
 
@@ -363,6 +397,7 @@ export function useLifeOSStore(): LifeOSStore {
       // In-memory rollback remains useful when persistent browser storage is denied.
     }
     await loadOfflineMutationState(workspaceId);
+    publishSnapshot("cached");
     return {
       status: "undone",
       changeSetId,
@@ -371,7 +406,7 @@ export function useLifeOSStore(): LifeOSStore {
       revision: 0,
       summary: `${record.summary} Undone before sync.`,
     };
-  }, [commitData, loadOfflineMutationState, refresh]);
+  }, [commitData, loadOfflineMutationState, publishRefreshedSnapshot, publishSnapshot, refresh]);
 
   const enqueueRoutineMutation = useCallback(async (
     command: LifeOSCommand,
@@ -390,8 +425,9 @@ export function useLifeOSStore(): LifeOSStore {
     await loadOfflineMutationState(workspaceId);
     setConnection("cached");
     setError(null);
+    publishSnapshot("cached");
     return optimisticOfflineApplyResponse(record);
-  }, [commitData, loadOfflineMutationState]);
+  }, [commitData, loadOfflineMutationState, publishSnapshot]);
 
   const executeRoutineMutation = useCallback(async (
     intent: AtomicLifeOSIntent,
@@ -402,13 +438,13 @@ export function useLifeOSStore(): LifeOSStore {
     try {
       const proposal = await requestLifeChangeProposal(command);
       const result = await requestApplyLifeChangeProposal(proposal.id);
-      await refresh();
+      publishRefreshedSnapshot(await refresh());
       return result;
     } catch (mutationError) {
       if (!isTransientOfflineMutationError(mutationError)) throw mutationError;
       return enqueueRoutineMutation(command);
     }
-  }, [enqueueRoutineMutation, refresh]);
+  }, [enqueueRoutineMutation, publishRefreshedSnapshot, refresh]);
 
   const deleteEntity = useCallback(async (entityType: EntityType, id: string) => {
     return executeRoutineMutation(
@@ -417,7 +453,16 @@ export function useLifeOSStore(): LifeOSStore {
     );
   }, [executeRoutineMutation]);
 
-  const deleteEvent = useCallback((id: string) => deleteEntity("event", id), [deleteEntity]);
+  const deleteEvent = useCallback(async (id: string) => {
+    const title = dataRef.current.events.find((event) => event.id === id)?.title;
+    const result = await deleteEntity("event", id);
+    if (title) {
+      window.dispatchEvent(new CustomEvent(MANUAL_CLASS_TITLES_CHANGE_EVENT, {
+        detail: { type: "delete", title },
+      }));
+    }
+    return result;
+  }, [deleteEntity]);
   const deleteTask = useCallback((id: string) => deleteEntity("task", id), [deleteEntity]);
   const deleteRoutine = useCallback((id: string) => deleteEntity("routine", id), [deleteEntity]);
 

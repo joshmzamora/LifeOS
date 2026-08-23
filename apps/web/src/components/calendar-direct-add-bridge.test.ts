@@ -28,4 +28,17 @@ describe("calendar quick-add proposal ownership", () => {
     expect(source).toContain("pendingAppliedTitle = title;\n      apply.click();");
     expect(source).not.toContain("rememberManualClassTitle(title);\n      apply.click();");
   });
+
+  it("notifies the active calendar after same-tab manual-title storage changes", () => {
+    const bridge = readBridge();
+    const calendar = readFileSync(fileURLToPath(new URL("./calendar-classes-only.tsx", import.meta.url)), "utf8");
+    const sheet = readFileSync(fileURLToPath(new URL("./add-item-sheet.tsx", import.meta.url)), "utf8");
+
+    expect(bridge).toContain("window.dispatchEvent(new CustomEvent(MANUAL_CLASS_TITLES_CHANGE_EVENT));");
+    expect(sheet).toContain('type: "rename"');
+    expect(sheet).toContain('type: "delete"');
+    expect(calendar).toContain('window.addEventListener(MANUAL_CLASS_TITLES_CHANGE_EVENT, handleManualTitlesChange);');
+    expect(calendar).toContain('window.removeEventListener(MANUAL_CLASS_TITLES_CHANGE_EVENT, handleManualTitlesChange);');
+    expect(calendar).toContain("titles.includes(detail.previousTitle)");
+  });
 });

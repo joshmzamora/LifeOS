@@ -62,6 +62,11 @@ export function taskDueFromDateInput(due: string): string | undefined {
 
 const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240];
 const QUICK_ESTIMATES = [15, 30, 60] as const;
+const MANUAL_CLASS_TITLES_CHANGE_EVENT = "lifeos:calendar-class-titles-change";
+
+function publishCalendarEventTitleChange(detail: { type: "rename"; previousTitle: string; nextTitle: string } | { type: "delete"; title: string }) {
+  window.dispatchEvent(new CustomEvent(MANUAL_CLASS_TITLES_CHANGE_EVENT, { detail }));
+}
 
 export function AddItemSheet({
   open,
@@ -245,6 +250,16 @@ export function AddItemSheet({
     setFormError(null);
     try {
       const result = await onApplyProposal(proposal.id);
+      if (editingEvent) {
+        const updatedEvent = proposal.mutations.find((change) => change.entityType === "event")?.after;
+        if (updatedEvent && "title" in updatedEvent && updatedEvent.title !== editingEvent.title) {
+          publishCalendarEventTitleChange({
+            type: "rename",
+            previousTitle: editingEvent.title,
+            nextTitle: updatedEvent.title,
+          });
+        }
+      }
       onProposalApplied(result);
       closeSheet();
     } catch (error) {
@@ -261,6 +276,7 @@ export function AddItemSheet({
     setFormError(null);
     try {
       await action();
+      if (editingEvent) publishCalendarEventTitleChange({ type: "delete", title: editingEvent.title });
       closeSheet();
     } catch {
       setFormError(`This ${kind} could not be deleted. Try again.`);

@@ -27,6 +27,9 @@ type PendingDrop = {
   preexistingMatches: HTMLButtonElement[];
 };
 
+type PendingDropView = Omit<PendingDrop, "host" | "source" | "initialError" | "preexistingMatches">;
+type PendingDropDom = Pick<PendingDrop, "source" | "initialError" | "preexistingMatches">;
+
 const EVENT_SELECTOR = '[data-week-calendar="true"] button.week-native-event';
 const GHOST_SELECTOR = '[data-week-calendar="true"] .week-native-drag-ghost';
 const DAY_COLUMN_SELECTOR = 'div[aria-label$="timeline. Double-click, or touch and hold, empty time to add an event."]';
@@ -66,18 +69,18 @@ function matchingEvents(dayLabel: string, title: string, time: string): HTMLButt
       && text(button.querySelector(":scope > span")) === time);
 }
 
-function matchingPersistedEvent(pending: PendingDrop): HTMLButtonElement | null {
+function matchingPersistedEvent(pending: PendingDropView, dom: PendingDropDom): HTMLButtonElement | null {
   return matchingEvents(pending.dayLabel, pending.title, pending.time)
-    .find((button) => button === pending.source || !pending.preexistingMatches.includes(button)) ?? null;
+    .find((button) => button === dom.source || !dom.preexistingMatches.includes(button)) ?? null;
 }
 
 function currentCalendarError(): string {
   return text(document.querySelector(".error-banner"));
 }
 
-function calendarSaveFailed(pending: PendingDrop): boolean {
+function calendarSaveFailed(dom: PendingDropDom): boolean {
   const current = currentCalendarError();
-  if (!current || current === pending.initialError) return false;
+  if (!current || current === dom.initialError) return false;
   const message = current.toLowerCase();
   return message.includes("calendar event")
     && (message.includes("couldn") || message.includes("failed") || message.includes("error"));
@@ -85,7 +88,9 @@ function calendarSaveFailed(pending: PendingDrop): boolean {
 
 export function CalendarEventDropPersistence() {
   const dragSource = useRef<DragSource | null>(null);
-  const [pending, setPending] = useState<PendingDrop | null>(null);
+  const pendingDom = useRef<PendingDropDom | null>(null);
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+  const [pending, setPending] = useState<PendingDropView | null>(null);
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -121,9 +126,13 @@ export function CalendarEventDropPersistence() {
 
       const preexistingMatches = matchingEvents(dayLabel, title, time);
       source.element.dataset.lifeosOptimisticSourceHidden = "true";
-      setPending({
-        host,
+      pendingDom.current = {
         source: source.element,
+        initialError: currentCalendarError(),
+        preexistingMatches,
+      };
+      setPortalHost(host);
+      setPending({
         title,
         time,
         dayLabel,
@@ -132,8 +141,6 @@ export function CalendarEventDropPersistence() {
         top: ghost.style.top,
         width: ghost.style.width,
         height: ghost.style.height,
-        initialError: currentCalendarError(),
-        preexistingMatches,
       });
     };
 
@@ -152,30 +159,33 @@ export function CalendarEventDropPersistence() {
   }, []);
 
   useEffect(() => {
-    if (!pending) return;
+    const dom = pendingDom.current;
+    if (!pending || !portalHost || !dom) return;
 
     const clear = () => {
-      delete pending.source.dataset.lifeosOptimisticSourceHidden;
+      delete dom.source.dataset.lifeosOptimisticSourceHidden;
+      if (pendingDom.current === dom) pendingDom.current = null;
+      setPortalHost((current) => current === portalHost ? null : current);
       setPending((current) => current === pending ? null : current);
     };
 
     const reconcile = () => {
-      if (!pending.host.isConnected) {
+      if (!document.documentElement.contains(portalHost)) {
         clear();
         return;
       }
-      if (calendarSaveFailed(pending)) {
+      if (calendarSaveFailed(dom)) {
         clear();
         return;
       }
-      const persisted = matchingPersistedEvent(pending);
+      const persisted = matchingPersistedEvent(pending, dom);
       if (persisted) {
         delete persisted.dataset.lifeosOptimisticSourceHidden;
         clear();
         return;
       }
-      if (pending.source.isConnected) {
-        pending.source.dataset.lifeosOptimisticSourceHidden = "true";
+      if (document.documentElement.contains(dom.source)) {
+        dom.source.dataset.lifeosOptimisticSourceHidden = "true";
       }
     };
 
@@ -190,11 +200,11 @@ export function CalendarEventDropPersistence() {
     reconcile();
     return () => {
       observer.disconnect();
-      delete pending.source.dataset.lifeosOptimisticSourceHidden;
+      delete dom.source.dataset.lifeosOptimisticSourceHidden;
     };
-  }, [pending]);
+  }, [pending, portalHost]);
 
-  if (!pending || !pending.host.isConnected) return null;
+  if (!pending || !portalHost || !document.documentElement.contains(portalHost)) return null;
 
   return createPortal(
     <div
@@ -212,6 +222,6 @@ export function CalendarEventDropPersistence() {
       <strong>{pending.title}</strong>
       <span>{pending.time}</span>
     </div>,
-    pending.host,
+    portalHost,
   );
 }

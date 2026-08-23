@@ -6,8 +6,8 @@ const eventIntent: AtomicLifeOSIntent = {
   kind: "create_event",
   event: {
     title: "Sirius Hall Meeting",
-    start: "2026-08-23T16:30:00.000Z",
-    end: "2026-08-23T17:30:00.000Z",
+    start: "2026-08-23T16:30:00-05:00",
+    end: "2026-08-23T17:30:00-05:00",
     category: "Personal",
     schedulingType: "fixed",
   },

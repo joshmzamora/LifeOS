@@ -295,8 +295,10 @@ export function CalendarProfileCompare() {
   const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
   const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(["josh"]);
   const [classesOnly, setClassesOnly] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [schedules, setSchedules] = useState<DaySchedules>(() => emptySchedules());
+  const [loadedSchedules, setLoadedSchedules] = useState<{
+    requestKey: string;
+    schedules: DaySchedules;
+  }>(() => ({ requestKey: "", schedules: emptySchedules() }));
 
   useEffect(() => {
     let frame = 0;
@@ -364,7 +366,7 @@ export function CalendarProfileCompare() {
     if (!open) return;
     let cancelled = false;
     const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
-    setLoading(true);
+    const requestKey = `${date.getTime()}:${requestedProfiles.join(",")}:${activeProfile}`;
 
     void Promise.all(
       requestedProfiles.map(async (profileId) => [
@@ -375,15 +377,18 @@ export function CalendarProfileCompare() {
       if (cancelled) return;
       const next = emptySchedules();
       for (const [profileId, events] of entries) next[profileId] = events;
-      setSchedules(next);
-    }).finally(() => {
-      if (!cancelled) setLoading(false);
+      setLoadedSchedules({ requestKey, schedules: next });
     });
 
     return () => {
       cancelled = true;
     };
   }, [activeProfile, date, open, selectedProfiles]);
+
+  const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
+  const requestKey = `${date.getTime()}:${requestedProfiles.join(",")}:${activeProfile}`;
+  const loading = open && loadedSchedules.requestKey !== requestKey;
+  const schedules = loadedSchedules.schedules;
 
   const orderedProfiles = useMemo<ProfileId[]>(() => [
     activeProfile,

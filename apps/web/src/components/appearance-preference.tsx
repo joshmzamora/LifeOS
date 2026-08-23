@@ -1,8 +1,10 @@
 "use client";
 
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
+  APPEARANCE_CHANGE_EVENT,
+  APPEARANCE_STORAGE_KEY,
   loadAppearance,
   saveAppearance,
   type LifeOSAppearance,
@@ -20,15 +22,30 @@ const OPTIONS: Array<{
   { value: "dark", label: "Dark", description: "Always use dark mode", icon: Moon },
 ];
 
-export function AppearancePreference() {
-  const [appearance, setAppearance] = useState<LifeOSAppearance>("system");
+function subscribeToAppearance(onStoreChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === APPEARANCE_STORAGE_KEY) onStoreChange();
+  };
+  window.addEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
-  useEffect(() => {
-    setAppearance(loadAppearance(window.localStorage));
-  }, []);
+function clientAppearance(): LifeOSAppearance {
+  return loadAppearance(window.localStorage);
+}
+
+function serverAppearance(): LifeOSAppearance {
+  return "system";
+}
+
+export function AppearancePreference() {
+  const appearance = useSyncExternalStore(subscribeToAppearance, clientAppearance, serverAppearance);
 
   function choose(next: LifeOSAppearance) {
-    setAppearance(next);
     saveAppearance(next);
   }
 
