@@ -16,6 +16,15 @@ interface ConfirmActionSheetProps {
   onCancel(): void;
 }
 
+const FOCUSABLE_SELECTOR = [
+  "button:not(:disabled)",
+  "[href]",
+  "input:not(:disabled)",
+  "select:not(:disabled)",
+  "textarea:not(:disabled)",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
 export function ConfirmActionSheet({
   open,
   title,
@@ -27,20 +36,50 @@ export function ConfirmActionSheet({
   onConfirm,
   onCancel,
 }: ConfirmActionSheetProps) {
+  const panel = useRef<HTMLElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) onCancel();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    window.setTimeout(() => cancelButton.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => cancelButton.current?.focus(), 0);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(focusTimer);
       previous?.focus();
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !pending) {
+        onCancel();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = panel.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, pending, onCancel]);
 
   if (!open || typeof document === "undefined") return null;
@@ -54,11 +93,13 @@ export function ConfirmActionSheet({
       }}
     >
       <section
+        ref={panel}
         className={styles.panel}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-action-title"
         aria-describedby="confirm-action-message"
+        tabIndex={-1}
       >
         <div className={styles.copy}>
           <h2 id="confirm-action-title">{title}</h2>
