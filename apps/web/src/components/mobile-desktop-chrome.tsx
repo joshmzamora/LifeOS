@@ -34,8 +34,13 @@ function openNewItem(): void {
   window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
-  if (document.documentElement.dataset.lifeosTodoView === "true") {
+  const root = document.documentElement;
+  if (root.dataset.lifeosTodoView === "true") {
     document.querySelector<HTMLButtonElement>("[data-todo-add='true']")?.click();
+    return;
+  }
+  if (root.dataset.lifeosActiveView === "week") {
+    document.querySelector<HTMLButtonElement>('[data-week-calendar="true"] button[aria-label^="Add on "]')?.click();
     return;
   }
   document.querySelector<HTMLButtonElement>(".sidebar-add")?.click();
@@ -104,16 +109,14 @@ export function MobileDesktopChrome() {
           <small>LifeOS</small>
         </div>
       </div>
-      {label !== "Calendar" ? (
-        <button
-          type="button"
-          className="lifeos-mobile-desktop-add"
-          aria-label="New item"
-          onClick={openNewItem}
-        >
-          <Plus aria-hidden="true" size={20} />
-        </button>
-      ) : <span aria-hidden="true" className="lifeos-mobile-desktop-add-spacer" />}
+      <button
+        type="button"
+        className="lifeos-mobile-desktop-add"
+        aria-label="New item"
+        onClick={openNewItem}
+      >
+        <Plus aria-hidden="true" size={20} />
+      </button>
     </header>
   );
 }
