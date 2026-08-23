@@ -120,6 +120,26 @@
     font-size: 13px !important;
   }
 
+  /* Keep the 48px desktop checkbox hit target out of the task copy. */
+  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] {
+    grid-template-columns: 48px minmax(0, 1fr) 30px !important;
+    column-gap: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] > button:first-of-type {
+    width: 48px !important;
+    min-width: 48px !important;
+  }
+
+  /* The star is the mobile action treatment; desktop keeps the ellipsis only. */
+  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] [data-todo-mobile-star="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] [data-todo-desktop-more="true"] {
+    display: grid !important;
+  }
+
   /* No third add button in the empty state. */
   [data-todo-view="true"] section button[data-todo-add="true"] {
     display: none !important;
