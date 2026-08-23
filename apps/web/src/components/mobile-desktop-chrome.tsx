@@ -118,14 +118,16 @@ export function MobileDesktopChrome() {
           <small>{label}</small>
         </div>
       </div>
-      <button
-        type="button"
-        className="lifeos-mobile-desktop-add"
-        aria-label="New item"
-        onClick={openNewItem}
-      >
-        <Plus aria-hidden="true" size={20} />
-      </button>
+      {label !== "Calendar" ? (
+        <button
+          type="button"
+          className="lifeos-mobile-desktop-add"
+          aria-label="New item"
+          onClick={openNewItem}
+        >
+          <Plus aria-hidden="true" size={20} />
+        </button>
+      ) : <span aria-hidden="true" className="lifeos-mobile-desktop-add-spacer" />}
     </header>
   );
 }
