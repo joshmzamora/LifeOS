@@ -12,7 +12,7 @@ describe("mobile calendar layout contract", () => {
 
     const spacer = focus.indexOf('[class*="dayStripSpacer"]');
     const columnGrid = focus.indexOf('[class*="dayColumns"],', spacer);
-    const visibleColumn = focus.indexOf('[class*="dayColumn"]:not([data-outlook-hidden="true"])', columnGrid);
+    const visibleColumn = focus.indexOf('div[aria-label$="touch and hold, empty time to add an event."]:not([data-outlook-hidden="true"])', columnGrid);
     const weekStrip = focus.indexOf('[data-outlook-view="week"] section[aria-label="Week calendar"] [class*="dayStrip"]', visibleColumn);
     const weekColumns = focus.indexOf('[data-outlook-view="week"] section[aria-label="Week calendar"] [class*="dayColumns"]', weekStrip);
 
@@ -21,7 +21,7 @@ describe("mobile calendar layout contract", () => {
     expect(columnGrid).toBeGreaterThan(-1);
     expect(focus.slice(columnGrid, columnGrid + 360)).toContain("display: grid !important;");
     expect(visibleColumn).toBeGreaterThan(-1);
-    expect(focus.slice(visibleColumn, visibleColumn + 220)).toContain("display: block !important;");
+    expect(focus.slice(visibleColumn, visibleColumn + 260)).toContain("display: block !important;");
     expect(weekStrip).toBeGreaterThan(-1);
     expect(focus.slice(weekStrip, weekStrip + 260)).toContain(
       "grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr)) !important;",
