@@ -12,7 +12,7 @@ import {
   Sun,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   LIFEOS_CORE_NAVIGATE_EVENT,
   LIFEOS_CORE_VIEW_CHANGED_EVENT,
@@ -93,6 +93,7 @@ export function UnifiedMobileNavigation() {
   const [joshProfileActive, setJoshProfileActive] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement>(null);
   const activeTab = drawerOpen ? "apps" : tabForView(activeView);
 
   useLayoutEffect(() => {
@@ -154,11 +155,55 @@ export function UnifiedMobileNavigation() {
 
   useEffect(() => {
     if (!drawerOpen) return;
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusableSelector = [
+      "button:not([disabled])",
+      "a[href]",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "[tabindex]:not([tabindex='-1'])",
+    ].join(",");
+    const focusable = Array.from(drawer.querySelectorAll<HTMLElement>(focusableSelector));
+    (focusable[0] ?? drawer).focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const items = Array.from(drawer.querySelectorAll<HTMLElement>(focusableSelector));
+      if (items.length === 0) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!drawer.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
   }, [drawerOpen]);
 
   const openDestination = (view: UnifiedView) => {
@@ -176,7 +221,15 @@ export function UnifiedMobileNavigation() {
             aria-label="Close apps menu"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className={styles.drawer} aria-label="LifeOS apps" data-lifeos-more-drawer="true">
+          <aside
+            ref={drawerRef}
+            className={styles.drawer}
+            role="dialog"
+            aria-modal="true"
+            aria-label="LifeOS apps"
+            tabIndex={-1}
+            data-lifeos-more-drawer="true"
+          >
             <header className={styles.drawerHeader}>
               <div data-mobile-desktop-drawer-brand="true">
                 <span aria-hidden="true">L</span>
