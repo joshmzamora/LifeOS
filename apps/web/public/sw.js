@@ -136,13 +136,22 @@ function notificationHandoffTarget(handoff) {
   return target.href;
 }
 
+function notificationTarget(value) {
+  try {
+    const target = new URL(typeof value === "string" && value ? value : "/", self.location.origin);
+    return target.origin === self.location.origin ? target.href : new URL("/", self.location.origin).href;
+  } catch {
+    return new URL("/", self.location.origin).href;
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const handoff = notificationHandoff(data, event.action);
   const target = handoff
     ? notificationHandoffTarget(handoff)
-    : new URL(data.url || "/", self.location.origin).href;
+    : notificationTarget(data.url);
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       const existing = clients.find((client) => client.url.startsWith(self.location.origin));
