@@ -15,13 +15,18 @@ export interface TransitionEstimate {
   leaveBy: string;
 }
 
+function normalizedMinutes(value: number | undefined, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.round(value as number));
+}
+
 export function estimateTransition(
   eventStart: string,
   rule: TransitionRule,
 ): TransitionEstimate {
   const start = new Date(eventStart);
-  const travelMinutes = Math.max(0, Math.round(rule.minutes));
-  const preparationMinutes = Math.max(0, Math.round(rule.preparationMinutes ?? 5));
+  const travelMinutes = normalizedMinutes(rule.minutes, 0);
+  const preparationMinutes = normalizedMinutes(rule.preparationMinutes, 5);
   const totalMinutes = travelMinutes + preparationMinutes;
   const leaveBy = new Date(start.getTime() - totalMinutes * 60_000).toISOString();
   return { travelMinutes, preparationMinutes, totalMinutes, leaveBy };
