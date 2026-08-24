@@ -70,6 +70,15 @@ function stripHtml(value: string): string {
     .trim();
 }
 
+function localistInstanceEnd(instance: LocalistEventInstance): number {
+  const start = Date.parse(instance.start ?? "");
+  if (!Number.isFinite(start)) return Number.NEGATIVE_INFINITY;
+  const parsedEnd = instance.end ? Date.parse(instance.end) : Number.NaN;
+  return Number.isFinite(parsedEnd) && parsedEnd > start
+    ? parsedEnd
+    : start + 60 * 60 * 1_000;
+}
+
 export function classifyUtdLocalistEvent(event: LocalistEvent): string[] {
   const haystack = JSON.stringify(event);
   const ids = new Set<string>();
@@ -86,9 +95,9 @@ export function classifyUtdLocalistEvent(event: LocalistEvent): string[] {
 export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()): UtdEventCandidate | null {
   const instances = (event.event_instances ?? [])
     .map((wrapper) => wrapper.event_instance)
-    .filter((instance): instance is LocalistEventInstance => Boolean(instance?.start))
+    .filter((instance): instance is LocalistEventInstance => Boolean(instance?.start) && Number.isFinite(Date.parse(instance?.start ?? "")))
     .sort((left, right) => Date.parse(left.start ?? "") - Date.parse(right.start ?? ""));
-  const instance = instances.find((item) => Date.parse(item.end ?? item.start ?? "") >= now)
+  const instance = instances.find((item) => localistInstanceEnd(item) >= now)
     ?? instances[instances.length - 1];
   if (!instance?.start || !event.id || !text(event.title)) return null;
 
