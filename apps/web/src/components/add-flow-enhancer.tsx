@@ -283,7 +283,9 @@ function setRadio(input: HTMLInputElement): void {
 
 export function AddFlowEnhancer() {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLElement | null>(null);
   const sourceButton = useRef<HTMLButtonElement | null>(null);
+  const restorePickerFocus = useRef(true);
   const bypassNextGenericClick = useRef(false);
   const activeTaskPreset = useRef<TaskPreset | null>(null);
   const launchingTaskPreset = useRef<TaskPreset | null>(null);
@@ -315,6 +317,7 @@ export function AddFlowEnhancer() {
   }, []);
 
   const choosePreset = useCallback((preset: AddPreset) => {
+    restorePickerFocus.current = false;
     setPickerOpen(false);
 
     if (preset === "event") {
@@ -362,6 +365,7 @@ export function AddFlowEnhancer() {
       event.stopPropagation();
       event.stopImmediatePropagation();
       sourceButton.current = generic;
+      restorePickerFocus.current = true;
       setPickerOpen(true);
     };
 
@@ -371,6 +375,60 @@ export function AddFlowEnhancer() {
       style.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const picker = pickerRef.current;
+    if (!picker) return;
+
+    const previousFocus = sourceButton.current
+      ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const focusableSelector = [
+      "button:not([disabled])",
+      "a[href]",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "[tabindex]:not([tabindex='-1'])",
+    ].join(",");
+    const focusable = Array.from(picker.querySelectorAll<HTMLElement>(focusableSelector));
+    (focusable[0] ?? picker).focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPickerOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const items = Array.from(picker.querySelectorAll<HTMLElement>(focusableSelector));
+      if (items.length === 0) {
+        event.preventDefault();
+        picker.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!picker.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (restorePickerFocus.current && previousFocus && document.contains(previousFocus)) previousFocus.focus();
+    };
+  }, [pickerOpen]);
 
   useEffect(() => {
     let frame = 0;
@@ -572,12 +630,18 @@ export function AddFlowEnhancer() {
       className="lifeos-add-kind-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          sourceButton.current = null;
           setPickerOpen(false);
         }
       }}
     >
-      <section className="lifeos-add-kind-picker" role="dialog" aria-modal="true" aria-labelledby="lifeos-add-kind-title">
+      <section
+        ref={pickerRef}
+        className="lifeos-add-kind-picker"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lifeos-add-kind-title"
+        tabIndex={-1}
+      >
         <div className="lifeos-add-kind-handle" aria-hidden="true" />
         <header className="lifeos-add-kind-header">
           <div>
@@ -589,7 +653,6 @@ export function AddFlowEnhancer() {
             className="lifeos-add-kind-close"
             aria-label="Close"
             onClick={() => {
-              sourceButton.current = null;
               setPickerOpen(false);
             }}
           >
