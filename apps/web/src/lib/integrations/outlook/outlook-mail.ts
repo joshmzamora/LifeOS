@@ -130,10 +130,14 @@ export function readOutlookMailSyncState(): OutlookMailSyncState | null {
 
 export function saveOutlookMailSyncState(state: OutlookMailSyncState): void {
   if (!storageAvailable()) return;
-  window.localStorage.setItem(MAIL_STORAGE_KEY, JSON.stringify({
-    ...state,
-    messages: state.messages.slice(0, MAX_MAIL_MESSAGES),
-  }));
+  try {
+    window.localStorage.setItem(MAIL_STORAGE_KEY, JSON.stringify({
+      ...state,
+      messages: state.messages.slice(0, MAX_MAIL_MESSAGES),
+    }));
+  } catch {
+    // Keep the freshly fetched state usable in memory when browser persistence is unavailable.
+  }
 }
 
 export function clearOutlookMailSyncState(): void {
