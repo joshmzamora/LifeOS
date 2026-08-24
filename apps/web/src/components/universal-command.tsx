@@ -1,7 +1,7 @@
 "use client";
 
 import { Command, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CoordinatorComposer } from "@/components/coordinator-composer";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { DEFAULT_PREFERENCES, loadPreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -10,6 +10,7 @@ import styles from "./universal-command.module.css";
 export function UniversalCommand() {
   const [open, setOpen] = useState(false);
   const [hideMobileLauncher, setHideMobileLauncher] = useState(false);
+  const sheetRef = useRef<HTMLElement>(null);
   const [preferences] = useState<LifeOSPreferences>(() =>
     typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(window.localStorage));
   const store = useLifeOSStore();
@@ -30,6 +31,54 @@ export function UniversalCommand() {
       window.removeEventListener("lifeos:open-command", onOpen);
     };
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusableSelector = [
+      "button:not([disabled])",
+      "a[href]",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "[tabindex]:not([tabindex='-1'])",
+    ].join(",");
+    const focusable = Array.from(sheet.querySelectorAll<HTMLElement>(focusableSelector));
+    (focusable[0] ?? sheet).focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+
+      const items = Array.from(sheet.querySelectorAll<HTMLElement>(focusableSelector));
+      if (items.length === 0) {
+        event.preventDefault();
+        sheet.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!sheet.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [open]);
 
   useEffect(() => {
     const sync = () => {
@@ -71,7 +120,14 @@ export function UniversalCommand() {
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => {
           if (event.currentTarget === event.target) setOpen(false);
         }}>
-          <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="LifeOS command center">
+          <section
+            ref={sheetRef}
+            className={styles.sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-label="LifeOS command center"
+            tabIndex={-1}
+          >
             <header className={styles.header}>
               <div>
                 <span>Command center</span>
