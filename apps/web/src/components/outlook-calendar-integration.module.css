@@ -403,7 +403,13 @@
   .connectRow > button,
   .disconnectRow > button,
   .mailInboxActions button {
+    min-height: 44px;
     flex: 1 1 0;
+  }
+
+  .toast button {
+    width: 44px;
+    height: 44px;
   }
 
   .serviceRow {
