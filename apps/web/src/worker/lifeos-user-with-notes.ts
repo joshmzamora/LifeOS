@@ -84,12 +84,16 @@ export class LifeOSUserWithNotes extends BaseLifeOSUser {
       if (new TextEncoder().encode(text).byteLength > MAX_NOTE_PAYLOAD_BYTES) {
         return json({ error: "Note is too large" }, 413);
       }
-      let payload: Record<string, unknown>;
+      let parsed: unknown;
       try {
-        payload = JSON.parse(text) as Record<string, unknown>;
+        parsed = JSON.parse(text);
       } catch {
         return json({ error: "Invalid note payload" }, 400);
       }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return json({ error: "Invalid note payload" }, 400);
+      }
+      const payload = parsed as Record<string, unknown>;
       if (payload.id !== noteId || typeof payload.updatedAt !== "string") {
         return json({ error: "Invalid note identity" }, 400);
       }
