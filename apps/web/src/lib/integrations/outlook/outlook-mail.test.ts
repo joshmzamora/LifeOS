@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  clearOutlookMailSyncState,
   normalizeOutlookGraphMessage,
   outlookMailUnreadCount,
+  readOutlookMailSyncState,
   saveOutlookMailSyncState,
   type OutlookMailSyncState,
 } from "./outlook-mail";
@@ -98,5 +100,29 @@ describe("Outlook basic mail normalization", () => {
 
     expect(() => saveOutlookMailSyncState(state)).not.toThrow();
     expect(setItem).toHaveBeenCalledOnce();
+  });
+
+  it("treats a blocked localStorage getter as an unavailable cache", () => {
+    const blockedWindow = Object.defineProperty({}, "localStorage", {
+      get() {
+        throw new Error("Storage access blocked");
+      },
+    });
+    vi.stubGlobal("window", blockedWindow);
+
+    expect(() => readOutlookMailSyncState()).not.toThrow();
+    expect(readOutlookMailSyncState()).toBeNull();
+  });
+
+  it("does not let cache cleanup failures break reset flows", () => {
+    const removeItem = vi.fn(() => {
+      throw new Error("Storage cleanup blocked");
+    });
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal("window", { localStorage: { removeItem }, dispatchEvent });
+
+    expect(() => clearOutlookMailSyncState()).not.toThrow();
+    expect(removeItem).toHaveBeenCalledOnce();
+    expect(dispatchEvent).toHaveBeenCalledOnce();
   });
 });
