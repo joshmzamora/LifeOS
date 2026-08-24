@@ -10,7 +10,7 @@
   html[data-lifeos-standalone="true"] {
     --lifeos-mobile-gutter: 14px;
     --lifeos-mobile-control: 44px;
-    --lifeos-mobile-nav-height: 58px;
+    --lifeos-mobile-nav-height: calc(68px + max(env(safe-area-inset-bottom), 7px));
   }
 
   html[data-lifeos-standalone="true"] .workspace {
