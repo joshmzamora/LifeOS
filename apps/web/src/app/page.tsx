@@ -19,6 +19,7 @@ import "./gym-location-auto-find-disabled.css";
 import "./mobile-gym-accessibility.css";
 import "./mobile-routine-accessibility.css";
 import "./mobile-calendar-compare-accessibility.css";
+import "./mobile-utd-accessibility.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
