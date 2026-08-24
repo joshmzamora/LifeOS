@@ -15,9 +15,9 @@ const PERSONAL_STATE_KEYS: Record<FullBackupPersonalStateNamespace, string> = {
 };
 
 function readStoredJson(storage: Pick<Storage, "getItem">, key: string): unknown | null {
-  const raw = storage.getItem(key);
-  if (!raw) return null;
   try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
     return JSON.parse(raw) as unknown;
   } catch {
     return null;
