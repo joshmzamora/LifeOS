@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./calendar-interaction-layer.module.css";
 
@@ -90,6 +90,22 @@ export function CalendarInteractionLayer() {
   const [preview, setPreview] = useState<RoutinePreview | null>(null);
   const pointerStart = useRef<PointerStart | null>(null);
   const suppressClickUntil = useRef(0);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
+  const previewClose = useRef<HTMLButtonElement | null>(null);
+
+  const dismissPreview = useCallback((restoreFocus = true) => {
+    const trigger = previewTrigger.current;
+    previewTrigger.current = null;
+    setPreview(null);
+    if (!restoreFocus || !trigger?.isConnected) return;
+    window.requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
+  }, []);
+
+  useEffect(() => {
+    if (!preview) return;
+    const frame = window.requestAnimationFrame(() => previewClose.current?.focus({ preventScroll: true }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [preview]);
 
   useEffect(() => {
     const decorate = () => {
@@ -121,7 +137,7 @@ export function CalendarInteractionLayer() {
       if (!start || start.pointerId !== event.pointerId) return;
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
         suppressClickUntil.current = Date.now() + 420;
-        setPreview(null);
+        dismissPreview();
       }
     };
 
@@ -130,14 +146,19 @@ export function CalendarInteractionLayer() {
       if (event.target.closest(`.${styles.card}`)) return;
       const routine = event.target.closest<HTMLButtonElement>(ROUTINE_SELECTOR);
       if (!routine) {
-        if (preview) setPreview(null);
+        if (preview) dismissPreview();
         return;
       }
       if (Date.now() < suppressClickUntil.current || routine.dataset.dragging === "true" || routine.dataset.saving === "true") return;
       const next = previewFromElement(routine);
       if (!next) return;
       event.stopPropagation();
-      setPreview((current) => current?.id === next.id ? null : next);
+      if (preview?.id === next.id) {
+        dismissPreview();
+        return;
+      }
+      previewTrigger.current = routine;
+      setPreview(next);
     };
 
     const onDoubleClick = (event: MouseEvent) => {
@@ -147,7 +168,7 @@ export function CalendarInteractionLayer() {
         event.preventDefault();
         event.stopPropagation();
         const title = routine.querySelector("strong")?.textContent?.trim() || "Routine";
-        setPreview(null);
+        dismissPreview(false);
         openRoutineEditor(title);
         return;
       }
@@ -159,10 +180,10 @@ export function CalendarInteractionLayer() {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && preview) setPreview(null);
+      if (event.key === "Escape" && preview) dismissPreview();
     };
 
-    const closePreview = () => setPreview(null);
+    const closePreview = () => dismissPreview();
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointerup", finishPointer, true);
     document.addEventListener("pointercancel", finishPointer, true);
@@ -183,7 +204,7 @@ export function CalendarInteractionLayer() {
       window.removeEventListener("resize", closePreview);
       window.removeEventListener("scroll", closePreview, true);
     };
-  }, [preview]);
+  }, [dismissPreview, preview]);
 
   if (!preview || typeof document === "undefined") return null;
 
@@ -199,7 +220,13 @@ export function CalendarInteractionLayer() {
           <small>{preview.group} · {preview.type}</small>
           <strong>{preview.title}</strong>
         </div>
-        <button type="button" className={styles.close} aria-label="Close routine details" onClick={() => setPreview(null)}>
+        <button
+          ref={previewClose}
+          type="button"
+          className={styles.close}
+          aria-label="Close routine details"
+          onClick={() => dismissPreview()}
+        >
           <X aria-hidden="true" size={15} />
         </button>
       </div>
@@ -212,7 +239,7 @@ export function CalendarInteractionLayer() {
           className={styles.edit}
           onClick={() => {
             const title = preview.title;
-            setPreview(null);
+            dismissPreview(false);
             openRoutineEditor(title);
           }}
         >
