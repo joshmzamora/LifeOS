@@ -55,6 +55,23 @@ describe("LifeOS preferences", () => {
     expect(loadPreferences(storage)).toEqual(mondayPreferences);
   });
 
+  it("preserves loaded preferences when the migration marker cannot be read", () => {
+    const preferences = {
+      ...DEFAULT_PREFERENCES,
+      weekStartsOn: 1 as const,
+      planningDayStart: "06:30",
+    };
+    const storage = {
+      getItem: (key: string) => {
+        if (key === PREFERENCES_STORAGE_KEY) return JSON.stringify(preferences);
+        throw new Error("marker read blocked");
+      },
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+
+    expect(loadPreferences(storage)).toEqual(preferences);
+  });
+
   it("round-trips editable calendar preferences through storage", () => {
     const storage = memoryStorage();
     const preferences = {
