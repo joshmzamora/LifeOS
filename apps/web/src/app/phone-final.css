@@ -217,6 +217,10 @@
     min-height: var(--phone-hit);
   }
 
+  .add-button {
+    min-width: var(--phone-hit);
+  }
+
   .task-check {
     width: var(--phone-hit);
     height: var(--phone-hit);
