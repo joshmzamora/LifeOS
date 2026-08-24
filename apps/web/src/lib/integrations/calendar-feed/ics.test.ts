@@ -54,6 +54,18 @@ describe("LifeOS class calendar feed", () => {
     expect(ics).toContain("RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,TH;UNTIL=20261210T055959Z");
   });
 
+  it("falls back to a valid weekly interval when persisted recurrence data is non-finite", () => {
+    const invalidIntervalSnapshot: LifeOSSnapshot = {
+      ...snapshot,
+      events: snapshot.events.map((event) => event.id === "class-1"
+        ? { ...event, recurrence: event.recurrence ? { ...event.recurrence, interval: Number.NaN } : undefined }
+        : event),
+    };
+    const ics = renderLifeOSClassCalendar(invalidIntervalSnapshot, "Josh");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,TH");
+    expect(ics).not.toContain("INTERVAL=NaN");
+  });
+
   it("uses stable event ids so Outlook updates instead of duplicating", () => {
     const first = renderLifeOSClassCalendar(snapshot, "Josh");
     const second = renderLifeOSClassCalendar(snapshot, "Josh");
