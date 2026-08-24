@@ -134,7 +134,7 @@
   .alternatives::-webkit-scrollbar { display: none; }
   .alternatives button {
     flex: 0 0 auto;
-    min-height: 32px;
+    min-height: 44px;
   }
 }
 
