@@ -50,15 +50,19 @@ async function neuralVoiceResponse(request: Request, env: LifeOSWorkerEnv): Prom
   if (request.method !== "POST") return jsonError("Method not allowed.", 405);
   if (!env.AI) return jsonError("Neural voice service is not configured.", 503);
 
-  let payload: { text?: unknown; voice?: unknown };
+  let payload: unknown;
   try {
-    payload = await request.json() as { text?: unknown; voice?: unknown };
+    payload = await request.json();
   } catch {
     return jsonError("Invalid neural voice request.", 400);
   }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return jsonError("Invalid neural voice request.", 400);
+  }
 
-  const text = typeof payload.text === "string" ? payload.text.trim() : "";
-  const voice = typeof payload.voice === "string" ? payload.voice : "af_heart";
+  const body = payload as { text?: unknown; voice?: unknown };
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  const voice = typeof body.voice === "string" ? body.voice : "af_heart";
   if (!text) return jsonError("Voice text is required.", 400);
   if (text.length > 1_600) return jsonError("Voice text is too long.", 413);
 
