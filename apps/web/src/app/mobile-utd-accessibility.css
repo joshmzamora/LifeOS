@@ -1,0 +1,13 @@
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] a,
+  html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="headerActions"] button {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button {
+    min-height: 44px !important;
+  }
+}
