@@ -8,12 +8,6 @@ html[data-lifeos-todo-view="true"] .add-sheet .kind-switch {
     min-height: 44px !important;
   }
 
-  /* Routine changes should not interrupt the phone UI with post-action Undo receipts.
-     Errors and notification-result receipts remain visible. */
-  html[data-lifeos-standalone="true"] .workspace > .change-receipt:has(> button:not(.change-receipt-close)) {
-    display: none !important;
-  }
-
   /* Keep the enhancer's canonical task disclosure control singular after mobile sheet rerenders. */
   html[data-lifeos-standalone="true"][data-lifeos-todo-view="true"] .add-sheet .lifeos-task-more-options {
     display: none !important;
