@@ -380,8 +380,9 @@ function eventIntervals(event: Event, bounds: Interval, timeZone: string): Inter
   const baseWeek = mondayOfWeek(baseDate);
   const eventParts = zonedDateTimeParts(eventStart, timeZone);
   const result: Interval[] = [];
+  const occurrenceSearchBounds = { start: bounds.start - duration, end: bounds.end };
 
-  for (const date of localDatesOverlapping(bounds, timeZone)) {
+  for (const date of localDatesOverlapping(occurrenceSearchBounds, timeZone)) {
     if (!weekdays.includes(dayOfWeek(date))) continue;
     const weekDelta = Math.floor((calendarDayNumber(mondayOfWeek(date)) - calendarDayNumber(baseWeek)) / 7);
     if (weekDelta < 0 || weekDelta % intervalWeeks !== 0) continue;
