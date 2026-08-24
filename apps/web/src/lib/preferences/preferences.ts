@@ -60,7 +60,9 @@ function migrateWeekStartPreference(
   try {
     if (storage.getItem(SUNDAY_WEEK_START_MIGRATION_KEY) === "true") return preferences;
   } catch {
-    return { ...preferences, weekStartsOn: 0 };
+    // If the migration marker cannot be read, preserve the preferences we
+    // successfully loaded rather than guessing that the migration is pending.
+    return preferences;
   }
 
   const migrated = { ...preferences, weekStartsOn: 0 as const };
