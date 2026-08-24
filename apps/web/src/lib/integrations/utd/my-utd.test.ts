@@ -56,6 +56,32 @@ describe("nextUtdLifeCommitment", () => {
     expect(next).toMatchObject({ kind: "event", title: "ENGR 2300", location: "ECSW 1.315" });
   });
 
+  it("uses the next occurrence of a recurring event after the original week has passed", () => {
+    const now = new Date("2026-08-24T08:00:00-05:00");
+    const next = nextUtdLifeCommitment(snapshot({
+      events: [{
+        id: "weekly-class",
+        createdAt: "2026-08-01T12:00:00Z",
+        updatedAt: "2026-08-01T12:00:00Z",
+        title: "ENGR 2300",
+        start: "2026-08-03T10:00:00-05:00",
+        end: "2026-08-03T11:00:00-05:00",
+        category: "Class",
+        schedulingType: "fixed",
+        notes: "Location: ECSW 1.315",
+        recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [1] },
+      }],
+    }), now);
+
+    expect(next).toMatchObject({
+      kind: "event",
+      id: "weekly-class",
+      title: "ENGR 2300",
+      location: "ECSW 1.315",
+    });
+    expect(Date.parse(next?.start ?? "")).toBe(new Date("2026-08-24T10:00:00-05:00").getTime());
+  });
+
   it("uses the task title for a nearer planned work session", () => {
     const next = nextUtdLifeCommitment(snapshot({
       events: [{
