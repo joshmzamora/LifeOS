@@ -95,6 +95,7 @@
   html[data-lifeos-standalone="true"] .add-sheet .sheet-header > button svg { display: none; }
   html[data-lifeos-standalone="true"] .add-sheet .sheet-header > button::after { content: "Cancel"; font-size: 14px; font-weight: 620; }
   html[data-lifeos-standalone="true"] .add-sheet .kind-switch { margin: 9px 2px 12px; }
+  html[data-lifeos-standalone="true"] .add-sheet .kind-switch button { min-height: 44px; }
   html[data-lifeos-standalone="true"] .add-sheet .item-form { gap: 11px; margin: 0 2px; }
   html[data-lifeos-standalone="true"] .add-sheet .field-title { border-radius: 14px; }
   html[data-lifeos-standalone="true"] .add-sheet .field-title input { min-height: 56px; padding-inline: 13px; font-size: 18px; }
