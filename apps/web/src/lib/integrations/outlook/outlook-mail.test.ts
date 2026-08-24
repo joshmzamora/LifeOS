@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   normalizeOutlookGraphMessage,
   outlookMailUnreadCount,
+  saveOutlookMailSyncState,
   type OutlookMailSyncState,
 } from "./outlook-mail";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("Outlook basic mail normalization", () => {
   it("keeps only the Inbox metadata LifeOS is allowed to surface", () => {
@@ -78,5 +83,20 @@ describe("Outlook basic mail normalization", () => {
 
     expect(outlookMailUnreadCount(state)).toBe(1);
     expect(state.messages).toHaveLength(2);
+  });
+
+  it("keeps freshly fetched mail usable when local cache writes are blocked", () => {
+    const setItem = vi.fn(() => {
+      throw new Error("Storage blocked");
+    });
+    vi.stubGlobal("window", { localStorage: { setItem } });
+    const state: OutlookMailSyncState = {
+      version: 1,
+      syncedAt: "2026-08-18T16:00:00.000Z",
+      messages: [],
+    };
+
+    expect(() => saveOutlookMailSyncState(state)).not.toThrow();
+    expect(setItem).toHaveBeenCalledOnce();
   });
 });
