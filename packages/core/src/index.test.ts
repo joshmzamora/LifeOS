@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { completedWorkSessionMinutes, taskEffortSummary, type Task, type WorkSession } from "./index";
+import {
+  completedWorkSessionMinutes,
+  normalizeLifeOSSnapshot,
+  taskEffortSummary,
+  type Task,
+  type WorkSession,
+} from "./index";
 
 const CREATED_AT = "2026-08-23T00:00:00.000Z";
 
@@ -39,6 +45,36 @@ function completedSession(actualMinutes?: number): WorkSession {
     provenance: { kind: "scheduler" },
   };
 }
+
+describe("snapshot normalization", () => {
+  it("fills every missing entity collection instead of leaving partial snapshots unsafe", () => {
+    expect(normalizeLifeOSSnapshot({ schemaVersion: 1 })).toEqual({
+      events: [],
+      tasks: [],
+      routines: [],
+      workSessions: [],
+      schemaVersion: 2,
+    });
+  });
+
+  it("rejects malformed collection values from persisted or remote JSON", () => {
+    const malformed = {
+      events: null,
+      tasks: "not-an-array",
+      routines: {},
+      workSessions: 1,
+      schemaVersion: 1,
+    } as unknown as Parameters<typeof normalizeLifeOSSnapshot>[0];
+
+    expect(normalizeLifeOSSnapshot(malformed)).toEqual({
+      events: [],
+      tasks: [],
+      routines: [],
+      workSessions: [],
+      schemaVersion: 2,
+    });
+  });
+});
 
 describe("completed work-session effort", () => {
   it("respects an explicitly recorded zero-minute actual instead of falling back to planned duration", () => {

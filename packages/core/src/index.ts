@@ -149,11 +149,11 @@ export const EMPTY_SNAPSHOT: LifeOSSnapshot = {
   schemaVersion: 2,
 };
 
-export function normalizeLifeOSSnapshot(
-  snapshot: Omit<LifeOSSnapshot, "workSessions"> & { workSessions?: WorkSession[] },
-): LifeOSSnapshot {
+export function normalizeLifeOSSnapshot(snapshot: Partial<LifeOSSnapshot>): LifeOSSnapshot {
   return {
-    ...snapshot,
+    events: Array.isArray(snapshot.events) ? snapshot.events : [],
+    tasks: Array.isArray(snapshot.tasks) ? snapshot.tasks : [],
+    routines: Array.isArray(snapshot.routines) ? snapshot.routines : [],
     workSessions: Array.isArray(snapshot.workSessions) ? snapshot.workSessions : [],
     schemaVersion: 2,
   };
