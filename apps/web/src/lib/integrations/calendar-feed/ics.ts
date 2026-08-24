@@ -70,7 +70,10 @@ function utcDateTime(value: string): string | null {
 
 function recurrenceRule(event: Event): string | null {
   if (!event.recurrence || event.recurrence.frequency !== "weekly") return null;
-  const interval = Math.max(1, Math.floor(event.recurrence.interval || 1));
+  const rawInterval = event.recurrence.interval;
+  const interval = Number.isFinite(rawInterval) && rawInterval > 0
+    ? Math.max(1, Math.floor(rawInterval))
+    : 1;
   const days = (event.recurrence.daysOfWeek ?? [])
     .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
     .map((day) => WEEKDAYS[day]);
