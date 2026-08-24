@@ -46,6 +46,26 @@ describe("UTD Localist normalization", () => {
     expect(event.sourceIds).toContain("honors-events");
   });
 
+  it("keeps an ongoing instance current when its end time is omitted", () => {
+    const now = Date.parse("2026-08-21T18:30:00-05:00");
+    const [event] = normalizeUtdLocalistResponse({
+      events: [{
+        event: {
+          id: 8,
+          title: "Recurring Campus Event",
+          event_instances: [
+            { event_instance: { id: 80, start: "2026-08-21T18:00:00-05:00" } },
+            { event_instance: { id: 81, start: "2026-08-28T18:00:00-05:00" } },
+          ],
+        },
+      }],
+    }, now);
+
+    expect(event.externalId).toBe("localist:8:80");
+    expect(event.start).toBe("2026-08-21T23:00:00.000Z");
+    expect(event.end).toBe("2026-08-22T00:00:00.000Z");
+  });
+
   it("deduplicates repeated instances returned by an upstream page", () => {
     const event = {
       id: 9,
