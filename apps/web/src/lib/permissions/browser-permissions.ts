@@ -26,8 +26,14 @@ export async function ensureNotificationPermission(
 ): Promise<LifeOSBrowserPermissionState> {
   const current = readNotificationPermission(notificationApi);
   if (current !== "prompt" || !notificationApi) return current;
-  const requested = await notificationApi.requestPermission();
-  return requested === "default" ? "prompt" : requested;
+  try {
+    const requested = await notificationApi.requestPermission();
+    return requested === "default" ? "prompt" : requested;
+  } catch {
+    // Some browsers reject permission requests outside an allowed user gesture.
+    // Preserve the actual browser state instead of turning that into an app error.
+    return readNotificationPermission(notificationApi);
+  }
 }
 
 export async function queryBrowserPermission(
