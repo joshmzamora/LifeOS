@@ -1,4 +1,5 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
+import { expandEvents } from "@/lib/dates/calendar";
 
 export type PlanningHorizon = "now" | "today" | "week" | "semester";
 
@@ -15,6 +16,15 @@ function within(start: Date, end: Date, value: string | undefined): boolean {
   if (!value) return false;
   const time = new Date(value).getTime();
   return Number.isFinite(time) && time >= start.getTime() && time <= end.getTime();
+}
+
+function overlaps(start: Date, end: Date, valueStart: string, valueEnd: string): boolean {
+  const itemStart = new Date(valueStart).getTime();
+  const itemEnd = new Date(valueEnd).getTime();
+  return Number.isFinite(itemStart)
+    && Number.isFinite(itemEnd)
+    && itemStart < end.getTime()
+    && itemEnd > start.getTime();
 }
 
 function startOfDay(date: Date): Date {
@@ -65,7 +75,7 @@ export function summarizePlanningHorizon(
           ? "Workload, deadlines and movable work across the week."
           : "Long-range academic and personal load that should influence the weeks ahead.",
     openTasks: snapshot.tasks.filter((task) => !task.completed && within(start, end, task.due)).length,
-    fixedCommitments: snapshot.events.filter((event) => within(start, end, event.start)).length,
-    plannedSessions: snapshot.workSessions.filter((session) => within(start, end, session.plannedStart)).length,
+    fixedCommitments: expandEvents(snapshot.events, start, end).length,
+    plannedSessions: snapshot.workSessions.filter((session) => overlaps(start, end, session.plannedStart, session.plannedEnd)).length,
   };
 }
