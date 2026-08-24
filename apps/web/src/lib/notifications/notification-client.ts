@@ -123,7 +123,17 @@ async function request<T>(body: Record<string, unknown>): Promise<T> {
     headers: { "content-type": "application/json", [WORKSPACE_HEADER]: getWorkspaceId() },
     body: JSON.stringify({ ...body, installationId: notificationInstallationId() }),
   });
-  const payload = await response.json() as { error?: string } & T;
+
+  let payload: ({ error?: string } & T) | undefined;
+  try {
+    payload = await response.json() as { error?: string } & T;
+  } catch {
+    if (!response.ok) {
+      throw new Error(`Notification coordination failed (${response.status}).`);
+    }
+    throw new Error("Notification coordination returned an invalid response.");
+  }
+
   if (!response.ok) throw new Error(payload.error ?? "Notification coordination failed.");
   const notificationResponse = payload as unknown as NotificationCoordinationResponse;
   if (notificationResponse.state?.preferences) {
