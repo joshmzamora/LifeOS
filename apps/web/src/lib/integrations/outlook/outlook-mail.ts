@@ -93,14 +93,20 @@ export function normalizeOutlookGraphMessage(value: unknown): OutlookMailMessage
   };
 }
 
-function storageAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+function localStorageOrNull(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function readOutlookMailSyncState(): OutlookMailSyncState | null {
-  if (!storageAvailable()) return null;
+  const storage = localStorageOrNull();
+  if (!storage) return null;
   try {
-    const raw = window.localStorage.getItem(MAIL_STORAGE_KEY);
+    const raw = storage.getItem(MAIL_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<OutlookMailSyncState>;
     if (parsed.version !== 1 || typeof parsed.syncedAt !== "string" || !Array.isArray(parsed.messages)) return null;
@@ -129,9 +135,10 @@ export function readOutlookMailSyncState(): OutlookMailSyncState | null {
 }
 
 export function saveOutlookMailSyncState(state: OutlookMailSyncState): void {
-  if (!storageAvailable()) return;
+  const storage = localStorageOrNull();
+  if (!storage) return;
   try {
-    window.localStorage.setItem(MAIL_STORAGE_KEY, JSON.stringify({
+    storage.setItem(MAIL_STORAGE_KEY, JSON.stringify({
       ...state,
       messages: state.messages.slice(0, MAX_MAIL_MESSAGES),
     }));
@@ -141,9 +148,15 @@ export function saveOutlookMailSyncState(state: OutlookMailSyncState): void {
 }
 
 export function clearOutlookMailSyncState(): void {
-  if (!storageAvailable()) return;
-  window.localStorage.removeItem(MAIL_STORAGE_KEY);
-  window.dispatchEvent(new Event(OUTLOOK_MAIL_UPDATED_EVENT));
+  const storage = localStorageOrNull();
+  if (storage) {
+    try {
+      storage.removeItem(MAIL_STORAGE_KEY);
+    } catch {
+      // Cache cleanup is best-effort and should not break disconnect/reset flows.
+    }
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(OUTLOOK_MAIL_UPDATED_EVENT));
 }
 
 export async function fetchOutlookInboxMessages(): Promise<OutlookMailMessage[]> {
