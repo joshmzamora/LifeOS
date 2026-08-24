@@ -2,7 +2,7 @@
 
 import type { SchedulerWindow } from "@lifeos/scheduler";
 import { CalendarClock, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 
 export interface DeferWorkSessionSelection {
@@ -55,6 +55,69 @@ export function DeferWorkSessionSheet({
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusableSelector = [
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "a[href]",
+      "[tabindex]:not([tabindex='-1'])",
+    ].join(",");
+
+    const focusFirst = () => {
+      const first = dialog.querySelector<HTMLElement>(focusableSelector);
+      (first ?? dialog).focus();
+    };
+
+    focusFirst();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector));
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previousFocus?.focus();
+    };
+  }, []);
 
   function choosePreset(value: "later" | "tonight" | "tomorrow") {
     const next = presetWindow(value, preferences);
@@ -78,7 +141,7 @@ export function DeferWorkSessionSheet({
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="defer-title">
+      <section ref={dialogRef} className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="defer-title" tabIndex={-1}>
         <header className="sheet-header">
           <div><p className="eyebrow">Move work</p><h2 id="defer-title">When can “{title}” happen?</h2></div>
           <button type="button" onClick={onClose} aria-label="Close"><X aria-hidden="true" size={21} /></button>
