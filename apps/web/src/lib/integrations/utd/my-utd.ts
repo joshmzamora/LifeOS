@@ -1,4 +1,5 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
+import { expandEvents } from "@/lib/dates/calendar";
 
 export type UtdHomeModuleId = "dining" | "parking" | "transit" | "library" | "recreation";
 export type UtdFavoriteId =
@@ -55,6 +56,7 @@ const FAVORITE_IDS = new Set<UtdFavoriteId>([
   "urec",
   "ecsw",
 ]);
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function uniqueKnown<T extends string>(value: unknown, known: Set<T>): T[] {
   if (!Array.isArray(value)) return [];
@@ -106,8 +108,8 @@ export function nextUtdLifeCommitment(
   now = new Date(),
 ): UtdNextCommitment | null {
   const nowMs = now.getTime();
-  const events: UtdNextCommitment[] = snapshot.events
-    .filter((event) => Date.parse(event.end) >= nowMs)
+  const directEvents: UtdNextCommitment[] = snapshot.events
+    .filter((event) => !event.recurrence && Date.parse(event.end) >= nowMs)
     .map((event) => {
       const location = eventLocation(event.notes);
       return {
@@ -116,6 +118,27 @@ export function nextUtdLifeCommitment(
         title: event.title,
         start: event.start,
         end: event.end,
+        ...(location ? { location } : {}),
+      };
+    });
+
+  const recurringEvents = snapshot.events.filter((event) => event.recurrence);
+  const maxIntervalWeeks = recurringEvents.reduce((largest, event) => {
+    const interval = event.recurrence?.interval;
+    return Number.isFinite(interval) && interval && interval > 0
+      ? Math.max(largest, interval)
+      : largest;
+  }, 1);
+  const recurrenceWindowEnd = new Date(nowMs + (maxIntervalWeeks + 1) * WEEK_MS);
+  const recurringOccurrences: UtdNextCommitment[] = expandEvents(recurringEvents, now, recurrenceWindowEnd)
+    .map((occurrence) => {
+      const location = eventLocation(occurrence.notes);
+      return {
+        kind: "event" as const,
+        id: occurrence.eventId,
+        title: occurrence.title,
+        start: occurrence.start.toISOString(),
+        end: occurrence.end.toISOString(),
         ...(location ? { location } : {}),
       };
     });
@@ -131,7 +154,7 @@ export function nextUtdLifeCommitment(
       end: session.plannedEnd,
     }));
 
-  return [...events, ...sessions]
+  return [...directEvents, ...recurringOccurrences, ...sessions]
     .filter((item) => Number.isFinite(Date.parse(item.start)) && Number.isFinite(Date.parse(item.end)))
     .sort((left, right) => {
       const leftStart = Math.max(nowMs, Date.parse(left.start));
