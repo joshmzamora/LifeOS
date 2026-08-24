@@ -93,7 +93,7 @@
   .launcher {
     right: 16px;
     bottom: calc(76px + max(8px, env(safe-area-inset-bottom)));
-    min-height: 42px;
+    min-height: 44px;
     padding-inline: 12px;
     box-shadow: 0 8px 24px rgba(25, 32, 30, .1);
     transition: opacity 140ms ease, transform 160ms ease;
