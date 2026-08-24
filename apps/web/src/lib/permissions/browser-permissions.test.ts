@@ -32,6 +32,14 @@ describe("browser permissions", () => {
     expect(requestPermission).toHaveBeenCalledOnce();
   });
 
+  it("preserves the current state when the browser rejects a notification prompt", async () => {
+    const requestPermission = vi.fn(async () => { throw new DOMException("Not allowed", "NotAllowedError"); });
+    const notificationApi = { permission: "default" as NotificationPermission, requestPermission };
+
+    await expect(ensureNotificationPermission(notificationApi)).resolves.toBe("prompt");
+    expect(requestPermission).toHaveBeenCalledOnce();
+  });
+
   it("uses the browser permission state for location, microphone, and camera when available", async () => {
     const query = vi.fn(async ({ name }: PermissionDescriptor) => ({
       state: name === "microphone" ? "granted" : "denied",
