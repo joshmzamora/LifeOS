@@ -92,6 +92,10 @@ export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
 export function savePreferences(storage: PreferenceStorage, preferences: LifeOSPreferences): void {
   try {
     storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(normalizePreferences(preferences)));
+    // An explicit save is necessarily post-migration. Mark it so a fresh or
+    // partially initialized store cannot later overwrite the user's chosen
+    // Monday week start with the one-time Sunday migration.
+    storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
   } catch {
     // The active preferences still live in React state even when persistence is blocked.
   }
