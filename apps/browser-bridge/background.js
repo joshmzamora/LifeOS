@@ -24,6 +24,14 @@ const PROVIDERS = {
 const REQUEST_PREFIX = "lifeos-request:";
 const MAX_REQUEST_AGE_MS = 15 * 60_000;
 
+function isProvider(value) {
+  return typeof value === "string" && Object.hasOwn(PROVIDERS, value);
+}
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 async function pendingRequests() {
   const values = await chrome.storage.session.get(null);
   const now = Date.now();
@@ -58,8 +66,8 @@ async function requestById(requestId) {
 }
 
 async function createProviderTab(provider) {
+  if (!isProvider(provider)) throw new Error(`Unsupported browser assistant: ${provider}`);
   const definition = PROVIDERS[provider];
-  if (!definition) throw new Error(`Unsupported browser assistant: ${provider}`);
   return chrome.tabs.create({ url: definition.url, active: true });
 }
 
@@ -147,7 +155,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       try {
         const originTabId = sender.tab?.id;
         if (typeof originTabId !== "number") throw new Error("LifeOS tab could not be identified.");
-        if (!PROVIDERS[message.provider]) throw new Error("That browser assistant is not supported by this bridge.");
+        if (!isNonEmptyString(message.requestId)) throw new Error("LifeOS request ID is missing.");
+        if (!isProvider(message.provider)) throw new Error("That browser assistant is not supported by this bridge.");
+        if (!isNonEmptyString(message.prompt)) throw new Error("LifeOS request prompt is missing.");
 
         const key = `${REQUEST_PREFIX}${message.requestId}`;
         await chrome.storage.session.set({
@@ -192,7 +202,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "lifeos:provider-ready") {
     const tabId = sender.tab?.id;
-    if (typeof tabId !== "number" || !PROVIDERS[message.provider]) return false;
+    if (typeof tabId !== "number" || !isProvider(message.provider)) return false;
     void deliverPending(message.provider, tabId);
     sendResponse({ ok: true });
     return false;
