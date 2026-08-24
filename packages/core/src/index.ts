@@ -182,7 +182,10 @@ export interface TaskEffortSummary {
 }
 
 export function taskEffortSummary(task: Task, sessions: WorkSession[]): TaskEffortSummary {
-  const estimatedMinutes = Math.max(0, task.estimatedMinutes ?? 0);
+  const rawEstimate = task.estimatedMinutes;
+  const estimatedMinutes = typeof rawEstimate === "number" && Number.isFinite(rawEstimate)
+    ? Math.max(0, rawEstimate)
+    : 0;
   const related = sessions.filter((session) => session.taskId === task.id);
   const completedMinutes = related.reduce(
     (total, session) => total + completedWorkSessionMinutes(session),

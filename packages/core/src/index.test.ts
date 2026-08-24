@@ -91,3 +91,20 @@ describe("completed work-session effort", () => {
     expect(completedWorkSessionMinutes(completedSession())).toBe(60);
   });
 });
+
+describe("task effort estimates", () => {
+  it("treats a non-finite persisted estimate as unset instead of returning NaN", () => {
+    const invalidTask = task({ estimatedMinutes: Number.NaN });
+
+    expect(taskEffortSummary(invalidTask, [])).toEqual({
+      estimatedMinutes: 0,
+      completedMinutes: 0,
+      committedMinutes: 0,
+      remainingUnscheduledMinutes: 0,
+    });
+  });
+
+  it("still clamps a finite negative estimate to zero", () => {
+    expect(taskEffortSummary(task({ estimatedMinutes: -30 }), []).estimatedMinutes).toBe(0);
+  });
+});
