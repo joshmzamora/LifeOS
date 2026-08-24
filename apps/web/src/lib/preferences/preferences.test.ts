@@ -46,6 +46,15 @@ describe("LifeOS preferences", () => {
     expect(loadPreferences(storage)).toEqual(mondayPreferences);
   });
 
+  it("does not re-run the Sunday migration over an explicitly saved Monday preference", () => {
+    const storage = memoryStorage();
+    const mondayPreferences = { ...DEFAULT_PREFERENCES, weekStartsOn: 1 as const };
+
+    savePreferences(storage, mondayPreferences);
+
+    expect(loadPreferences(storage)).toEqual(mondayPreferences);
+  });
+
   it("round-trips editable calendar preferences through storage", () => {
     const storage = memoryStorage();
     const preferences = {
