@@ -318,8 +318,8 @@
   .phoneMoreActions summary::-webkit-details-marker { display: none; }
 
   .mobileRecommendationMore summary {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -342,7 +342,7 @@
   }
 
   .mobileRecommendationMore > div {
-    top: 42px;
+    top: 48px;
   }
 
   .mobileRecommendationMore > div button,
@@ -368,7 +368,7 @@
   .phoneActionMenu button:last-child { border-bottom: 0; }
 
   .phoneActions {
-    min-height: 40px;
+    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -376,7 +376,7 @@
   }
 
   .phonePrimaryAction {
-    min-height: 40px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -392,7 +392,7 @@
   }
 
   .phoneMoreActions summary {
-    min-height: 40px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -406,7 +406,7 @@
   }
 
   .phoneActionMenu {
-    top: 44px;
+    top: 48px;
   }
 
   .phoneActionMenu button:disabled {
@@ -423,7 +423,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .replanActions button { min-height: 40px; }
+  .replanActions button { min-height: 44px; }
 }
 
 @media (min-width: 721px) and (max-width: 1024px) {
