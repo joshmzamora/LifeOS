@@ -233,6 +233,11 @@
   html[data-lifeos-standalone="true"] section[aria-label="More destinations"] button {
     min-height: 44px;
   }
+
+  /* Keep the Profiles calendar-feed field as thumb-safe as its adjacent actions. */
+  html[data-lifeos-standalone="true"] [class*="mobile-profiles-surface_feedField"] {
+    min-height: var(--lifeos-mobile-control) !important;
+  }
 }
 
 @media (max-width: 390px) {
