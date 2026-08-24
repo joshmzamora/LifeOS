@@ -65,7 +65,8 @@ async function migrateLegacyNoteRecord(
   noteId: string,
 ): Promise<void> {
   const legacy = await db.get("notes", noteId) as CachedNoteRecord | undefined;
-  if (!legacy || legacy.workspaceId || legacy.noteId || legacy.note?.id !== noteId) return;
+  const belongsToConfirmedNote = legacy?.note?.id === noteId || (legacy?.deleted === true && legacy.note === null);
+  if (!legacy || legacy.workspaceId || legacy.noteId || !belongsToConfirmedNote) return;
   const scopedId = noteCacheRecordId(workspaceId, noteId);
   if (await db.get("notes", scopedId)) return;
   await db.put("notes", { ...legacy, id: scopedId, workspaceId, noteId });
