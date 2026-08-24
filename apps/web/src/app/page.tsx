@@ -17,6 +17,7 @@ import "./mobile-quick-add-hidden.css";
 import "./mobile-today-recreation-order.css";
 import "./gym-location-auto-find-disabled.css";
 import "./mobile-gym-accessibility.css";
+import "./mobile-routine-accessibility.css";
 import { AddFlowEnhancer } from "@/components/add-flow-enhancer";
 import { AppearanceController } from "@/components/appearance-controller";
 import { AppearanceSettingsSurface } from "@/components/appearance-settings-surface";
