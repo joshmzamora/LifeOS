@@ -83,6 +83,62 @@ export function RoutineSheet({
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [applying, closeSheet, open, submitting]);
 
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (!previouslyFocused?.isConnected) return;
+      window.requestAnimationFrame(() => previouslyFocused.focus());
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const getDialog = () => document.querySelector<HTMLElement>(
+      '[role="dialog"][aria-modal="true"][aria-labelledby="routine-sheet-title"], [role="dialog"][aria-modal="true"][aria-labelledby="routine-proposal-title"]',
+    );
+    const focusableSelector = [
+      'button:not([disabled])',
+      'input:not([disabled])',
+      'select:not([disabled])',
+      'textarea:not([disabled])',
+      '[href]',
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(",");
+    const focusInside = () => {
+      const dialog = getDialog();
+      if (!dialog || dialog.contains(document.activeElement)) return;
+      dialog.querySelector<HTMLElement>(focusableSelector)?.focus();
+    };
+    const frame = window.requestAnimationFrame(focusInside);
+    const containFocus = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const dialog = getDialog();
+      if (!dialog) return;
+      const focusable = [...dialog.querySelectorAll<HTMLElement>(focusableSelector)]
+        .filter((element) => element.getAttribute("aria-hidden") !== "true");
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", containFocus);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", containFocus);
+    };
+  }, [open, proposal]);
+
   if (!open) return null;
 
   function persistDraft(form: HTMLFormElement) {
