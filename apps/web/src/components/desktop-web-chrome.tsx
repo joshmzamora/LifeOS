@@ -1,6 +1,6 @@
 "use client";
 
-import { Command, Dumbbell, NotebookPen, Plus } from "lucide-react";
+import { Command, Droplets, Dumbbell, NotebookPen, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -21,6 +21,7 @@ function interactiveTarget(target: EventTarget | null): boolean {
 function closeModes(): void {
   window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-notes"));
+  window.dispatchEvent(new Event("lifeos:close-health"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
 }
 
@@ -38,15 +39,24 @@ function openNewItem(): void {
   document.querySelector<HTMLButtonElement>(".sidebar-add")?.click();
 }
 
+function openHealth(): void {
+  window.dispatchEvent(new Event("lifeos:close-profiles"));
+  window.dispatchEvent(new Event("lifeos:close-notes"));
+  window.dispatchEvent(new Event("lifeos:close-gym"));
+  window.dispatchEvent(new Event("lifeos:open-health"));
+}
+
 function openGym(): void {
   window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-notes"));
+  window.dispatchEvent(new Event("lifeos:close-health"));
   window.dispatchEvent(new Event("lifeos:open-gym"));
 }
 
 function openNotes(): void {
   if (resolvePersonalProfile(window.localStorage)?.id !== "josh") return;
   window.dispatchEvent(new Event("lifeos:close-profiles"));
+  window.dispatchEvent(new Event("lifeos:close-health"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
   window.dispatchEvent(new Event("lifeos:open-notes"));
 }
@@ -104,6 +114,11 @@ export function DesktopWebChrome() {
         openNewItem();
         return;
       }
+      if (key === "h") {
+        event.preventDefault();
+        openHealth();
+        return;
+      }
       if (key === "g") {
         event.preventDefault();
         openGym();
@@ -146,6 +161,11 @@ export function DesktopWebChrome() {
           <kbd>V</kbd>
         </button>
       )}
+      <button type="button" className="desktop-web-tool" onClick={openHealth}>
+        <span className="desktop-web-tool-icon"><Droplets aria-hidden="true" size={16} /></span>
+        <span className="desktop-web-tool-copy"><strong>Health</strong><small>Water & daily progress</small></span>
+        <kbd>H</kbd>
+      </button>
       <button type="button" className="desktop-web-tool" onClick={openGym}>
         <span className="desktop-web-tool-icon"><Dumbbell aria-hidden="true" size={16} /></span>
         <span className="desktop-web-tool-copy"><strong>Gym</strong><small>Open training mode</small></span>
