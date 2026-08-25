@@ -10,9 +10,11 @@ import {
   queuePersonalStateSync,
   type PersonalStateNamespace,
 } from "@/lib/storage/personal-state-client";
+import { isWaterState, loadWaterState, type WaterState } from "@/lib/water/water-model";
 
 const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
   gym: "lifeos.gym.v1",
+  water: "lifeos.water.v1",
   academics: "lifeos.academics.v1",
   preferences: "lifeos.preferences",
 };
@@ -26,6 +28,7 @@ interface AppliedPersonalStateDetail {
 
 function currentPayload(namespace: PersonalStateNamespace): unknown {
   if (namespace === "gym") return loadGymState();
+  if (namespace === "water") return loadWaterState();
   if (namespace === "academics") return loadAcademicWorkspace(window.localStorage);
   return loadPreferences(window.localStorage);
 }
@@ -44,6 +47,9 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
     const state = payload as Partial<GymState>;
     if (state.version !== 1 || !Array.isArray(state.routines) || !Array.isArray(state.history) || !Array.isArray(state.bodyweight)) return null;
     return payload as GymState;
+  }
+  if (namespace === "water") {
+    return isWaterState(payload) ? payload as WaterState : null;
   }
   if (namespace === "academics") {
     const state = payload as {
