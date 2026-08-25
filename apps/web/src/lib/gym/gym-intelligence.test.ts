@@ -103,4 +103,20 @@ describe("cardioTrainingLoad", () => {
       inclinePercent: 5,
     })).toBeGreaterThan(30);
   });
+
+  it("ignores non-finite persisted metrics instead of returning an invalid load", () => {
+    expect(cardioTrainingLoad({
+      exerciseId: "treadmill",
+      durationMinutes: Number.NaN,
+      distanceKm: Number.POSITIVE_INFINITY,
+      inclinePercent: Number.NaN,
+      level: Number.POSITIVE_INFINITY,
+    })).toBe(0);
+
+    expect(cardioTrainingLoad({
+      exerciseId: "treadmill",
+      durationMinutes: 30,
+      inclinePercent: Number.POSITIVE_INFINITY,
+    })).toBe(30);
+  });
 });

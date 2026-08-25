@@ -140,10 +140,14 @@ export function suggestExerciseProgression(
   };
 }
 
+function nonNegativeFinite(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
 export function cardioTrainingLoad(effort: CardioEffort): number {
-  const duration = Math.max(0, effort.durationMinutes);
-  const inclineMultiplier = 1 + Math.max(0, effort.inclinePercent ?? 0) / 20;
-  const levelMultiplier = 1 + Math.max(0, effort.level ?? 0) / 40;
-  const distanceBonus = Math.max(0, effort.distanceKm ?? 0) * 4;
+  const duration = nonNegativeFinite(effort.durationMinutes);
+  const inclineMultiplier = 1 + nonNegativeFinite(effort.inclinePercent) / 20;
+  const levelMultiplier = 1 + nonNegativeFinite(effort.level) / 40;
+  const distanceBonus = nonNegativeFinite(effort.distanceKm) * 4;
   return Math.round((duration * inclineMultiplier * levelMultiplier + distanceBonus) * 10) / 10;
 }
