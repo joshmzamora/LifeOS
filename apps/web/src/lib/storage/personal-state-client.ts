@@ -19,6 +19,11 @@ interface CachedPersonalState {
   dirty: boolean;
 }
 
+interface WorkspaceCachedPersonalState extends CachedPersonalState {
+  id: string;
+  workspaceId: string;
+}
+
 export interface PersonalStateConflict {
   id: string;
   namespace: PersonalStateNamespace;
@@ -28,7 +33,12 @@ export interface PersonalStateConflict {
   detectedAt: string;
 }
 
+interface WorkspacePersonalStateConflict extends PersonalStateConflict {
+  workspaceId: string;
+}
+
 interface PersonalStateDB extends DBSchema {
+  // Legacy v1 stores remain intact so the upgrade does not destroy cached data.
   states: {
     key: PersonalStateNamespace;
     value: CachedPersonalState;
@@ -38,18 +48,40 @@ interface PersonalStateDB extends DBSchema {
     value: PersonalStateConflict;
     indexes: { "by-namespace": PersonalStateNamespace };
   };
+  workspaceStates: {
+    key: string;
+    value: WorkspaceCachedPersonalState;
+    indexes: { "by-workspace": string };
+  };
+  workspaceConflicts: {
+    key: string;
+    value: WorkspacePersonalStateConflict;
+    indexes: { "by-workspace": string };
+  };
 }
 
 let databasePromise: Promise<IDBPDatabase<PersonalStateDB>> | null = null;
-const pendingFlushes = new Map<PersonalStateNamespace, number>();
+const pendingFlushes = new Map<string, number>();
+
+function stateId(workspaceId: string, namespace: PersonalStateNamespace): string {
+  return `${workspaceId}:${namespace}`;
+}
 
 function database(): Promise<IDBPDatabase<PersonalStateDB>> {
-  databasePromise ??= openDB<PersonalStateDB>("lifeos-personal-state", 1, {
+  databasePromise ??= openDB<PersonalStateDB>("lifeos-personal-state", 2, {
     upgrade(db) {
       if (!db.objectStoreNames.contains("states")) db.createObjectStore("states", { keyPath: "namespace" });
       if (!db.objectStoreNames.contains("conflicts")) {
         const conflicts = db.createObjectStore("conflicts", { keyPath: "id" });
         conflicts.createIndex("by-namespace", "namespace");
+      }
+      if (!db.objectStoreNames.contains("workspaceStates")) {
+        const states = db.createObjectStore("workspaceStates", { keyPath: "id" });
+        states.createIndex("by-workspace", "workspaceId");
+      }
+      if (!db.objectStoreNames.contains("workspaceConflicts")) {
+        const conflicts = db.createObjectStore("workspaceConflicts", { keyPath: "id" });
+        conflicts.createIndex("by-workspace", "workspaceId");
       }
     },
   });
@@ -64,17 +96,20 @@ function fingerprint(payload: unknown): string {
   }
 }
 
-function headers(): HeadersInit {
+function headers(workspaceId: string): HeadersInit {
   return {
     "content-type": "application/json",
-    [WORKSPACE_HEADER]: getWorkspaceId(),
+    [WORKSPACE_HEADER]: workspaceId,
   };
 }
 
-async function getRemote(namespace: PersonalStateNamespace): Promise<PersonalStateEnvelope | null> {
+async function getRemote(
+  workspaceId: string,
+  namespace: PersonalStateNamespace,
+): Promise<PersonalStateEnvelope | null> {
   const response = await fetch(`/api/personal-state/${encodeURIComponent(namespace)}`, {
     cache: "no-store",
-    headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
+    headers: { [WORKSPACE_HEADER]: workspaceId },
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Personal state request failed with ${response.status}`);
@@ -86,13 +121,14 @@ interface ConflictResponse {
 }
 
 async function putRemote(
+  workspaceId: string,
   namespace: PersonalStateNamespace,
   payload: unknown,
   baseRevision: number,
 ): Promise<PersonalStateEnvelope> {
   const response = await fetch(`/api/personal-state/${encodeURIComponent(namespace)}`, {
     method: "PUT",
-    headers: headers(),
+    headers: headers(workspaceId),
     body: JSON.stringify({ baseRevision, payload }),
   });
   if (response.status === 409) {
@@ -105,11 +141,15 @@ async function putRemote(
   return await response.json() as PersonalStateEnvelope;
 }
 
-async function archiveConflict(current: PersonalStateEnvelope): Promise<void> {
+async function archiveConflict(
+  workspaceId: string,
+  current: PersonalStateEnvelope,
+): Promise<void> {
   const db = await database();
   const detectedAt = new Date().toISOString();
-  await db.put("conflicts", {
-    id: `${current.namespace}:${current.revision}:${crypto.randomUUID()}`,
+  await db.put("workspaceConflicts", {
+    id: `${workspaceId}:${current.namespace}:${current.revision}:${crypto.randomUUID()}`,
+    workspaceId,
     namespace: current.namespace,
     payload: current.payload,
     revision: current.revision,
@@ -118,9 +158,14 @@ async function archiveConflict(current: PersonalStateEnvelope): Promise<void> {
   });
 }
 
-async function saveClean(envelope: PersonalStateEnvelope): Promise<void> {
+async function saveClean(
+  workspaceId: string,
+  envelope: PersonalStateEnvelope,
+): Promise<void> {
   const db = await database();
-  await db.put("states", {
+  await db.put("workspaceStates", {
+    id: stateId(workspaceId, envelope.namespace),
+    workspaceId,
     namespace: envelope.namespace,
     payload: envelope.payload,
     fingerprint: fingerprint(envelope.payload),
@@ -129,24 +174,34 @@ async function saveClean(envelope: PersonalStateEnvelope): Promise<void> {
   });
 }
 
-export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+async function readState(
+  workspaceId: string,
+  namespace: PersonalStateNamespace,
+): Promise<WorkspaceCachedPersonalState | undefined> {
   const db = await database();
-  const record = await db.get("states", namespace);
+  return await db.get("workspaceStates", stateId(workspaceId, namespace));
+}
+
+async function flushPersonalStateForWorkspace(
+  workspaceId: string,
+  namespace: PersonalStateNamespace,
+): Promise<"cloud" | "offline"> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+  const record = await readState(workspaceId, namespace);
   if (!record?.dirty) return "cloud";
 
   try {
-    const saved = await putRemote(namespace, record.payload, record.revision);
-    await saveClean(saved);
+    const saved = await putRemote(workspaceId, namespace, record.payload, record.revision);
+    await saveClean(workspaceId, saved);
     return "cloud";
   } catch (error) {
     const conflict = error as Error & { current?: PersonalStateEnvelope | null };
     if (!conflict.current) return "offline";
 
     try {
-      await archiveConflict(conflict.current);
-      const saved = await putRemote(namespace, record.payload, conflict.current.revision);
-      await saveClean(saved);
+      await archiveConflict(workspaceId, conflict.current);
+      const saved = await putRemote(workspaceId, namespace, record.payload, conflict.current.revision);
+      await saveClean(workspaceId, saved);
       return "cloud";
     } catch {
       return "offline";
@@ -154,14 +209,41 @@ export async function flushPersonalState(namespace: PersonalStateNamespace): Pro
   }
 }
 
-function scheduleFlush(namespace: PersonalStateNamespace): void {
-  const current = pendingFlushes.get(namespace);
+export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {
+  return await flushPersonalStateForWorkspace(getWorkspaceId(), namespace);
+}
+
+function scheduleFlush(workspaceId: string, namespace: PersonalStateNamespace): void {
+  const key = stateId(workspaceId, namespace);
+  const current = pendingFlushes.get(key);
   if (current !== undefined) window.clearTimeout(current);
   const timer = window.setTimeout(() => {
-    pendingFlushes.delete(namespace);
-    void flushPersonalState(namespace);
+    pendingFlushes.delete(key);
+    void flushPersonalStateForWorkspace(workspaceId, namespace);
   }, 900);
-  pendingFlushes.set(namespace, timer);
+  pendingFlushes.set(key, timer);
+}
+
+async function queuePersonalStateSyncForWorkspace(
+  workspaceId: string,
+  namespace: PersonalStateNamespace,
+  payload: unknown,
+): Promise<void> {
+  const db = await database();
+  const id = stateId(workspaceId, namespace);
+  const current = await db.get("workspaceStates", id);
+  const nextFingerprint = fingerprint(payload);
+  if (current && current.fingerprint === nextFingerprint && !current.dirty) return;
+  await db.put("workspaceStates", {
+    id,
+    workspaceId,
+    namespace,
+    payload,
+    fingerprint: nextFingerprint,
+    revision: current?.revision ?? 0,
+    dirty: true,
+  });
+  scheduleFlush(workspaceId, namespace);
 }
 
 export async function queuePersonalStateSync(
@@ -169,18 +251,7 @@ export async function queuePersonalStateSync(
   payload: unknown,
 ): Promise<void> {
   if (typeof window === "undefined") return;
-  const db = await database();
-  const current = await db.get("states", namespace);
-  const nextFingerprint = fingerprint(payload);
-  if (current && current.fingerprint === nextFingerprint && !current.dirty) return;
-  await db.put("states", {
-    namespace,
-    payload,
-    fingerprint: nextFingerprint,
-    revision: current?.revision ?? 0,
-    dirty: true,
-  });
-  scheduleFlush(namespace);
+  await queuePersonalStateSyncForWorkspace(getWorkspaceId(), namespace, payload);
 }
 
 export interface PersonalStateHydration<T> {
@@ -194,27 +265,43 @@ export async function hydratePersonalState<T>(
   localPayload: T,
   hasPersistedLocalValue: boolean,
 ): Promise<PersonalStateHydration<T>> {
-  const db = await database();
-  let cached = await db.get("states", namespace);
+  const workspaceId = getWorkspaceId();
+  let cached = await readState(workspaceId, namespace);
   const localFingerprint = fingerprint(localPayload);
 
+  // Preserve a compatible v1 cache for the workspace that still has the same
+  // local payload. A mismatched legacy record has ambiguous ownership and must
+  // never be attached to the current workspace.
+  if (!cached) {
+    const db = await database();
+    const legacy = await db.get("states", namespace);
+    if (legacy && legacy.fingerprint === localFingerprint) {
+      cached = {
+        id: stateId(workspaceId, namespace),
+        workspaceId,
+        ...legacy,
+      };
+      await db.put("workspaceStates", cached);
+    }
+  }
+
   if (cached?.dirty) {
-    await flushPersonalState(namespace);
-    cached = await db.get("states", namespace);
+    await flushPersonalStateForWorkspace(workspaceId, namespace);
+    cached = await readState(workspaceId, namespace);
   }
 
   try {
-    const remote = await getRemote(namespace);
+    const remote = await getRemote(workspaceId, namespace);
     if (!remote) {
       if (hasPersistedLocalValue || localPayload !== undefined) {
-        await queuePersonalStateSync(namespace, localPayload);
-        await flushPersonalState(namespace);
+        await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
+        await flushPersonalStateForWorkspace(workspaceId, namespace);
       }
       return { payload: localPayload, source: "local", changed: false };
     }
 
     if (!cached) {
-      await saveClean(remote);
+      await saveClean(workspaceId, remote);
       return {
         payload: remote.payload as T,
         source: "cloud",
@@ -223,13 +310,13 @@ export async function hydratePersonalState<T>(
     }
 
     if (cached.fingerprint !== localFingerprint) {
-      await queuePersonalStateSync(namespace, localPayload);
-      const source = await flushPersonalState(namespace);
+      await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
+      const source = await flushPersonalStateForWorkspace(workspaceId, namespace);
       return { payload: localPayload, source: source === "cloud" ? "cloud" : "local", changed: false };
     }
 
     if (remote.revision > cached.revision || fingerprint(remote.payload) !== cached.fingerprint) {
-      await saveClean(remote);
+      await saveClean(workspaceId, remote);
       return {
         payload: remote.payload as T,
         source: "cloud",
@@ -254,8 +341,9 @@ export async function listPersonalStateConflicts(
   namespace?: PersonalStateNamespace,
 ): Promise<PersonalStateConflict[]> {
   const db = await database();
-  const conflicts = namespace
-    ? await db.getAllFromIndex("conflicts", "by-namespace", namespace)
-    : await db.getAll("conflicts");
-  return conflicts.sort((left, right) => right.detectedAt.localeCompare(left.detectedAt));
+  const workspaceId = getWorkspaceId();
+  const conflicts = await db.getAllFromIndex("workspaceConflicts", "by-workspace", workspaceId);
+  return conflicts
+    .filter((conflict) => !namespace || conflict.namespace === namespace)
+    .sort((left, right) => right.detectedAt.localeCompare(left.detectedAt));
 }
