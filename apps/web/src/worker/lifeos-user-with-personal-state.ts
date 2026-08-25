@@ -1,6 +1,6 @@
 import { LifeOSUserWithNotes } from "./lifeos-user-with-notes";
 
-export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences"] as const;
+export const PERSONAL_STATE_NAMESPACES = ["gym", "water", "academics", "preferences"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
 
 interface PersonalStateRow extends Record<string, SqlStorageValue> {
@@ -17,6 +17,7 @@ interface PersonalStateWrite {
 
 const MAX_PERSONAL_STATE_BYTES: Record<PersonalStateNamespace, number> = {
   gym: 4_000_000,
+  water: 1_000_000,
   academics: 2_000_000,
   preferences: 100_000,
 };
@@ -71,14 +72,25 @@ export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
         revision INTEGER NOT NULL CHECK (revision >= 1),
         updated_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS water_state (
+        namespace TEXT PRIMARY KEY CHECK (namespace = 'water'),
+        payload TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision >= 1),
+        updated_at TEXT NOT NULL
+      );
     `);
   }
 
   private readPersonalState(namespace: PersonalStateNamespace): PersonalStateRow | null {
-    const rows = this.personalStateStorage.sql.exec<PersonalStateRow>(
-      "SELECT namespace, payload, revision, updated_at FROM personal_state WHERE namespace = ? LIMIT 1",
-      namespace,
-    );
+    const rows = namespace === "water"
+      ? this.personalStateStorage.sql.exec<PersonalStateRow>(
+          "SELECT namespace, payload, revision, updated_at FROM water_state WHERE namespace = ? LIMIT 1",
+          namespace,
+        )
+      : this.personalStateStorage.sql.exec<PersonalStateRow>(
+          "SELECT namespace, payload, revision, updated_at FROM personal_state WHERE namespace = ? LIMIT 1",
+          namespace,
+        );
     for (const row of rows) return row;
     return null;
   }
@@ -130,18 +142,33 @@ export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
 
         const nextRevision = currentRevision + 1;
         const updatedAt = new Date().toISOString();
-        this.personalStateStorage.sql.exec(
-          `INSERT INTO personal_state (namespace, payload, revision, updated_at)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT (namespace) DO UPDATE SET
-             payload = excluded.payload,
-             revision = excluded.revision,
-             updated_at = excluded.updated_at`,
-          namespace,
-          serialized,
-          nextRevision,
-          updatedAt,
-        );
+        if (namespace === "water") {
+          this.personalStateStorage.sql.exec(
+            `INSERT INTO water_state (namespace, payload, revision, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT (namespace) DO UPDATE SET
+               payload = excluded.payload,
+               revision = excluded.revision,
+               updated_at = excluded.updated_at`,
+            namespace,
+            serialized,
+            nextRevision,
+            updatedAt,
+          );
+        } else {
+          this.personalStateStorage.sql.exec(
+            `INSERT INTO personal_state (namespace, payload, revision, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT (namespace) DO UPDATE SET
+               payload = excluded.payload,
+               revision = excluded.revision,
+               updated_at = excluded.updated_at`,
+            namespace,
+            serialized,
+            nextRevision,
+            updatedAt,
+          );
+        }
         return {
           saved: {
             namespace,
