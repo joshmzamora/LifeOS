@@ -50,4 +50,18 @@ describe("semester pressure", () => {
     expect(summary.startNow).toBe(true);
     expect(summary.startNowReason).toContain("exam");
   });
+
+  it("ignores non-finite and negative estimates instead of poisoning pressure totals", () => {
+    const summary = createSemesterPressureSummary(courses, [
+      work({ estimatedMinutes: Number.NaN }),
+      work({ estimatedMinutes: Number.POSITIVE_INFINITY }),
+      work({ estimatedMinutes: -45 }),
+      work({ estimatedMinutes: 120 }),
+    ], new Date("2026-08-24T12:00:00-05:00"));
+
+    expect(summary.weeks[0].totalMinutes).toBe(120);
+    expect(summary.totalMinutes).toBe(120);
+    expect(summary.startNow).toBe(false);
+    expect(Number.isFinite(summary.weeks[0].totalMinutes)).toBe(true);
+  });
 });
