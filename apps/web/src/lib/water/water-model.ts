@@ -103,7 +103,13 @@ export function addWater(state: WaterState, amountOz: number, date = new Date())
 
 export function undoLastWaterEntry(state: WaterState, date = new Date()): WaterState {
   const key = localWaterDate(date);
-  const index = state.entries.findLastIndex((entry) => entry.localDate === key);
+  let index = -1;
+  for (let entryIndex = state.entries.length - 1; entryIndex >= 0; entryIndex -= 1) {
+    if (state.entries[entryIndex].localDate === key) {
+      index = entryIndex;
+      break;
+    }
+  }
   if (index < 0) return state;
   return {
     ...state,
