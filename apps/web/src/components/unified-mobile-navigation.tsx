@@ -2,6 +2,7 @@
 
 import {
   CalendarDays,
+  Droplets,
   Dumbbell,
   LayoutGrid,
   ListChecks,
@@ -21,7 +22,7 @@ import {
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
-type UnifiedView = AppView | "utd" | "gym" | "notes" | "profiles";
+type UnifiedView = AppView | "utd" | "health" | "gym" | "notes" | "profiles";
 type TabId = "today" | "calendar" | "todo" | "apps";
 
 const MOBILE_CALENDAR_VIEW_KEY = "lifeos.calendar.outlook-view.mobile.v1";
@@ -37,6 +38,7 @@ function readActiveView(): UnifiedView {
   const root = document.documentElement;
   if (root.dataset.lifeosProfilesView === "true") return "profiles";
   if (root.dataset.lifeosNotesView === "true") return "notes";
+  if (root.dataset.lifeosHealthView === "true") return "health";
   if (root.dataset.lifeosGymView === "true") return "gym";
   if (root.dataset.lifeosUtdView === "true") return "utd";
   const core = root.dataset.lifeosActiveView;
@@ -58,6 +60,7 @@ function navigateCore(view: AppView): void {
 function activateView(view: UnifiedView): void {
   if (view === "profiles") {
     window.dispatchEvent(new Event("lifeos:close-notes"));
+    window.dispatchEvent(new Event("lifeos:close-health"));
     window.dispatchEvent(new Event("lifeos:close-gym"));
     window.dispatchEvent(new Event("lifeos:open-profiles"));
     return;
@@ -66,18 +69,28 @@ function activateView(view: UnifiedView): void {
   window.dispatchEvent(new Event("lifeos:close-profiles"));
 
   if (view === "notes") {
+    window.dispatchEvent(new Event("lifeos:close-health"));
     window.dispatchEvent(new Event("lifeos:close-gym"));
     window.dispatchEvent(new Event("lifeos:open-notes"));
     return;
   }
 
+  if (view === "health") {
+    window.dispatchEvent(new Event("lifeos:close-notes"));
+    window.dispatchEvent(new Event("lifeos:close-gym"));
+    window.dispatchEvent(new Event("lifeos:open-health"));
+    return;
+  }
+
   if (view === "gym") {
     window.dispatchEvent(new Event("lifeos:close-notes"));
+    window.dispatchEvent(new Event("lifeos:close-health"));
     window.dispatchEvent(new Event("lifeos:open-gym"));
     return;
   }
 
   window.dispatchEvent(new Event("lifeos:close-notes"));
+  window.dispatchEvent(new Event("lifeos:close-health"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
 
   if (view === "utd") {
@@ -123,6 +136,7 @@ export function UnifiedMobileNavigation() {
         "data-lifeos-active-view",
         "data-lifeos-utd-enabled",
         "data-lifeos-utd-view",
+        "data-lifeos-health-view",
         "data-lifeos-gym-view",
         "data-lifeos-notes-view",
         "data-lifeos-profiles-view",
@@ -251,6 +265,10 @@ export function UnifiedMobileNavigation() {
                   <span>Notes</span>
                 </button>
               )}
+              <button type="button" data-active={activeView === "health"} onClick={() => openDestination("health")}>
+                <Droplets aria-hidden="true" size={21} />
+                <span>Health</span>
+              </button>
               <button type="button" data-active={activeView === "gym"} onClick={() => openDestination("gym")}>
                 <Dumbbell aria-hidden="true" size={21} />
                 <span>Gym</span>
