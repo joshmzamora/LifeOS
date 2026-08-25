@@ -29,6 +29,7 @@ import { CalendarEventDropPersistence } from "@/components/calendar-event-drop-p
 import { CalendarInteractionLayer } from "@/components/calendar-interaction-layer";
 import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ContextualTodayCompanion } from "@/components/contextual-today-companion";
+import { DailyHealthSurface } from "@/components/daily-health-dashboard";
 import { DesktopCalendarWidthFix } from "@/components/desktop-calendar-width-fix";
 import { DesktopWebChrome } from "@/components/desktop-web-chrome";
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
@@ -119,6 +120,7 @@ export default function Home() {
       <TabletMoreNotes />
       <UtdIntegrationSurface />
       <OutlookCalendarIntegration />
+      <DailyHealthSurface />
       <GymSurfaceWithoutLocationAutoFind />
       <NotesSurface />
       <NoteContextApproval />
