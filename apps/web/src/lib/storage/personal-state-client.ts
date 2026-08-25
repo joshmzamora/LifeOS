@@ -224,12 +224,11 @@ function scheduleFlush(workspaceId: string, namespace: PersonalStateNamespace): 
   pendingFlushes.set(key, timer);
 }
 
-export async function queuePersonalStateSync(
+async function queuePersonalStateSyncForWorkspace(
+  workspaceId: string,
   namespace: PersonalStateNamespace,
   payload: unknown,
 ): Promise<void> {
-  if (typeof window === "undefined") return;
-  const workspaceId = getWorkspaceId();
   const db = await database();
   const id = stateId(workspaceId, namespace);
   const current = await db.get("workspaceStates", id);
@@ -245,6 +244,14 @@ export async function queuePersonalStateSync(
     dirty: true,
   });
   scheduleFlush(workspaceId, namespace);
+}
+
+export async function queuePersonalStateSync(
+  namespace: PersonalStateNamespace,
+  payload: unknown,
+): Promise<void> {
+  if (typeof window === "undefined") return;
+  await queuePersonalStateSyncForWorkspace(getWorkspaceId(), namespace, payload);
 }
 
 export interface PersonalStateHydration<T> {
@@ -287,7 +294,7 @@ export async function hydratePersonalState<T>(
     const remote = await getRemote(workspaceId, namespace);
     if (!remote) {
       if (hasPersistedLocalValue || localPayload !== undefined) {
-        await queuePersonalStateSync(namespace, localPayload);
+        await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
         await flushPersonalStateForWorkspace(workspaceId, namespace);
       }
       return { payload: localPayload, source: "local", changed: false };
@@ -303,7 +310,7 @@ export async function hydratePersonalState<T>(
     }
 
     if (cached.fingerprint !== localFingerprint) {
-      await queuePersonalStateSync(namespace, localPayload);
+      await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
       const source = await flushPersonalStateForWorkspace(workspaceId, namespace);
       return { payload: localPayload, source: source === "cloud" ? "cloud" : "local", changed: false };
     }
