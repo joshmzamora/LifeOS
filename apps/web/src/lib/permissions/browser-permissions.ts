@@ -11,7 +11,13 @@ function currentNotificationApi(): NotificationPermissionApi | undefined {
 }
 
 function currentPermissionsApi(): PermissionsApi | undefined {
-  return typeof navigator === "undefined" ? undefined : navigator.permissions;
+  if (typeof navigator === "undefined") return undefined;
+  try {
+    return navigator.permissions;
+  } catch {
+    // Browser privacy modes can make access to the Permissions API itself throw.
+    return undefined;
+  }
 }
 
 export function readNotificationPermission(
