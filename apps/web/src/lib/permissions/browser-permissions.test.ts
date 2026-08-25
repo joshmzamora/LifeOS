@@ -60,4 +60,22 @@ describe("browser permissions", () => {
     expect(permissionAllowsAttempt("unsupported")).toBe(true);
     expect(permissionAllowsAttempt("denied")).toBe(false);
   });
+
+  it("falls back safely when accessing navigator.permissions itself throws", async () => {
+    const navigatorStub = Object.create(null, {
+      permissions: {
+        configurable: true,
+        get() {
+          throw new DOMException("Blocked", "SecurityError");
+        },
+      },
+    });
+    vi.stubGlobal("navigator", navigatorStub);
+
+    try {
+      await expect(queryBrowserPermission("geolocation")).resolves.toBe("unsupported");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
