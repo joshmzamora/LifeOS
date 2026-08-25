@@ -1,3 +1,58 @@
+.surface {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.surfaceHeader {
+  width: min(980px, 100%);
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.surfaceHeader span,
+.surfaceHeader h1 {
+  margin: 0;
+}
+
+.surfaceHeader span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.surfaceHeader h1 {
+  margin-top: 2px;
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1;
+}
+
+.surfaceHeader button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.surfaceBody {
+  width: min(980px, 100%);
+  margin: 0 auto;
+}
+
 .section {
   display: grid;
   gap: 12px;
@@ -182,6 +237,10 @@
 }
 
 @media (max-width: 520px) {
+  .surface {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+
   .heading p {
     display: none;
   }
