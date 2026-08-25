@@ -50,6 +50,10 @@ function isMajor(item: CourseWorkItem): boolean {
   return item.kind === "exam" || item.kind === "project";
 }
 
+function estimatedMinutes(item: CourseWorkItem): number {
+  return Number.isFinite(item.estimatedMinutes) ? Math.max(0, item.estimatedMinutes) : 0;
+}
+
 export function createSemesterPressureSummary(
   courses: AcademicCourse[],
   work: CourseWorkItem[],
@@ -70,7 +74,7 @@ export function createSemesterPressureSummary(
         return due >= bucketStart.getTime() && due < bucketEnd.getTime();
       })
       .map((item) => ({ ...item, courseCode: courseCodes.get(item.courseId) ?? "Course" }));
-    const totalMinutes = items.reduce((sum, item) => sum + Math.max(0, item.estimatedMinutes), 0);
+    const totalMinutes = items.reduce((sum, item) => sum + estimatedMinutes(item), 0);
     const majorCount = items.filter(isMajor).length;
     return {
       index,
@@ -91,18 +95,19 @@ export function createSemesterPressureSummary(
     return nextWeight > currentWeight ? week : current;
   }, null);
   const nextSevenDays = open.filter((item) => Date.parse(item.due) <= now.getTime() + 7 * DAY_MS);
-  const nextSevenMinutes = nextSevenDays.reduce((sum, item) => sum + Math.max(0, item.estimatedMinutes), 0);
+  const nextSevenMinutes = nextSevenDays.reduce((sum, item) => sum + estimatedMinutes(item), 0);
   const upcomingMajor = open.find((item) => isMajor(item) && Date.parse(item.due) <= now.getTime() + 10 * DAY_MS);
-  const startNow = nextSevenMinutes >= 480 || Boolean(upcomingMajor && upcomingMajor.estimatedMinutes >= 180);
+  const upcomingMajorMinutes = upcomingMajor ? estimatedMinutes(upcomingMajor) : 0;
+  const startNow = nextSevenMinutes >= 480 || Boolean(upcomingMajor && upcomingMajorMinutes >= 180);
   const startNowReason = nextSevenMinutes >= 480
     ? `${Math.round(nextSevenMinutes / 60)} hours of estimated academic work is due in the next 7 days.`
-    : upcomingMajor && upcomingMajor.estimatedMinutes >= 180
-      ? `${courseCodes.get(upcomingMajor.courseId) ?? "A course"} has a ${upcomingMajor.kind} due within 10 days that needs about ${Math.round(upcomingMajor.estimatedMinutes / 60)} hours.`
+    : upcomingMajor && upcomingMajorMinutes >= 180
+      ? `${courseCodes.get(upcomingMajor.courseId) ?? "A course"} has a ${upcomingMajor.kind} due within 10 days that needs about ${Math.round(upcomingMajorMinutes / 60)} hours.`
       : undefined;
 
   return {
     weeks,
-    totalMinutes: open.reduce((sum, item) => sum + Math.max(0, item.estimatedMinutes), 0),
+    totalMinutes: open.reduce((sum, item) => sum + estimatedMinutes(item), 0),
     openItems: open.length,
     majorItems: open.filter(isMajor).length,
     busiestWeekIndex: busiest && (busiest.totalMinutes > 0 || busiest.majorCount > 0) ? busiest.index : null,
