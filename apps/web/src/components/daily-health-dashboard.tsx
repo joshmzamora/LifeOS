@@ -1,6 +1,6 @@
 "use client";
 
-import { Droplets, Dumbbell, RotateCcw } from "lucide-react";
+import { Droplets, Dumbbell, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { loadGymState, workoutsInLastDays, type GymState } from "@/lib/gym/gym-model";
 import {
@@ -15,6 +15,8 @@ import {
 } from "@/lib/water/water-model";
 import styles from "./daily-health-dashboard.module.css";
 
+export const OPEN_HEALTH_EVENT = "lifeos:open-health";
+export const CLOSE_HEALTH_EVENT = "lifeos:close-health";
 const OPEN_GYM_EVENT = "lifeos:open-gym";
 const GYM_STATE_CHANGED_EVENT = "lifeos:gym-state-changed";
 const PERSONAL_STATE_APPLIED_EVENT = "lifeos:personal-state-applied";
@@ -76,12 +78,14 @@ export function DailyHealthDashboard() {
       if (event.key === "lifeos.gym.v1") refreshGym();
       if (event.key === "lifeos.water.v1") setWater(loadWaterState());
     };
+    const interval = window.setInterval(refreshGym, 2_000);
 
     window.addEventListener(GYM_STATE_CHANGED_EVENT, onGymChanged);
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onPersonalState);
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", refreshGym);
     return () => {
+      window.clearInterval(interval);
       window.removeEventListener(GYM_STATE_CHANGED_EVENT, onGymChanged);
       window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onPersonalState);
       window.removeEventListener("storage", onStorage);
@@ -135,7 +139,10 @@ export function DailyHealthDashboard() {
         <button
           className={`${styles.card} ${styles.gymCard}`}
           type="button"
-          onClick={() => window.dispatchEvent(new Event(OPEN_GYM_EVENT))}
+          onClick={() => {
+            window.dispatchEvent(new Event(CLOSE_HEALTH_EVENT));
+            window.dispatchEvent(new Event(OPEN_GYM_EVENT));
+          }}
         >
           <div className={styles.cardTop}>
             <span className={styles.icon}><Dumbbell aria-hidden="true" size={20} /></span>
@@ -151,5 +158,53 @@ export function DailyHealthDashboard() {
         </button>
       </div>
     </section>
+  );
+}
+
+export function DailyHealthSurface() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const openHealth = () => {
+      window.dispatchEvent(new Event("lifeos:close-profiles"));
+      window.dispatchEvent(new Event("lifeos:close-notes"));
+      window.dispatchEvent(new Event("lifeos:close-gym"));
+      setOpen(true);
+    };
+    const closeHealth = () => setOpen(false);
+
+    window.addEventListener(OPEN_HEALTH_EVENT, openHealth);
+    window.addEventListener(CLOSE_HEALTH_EVENT, closeHealth);
+    return () => {
+      window.removeEventListener(OPEN_HEALTH_EVENT, openHealth);
+      window.removeEventListener(CLOSE_HEALTH_EVENT, closeHealth);
+      delete root.dataset.lifeosHealthView;
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (open) root.dataset.lifeosHealthView = "true";
+    else delete root.dataset.lifeosHealthView;
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className={styles.surface} role="dialog" aria-modal="true" aria-labelledby="health-surface-title">
+      <header className={styles.surfaceHeader}>
+        <div>
+          <span>LifeOS</span>
+          <h1 id="health-surface-title">Health</h1>
+        </div>
+        <button type="button" aria-label="Close Health" onClick={() => setOpen(false)}>
+          <X aria-hidden="true" size={22} />
+        </button>
+      </header>
+      <div className={styles.surfaceBody}>
+        <DailyHealthDashboard />
+      </div>
+    </div>
   );
 }
