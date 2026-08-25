@@ -1,6 +1,6 @@
 import { forwardWorkspaceRequest } from "@/server/workspace-forward";
 
-const NAMESPACES = new Set(["gym", "academics", "preferences"]);
+const NAMESPACES = new Set(["gym", "water", "academics", "preferences"]);
 
 function statePath(namespace: string): string | null {
   return NAMESPACES.has(namespace)
