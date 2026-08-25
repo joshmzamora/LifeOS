@@ -10,7 +10,8 @@
   html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button,
   html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="homeIntro"] > button,
   html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="campusSubnav"] button,
-  html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="editorTitle"] button {
+  html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="editorTitle"] button,
+  html[data-lifeos-standalone="true"] [data-lifeos-utd-app-layer] [class*="panelHeader"] > button {
     min-height: 44px !important;
   }
 
