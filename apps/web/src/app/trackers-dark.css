@@ -1,0 +1,24 @@
+html[data-lifeos-theme="dark"] .tracker-brand-mark,
+html[data-lifeos-theme="dark"] .tracker-add-button,
+html[data-lifeos-theme="dark"] .tracker-filters button[data-active="true"],
+html[data-lifeos-theme="dark"] .done-control[data-checked="true"],
+html[data-lifeos-theme="dark"] .tracker-dialog-actions .primary {
+  border-color: #2f6b59;
+  background: #2f6b59;
+  color: #f4faf6;
+}
+
+html[data-lifeos-theme="dark"] .tracker-topbar {
+  border-bottom-color: var(--line);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+}
+
+html[data-lifeos-theme="dark"] .tracker-card,
+html[data-lifeos-theme="dark"] .summary-card,
+html[data-lifeos-theme="dark"] .tracker-dialog {
+  background: var(--surface);
+}
+
+html[data-lifeos-theme="dark"] .tracker-dialog-backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
