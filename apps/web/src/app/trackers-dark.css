@@ -1,6 +1,5 @@
 html[data-lifeos-theme="dark"] .tracker-brand-mark,
 html[data-lifeos-theme="dark"] .tracker-add-button,
-html[data-lifeos-theme="dark"] .tracker-filters button[data-active="true"],
 html[data-lifeos-theme="dark"] .done-control[data-checked="true"],
 html[data-lifeos-theme="dark"] .tracker-dialog-actions .primary {
   border-color: #2f6b59;
@@ -10,13 +9,37 @@ html[data-lifeos-theme="dark"] .tracker-dialog-actions .primary {
 
 html[data-lifeos-theme="dark"] .tracker-topbar {
   border-bottom-color: var(--line);
-  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  background: var(--paper);
 }
 
-html[data-lifeos-theme="dark"] .tracker-card,
-html[data-lifeos-theme="dark"] .summary-card,
+html[data-lifeos-theme="dark"] .tracker-filters button[data-active="true"],
+html[data-lifeos-theme="dark"] .tracker-filters button:hover,
+html[data-lifeos-theme="dark"] .stepper-control button:hover,
+html[data-lifeos-theme="dark"] .tracker-remove:hover {
+  background: #202724;
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="dark"] .tracker-row,
+html[data-lifeos-theme="dark"] .class-row,
+html[data-lifeos-theme="dark"] .study-breakdown > div {
+  border-color: var(--line);
+}
+
+html[data-lifeos-theme="dark"] .tracker-select-wrap select,
+html[data-lifeos-theme="dark"] .study-log-control button,
+html[data-lifeos-theme="dark"] .done-control,
+html[data-lifeos-theme="dark"] .stepper-control,
+html[data-lifeos-theme="dark"] .last-done-control,
 html[data-lifeos-theme="dark"] .tracker-dialog {
   background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="dark"] .tracker-dialog input,
+html[data-lifeos-theme="dark"] .tracker-dialog select {
+  background: #202724;
+  color: var(--ink);
 }
 
 html[data-lifeos-theme="dark"] .tracker-dialog-backdrop {
