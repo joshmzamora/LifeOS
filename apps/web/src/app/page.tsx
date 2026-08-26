@@ -1,5 +1,6 @@
 import "./dark-theme.css";
 import "./trackers.css";
+import "./trackers-dark.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { TrackerDashboard } from "@/components/tracker-dashboard";
