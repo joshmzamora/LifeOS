@@ -65,6 +65,7 @@ export function DeferWorkSessionSheet({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
+    const activeDialog: HTMLElement = dialog;
 
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusableSelector = [
@@ -77,8 +78,8 @@ export function DeferWorkSessionSheet({
     ].join(",");
 
     const focusFirst = () => {
-      const first = dialog.querySelector<HTMLElement>(focusableSelector);
-      (first ?? dialog).focus();
+      const first = activeDialog.querySelector<HTMLElement>(focusableSelector);
+      (first ?? activeDialog).focus();
     };
 
     focusFirst();
@@ -91,10 +92,10 @@ export function DeferWorkSessionSheet({
       }
       if (event.key !== "Tab") return;
 
-      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector));
+      const focusable = Array.from(activeDialog.querySelectorAll<HTMLElement>(focusableSelector));
       if (focusable.length === 0) {
         event.preventDefault();
-        dialog.focus();
+        activeDialog.focus();
         return;
       }
 
@@ -106,7 +107,7 @@ export function DeferWorkSessionSheet({
       } else if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault();
         first.focus();
-      } else if (!dialog.contains(document.activeElement)) {
+      } else if (!activeDialog.contains(document.activeElement)) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
       }
