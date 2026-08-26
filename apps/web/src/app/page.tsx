@@ -1,9 +1,10 @@
 import "./dark-theme.css";
 import "./trackers.css";
 import "./trackers-dark.css";
+import "./trackers-outlook.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
-import { TrackerDashboard } from "@/components/tracker-dashboard";
+import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
 const APPEARANCE_INIT = `(() => {
   try {
@@ -26,7 +27,7 @@ export default function Home() {
     <>
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <AppearanceController />
-      <TrackerDashboard />
+      <TrackerDashboardV2 />
       <ServiceWorkerRegistrar />
     </>
   );
