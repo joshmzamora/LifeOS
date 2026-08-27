@@ -1,4 +1,4 @@
-export type LifeNoteMode = "handwriting" | "voice";
+export type LifeNoteMode = "handwriting" | "voice" | "text";
 export type InkTool = "pen" | "highlighter";
 export type NoteLinkKind = "date" | "task" | "event" | "routine" | "course";
 
@@ -43,6 +43,8 @@ export interface LifeNote {
   updatedAt: string;
   pinned: boolean;
   links: NoteLink[];
+  tags?: string[];
+  content?: string;
   ink?: {
     pages: InkPage[];
   };
@@ -60,6 +62,22 @@ function timestampTitle(prefix: string, now: Date): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(now)}`;
+}
+
+export function createTextNote(now = new Date()): LifeNote {
+  const iso = now.toISOString();
+  return {
+    version: 1,
+    id: crypto.randomUUID(),
+    mode: "text",
+    title: "Untitled note",
+    createdAt: iso,
+    updatedAt: iso,
+    pinned: false,
+    links: [{ kind: "date", id: iso.slice(0, 10), label: "Today" }],
+    tags: [],
+    content: "",
+  };
 }
 
 export function createHandwritingNote(now = new Date()): LifeNote {
@@ -119,7 +137,7 @@ export function isLifeNote(value: unknown): value is LifeNote {
   const note = value as Partial<LifeNote>;
   return note.version === 1
     && typeof note.id === "string"
-    && (note.mode === "handwriting" || note.mode === "voice")
+    && (note.mode === "handwriting" || note.mode === "voice" || note.mode === "text")
     && typeof note.title === "string"
     && typeof note.createdAt === "string"
     && typeof note.updatedAt === "string"
@@ -129,7 +147,9 @@ export function isLifeNote(value: unknown): value is LifeNote {
 export function noteSearchText(note: LifeNote): string {
   return [
     note.title,
+    note.content ?? "",
     note.transcript ?? "",
+    ...(note.tags ?? []),
     ...note.links.map((link) => link.label),
   ].join(" ").toLowerCase();
 }
