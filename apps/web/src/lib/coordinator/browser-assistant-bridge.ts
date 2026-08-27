@@ -192,3 +192,21 @@ export async function interpretWithBrowserAssistant(
   const response = await bridgeRequest<string>("interpret", { provider, prompt, automation: true }, signal);
   return parseBrowserAssistantResponse(response);
 }
+
+export async function askBrowserAssistant(
+  provider: BrowserAssistantProvider,
+  prompt: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const wrappedPrompt = [
+    "You are helping the user with a LifeOS note.",
+    "Answer the request normally and accurately using the note context supplied below.",
+    "For the browser handoff only, return exactly one JSON object with this shape:",
+    '{"kind":"unknown","summary":"YOUR FULL ANSWER","confidence":1}',
+    "Put your complete user-facing answer in summary. Escape newlines and quotes so the object is valid JSON. Do not add markdown outside the JSON object.",
+    "",
+    prompt,
+  ].join("\n");
+  const response = await bridgeRequest<string>("interpret", { provider, prompt: wrappedPrompt, automation: true }, signal);
+  return parseBrowserAssistantResponse(response).summary;
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame, Focus, GraduationCap, Home, Sparkles, Trophy, X } from "lucide-react";
+import { Flame, Focus, GraduationCap, Home, Sparkles, StickyNote, Trophy, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const TRACKER_STORAGE_KEY = "lifeos.trackers.v1";
@@ -195,6 +195,10 @@ export function LifeOSGamification() {
     window.setTimeout(() => scrollToSelector(".study-panel"), 40);
   }
 
+  function openNotes() {
+    window.dispatchEvent(new Event("lifeos:open-notes"));
+  }
+
   return (
     <>
       <aside className="lifeos-game-dock" aria-label="LifeOS quick navigation">
@@ -207,6 +211,7 @@ export function LifeOSGamification() {
           <button type="button" onClick={openToday}><Home size={18} aria-hidden="true" /><span>Today</span></button>
           <button type="button" data-alert={score.attention > 0} onClick={openFocus}><Focus size={18} aria-hidden="true" /><span>Focus</span>{score.attention > 0 && <b>{score.attention}</b>}</button>
           <button type="button" onClick={openStudy}><GraduationCap size={18} aria-hidden="true" /><span>Study</span></button>
+          <button type="button" onClick={openNotes}><StickyNote size={18} aria-hidden="true" /><span>Notes</span></button>
           <button type="button" onClick={() => setProgressOpen(true)}><Trophy size={18} aria-hidden="true" /><span>Progress</span></button>
         </nav>
       </aside>
