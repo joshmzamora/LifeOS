@@ -18,4 +18,8 @@
   .lifeos-dock-actions button {
     min-width: 0;
   }
+
+  [aria-label="LifeOS Notes"] > header > button:last-child {
+    font-size: 0;
+  }
 }
