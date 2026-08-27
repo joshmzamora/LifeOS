@@ -6,6 +6,7 @@ import "./lifeos-gamification.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSGamification } from "@/components/lifeos-gamification";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
+import { TextNotesSurface } from "@/components/text-notes-surface";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
 const APPEARANCE_INIT = `(() => {
@@ -31,6 +32,7 @@ export default function Home() {
       <AppearanceController />
       <TrackerDashboardV2 />
       <LifeOSGamification />
+      <TextNotesSurface />
       <ServiceWorkerRegistrar />
     </>
   );
