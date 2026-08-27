@@ -2,7 +2,9 @@ import "./dark-theme.css";
 import "./trackers.css";
 import "./trackers-dark.css";
 import "./trackers-outlook.css";
+import "./lifeos-gamification.css";
 import { AppearanceController } from "@/components/appearance-controller";
+import { LifeOSGamification } from "@/components/lifeos-gamification";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
@@ -28,6 +30,7 @@ export default function Home() {
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <AppearanceController />
       <TrackerDashboardV2 />
+      <LifeOSGamification />
       <ServiceWorkerRegistrar />
     </>
   );
