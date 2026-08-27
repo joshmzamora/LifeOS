@@ -181,7 +181,15 @@ export function getOutlookCalendarConnectionState(): OutlookCalendarConnectionSt
 }
 
 export async function beginOutlookCalendarAuthorization(): Promise<void> {
-  const id = await clientId();
+  let id: string;
+  try {
+    id = await clientId();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Outlook Fast Sync is unavailable right now.";
+    window.alert(message);
+    return;
+  }
+
   const pending: PendingOAuth = {
     verifier: randomUrlSafe(48),
     state: randomUrlSafe(24),
