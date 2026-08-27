@@ -118,6 +118,7 @@ function scoreSnapshot(snapshot: Snapshot): Score {
   let streak = 0;
   const cursor = new Date();
   cursor.setHours(12, 0, 0, 0);
+  if (!wonDay(snapshot, dateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
   while (streak < 365 && wonDay(snapshot, dateKey(cursor))) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
