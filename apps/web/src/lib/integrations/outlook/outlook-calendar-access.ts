@@ -1,20 +1,10 @@
 "use client";
 
-const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
-const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
-const SCOPES = [
-  "openid",
-  "profile",
-  "offline_access",
-  "https://graph.microsoft.com/Calendars.ReadBasic",
-] as const;
-
-const TOKEN_STORAGE_KEY = "lifeos.outlook.calendar.tokens.v1";
-const OAUTH_STORAGE_KEY = "lifeos.outlook.calendar.oauth.v1";
-const OAUTH_STATE_MAX_AGE_MS = 15 * 60 * 1000;
-const MAX_CALENDARS = 25;
-const PAGE_SIZE = 100;
-const MAX_PAGES = 3;
+const OUTLOOK_LINK_KEY = "lifeos.outlook.calendar.private-link.v1";
+const OUTLOOK_SELECTED_KEY = "lifeos.outlook.study.calendars.v1";
+const PRIVATE_CALENDAR_ID = "outlook-private-link";
+const DEFAULT_TIME_ZONE = "America/Chicago";
+const DAY_MS = 86_400_000;
 
 export interface OutlookCalendarConnectionState {
   configured: boolean;
@@ -38,309 +28,398 @@ export interface OutlookCalendarEvent {
   location?: string;
 }
 
-interface StoredTokens {
-  accessToken: string;
-  refreshToken?: string;
-  expiresAt: number;
-  accountLabel?: string;
+interface IcsProperty {
+  value: string;
+  params: Record<string, string>;
 }
 
-interface PendingOAuth {
-  verifier: string;
-  state: string;
-  redirectUri: string;
-  createdAt: number;
+interface IcsDate {
+  date: Date;
+  allDay: boolean;
+  timeZone: string;
+  parts: {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+  };
 }
 
-interface TokenResponse {
-  access_token?: string;
-  refresh_token?: string;
-  expires_in?: number;
-  id_token?: string;
-  error?: string;
-  error_description?: string;
+interface IcsEvent {
+  uid: string;
+  title: string;
+  location: string;
+  start: IcsDate;
+  end: IcsDate;
+  rule?: Record<string, string>;
+  exdates: Date[];
 }
 
-function clientId(): string {
-  return process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID?.trim() ?? "";
-}
+const WINDOWS_TIME_ZONES: Record<string, string> = {
+  "Central Standard Time": "America/Chicago",
+  "Eastern Standard Time": "America/New_York",
+  "Mountain Standard Time": "America/Denver",
+  "Pacific Standard Time": "America/Los_Angeles",
+  "US Eastern Standard Time": "America/Indiana/Indianapolis",
+  "UTC": "UTC",
+};
 
 function storageAvailable(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 }
 
-function readJson<T>(key: string): T | null {
-  if (!storageAvailable()) return null;
+function privateCalendarUrl(): string {
+  if (!storageAvailable()) return "";
+  return window.localStorage.getItem(OUTLOOK_LINK_KEY)?.trim() ?? "";
+}
+
+function normalizePublishedUrl(raw: string): string | null {
+  const value = raw.trim().replace(/^webcal:\/\//i, "https://");
   try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw) as T : null;
+    const url = new URL(value);
+    if (url.protocol !== "https:") return null;
+    const host = url.hostname.toLowerCase();
+    const looksLikeOutlook = host.includes("outlook") || host.includes("office365") || host.includes("office.com");
+    if (!looksLikeOutlook) return null;
+    return url.toString();
   } catch {
     return null;
   }
 }
 
-function base64Url(data: Uint8Array): string {
-  let binary = "";
-  for (const byte of data) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function randomUrlSafe(bytes: number): string {
-  return base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
-}
-
-async function sha256UrlSafe(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return base64Url(new Uint8Array(digest));
-}
-
-function accountLabelFromIdToken(idToken?: string): string | undefined {
-  if (!idToken) return undefined;
-  try {
-    const payload = idToken.split(".")[1];
-    if (!payload) return undefined;
-    const padded = payload.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(payload.length / 4) * 4, "=");
-    const decoded = JSON.parse(atob(padded)) as { preferred_username?: unknown; name?: unknown };
-    if (typeof decoded.preferred_username === "string" && decoded.preferred_username.trim()) return decoded.preferred_username.trim();
-    if (typeof decoded.name === "string" && decoded.name.trim()) return decoded.name.trim();
-  } catch {
-    return undefined;
-  }
-  return undefined;
-}
-
-function readTokens(): StoredTokens | null {
-  const value = readJson<StoredTokens>(TOKEN_STORAGE_KEY);
-  return value && typeof value.accessToken === "string" && typeof value.expiresAt === "number" ? value : null;
-}
-
-function saveTokens(response: TokenResponse, previous?: StoredTokens | null): StoredTokens {
-  if (!response.access_token) throw new Error(response.error_description || response.error || "Microsoft did not return an access token.");
-  const next: StoredTokens = {
-    accessToken: response.access_token,
-    refreshToken: response.refresh_token ?? previous?.refreshToken,
-    expiresAt: Date.now() + Math.max(60, response.expires_in ?? 3600) * 1000,
-    accountLabel: accountLabelFromIdToken(response.id_token) ?? previous?.accountLabel,
-  };
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(next));
-  return next;
-}
-
-async function tokenRequest(params: URLSearchParams): Promise<TokenResponse> {
-  const response = await fetch(`${AUTHORITY}/token`, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: params,
-  });
-  const body = await response.json() as TokenResponse;
-  if (!response.ok || !body.access_token) throw new Error(body.error_description || body.error || `Microsoft sign-in failed with ${response.status}.`);
-  return body;
-}
-
-function redirectUri(): string {
-  return `${window.location.origin}/`;
-}
-
-function cleanupOAuthQuery(): void {
-  const url = new URL(window.location.href);
-  for (const key of ["code", "state", "session_state", "error", "error_description", "error_uri"]) url.searchParams.delete(key);
-  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-}
-
 export function getOutlookCalendarConnectionState(): OutlookCalendarConnectionState {
-  const tokens = readTokens();
+  const connected = Boolean(privateCalendarUrl());
   return {
-    configured: Boolean(clientId()),
-    connected: Boolean(clientId() && tokens?.accessToken),
-    ...(tokens?.accountLabel ? { accountLabel: tokens.accountLabel } : {}),
+    configured: true,
+    connected,
+    ...(connected ? { accountLabel: "Private calendar link" } : {}),
   };
 }
 
 export async function beginOutlookCalendarAuthorization(): Promise<void> {
-  const id = clientId();
-  if (!id) throw new Error("Outlook calendar access is not configured on this LifeOS deployment.");
-  const pending: PendingOAuth = {
-    verifier: randomUrlSafe(48),
-    state: randomUrlSafe(24),
-    redirectUri: redirectUri(),
-    createdAt: Date.now(),
-  };
-  window.localStorage.setItem(OAUTH_STORAGE_KEY, JSON.stringify(pending));
-  const challenge = await sha256UrlSafe(pending.verifier);
-  const url = new URL(`${AUTHORITY}/authorize`);
-  url.searchParams.set("client_id", id);
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set("redirect_uri", pending.redirectUri);
-  url.searchParams.set("response_mode", "query");
-  url.searchParams.set("scope", SCOPES.join(" "));
-  url.searchParams.set("state", pending.state);
-  url.searchParams.set("code_challenge", challenge);
-  url.searchParams.set("code_challenge_method", "S256");
-  url.searchParams.set("prompt", "select_account");
-  window.location.assign(url.toString());
+  if (typeof window === "undefined") return;
+  const existing = privateCalendarUrl();
+  const raw = window.prompt(
+    "Paste your private Outlook ICS calendar link.\n\nGet it in Outlook web: Settings → Calendar → Shared calendars → Publish a calendar → choose details → Publish → copy the ICS link.\n\nLifeOS keeps the link on this device and uses it only to read your calendar.",
+    existing,
+  );
+  if (raw === null) return;
+  const normalized = normalizePublishedUrl(raw);
+  if (!normalized) {
+    window.alert("That does not look like an Outlook published ICS link. Copy the ICS link from Outlook's Publish a calendar section.");
+    return;
+  }
+  window.localStorage.setItem(OUTLOOK_LINK_KEY, normalized);
+  window.localStorage.setItem(OUTLOOK_SELECTED_KEY, JSON.stringify([PRIVATE_CALENDAR_ID]));
+  window.location.reload();
 }
 
 export async function completeOutlookCalendarAuthorization(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
-  const url = new URL(window.location.href);
-  const code = url.searchParams.get("code");
-  const returnedState = url.searchParams.get("state");
-  const oauthError = url.searchParams.get("error_description") || url.searchParams.get("error");
-  if (!code && !oauthError) return false;
-
-  try {
-    if (oauthError) throw new Error(oauthError);
-    const pending = readJson<PendingOAuth>(OAUTH_STORAGE_KEY);
-    if (!code || !pending || !returnedState || pending.state !== returnedState || Date.now() - pending.createdAt > OAUTH_STATE_MAX_AGE_MS) {
-      throw new Error("Microsoft sign-in could not be verified. Connect Outlook again.");
-    }
-    const id = clientId();
-    if (!id) throw new Error("Outlook calendar access is not configured.");
-    const body = await tokenRequest(new URLSearchParams({
-      client_id: id,
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: pending.redirectUri,
-      code_verifier: pending.verifier,
-      scope: SCOPES.join(" "),
-    }));
-    saveTokens(body, readTokens());
-    return true;
-  } finally {
-    window.localStorage.removeItem(OAUTH_STORAGE_KEY);
-    cleanupOAuthQuery();
-  }
+  return false;
 }
 
 export function disconnectOutlookCalendar(): void {
   if (!storageAvailable()) return;
-  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.localStorage.removeItem(OAUTH_STORAGE_KEY);
-}
-
-async function accessToken(forceRefresh = false): Promise<string> {
-  const id = clientId();
-  const previous = readTokens();
-  if (!id || !previous) throw new Error("Connect Outlook before reading calendars.");
-  if (!forceRefresh && previous.expiresAt > Date.now() + 60_000) return previous.accessToken;
-  if (!previous.refreshToken) {
-    disconnectOutlookCalendar();
-    throw new Error("Your Outlook session expired. Connect Outlook again.");
-  }
-  try {
-    const body = await tokenRequest(new URLSearchParams({
-      client_id: id,
-      grant_type: "refresh_token",
-      refresh_token: previous.refreshToken,
-      scope: SCOPES.join(" "),
-    }));
-    return saveTokens(body, previous).accessToken;
-  } catch (error) {
-    disconnectOutlookCalendar();
-    throw error;
-  }
-}
-
-async function graphFetch(url: string): Promise<Response> {
-  let token = await accessToken();
-  let response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
-  if (response.status === 401) {
-    token = await accessToken(true);
-    response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
-  }
-  if (!response.ok) {
-    let message = `Microsoft Graph request failed with ${response.status}.`;
-    try {
-      const body = await response.json() as { error?: { message?: unknown } };
-      if (typeof body.error?.message === "string" && body.error.message.trim()) message = body.error.message.trim();
-    } catch {
-      // Keep the status fallback.
-    }
-    throw new Error(message);
-  }
-  return response;
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
+  window.localStorage.removeItem(OUTLOOK_LINK_KEY);
+  window.localStorage.removeItem(OUTLOOK_SELECTED_KEY);
 }
 
 export async function listOutlookCalendars(): Promise<OutlookCalendarChoice[]> {
-  const url = new URL(`${GRAPH_ROOT}/me/calendars`);
-  url.searchParams.set("$select", "id,name");
-  url.searchParams.set("$top", String(MAX_CALENDARS));
-  const response = await graphFetch(url.toString());
-  const body = await response.json() as { value?: Array<{ id?: unknown; name?: unknown }> };
-  if (!Array.isArray(body.value)) return [];
-  return body.value.flatMap((item) => {
-    const id = text(item.id);
-    const name = text(item.name) || "Outlook";
-    return id && !/^LifeOS\s*-\s*/i.test(name) ? [{ id, name }] : [];
-  }).slice(0, MAX_CALENDARS);
+  if (!privateCalendarUrl()) return [];
+  return [{ id: PRIVATE_CALENDAR_ID, name: "Outlook calendar" }];
 }
 
-function normalizeGraphDate(value: unknown): string | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const raw = text((value as { dateTime?: unknown }).dateTime);
-  if (!raw) return null;
-  const parsed = new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(raw) ? raw : `${raw}Z`);
-  return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
+function unfoldIcs(input: string): string[] {
+  return input
+    .replace(/\r\n[ \t]/g, "")
+    .replace(/\n[ \t]/g, "")
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd());
 }
 
-async function fetchCalendarWindow(calendar: OutlookCalendarChoice, start: string, end: string): Promise<OutlookCalendarEvent[]> {
-  const url = new URL(`${GRAPH_ROOT}/me/calendars/${encodeURIComponent(calendar.id)}/calendarView`);
-  url.searchParams.set("startDateTime", start);
-  url.searchParams.set("endDateTime", end);
-  url.searchParams.set("$select", "id,subject,start,end,isAllDay,isCancelled,location");
-  url.searchParams.set("$top", String(PAGE_SIZE));
+function parseProperty(line: string): { name: string; property: IcsProperty } | null {
+  const colon = line.indexOf(":");
+  if (colon <= 0) return null;
+  const head = line.slice(0, colon);
+  const value = line.slice(colon + 1);
+  const pieces = head.split(";");
+  const name = (pieces.shift() ?? "").toUpperCase();
+  if (!name) return null;
+  const params: Record<string, string> = {};
+  for (const piece of pieces) {
+    const equals = piece.indexOf("=");
+    if (equals <= 0) continue;
+    params[piece.slice(0, equals).toUpperCase()] = piece.slice(equals + 1).replace(/^"|"$/g, "");
+  }
+  return { name, property: { value, params } };
+}
 
-  const events: OutlookCalendarEvent[] = [];
-  let next: string | null = url.toString();
-  let pages = 0;
-  while (next && pages < MAX_PAGES) {
-    pages += 1;
-    const response = await graphFetch(next);
-    const body = await response.json() as {
-      value?: Array<{
-        id?: unknown;
-        subject?: unknown;
-        start?: unknown;
-        end?: unknown;
-        isAllDay?: unknown;
-        isCancelled?: unknown;
-        location?: unknown;
-      }>;
-      "@odata.nextLink"?: unknown;
-    };
-    for (const item of body.value ?? []) {
-      if (item.isCancelled === true) continue;
-      const id = text(item.id);
-      const startValue = normalizeGraphDate(item.start);
-      const endValue = normalizeGraphDate(item.end);
-      if (!id || !startValue || !endValue) continue;
-      const location = item.location && typeof item.location === "object" && !Array.isArray(item.location)
-        ? text((item.location as { displayName?: unknown }).displayName)
-        : "";
-      events.push({
-        id,
-        calendarId: calendar.id,
-        calendarName: calendar.name,
-        title: text(item.subject) || "Untitled event",
-        start: startValue,
-        end: endValue,
-        allDay: item.isAllDay === true,
-        ...(location ? { location } : {}),
-      });
+function text(value: string): string {
+  return value
+    .replace(/\\n/gi, "\n")
+    .replace(/\\,/g, ",")
+    .replace(/\\;/g, ";")
+    .replace(/\\\\/g, "\\")
+    .trim();
+}
+
+function normalizedTimeZone(raw?: string): string {
+  if (!raw) return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE;
+  const decoded = raw.replace(/^"|"$/g, "");
+  if (WINDOWS_TIME_ZONES[decoded]) return WINDOWS_TIME_ZONES[decoded];
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: decoded }).format(new Date());
+    return decoded;
+  } catch {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE;
+  }
+}
+
+function partsInZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const record = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+  return {
+    year: Number(record.year),
+    month: Number(record.month),
+    day: Number(record.day),
+    hour: Number(record.hour),
+    minute: Number(record.minute),
+    second: Number(record.second),
+  };
+}
+
+function zonedDate(parts: IcsDate["parts"], timeZone: string): Date {
+  const desired = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+  let guess = desired;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const actual = partsInZone(new Date(guess), timeZone);
+    const rendered = Date.UTC(actual.year, actual.month - 1, actual.day, actual.hour, actual.minute, actual.second);
+    const difference = desired - rendered;
+    guess += difference;
+    if (difference === 0) break;
+  }
+  return new Date(guess);
+}
+
+function rawParts(value: string): IcsDate["parts"] | null {
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?)?/.exec(value);
+  if (!match) return null;
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+    hour: Number(match[4] ?? 0),
+    minute: Number(match[5] ?? 0),
+    second: Number(match[6] ?? 0),
+  };
+}
+
+function parseIcsDate(property: IcsProperty): IcsDate | null {
+  const value = property.value.trim();
+  const parts = rawParts(value);
+  if (!parts) return null;
+  const allDay = property.params.VALUE?.toUpperCase() === "DATE" || !value.includes("T");
+  const timeZone = normalizedTimeZone(property.params.TZID);
+  let date: Date;
+  if (/Z$/i.test(value)) {
+    date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second));
+  } else {
+    date = zonedDate(parts, timeZone);
+  }
+  return Number.isFinite(date.getTime()) ? { date, allDay, timeZone, parts } : null;
+}
+
+function parseRule(value: string): Record<string, string> {
+  const rule: Record<string, string> = {};
+  for (const piece of value.split(";")) {
+    const equals = piece.indexOf("=");
+    if (equals <= 0) continue;
+    rule[piece.slice(0, equals).toUpperCase()] = piece.slice(equals + 1);
+  }
+  return rule;
+}
+
+function eventBlocks(input: string): Map<string, IcsProperty[]>[] {
+  const blocks: Map<string, IcsProperty[]>[] = [];
+  let current: Map<string, IcsProperty[]> | null = null;
+  for (const line of unfoldIcs(input)) {
+    if (line === "BEGIN:VEVENT") {
+      current = new Map();
+      continue;
     }
-    next = text(body["@odata.nextLink"]) || null;
+    if (line === "END:VEVENT") {
+      if (current) blocks.push(current);
+      current = null;
+      continue;
+    }
+    if (!current) continue;
+    const parsed = parseProperty(line);
+    if (!parsed) continue;
+    const values = current.get(parsed.name) ?? [];
+    values.push(parsed.property);
+    current.set(parsed.name, values);
+  }
+  return blocks;
+}
+
+function first(block: Map<string, IcsProperty[]>, name: string): IcsProperty | undefined {
+  return block.get(name)?.[0];
+}
+
+function parseEvents(input: string): IcsEvent[] {
+  const events: IcsEvent[] = [];
+  for (const block of eventBlocks(input)) {
+    if (first(block, "STATUS")?.value.toUpperCase() === "CANCELLED") continue;
+    const startProperty = first(block, "DTSTART");
+    if (!startProperty) continue;
+    const start = parseIcsDate(startProperty);
+    if (!start) continue;
+    const endProperty = first(block, "DTEND");
+    const parsedEnd = endProperty ? parseIcsDate(endProperty) : null;
+    const fallbackMs = start.allDay ? DAY_MS : 60 * 60_000;
+    const end: IcsDate = parsedEnd ?? {
+      ...start,
+      date: new Date(start.date.getTime() + fallbackMs),
+    };
+    if (end.date <= start.date) end.date = new Date(start.date.getTime() + fallbackMs);
+    const exdates = (block.get("EXDATE") ?? []).flatMap((property) => property.value.split(",").flatMap((value) => {
+      const parsed = parseIcsDate({ ...property, value });
+      return parsed ? [parsed.date] : [];
+    }));
+    const uid = text(first(block, "UID")?.value ?? crypto.randomUUID());
+    events.push({
+      uid,
+      title: text(first(block, "SUMMARY")?.value ?? "Untitled event") || "Untitled event",
+      location: text(first(block, "LOCATION")?.value ?? ""),
+      start,
+      end,
+      ...(first(block, "RRULE") ? { rule: parseRule(first(block, "RRULE")!.value) } : {}),
+      exdates,
+    });
   }
   return events;
 }
 
+function weekdayCode(date: Date): string {
+  return ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][date.getUTCDay()];
+}
+
+function untilDate(value: string | undefined, timeZone: string): Date | null {
+  if (!value) return null;
+  return parseIcsDate({ value, params: { TZID: timeZone } })?.date ?? null;
+}
+
+function occurrenceEvent(event: IcsEvent, start: Date, duration: number): OutlookCalendarEvent {
+  return {
+    id: `${event.uid}:${start.toISOString()}`,
+    calendarId: PRIVATE_CALENDAR_ID,
+    calendarName: "Outlook calendar",
+    title: event.title,
+    start: start.toISOString(),
+    end: new Date(start.getTime() + duration).toISOString(),
+    allDay: event.start.allDay,
+    ...(event.location ? { location: event.location } : {}),
+  };
+}
+
+function overlaps(start: Date, end: Date, rangeStart: Date, rangeEnd: Date): boolean {
+  return start < rangeEnd && end > rangeStart;
+}
+
+function expandEvent(event: IcsEvent, rangeStart: Date, rangeEnd: Date): OutlookCalendarEvent[] {
+  const duration = Math.max(60_000, event.end.date.getTime() - event.start.date.getTime());
+  if (!event.rule) {
+    return overlaps(event.start.date, event.end.date, rangeStart, rangeEnd)
+      ? [occurrenceEvent(event, event.start.date, duration)]
+      : [];
+  }
+
+  const frequency = event.rule.FREQ?.toUpperCase();
+  if (frequency !== "DAILY" && frequency !== "WEEKLY") {
+    return overlaps(event.start.date, event.end.date, rangeStart, rangeEnd)
+      ? [occurrenceEvent(event, event.start.date, duration)]
+      : [];
+  }
+
+  const interval = Math.max(1, Number.parseInt(event.rule.INTERVAL ?? "1", 10) || 1);
+  const until = untilDate(event.rule.UNTIL, event.start.timeZone);
+  const byDay = (event.rule.BYDAY ?? "")
+    .split(",")
+    .map((value) => value.replace(/[^A-Z]/gi, "").toUpperCase())
+    .filter(Boolean);
+  const startLocalDay = Date.UTC(event.start.parts.year, event.start.parts.month - 1, event.start.parts.day);
+  const rangeParts = partsInZone(new Date(rangeStart.getTime() - DAY_MS), event.start.timeZone);
+  const endParts = partsInZone(new Date(rangeEnd.getTime() + DAY_MS), event.start.timeZone);
+  const firstDay = Math.max(startLocalDay, Date.UTC(rangeParts.year, rangeParts.month - 1, rangeParts.day));
+  const lastDay = Date.UTC(endParts.year, endParts.month - 1, endParts.day);
+  const result: OutlookCalendarEvent[] = [];
+
+  for (let day = firstDay, iterations = 0; day <= lastDay && iterations < 4000; day += DAY_MS, iterations += 1) {
+    const diffDays = Math.floor((day - startLocalDay) / DAY_MS);
+    if (diffDays < 0) continue;
+    const dayDate = new Date(day);
+    const matches = frequency === "DAILY"
+      ? diffDays % interval === 0
+      : Math.floor(diffDays / 7) % interval === 0
+        && (byDay.length ? byDay.includes(weekdayCode(dayDate)) : weekdayCode(dayDate) === weekdayCode(new Date(startLocalDay)));
+    if (!matches) continue;
+
+    const occurrence = zonedDate({
+      year: dayDate.getUTCFullYear(),
+      month: dayDate.getUTCMonth() + 1,
+      day: dayDate.getUTCDate(),
+      hour: event.start.parts.hour,
+      minute: event.start.parts.minute,
+      second: event.start.parts.second,
+    }, event.start.timeZone);
+    if (until && occurrence > until) continue;
+    if (event.exdates.some((date) => Math.abs(date.getTime() - occurrence.getTime()) < 60_000)) continue;
+    const occurrenceEnd = new Date(occurrence.getTime() + duration);
+    if (overlaps(occurrence, occurrenceEnd, rangeStart, rangeEnd)) result.push(occurrenceEvent(event, occurrence, duration));
+  }
+  return result;
+}
+
+export function parseOutlookCalendarIcs(input: string, rangeStart: Date, rangeEnd: Date): OutlookCalendarEvent[] {
+  if (!input.includes("BEGIN:VCALENDAR")) throw new Error("Outlook did not return a valid ICS calendar.");
+  const unique = new Map<string, OutlookCalendarEvent>();
+  for (const event of parseEvents(input).flatMap((item) => expandEvent(item, rangeStart, rangeEnd))) {
+    unique.set(`${event.id}:${event.start}`, event);
+  }
+  return [...unique.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+
 export async function fetchSelectedOutlookEvents(calendarIds: string[], start: Date, end: Date): Promise<OutlookCalendarEvent[]> {
-  if (calendarIds.length === 0) return [];
-  const calendars = await listOutlookCalendars();
-  const selected = calendars.filter((calendar) => calendarIds.includes(calendar.id));
-  const groups = await Promise.all(selected.map((calendar) => fetchCalendarWindow(calendar, start.toISOString(), end.toISOString())));
-  return groups.flat().sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  if (!calendarIds.includes(PRIVATE_CALENDAR_ID)) return [];
+  const url = privateCalendarUrl();
+  if (!url) return [];
+  const response = await fetch("/api/outlook/ics", {
+    method: "POST",
+    cache: "no-store",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  if (!response.ok) {
+    let message = `Outlook calendar refresh failed with ${response.status}.`;
+    try {
+      const payload = await response.json() as { error?: unknown };
+      if (typeof payload.error === "string" && payload.error.trim()) message = payload.error.trim();
+    } catch {
+      // Keep the stable fallback.
+    }
+    throw new Error(message);
+  }
+  const ics = await response.text();
+  return parseOutlookCalendarIcs(ics, start, end);
 }
