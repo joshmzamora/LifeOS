@@ -2,6 +2,7 @@
 
 const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
+const CONFIG_ENDPOINT = "/api/integrations/outlook/config";
 const SCOPES = [
   "openid",
   "profile",
@@ -61,8 +62,29 @@ interface TokenResponse {
   error_description?: string;
 }
 
-function clientId(): string {
-  return process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID?.trim() ?? "";
+interface OutlookDeploymentConfig {
+  configured?: unknown;
+  clientId?: unknown;
+}
+
+let cachedClientId = process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID?.trim() ?? "";
+
+async function clientId(): Promise<string> {
+  if (cachedClientId) return cachedClientId;
+
+  let response: Response;
+  try {
+    response = await fetch(CONFIG_ENDPOINT, { cache: "no-store" });
+  } catch {
+    throw new Error("LifeOS could not load Outlook Fast Sync configuration.");
+  }
+
+  if (!response.ok) throw new Error("LifeOS could not load Outlook Fast Sync configuration.");
+  const body = await response.json() as OutlookDeploymentConfig;
+  const id = typeof body.clientId === "string" ? body.clientId.trim() : "";
+  if (!id) throw new Error("Outlook Fast Sync has not been enabled for this LifeOS deployment yet.");
+  cachedClientId = id;
+  return id;
 }
 
 function storageAvailable(): boolean {
@@ -150,15 +172,16 @@ function cleanupOAuthQuery(): void {
 export function getOutlookCalendarConnectionState(): OutlookCalendarConnectionState {
   const tokens = readTokens();
   return {
-    configured: Boolean(clientId()),
-    connected: Boolean(clientId() && tokens?.accessToken),
+    // Outlook support is a LifeOS capability. Deployment configuration is
+    // resolved internally only when a connection is started.
+    configured: true,
+    connected: Boolean(tokens?.accessToken),
     ...(tokens?.accountLabel ? { accountLabel: tokens.accountLabel } : {}),
   };
 }
 
 export async function beginOutlookCalendarAuthorization(): Promise<void> {
-  const id = clientId();
-  if (!id) throw new Error("Outlook calendar access is not configured on this LifeOS deployment.");
+  const id = await clientId();
   const pending: PendingOAuth = {
     verifier: randomUrlSafe(48),
     state: randomUrlSafe(24),
@@ -194,8 +217,7 @@ export async function completeOutlookCalendarAuthorization(): Promise<boolean> {
     if (!code || !pending || !returnedState || pending.state !== returnedState || Date.now() - pending.createdAt > OAUTH_STATE_MAX_AGE_MS) {
       throw new Error("Microsoft sign-in could not be verified. Connect Outlook again.");
     }
-    const id = clientId();
-    if (!id) throw new Error("Outlook calendar access is not configured.");
+    const id = await clientId();
     const body = await tokenRequest(new URLSearchParams({
       client_id: id,
       grant_type: "authorization_code",
@@ -219,9 +241,9 @@ export function disconnectOutlookCalendar(): void {
 }
 
 async function accessToken(forceRefresh = false): Promise<string> {
-  const id = clientId();
+  const id = await clientId();
   const previous = readTokens();
-  if (!id || !previous) throw new Error("Connect Outlook before reading calendars.");
+  if (!previous) throw new Error("Connect Outlook before reading calendars.");
   if (!forceRefresh && previous.expiresAt > Date.now() + 60_000) return previous.accessToken;
   if (!previous.refreshToken) {
     disconnectOutlookCalendar();
