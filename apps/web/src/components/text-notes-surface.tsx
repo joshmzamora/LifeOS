@@ -143,27 +143,34 @@ export function TextNotesSurface() {
     return notes.filter((note) => noteSearchText(note).includes(query));
   }, [notes, search]);
 
+  const cancelPendingSave = useCallback((id: string) => {
+    const timer = saveTimers.current.get(id);
+    if (timer === undefined) return;
+    window.clearTimeout(timer);
+    saveTimers.current.delete(id);
+  }, []);
+
   const persistSoon = useCallback((next: LifeNote) => {
-    const currentTimer = saveTimers.current.get(next.id);
-    if (currentTimer !== undefined) window.clearTimeout(currentTimer);
+    cancelPendingSave(next.id);
     setSaveState("saving");
     const timer = window.setTimeout(() => {
       saveTimers.current.delete(next.id);
       void saveNote(next).then((source) => setSaveState(source === "cloud" ? "saved" : "offline"));
     }, 450);
     saveTimers.current.set(next.id, timer);
-  }, []);
+  }, [cancelPendingSave]);
 
   const replaceNote = useCallback((next: LifeNote, immediate = false) => {
     setNotes((current) => sortedNotes([next, ...current.filter((note) => note.id !== next.id)]));
     notesRef.current = sortedNotes([next, ...notesRef.current.filter((note) => note.id !== next.id)]);
     if (immediate) {
+      cancelPendingSave(next.id);
       setSaveState("saving");
       void saveNote(next).then((source) => setSaveState(source === "cloud" ? "saved" : "offline"));
     } else {
       persistSoon(next);
     }
-  }, [persistSoon]);
+  }, [cancelPendingSave, persistSoon]);
 
   const createNote = useCallback(() => {
     const note = createTextNote();
@@ -199,6 +206,7 @@ export function TextNotesSurface() {
 
   async function removeSelected() {
     if (!selected || !window.confirm(`Delete “${selected.title}”?`)) return;
+    cancelPendingSave(selected.id);
     const next = notes.filter((note) => note.id !== selected.id);
     setNotes(next);
     notesRef.current = next;
@@ -284,7 +292,7 @@ export function TextNotesSurface() {
       <header className={styles.topbar}>
         <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Notes"><X size={19} /></button>
         <div className={styles.heading}><strong>Notes</strong><small data-state={saveState}>{saveState === "saving" ? "Saving…" : saveState === "offline" ? "Saved offline" : "Synced"}</small></div>
-        <button type="button" className={styles.newButton} onClick={createNote}><Plus size={17} /> New note</button>
+        <button type="button" className={styles.newButton} onClick={createNote}><Plus size={17} /><span>New note</span></button>
       </header>
 
       <div className={styles.workspace} data-mobile-list={mobileList || !selected}>
