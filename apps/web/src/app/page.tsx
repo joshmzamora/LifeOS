@@ -3,6 +3,7 @@ import "./trackers.css";
 import "./trackers-dark.css";
 import "./trackers-outlook.css";
 import "./lifeos-gamification.css";
+import "./lifeos-notes-nav.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSGamification } from "@/components/lifeos-gamification";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
