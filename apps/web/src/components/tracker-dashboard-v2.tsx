@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, ChevronDown, Minus, Plus, RefreshCw, RotateCcw, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, Minus, Plus, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   beginOutlookCalendarAuthorization,
   completeOutlookCalendarAuthorization,
@@ -24,6 +24,9 @@ type Tracker = {
   unit?: string;
   goal?: number;
   intervalDays?: number;
+  scheduleDays?: number[];
+  scheduleDaysOfMonth?: number[];
+  createdAt?: string;
   logs: Record<string, number>;
   lastDone?: string;
   custom?: boolean;
@@ -31,6 +34,18 @@ type Tracker = {
 
 type TrackerState = { trackers: Tracker[] };
 type StudyState = Record<string, Record<string, number>>;
+
+type DueState = {
+  kind: "not-due" | "due-today" | "overdue";
+  label: string;
+  urgency: number;
+};
+
+type UndoState = {
+  label: string;
+  trackers: TrackerState;
+  study: StudyState;
+};
 
 type Course = {
   id: string;
@@ -89,22 +104,22 @@ const DEFAULT_TRACKERS: Tracker[] = [
   { id: "brush", name: "Brush teeth", category: "Hygiene", type: "number", unit: "x", goal: 2, logs: {} },
   { id: "floss", name: "Floss", category: "Hygiene", type: "done", logs: {} },
   { id: "skincare", name: "Skincare", category: "Hygiene", type: "done", logs: {} },
-  { id: "laundry", name: "Laundry", category: "Room", type: "lastDone", intervalDays: 7, logs: {} },
-  { id: "trash", name: "Take out trash", category: "Room", type: "lastDone", intervalDays: 3, logs: {} },
-  { id: "dishes", name: "Dishes", category: "Room", type: "lastDone", intervalDays: 1, logs: {} },
-  { id: "clean-room", name: "Clean room", category: "Room", type: "lastDone", intervalDays: 7, logs: {} },
-  { id: "sheets", name: "Wash sheets", category: "Room", type: "lastDone", intervalDays: 14, logs: {} },
-  { id: "towels", name: "Wash towels", category: "Room", type: "lastDone", intervalDays: 7, logs: {} },
-  { id: "bathroom", name: "Clean bathroom", category: "Room", type: "lastDone", intervalDays: 7, logs: {} },
+  { id: "laundry", name: "Laundry", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [6], logs: {} },
+  { id: "trash", name: "Take out trash", category: "Room", type: "lastDone", intervalDays: 3, scheduleDays: [1, 4], logs: {} },
+  { id: "dishes", name: "Dishes", category: "Room", type: "lastDone", intervalDays: 1, scheduleDays: [0, 1, 2, 3, 4, 5, 6], logs: {} },
+  { id: "clean-room", name: "Clean room", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [0], logs: {} },
+  { id: "sheets", name: "Wash sheets", category: "Room", type: "lastDone", intervalDays: 14, scheduleDays: [6], logs: {} },
+  { id: "towels", name: "Wash towels", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [3], logs: {} },
+  { id: "bathroom", name: "Clean bathroom", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [0], logs: {} },
   { id: "notes", name: "Review notes", category: "School", type: "done", logs: {} },
   { id: "bag", name: "Pack bag", category: "School", type: "done", logs: {} },
   { id: "meals", name: "Meals", category: "Food", type: "number", unit: "meals", goal: 3, logs: {} },
-  { id: "groceries", name: "Groceries", category: "Food", type: "lastDone", intervalDays: 7, logs: {} },
-  { id: "bottle", name: "Clean water bottle", category: "Food", type: "lastDone", intervalDays: 3, logs: {} },
+  { id: "groceries", name: "Groceries", category: "Food", type: "lastDone", intervalDays: 7, scheduleDays: [6], logs: {} },
+  { id: "bottle", name: "Clean water bottle", category: "Food", type: "lastDone", intervalDays: 3, scheduleDays: [1, 4], logs: {} },
   { id: "devices", name: "Charge devices", category: "Maintenance", type: "done", logs: {} },
-  { id: "desk", name: "Clean desk", category: "Maintenance", type: "lastDone", intervalDays: 4, logs: {} },
-  { id: "toiletries", name: "Restock toiletries", category: "Maintenance", type: "lastDone", intervalDays: 30, logs: {} },
-  { id: "call-home", name: "Call home", category: "Life", type: "lastDone", intervalDays: 7, logs: {} },
+  { id: "desk", name: "Clean desk", category: "Maintenance", type: "lastDone", intervalDays: 4, scheduleDays: [2, 6], logs: {} },
+  { id: "toiletries", name: "Restock toiletries", category: "Maintenance", type: "lastDone", intervalDays: 30, scheduleDaysOfMonth: [1], logs: {} },
+  { id: "call-home", name: "Call home", category: "Life", type: "lastDone", intervalDays: 7, scheduleDays: [0], logs: {} },
   { id: "reading", name: "Read", category: "Life", type: "time", unit: "hr", goal: 0.5, logs: {} },
 ];
 
@@ -126,7 +141,14 @@ function readTrackerState(): TrackerState {
     if (!raw) return { trackers: cloneDefaults() };
     const parsed = JSON.parse(raw) as Partial<TrackerState>;
     if (!Array.isArray(parsed.trackers)) return { trackers: cloneDefaults() };
-    const saved = parsed.trackers.filter((tracker) => tracker.id !== "study");
+    const defaultsById = new Map(cloneDefaults().map((tracker) => [tracker.id, tracker]));
+    const saved = parsed.trackers
+      .filter((tracker) => tracker.id !== "study")
+      .map((tracker) => ({
+        ...defaultsById.get(tracker.id),
+        ...tracker,
+        logs: tracker.logs && typeof tracker.logs === "object" ? tracker.logs : {},
+      }));
     const savedIds = new Set(saved.map((tracker) => tracker.id));
     return { trackers: [...saved, ...cloneDefaults().filter((tracker) => !savedIds.has(tracker.id))] };
   } catch {
@@ -164,6 +186,66 @@ function daysSince(value?: string): number | null {
   return Math.max(0, Math.floor((today.getTime() - then.getTime()) / 86_400_000));
 }
 
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function hasTrackerLog(tracker: Tracker, date: string): boolean {
+  return Object.prototype.hasOwnProperty.call(tracker.logs, date);
+}
+
+function addDays(value: string, amount: number): Date | null {
+  const date = new Date(`${value}T12:00:00`);
+  if (!Number.isFinite(date.getTime())) return null;
+  date.setDate(date.getDate() + amount);
+  return date;
+}
+
+function dayDifference(later: Date, earlier: Date): number {
+  const laterNoon = new Date(later.getFullYear(), later.getMonth(), later.getDate(), 12);
+  const earlierNoon = new Date(earlier.getFullYear(), earlier.getMonth(), earlier.getDate(), 12);
+  return Math.round((laterNoon.getTime() - earlierNoon.getTime()) / 86_400_000);
+}
+
+function scheduledLabel(tracker: Tracker, date: Date): string {
+  if (tracker.scheduleDaysOfMonth?.length) {
+    const target = tracker.scheduleDaysOfMonth[0];
+    return `Scheduled monthly · day ${target}`;
+  }
+  if (tracker.scheduleDays?.length) {
+    let nearest = tracker.scheduleDays[0];
+    let nearestDistance = 8;
+    for (const day of tracker.scheduleDays) {
+      const distance = (day - date.getDay() + 7) % 7;
+      if (distance < nearestDistance) {
+        nearest = day;
+        nearestDistance = distance;
+      }
+    }
+    return nearestDistance === 1 ? "Due tomorrow" : `Scheduled ${DAY_NAMES[nearest]}`;
+  }
+  return "Set a first completion";
+}
+
+export function recurringDueState(tracker: Tracker, date = new Date()): DueState {
+  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+  const interval = Math.max(1, tracker.intervalDays ?? 1);
+  const anchor = tracker.lastDone ?? tracker.createdAt;
+  if (anchor) {
+    const due = addDays(anchor, interval);
+    if (due) {
+      const difference = dayDifference(today, due);
+      if (difference > 0) return { kind: "overdue", label: `${difference}d overdue`, urgency: 200 + difference };
+      if (difference === 0) return { kind: "due-today", label: "Due today", urgency: 150 };
+      const remaining = Math.abs(difference);
+      return { kind: "not-due", label: remaining === 1 ? "Due tomorrow" : `Due in ${remaining}d`, urgency: 0 };
+    }
+  }
+
+  const scheduledToday = tracker.scheduleDays?.includes(today.getDay())
+    || tracker.scheduleDaysOfMonth?.includes(today.getDate());
+  if (scheduledToday) return { kind: "due-today", label: "Due today", urgency: 140 };
+  return { kind: "not-due", label: scheduledLabel(tracker, today), urgency: 0 };
+}
+
 function formatNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, "");
 }
@@ -174,8 +256,7 @@ function trackerValue(tracker: Tracker, today: string): number {
 
 function isAttention(tracker: Tracker, today: string): boolean {
   if (tracker.type === "lastDone") {
-    const age = daysSince(tracker.lastDone);
-    return age === null || age >= (tracker.intervalDays ?? 1);
+    return recurringDueState(tracker).kind !== "not-due";
   }
   if (tracker.type === "done") return trackerValue(tracker, today) < 1;
   return tracker.goal !== undefined && trackerValue(tracker, today) < tracker.goal;
@@ -190,16 +271,64 @@ function lastDoneLabel(tracker: Tracker): string {
 }
 
 function dueLabel(tracker: Tracker): string {
-  const age = daysSince(tracker.lastDone);
-  const interval = tracker.intervalDays ?? 1;
-  if (age === null) return "Due now";
-  const remaining = interval - age;
-  if (remaining <= 0) return age === interval ? "Due today" : `${Math.abs(remaining)}d overdue`;
-  return `Due in ${remaining}d`;
+  return recurringDueState(tracker).label;
+}
+
+function isDailyTarget(tracker: Tracker): boolean {
+  return tracker.type === "done" || ((tracker.type === "number" || tracker.type === "time") && tracker.goal !== undefined && tracker.goal > 0);
+}
+
+function targetProgress(tracker: Tracker, date: string): number {
+  const value = trackerValue(tracker, date);
+  if (tracker.type === "done") return value >= 1 ? 1 : 0;
+  if ((tracker.type === "number" || tracker.type === "time") && tracker.goal && tracker.goal > 0) {
+    return Math.min(1, value / tracker.goal);
+  }
+  return 0;
 }
 
 function courseById(id: string): Course | undefined {
   return COURSES.find((course) => course.id === id);
+}
+
+type TrackerControlProps = {
+  compact?: boolean;
+  tracker: Tracker;
+  value: number;
+  onValue: (value: number) => void;
+  onDone: () => void;
+};
+
+function TrackerControl({ compact = false, tracker, value, onValue, onDone }: TrackerControlProps) {
+  const step = tracker.type === "time" ? 0.5 : 1;
+
+  if (tracker.type === "done") {
+    return (
+      <button className="done-control" type="button" data-checked={value >= 1} onClick={() => onValue(value >= 1 ? 0 : 1)} aria-label={`${value >= 1 ? "Unmark" : "Mark"} ${tracker.name}`}>
+        <Check size={18} aria-hidden="true" />
+      </button>
+    );
+  }
+
+  if (tracker.type === "lastDone") {
+    return <button className="last-done-control" type="button" onClick={onDone}><Check size={14} aria-hidden="true" /> Done</button>;
+  }
+
+  if (compact) {
+    return (
+      <button className="quick-increment" type="button" onClick={() => onValue(value + step)} aria-label={`Add ${step} ${tracker.unit ?? ""} to ${tracker.name}`}>
+        <Plus size={14} aria-hidden="true" />{tracker.type === "time" ? "30m" : `1 ${tracker.unit ?? ""}`.trim()}
+      </button>
+    );
+  }
+
+  return (
+    <div className="stepper-control">
+      <button type="button" onClick={() => onValue(value - step)} aria-label={`Decrease ${tracker.name}`}><Minus size={15} aria-hidden="true" /></button>
+      <input aria-label={`${tracker.name} value`} type="number" inputMode="decimal" min="0" step={step} value={value} onChange={(event) => onValue(Number(event.target.value) || 0)} />
+      <button type="button" onClick={() => onValue(value + step)} aria-label={`Increase ${tracker.name}`}><Plus size={15} aria-hidden="true" /></button>
+    </div>
+  );
 }
 
 function formatEventTime(event: OutlookCalendarEvent): { start: string; end: string } {
@@ -218,7 +347,8 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   const [studyState, setStudyState] = useState<StudyState>({});
   const [selectedCourseId, setSelectedCourseId] = useState("phys2325");
   const [ready, setReady] = useState(false);
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState("Today");
+  const [undo, setUndo] = useState<UndoState | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Life");
@@ -237,6 +367,16 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
 
   const today = dayKey();
   const weekday = new Date().getDay();
+  const stateRef = useRef(state);
+  const studyStateRef = useRef(studyState);
+
+  useEffect(() => { stateRef.current = state; }, [state]);
+  useEffect(() => { studyStateRef.current = studyState; }, [studyState]);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 6_000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
 
   const loadOutlookCalendars = useCallback(async () => {
     const connection = getOutlookCalendarConnectionState();
@@ -347,13 +487,69 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   }, [outlook.connected, ready, refreshOutlookEvents, selectedCalendarIds]);
 
   const categories = useMemo(() => Array.from(new Set(state.trackers.map((tracker) => tracker.category))), [state.trackers]);
+  const dueById = useMemo(() => new Map(state.trackers
+    .filter((tracker) => tracker.type === "lastDone")
+    .map((tracker) => [tracker.id, recurringDueState(tracker, new Date(`${today}T12:00:00`))])), [state.trackers, today]);
   const attentionCount = useMemo(() => state.trackers.filter((tracker) => isAttention(tracker, today)).length, [state.trackers, today]);
-  const dailyTrackers = useMemo(() => state.trackers.filter((tracker) => tracker.type !== "lastDone"), [state.trackers]);
-  const completedDaily = useMemo(() => dailyTrackers.filter((tracker) => {
-    const value = trackerValue(tracker, today);
-    if (tracker.type === "done") return value >= 1;
-    return tracker.goal === undefined ? value > 0 : value >= tracker.goal;
-  }).length, [dailyTrackers, today]);
+  const overdueCount = useMemo(() => [...dueById.values()].filter((due) => due.kind === "overdue").length, [dueById]);
+  const dailyTrackers = useMemo(() => state.trackers.filter(isDailyTarget), [state.trackers]);
+  const completedDaily = useMemo(() => dailyTrackers.filter((tracker) => targetProgress(tracker, today) >= 1).length, [dailyTrackers, today]);
+  const todayProgress = useMemo(() => dailyTrackers.length === 0 ? 0 : dailyTrackers.reduce((sum, tracker) => sum + targetProgress(tracker, today), 0) / dailyTrackers.length, [dailyTrackers, today]);
+  const progressForDay = useCallback((date: string) => dailyTrackers.length === 0 ? 0 : dailyTrackers.reduce((sum, tracker) => sum + targetProgress(tracker, date), 0) / dailyTrackers.length, [dailyTrackers]);
+  const historyDates = useMemo(() => Array.from(new Set(dailyTrackers.flatMap((tracker) => Object.keys(tracker.logs)))), [dailyTrackers]);
+  const streak = useMemo(() => {
+    const cursor = new Date(`${today}T12:00:00`);
+    if (progressForDay(today) < 0.6) cursor.setDate(cursor.getDate() - 1);
+    let count = 0;
+    for (let index = 0; index < 365; index += 1) {
+      const key = dayKey(cursor);
+      if (progressForDay(key) < 0.6) break;
+      count += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+  }, [progressForDay, today]);
+  const weeklyConsistency = useMemo(() => {
+    const cursor = new Date(`${today}T12:00:00`);
+    const mondayOffset = (cursor.getDay() + 6) % 7;
+    cursor.setDate(cursor.getDate() - mondayOffset);
+    let consistent = 0;
+    for (let index = 0; index <= mondayOffset; index += 1) {
+      if (progressForDay(dayKey(cursor)) >= 0.6) consistent += 1;
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return { consistent, elapsed: mondayOffset + 1 };
+  }, [progressForDay, today]);
+  const personalBest = useMemo(() => Math.round(Math.max(todayProgress, ...historyDates.map(progressForDay), 0) * 100), [historyDates, progressForDay, todayProgress]);
+  const xp = useMemo(() => {
+    let total = 0;
+    for (const tracker of state.trackers) {
+      for (const value of Object.values(tracker.logs)) {
+        if (tracker.type === "lastDone") total += value >= 1 ? 8 : 0;
+        else if (tracker.type === "done") total += value >= 1 ? 10 : 0;
+        else if (tracker.goal && tracker.goal > 0) total += Math.round(Math.min(1, value / tracker.goal) * 10);
+        else if (value > 0) total += 2;
+      }
+    }
+    for (const courses of Object.values(studyState)) {
+      total += Math.round(Object.values(courses).reduce((sum, value) => sum + value, 0) * 4);
+    }
+    return total;
+  }, [state.trackers, studyState]);
+  const level = Math.floor(xp / 200) + 1;
+  const levelProgress = xp % 200;
+  const nextItems = useMemo(() => {
+    const priority: Record<string, number> = { water: 96, meals: 92, brush: 88, gym: 80, devices: 72, notes: 68, bag: 64, sleep: 60, reading: 52 };
+    return state.trackers.flatMap((tracker) => {
+      if (tracker.type === "lastDone") {
+        const due = dueById.get(tracker.id);
+        return due && due.kind !== "not-due" ? [{ tracker, score: due.urgency }] : [];
+      }
+      if (!isDailyTarget(tracker)) return [];
+      const progress = targetProgress(tracker, today);
+      return progress < 1 ? [{ tracker, score: (priority[tracker.id] ?? 50) - progress * 20 }] : [];
+    }).sort((a, b) => b.score - a.score).slice(0, 5).map(({ tracker }) => tracker);
+  }, [dueById, state.trackers, today]);
   const fallbackMeetings = useMemo(() => CLASS_MEETINGS.filter((meeting) => meeting.day === weekday), [weekday]);
   const studyToday = studyState[today] ?? {};
   const studyTotal = Object.values(studyToday).reduce((sum, value) => sum + value, 0);
@@ -361,10 +557,12 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   const useLiveOutlook = outlook.connected && selectedCalendarIds.length > 0 && !outlookError;
 
   const visible = useMemo(() => {
+    if (filter === "Today") return state.trackers.filter((tracker) => tracker.type !== "lastDone" || dueById.get(tracker.id)?.kind !== "not-due" || hasTrackerLog(tracker, today));
     if (filter === "All") return state.trackers;
     if (filter === "Needs attention") return state.trackers.filter((tracker) => isAttention(tracker, today));
+    if (filter === "Overdue") return state.trackers.filter((tracker) => tracker.type === "lastDone" && dueById.get(tracker.id)?.kind === "overdue");
     return state.trackers.filter((tracker) => tracker.category === filter);
-  }, [filter, state.trackers, today]);
+  }, [dueById, filter, state.trackers, today]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, Tracker[]>();
@@ -372,40 +570,61 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
     return Array.from(map.entries());
   }, [visible]);
 
-  function updateTracker(id: string, update: (tracker: Tracker) => Tracker) {
-    setState((current) => ({ trackers: current.trackers.map((tracker) => tracker.id === id ? update(tracker) : tracker) }));
+  function commitTrackers(label: string, update: (current: TrackerState) => TrackerState) {
+    const previous = stateRef.current;
+    const next = update(previous);
+    setUndo({ label, trackers: previous, study: studyStateRef.current });
+    stateRef.current = next;
+    setState(next);
+  }
+
+  function updateTracker(id: string, label: string, update: (tracker: Tracker) => Tracker) {
+    commitTrackers(label, (current) => ({ trackers: current.trackers.map((tracker) => tracker.id === id ? update(tracker) : tracker) }));
   }
 
   function setTodayValue(id: string, value: number) {
-    updateTracker(id, (tracker) => ({ ...tracker, logs: { ...tracker.logs, [today]: Math.max(0, value) } }));
+    const tracker = stateRef.current.trackers.find((item) => item.id === id);
+    updateTracker(id, `${tracker?.name ?? "Tracker"} updated`, (item) => ({ ...item, logs: { ...item.logs, [today]: Math.max(0, value) } }));
   }
 
   function markDone(id: string) {
-    updateTracker(id, (tracker) => ({ ...tracker, lastDone: today, logs: { ...tracker.logs, [today]: 1 } }));
+    const tracker = stateRef.current.trackers.find((item) => item.id === id);
+    updateTracker(id, `${tracker?.name ?? "Tracker"} completed`, (item) => ({ ...item, lastDone: today, logs: { ...item.logs, [today]: 1 } }));
   }
 
   function changeStudy(courseId: string, delta: number) {
-    setStudyState((current) => {
-      const todayState = current[today] ?? {};
+    const previous = studyStateRef.current;
+    const todayState = previous[today] ?? {};
       const nextValue = Math.max(0, Math.round(((todayState[courseId] ?? 0) + delta) * 2) / 2);
-      return { ...current, [today]: { ...todayState, [courseId]: nextValue } };
-    });
+    const next = { ...previous, [today]: { ...todayState, [courseId]: nextValue } };
+    setUndo({ label: "Study time updated", trackers: stateRef.current, study: previous });
+    studyStateRef.current = next;
+    setStudyState(next);
   }
 
   function addTracker() {
     const trimmed = name.trim();
     if (!trimmed) return;
+    const baseId = `custom-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tracker"}`;
+    const existingIds = new Set(stateRef.current.trackers.map((item) => item.id));
+    let trackerId = baseId;
+    let suffix = 2;
+    while (existingIds.has(trackerId)) {
+      trackerId = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
     const tracker: Tracker = {
-      id: `custom-${Date.now()}`,
+      id: trackerId,
       name: trimmed,
       category: category.trim() || "Life",
       type,
       logs: {},
       custom: true,
+      createdAt: today,
       ...(type === "number" || type === "time" ? { unit: unit.trim() || (type === "time" ? "hr" : "x"), goal: Math.max(0, goal) } : {}),
       ...(type === "lastDone" ? { intervalDays: Math.max(1, Math.round(intervalDays)) } : {}),
     };
-    setState((current) => ({ trackers: [...current.trackers, tracker] }));
+    commitTrackers(`${tracker.name} added`, (current) => ({ trackers: [...current.trackers, tracker] }));
     setName("");
     setType("done");
     setUnit("");
@@ -415,17 +634,28 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   }
 
   function resetToday() {
-    setState((current) => ({ trackers: current.trackers.map((tracker) => {
+    setUndo({ label: "Today reset", trackers: stateRef.current, study: studyStateRef.current });
+    const nextTrackers = { trackers: stateRef.current.trackers.map((tracker) => {
       if (!(today in tracker.logs)) return tracker;
       const logs = { ...tracker.logs };
       delete logs[today];
       return { ...tracker, logs };
-    }) }));
-    setStudyState((current) => {
-      const next = { ...current };
-      delete next[today];
-      return next;
-    });
+    }) };
+    const nextStudy = { ...studyStateRef.current };
+    delete nextStudy[today];
+    stateRef.current = nextTrackers;
+    studyStateRef.current = nextStudy;
+    setState(nextTrackers);
+    setStudyState(nextStudy);
+  }
+
+  function undoLastChange() {
+    if (!undo) return;
+    stateRef.current = undo.trackers;
+    studyStateRef.current = undo.study;
+    setState(undo.trackers);
+    setStudyState(undo.study);
+    setUndo(null);
   }
 
   function toggleCalendar(id: string) {
@@ -453,18 +683,52 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
 
       <div className="tracker-page">
         <section className="tracker-heading">
-          <div><h1>{embedded ? "Daily tracker" : "Trackers"}</h1><p>{dateLabel}</p></div>
+          <div><h1>{embedded ? "Today" : "Trackers"}</h1><p>{dateLabel}</p></div>
           <div className="tracker-heading-meta">
-            <span><strong>{completedDaily}</strong> of {dailyTrackers.length} daily on target</span>
-            <span><strong>{attentionCount}</strong> need attention</span>
+            {overdueCount > 0 && <span className="tracker-overdue-count"><strong>{overdueCount}</strong> overdue</span>}
             <button className="tracker-reset" type="button" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /> Reset today</button>
             {embedded && <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
           </div>
         </section>
 
+        <section className="tracker-today-overview" aria-label="Today overview">
+          <div className="tracker-progress-panel">
+            <div className="tracker-progress-heading"><div><span>Daily progress</span><strong>{completedDaily} of {dailyTrackers.length} targets</strong></div><b>{Math.round(todayProgress * 100)}%</b></div>
+            <div className="tracker-progress-track" role="progressbar" aria-label="Daily progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(todayProgress * 100)}><span style={{ width: `${Math.round(todayProgress * 100)}%` }} /></div>
+            <dl className="tracker-stats">
+              <div><dt>Level</dt><dd>{level}<small>{levelProgress} / 200 XP</small></dd></div>
+              <div><dt>Streak</dt><dd>{streak}d<small>60% daily target</small></dd></div>
+              <div><dt>This week</dt><dd>{weeklyConsistency.consistent}/{weeklyConsistency.elapsed}<small>consistent days</small></dd></div>
+              <div><dt>Personal best</dt><dd>{personalBest}%<small>daily completion</small></dd></div>
+            </dl>
+          </div>
+
+          <div className="tracker-next-panel">
+            <div className="tracker-next-heading"><div><span>Next up</span><strong>Highest-impact actions</strong></div><small>{nextItems.length} shown</small></div>
+            <div className="tracker-next-list">
+              {nextItems.map((tracker) => {
+                const value = trackerValue(tracker, today);
+                const due = tracker.type === "lastDone" ? dueById.get(tracker.id) : undefined;
+                const detail = tracker.type === "lastDone"
+                  ? due?.label
+                  : tracker.goal !== undefined
+                    ? `${formatNumber(value)} of ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}`.trim()
+                    : value > 0 ? `${formatNumber(value)} ${tracker.unit ?? ""}`.trim() : "Not logged";
+                return (
+                  <div className="tracker-next-row" key={tracker.id} data-overdue={due?.kind === "overdue"}>
+                    <div><strong>{tracker.name}</strong><span>{detail}</span></div>
+                    <TrackerControl compact tracker={tracker} value={value} onValue={(next) => setTodayValue(tracker.id, next)} onDone={() => markDone(tracker.id)} />
+                  </div>
+                );
+              })}
+              {nextItems.length === 0 && <p className="tracker-next-empty">No urgent items. Your daily list is clear.</p>}
+            </div>
+          </div>
+        </section>
+
         <nav className="tracker-filters" aria-label="Tracker filters">
-          {["All", "Needs attention", ...categories].map((item) => (
-            <button key={item} type="button" data-active={filter === item} onClick={() => setFilter(item)}>{item}{item === "Needs attention" && attentionCount > 0 && <span>{attentionCount}</span>}</button>
+          {["Today", "Needs attention", "Overdue", "All", ...categories].map((item) => (
+            <button key={item} type="button" data-active={filter === item} onClick={() => setFilter(item)}>{item}{item === "Needs attention" && attentionCount > 0 && <span>{attentionCount}</span>}{item === "Overdue" && overdueCount > 0 && <span>{overdueCount}</span>}</button>
           ))}
         </nav>
 
@@ -540,15 +804,13 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
                   return (
                     <article className="tracker-row" key={tracker.id} data-attention={attention} data-complete={targetMet}>
                       <div className="tracker-row-copy">
-                        <div className="tracker-row-title"><h3>{tracker.name}</h3>{tracker.custom && <button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => setState((current) => ({ trackers: current.trackers.filter((item) => item.id !== tracker.id) }))}><X size={13} aria-hidden="true" /></button>}</div>
+                        <div className="tracker-row-title"><h3>{tracker.name}</h3>{tracker.custom && <button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => commitTrackers(`${tracker.name} removed`, (current) => ({ trackers: current.trackers.filter((item) => item.id !== tracker.id) }))}><X size={13} aria-hidden="true" /></button>}</div>
                         {tracker.type === "done" && <p>{value >= 1 ? "Done today" : "Not done yet"}</p>}
-                        {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : `${formatNumber(value)} ${tracker.unit ?? ""}`}</p>}
-                        {tracker.type === "lastDone" && <p>{lastDoneLabel(tracker)} <span>· {dueLabel(tracker)}</span></p>}
+                        {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : hasTrackerLog(tracker, today) ? `${formatNumber(value)} ${tracker.unit ?? ""}` : "Not logged"}</p>}
+                        {tracker.type === "lastDone" && <p>{lastDoneLabel(tracker)} <span data-due={dueById.get(tracker.id)?.kind}>· {dueLabel(tracker)}</span></p>}
                       </div>
                       <div className="tracker-control">
-                        {tracker.type === "done" && <button className="done-control" type="button" data-checked={value >= 1} onClick={() => setTodayValue(tracker.id, value >= 1 ? 0 : 1)} aria-label={`${value >= 1 ? "Unmark" : "Mark"} ${tracker.name}`}><Check size={18} aria-hidden="true" /></button>}
-                        {(tracker.type === "number" || tracker.type === "time") && <div className="stepper-control"><button type="button" onClick={() => setTodayValue(tracker.id, value - (tracker.type === "time" ? 0.5 : 1))}><Minus size={15} aria-hidden="true" /></button><input aria-label={`${tracker.name} value`} type="number" inputMode="decimal" min="0" step={tracker.type === "time" ? "0.5" : "1"} value={value} onChange={(event) => setTodayValue(tracker.id, Number(event.target.value) || 0)} /><button type="button" onClick={() => setTodayValue(tracker.id, value + (tracker.type === "time" ? 0.5 : 1))}><Plus size={15} aria-hidden="true" /></button></div>}
-                        {tracker.type === "lastDone" && <button className="last-done-control" type="button" onClick={() => markDone(tracker.id)}><Check size={14} aria-hidden="true" /> Done</button>}
+                        <TrackerControl tracker={tracker} value={value} onValue={(next) => setTodayValue(tracker.id, next)} onDone={() => markDone(tracker.id)} />
                       </div>
                     </article>
                   );
@@ -559,6 +821,8 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
           {grouped.length === 0 && <div className="tracker-empty"><strong>Nothing needs attention.</strong><p>You&apos;re caught up.</p></div>}
         </div>
       </div>
+
+      {undo && <div className="tracker-undo" role="status"><span>{undo.label}</span><button type="button" onClick={undoLastChange}><Undo2 size={15} aria-hidden="true" /> Undo</button></div>}
 
       {addOpen && (
         <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setAddOpen(false); }}>
@@ -603,3 +867,4 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
     </main>
   );
 }
+

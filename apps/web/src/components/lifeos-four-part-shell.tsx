@@ -282,7 +282,7 @@ export function LifeOSFourPartShell() {
     : undefined;
 
   return (
-    <div className="four-part-shell">
+    <div className="four-part-shell" data-active-view={activePart}>
       <aside className="four-part-sidebar">
         <button className="four-part-brand" type="button" onClick={() => choosePart("tracker")} aria-label="Open LifeOS Tracker">
           <span>L</span>
@@ -452,7 +452,7 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
 function UtdHoursPanel({ campus, dining, loading }: { campus: CampusStatusResponse | null; dining: DiningResponse | null; loading: boolean }) {
   const [query, setQuery] = useState("");
   const [selectedDay, setSelectedDay] = useState<UtdDiningDayId | "">("");
-  const [showClosed, setShowClosed] = useState(true);
+  const [showClosed, setShowClosed] = useState(false);
   const facilities = useMemo(() => [
     ...(campus?.library ? [campus.library] : []),
     ...(campus?.recreation ?? []),
@@ -605,3 +605,4 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
 function LoadingRows() {
   return <div className="four-part-loading" aria-label="Loading live data"><span /><span /><span /></div>;
 }
+

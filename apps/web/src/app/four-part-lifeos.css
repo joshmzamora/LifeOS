@@ -8,10 +8,10 @@
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 40;
-  width: 272px;
+  width: 224px;
   display: flex;
   flex-direction: column;
-  padding: 28px 20px 24px;
+  padding: 22px 14px 18px;
   border-right: 1px solid var(--line);
   background: var(--paper-deep);
 }
@@ -63,31 +63,30 @@
 
 .four-part-nav {
   display: grid;
-  gap: 7px;
-  margin-top: 52px;
+  gap: 4px;
+  margin-top: 30px;
 }
 
 .four-part-nav button {
-  min-height: 65px;
+  min-height: 52px;
   display: grid;
   grid-template-columns: 22px 21px minmax(0, 1fr) 16px;
   align-items: center;
   gap: 9px;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 7px;
   background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
   text-align: left;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .four-part-nav button:hover {
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.36);
   color: var(--ink);
-  transform: translateX(2px);
 }
 
 .four-part-nav button[data-active="true"] {
@@ -131,7 +130,7 @@
   margin-top: auto;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 7px;
   background: rgba(255, 255, 255, 0.3);
 }
 
@@ -174,8 +173,8 @@
 
 .four-part-main {
   min-height: 100svh;
-  margin-left: 272px;
-  padding: 40px clamp(28px, 5vw, 70px) 90px;
+  margin-left: 224px;
+  padding: 24px clamp(22px, 3vw, 42px) 64px;
 }
 
 .four-part-mobile-header,
@@ -189,8 +188,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin: 0 auto 32px;
-  padding-bottom: 22px;
+  margin: 0 auto 18px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -214,7 +213,7 @@
 .four-part-view-header h1 {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(34px, 4vw, 52px);
+  font-size: clamp(26px, 3vw, 34px);
   font-weight: 550;
   letter-spacing: -0.045em;
   line-height: 0.98;
@@ -290,7 +289,7 @@
 .utd-hours-panel,
 .dhw-panel {
   display: grid;
-  gap: 30px;
+  gap: 22px;
   animation: four-part-enter 240ms ease both;
 }
 
@@ -300,12 +299,12 @@
 }
 
 .rcw-hero {
-  min-height: 350px;
+  min-height: 280px;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(270px, 0.65fr);
   gap: 32px;
   align-items: end;
-  padding: clamp(28px, 5vw, 58px);
+  padding: clamp(26px, 3vw, 38px);
   border: 1px solid #1b4c42;
   border-radius: 18px 18px 18px 4px;
   background: #173f38;
@@ -325,9 +324,9 @@
 }
 
 .rcw-hero h2 {
-  margin: 18px 0 14px;
+  margin: 13px 0 10px;
   font-family: var(--display);
-  font-size: clamp(38px, 5.4vw, 68px);
+  font-size: clamp(34px, 4vw, 48px);
   font-weight: 500;
   letter-spacing: -0.055em;
   line-height: 0.94;
@@ -338,14 +337,14 @@
   margin: 0;
   color: #cbd9d2;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 
 .rcw-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 26px;
+  margin-top: 18px;
 }
 
 .rcw-hero-actions button,
@@ -962,7 +961,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding: 32px;
+  padding: 24px 28px;
   border: 1px solid var(--line-dark);
   border-radius: 14px 14px 4px 14px;
   background: var(--surface);
@@ -971,7 +970,7 @@
 .dhw-hero h2 {
   margin: 6px 0 8px;
   font-family: var(--display);
-  font-size: clamp(36px, 4.5vw, 58px);
+  font-size: clamp(32px, 3.5vw, 44px);
   font-weight: 520;
   letter-spacing: -0.05em;
 }
@@ -1222,8 +1221,8 @@
 }
 
 @media (max-width: 1050px) {
-  .four-part-sidebar { width: 230px; padding-inline: 14px; }
-  .four-part-main { margin-left: 230px; padding-inline: 28px; }
+  .four-part-sidebar { width: 210px; padding-inline: 12px; }
+  .four-part-main { margin-left: 210px; padding-inline: 22px; }
   .four-part-nav-index { display: none; }
   .four-part-nav button { grid-template-columns: 21px minmax(0, 1fr) 16px; }
   .rcw-hero { grid-template-columns: 1fr; align-items: start; }
@@ -1234,7 +1233,7 @@
 
 @media (max-width: 780px) {
   .four-part-sidebar { display: none; }
-  .four-part-main { margin-left: 0; padding: 0 18px calc(96px + env(safe-area-inset-bottom)); }
+  .four-part-main { margin-left: 0; padding: 0 14px calc(76px + env(safe-area-inset-bottom)); }
   .four-part-mobile-header {
     position: sticky;
     top: 0;
@@ -1242,30 +1241,30 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 64px;
-    margin: 0 -18px;
-    padding: 0 18px;
+    min-height: 54px;
+    margin: 0 -14px;
+    padding: 0 14px;
     border-bottom: 1px solid var(--line);
     background: color-mix(in srgb, var(--paper) 94%, transparent);
-    backdrop-filter: blur(16px);
   }
   .four-part-mobile-header .four-part-brand > span { width: 31px; height: 31px; font-size: 20px; }
   .four-part-mobile-header .four-part-brand strong { font-size: 19px; }
-  .four-part-view-header { margin: 24px 0 24px; padding-bottom: 17px; }
-  .four-part-view-header h1 { font-size: 38px; }
+  .four-part-view-header { display: none; }
+  .four-part-content { padding-top: 14px; }
   .four-part-refresh-desktop { display: none; }
   .four-part-mobile-nav {
     position: fixed;
-    inset: auto 10px calc(9px + env(safe-area-inset-bottom)) 10px;
+    inset: auto 0 0 0;
     z-index: 60;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    min-height: 64px;
-    padding: 5px;
-    border: 1px solid var(--line-dark);
-    border-radius: 16px;
+    min-height: calc(60px + env(safe-area-inset-bottom));
+    padding: 4px 4px env(safe-area-inset-bottom);
+    border: 0;
+    border-top: 1px solid var(--line-dark);
+    border-radius: 0;
     background: var(--surface);
-    box-shadow: 0 16px 44px rgba(25, 32, 30, 0.2);
+    box-shadow: 0 -6px 20px rgba(25, 32, 30, 0.08);
   }
   .four-part-mobile-nav button {
     display: grid;
@@ -1273,20 +1272,20 @@
     justify-items: center;
     gap: 3px;
     border: 0;
-    border-radius: 11px;
+    border-radius: 5px;
     background: transparent;
     color: var(--ink-soft);
     cursor: pointer;
     font-size: 9px;
     font-weight: 700;
   }
-  .four-part-mobile-nav button[data-active="true"] { background: var(--green); color: white; }
+  .four-part-mobile-nav button[data-active="true"] { background: transparent; color: var(--green); }
   .four-part-alert { align-items: flex-start; flex-wrap: wrap; }
   .four-part-alert button { margin-left: 0; }
-  .tracker-app--embedded .tracker-heading { align-items: flex-start; }
-  .tracker-app--embedded .tracker-heading-meta { width: 100%; justify-content: flex-start; }
-  .rcw-hero { min-height: 0; padding: 26px 22px; border-radius: 14px 14px 14px 3px; }
-  .rcw-hero h2 { font-size: 45px; }
+  .tracker-app--embedded .tracker-heading { display: flex; align-items: flex-end; }
+  .tracker-app--embedded .tracker-heading-meta { width: auto; margin-top: 0; justify-content: flex-end; }
+  .rcw-hero { min-height: 0; padding: 20px 18px; border-radius: 12px 12px 12px 3px; }
+  .rcw-hero h2 { font-size: 34px; }
   .rcw-plan-grid { grid-template-columns: 1fr; }
   .rcw-plan-grid article { border-right: 0; border-bottom: 1px solid var(--line); }
   .rcw-plan-grid article:last-child { border-bottom: 0; }
@@ -1298,8 +1297,10 @@
   .hours-summary { grid-template-columns: 1fr; }
   .hours-venue-row { grid-template-columns: 78px minmax(0, 1fr); gap: 8px 12px; }
   .hours-window-list { grid-column: 2; justify-content: flex-start; }
-  .dhw-hero { align-items: flex-start; flex-direction: column; padding: 24px 20px; }
-  .dhw-open-state { width: 100%; }
+  .dhw-hero { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 14px; padding: 18px; border-radius: 10px; }
+  .dhw-hero h2 { font-size: 29px; }
+  .dhw-hero p { display: none; }
+  .dhw-open-state { min-width: 0; width: 100%; padding: 11px; }
   .dhw-menu-grid { grid-template-columns: 1fr; }
 }
 
@@ -1307,7 +1308,7 @@
   .four-part-view-header p { font-size: 11px; }
   .tracker-app--embedded .tracker-heading-meta > span { display: none; }
   .tracker-app--embedded .tracker-add-button span { display: inline; }
-  .rcw-hero-actions { display: grid; }
+  .rcw-hero-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .rcw-hero-actions button,
   .rcw-hero-actions a { width: 100%; }
   .rcw-session-heading { align-items: flex-start; }
@@ -1333,3 +1334,4 @@
   .dhw-panel,
   .four-part-loading span { animation: none; transition: none; }
 }
+
