@@ -9,12 +9,13 @@ function read(relativeUrl: string): string {
 describe("Gym location auto-find disabled", () => {
   it("routes Gym through the temporary auto-find guard", () => {
     const page = read("../app/page.tsx");
+    const shell = read("./lifeos-four-part-shell.tsx");
     const guard = read("./gym-surface-without-location-auto-find.tsx");
     const css = read("../app/gym-location-auto-find-disabled.css");
 
     expect(page).toContain('import "./gym-location-auto-find-disabled.css";');
-    expect(page).toContain("<GymSurfaceWithoutLocationAutoFind />");
-    expect(page).not.toContain("<GymSurface />");
+    expect(shell).toContain("<GymSurfaceWithoutLocationAutoFind />");
+    expect(shell).not.toContain("<GymSurface />");
     expect(guard).toContain('const GYM_STORAGE_KEY = "lifeos.gym.v1";');
     expect(guard).toContain("autoOpen: false");
     expect(css).toContain("button:has(svg.lucide-map-pin)");

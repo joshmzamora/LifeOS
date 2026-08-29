@@ -2,13 +2,12 @@ import "./dark-theme.css";
 import "./trackers.css";
 import "./trackers-dark.css";
 import "./trackers-outlook.css";
-import "./lifeos-gamification.css";
-import "./lifeos-notes-nav.css";
+import "./gym-location-auto-find-disabled.css";
+import "./mobile-gym-accessibility.css";
+import "./four-part-lifeos.css";
 import { AppearanceController } from "@/components/appearance-controller";
-import { LifeOSGamification } from "@/components/lifeos-gamification";
+import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
-import { TextNotesSurface } from "@/components/text-notes-surface";
-import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
 const APPEARANCE_INIT = `(() => {
   try {
@@ -31,9 +30,7 @@ export default function Home() {
     <>
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <AppearanceController />
-      <TrackerDashboardV2 />
-      <LifeOSGamification />
-      <TextNotesSurface />
+      <LifeOSFourPartShell />
       <ServiceWorkerRegistrar />
     </>
   );

@@ -208,7 +208,12 @@ function formatEventTime(event: OutlookCalendarEvent): { start: string; end: str
   return { start: formatter.format(new Date(event.start)), end: formatter.format(new Date(event.end)) };
 }
 
-export function TrackerDashboardV2() {
+interface TrackerDashboardV2Props {
+  embedded?: boolean;
+  showStudyPanel?: boolean;
+}
+
+export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: TrackerDashboardV2Props = {}) {
   const [state, setState] = useState<TrackerState>(() => ({ trackers: cloneDefaults() }));
   const [studyState, setStudyState] = useState<StudyState>({});
   const [selectedCourseId, setSelectedCourseId] = useState("phys2325");
@@ -308,6 +313,12 @@ export function TrackerDashboardV2() {
   }, [refreshOutlookEvents]);
 
   useEffect(() => {
+    const refreshTrackers = () => setState(readTrackerState());
+    window.addEventListener("lifeos:tracker-updated", refreshTrackers);
+    return () => window.removeEventListener("lifeos:tracker-updated", refreshTrackers);
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [ready, state]);
@@ -320,7 +331,8 @@ export function TrackerDashboardV2() {
   useEffect(() => {
     if (!ready) return;
     window.localStorage.setItem(OUTLOOK_SELECTED_KEY, JSON.stringify(selectedCalendarIds));
-    void refreshOutlookEvents(selectedCalendarIds);
+    const timer = window.setTimeout(() => void refreshOutlookEvents(selectedCalendarIds), 0);
+    return () => window.clearTimeout(timer);
   }, [ready, refreshOutlookEvents, selectedCalendarIds]);
 
   useEffect(() => {
@@ -345,7 +357,7 @@ export function TrackerDashboardV2() {
   const fallbackMeetings = useMemo(() => CLASS_MEETINGS.filter((meeting) => meeting.day === weekday), [weekday]);
   const studyToday = studyState[today] ?? {};
   const studyTotal = Object.values(studyToday).reduce((sum, value) => sum + value, 0);
-  const showStudy = filter === "All" || filter === "School";
+  const showStudy = showStudyPanel && (filter === "All" || filter === "School");
   const useLiveOutlook = outlook.connected && selectedCalendarIds.length > 0 && !outlookError;
 
   const visible = useMemo(() => {
@@ -433,19 +445,20 @@ export function TrackerDashboardV2() {
   const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
 
   return (
-    <main className="tracker-app">
-      <header className="tracker-topbar">
+    <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}`}>
+      {!embedded && <header className="tracker-topbar">
         <div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div>
         <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>
-      </header>
+      </header>}
 
       <div className="tracker-page">
         <section className="tracker-heading">
-          <div><h1>Trackers</h1><p>{dateLabel}</p></div>
+          <div><h1>{embedded ? "Daily tracker" : "Trackers"}</h1><p>{dateLabel}</p></div>
           <div className="tracker-heading-meta">
             <span><strong>{completedDaily}</strong> of {dailyTrackers.length} daily on target</span>
             <span><strong>{attentionCount}</strong> need attention</span>
             <button className="tracker-reset" type="button" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /> Reset today</button>
+            {embedded && <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
           </div>
         </section>
 

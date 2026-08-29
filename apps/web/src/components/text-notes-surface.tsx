@@ -99,7 +99,10 @@ export function TextNotesSurface() {
   }, [notes]);
 
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = () => {
+      setLoading(true);
+      setOpen(true);
+    };
     const hide = () => setOpen(false);
     window.addEventListener("lifeos:open-notes", show);
     window.addEventListener("lifeos:close-notes", hide);
@@ -112,7 +115,6 @@ export function TextNotesSurface() {
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setLoading(true);
     void listNotes().then(({ notes: loaded, source }) => {
       if (cancelled) return;
       const next = sortedNotes(loaded);

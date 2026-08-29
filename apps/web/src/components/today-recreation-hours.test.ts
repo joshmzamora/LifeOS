@@ -7,15 +7,14 @@ function read(relativeUrl: string): string {
 }
 
 describe("Today recreation hours", () => {
-  it("mounts a live Activity Center and Rec Center West hours surface on Today", () => {
+  it("mounts live Activity Center and Rec Center West hours in the four-part shell", () => {
     const page = read("../app/page.tsx");
-    const surface = read("./today-recreation-hours.tsx");
+    const surface = read("./lifeos-four-part-shell.tsx");
 
-    expect(page).toContain('import { TodayRecreationHours } from "@/components/today-recreation-hours";');
-    expect(page).toContain("<TodayRecreationHours />");
+    expect(page).toContain("<LifeOSFourPartShell />");
     expect(surface).toContain('fetch("/api/integrations/utd/campus-status"');
-    expect(surface).toContain('"activity-center"');
-    expect(surface).toContain('"rec-center-west"');
+    expect(surface).toContain("campus?.recreation");
+    expect(surface).toContain("rec\\s*center\\s*west");
     expect(surface).toContain("facility.hoursToday");
     expect(surface).not.toMatch(/Today · \d{1,2}:\d{2} [AP]M/);
   });

@@ -7,28 +7,22 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile presentation contract", () => {
-  it("loads one canonical global responsive presentation layer", () => {
+  it("loads the canonical four-part responsive presentation layer", () => {
     const page = read("../app/page.tsx");
 
-    expect(page).toContain('import "./responsive-presentation.css";');
+    expect(page).toContain('import "./four-part-lifeos.css";');
     expect(page).not.toContain("mobile-desktop-parity.css");
     expect(page).not.toContain("mobile-pc-screen-parity.css");
     expect(page).not.toContain("mobile-calendar-pc-fix.css");
   });
 
-  it("loads targeted mobile bugfixes before the canonical phone calendar layer", () => {
+  it("does not load superseded phone calendar layers into the four-part shell", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");
 
-    expect(page.indexOf('import "./mobile-bugfixes.css";')).toBeGreaterThan(
-      page.indexOf('import "./responsive-presentation.css";'),
-    );
-    expect(page.indexOf('import "./mobile-calendar-refinement.css";')).toBeGreaterThan(
-      page.indexOf('import "./mobile-bugfixes.css";'),
-    );
-    expect(page.indexOf('import "./mobile-calendar-focus.css";')).toBeGreaterThan(
-      page.indexOf('import "./mobile-calendar-refinement.css";'),
-    );
+    expect(page).not.toContain('import "./mobile-bugfixes.css";');
+    expect(page).not.toContain('import "./mobile-calendar-refinement.css";');
+    expect(page).not.toContain('import "./mobile-calendar-focus.css";');
     expect(globalUi).not.toContain('@import "./mobile-bugfixes.css";');
     expect(globalUi).not.toContain("mobile-calendar-week-strip.css");
   });
