@@ -5,6 +5,16 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+.tracker-app--embedded {
+  min-height: 0;
+  background: transparent;
+}
+
+.tracker-app--embedded .tracker-page {
+  width: 100%;
+  padding: 0 0 72px;
+}
+
 .tracker-topbar {
   position: sticky;
   top: 0;

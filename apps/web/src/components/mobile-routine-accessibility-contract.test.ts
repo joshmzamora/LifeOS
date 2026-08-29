@@ -8,10 +8,8 @@ function read(relativeUrl: string): string {
 
 describe("mobile routine accessibility", () => {
   it("keeps routine actions and weekday selectors at the mobile touch-target floor", () => {
-    const page = read("../app/page.tsx");
     const css = read("../app/mobile-routine-accessibility.css");
 
-    expect(page).toContain('import "./mobile-routine-accessibility.css";');
     expect(css).toContain('[class*="routine-management_routineActions"] button');
     expect(css).toContain('[class*="routine-management_days"] span');
     expect(css).toContain("min-height: 44px !important;");

@@ -212,14 +212,17 @@ export function TrackerDashboard() {
   const weekday = new Date().getDay();
 
   useEffect(() => {
-    const nextState = readState();
-    const nextStudy = readStudyState();
-    setState(nextState);
-    setStudyState(nextStudy);
+    const timer = window.setTimeout(() => {
+      const nextState = readState();
+      const nextStudy = readStudyState();
+      setState(nextState);
+      setStudyState(nextStudy);
 
-    const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
-    if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
-    setReady(true);
+      const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
+      if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

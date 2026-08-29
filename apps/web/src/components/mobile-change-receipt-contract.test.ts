@@ -7,13 +7,12 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile change receipt presentation", () => {
-  it("hides routine post-change Undo receipts without hiding every receipt", () => {
+  it("does not hide generic undoable change receipts", () => {
     const css = read("../app/mobile-todo-accessibility.css");
 
-    expect(css).toContain(
+    expect(css).not.toContain(
       '.workspace > .change-receipt:has(> button:not(.change-receipt-close))',
     );
-    expect(css).toContain("display: none !important;");
     expect(css).not.toContain('.workspace > .change-receipt {\n    display: none !important;');
   });
 });

@@ -7,17 +7,13 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile calendar layout contract", () => {
-  it("loads one canonical phone calendar layer after shared mobile fixes", () => {
+  it("keeps superseded phone calendar layers out of the four-part shell", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");
 
-    const bugfix = page.indexOf('import "./mobile-bugfixes.css";');
-    const refinement = page.indexOf('import "./mobile-calendar-refinement.css";');
-    const focus = page.indexOf('import "./mobile-calendar-focus.css";');
-
-    expect(bugfix).toBeGreaterThan(-1);
-    expect(refinement).toBeGreaterThan(bugfix);
-    expect(focus).toBeGreaterThan(refinement);
+    expect(page).not.toContain('import "./mobile-bugfixes.css";');
+    expect(page).not.toContain('import "./mobile-calendar-refinement.css";');
+    expect(page).not.toContain('import "./mobile-calendar-focus.css";');
     expect(page).not.toContain("mobile-calendar-week-strip.css");
     expect(globalUi).not.toContain("mobile-calendar-refinement.css");
     expect(globalUi).not.toContain("mobile-calendar-focus.css");

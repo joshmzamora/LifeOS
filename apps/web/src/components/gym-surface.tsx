@@ -274,6 +274,7 @@ export function GymSurface() {
 
   useEffect(() => {
     const openGym = () => {
+      setState(loadGymState());
       setOpen(true);
       setView("workout");
     };
