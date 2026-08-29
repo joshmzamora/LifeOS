@@ -680,7 +680,7 @@
 
 .hours-summary {
   display: grid;
-  grid-template-columns: minmax(250px, 0.65fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(330px, 0.85fr) minmax(320px, 1fr);
   gap: 18px;
   align-items: end;
   padding: 26px 0;
@@ -688,25 +688,35 @@
   border-bottom: 1px solid var(--line-dark);
 }
 
-.hours-summary > div {
+.hours-metrics {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: end;
-  column-gap: 13px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 24px;
 }
 
-.hours-summary > div > span {
+.hours-metrics > span {
   grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
-.hours-summary > div strong {
+.hours-metrics > div {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.hours-metrics strong {
   font-family: var(--display);
-  font-size: 58px;
+  font-size: 48px;
   font-weight: 500;
   line-height: 0.9;
 }
 
-.hours-summary > div small {
+.hours-metrics small {
   max-width: 120px;
   color: var(--ink-soft);
   font-size: 10px;
@@ -732,6 +742,66 @@
   font-size: 13px;
 }
 
+.hours-day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.hours-day-strip button {
+  min-width: 0;
+  min-height: 72px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.hours-day-strip button:last-child {
+  border-right: 0;
+}
+
+.hours-day-strip button:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.hours-day-strip button[data-active="true"] {
+  background: var(--green);
+  color: white;
+}
+
+.hours-day-strip strong {
+  font-size: 12px;
+}
+
+.hours-day-strip span,
+.hours-day-strip small {
+  font-size: 9px;
+}
+
+.hours-day-strip small {
+  color: #cce0d8;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.hours-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .hours-source-note {
   display: flex;
   align-items: center;
@@ -740,39 +810,99 @@
   font-size: 10px;
 }
 
-.hours-list {
-  display: grid;
-  border-top: 1px solid var(--line);
+.hours-toolbar > button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
-.hours-list article {
-  min-height: 66px;
+.hours-toolbar > button[data-active="true"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.hours-schedule {
   display: grid;
-  grid-template-columns: 82px minmax(180px, 1fr) minmax(160px, 0.8fr);
+  gap: 20px;
+}
+
+.hours-area-group {
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.hours-area-group > header {
+  min-height: 48px;
+  display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 10px 4px;
+  gap: 9px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-dark);
+  background: var(--paper-deep);
+  color: var(--green);
+}
+
+.hours-area-group > header h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 620;
+}
+
+.hours-area-group > header span {
+  min-width: 22px;
+  margin-left: auto;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.hours-venue-row {
+  min-height: 67px;
+  display: grid;
+  grid-template-columns: 88px minmax(180px, 1fr) minmax(230px, 0.9fr);
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--line);
 }
 
-.hours-list article > div {
-  display: grid;
-  gap: 2px;
+.hours-venue-row:last-child {
+  border-bottom: 0;
 }
 
-.hours-list article strong {
+.hours-venue-row > strong {
   font-size: 12px;
 }
 
-.hours-list article small {
-  color: var(--ink-soft);
-  font-size: 9px;
+.hours-window-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px 12px;
 }
 
-.hours-list article > span:last-child {
+.hours-window-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--ink-soft);
   font-size: 11px;
-  text-align: right;
+  white-space: nowrap;
 }
 
 .hours-status {
@@ -794,10 +924,20 @@
   color: var(--green);
 }
 
-.hours-status[data-status="closed"] {
+.hours-status[data-status="closed"],
+.hours-status[data-status="closed-now"] {
   border-color: #d7ad9c;
   background: var(--fixed-soft);
   color: #8a4936;
+}
+
+.hours-status[data-status="scheduled"] {
+  border-color: #b9b7aa;
+  background: var(--paper-deep);
+}
+
+.hours-facilities {
+  margin-top: 8px;
 }
 
 .hours-links,
@@ -1156,8 +1296,8 @@
   .four-part-section-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .four-part-section-heading p { text-align: left; }
   .hours-summary { grid-template-columns: 1fr; }
-  .hours-list article { grid-template-columns: 70px minmax(0, 1fr); gap: 10px; }
-  .hours-list article > span:last-child { grid-column: 2; text-align: left; }
+  .hours-venue-row { grid-template-columns: 78px minmax(0, 1fr); gap: 8px 12px; }
+  .hours-window-list { grid-column: 2; justify-content: flex-start; }
   .dhw-hero { align-items: flex-start; flex-direction: column; padding: 24px 20px; }
   .dhw-open-state { width: 100%; }
   .dhw-menu-grid { grid-template-columns: 1fr; }
@@ -1173,6 +1313,14 @@
   .rcw-session-heading { align-items: flex-start; }
   .rcw-progress-ring { width: 60px; height: 60px; flex: 0 0 auto; }
   .rcw-session-actions { display: grid; }
+  .hours-metrics strong { font-size: 42px; }
+  .hours-day-strip button { min-height: 64px; }
+  .hours-day-strip small { display: none; }
+  .hours-toolbar { align-items: flex-start; flex-direction: column; }
+  .hours-toolbar > button { min-height: 44px; }
+  .hours-area-group > header { padding-inline: 12px; }
+  .hours-area-group > header h2 { font-size: 15px; }
+  .hours-venue-row { padding-inline: 12px; }
   .hours-links { justify-content: flex-start; }
   .dhw-item-list article { display: grid; }
   .dhw-item-list article > div:last-child { max-width: 100%; justify-content: flex-start; }

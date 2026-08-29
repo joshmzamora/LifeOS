@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
-import type { UtdDiningLocation, UtdDiningMenuPeriod } from "@/lib/integrations/utd/dining";
+import type { UtdDiningDayId, UtdDiningDaySchedule, UtdDiningLocation, UtdDiningMenuPeriod, UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
@@ -38,6 +38,7 @@ interface CampusStatusResponse {
 interface DiningResponse {
   openNow: UtdDiningLocation[];
   locations: UtdDiningLocation[];
+  schedule: UtdDiningDaySchedule[];
   unavailable: boolean;
   message: string | null;
   fetchedAt: string;
@@ -149,6 +150,30 @@ function dateLabel(value: string): string {
   if (value === tomorrow) return "Tomorrow";
   return new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
     .format(new Date(`${value}T12:00:00Z`));
+}
+
+function dallasWeekday(): UtdDiningDayId {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "America/Chicago" })
+    .format(new Date())
+    .toLowerCase() as UtdDiningDayId;
+}
+
+function comparableDiningName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(the|utd|university|of|texas|at|dallas)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function liveLocationFor(item: UtdDiningScheduleItem, locations: UtdDiningLocation[]): UtdDiningLocation | undefined {
+  const venue = comparableDiningName(item.venue);
+  const candidates = locations.filter((location) => comparableDiningName(location.venue) === venue);
+  if (candidates.length < 2) return candidates[0];
+  const area = comparableDiningName(item.area.replace(/\([^)]*\)/g, " "));
+  return candidates.find((location) => comparableDiningName(location.area).includes(area) || area.includes(comparableDiningName(location.area)));
 }
 
 function readRcwSession(): RcwSession | null {
@@ -424,34 +449,86 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
 
 function UtdHoursPanel({ campus, dining, loading }: { campus: CampusStatusResponse | null; dining: DiningResponse | null; loading: boolean }) {
   const [query, setQuery] = useState("");
+  const [selectedDay, setSelectedDay] = useState<UtdDiningDayId | "">("");
+  const [showClosed, setShowClosed] = useState(true);
   const facilities = useMemo(() => [
     ...(campus?.library ? [campus.library] : []),
     ...(campus?.recreation ?? []),
   ], [campus]);
-  const items = useMemo(() => [
-    ...facilities.map((facility) => ({ id: `facility-${facility.id}`, name: facility.name, detail: facility.hoursToday ?? "Hours unavailable", open: facility.open, kind: "Campus facility" })),
-    ...(dining?.locations ?? []).map((location) => ({ id: `dining-${location.id ?? `${location.area}-${location.venue}`}`, name: location.venue, detail: location.hours || location.statusLabel || "Hours unavailable", open: location.open ?? null, kind: location.area })),
-  ].filter((item) => `${item.name} ${item.kind}`.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((left, right) => Number(right.open === true) - Number(left.open === true) || left.name.localeCompare(right.name)), [dining, facilities, query]);
-  const openCount = items.filter((item) => item.open === true).length;
+  const today = dallasWeekday();
+  const schedule = dining?.schedule ?? [];
+  const activeDay = schedule.find((day) => day.id === selectedDay)
+    ?? schedule.find((day) => day.id === today)
+    ?? schedule[0];
+  const groupedDining = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    const groups = new Map<string, UtdDiningScheduleItem[]>();
+    for (const item of activeDay?.items ?? []) {
+      if (!showClosed && item.closed) continue;
+      if (normalizedQuery && !`${item.area} ${item.venue}`.toLowerCase().includes(normalizedQuery)) continue;
+      groups.set(item.area, [...(groups.get(item.area) ?? []), item]);
+    }
+    return [...groups.entries()];
+  }, [activeDay, query, showClosed]);
+  const visibleFacilities = facilities.filter((facility) => `${facility.name} campus facility`.toLowerCase().includes(query.trim().toLowerCase()));
+  const scheduledCount = activeDay?.items.filter((item) => !item.closed).length ?? 0;
+  const openNowCount = activeDay?.id === today
+    ? activeDay.items.filter((item) => liveLocationFor(item, dining?.locations ?? [])?.open === true).length
+    : 0;
+  const hasResults = groupedDining.length > 0 || visibleFacilities.length > 0;
 
   return (
     <div className="utd-hours-panel">
       <section className="hours-summary">
-        <div><span>Right now at UTD</span><strong>{loading ? "—" : openCount}</strong><small>matching places reporting open</small></div>
-        <label><Search size={18} aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find library, RCW, coffee…" aria-label="Search UTD places" /></label>
+        <div className="hours-metrics">
+          <span>{activeDay?.id === today ? "Today at UTD" : activeDay?.label ?? "UTD dining"}</span>
+          <div><strong>{loading ? "—" : scheduledCount}</strong><small>dining locations scheduled</small></div>
+          {activeDay?.id === today && !loading && <div><strong>{openNowCount}</strong><small>reporting open now</small></div>}
+        </div>
+        <label><Search size={18} aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find DHW, Starbucks, RCW…" aria-label="Search UTD places" /></label>
       </section>
-      <div className="hours-source-note"><span className="four-part-live-dot" data-open /><span>Live data from official UTD facility and dining sources. Special-event hours can change.</span></div>
-      {loading ? <LoadingRows /> : items.length === 0 ? <div className="four-part-empty"><Search size={24} aria-hidden /><strong>No matching places</strong><p>Try a shorter search or refresh the live data.</p></div> : (
-        <div className="hours-list">
-          {items.map((item) => <article key={item.id}>
-            <span className="hours-status" data-status={item.open === true ? "open" : item.open === false ? "closed" : "unknown"}>{item.open === true ? "Open" : item.open === false ? "Closed" : "Check source"}</span>
-            <div><strong>{item.name}</strong><small>{item.kind}</small></div>
-            <span>{item.detail}</span>
-          </article>)}
+
+      {schedule.length > 0 && <nav className="hours-day-strip" aria-label="Dining schedule days">
+        {schedule.map((day) => {
+          const [weekday, date] = day.label.split(",").map((part) => part.trim());
+          return <button type="button" key={day.id} data-active={activeDay?.id === day.id} aria-pressed={activeDay?.id === day.id} onClick={() => setSelectedDay(day.id)}><strong>{weekday.slice(0, 3)}</strong><span>{date || weekday}</span>{day.id === today && <small>Today</small>}</button>;
+        })}
+      </nav>}
+
+      <div className="hours-toolbar">
+        <div className="hours-source-note"><span className="four-part-live-dot" data-open /><span>Official weekly schedule with live open-now status where available.</span></div>
+        <button type="button" data-active={showClosed} aria-pressed={showClosed} onClick={() => setShowClosed((current) => !current)}>{showClosed ? "Showing closed" : "Closed hidden"}</button>
+      </div>
+
+      {loading ? <LoadingRows /> : !hasResults ? <div className="four-part-empty"><Search size={24} aria-hidden /><strong>No matching places</strong><p>Try a shorter search or show closed locations.</p></div> : (
+        <div className="hours-schedule">
+          {groupedDining.map(([area, items]) => <section className="hours-area-group" key={area}>
+            <header><MapPin size={15} aria-hidden /><h2>{area}</h2><span>{items.length}</span></header>
+            <div>
+              {items.map((item) => {
+                const live = activeDay?.id === today ? liveLocationFor(item, dining?.locations ?? []) : undefined;
+                const status = item.closed ? "closed" : live?.open === true ? "open" : live?.open === false ? "closed-now" : "scheduled";
+                const statusLabel = item.closed ? "Closed" : live?.open === true ? "Open now" : live?.open === false ? "Closed now" : "Scheduled";
+                return <article className="hours-venue-row" key={`${area}-${item.venue}`}>
+                  <span className="hours-status" data-status={status}>{statusLabel}</span>
+                  <strong>{item.venue}</strong>
+                  <div className="hours-window-list">{item.closed ? <span>No service</span> : item.windows.map((window) => <span key={window}><Clock3 size={13} aria-hidden />{window}</span>)}</div>
+                </article>;
+              })}
+            </div>
+          </section>)}
+
+          {visibleFacilities.length > 0 && <section className="hours-area-group hours-facilities">
+            <header><Activity size={15} aria-hidden /><h2>Campus facilities · today</h2><span>{visibleFacilities.length}</span></header>
+            <div>{visibleFacilities.map((facility) => <article className="hours-venue-row" key={facility.id}>
+              <span className="hours-status" data-status={facility.open === true ? "open" : facility.open === false ? "closed-now" : "scheduled"}>{facility.open === true ? "Open now" : facility.open === false ? "Closed now" : "Check source"}</span>
+              <strong>{facility.name}</strong>
+              <div className="hours-window-list"><span><Clock3 size={13} aria-hidden />{facility.hoursToday ?? "Hours unavailable"}</span></div>
+            </article>)}</div>
+          </section>}
         </div>
       )}
-      <div className="hours-links"><a href={UREC_URL} target="_blank" rel="noreferrer">UREC hours <ExternalLink size={13} /></a><a href={UTD_DINING_URL} target="_blank" rel="noreferrer">Full dining schedule <ExternalLink size={13} /></a></div>
+      <div className="hours-links"><a href={UREC_URL} target="_blank" rel="noreferrer">UREC hours <ExternalLink size={13} /></a><a href={`${UTD_DINING_URL}#${activeDay?.id ?? today}`} target="_blank" rel="noreferrer">Official {activeDay?.id ?? today} schedule <ExternalLink size={13} /></a></div>
     </div>
   );
 }

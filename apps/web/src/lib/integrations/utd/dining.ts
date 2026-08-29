@@ -1,5 +1,20 @@
 export type UtdDiningSourceId = "utd-auxiliary" | "dine-on-campus";
 
+export type UtdDiningDayId = "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
+
+export interface UtdDiningScheduleItem {
+  area: string;
+  venue: string;
+  windows: string[];
+  closed: boolean;
+}
+
+export interface UtdDiningDaySchedule {
+  id: UtdDiningDayId;
+  label: string;
+  items: UtdDiningScheduleItem[];
+}
+
 export interface UtdDiningLocation {
   id?: string;
   area: string;
@@ -58,6 +73,8 @@ function text(value: unknown): string {
 
 function decodeHtml(value: string): string {
   return value
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 10)))
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
     .replace(/&quot;/gi, '"')
@@ -72,6 +89,7 @@ function cleanCell(value: string): string {
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
+    .replace(/\(\s+([^)]*?)\s+\)/g, "($1)")
     .trim();
 }
 
@@ -89,6 +107,13 @@ function tableRows(html: string): string[][] {
       .map((cell) => cleanCell(cell[1]))
       .filter(Boolean),
   ).filter((cells) => cells.length > 0);
+}
+
+function tableRowsPreservingEmptyCells(html: string): string[][] {
+  return [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+    .map((row) => [...row[1].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)]
+      .map((cell) => cleanCell(cell[1])))
+    .filter((cells) => cells.length > 0);
 }
 
 function looksLikeTime(value: string): boolean {
@@ -166,6 +191,69 @@ export function parseUtdDiningOpenNow(html: string): UtdDiningLocation[] {
     seen.add(key);
     return true;
   });
+}
+
+const DINING_DAY_IDS: UtdDiningDayId[] = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+
+export function parseUtdDiningSchedule(html: string): UtdDiningDaySchedule[] {
+  const schedules: UtdDiningDaySchedule[] = [];
+  const dayPattern = DINING_DAY_IDS.join("|");
+  const blockPattern = new RegExp(
+    `<div\\b[^>]*class=["'][^"']*accordion_three_hold[^"']*["'][^>]*id=["'](${dayPattern})["'][^>]*>([\\s\\S]*?)(?=<div\\b[^>]*class=["'][^"']*accordion_three_hold|$)`,
+    "gi",
+  );
+
+  for (const match of html.matchAll(blockPattern)) {
+    const id = match[1].toLowerCase() as UtdDiningDayId;
+    const block = match[2];
+    const labelMatch = block.match(new RegExp(`<span\\b[^>]*id=["']link_${id}["'][^>]*>([\\s\\S]*?)<\\/span>`, "i"));
+    const tableMatch = block.match(/<table\b[^>]*>([\s\S]*?)<\/table>/i);
+    if (!tableMatch) continue;
+
+    const items: UtdDiningScheduleItem[] = [];
+    let lastArea = "UT Dallas";
+    let lastItem: UtdDiningScheduleItem | null = null;
+
+    for (const cells of tableRowsPreservingEmptyCells(tableMatch[1])) {
+      if (/location\s+hours/i.test(cells.join(" ")) || cells.length < 3) continue;
+      const [areaCell = "", venueCell = "", startCell = "", separatorCell = "", endCell = ""] = cells;
+      if (areaCell) lastArea = areaCell;
+      const isClosed = /\bclosed\b/i.test([startCell, separatorCell, endCell].join(" "));
+      const timeWindow = isClosed
+        ? ""
+        : [startCell, endCell].filter(Boolean).join(" – ");
+
+      if (!venueCell) {
+        if (lastItem && timeWindow) lastItem.windows.push(timeWindow);
+        continue;
+      }
+
+      const item: UtdDiningScheduleItem = {
+        area: lastArea,
+        venue: venueCell,
+        windows: timeWindow ? [timeWindow] : [],
+        closed: isClosed,
+      };
+      items.push(item);
+      lastItem = item;
+    }
+
+    schedules.push({
+      id,
+      label: labelMatch ? cleanCell(labelMatch[1]) : id[0].toUpperCase() + id.slice(1),
+      items,
+    });
+  }
+
+  return schedules;
 }
 
 export function normalizeDineOnCampusLocations(

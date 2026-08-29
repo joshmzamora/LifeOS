@@ -2,6 +2,8 @@ import {
   mergeUtdDiningLocations,
   normalizeDineOnCampusLocations,
   parseUtdDiningOpenNow,
+  parseUtdDiningSchedule,
+  type UtdDiningDaySchedule,
   type UtdDiningLocation,
 } from "@/lib/integrations/utd/dining";
 
@@ -13,6 +15,7 @@ const DINE_ON_CAMPUS_HOURS_URL = "https://dineoncampus.com/utdallasdining/hours-
 interface DiningSourceResult {
   ok: boolean;
   locations: UtdDiningLocation[];
+  schedule: UtdDiningDaySchedule[];
   upstreamStatus?: number;
 }
 
@@ -40,7 +43,7 @@ async function fetchDineOnCampus(date: string): Promise<DiningSourceResult> {
       },
       next: { revalidate: 60 },
     });
-    if (!response.ok) return { ok: false, locations: [], upstreamStatus: response.status };
+    if (!response.ok) return { ok: false, locations: [], schedule: [], upstreamStatus: response.status };
     const body = await response.json() as unknown;
     const record = body && typeof body === "object" && !Array.isArray(body)
       ? body as { status?: unknown; locations?: unknown }
@@ -51,9 +54,10 @@ async function fetchDineOnCampus(date: string): Promise<DiningSourceResult> {
     return {
       ok,
       locations: ok ? normalizeDineOnCampusLocations(body, date) : [],
+      schedule: [],
     };
   } catch {
-    return { ok: false, locations: [] };
+    return { ok: false, locations: [], schedule: [] };
   }
 }
 
@@ -66,13 +70,15 @@ async function fetchAuxiliaryDining(): Promise<DiningSourceResult> {
       },
       next: { revalidate: 180 },
     });
-    if (!response.ok) return { ok: false, locations: [], upstreamStatus: response.status };
+    if (!response.ok) return { ok: false, locations: [], schedule: [], upstreamStatus: response.status };
+    const html = await response.text();
     return {
       ok: true,
-      locations: parseUtdDiningOpenNow(await response.text()),
+      locations: parseUtdDiningOpenNow(html),
+      schedule: parseUtdDiningSchedule(html),
     };
   } catch {
-    return { ok: false, locations: [] };
+    return { ok: false, locations: [], schedule: [] };
   }
 }
 
@@ -96,6 +102,7 @@ export async function GET(): Promise<Response> {
     {
       openNow,
       locations: allLocations,
+      schedule: auxiliary.schedule,
       unavailable,
       message: unavailable
         ? "UT Dallas dining sources are temporarily unavailable."
