@@ -39,6 +39,8 @@ interface DiningResponse {
   openNow: UtdDiningLocation[];
   locations: UtdDiningLocation[];
   schedule: UtdDiningDaySchedule[];
+  scheduleSource?: "live" | "official-snapshot";
+  scheduleCheckedAt?: string;
   unavailable: boolean;
   message: string | null;
   fetchedAt: string;
@@ -496,7 +498,7 @@ function UtdHoursPanel({ campus, dining, loading }: { campus: CampusStatusRespon
       </nav>}
 
       <div className="hours-toolbar">
-        <div className="hours-source-note"><span className="four-part-live-dot" data-open /><span>Official weekly schedule with live open-now status where available.</span></div>
+        <div className="hours-source-note"><span className="four-part-live-dot" data-open={dining?.scheduleSource === "live"} /><span>{dining?.scheduleSource === "official-snapshot" ? `Official schedule snapshot, checked ${dateLabel(dining.scheduleCheckedAt ?? "2026-08-29")}. Live open-now status is still shown.` : "Official weekly schedule with live open-now status where available."}</span></div>
         <button type="button" data-active={showClosed} aria-pressed={showClosed} onClick={() => setShowClosed((current) => !current)}>{showClosed ? "Showing closed" : "Closed hidden"}</button>
       </div>
 

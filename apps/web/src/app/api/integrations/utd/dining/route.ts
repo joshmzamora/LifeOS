@@ -1,8 +1,10 @@
 import {
   mergeUtdDiningLocations,
   normalizeDineOnCampusLocations,
+  officialUtdDiningScheduleFallback,
   parseUtdDiningOpenNow,
   parseUtdDiningSchedule,
+  UTD_DINING_SCHEDULE_FALLBACK_CHECKED_AT,
   type UtdDiningDaySchedule,
   type UtdDiningLocation,
 } from "@/lib/integrations/utd/dining";
@@ -62,6 +64,7 @@ async function fetchDineOnCampus(date: string): Promise<DiningSourceResult> {
 }
 
 async function fetchAuxiliaryDining(): Promise<DiningSourceResult> {
+  const fallbackSchedule = officialUtdDiningScheduleFallback();
   try {
     const response = await fetch(AUXILIARY_DINING_URL, {
       headers: {
@@ -70,15 +73,16 @@ async function fetchAuxiliaryDining(): Promise<DiningSourceResult> {
       },
       next: { revalidate: 180 },
     });
-    if (!response.ok) return { ok: false, locations: [], schedule: [], upstreamStatus: response.status };
+    if (!response.ok) return { ok: false, locations: [], schedule: fallbackSchedule, upstreamStatus: response.status };
     const html = await response.text();
+    const schedule = parseUtdDiningSchedule(html);
     return {
       ok: true,
       locations: parseUtdDiningOpenNow(html),
-      schedule: parseUtdDiningSchedule(html),
+      schedule: schedule.length > 0 ? schedule : fallbackSchedule,
     };
   } catch {
-    return { ok: false, locations: [], schedule: [] };
+    return { ok: false, locations: [], schedule: fallbackSchedule };
   }
 }
 
@@ -103,6 +107,8 @@ export async function GET(): Promise<Response> {
       openNow,
       locations: allLocations,
       schedule: auxiliary.schedule,
+      scheduleSource: auxiliary.ok ? "live" : "official-snapshot",
+      scheduleCheckedAt: auxiliary.ok ? date : UTD_DINING_SCHEDULE_FALLBACK_CHECKED_AT,
       unavailable,
       message: unavailable
         ? "UT Dallas dining sources are temporarily unavailable."

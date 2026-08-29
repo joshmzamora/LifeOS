@@ -203,6 +203,138 @@ const DINING_DAY_IDS: UtdDiningDayId[] = [
   "saturday",
 ];
 
+export const UTD_DINING_SCHEDULE_FALLBACK_CHECKED_AT = "2026-08-29";
+
+const FALLBACK_AREAS = [
+  "Activity Center Bookstore (ACB)",
+  "Andromeda Hall (RHA)",
+  "Engineering and Computer Science West (ECSW)",
+  "Naveen Jindal School of Management (JSOM)",
+  "Parking Structure 3 (PS3)",
+  "Sciences Building (SCI)",
+  "Student Union (SU)",
+] as const;
+
+type FallbackDiningRow = readonly [areaIndex: number, venue: string, ...windows: string[]];
+
+function weekendFallbackRows(sunday: boolean): FallbackDiningRow[] {
+  return [
+    [0, "Bookstore Coffee Shop"],
+    [1, "Comet Pi", "3:00 p.m. – 10:00 p.m."],
+    [1, "Dining Hall West", "10:30 a.m. – 3:00 p.m.", "4:30 p.m. – 7:30 p.m."],
+    [1, "The Market", "3:00 p.m. – 10:00 p.m."],
+    [2, "The Market"],
+    [3, "Starbucks"],
+    [3, "The Market"],
+    [4, "Einstein Bros Bagels"],
+    [4, "Taco Bell Cantina", sunday ? "11:00 a.m. – 12:00 a.m." : "11:00 a.m. – 7:00 p.m."],
+    [5, "The Market"],
+    [6, "Buffalo Wild Wings"],
+    sunday ? [6, "Chick-Fil-A"] : [6, "Chick-Fil-A", "11:00 a.m. – 3:00 p.m."],
+    [6, "Crave"],
+    [6, "Firehouse Subs"],
+    [6, "Food Truck Park"],
+    [6, "Kalachandji’s Express"],
+    [6, "Panda Express"],
+    [6, "Starbucks", "10:00 a.m. – 3:00 p.m."],
+    [6, "Tea Co"],
+    [6, "The Halal Shack"],
+    [6, "The Market"],
+  ];
+}
+
+function weekdayFallbackRows(includeOvernight: boolean): FallbackDiningRow[] {
+  const lateHours = includeOvernight
+    ? ["12:00 a.m. – 1:00 a.m.", "11:00 a.m. – 12:00 a.m."]
+    : ["11:00 a.m. – 12:00 a.m."];
+  return [
+    [0, "Bookstore Coffee Shop", "8:00 a.m. – 2:00 p.m."],
+    [1, "Comet Pi", ...lateHours],
+    [1, "Dining Hall West", "7:00 a.m. – 10:00 a.m.", "11:00 a.m. – 3:00 p.m.", "4:30 p.m. – 9:00 p.m."],
+    [1, "The Market", ...lateHours],
+    [2, "The Market", "10:00 a.m. – 3:00 p.m."],
+    [3, "Starbucks", "8:00 a.m. – 6:00 p.m."],
+    [3, "The Market", "8:00 a.m. – 9:00 p.m."],
+    [4, "Einstein Bros Bagels", "7:30 a.m. – 4:00 p.m."],
+    [4, "Taco Bell Cantina", "9:00 a.m. – 12:00 a.m."],
+    [5, "The Market", "9:00 a.m. – 3:00 p.m."],
+    [6, "Buffalo Wild Wings", "11:00 a.m. – 6:00 p.m."],
+    [6, "Chick-Fil-A", "8:00 a.m. – 6:00 p.m."],
+    [6, "Crave", "11:00 a.m. – 8:00 p.m."],
+    [6, "Firehouse Subs", "11:00 a.m. – 3:00 p.m."],
+    [6, "Food Truck Park", "11:00 a.m. – 2:00 p.m."],
+    [6, "Kalachandji’s Express", "11:00 a.m. – 8:00 p.m."],
+    [6, "Panda Express", "11:00 a.m. – 6:00 p.m."],
+    [6, "Starbucks", "8:00 a.m. – 8:00 p.m."],
+    [6, "Tea Co", "10:00 a.m. – 5:00 p.m."],
+    [6, "The Halal Shack", "11:00 a.m. – 8:00 p.m."],
+    [6, "The Market", "9:00 a.m. – 5:00 p.m."],
+  ];
+}
+
+function fridayFallbackRows(): FallbackDiningRow[] {
+  return [
+    [0, "Bookstore Coffee Shop", "8:00 a.m. – 2:00 p.m."],
+    [1, "Comet Pi", "12:00 a.m. – 1:00 a.m.", "11:00 a.m. – 11:00 p.m."],
+    [1, "Dining Hall West", "7:00 a.m. – 10:00 a.m.", "11:00 a.m. – 3:00 p.m.", "4:30 p.m. – 7:30 p.m."],
+    [1, "The Market", "12:00 a.m. – 1:00 a.m.", "11:00 a.m. – 11:00 p.m."],
+    [2, "The Market"],
+    [3, "Starbucks", "8:00 a.m. – 6:00 p.m."],
+    [3, "The Market", "11:00 a.m. – 3:00 p.m."],
+    [4, "Einstein Bros Bagels", "7:30 a.m. – 4:00 p.m."],
+    [4, "Taco Bell Cantina", "9:00 a.m. – 12:00 a.m."],
+    [5, "The Market", "9:00 a.m. – 2:00 p.m."],
+    [6, "Buffalo Wild Wings", "11:00 a.m. – 4:00 p.m."],
+    [6, "Chick-Fil-A", "8:00 a.m. – 5:00 p.m."],
+    [6, "Crave", "11:00 a.m. – 5:00 p.m."],
+    [6, "Firehouse Subs", "11:00 a.m. – 2:00 p.m."],
+    [6, "Food Truck Park"],
+    [6, "Kalachandji’s Express", "11:00 a.m. – 3:00 p.m."],
+    [6, "Panda Express", "11:00 a.m. – 3:00 p.m."],
+    [6, "Starbucks", "8:00 a.m. – 7:00 p.m."],
+    [6, "Tea Co", "10:00 a.m. – 3:00 p.m."],
+    [6, "The Halal Shack", "11:00 a.m. – 3:00 p.m."],
+    [6, "The Market", "9:00 a.m. – 2:00 p.m."],
+  ];
+}
+
+function fallbackRowsForDay(id: UtdDiningDayId): FallbackDiningRow[] {
+  if (id === "saturday") return weekendFallbackRows(false);
+  if (id === "sunday") return weekendFallbackRows(true);
+  if (id === "friday") return fridayFallbackRows();
+  return weekdayFallbackRows(id !== "monday");
+}
+
+export function officialUtdDiningScheduleFallback(now = new Date()): UtdDiningDaySchedule[] {
+  const dallasParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "long",
+  }).formatToParts(now);
+  const values = Object.fromEntries(dallasParts.map((part) => [part.type, part.value]));
+  const today = values.weekday.toLowerCase() as UtdDiningDayId;
+  const todayIndex = DINING_DAY_IDS.indexOf(today);
+  const dallasDate = new Date(`${values.year}-${values.month}-${values.day}T12:00:00Z`);
+
+  return Array.from({ length: 7 }, (_, offset) => {
+    const id = DINING_DAY_IDS[(todayIndex + offset) % DINING_DAY_IDS.length];
+    const date = new Date(dallasDate);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return {
+      id,
+      label: new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(date),
+      items: fallbackRowsForDay(id).map(([areaIndex, venue, ...windows]) => ({
+        area: FALLBACK_AREAS[areaIndex],
+        venue,
+        windows,
+        closed: windows.length === 0,
+      })),
+    };
+  });
+}
+
 export function parseUtdDiningSchedule(html: string): UtdDiningDaySchedule[] {
   const schedules: UtdDiningDaySchedule[] = [];
   const dayPattern = DINING_DAY_IDS.join("|");

@@ -5,6 +5,7 @@ import {
   mergeUtdDiningLocations,
   normalizeDineOnCampusLocations,
   normalizeDineOnCampusMenu,
+  officialUtdDiningScheduleFallback,
   parseUtdDiningOpenNow,
   parseUtdDiningSchedule,
 } from "./dining";
@@ -127,6 +128,19 @@ describe("UTD dining parser", () => {
     });
     expect(schedules[0].items[4].venue).toBe("Kalachandji’s Express");
     expect(schedules[1].items[0].area).toBe("Andromeda Hall (RHA)");
+  });
+
+  it("keeps an official dated schedule available when the UTD certificate chain is rejected upstream", () => {
+    const schedules = officialUtdDiningScheduleFallback(new Date("2026-08-29T17:00:00Z"));
+    expect(schedules).toHaveLength(7);
+    expect(schedules.every((day) => day.items.length === 21)).toBe(true);
+    expect(schedules[0]).toMatchObject({ id: "saturday", label: "Saturday, Aug 29" });
+    expect(schedules[0].items.find((item) => item.venue === "Dining Hall West")).toEqual({
+      area: "Andromeda Hall (RHA)",
+      venue: "Dining Hall West",
+      windows: ["10:30 a.m. – 3:00 p.m.", "4:30 p.m. – 7:30 p.m."],
+      closed: false,
+    });
   });
 
   it("normalizes live Dine On Campus location status and menu links", () => {
