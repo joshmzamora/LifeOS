@@ -29,6 +29,15 @@ describe("LifeOS four-part shell", () => {
     expect(shell).not.toMatch(/crowd(?:ed|ing)?\s*(?:level|score|estimate)/i);
   });
 
+  it("shows the official weekly dining schedule with selectable days and split hours", () => {
+    const shell = read("./lifeos-four-part-shell.tsx");
+
+    expect(shell).toContain("dining?.schedule");
+    expect(shell).toContain("hours-day-strip");
+    expect(shell).toContain("item.windows.map");
+    expect(shell).toContain("Official weekly schedule");
+  });
+
   it("builds RCW plans only around spaces UTD publishes", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
 

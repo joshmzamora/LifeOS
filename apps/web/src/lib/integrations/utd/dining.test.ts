@@ -6,6 +6,7 @@ import {
   normalizeDineOnCampusLocations,
   normalizeDineOnCampusMenu,
   parseUtdDiningOpenNow,
+  parseUtdDiningSchedule,
 } from "./dining";
 
 const HTML = `
@@ -17,6 +18,28 @@ const HTML = `
   <tr><td>Andromeda Hall (RHA)</td><td>Dining Hall West ** <span>Boost mobile orders available.</span></td><td>11:00 a.m.</td><td>-</td><td>2:00 p.m. Closing Soon</td></tr>
 </table>
 <h3>Full Schedule</h3>
+`;
+
+const FULL_SCHEDULE_HTML = `
+<div class="accordion_three_hold" id="saturday">
+  <h4><span id="link_saturday">Saturday, Aug&#160;29</span></h4>
+  <div><table summary="Saturday Schedule">
+    <tr><th>Location</th><th></th><th colspan="3">Hours</th></tr>
+    <tr><td>Activity Center Bookstore &#040;<a>ACB</a>&#041;</td><td>Bookstore Coffee Shop</td><td colspan="3"><em>closed</em></td></tr>
+    <tr><td>Andromeda Hall &#040;<a>RHA</a>&#041;</td><td>Comet Pi</td><td>3:00 p.m.</td><td>&#045;</td><td>10:00 p.m.</td></tr>
+    <tr><td>&#160;</td><td>Dining Hall West</td><td>10:30 a.m.</td><td>&#045;</td><td>3:00 p.m.</td></tr>
+    <tr><td>&#160;</td><td>&#160;</td><td>4:30 p.m.</td><td>&#045;</td><td>7:30 p.m.</td></tr>
+    <tr><td>&#160;</td><td>The Market</td><td>3:00 p.m.</td><td>&#045;</td><td>10:00 p.m.</td></tr>
+    <tr><td>Student Union &#040;<a>SU</a>&#041;</td><td>Kalachandji&#8217;s Express</td><td colspan="3"><em>closed</em></td></tr>
+  </table></div>
+</div>
+<div class="accordion_three_hold" id="sunday">
+  <h4><span id="link_sunday">Sunday, Aug&#160;30</span></h4>
+  <div><table summary="Sunday Schedule">
+    <tr><th>Location</th><th></th><th colspan="3">Hours</th></tr>
+    <tr><td>Andromeda Hall &#040;<a>RHA</a>&#041;</td><td>Dining Hall West</td><td>10:30 a.m.</td><td>&#045;</td><td>7:30 p.m.</td></tr>
+  </table></div>
+</div>
 `;
 
 const DINE_ON_CAMPUS = {
@@ -84,6 +107,26 @@ describe("UTD dining parser", () => {
       boost: true,
       closingSoon: true,
     });
+  });
+
+  it("extracts daily schedules with closed venues and split service windows", () => {
+    const schedules = parseUtdDiningSchedule(FULL_SCHEDULE_HTML);
+    expect(schedules).toHaveLength(2);
+    expect(schedules[0]).toMatchObject({ id: "saturday", label: "Saturday, Aug 29" });
+    expect(schedules[0].items[0]).toEqual({
+      area: "Activity Center Bookstore (ACB)",
+      venue: "Bookstore Coffee Shop",
+      windows: [],
+      closed: true,
+    });
+    expect(schedules[0].items[2]).toEqual({
+      area: "Andromeda Hall (RHA)",
+      venue: "Dining Hall West",
+      windows: ["10:30 a.m. – 3:00 p.m.", "4:30 p.m. – 7:30 p.m."],
+      closed: false,
+    });
+    expect(schedules[0].items[4].venue).toBe("Kalachandji’s Express");
+    expect(schedules[1].items[0].area).toBe("Andromeda Hall (RHA)");
   });
 
   it("normalizes live Dine On Campus location status and menu links", () => {
