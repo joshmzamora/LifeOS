@@ -19,6 +19,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/components/workspace-personal-state-sync";
+import { LIFEOS_CORE_NAVIGATE_EVENT, type AppView } from "@/components/navigation";
 import { formatTime, isSameLocalDay } from "@/lib/dates/calendar";
 import { loadGymState } from "@/lib/gym/gym-model";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
@@ -36,6 +37,12 @@ import styles from "./proactive-what-now-surface.module.css";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const INTERRUPTION_MINUTES = 15;
 const ACTIONABLE_CONTEXT_KINDS = new Set(["do_task", "gym", "review_note"]);
+
+type RecreationStatus = {
+  name: string;
+  open: boolean | null;
+  closesAt?: string;
+};
 
 function selectedDate(): Date {
   try {
@@ -72,7 +79,8 @@ function contextualIcon(suggestion: ContextualSuggestion, size: number) {
 }
 
 function openRecommendedGymRoutine(routineName: string) {
-  window.dispatchEvent(new Event("lifeos:open-gym"));
+  window.history.replaceState(null, "", "#gym");
+  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "campus" }));
   let attempts = 0;
   const tryStart = () => {
     if (document.querySelector('section[aria-label="Active workout"]')) return;
@@ -91,6 +99,11 @@ function openRecommendedGymRoutine(routineName: string) {
     if (attempts < 12) window.setTimeout(tryStart, 50);
   };
   window.requestAnimationFrame(tryStart);
+}
+
+function openCampusGym() {
+  window.history.replaceState(null, "", "#gym");
+  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "campus" }));
 }
 
 function runContextualSuggestion(suggestion: ContextualSuggestion) {
@@ -119,6 +132,7 @@ export function ProactiveWhatNowSurface() {
   const [interruptionError, setInterruptionError] = useState<string | null>(null);
   const [notes, setNotes] = useState<LifeNote[]>([]);
   const [gymVersion, setGymVersion] = useState(0);
+  const [recreation, setRecreation] = useState<RecreationStatus[]>([]);
   const [preferences] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_PREFERENCES;
     return loadPreferences(window.localStorage);
@@ -154,6 +168,27 @@ export function ProactiveWhatNowSurface() {
       if (frame) window.cancelAnimationFrame(frame);
       insertedHost?.remove();
       delete document.documentElement.dataset.lifeosProactiveWhatNowToday;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/integrations/utd/campus-status", { cache: "no-store" });
+        if (!response.ok) return;
+        const body = await response.json() as { recreation?: RecreationStatus[] };
+        if (!cancelled) setRecreation(Array.isArray(body.recreation) ? body.recreation : []);
+      } catch {
+        // Campus context is additive; Today stays useful when the live source is unavailable.
+      }
+    };
+    void refresh();
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
     };
   }, []);
 
@@ -269,6 +304,10 @@ export function ProactiveWhatNowSurface() {
       .slice(0, 3)
     : [];
   const contextualPrimary = contextualSuggestions[0];
+  const rcw = recreation.find((facility) => /rec\s*center\s*west/i.test(facility.name));
+  const campusGapAvailable = nowResult.kind === "open"
+    && rcw?.open === true
+    && (gap ? gap.usableMinutes >= 30 : nextContext.kind !== "next");
 
   function runCommittedAction(label: string) {
     if (!sessionId) return;
@@ -344,6 +383,13 @@ export function ProactiveWhatNowSurface() {
             <span>{gap.usableMinutes} usable min</span>
             <p>{gap.reason}</p>
           </div>
+        )}
+
+        {campusGapAvailable && (
+          <button type="button" className={styles.campusNudge} onClick={openCampusGym}>
+            <Dumbbell aria-hidden="true" size={16} />
+            <span><strong>RCW fits this opening</strong><small>{rcw?.closesAt ? `Open until ${rcw.closesAt}` : "Open now"} · Review a workout before committing.</small></span>
+          </button>
         )}
 
         {contextualPrimary && (

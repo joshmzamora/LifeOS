@@ -33,7 +33,7 @@ export function TodayTodoList({
   const [deleting, setDeleting] = useState(false);
 
   function openTodoWorkspace() {
-    document.querySelector<HTMLButtonElement>('.sidebar .nav-item[data-index="1"]')?.click();
+    window.dispatchEvent(new CustomEvent("lifeos:navigate-core", { detail: "more" }));
   }
 
   async function confirmDeleteTask() {

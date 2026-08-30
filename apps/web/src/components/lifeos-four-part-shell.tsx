@@ -23,7 +23,12 @@ import type { UtdDiningDayId, UtdDiningDaySchedule, UtdDiningLocation, UtdDining
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
-type LifeOSPart = "tracker" | "gym" | "hours" | "dining";
+export type LifeOSPart = "tracker" | "gym" | "hours" | "dining";
+
+interface LifeOSFourPartShellProps {
+  embedded?: boolean;
+  showTracker?: boolean;
+}
 
 interface CampusStatusResponse {
   recreation: UtdFacilityStatus[];
@@ -83,6 +88,8 @@ const PARTS: Array<{
   { id: "hours", label: "UTD Hours", eyebrow: "Open now", description: "Campus facilities and food", icon: Clock3 },
   { id: "dining", label: "DHW Menu", eyebrow: "Dining Hall West", description: "Today’s live dining lineup", icon: UtensilsCrossed },
 ];
+
+const CAMPUS_PARTS = PARTS.filter((part) => part.id !== "tracker");
 
 const RCW_PLANS: RcwPlan[] = [
   {
@@ -205,8 +212,9 @@ function markGymTrackerComplete(): void {
   }
 }
 
-export function LifeOSFourPartShell() {
-  const [activePart, setActivePart] = useState<LifeOSPart>("tracker");
+export function LifeOSFourPartShell({ embedded = false, showTracker = true }: LifeOSFourPartShellProps = {}) {
+  const availableParts = showTracker ? PARTS : CAMPUS_PARTS;
+  const [activePart, setActivePart] = useState<LifeOSPart>(() => showTracker ? "tracker" : "gym");
   const [campus, setCampus] = useState<CampusStatusResponse | null>(null);
   const [dining, setDining] = useState<DiningResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -239,7 +247,7 @@ export function LifeOSFourPartShell() {
 
   useEffect(() => {
     const hash = window.location.hash.slice(1) as LifeOSPart;
-    const hashTimer = PARTS.some((part) => part.id === hash)
+    const hashTimer = availableParts.some((part) => part.id === hash)
       ? window.setTimeout(() => setActivePart(hash), 0)
       : undefined;
     const loadTimer = window.setTimeout(() => void loadCampus(), 0);
@@ -247,7 +255,7 @@ export function LifeOSFourPartShell() {
       if (hashTimer !== undefined) window.clearTimeout(hashTimer);
       window.clearTimeout(loadTimer);
     };
-  }, [loadCampus]);
+  }, [availableParts, loadCampus]);
 
   useEffect(() => {
     const refresh = () => void loadCampus(true);
@@ -260,12 +268,13 @@ export function LifeOSFourPartShell() {
   }, [loadCampus]);
 
   const choosePart = (part: LifeOSPart) => {
+    if (!availableParts.some((item) => item.id === part)) return;
     setActivePart(part);
     window.history.replaceState(null, "", `#${part}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const active = PARTS.find((part) => part.id === activePart) ?? PARTS[0];
+  const active = availableParts.find((part) => part.id === activePart) ?? availableParts[0];
   const rcw = campus?.recreation.find((facility) => /rec\s*center\s*west/i.test(facility.name));
   const diningHallWest = dining
     ? dining.locations.find((location) => /dining\s*hall\s*west/i.test(location.venue)) ?? {
@@ -282,14 +291,14 @@ export function LifeOSFourPartShell() {
     : undefined;
 
   return (
-    <div className="four-part-shell" data-active-view={activePart}>
-      <aside className="four-part-sidebar">
+    <div className="four-part-shell" data-active-view={activePart} data-embedded={embedded || undefined}>
+      {!embedded && <aside className="four-part-sidebar">
         <button className="four-part-brand" type="button" onClick={() => choosePart("tracker")} aria-label="Open LifeOS Tracker">
           <span>L</span>
           <div><strong>LifeOS</strong><small>UT Dallas edition</small></div>
         </button>
         <nav className="four-part-nav" aria-label="LifeOS main sections">
-          {PARTS.map((part, index) => {
+          {availableParts.map((part, index) => {
             const Icon = part.icon;
             return (
               <button type="button" key={part.id} data-active={activePart === part.id} aria-current={activePart === part.id ? "page" : undefined} onClick={() => choosePart(part.id)}>
@@ -306,17 +315,31 @@ export function LifeOSFourPartShell() {
           <div><small>Rec Center West</small><strong>{loading ? "Checking…" : statusText(rcw)}</strong></div>
         </div>
         <p className="four-part-local-note">Your tracker and workouts stay on this device.</p>
-      </aside>
+      </aside>}
 
       <main className="four-part-main">
-        <header className="four-part-mobile-header">
+        {!embedded && <header className="four-part-mobile-header">
           <button className="four-part-brand" type="button" onClick={() => choosePart("tracker")} aria-label="Open LifeOS Tracker">
             <span>L</span><div><strong>LifeOS</strong><small>UT Dallas edition</small></div>
           </button>
           <button className="four-part-refresh" type="button" onClick={() => void loadCampus(true)} disabled={refreshing} aria-label="Refresh UTD status">
             <RefreshCw size={17} aria-hidden />
           </button>
-        </header>
+        </header>}
+
+        {embedded && (
+          <nav className="four-part-embedded-tabs" aria-label="Campus sections">
+            {availableParts.map((part) => {
+              const Icon = part.icon;
+              return (
+                <button type="button" key={part.id} data-active={activePart === part.id} aria-current={activePart === part.id ? "page" : undefined} onClick={() => choosePart(part.id)}>
+                  <Icon size={17} strokeWidth={1.9} aria-hidden />
+                  <span>{part.id === "dining" ? "Dining" : part.label.replace("RCW ", "").replace("UTD ", "")}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         <div className="four-part-view-header">
           <div><span>{active.eyebrow}</span><h1>{active.label}</h1><p>{active.description}</p></div>
@@ -335,12 +358,12 @@ export function LifeOSFourPartShell() {
         </section>
       </main>
 
-      <nav className="four-part-mobile-nav" aria-label="LifeOS main sections">
-        {PARTS.map((part) => {
+      {!embedded && <nav className="four-part-mobile-nav" aria-label="LifeOS main sections">
+        {availableParts.map((part) => {
           const Icon = part.icon;
           return <button type="button" key={part.id} data-active={activePart === part.id} aria-current={activePart === part.id ? "page" : undefined} onClick={() => choosePart(part.id)}><Icon size={20} aria-hidden /><span>{part.id === "dining" ? "Menu" : part.label.replace("RCW ", "").replace("UTD ", "")}</span></button>;
         })}
-      </nav>
+      </nav>}
       <GymSurfaceWithoutLocationAutoFind />
     </div>
   );

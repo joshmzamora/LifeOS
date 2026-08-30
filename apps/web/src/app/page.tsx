@@ -5,8 +5,10 @@ import "./trackers-outlook.css";
 import "./gym-location-auto-find-disabled.css";
 import "./mobile-gym-accessibility.css";
 import "./four-part-lifeos.css";
+import "./unified-lifeos.css";
 import { AppearanceController } from "@/components/appearance-controller";
-import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
+import { LifeOSApp } from "@/components/lifeos-app";
+import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 
 const APPEARANCE_INIT = `(() => {
@@ -30,7 +32,8 @@ export default function Home() {
     <>
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <AppearanceController />
-      <LifeOSFourPartShell />
+      <LifeOSApp />
+      <ProactiveWhatNowSurface />
       <ServiceWorkerRegistrar />
     </>
   );

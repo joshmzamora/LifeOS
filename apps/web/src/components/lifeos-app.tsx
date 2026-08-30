@@ -7,11 +7,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
+import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { Navigation, type AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { TodayView } from "@/components/today-view";
+import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import {
@@ -69,6 +71,7 @@ export function LifeOSApp() {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
+  const [morePanel, setMorePanel] = useState<"tasks" | "settings">("tasks");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
@@ -522,6 +525,62 @@ export function LifeOSApp() {
             preferences={preferences}
           />
         )}
+        {activeView === "track" && (
+          <div className="view unified-track-view">
+            <TrackerDashboardV2 embedded showStudyPanel={false} />
+          </div>
+        )}
+        {activeView === "campus" && (
+          <div className="view unified-campus-view">
+            <header className="unified-section-header">
+              <div>
+                <span>Live campus context</span>
+                <h1>UTD Campus</h1>
+                <p>Gym, facility hours, and dining information when you need it.</p>
+              </div>
+            </header>
+            <LifeOSFourPartShell embedded showTracker={false} />
+          </div>
+        )}
+        {activeView === "more" && (
+          <div className="view unified-more-view">
+            <header className="unified-section-header">
+              <div>
+                <span>Everything else</span>
+                <h1>More</h1>
+                <p>Manage open work, routines, preferences, and your workspace.</p>
+              </div>
+            </header>
+            <nav className="unified-more-tabs" aria-label="More sections">
+              <button type="button" data-active={morePanel === "tasks"} onClick={() => setMorePanel("tasks")}>Tasks &amp; inbox</button>
+              <button type="button" data-active={morePanel === "settings"} onClick={() => setMorePanel("settings")}>Settings</button>
+            </nav>
+            {morePanel === "tasks" && (
+              <InboxView
+                tasks={store.data.tasks}
+                workSessions={store.data.workSessions}
+                onAdd={() => openAdd("task")}
+                onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
+                onEditTask={openEditTask}
+                onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
+              />
+            )}
+            {morePanel === "settings" && (
+              <SettingsView
+                routines={store.data.routines}
+                preferences={preferences}
+                onChangePreferences={updatePreferences}
+                onAddRoutine={openNewRoutine}
+                onEditRoutine={openEditRoutine}
+                onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
+                onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
+                onDownloadBackup={downloadBackup}
+                onInspectBackup={inspectBackup}
+                onRestoreBackup={restoreBackup}
+              />
+            )}
+          </div>
+        )}
         {activeView === "inbox" && (
           <InboxView
             tasks={store.data.tasks}
@@ -552,9 +611,11 @@ export function LifeOSApp() {
         <Navigation activeView={activeView} onChange={changeActiveView} />
       </div>
 
-      <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd()}>
-        <Plus aria-hidden="true" size={23} strokeWidth={2} />
-      </button>
+      {(activeView === "today" || activeView === "week") && (
+        <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd()}>
+          <Plus aria-hidden="true" size={23} strokeWidth={2} />
+        </button>
+      )}
 
       {sheetOpen && (
         <AddItemSheet

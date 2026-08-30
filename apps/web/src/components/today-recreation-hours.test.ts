@@ -9,9 +9,11 @@ function read(relativeUrl: string): string {
 describe("Today recreation hours", () => {
   it("mounts live Activity Center and Rec Center West hours in the four-part shell", () => {
     const page = read("../app/page.tsx");
+    const app = read("./lifeos-app.tsx");
     const surface = read("./lifeos-four-part-shell.tsx");
 
-    expect(page).toContain("<LifeOSFourPartShell />");
+    expect(page).toContain("<LifeOSApp />");
+    expect(app).toContain("<LifeOSFourPartShell embedded showTracker={false} />");
     expect(surface).toContain('fetch("/api/integrations/utd/campus-status"');
     expect(surface).toContain("campus?.recreation");
     expect(surface).toContain("rec\\s*center\\s*west");
