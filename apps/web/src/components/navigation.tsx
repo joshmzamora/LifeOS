@@ -1,21 +1,31 @@
 "use client";
 
-import { CalendarDays, Inbox, ListChecks, Settings, Sun } from "lucide-react";
+import { Activity, CalendarDays, LayoutGrid, School, Sun } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
-export type AppView = "today" | "todo" | "week" | "inbox" | "settings";
+export type AppView =
+  | "today"
+  | "week"
+  | "track"
+  | "campus"
+  | "more"
+  | "todo"
+  | "inbox"
+  | "settings";
 
 export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sun }> = [
   { id: "today", label: "Today", icon: Sun },
-  { id: "todo", label: "To Do", icon: ListChecks },
-  { id: "week", label: "Week", icon: CalendarDays },
-  { id: "inbox", label: "Inbox", icon: Inbox },
-  { id: "settings", label: "Settings", icon: Settings },
+  { id: "week", label: "Calendar", icon: CalendarDays },
+  { id: "track", label: "Track", icon: Activity },
+  { id: "campus", label: "Campus", icon: School },
+  { id: "more", label: "More", icon: LayoutGrid },
 ];
+
+const LEGACY_VIEWS: AppView[] = ["todo", "inbox", "settings"];
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
@@ -65,15 +75,13 @@ function saveActiveView(view: AppView): void {
 function loadActiveView(): AppView | null {
   try {
     const value = window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY);
-    // Calendar is the phone-PWA home. Inbox was removed from that shell, so
-    // migrate old sessions and new installs to the same visible destination.
-    if (phoneApp() && (!value || value === "inbox")) {
-      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "week");
-      return "week";
+    if (LEGACY_VIEWS.includes(value as AppView)) {
+      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "more");
+      return "more";
     }
     return ITEMS.some((item) => item.id === value) ? value as AppView : null;
   } catch {
-    return phoneApp() ? "week" : null;
+    return phoneApp() ? "today" : null;
   }
 }
 
@@ -85,7 +93,13 @@ function restoreScroll(view: AppView): void {
 }
 
 function isAppView(value: unknown): value is AppView {
-  return typeof value === "string" && ITEMS.some((item) => item.id === value);
+  return typeof value === "string" && (
+    ITEMS.some((item) => item.id === value) || LEGACY_VIEWS.includes(value as AppView)
+  );
+}
+
+function currentView(value: AppView): AppView {
+  return LEGACY_VIEWS.includes(value) ? "more" : value;
 }
 
 export function Navigation({ activeView, onChange }: NavigationProps) {
@@ -126,7 +140,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
     const navigate: EventListener = (event) => {
       const nextView = (event as CustomEvent<unknown>).detail;
-      if (isAppView(nextView)) selectView(nextView);
+      if (isAppView(nextView)) selectView(currentView(nextView));
     };
     window.addEventListener(LIFEOS_CORE_NAVIGATE_EVENT, navigate);
     return () => {

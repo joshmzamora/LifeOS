@@ -7,11 +7,13 @@ function read(relativeUrl: string): string {
 }
 
 describe("LifeOS four-part shell", () => {
-  it("mounts one shell with exactly the four requested destinations", () => {
+  it("preserves the four UTD tools inside the unified LifeOS shell", () => {
     const page = read("../app/page.tsx");
+    const app = read("./lifeos-app.tsx");
     const shell = read("./lifeos-four-part-shell.tsx");
 
-    expect(page).toContain("<LifeOSFourPartShell />");
+    expect(page).toContain("<LifeOSApp />");
+    expect(app).toContain("<LifeOSFourPartShell embedded showTracker={false} />");
     expect(shell).toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('id: "gym", label: "RCW Gym"');
     expect(shell).toContain('id: "hours", label: "UTD Hours"');

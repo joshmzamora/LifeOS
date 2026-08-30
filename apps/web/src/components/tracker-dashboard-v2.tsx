@@ -32,7 +32,7 @@ type Tracker = {
   custom?: boolean;
 };
 
-type TrackerState = { trackers: Tracker[] };
+type TrackerState = { trackers: Tracker[]; setupComplete: boolean; version: 2 };
 type StudyState = Record<string, Record<string, number>>;
 
 type DueState = {
@@ -123,6 +123,8 @@ const DEFAULT_TRACKERS: Tracker[] = [
   { id: "reading", name: "Read", category: "Life", type: "time", unit: "hr", goal: 0.5, logs: {} },
 ];
 
+const STARTER_TRACKER_IDS = ["gym", "water", "sleep", "brush", "meals"];
+
 function dayKey(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -130,18 +132,21 @@ function dayKey(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-function cloneDefaults(): Tracker[] {
-  return DEFAULT_TRACKERS.map((tracker) => ({ ...tracker, logs: {} }));
+function cloneTemplates(ids: string[]): Tracker[] {
+  const selected = new Set(ids);
+  return DEFAULT_TRACKERS
+    .filter((tracker) => selected.has(tracker.id))
+    .map((tracker) => ({ ...tracker, logs: {} }));
 }
 
 function readTrackerState(): TrackerState {
-  if (typeof window === "undefined") return { trackers: cloneDefaults() };
+  if (typeof window === "undefined") return { trackers: [], setupComplete: false, version: 2 };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { trackers: cloneDefaults() };
+    if (!raw) return { trackers: [], setupComplete: false, version: 2 };
     const parsed = JSON.parse(raw) as Partial<TrackerState>;
-    if (!Array.isArray(parsed.trackers)) return { trackers: cloneDefaults() };
-    const defaultsById = new Map(cloneDefaults().map((tracker) => [tracker.id, tracker]));
+    if (!Array.isArray(parsed.trackers)) return { trackers: [], setupComplete: false, version: 2 };
+    const defaultsById = new Map(DEFAULT_TRACKERS.map((tracker) => [tracker.id, tracker]));
     const saved = parsed.trackers
       .filter((tracker) => tracker.id !== "study")
       .map((tracker) => ({
@@ -149,10 +154,9 @@ function readTrackerState(): TrackerState {
         ...tracker,
         logs: tracker.logs && typeof tracker.logs === "object" ? tracker.logs : {},
       }));
-    const savedIds = new Set(saved.map((tracker) => tracker.id));
-    return { trackers: [...saved, ...cloneDefaults().filter((tracker) => !savedIds.has(tracker.id))] };
+    return { trackers: saved, setupComplete: parsed.setupComplete ?? true, version: 2 };
   } catch {
-    return { trackers: cloneDefaults() };
+    return { trackers: [], setupComplete: false, version: 2 };
   }
 }
 
@@ -256,6 +260,7 @@ function trackerValue(tracker: Tracker, today: string): number {
 
 function isAttention(tracker: Tracker, today: string): boolean {
   if (tracker.type === "lastDone") {
+    if (!(tracker.lastDone ?? tracker.createdAt)) return false;
     return recurringDueState(tracker).kind !== "not-due";
   }
   if (tracker.type === "done") return trackerValue(tracker, today) < 1;
@@ -271,6 +276,7 @@ function lastDoneLabel(tracker: Tracker): string {
 }
 
 function dueLabel(tracker: Tracker): string {
+  if (!(tracker.lastDone ?? tracker.createdAt)) return "Set a baseline";
   return recurringDueState(tracker).label;
 }
 
@@ -343,7 +349,8 @@ interface TrackerDashboardV2Props {
 }
 
 export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: TrackerDashboardV2Props = {}) {
-  const [state, setState] = useState<TrackerState>(() => ({ trackers: cloneDefaults() }));
+  const [state, setState] = useState<TrackerState>(() => ({ trackers: [], setupComplete: false, version: 2 }));
+  const [starterIds, setStarterIds] = useState<string[]>(STARTER_TRACKER_IDS);
   const [studyState, setStudyState] = useState<StudyState>({});
   const [selectedCourseId, setSelectedCourseId] = useState("phys2325");
   const [ready, setReady] = useState(false);
@@ -579,7 +586,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   }
 
   function updateTracker(id: string, label: string, update: (tracker: Tracker) => Tracker) {
-    commitTrackers(label, (current) => ({ trackers: current.trackers.map((tracker) => tracker.id === id ? update(tracker) : tracker) }));
+    commitTrackers(label, (current) => ({ ...current, trackers: current.trackers.map((tracker) => tracker.id === id ? update(tracker) : tracker) }));
   }
 
   function setTodayValue(id: string, value: number) {
@@ -624,7 +631,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
       ...(type === "number" || type === "time" ? { unit: unit.trim() || (type === "time" ? "hr" : "x"), goal: Math.max(0, goal) } : {}),
       ...(type === "lastDone" ? { intervalDays: Math.max(1, Math.round(intervalDays)) } : {}),
     };
-    commitTrackers(`${tracker.name} added`, (current) => ({ trackers: [...current.trackers, tracker] }));
+    commitTrackers(`${tracker.name} added`, (current) => ({ ...current, trackers: [...current.trackers, tracker] }));
     setName("");
     setType("done");
     setUnit("");
@@ -635,7 +642,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
 
   function resetToday() {
     setUndo({ label: "Today reset", trackers: stateRef.current, study: studyStateRef.current });
-    const nextTrackers = { trackers: stateRef.current.trackers.map((tracker) => {
+    const nextTrackers = { ...stateRef.current, trackers: stateRef.current.trackers.map((tracker) => {
       if (!(today in tracker.logs)) return tracker;
       const logs = { ...tracker.logs };
       delete logs[today];
@@ -673,6 +680,52 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   }
 
   const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
+
+  function toggleStarter(id: string) {
+    setStarterIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }
+
+  function finishSetup(ids: string[]) {
+    setState({ trackers: cloneTemplates(ids), setupComplete: true, version: 2 });
+  }
+
+  if (!ready || !state.setupComplete) {
+    return (
+      <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}`}>
+        {!embedded && <header className="tracker-topbar"><div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div></header>}
+        <div className="tracker-page">
+          {!ready ? (
+            <section className="tracker-setup tracker-setup-loading" aria-label="Loading trackers"><span /><span /><span /></section>
+          ) : (
+            <section className="tracker-setup" aria-labelledby="tracker-setup-title">
+              <div className="tracker-setup-copy">
+                <span>Start small</span>
+                <h1 id="tracker-setup-title">What is worth tracking?</h1>
+                <p>Pick a few signals that genuinely help. You can add, remove, or change them whenever your routine changes.</p>
+              </div>
+              <div className="tracker-template-grid" role="group" aria-label="Tracker templates">
+                {DEFAULT_TRACKERS.map((tracker) => {
+                  const selected = starterIds.includes(tracker.id);
+                  return (
+                    <button type="button" key={tracker.id} data-selected={selected} aria-pressed={selected} onClick={() => toggleStarter(tracker.id)}>
+                      <span className="tracker-template-check"><Check size={14} aria-hidden="true" /></span>
+                      <strong>{tracker.name}</strong>
+                      <small>{tracker.category}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="tracker-setup-actions">
+                <button type="button" className="tracker-start-empty" onClick={() => finishSetup([])}>Start empty</button>
+                <button type="button" className="tracker-start-selected" onClick={() => finishSetup(starterIds)} disabled={starterIds.length === 0}>Start with {starterIds.length}</button>
+              </div>
+              <p className="tracker-setup-note">Recurring chores will not be marked overdue until you record their first baseline.</p>
+            </section>
+          )}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}`}>
@@ -804,7 +857,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
                   return (
                     <article className="tracker-row" key={tracker.id} data-attention={attention} data-complete={targetMet}>
                       <div className="tracker-row-copy">
-                        <div className="tracker-row-title"><h3>{tracker.name}</h3>{tracker.custom && <button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => commitTrackers(`${tracker.name} removed`, (current) => ({ trackers: current.trackers.filter((item) => item.id !== tracker.id) }))}><X size={13} aria-hidden="true" /></button>}</div>
+                        <div className="tracker-row-title"><h3>{tracker.name}</h3><button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => commitTrackers(`${tracker.name} removed`, (current) => ({ ...current, trackers: current.trackers.filter((item) => item.id !== tracker.id) }))}><X size={13} aria-hidden="true" /></button></div>
                         {tracker.type === "done" && <p>{value >= 1 ? "Done today" : "Not done yet"}</p>}
                         {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : hasTrackerLog(tracker, today) ? `${formatNumber(value)} ${tracker.unit ?? ""}` : "Not logged"}</p>}
                         {tracker.type === "lastDone" && <p>{lastDoneLabel(tracker)} <span data-due={dueById.get(tracker.id)?.kind}>· {dueLabel(tracker)}</span></p>}
