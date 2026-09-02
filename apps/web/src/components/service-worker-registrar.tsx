@@ -27,8 +27,15 @@ export function installServiceWorkerReconciliation({
       return;
     }
     reconciling = true;
-    void serviceWorker.register("/sw.js")
-      .then(() => reconcile())
+    void serviceWorker.register("/sw.js", { updateViaCache: "none" })
+      .then(async (registration) => {
+        try {
+          await registration.update?.();
+        } catch {
+          // The current worker remains usable when an update check is offline.
+        }
+        return reconcile();
+      })
       .catch(() => {
         // Settings exposes the authoritative delivery health and reconnect action.
       })
