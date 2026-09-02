@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarDays, LayoutGrid, School, Sun } from "lucide-react";
+import { Activity, CalendarDays, LayoutGrid, ListChecks, School, Sun } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
@@ -20,12 +20,13 @@ export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sun }> = [
   { id: "today", label: "Today", icon: Sun },
   { id: "week", label: "Calendar", icon: CalendarDays },
+  { id: "todo", label: "To Do", icon: ListChecks },
   { id: "track", label: "Track", icon: Activity },
   { id: "campus", label: "Campus", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const LEGACY_VIEWS: AppView[] = ["todo", "inbox", "settings"];
+const LEGACY_VIEWS: AppView[] = ["inbox", "settings"];
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
@@ -160,6 +161,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
             type="button"
             className={`${styles.item} nav-item`}
             data-index={index}
+            data-view={item.id}
             data-active={active}
             aria-current={active ? "page" : undefined}
             onClick={() => selectView(item.id)}

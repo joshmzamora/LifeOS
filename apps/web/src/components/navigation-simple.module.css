@@ -65,6 +65,10 @@
     text-align: center;
   }
 
+  .item[data-view="track"] {
+    display: none;
+  }
+
   .item:hover,
   .item[data-active="true"] {
     background: transparent;

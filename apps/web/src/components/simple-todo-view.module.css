@@ -9,7 +9,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 1px solid var(--border, #e5e7eb);
+  border-bottom: 1px solid var(--line);
   margin-bottom: 30px;
 }
 
@@ -33,7 +33,7 @@
   padding: 0 2px 12px;
   border: 0;
   background: transparent;
-  color: var(--muted-foreground, #6b7280);
+  color: var(--ink-soft);
   font: inherit;
   font-size: 15px;
   font-weight: 550;
@@ -41,7 +41,7 @@
 }
 
 .tabs button[data-active="true"] {
-  color: var(--foreground, #111827);
+  color: var(--ink);
 }
 
 .tabs button[data-active="true"]::after {
@@ -74,7 +74,7 @@
 .courseHeading h2,
 .personalHeading h2 {
   margin: 0;
-  color: var(--foreground, #111827);
+  color: var(--ink);
   font-size: 17px;
   line-height: 1.35;
   font-weight: 650;
@@ -83,7 +83,7 @@
 .courseHeading span {
   min-width: 0;
   overflow: hidden;
-  color: var(--muted-foreground, #6b7280);
+  color: var(--ink-soft);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -110,15 +110,15 @@
   height: 17px;
   place-items: center;
   padding: 0;
-  border: 1.4px solid var(--muted-foreground, #9ca3af);
+  border: 1.4px solid var(--ink-soft);
   border-radius: 50%;
   background: transparent;
-  color: var(--foreground, #111827);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .item[data-done="true"] .check {
-  border-color: var(--foreground, #111827);
+  border-color: var(--ink);
 }
 
 .itemText {
@@ -126,7 +126,7 @@
   padding: 4px 2px;
   border: 0;
   background: transparent;
-  color: var(--foreground, #111827);
+  color: var(--ink);
   font: inherit;
   font-size: 15px;
   line-height: 1.5;
@@ -135,7 +135,7 @@
 }
 
 .item[data-done="true"] .itemText {
-  color: var(--muted-foreground, #8b8f97);
+  color: var(--ink-soft);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -149,7 +149,7 @@
   border-radius: 0;
   outline: 0;
   background: transparent;
-  color: var(--foreground, #111827);
+  color: var(--ink);
   font: inherit;
   font-size: 15px;
   line-height: 1.5;
@@ -157,18 +157,18 @@
 
 .editInput:focus,
 .addRow input:focus {
-  box-shadow: inset 0 -1px 0 var(--border, #d1d5db);
+  box-shadow: inset 0 -1px 0 var(--line-dark);
 }
 
 .addRow input::placeholder {
-  color: var(--muted-foreground, #9ca3af);
+  color: var(--ink-soft);
 }
 
 .bullet {
   display: grid;
   width: 17px;
   place-items: center;
-  color: var(--foreground, #111827);
+  color: var(--ink);
   font-size: 18px;
   line-height: 1;
 }
@@ -183,7 +183,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted-foreground, #8b8f97);
+  color: var(--ink-soft);
   cursor: pointer;
 }
 
@@ -198,8 +198,15 @@
 
 .addRow button:hover,
 .delete:hover {
-  background: var(--muted, rgba(127, 127, 127, 0.09));
-  color: var(--foreground, #111827);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+:global(html[data-lifeos-theme="dark"]) .editInput,
+:global(html[data-lifeos-theme="dark"]) .addRow input {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
 }
 
 .tabs button:focus-visible,
