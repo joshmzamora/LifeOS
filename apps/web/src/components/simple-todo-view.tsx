@@ -29,7 +29,6 @@ function emptyState(): SimpleTodoState {
 
 function loadState(): SimpleTodoState {
   const fallback = emptyState();
-  if (typeof window === "undefined") return fallback;
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -63,19 +62,26 @@ function makeItem(text: string): SimpleTodoItem {
 
 export function SimpleTodoView() {
   const [tab, setTab] = useState<TodoTab>("academic");
-  const [state, setState] = useState<SimpleTodoState>(loadState);
+  const [state, setState] = useState<SimpleTodoState>(emptyState);
+  const [hydrated, setHydrated] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const editRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    setState(loadState());
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Local persistence is best effort.
     }
-  }, [state]);
+  }, [hydrated, state]);
 
   useEffect(() => {
     if (!editingId) return;
