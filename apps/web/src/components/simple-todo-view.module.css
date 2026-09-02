@@ -1,0 +1,252 @@
+.view {
+  width: min(900px, 100%);
+  margin: 0 auto;
+  padding: 30px clamp(18px, 4vw, 48px) 70px;
+}
+
+.header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  margin-bottom: 30px;
+}
+
+.header h1 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+
+.tabs {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+
+.tabs button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 2px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground, #6b7280);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.tabs button[data-active="true"] {
+  color: var(--foreground, #111827);
+}
+
+.tabs button[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.document {
+  max-width: 760px;
+}
+
+.section + .section {
+  margin-top: 34px;
+}
+
+.courseHeading,
+.personalHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.courseHeading h2,
+.personalHeading h2 {
+  margin: 0;
+  color: var(--foreground, #111827);
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+.courseHeading span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground, #6b7280);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.addRow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 32px;
+  align-items: center;
+  min-height: 34px;
+  gap: 6px;
+}
+
+.check {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  padding: 0;
+  border: 1.4px solid var(--muted-foreground, #9ca3af);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground, #111827);
+  cursor: pointer;
+}
+
+.item[data-done="true"] .check {
+  border-color: var(--foreground, #111827);
+}
+
+.itemText {
+  min-width: 0;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground, #111827);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: text;
+}
+
+.item[data-done="true"] .itemText {
+  color: var(--muted-foreground, #8b8f97);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.editInput,
+.addRow input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground, #111827);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.editInput:focus,
+.addRow input:focus {
+  box-shadow: inset 0 -1px 0 var(--border, #d1d5db);
+}
+
+.addRow input::placeholder {
+  color: var(--muted-foreground, #9ca3af);
+}
+
+.bullet {
+  display: grid;
+  width: 17px;
+  place-items: center;
+  color: var(--foreground, #111827);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.addRow button,
+.delete {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground, #8b8f97);
+  cursor: pointer;
+}
+
+.delete {
+  opacity: 0;
+}
+
+.item:focus-within .delete,
+.item:hover .delete {
+  opacity: 1;
+}
+
+.addRow button:hover,
+.delete:hover {
+  background: var(--muted, rgba(127, 127, 127, 0.09));
+  color: var(--foreground, #111827);
+}
+
+.tabs button:focus-visible,
+.check:focus-visible,
+.itemText:focus-visible,
+.addRow button:focus-visible,
+.delete:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .view {
+    padding: 22px 18px 54px;
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 26px;
+  }
+
+  .header h1 {
+    margin-bottom: 8px;
+  }
+
+  .tabs {
+    width: 100%;
+  }
+
+  .tabs button {
+    flex: 1;
+  }
+
+  .courseHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .courseHeading span {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .delete {
+    opacity: 1;
+  }
+}
