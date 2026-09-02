@@ -24,7 +24,7 @@ describe("service worker reconciliation lifecycle", () => {
     });
 
     await vi.waitFor(() => expect(reconcile).toHaveBeenCalledTimes(1));
-    expect(register).toHaveBeenCalledWith("/sw.js");
+    expect(register).toHaveBeenCalledWith("/sw.js", { updateViaCache: "none" });
 
     documentEvents.dispatchEvent(new Event("visibilitychange"));
     await Promise.resolve();

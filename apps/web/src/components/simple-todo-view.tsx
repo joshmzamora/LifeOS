@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
@@ -25,6 +25,12 @@ function emptyState(): SimpleTodoState {
     academic: Object.fromEntries(JOSH_FALL_2026_COURSES.map((course) => [course.id, []])),
     personal: [],
   };
+}
+
+const EMPTY_TODO_STATE = emptyState();
+
+function subscribeToHydration(): () => void {
+  return () => undefined;
 }
 
 function loadState(): SimpleTodoState {
@@ -62,17 +68,14 @@ function makeItem(text: string): SimpleTodoItem {
 
 export function SimpleTodoView() {
   const [tab, setTab] = useState<TodoTab>("academic");
-  const [state, setState] = useState<SimpleTodoState>(emptyState);
-  const [hydrated, setHydrated] = useState(false);
+  const [state, setState] = useState<SimpleTodoState>(() => (
+    typeof window === "undefined" ? EMPTY_TODO_STATE : loadState()
+  ));
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const editRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    setState(loadState());
-    setHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -88,6 +91,8 @@ export function SimpleTodoView() {
     editRef.current?.focus();
     editRef.current?.select();
   }, [editingId]);
+
+  const visibleState = hydrated ? state : EMPTY_TODO_STATE;
 
   function addAcademic(courseId: string) {
     const text = drafts[courseId]?.trim();
@@ -227,7 +232,7 @@ export function SimpleTodoView() {
       {tab === "academic" ? (
         <main className={styles.document} role="tabpanel">
           {JOSH_FALL_2026_COURSES.map((course) => {
-            const items = state.academic[course.id] ?? [];
+            const items = visibleState.academic[course.id] ?? [];
             return (
               <section className={styles.section} key={course.id}>
                 <div className={styles.courseHeading}>
@@ -268,7 +273,7 @@ export function SimpleTodoView() {
               <h2>Personal</h2>
             </div>
             <ul className={styles.list}>
-              {state.personal.map((item) => renderItem(
+              {visibleState.personal.map((item) => renderItem(
                 item,
                 () => togglePersonal(item.id),
                 (text) => updatePersonal(item.id, text),
