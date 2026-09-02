@@ -262,6 +262,153 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
   border-radius: 0;
 }
 
+/* Remove the generated-dashboard look from the shared UTD shell. */
+[data-lifeos-utd-app-layer] > header {
+  min-height: 60px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child {
+  gap: 9px;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child > div:first-child {
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #154734;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child > div:last-child > span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child > div:last-child > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  line-height: 1.1;
+}
+
+[data-lifeos-utd-app-layer] > header > div:last-child {
+  gap: 2px;
+}
+
+[data-lifeos-utd-app-layer] > header > div:last-child > a,
+[data-lifeos-utd-app-layer] > header > div:last-child > button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+[data-lifeos-utd-app-layer] > header > div:last-child > a:hover,
+[data-lifeos-utd-app-layer] > header > div:last-child > button:hover {
+  background: color-mix(in srgb, var(--paper-deep) 70%, transparent);
+}
+
+/* My UTD uses plain section hierarchy and row-based status information. */
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) {
+  max-width: 980px;
+  margin-inline: auto;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:not([aria-label]) > div:first-child span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:not([aria-label]) > div:first-child h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) {
+  margin-top: 22px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) {
+  min-height: 74px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 10px;
+  align-content: center;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > div:first-child {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  align-self: center;
+  margin: 0;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > div:first-child > span:first-child {
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > div:first-child > span + span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > span {
+  grid-column: 2;
+  margin: 0;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > strong {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 680;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > small {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 8px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(5) > div:last-child {
+  border-radius: 0;
+  background: transparent;
+}
+
 @media (max-width: 720px) {
   nav[aria-label="UT Dallas campus sections"] {
     gap: 18px;
@@ -276,6 +423,15 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
   nav[aria-label="UT Dallas campus sections"] > button {
     min-height: 42px;
     scroll-snap-align: center;
+  }
+
+  [data-lifeos-utd-app-layer] > header {
+    min-height: 54px;
+    padding-bottom: 10px;
+  }
+
+  [data-lifeos-utd-app-layer] > header > div:first-child > div:last-child > h1 {
+    font-size: 17px;
   }
 
   [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) {
@@ -297,7 +453,8 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
   }
 
   [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type,
-  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child {
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child,
+  [data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child {
     grid-template-columns: 1fr;
   }
 
