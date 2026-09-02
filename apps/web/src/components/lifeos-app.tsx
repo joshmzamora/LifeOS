@@ -12,6 +12,7 @@ import { Navigation, type AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
+import { SimpleTodoView } from "@/components/simple-todo-view";
 import { TodayView } from "@/components/today-view";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import { WeekView } from "@/components/week-view";
@@ -71,7 +72,7 @@ export function LifeOSApp() {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
-  const [morePanel, setMorePanel] = useState<"tasks" | "settings">("tasks");
+  const [morePanel, setMorePanel] = useState<"track" | "tasks" | "settings">("tasks");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
@@ -525,6 +526,7 @@ export function LifeOSApp() {
             preferences={preferences}
           />
         )}
+        {activeView === "todo" && <SimpleTodoView />}
         {activeView === "track" && (
           <div className="view unified-track-view">
             <TrackerDashboardV2 embedded showStudyPanel={false} />
@@ -552,9 +554,11 @@ export function LifeOSApp() {
               </div>
             </header>
             <nav className="unified-more-tabs" aria-label="More sections">
+              <button type="button" data-active={morePanel === "track"} onClick={() => setMorePanel("track")}>Track</button>
               <button type="button" data-active={morePanel === "tasks"} onClick={() => setMorePanel("tasks")}>Tasks &amp; inbox</button>
               <button type="button" data-active={morePanel === "settings"} onClick={() => setMorePanel("settings")}>Settings</button>
             </nav>
+            {morePanel === "track" && <TrackerDashboardV2 embedded showStudyPanel={false} />}
             {morePanel === "tasks" && (
               <InboxView
                 tasks={store.data.tasks}

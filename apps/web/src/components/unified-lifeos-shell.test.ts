@@ -7,7 +7,7 @@ function read(relativeUrl: string): string {
 }
 
 describe("unified LifeOS product shell", () => {
-  it("makes Today the home and keeps planning, tracking, campus, and secondary tools together", () => {
+  it("makes Today the home and keeps planning, to dos, tracking, campus, and secondary tools together", () => {
     const page = read("../app/page.tsx");
     const navigation = read("./navigation.tsx");
     const app = read("./lifeos-app.tsx");
@@ -16,12 +16,16 @@ describe("unified LifeOS product shell", () => {
     expect(page).toContain("<ProactiveWhatNowSurface />");
     expect(navigation).toContain('{ id: "today", label: "Today"');
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
+    expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).toContain('{ id: "track", label: "Track"');
     expect(navigation).toContain('{ id: "campus", label: "Campus"');
     expect(navigation).toContain('{ id: "more", label: "More"');
+    expect(app).toContain('activeView === "todo" && <SimpleTodoView />');
     expect(app).toContain('activeView === "track"');
     expect(app).toContain('activeView === "campus"');
     expect(app).toContain('activeView === "more"');
+    expect(app).toContain('morePanel === "track"');
+    expect(navigation).toContain('const LEGACY_VIEWS: AppView[] = ["inbox", "settings"]');
   });
 
   it("starts fresh tracker installs calmly and preserves existing saved trackers", () => {
