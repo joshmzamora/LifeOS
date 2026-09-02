@@ -3,56 +3,56 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
-  padding: 24px 2px 14px;
+  padding: 22px 0 12px;
 }
 
 .homeIntro h2 {
   margin: 0;
   color: var(--ink);
-  font-family: var(--display);
-  font-size: clamp(25px, 3vw, 34px);
-  font-weight: 500;
-  letter-spacing: -.035em;
-  line-height: 1.03;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.15;
 }
 
 .homeIntro p {
   max-width: 600px;
-  margin: 7px 0 0;
+  margin: 5px 0 0;
   color: var(--ink-soft);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 .homeIntro > button {
-  min-height: 38px;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
-  padding: 0 12px;
-  border: 1px solid rgba(21,71,52,.14);
-  border-radius: 999px;
-  background: rgba(21,71,52,.055);
-  color: #154734;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
   cursor: pointer;
   font-size: 9px;
-  font-weight: 760;
+  font-weight: 650;
 }
 
 .nextCard {
-  min-height: 142px;
+  min-height: 104px;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 18px;
-  border: 1px solid rgba(21,71,52,.15);
-  border-radius: 22px;
-  background:
-    linear-gradient(135deg, rgba(21,71,52,.075), rgba(255,255,255,.48) 58%),
-    rgba(255,255,255,.4);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .nextCopy {
@@ -63,50 +63,53 @@
 }
 
 .nextCopy > span {
-  color: #e87500;
+  color: var(--ink-soft);
   font-size: 8px;
-  font-weight: 820;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: none;
 }
 
 .nextCopy > strong {
   display: block;
-  margin-top: 7px;
+  margin-top: 5px;
   overflow: hidden;
   color: var(--ink);
-  font-family: var(--display);
-  font-size: clamp(26px, 4vw, 39px);
-  font-weight: 500;
-  letter-spacing: -.04em;
-  line-height: 1.03;
+  font-family: inherit;
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 680;
+  letter-spacing: -.025em;
+  line-height: 1.15;
   text-overflow: ellipsis;
 }
 
 .nextCopy > p {
-  margin: 8px 0 0;
+  margin: 5px 0 0;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1.4;
 }
 
 .nextWhen {
-  min-width: 92px;
-  display: grid;
-  place-items: center;
-  align-self: stretch;
-  padding: 12px;
-  border-radius: 17px;
-  background: #154734;
-  color: white;
-  font-family: var(--display);
-  font-size: 18px;
-  font-weight: 500;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  padding: 6px 8px;
+  border: 1px solid rgba(21,71,52,.18);
+  border-radius: 6px;
+  background: transparent;
+  color: #154734;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
   text-align: center;
 }
 
 .nextWhen[data-now="true"] {
-  background: #e87500;
+  border-color: rgba(232,117,0,.25);
+  background: transparent;
+  color: #b65a00;
 }
 
 .glanceGrid,
@@ -114,14 +117,29 @@
   align-items: stretch;
 }
 
+.glanceGrid {
+  gap: 0 22px;
+}
+
+.glanceGrid > a,
+.glanceGrid > button {
+  min-height: 86px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .favoritesRow {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 1px 1px 4px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 18px;
+  overflow: visible;
+  padding: 0;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: none;
 }
 
 .favoritesRow::-webkit-scrollbar {
@@ -130,19 +148,19 @@
 
 .favoritesRow > a,
 .favoritesRow > button {
-  min-width: 145px;
-  min-height: 62px;
+  min-width: 0;
+  min-height: 52px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  flex: 0 0 auto;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255,255,255,.4);
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
-  scroll-snap-align: start;
+  scroll-snap-align: none;
   text-align: left;
   text-decoration: none;
 }
@@ -157,10 +175,11 @@
 
 .favoritesRow strong {
   font-size: 10px;
+  font-weight: 650;
 }
 
 .favoritesRow small {
-  margin-top: 4px;
+  margin-top: 3px;
   color: var(--ink-soft);
   font-size: 8px;
 }
@@ -231,7 +250,7 @@
   min-height: 31px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
   color: #154734;
   cursor: pointer;
@@ -266,8 +285,8 @@
   place-items: center;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: rgba(255,255,255,.45);
+  border-radius: 7px;
+  background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
 }
@@ -292,7 +311,7 @@
   align-items: flex-start;
   padding: 9px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 7px;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
@@ -301,7 +320,7 @@
 
 .favoriteEditorGrid button[data-active="true"] {
   border-color: rgba(21,71,52,.24);
-  background: rgba(21,71,52,.06);
+  background: rgba(21,71,52,.04);
 }
 
 .favoriteEditorGrid strong,
@@ -328,7 +347,7 @@
   }
 
   .homeIntro h2 {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .homeIntro p {
@@ -337,20 +356,19 @@
   }
 
   .homeIntro > button {
-    min-height: 36px;
-    padding-inline: 10px;
+    min-height: 34px;
+    padding-inline: 9px;
     font-size: 8px;
   }
 
   .nextCard {
-    min-height: 126px;
+    min-height: 96px;
     gap: 12px;
-    padding: 14px;
-    border-radius: 18px;
+    padding: 14px 0;
   }
 
   .nextCopy > strong {
-    font-size: 27px;
+    font-size: 21px;
   }
 
   .nextCopy > p {
@@ -358,16 +376,13 @@
   }
 
   .nextWhen {
-    min-width: 74px;
-    padding: 9px;
-    border-radius: 14px;
-    font-size: 15px;
+    padding: 5px 7px;
+    font-size: 8px;
   }
 
-  .favoritesRow > a,
-  .favoritesRow > button {
-    min-width: 128px;
-    min-height: 58px;
+  .favoritesRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
   }
 
   .campusSubnav {
@@ -396,14 +411,6 @@
 
   .nextWhen {
     width: fit-content;
-    min-width: 0;
-    min-height: 34px;
-    display: inline-flex;
-    align-items: center;
-    margin-top: 12px;
-    padding: 0 10px;
-    font-family: var(--sans);
-    font-size: 9px;
-    font-weight: 760;
+    margin-top: 10px;
   }
 }
