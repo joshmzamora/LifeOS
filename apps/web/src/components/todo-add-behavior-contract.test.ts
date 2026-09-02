@@ -7,23 +7,19 @@ function read(relativeUrl: string): string {
 }
 
 describe("To Do add behavior", () => {
-  it("opens the task editor directly without an add-kind picker", () => {
+  it("opens the simple academic and personal lists without the old task editor", () => {
     const page = read("../app/page.tsx");
     const surface = read("./todo-surface.tsx");
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+    const simpleTodo = read("./simple-todo-view.tsx");
 
     expect(page).not.toContain("TodoAddKindPickerBridge");
     expect(page).not.toContain("todo-add-kind-picker-bridge");
-    expect(surface).toContain('initialKind="task"');
-    expect(surface).toContain("onAdd={openAdd}");
-
-    const kindSwitchRule = mobileTodo.indexOf(
-      'html[data-lifeos-todo-view="true"] .add-sheet .kind-switch',
-    );
-    const mobileMedia = mobileTodo.indexOf("@media (max-width: 720px)");
-    expect(kindSwitchRule).toBeGreaterThanOrEqual(0);
-    expect(kindSwitchRule).toBeLessThan(mobileMedia);
-    expect(mobileTodo.slice(kindSwitchRule, mobileMedia)).toContain("display: none !important;");
+    expect(surface).toContain('import { SimpleTodoView }');
+    expect(surface).toContain("createPortal(<SimpleTodoView />, workspace)");
+    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal"');
+    expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
+    expect(simpleTodo).toContain('if (event.key === "Enter") addAcademic(course.id)');
+    expect(simpleTodo).toContain("window.localStorage.setItem(STORAGE_KEY");
   });
 
   it("shows only one More options disclosure in the standalone mobile task editor", () => {
