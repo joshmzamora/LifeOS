@@ -40,15 +40,40 @@ describe("LifeOS four-part shell", () => {
     expect(shell).toContain("Official weekly schedule");
   });
 
-  it("keeps the compact RCW plans grounded in official facility information", () => {
+  it("uses a real upper-lower split and opens the full workout logger", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
+    const gym = read("./gym-surface.tsx");
 
-    expect(shell).toContain("Cardio fitness space");
-    expect(shell).toContain("Multipurpose room");
-    expect(shell).toContain("Prepare for badminton or volleyball");
-    expect(shell).toContain("Workout plans");
+    expect(shell).toContain('"upper-a"');
+    expect(shell).toContain('"lower-a"');
+    expect(shell).toContain('"upper-b"');
+    expect(shell).toContain('"lower-b"');
+    expect(shell).toContain("Upper / lower · 4 days");
+    expect(shell).toContain("recommendNextGymRoutine");
+    expect(shell).toContain("new CustomEvent(OPEN_GYM_EVENT");
+    expect(gym).toContain("detail?.routineId");
+    expect(gym).toContain("createWorkoutFromRoutine");
     expect(shell).toContain("Facility details");
     expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/");
+  });
+
+  it("makes hours an open-now decision surface with direct dining access", () => {
+    const shell = read("./lifeos-four-part-shell.tsx");
+
+    expect(shell).toContain("Find somewhere open, fast.");
+    expect(shell).toContain('["open", "Open now"]');
+    expect(shell).toContain("hours-facility-rail");
+    expect(shell).toContain("onOpenDining");
+    expect(shell).toContain("View menu");
+  });
+
+  it("supports meal counts, menu search, and dietary filters", () => {
+    const shell = read("./lifeos-four-part-shell.tsx");
+
+    expect(shell).toContain("Search Dining Hall West menu");
+    expect(shell).toContain("DINING_FILTERS");
+    expect(shell).toContain("Gluten-friendly");
+    expect(shell).toContain("matching dishes");
   });
 
   it("keeps the four main destinations available in the phone navigation", () => {
