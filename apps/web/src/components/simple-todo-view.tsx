@@ -3,6 +3,7 @@
 import { Check, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
+import { hydratePersonalState, queuePersonalStateSync } from "@/lib/storage/personal-state-client";
 import styles from "./simple-todo-view.module.css";
 
 type TodoTab = "academic" | "personal";
@@ -33,28 +34,31 @@ function subscribeToHydration(): () => void {
   return () => undefined;
 }
 
-function loadState(): SimpleTodoState {
+function normalizeState(value: unknown): SimpleTodoState {
   const fallback = emptyState();
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fallback;
+  const parsed = value as Partial<SimpleTodoState>;
+  const academic = { ...fallback.academic };
 
+  if (parsed.academic && typeof parsed.academic === "object") {
+    for (const course of JOSH_FALL_2026_COURSES) {
+      const items = parsed.academic[course.id];
+      if (Array.isArray(items)) academic[course.id] = items;
+    }
+  }
+
+  return {
+    academic,
+    personal: Array.isArray(parsed.personal) ? parsed.personal : [],
+  };
+}
+
+function loadState(): SimpleTodoState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<SimpleTodoState>;
-    const academic = { ...fallback.academic };
-
-    if (parsed.academic && typeof parsed.academic === "object") {
-      for (const course of JOSH_FALL_2026_COURSES) {
-        const items = parsed.academic[course.id];
-        if (Array.isArray(items)) academic[course.id] = items;
-      }
-    }
-
-    return {
-      academic,
-      personal: Array.isArray(parsed.personal) ? parsed.personal : [],
-    };
+    return raw ? normalizeState(JSON.parse(raw) as unknown) : emptyState();
   } catch {
-    return fallback;
+    return emptyState();
   }
 }
 
@@ -72,6 +76,7 @@ export function SimpleTodoView() {
     typeof window === "undefined" ? EMPTY_TODO_STATE : loadState()
   ));
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const [cloudReady, setCloudReady] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -84,13 +89,44 @@ export function SimpleTodoView() {
     } catch {
       // Local persistence is best effort.
     }
-  }, [hydrated, state]);
+    if (!cloudReady) return;
+    const timer = window.setTimeout(() => void queuePersonalStateSync("todos", state), 450);
+    return () => window.clearTimeout(timer);
+  }, [cloudReady, hydrated, state]);
 
   useEffect(() => {
     if (!editingId) return;
     editRef.current?.focus();
     editRef.current?.select();
   }, [editingId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refreshFromWorkspace = async () => {
+      const local = loadState();
+      let hasLocal = false;
+      try {
+        hasLocal = window.localStorage.getItem(STORAGE_KEY) !== null;
+      } catch {
+        // Cloud hydration still works when direct local storage checks are blocked.
+      }
+      try {
+        const result = await hydratePersonalState("todos", local, hasLocal);
+        if (!cancelled && result.changed) setState(normalizeState(result.payload));
+      } catch {
+        // To Do stays fully usable from local storage while workspace sync is offline.
+      } finally {
+        if (!cancelled) setCloudReady(true);
+      }
+    };
+    void refreshFromWorkspace();
+    const onFocus = () => void refreshFromWorkspace();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
 
   const visibleState = hydrated ? state : EMPTY_TODO_STATE;
 
@@ -233,6 +269,8 @@ export function SimpleTodoView() {
         <main className={styles.document} role="tabpanel">
           {JOSH_FALL_2026_COURSES.map((course) => {
             const items = visibleState.academic[course.id] ?? [];
+            const openItems = items.filter((item) => !item.done);
+            const completedItems = items.filter((item) => item.done);
             return (
               <section className={styles.section} key={course.id}>
                 <div className={styles.courseHeading}>
@@ -240,7 +278,7 @@ export function SimpleTodoView() {
                   {course.title !== course.code ? <span>{course.title}</span> : null}
                 </div>
                 <ul className={styles.list}>
-                  {items.map((item) => renderItem(
+                  {openItems.map((item) => renderItem(
                     item,
                     () => toggleAcademic(course.id, item.id),
                     (text) => updateAcademic(course.id, item.id, text),
@@ -262,6 +300,19 @@ export function SimpleTodoView() {
                     </button>
                   </li>
                 </ul>
+                {completedItems.length > 0 && (
+                  <details className={styles.completed}>
+                    <summary>Completed <span>{completedItems.length}</span></summary>
+                    <ul className={styles.list}>
+                      {completedItems.map((item) => renderItem(
+                        item,
+                        () => toggleAcademic(course.id, item.id),
+                        (text) => updateAcademic(course.id, item.id, text),
+                        () => deleteAcademic(course.id, item.id),
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </section>
             );
           })}
@@ -273,7 +324,7 @@ export function SimpleTodoView() {
               <h2>Personal</h2>
             </div>
             <ul className={styles.list}>
-              {visibleState.personal.map((item) => renderItem(
+              {visibleState.personal.filter((item) => !item.done).map((item) => renderItem(
                 item,
                 () => togglePersonal(item.id),
                 (text) => updatePersonal(item.id, text),
@@ -295,6 +346,19 @@ export function SimpleTodoView() {
                 </button>
               </li>
             </ul>
+            {visibleState.personal.some((item) => item.done) && (
+              <details className={styles.completed}>
+                <summary>Completed <span>{visibleState.personal.filter((item) => item.done).length}</span></summary>
+                <ul className={styles.list}>
+                  {visibleState.personal.filter((item) => item.done).map((item) => renderItem(
+                    item,
+                    () => togglePersonal(item.id),
+                    (text) => updatePersonal(item.id, text),
+                    () => deletePersonal(item.id),
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
         </main>
       )}

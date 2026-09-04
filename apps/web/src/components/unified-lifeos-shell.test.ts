@@ -7,7 +7,7 @@ function read(relativeUrl: string): string {
 }
 
 describe("unified LifeOS product shell", () => {
-  it("makes Today the home and keeps planning, to dos, tracking, campus, and secondary tools together", () => {
+  it("keeps the primary destinations direct and makes More a plain phone destination list", () => {
     const page = read("../app/page.tsx");
     const navigation = read("./navigation.tsx");
     const app = read("./lifeos-app.tsx");
@@ -19,13 +19,26 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).toContain('{ id: "track", label: "Track"');
     expect(navigation).toContain('{ id: "campus", label: "Campus"');
+    expect(navigation).toContain('{ id: "settings", label: "Settings"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo" && <SimpleTodoView />');
     expect(app).toContain('activeView === "track"');
     expect(app).toContain('activeView === "campus"');
     expect(app).toContain('activeView === "more"');
-    expect(app).toContain('morePanel === "track"');
-    expect(navigation).toContain('const LEGACY_VIEWS: AppView[] = ["inbox", "settings"]');
+    expect(app).toContain('changeActiveView("track")');
+    expect(app).toContain('changeActiveView("campus")');
+    expect(app).toContain('changeActiveView("settings")');
+    expect(app).not.toContain("morePanel");
+    expect(navigation).toContain('const LEGACY_VIEWS: AppView[] = ["inbox"]');
+  });
+
+  it("keeps tracking checklist-first without scores or levels", () => {
+    const tracker = read("./tracker-dashboard-v2.tsx");
+
+    expect(tracker).toContain('className="tracker-week"');
+    expect(tracker).not.toContain("Highest-impact actions");
+    expect(tracker).not.toContain("XP");
+    expect(tracker).not.toContain("Personal best");
   });
 
   it("starts fresh tracker installs calmly and preserves existing saved trackers", () => {

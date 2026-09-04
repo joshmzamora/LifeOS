@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { Plus, RefreshCw, RotateCcw, X } from "lucide-react";
+import { Activity, ChevronRight, Inbox, Plus, RefreshCw, RotateCcw, School, Settings, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
@@ -72,7 +72,6 @@ export function LifeOSApp() {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
-  const [morePanel, setMorePanel] = useState<"track" | "tasks" | "settings">("tasks");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
@@ -534,55 +533,28 @@ export function LifeOSApp() {
         )}
         {activeView === "campus" && (
           <div className="view unified-campus-view">
-            <header className="unified-section-header">
-              <div>
-                <span>Live campus context</span>
-                <h1>UTD Campus</h1>
-                <p>Gym, facility hours, and dining information when you need it.</p>
-              </div>
-            </header>
             <LifeOSFourPartShell embedded showTracker={false} />
           </div>
         )}
         {activeView === "more" && (
           <div className="view unified-more-view">
             <header className="unified-section-header">
-              <div>
-                <span>Everything else</span>
-                <h1>More</h1>
-                <p>Manage open work, routines, preferences, and your workspace.</p>
-              </div>
+              <h1>More</h1>
             </header>
-            <nav className="unified-more-tabs" aria-label="More sections">
-              <button type="button" data-active={morePanel === "track"} onClick={() => setMorePanel("track")}>Track</button>
-              <button type="button" data-active={morePanel === "tasks"} onClick={() => setMorePanel("tasks")}>Tasks &amp; inbox</button>
-              <button type="button" data-active={morePanel === "settings"} onClick={() => setMorePanel("settings")}>Settings</button>
+            <nav className="unified-more-list" aria-label="More sections">
+              <button type="button" onClick={() => changeActiveView("track")}>
+                <Activity aria-hidden="true" size={18} /><span><strong>Track</strong><small>Daily habits and recurring upkeep</small></span><ChevronRight aria-hidden="true" size={16} />
+              </button>
+              <button type="button" onClick={() => changeActiveView("campus")}>
+                <School aria-hidden="true" size={18} /><span><strong>Campus</strong><small>UTD hours, recreation, and dining</small></span><ChevronRight aria-hidden="true" size={16} />
+              </button>
+              <button type="button" onClick={() => changeActiveView("inbox")}>
+                <Inbox aria-hidden="true" size={18} /><span><strong>Tasks &amp; inbox</strong><small>Scheduled and unsorted work</small></span><ChevronRight aria-hidden="true" size={16} />
+              </button>
+              <button type="button" onClick={() => changeActiveView("settings")}>
+                <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines and calendar preferences</small></span><ChevronRight aria-hidden="true" size={16} />
+              </button>
             </nav>
-            {morePanel === "track" && <TrackerDashboardV2 embedded showStudyPanel={false} />}
-            {morePanel === "tasks" && (
-              <InboxView
-                tasks={store.data.tasks}
-                workSessions={store.data.workSessions}
-                onAdd={() => openAdd("task")}
-                onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
-                onEditTask={openEditTask}
-                onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
-              />
-            )}
-            {morePanel === "settings" && (
-              <SettingsView
-                routines={store.data.routines}
-                preferences={preferences}
-                onChangePreferences={updatePreferences}
-                onAddRoutine={openNewRoutine}
-                onEditRoutine={openEditRoutine}
-                onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
-                onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
-                onDownloadBackup={downloadBackup}
-                onInspectBackup={inspectBackup}
-                onRestoreBackup={restoreBackup}
-              />
-            )}
           </div>
         )}
         {activeView === "inbox" && (

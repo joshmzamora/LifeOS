@@ -40,14 +40,15 @@ describe("LifeOS four-part shell", () => {
     expect(shell).toContain("Official weekly schedule");
   });
 
-  it("builds RCW plans only around spaces UTD publishes", () => {
+  it("keeps the compact RCW plans grounded in official facility information", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
 
     expect(shell).toContain("Cardio fitness space");
     expect(shell).toContain("Multipurpose room");
-    expect(shell).toContain("Badminton + volleyball");
+    expect(shell).toContain("Prepare for badminton or volleyball");
+    expect(shell).toContain("Workout plans");
+    expect(shell).toContain("Facility details");
     expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/");
-    expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/reservations-and-rentals/");
   });
 
   it("keeps the four main destinations available in the phone navigation", () => {

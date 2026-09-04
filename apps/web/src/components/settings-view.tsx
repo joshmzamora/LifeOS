@@ -49,7 +49,6 @@ export function SettingsView({
       <div className="view settings-view">
         <header className="view-header">
           <div>
-            <p className="eyebrow">Your LifeOS</p>
             <h1>Settings</h1>
           </div>
         </header>

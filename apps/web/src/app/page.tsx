@@ -6,6 +6,7 @@ import "./gym-location-auto-find-disabled.css";
 import "./mobile-gym-accessibility.css";
 import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
+import "./quiet-lifeos.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";

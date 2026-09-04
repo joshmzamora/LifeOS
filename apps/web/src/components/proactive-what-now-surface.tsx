@@ -290,8 +290,8 @@ export function ProactiveWhatNowSurface() {
   const nextStart = nextContext.kind === "next" && nextContext.start ? new Date(nextContext.start) : null;
   const title = nowResult.kind === "open"
     ? nextStart
-      ? `Free until ${formatTime(nextStart, preferences.timeFormat)}`
-      : "You’re free right now"
+      ? `Open until ${formatTime(nextStart, preferences.timeFormat)}`
+      : "No current item"
     : nowResult.title;
   const timeLine = nowResult.kind === "open"
     ? nextContext.kind === "next" && nextContext.minutesUntilStart !== undefined
@@ -308,6 +308,12 @@ export function ProactiveWhatNowSurface() {
   const campusGapAvailable = nowResult.kind === "open"
     && rcw?.open === true
     && (gap ? gap.usableMinutes >= 30 : nextContext.kind !== "next");
+  const hasPlannableWork = store.data.tasks.some((task) => !task.completed)
+    || store.data.events.length > 0
+    || store.data.workSessions.length > 0;
+  const showNowActions = nowResult.kind !== "open"
+    || nextContext.kind === "next"
+    || hasPlannableWork;
 
   function runCommittedAction(label: string) {
     if (!sessionId) return;
@@ -365,7 +371,7 @@ export function ProactiveWhatNowSurface() {
     <section className={styles.card} aria-labelledby="proactive-what-now-title">
       <div className={styles.main}>
         <div className={styles.kicker}>
-          <Sparkles aria-hidden="true" size={15} />
+          <Clock3 aria-hidden="true" size={15} />
           <span>Now</span>
         </div>
         <h2 id="proactive-what-now-title">{title}</h2>
@@ -397,7 +403,7 @@ export function ProactiveWhatNowSurface() {
             <button type="button" className={styles.mobileRecommendationPrimary} onClick={() => runContextualSuggestion(contextualPrimary)}>
               <span className={styles.mobileRecommendationIcon}>{contextualIcon(contextualPrimary, 16)}</span>
               <span className={styles.mobileRecommendationCopy}>
-                <small>Best use</small>
+                <small>Suggestion</small>
                 <strong>{contextualPrimary.title}</strong>
                 <span>{contextualPrimary.detail}</span>
               </span>
@@ -425,7 +431,8 @@ export function ProactiveWhatNowSurface() {
         )}
       </div>
 
-      <div className={styles.actions} aria-label="What Now actions">
+      {showNowActions && (
+        <div className={styles.actions} aria-label="What Now actions">
         {isInProgress && sessionId && (
           <button type="button" onClick={() => runCommittedAction("complete")}>
             <Check aria-hidden="true" size={15} />Done
@@ -454,9 +461,11 @@ export function ProactiveWhatNowSurface() {
         <button type="button" onClick={() => clickPlanMyDay()}>
           <Sparkles aria-hidden="true" size={15} />Replan
         </button>
-      </div>
+        </div>
+      )}
 
-      <div className={styles.phoneActions} aria-label="Now actions">
+      {showNowActions && (
+        <div className={styles.phoneActions} aria-label="Now actions">
         {isInProgress && sessionId && (
           <button type="button" className={styles.phonePrimaryAction} onClick={() => runCommittedAction("complete")}>
             <Check aria-hidden="true" size={16} />Done
@@ -500,7 +509,8 @@ export function ProactiveWhatNowSurface() {
             }}><Sparkles aria-hidden="true" size={15} />Replan</button>
           </div>
         </details>
-      </div>
+        </div>
+      )}
 
       {(interruptionProposal || interruptionError) && (
         <div className={styles.replanReview} role="region" aria-label="Interruption replan preview">

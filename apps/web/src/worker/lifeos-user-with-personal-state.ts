@@ -1,6 +1,6 @@
 import { LifeOSUserWithNotes } from "./lifeos-user-with-notes";
 
-export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences"] as const;
+export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
 
 interface PersonalStateRow extends Record<string, SqlStorageValue> {
@@ -19,6 +19,7 @@ const MAX_PERSONAL_STATE_BYTES: Record<PersonalStateNamespace, number> = {
   gym: 4_000_000,
   academics: 2_000_000,
   preferences: 100_000,
+  todos: 1_000_000,
 };
 
 function json(data: unknown, status = 200): Response {
@@ -72,11 +73,20 @@ export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
         updated_at TEXT NOT NULL
       );
     `);
+    state.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS simple_todo_state (
+        namespace TEXT PRIMARY KEY CHECK (namespace = 'todos'),
+        payload TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision >= 1),
+        updated_at TEXT NOT NULL
+      );
+    `);
   }
 
   private readPersonalState(namespace: PersonalStateNamespace): PersonalStateRow | null {
+    const table = namespace === "todos" ? "simple_todo_state" : "personal_state";
     const rows = this.personalStateStorage.sql.exec<PersonalStateRow>(
-      "SELECT namespace, payload, revision, updated_at FROM personal_state WHERE namespace = ? LIMIT 1",
+      `SELECT namespace, payload, revision, updated_at FROM ${table} WHERE namespace = ? LIMIT 1`,
       namespace,
     );
     for (const row of rows) return row;
@@ -130,8 +140,9 @@ export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
 
         const nextRevision = currentRevision + 1;
         const updatedAt = new Date().toISOString();
+        const table = namespace === "todos" ? "simple_todo_state" : "personal_state";
         this.personalStateStorage.sql.exec(
-          `INSERT INTO personal_state (namespace, payload, revision, updated_at)
+          `INSERT INTO ${table} (namespace, payload, revision, updated_at)
            VALUES (?, ?, ?, ?)
            ON CONFLICT (namespace) DO UPDATE SET
              payload = excluded.payload,

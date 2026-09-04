@@ -13,8 +13,6 @@ import {
   MapPin,
   RefreshCw,
   Search,
-  Sparkles,
-  Store,
   UtensilsCrossed,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
@@ -84,9 +82,9 @@ const PARTS: Array<{
   icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
 }> = [
   { id: "tracker", label: "Tracker", eyebrow: "Daily rhythm", description: "Habits, health, and life upkeep", icon: ListChecks },
-  { id: "gym", label: "RCW Gym", eyebrow: "Rec Center West", description: "Train for the space you actually use", icon: Dumbbell },
-  { id: "hours", label: "UTD Hours", eyebrow: "Open now", description: "Campus facilities and food", icon: Clock3 },
-  { id: "dining", label: "DHW Menu", eyebrow: "Dining Hall West", description: "Today’s live dining lineup", icon: UtensilsCrossed },
+  { id: "gym", label: "RCW Gym", eyebrow: "Rec Center West", description: "Hours and workout access", icon: Dumbbell },
+  { id: "hours", label: "UTD Hours", eyebrow: "Open now", description: "Facility and dining hours", icon: Clock3 },
+  { id: "dining", label: "DHW Menu", eyebrow: "Dining Hall West", description: "Menu by meal and station", icon: UtensilsCrossed },
 ];
 
 const CAMPUS_PARTS = PARTS.filter((part) => part.id !== "tracker");
@@ -120,7 +118,6 @@ const RCW_PLANS: RcwPlan[] = [
 
 const UREC_URL = "https://urec.utdallas.edu/";
 const RCW_FACILITIES_URL = "https://urec.utdallas.edu/urec-facilities/";
-const RCW_RESERVATIONS_URL = "https://urec.utdallas.edu/urec-facilities/reservations-and-rentals/";
 const UTD_DINING_URL = "https://services.utdallas.edu/dining/";
 const DHW_MENU_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
 const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
@@ -416,21 +413,19 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
 
   return (
     <div className="rcw-panel">
-      <section className="rcw-hero">
-        <div className="rcw-hero-copy">
-          <span className="rcw-kicker"><MapPin size={14} aria-hidden /> Next to Andromeda Hall + Dining Hall West</span>
-          <h2>Train around campus,<br />not around an app.</h2>
-          <p>Short sessions built around the spaces UTD confirms at Rec Center West: cardio, multipurpose training, badminton, and volleyball.</p>
-          <div className="rcw-hero-actions">
-            <button type="button" onClick={openWorkoutLog}><Dumbbell size={17} aria-hidden /> Open workout log</button>
-            <a href={RCW_FACILITIES_URL} target="_blank" rel="noreferrer">Facility details <ArrowUpRight size={15} aria-hidden /></a>
-          </div>
+      <section className="rcw-summary" aria-label="Rec Center West information">
+        <div className="rcw-summary-copy">
+          <strong>Rec Center West</strong>
+          <span><MapPin size={13} aria-hidden /> Next to Andromeda Hall and Dining Hall West</span>
         </div>
-        <div className="rcw-status-card" data-open={rcw?.open === true}>
-          <span>{loading ? "Checking live hours" : statusText(rcw)}</span>
-          <strong>{rcw?.hoursToday ?? "Hours unavailable"}</strong>
-          <small>Official UTD University Recreation hours</small>
-          <a href={UREC_URL} target="_blank" rel="noreferrer">View UREC hours <ExternalLink size={13} aria-hidden /></a>
+        <div className="rcw-summary-hours" data-open={rcw?.open === true}>
+          <strong>{loading ? "Checking hours" : statusText(rcw)}</strong>
+          <span>{rcw?.hoursToday ?? "Hours unavailable"}</span>
+        </div>
+        <div className="rcw-summary-actions">
+          <button type="button" onClick={openWorkoutLog}><Dumbbell size={15} aria-hidden /> Workout log</button>
+          <a href={RCW_FACILITIES_URL} target="_blank" rel="noreferrer">Facility details <ArrowUpRight size={14} aria-hidden /></a>
+          <a href={UREC_URL} target="_blank" rel="noreferrer">Official hours <ExternalLink size={13} aria-hidden /></a>
         </div>
       </section>
 
@@ -450,10 +445,10 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
         </section>
       ) : (
         <section className="rcw-plans-section">
-          <div className="four-part-section-heading"><div><span>Pick a lane</span><h2>What fits today?</h2></div><p>Each plan is intentionally short enough to fit between classes.</p></div>
+          <div className="four-part-section-heading"><div><h2>Workout plans</h2></div><p>Optional short templates for this facility.</p></div>
           <div className="rcw-plan-grid">
             {RCW_PLANS.map((plan, index) => <article key={plan.id}>
-              <span className="rcw-plan-number">0{index + 1}</span>
+              <span className="rcw-plan-number">{index + 1}</span>
               <div className="rcw-plan-meta"><span>{plan.duration}</span><span>{plan.place}</span></div>
               <h3>{plan.name}</h3><p>{plan.description}</p>
               <button type="button" onClick={() => startPlan(plan.id)}>Start plan <ChevronRight size={16} aria-hidden /></button>
@@ -461,13 +456,6 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
           </div>
         </section>
       )}
-
-      <section className="rcw-facility-strip">
-        <div><Activity size={20} aria-hidden /><span><strong>Cardio fitness</strong><small>Steady work or a quick reset</small></span></div>
-        <div><Sparkles size={20} aria-hidden /><span><strong>Multipurpose room</strong><small>Mobility and flexible training</small></span></div>
-        <div><Store size={20} aria-hidden /><span><strong>Badminton + volleyball</strong><small>Courts prioritize both sports</small></span></div>
-        <a href={RCW_RESERVATIONS_URL} target="_blank" rel="noreferrer">Reserve badminton <ArrowUpRight size={15} aria-hidden /></a>
-      </section>
     </div>
   );
 }

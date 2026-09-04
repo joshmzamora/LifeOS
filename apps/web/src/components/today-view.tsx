@@ -9,7 +9,6 @@ import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import styles from "./item-management.module.css";
 import { DayStrip } from "@/components/day-strip";
 import { CoordinatorComposer } from "@/components/coordinator-composer";
-import { DailyBriefingCard } from "@/components/daily-briefing-card";
 import { DeferWorkSessionSheet, type DeferWorkSessionSelection } from "@/components/defer-work-session-sheet";
 import { Onboarding } from "@/components/onboarding";
 import {
@@ -30,7 +29,7 @@ import {
   createPlanPreviewViewModel,
 } from "@/lib/planning/plan-preview-client";
 import { getWhatNow } from "@/lib/planning/what-now";
-import { createDailyBriefing, detectScheduleDrift } from "@/lib/notifications/notification-coordinator";
+import { detectScheduleDrift } from "@/lib/notifications/notification-coordinator";
 import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 
@@ -84,7 +83,7 @@ function WhatNowCard({
           <h2>{fallback?.title ?? "No scheduled blocks"}</h2>
           <p>{fallback
             ? `${formatTime(fallback.start, preferences.timeFormat)} to ${formatTime(fallback.end, preferences.timeFormat)}`
-            : "This day is yours to shape."}</p>
+            : "No scheduled items."}</p>
         </div>
       </section>
     );
@@ -164,17 +163,6 @@ export function TodayView({
   const hasPlannableWork = data.tasks.some((task) => !task.completed && (task.estimatedMinutes ?? 0) > 0)
     || data.routines.some((routine) => routine.active);
   const selectedDayKey = startOfLocalDay(selectedDate).toISOString();
-  const briefingReference = isToday ? now : startOfLocalDay(selectedDate);
-  const briefingTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    || data.workSessions.find((session) => session.timeZone)?.timeZone
-    || "UTC";
-  const dailyBriefing = createDailyBriefing(
-    data,
-    briefingReference.toISOString(),
-    briefingTimeZone,
-    isToday && now.getHours() >= 17 ? "evening" : "morning",
-    notificationDriftGraceMinutes,
-  );
   const committedBlocks = createCommittedPlanViewModel(data, selectedDate);
   const focusFallback = [
     ...occurrences.map((item) => ({ title: item.title, start: item.start, end: item.end })),
@@ -364,16 +352,6 @@ export function TodayView({
           onToggleTask={onToggleTask}
           onEditTask={onEditTask}
           onDeleteTask={onDeleteTask}
-        />
-      )}
-
-      {!isCompletelyEmpty && (
-        <DailyBriefingCard
-          briefing={dailyBriefing}
-          isToday={isToday}
-          onReviewReplan={dailyBriefing.replanAdvisable
-            ? () => void planMyDay(isToday ? now.toISOString() : undefined)
-            : undefined}
         />
       )}
 

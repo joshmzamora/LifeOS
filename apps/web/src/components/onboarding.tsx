@@ -10,43 +10,24 @@ export function Onboarding({ onAddEvent, onAddTask, onAddRoutine }: OnboardingPr
   return (
     <section className="onboarding" aria-labelledby="onboarding-title">
       <div className="onboarding-copy">
-        <p className="eyebrow">Start with what is real</p>
-        <h2 id="onboarding-title">Give LifeOS something to hold</h2>
-        <p>
-          Tell LifeOS about a deadline, commitment, or routine above. It will ask for any missing
-          detail and show you a proposal before anything changes.
-        </p>
+        <h2 id="onboarding-title">No plans yet</h2>
+        <p>Add the first thing you need to remember or make time for.</p>
       </div>
 
-      <div>
-        <p className="onboarding-form-label">Or add one directly</p>
+      <div className="onboarding-actions">
         <div className="onboarding-options">
           <button className="import-option import-option-primary" type="button" onClick={onAddTask}>
-            <CheckSquare2 aria-hidden="true" size={20} />
-            <span>
-              <strong>Add a task</strong>
-              <small>Work that needs time</small>
-            </span>
+            <CheckSquare2 aria-hidden="true" size={18} />
+            <strong>Add task</strong>
           </button>
           <button className="import-option" type="button" onClick={onAddEvent}>
-            <CalendarPlus aria-hidden="true" size={20} />
-            <span>
-              <strong>Add an event</strong>
-              <small>Something with a set time</small>
-            </span>
+            <CalendarPlus aria-hidden="true" size={18} />
+            <strong>Add event</strong>
           </button>
           <button className="import-option" type="button" onClick={onAddRoutine}>
-            <Repeat2 aria-hidden="true" size={20} />
-            <span>
-              <strong>Add a routine</strong>
-              <small>A repeating part of your week</small>
-            </span>
+            <Repeat2 aria-hidden="true" size={18} />
+            <strong>Add routine</strong>
           </button>
-        </div>
-        <div className="onboarding-steps" aria-label="How LifeOS gets started">
-          <span><strong>1</strong><small>Capture what is true</small></span>
-          <span><strong>2</strong><small>Review the change</small></span>
-          <span><strong>3</strong><small>Let LifeOS place the work</small></span>
         </div>
       </div>
     </section>
