@@ -9,7 +9,6 @@ import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
-import { ProactiveWhatNowSurface } from "@/components/proactive-what-now-surface";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 
 const APPEARANCE_INIT = `(() => {
@@ -34,7 +33,6 @@ export default function Home() {
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <AppearanceController />
       <LifeOSApp />
-      <ProactiveWhatNowSurface />
       <ServiceWorkerRegistrar />
     </>
   );

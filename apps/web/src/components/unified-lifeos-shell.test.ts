@@ -13,23 +13,23 @@ describe("unified LifeOS product shell", () => {
     const app = read("./lifeos-app.tsx");
 
     expect(page).toContain("<LifeOSApp />");
-    expect(page).toContain("<ProactiveWhatNowSurface />");
-    expect(navigation).toContain('{ id: "today", label: "Today"');
+    expect(page).not.toContain("<ProactiveWhatNowSurface />");
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
-    expect(navigation).toContain('{ id: "track", label: "Track"');
-    expect(navigation).toContain('{ id: "campus", label: "Campus"');
-    expect(navigation).toContain('{ id: "settings", label: "Settings"');
+    expect(navigation).toContain('{ id: "gym", label: "Gym"');
+    expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo" && <SimpleTodoView />');
+    expect(app).toContain('activeView === "gym"');
+    expect(app).toContain('activeView === "utd"');
     expect(app).toContain('activeView === "track"');
-    expect(app).toContain('activeView === "campus"');
     expect(app).toContain('activeView === "more"');
     expect(app).toContain('changeActiveView("track")');
-    expect(app).toContain('changeActiveView("campus")');
     expect(app).toContain('changeActiveView("settings")');
+    expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('const LEGACY_VIEWS: AppView[] = ["inbox"]');
+    expect(navigation).toContain('today: "week"');
+    expect(navigation).toContain('campus: "utd"');
   });
 
   it("keeps tracking checklist-first without scores or levels", () => {

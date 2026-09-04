@@ -41,12 +41,8 @@
   flex: 0 0 auto;
 }
 
-.item[data-view="settings"] {
-  margin-top: auto;
-}
-
 .item[data-view="more"] {
-  display: none;
+  margin-top: auto;
 }
 
 @media (min-width: 900px) {
@@ -59,7 +55,7 @@
 @media (max-width: 720px) {
   .nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0;
   }
 
@@ -76,13 +72,8 @@
     text-align: center;
   }
 
-  .item[data-view="track"],
-  .item[data-view="campus"],
-  .item[data-view="settings"] {
-    display: none;
-  }
-
   .item[data-view="more"] {
+    margin-top: 0;
     display: flex;
   }
 

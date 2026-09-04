@@ -9,7 +9,6 @@ import {
   Plus,
   School,
   Settings,
-  Sun,
   UsersRound,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -21,15 +20,16 @@ import {
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
-type UnifiedView = AppView | "utd" | "gym" | "notes" | "profiles";
-type TabId = "today" | "calendar" | "todo" | "apps";
+type UnifiedView = AppView | "notes" | "profiles";
+type TabId = "calendar" | "todo" | "gym" | "utd" | "apps";
 
 const MOBILE_CALENDAR_VIEW_KEY = "lifeos.calendar.outlook-view.mobile.v1";
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
-  { id: "today", label: "Today", icon: Sun },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
+  { id: "gym", label: "Gym", icon: Dumbbell },
+  { id: "utd", label: "UTD", icon: School },
   { id: "apps", label: "More", icon: LayoutGrid },
 ];
 
@@ -40,14 +40,15 @@ function readActiveView(): UnifiedView {
   if (root.dataset.lifeosGymView === "true") return "gym";
   if (root.dataset.lifeosUtdView === "true") return "utd";
   const core = root.dataset.lifeosActiveView;
-  if (core === "today" || core === "todo" || core === "week" || core === "inbox" || core === "settings") return core;
-  return "today";
+  if (core === "todo" || core === "week" || core === "gym" || core === "utd" || core === "track" || core === "inbox" || core === "settings" || core === "more") return core;
+  return "week";
 }
 
 function tabForView(view: UnifiedView): TabId {
-  if (view === "today") return "today";
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
+  if (view === "gym") return "gym";
+  if (view === "utd") return "utd";
   return "apps";
 }
 
@@ -71,27 +72,15 @@ function activateView(view: UnifiedView): void {
     return;
   }
 
-  if (view === "gym") {
-    window.dispatchEvent(new Event("lifeos:close-notes"));
-    window.dispatchEvent(new Event("lifeos:open-gym"));
-    return;
-  }
-
   window.dispatchEvent(new Event("lifeos:close-notes"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
-
-  if (view === "utd") {
-    document.querySelector<HTMLButtonElement>('[data-lifeos-utd-nav="true"]')?.click();
-    return;
-  }
 
   navigateCore(view);
 }
 
 export function UnifiedMobileNavigation() {
-  const [utdEnabled, setUtdEnabled] = useState(false);
   const [joshProfileActive, setJoshProfileActive] = useState(false);
-  const [activeView, setActiveView] = useState<UnifiedView>("today");
+  const [activeView, setActiveView] = useState<UnifiedView>("week");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const activeTab = drawerOpen ? "apps" : tabForView(activeView);
@@ -111,7 +100,6 @@ export function UnifiedMobileNavigation() {
     root.dataset.lifeosUnifiedMobileNav = "true";
 
     const sync = () => {
-      setUtdEnabled(root.dataset.lifeosUtdEnabled === "true");
       setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
       setActiveView(readActiveView());
     };
@@ -251,16 +239,6 @@ export function UnifiedMobileNavigation() {
                   <span>Notes</span>
                 </button>
               )}
-              <button type="button" data-active={activeView === "gym"} onClick={() => openDestination("gym")}>
-                <Dumbbell aria-hidden="true" size={21} />
-                <span>Gym</span>
-              </button>
-              {joshProfileActive && utdEnabled && (
-                <button type="button" data-active={activeView === "utd"} onClick={() => openDestination("utd")}>
-                  <School aria-hidden="true" size={21} />
-                  <span>UTD</span>
-                </button>
-              )}
               <button type="button" data-active={activeView === "settings"} onClick={() => openDestination("settings")}>
                 <Settings aria-hidden="true" size={21} />
                 <span>Settings</span>
@@ -288,9 +266,10 @@ export function UnifiedMobileNavigation() {
                   return;
                 }
                 setDrawerOpen(false);
-                if (item.id === "today") activateView("today");
                 if (item.id === "calendar") activateView("week");
                 if (item.id === "todo") activateView("todo");
+                if (item.id === "gym") activateView("gym");
+                if (item.id === "utd") activateView("utd");
               }}
             >
               <Icon aria-hidden="true" size={25} strokeWidth={active ? 2.15 : 1.8} />

@@ -7,18 +7,20 @@ function read(relativeUrl: string): string {
 }
 
 describe("LifeOS four-part shell", () => {
-  it("preserves the four UTD tools inside the unified LifeOS shell", () => {
+  it("splits Gym from the UTD Hours and Dining destination", () => {
     const page = read("../app/page.tsx");
     const app = read("./lifeos-app.tsx");
     const shell = read("./lifeos-four-part-shell.tsx");
 
     expect(page).toContain("<LifeOSApp />");
-    expect(app).toContain("<LifeOSFourPartShell embedded showTracker={false} />");
+    expect(app).toContain('<LifeOSFourPartShell embedded section="gym" />');
+    expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
     expect(shell).toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('id: "gym", label: "RCW Gym"');
     expect(shell).toContain('id: "hours", label: "UTD Hours"');
     expect(shell).toContain('id: "dining", label: "DHW Menu"');
     expect(shell.match(/id: "(?:tracker|gym|hours|dining)", label:/g)).toHaveLength(4);
+    expect(shell).toContain('const UTD_PARTS = PARTS.filter((part) => part.id === "hours" || part.id === "dining")');
   });
 
   it("uses live UTD endpoints and keeps a verified Dining Hall West menu fallback", () => {
@@ -76,11 +78,10 @@ describe("LifeOS four-part shell", () => {
     expect(shell).toContain("matching dishes");
   });
 
-  it("keeps the four main destinations available in the phone navigation", () => {
-    const css = read("../app/four-part-lifeos.css");
+  it("keeps the five simplified destinations available in the phone navigation", () => {
+    const css = read("./navigation-simple.module.css");
 
-    expect(css).toContain("grid-template-columns: repeat(4, 1fr);");
-    expect(css).toContain("min-height: 64px;");
-    expect(css).toContain("env(safe-area-inset-bottom)");
+    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
+    expect(css).not.toContain('.item[data-view="track"]');
   });
 });

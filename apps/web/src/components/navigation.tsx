@@ -1,33 +1,35 @@
 "use client";
 
-import { Activity, CalendarDays, LayoutGrid, ListChecks, School, Settings, Sun } from "lucide-react";
+import { CalendarDays, Dumbbell, LayoutGrid, ListChecks, School } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
 export type AppView =
-  | "today"
   | "week"
-  | "track"
-  | "campus"
-  | "more"
   | "todo"
+  | "gym"
+  | "utd"
+  | "more"
+  | "track"
   | "inbox"
   | "settings";
 
 export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
-const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sun }> = [
-  { id: "today", label: "Today", icon: Sun },
+const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = [
   { id: "week", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
-  { id: "track", label: "Track", icon: Activity },
-  { id: "campus", label: "Campus", icon: School },
-  { id: "settings", label: "Settings", icon: Settings },
+  { id: "gym", label: "Gym", icon: Dumbbell },
+  { id: "utd", label: "UTD", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const LEGACY_VIEWS: AppView[] = ["inbox"];
+const SECONDARY_VIEWS: AppView[] = ["track", "inbox", "settings"];
+const LEGACY_VIEW_REDIRECTS: Record<string, AppView> = {
+  today: "week",
+  campus: "utd",
+};
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
@@ -77,13 +79,16 @@ function saveActiveView(view: AppView): void {
 function loadActiveView(): AppView | null {
   try {
     const value = window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY);
-    if (LEGACY_VIEWS.includes(value as AppView)) {
-      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, "more");
-      return "more";
+    const migrated = value ? LEGACY_VIEW_REDIRECTS[value] : undefined;
+    if (migrated) {
+      window.sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, migrated);
+      return migrated;
     }
-    return ITEMS.some((item) => item.id === value) ? value as AppView : null;
+    return ITEMS.some((item) => item.id === value) || SECONDARY_VIEWS.includes(value as AppView)
+      ? value as AppView
+      : null;
   } catch {
-    return phoneApp() ? "today" : null;
+    return phoneApp() ? "week" : null;
   }
 }
 
@@ -96,12 +101,14 @@ function restoreScroll(view: AppView): void {
 
 function isAppView(value: unknown): value is AppView {
   return typeof value === "string" && (
-    ITEMS.some((item) => item.id === value) || LEGACY_VIEWS.includes(value as AppView)
+    ITEMS.some((item) => item.id === value) ||
+    SECONDARY_VIEWS.includes(value as AppView) ||
+    value in LEGACY_VIEW_REDIRECTS
   );
 }
 
-function currentView(value: AppView): AppView {
-  return LEGACY_VIEWS.includes(value) ? "more" : value;
+function currentView(value: string): AppView {
+  return LEGACY_VIEW_REDIRECTS[value] ?? value as AppView;
 }
 
 export function Navigation({ activeView, onChange }: NavigationProps) {
@@ -155,7 +162,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView}>
       {ITEMS.map((item, index) => {
         const Icon = item.icon;
-        const active = item.id === activeView || (item.id === "more" && LEGACY_VIEWS.includes(activeView));
+        const active = item.id === activeView || (item.id === "more" && SECONDARY_VIEWS.includes(activeView));
         return (
           <button
             key={item.id}
