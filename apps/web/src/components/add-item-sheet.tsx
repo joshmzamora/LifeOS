@@ -25,6 +25,7 @@ interface AddItemSheetProps {
   open: boolean;
   initialKind?: "event" | "task";
   initialDate?: Date;
+  initialEndDate?: Date;
   editingEvent?: Event | null;
   editingTask?: Task | null;
   onClose(): void;
@@ -72,6 +73,7 @@ export function AddItemSheet({
   open,
   initialKind = "event",
   initialDate,
+  initialEndDate,
   editingEvent,
   editingTask,
   onClose,
@@ -108,11 +110,11 @@ export function AddItemSheet({
     }
     const now = new Date();
     const basis = initialDate ? new Date(initialDate) : new Date(now);
-    if (initialDate) basis.setHours(now.getHours(), now.getMinutes(), 0, 0);
-    const start = nextHalfHour(basis);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    if (initialDate && !initialEndDate) basis.setHours(now.getHours(), now.getMinutes(), 0, 0);
+    const start = initialEndDate ? basis : nextHalfHour(basis);
+    const end = initialEndDate ? new Date(initialEndDate) : new Date(start.getTime() + 60 * 60 * 1000);
     return { date: toDateInputValue(start), start: timeInputValue(start), end: timeInputValue(end) };
-  }, [editingEvent, initialDate]);
+  }, [editingEvent, initialDate, initialEndDate]);
 
   const clearDrafts = useCallback(() => {
     clearFormDraft(draftKey);

@@ -522,8 +522,7 @@ function UtdHoursPanel({
       <section className="hours-command">
         <div className="hours-command-copy">
           <span>Campus hours · {activeDay?.id === today ? "live now" : activeDay?.label ?? "weekly schedule"}</span>
-          <h2>Find somewhere open, fast.</h2>
-          <p>Dining, recreation, and library hours in one scan. Live status is called out separately from scheduled hours.</p>
+          <h2>{activeDay?.id === today ? "Open now" : activeDay?.label ?? "Campus hours"}</h2>
         </div>
         <div className="hours-metrics" aria-label="Campus hours summary">
           <div><strong>{loading ? "—" : openNowCount}</strong><small>dining open now</small></div>

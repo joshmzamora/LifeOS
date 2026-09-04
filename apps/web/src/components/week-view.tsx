@@ -24,7 +24,7 @@ interface WeekViewProps {
   anchorDate: Date;
   onChangeAnchor(date: Date): void;
   onSelectDate(date: Date): void;
-  onAddOnDate?(date: Date): void;
+  onAddOnDate?(date: Date, durationMinutes?: number): void;
   onEditEvent(id: string): void;
   onEditTask?(id: string): void;
   onDeleteEvent?(id: string): Promise<void>;
@@ -61,12 +61,21 @@ type WeekEntry =
 type SwipeWeekGesture = { pointerId: number; startX: number; startY: number };
 type SlotGesture = {
   pointerId: number;
+  pointerType: string;
   day: Date;
   column: HTMLDivElement;
   startX: number;
   startY: number;
   clientY: number;
+  active: boolean;
   timer: number;
+};
+type SlotDraft = {
+  dayKey: string;
+  start: Date;
+  end: Date;
+  top: number;
+  height: number;
 };
 type EventGesture = {
   pointerId: number;
@@ -103,6 +112,7 @@ const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
 const WEEK_WHOLE_DAY_STORAGE_KEY = "lifeos.week-whole-day.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
+const SELECTED_DATE_DURATION_KEY = "lifeos.selected-date-duration-minutes.v1";
 const SLOT_LONG_PRESS_MS = 420;
 const EVENT_DRAG_LONG_PRESS_MS = 280;
 const FULL_DAY_WINDOW = {
@@ -173,11 +183,16 @@ function saveWholeDay(value: boolean): void {
   }
 }
 
-function saveAddContext(date: Date, hasTime: boolean): void {
+function saveAddContext(date: Date, hasTime: boolean, durationMinutes = 60): void {
   try {
     window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
-    if (hasTime) window.sessionStorage.setItem(SELECTED_DATE_HAS_TIME_KEY, "true");
-    else window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
+    if (hasTime) {
+      window.sessionStorage.setItem(SELECTED_DATE_HAS_TIME_KEY, "true");
+      window.sessionStorage.setItem(SELECTED_DATE_DURATION_KEY, String(durationMinutes));
+    } else {
+      window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
+      window.sessionStorage.removeItem(SELECTED_DATE_DURATION_KEY);
+    }
   } catch {
     // Add still opens with normal defaults if session storage is unavailable.
   }
@@ -243,6 +258,7 @@ export function WeekView({
   const [now, setNow] = useState(() => new Date());
   const [eventPreview, setEventPreview] = useState<EventPreview | null>(null);
   const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
+  const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null);
   const [savingEventId, setSavingEventId] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
@@ -360,6 +376,7 @@ export function WeekView({
 
   function moveWeek(offset: number) {
     setEventPreview(null);
+    setSlotDraft(null);
     setWeekDirection(offset > 0 ? "forward" : "backward");
     onChangeAnchor(addDays(anchorDate, offset * 7));
     if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
@@ -373,6 +390,7 @@ export function WeekView({
     const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
     setSelectedDayIndex(Math.max(0, index));
     setEventPreview(null);
+    setSlotDraft(null);
     setWeekDirection(null);
     onChangeAnchor(next);
   }
@@ -380,22 +398,23 @@ export function WeekView({
   function selectDay(index: number) {
     setSelectedDayIndex(index);
     setEventPreview(null);
+    setSlotDraft(null);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
   }
 
-  function launchAdd(date: Date, hasTime = false) {
+  function launchAdd(date: Date, hasTime = false, durationMinutes = 60) {
     setEventPreview(null);
-    saveAddContext(date, hasTime);
+    saveAddContext(date, hasTime, durationMinutes);
     window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".mobile-quick-add")?.click());
   }
 
-  function addOnDate(day: Date) {
+  function addOnDate(day: Date, durationMinutes?: number) {
     setEventPreview(null);
     if (onAddOnDate) {
-      onAddOnDate(day);
+      onAddOnDate(day, durationMinutes);
       return;
     }
-    launchAdd(day, false);
+    launchAdd(day, durationMinutes !== undefined, durationMinutes);
   }
 
   function dateForSlot(day: Date, column: HTMLDivElement, clientY: number): Date {
@@ -411,38 +430,81 @@ export function WeekView({
   function createAtSlot(day: Date, column: HTMLDivElement, clientY: number) {
     const date = dateForSlot(day, column, clientY);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate([8, 20, 10]);
-    launchAdd(date, true);
+    addOnDate(date, 60);
+  }
+
+  function slotRange(gesture: SlotGesture, clientY: number, defaultDuration = false): SlotDraft {
+    const anchor = dateForSlot(gesture.day, gesture.column, gesture.startY);
+    const pointer = dateForSlot(gesture.day, gesture.column, clientY);
+    const start = pointer < anchor ? pointer : anchor;
+    let end = pointer < anchor ? anchor : pointer;
+    if (defaultDuration || end.getTime() === start.getTime()) end = new Date(start.getTime() + 60 * 60_000);
+    if (end.getTime() - start.getTime() < 15 * 60_000) end = new Date(start.getTime() + 15 * 60_000);
+    const startMinute = start.getHours() * 60 + start.getMinutes();
+    const durationMinutes = Math.round((end.getTime() - start.getTime()) / 60_000);
+    return {
+      dayKey: gesture.day.toDateString(),
+      start,
+      end,
+      top: ((startMinute - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT,
+      height: Math.max(18, (durationMinutes / 60) * WEEK_HOUR_HEIGHT),
+    };
+  }
+
+  function activateSlotGesture(gesture: SlotGesture, clientY: number, defaultDuration = false) {
+    gesture.active = true;
+    gesture.clientY = clientY;
+    try {
+      gesture.column.setPointerCapture?.(gesture.pointerId);
+    } catch {
+      // Pointer capture can be unavailable for synthetic input and older embedded browsers.
+    }
+    setSlotDraft(slotRange(gesture, clientY, defaultDuration));
   }
 
   function startSlotPress(event: ReactPointerEvent<HTMLDivElement>, day: Date) {
     if (event.target !== event.currentTarget) return;
-    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
     if (slotGesture.current) window.clearTimeout(slotGesture.current.timer);
     const column = event.currentTarget;
     const clientY = event.clientY;
     const gesture: SlotGesture = {
       pointerId: event.pointerId,
+      pointerType: event.pointerType,
       day,
       column,
       startX: event.clientX,
       startY: event.clientY,
       clientY,
+      active: false,
       timer: 0,
     };
-    gesture.timer = window.setTimeout(() => {
-      if (slotGesture.current !== gesture) return;
-      slotGesture.current = null;
-      createAtSlot(gesture.day, gesture.column, gesture.clientY);
-    }, SLOT_LONG_PRESS_MS);
+    if (event.pointerType === "touch" || event.pointerType === "pen") {
+      gesture.timer = window.setTimeout(() => {
+        if (slotGesture.current !== gesture) return;
+        activateSlotGesture(gesture, gesture.clientY, true);
+        if (navigator.vibrate && standaloneApp()) navigator.vibrate(8);
+      }, SLOT_LONG_PRESS_MS);
+    }
     slotGesture.current = gesture;
   }
 
   function moveSlotPress(event: ReactPointerEvent<HTMLDivElement>) {
     const gesture = slotGesture.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
-    if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 11) return;
-    window.clearTimeout(gesture.timer);
-    slotGesture.current = null;
+    const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+    if (!gesture.active) {
+      if (gesture.pointerType === "mouse" && distance > 4) {
+        activateSlotGesture(gesture, event.clientY);
+      } else if (gesture.pointerType !== "mouse" && distance > 11) {
+        window.clearTimeout(gesture.timer);
+        slotGesture.current = null;
+      }
+      return;
+    }
+    event.preventDefault();
+    gesture.clientY = event.clientY;
+    setSlotDraft(slotRange(gesture, event.clientY));
   }
 
   function finishSlotPress(event: ReactPointerEvent<HTMLDivElement>) {
@@ -450,6 +512,21 @@ export function WeekView({
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     window.clearTimeout(gesture.timer);
     slotGesture.current = null;
+    if (!gesture.active) return;
+    event.preventDefault();
+    const range = slotRange(gesture, event.clientY);
+    setSlotDraft(null);
+    const durationMinutes = Math.round((range.end.getTime() - range.start.getTime()) / 60_000);
+    if (navigator.vibrate && standaloneApp()) navigator.vibrate([8, 20, 10]);
+    addOnDate(range.start, durationMinutes);
+  }
+
+  function cancelSlotPress(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = slotGesture.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    window.clearTimeout(gesture.timer);
+    slotGesture.current = null;
+    setSlotDraft(null);
   }
 
   function startWeekSwipe(event: ReactPointerEvent<HTMLElement>) {
@@ -738,14 +815,15 @@ export function WeekView({
                       onPointerDown={(event) => startSlotPress(event, day)}
                       onPointerMove={moveSlotPress}
                       onPointerUp={finishSlotPress}
-                      onPointerCancel={finishSlotPress}
+                      onPointerCancel={cancelSlotPress}
                       onDoubleClick={(event) => {
                         if (event.target !== event.currentTarget) return;
                         createAtSlot(day, event.currentTarget, event.clientY);
                       }}
-                      aria-label={`${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })} timeline. Double-click, or touch and hold, empty time to add an event.`}
+                      aria-label={`${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })} timeline. Click and drag, double-click, or touch and hold empty time to add an event.`}
                     >
                       {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
+                      {slotDraft?.dayKey === day.toDateString() && <div className={weekStyles.slotCreateDraft} style={{ top: slotDraft.top, height: slotDraft.height }} aria-live="polite"><strong>New event</strong><span>{formatTime(slotDraft.start, preferences.timeFormat)}–{formatTime(slotDraft.end, preferences.timeFormat)}</span></div>}
                       {laneEntries(timedEntries).map(({ entry, lane }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
                         if (!layout) return null;

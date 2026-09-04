@@ -1441,20 +1441,19 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .hours-command {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr);
-  gap: 30px;
-  align-items: end;
-  padding: clamp(24px, 4vw, 36px);
-  border-radius: 16px;
-  background:
-    radial-gradient(circle at 86% 0%, rgba(221, 157, 95, .22), transparent 38%),
-    #183f36;
-  color: #f8f7f1;
+  grid-template-columns: minmax(160px, .6fr) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .hours-command-copy > span,
 .dhw-hero > div > span {
-  color: #bdd4ca;
+  color: var(--ink-soft);
   font-size: 9px;
   font-weight: 760;
   letter-spacing: .09em;
@@ -1462,11 +1461,11 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .hours-command h2 {
-  margin: 8px 0;
-  font-size: clamp(31px, 4vw, 46px);
-  font-weight: 660;
-  letter-spacing: -.05em;
-  line-height: 1;
+  margin: 3px 0 0;
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -.025em;
+  line-height: 1.15;
 }
 
 .hours-command p {
@@ -1481,16 +1480,15 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
-  border-top: 1px solid rgba(255, 255, 255, .2);
-  border-bottom: 1px solid rgba(255, 255, 255, .2);
+  border-left: 1px solid var(--line);
 }
 
 .hours-command .hours-metrics > div {
   min-width: 0;
   display: grid;
   gap: 5px;
-  padding: 15px 10px;
-  border-right: 1px solid rgba(255, 255, 255, .14);
+  padding: 8px 12px;
+  border-right: 1px solid var(--line);
 }
 
 .hours-command .hours-metrics > div:last-child {
@@ -1498,13 +1496,13 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .hours-command .hours-metrics strong {
-  color: #fff;
-  font-size: 30px;
+  color: var(--ink);
+  font-size: 20px;
   font-weight: 630;
 }
 
 .hours-command .hours-metrics small {
-  color: #bdd4ca;
+  color: var(--ink-soft);
   font-size: 8px;
 }
 
@@ -1973,12 +1971,42 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   }
 }
 
+@media (max-width: 1100px), (pointer: coarse) {
+  .tracker-app--compact .tracker-week {
+    display: none;
+  }
+
+  .tracker-app--compact .tracker-row[data-quick-log="true"] {
+    min-height: 70px;
+    margin-inline: -10px;
+    padding-inline: 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .tracker-app--compact .tracker-row[data-quick-log="true"]:active {
+    background: var(--green-soft);
+  }
+
+  .tracker-app--compact .done-control {
+    width: 48px;
+    height: 48px;
+    border-radius: 9px;
+  }
+}
+
 @media (max-width: 620px) {
   .gym-split-hero,
   .hours-command,
   .dhw-hero {
-    padding: 20px 17px;
+    padding: 14px;
     border-radius: 12px;
+  }
+
+  .hours-command .hours-metrics {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 
   .gym-split-hero::after {

@@ -41,6 +41,7 @@ import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import type { RoutineInput } from "@/lib/routines/routine-operations";
 import {
   pruneSyncedOfflineMutations,
+  readCachedSnapshot,
   readOfflineMutations,
   removeFailedOfflineMutations,
   removeOfflineMutation,
@@ -285,10 +286,24 @@ export function useLifeOSStore(): LifeOSStore {
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
     const initialFrame = window.requestAnimationFrame(() => {
-      void refresh().finally(() => {
+      let remoteState: "pending" | "success" | "failed" = "pending";
+      const remote = refresh().then((snapshot) => {
+        remoteState = snapshot ? "success" : "failed";
+        return snapshot;
+      });
+      void Promise.all([
+        readCachedSnapshot(getWorkspaceId()).catch(() => null),
+        loadOfflineMutationState(getWorkspaceId()),
+      ]).then(([cached, queued]) => {
+        if (!cached || remoteState === "success") return;
+        commitData(projectPendingOfflineMutations(cached, queued));
+        setConnection("cached");
+        setError(null);
+        setLoading(false);
+      }).finally(() => remote.finally(() => {
         setLoading(false);
         if (navigator.onLine) void syncOfflineMutations();
-      });
+      }));
     });
 
     let resumeTimer: number | undefined;
@@ -313,7 +328,7 @@ export function useLifeOSStore(): LifeOSStore {
       window.removeEventListener("pageshow", requestResumeRefresh);
       document.removeEventListener("visibilitychange", requestResumeRefresh);
     };
-  }, [refresh, syncOfflineMutations]);
+  }, [commitData, loadOfflineMutationState, refresh, syncOfflineMutations]);
 
   const proposeEvent = useCallback((input: NewEventInput, eventId?: string) => {
     const intent: AtomicLifeOSIntent = eventId

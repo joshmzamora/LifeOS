@@ -62,7 +62,7 @@ describe("LifeOS four-part shell", () => {
   it("makes hours an open-now decision surface with direct dining access", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
 
-    expect(shell).toContain("Find somewhere open, fast.");
+    expect(shell).toContain('activeDay?.id === today ? "Open now"');
     expect(shell).toContain('["open", "Open now"]');
     expect(shell).toContain("hours-facility-rail");
     expect(shell).toContain("onOpenDining");

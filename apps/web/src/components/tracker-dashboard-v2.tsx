@@ -428,6 +428,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
       setSelectedCalendarIds(savedCalendars);
       const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
       if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
+      setReady(true);
 
       try {
         const justConnected = await completeOutlookCalendarAuthorization();
@@ -445,7 +446,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
       } catch (error) {
         if (!cancelled) setOutlookError(error instanceof Error ? error.message : "Outlook connection failed.");
       }
-      if (!cancelled) setReady(true);
     };
     void boot();
     return () => { cancelled = true; };
@@ -764,7 +764,18 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
                   const attention = isAttention(tracker, today);
                   const targetMet = tracker.type === "done" ? value >= 1 : tracker.goal !== undefined && value >= tracker.goal;
                   return (
-                    <article className="tracker-row" key={tracker.id} data-attention={attention} data-complete={targetMet}>
+                    <article
+                      className="tracker-row"
+                      key={tracker.id}
+                      data-attention={attention}
+                      data-complete={targetMet}
+                      data-quick-log={(compact && tracker.type === "done") || undefined}
+                      onClick={(event) => {
+                        if (!compact || tracker.type !== "done") return;
+                        if ((event.target as HTMLElement).closest("button, input, select, textarea, a")) return;
+                        setTodayValue(tracker.id, value >= 1 ? 0 : 1);
+                      }}
+                    >
                       <div className="tracker-row-copy">
                         <div className="tracker-row-title"><h3>{tracker.name}</h3><button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => commitTrackers(`${tracker.name} removed`, (current) => ({ ...current, trackers: current.trackers.filter((item) => item.id !== tracker.id) }))}><X size={13} aria-hidden="true" /></button></div>
                         {tracker.type === "done" && <p>{value >= 1 ? "Done today" : "Not done yet"}</p>}
