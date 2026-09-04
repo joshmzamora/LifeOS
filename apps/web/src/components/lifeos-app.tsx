@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { Activity, ChevronRight, Inbox, Plus, RefreshCw, RotateCcw, School, Settings, X } from "lucide-react";
+import { Activity, ChevronRight, Inbox, Plus, RefreshCw, RotateCcw, Settings, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { InboxView } from "@/components/inbox-view";
@@ -13,7 +13,6 @@ import { NotificationActionReview } from "@/components/notification-action-revie
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
-import { TodayView } from "@/components/today-view";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -38,11 +37,7 @@ import { getWorkspaceId, setWorkspaceId } from "@/lib/storage/workspace";
 import { handleNotificationAction } from "@/lib/notifications/notification-action-handler";
 import {
   disablePushNotifications,
-  getNotificationCoordination,
-  loadCachedNotificationPreferences,
-  NOTIFICATION_PREFERENCES_EVENT,
 } from "@/lib/notifications/notification-client";
-import type { NotificationPreferences } from "@/lib/notifications/notification-coordinator";
 import {
   clearNotificationActionHandoff,
   notificationActionSignature,
@@ -69,7 +64,7 @@ function saveStandaloneSessionValue(key: string, value: string): void {
 }
 
 export function LifeOSApp() {
-  const [activeView, setActiveView] = useState<AppView>("today");
+  const [activeView, setActiveView] = useState<AppView>("week");
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -78,7 +73,6 @@ export function LifeOSApp() {
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
-  const [notificationDriftGraceMinutes, setNotificationDriftGraceMinutes] = useState(15);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [lastChange, setLastChange] = useState<ApplyLifeChangeProposalResponse | null>(null);
   const [undoing, setUndoing] = useState(false);
@@ -86,9 +80,7 @@ export function LifeOSApp() {
   const [notificationStatus, setNotificationStatus] = useState<string | null>(null);
   const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
   const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
-  const [notificationDeferRequest, setNotificationDeferRequest] = useState<{ sessionId: string; key: string } | null>(null);
   const handledNotificationActions = useRef(new Set<string>());
-  const authoritativeNotificationPreferencesReceived = useRef(false);
   const restoredEditorRecovery = useRef(false);
   const store = useLifeOSStore();
   const refreshStore = store.refresh;
@@ -168,30 +160,6 @@ export function LifeOSApp() {
     return () => window.cancelAnimationFrame(frame);
   }, [store.data, store.loading]);
 
-  useEffect(() => {
-    const cachedDriftGraceMinutes = loadCachedNotificationPreferences().driftGraceMinutes;
-    const frame = window.requestAnimationFrame(() => {
-      if (!authoritativeNotificationPreferencesReceived.current) {
-        setNotificationDriftGraceMinutes(cachedDriftGraceMinutes);
-      }
-    });
-    const receivePreferences: EventListener = (event) => {
-      const preferences = (event as CustomEvent<NotificationPreferences>).detail;
-      if (preferences) {
-        authoritativeNotificationPreferencesReceived.current = true;
-        setNotificationDriftGraceMinutes(preferences.driftGraceMinutes);
-      }
-    };
-    window.addEventListener(NOTIFICATION_PREFERENCES_EVENT, receivePreferences);
-    void getNotificationCoordination().catch(() => {
-      // Today keeps the last workspace-scoped timing until the authoritative Worker is reachable.
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener(NOTIFICATION_PREFERENCES_EVENT, receivePreferences);
-    };
-  }, []);
-
   const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
     setPreferences((current) => {
       const next = normalizePreferences({ ...current, ...patch });
@@ -220,14 +188,13 @@ export function LifeOSApp() {
         changeSelectedDate(sessionDate);
         changeWeekAnchor(sessionDate);
       }
-      changeActiveView("today");
+      changeActiveView("week");
       if (outcome.kind === "applied") {
         setLastChange(outcome.result);
       } else if (outcome.kind === "review") {
         setNotificationProposal(outcome.proposal);
         setNotificationStatus(outcome.message);
       } else if (outcome.kind === "defer") {
-        setNotificationDeferRequest({ sessionId: outcome.session.id, key: signature });
         setNotificationStatus(outcome.message);
       } else {
         setNotificationStatus(outcome.message);
@@ -236,7 +203,7 @@ export function LifeOSApp() {
       handledNotificationActions.current.delete(signature);
       await refreshStore();
       setChangeError(error instanceof Error ? error.message : "LifeOS could not handle that notification action.");
-      changeActiveView("today");
+      changeActiveView("week");
     }
   }, [applyStoreProposal, changeActiveView, changeSelectedDate, changeWeekAnchor, preferences, proposeStoreCommand, refreshStore]);
 
@@ -340,7 +307,7 @@ export function LifeOSApp() {
 
   function selectFromWeek(date: Date) {
     changeSelectedDate(date);
-    changeActiveView("today");
+    changeWeekAnchor(date);
   }
 
   async function undoLastChange() {
@@ -483,36 +450,6 @@ export function LifeOSApp() {
           </div>
         )}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
-        {activeView === "today" && (
-          <TodayView
-            data={store.data}
-            selectedDate={selectedDate}
-            onSelectDate={changeSelectedDate}
-            onAdd={() => openAdd("event")}
-            onAddTask={() => openAdd("task")}
-            onAddRoutine={openNewRoutine}
-            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
-            onEditEvent={openEditEvent}
-            onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
-            onEditTask={openEditTask}
-            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
-            onStartSession={(id) => runTrackedMutation(() => store.startWorkSession(id), "LifeOS couldn’t start that work session.")}
-            onCompleteSession={(id) => runTrackedMutation(() => store.completeWorkSession(id), "LifeOS couldn’t complete that work session.")}
-            onSkipSession={(id) => runTrackedMutation(() => store.skipWorkSession(id), "LifeOS couldn’t skip that work session.")}
-            onProposeDeferSession={store.proposeDeferWorkSession}
-            onProposeReplan={store.proposeReplan}
-            onApplyProposal={store.applyLifeChangeProposal}
-            onProposeCommand={store.proposeCommand}
-            onProposalApplied={(result) => {
-              setLastChange(result);
-              setChangeError(null);
-            }}
-            requestedDeferSession={notificationDeferRequest}
-            onRequestedDeferHandled={() => setNotificationDeferRequest(null)}
-            preferences={preferences}
-            notificationDriftGraceMinutes={notificationDriftGraceMinutes}
-          />
-        )}
         {activeView === "week" && (
           <WeekView
             data={store.data}
@@ -526,14 +463,19 @@ export function LifeOSApp() {
           />
         )}
         {activeView === "todo" && <SimpleTodoView />}
+        {activeView === "gym" && (
+          <div className="view unified-campus-view">
+            <LifeOSFourPartShell embedded section="gym" />
+          </div>
+        )}
+        {activeView === "utd" && (
+          <div className="view unified-campus-view">
+            <LifeOSFourPartShell embedded section="utd" />
+          </div>
+        )}
         {activeView === "track" && (
           <div className="view unified-track-view">
             <TrackerDashboardV2 embedded showStudyPanel={false} />
-          </div>
-        )}
-        {activeView === "campus" && (
-          <div className="view unified-campus-view">
-            <LifeOSFourPartShell embedded showTracker={false} />
           </div>
         )}
         {activeView === "more" && (
@@ -544,9 +486,6 @@ export function LifeOSApp() {
             <nav className="unified-more-list" aria-label="More sections">
               <button type="button" onClick={() => changeActiveView("track")}>
                 <Activity aria-hidden="true" size={18} /><span><strong>Track</strong><small>Daily habits and recurring upkeep</small></span><ChevronRight aria-hidden="true" size={16} />
-              </button>
-              <button type="button" onClick={() => changeActiveView("campus")}>
-                <School aria-hidden="true" size={18} /><span><strong>Campus</strong><small>UTD hours, recreation, and dining</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
               <button type="button" onClick={() => changeActiveView("inbox")}>
                 <Inbox aria-hidden="true" size={18} /><span><strong>Tasks &amp; inbox</strong><small>Scheduled and unsorted work</small></span><ChevronRight aria-hidden="true" size={16} />
@@ -587,7 +526,7 @@ export function LifeOSApp() {
         <Navigation activeView={activeView} onChange={changeActiveView} />
       </div>
 
-      {(activeView === "today" || activeView === "week") && (
+      {activeView === "week" && (
         <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd()}>
           <Plus aria-hidden="true" size={23} strokeWidth={2} />
         </button>

@@ -7,15 +7,15 @@ function read(relativeUrl: string): string {
 }
 
 describe("More navigation contract", () => {
-  it("keeps Profiles and every rendered secondary destination visible on desktop", () => {
+  it("keeps Gym and UTD primary while preserving secondary destinations in More", () => {
     const navigation = read("./unified-mobile-navigation.tsx");
     const desktopMore = read("../app/apps-navigation-responsive.css");
 
     expect(navigation).toContain('<span>Profiles</span>');
     expect(navigation).toContain('<span>Notes</span>');
-    expect(navigation).toContain('<span>Gym</span>');
-    expect(navigation).toContain('<span>UTD</span>');
     expect(navigation).toContain('<span>Settings</span>');
+    expect(navigation).toContain('{ id: "gym", label: "Gym"');
+    expect(navigation).toContain('{ id: "utd", label: "UTD"');
 
     expect(desktopMore).toContain('nav[aria-label="LifeOS destinations"] > button {');
     expect(desktopMore).not.toContain("button:nth-of-type(-n + 3)");

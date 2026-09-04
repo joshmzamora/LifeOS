@@ -26,6 +26,7 @@ export type LifeOSPart = "tracker" | "gym" | "hours" | "dining";
 interface LifeOSFourPartShellProps {
   embedded?: boolean;
   showTracker?: boolean;
+  section?: "gym" | "utd";
 }
 
 interface CampusStatusResponse {
@@ -73,6 +74,8 @@ const PARTS: Array<{
 ];
 
 const CAMPUS_PARTS = PARTS.filter((part) => part.id !== "tracker");
+const GYM_PARTS = PARTS.filter((part) => part.id === "gym");
+const UTD_PARTS = PARTS.filter((part) => part.id === "hours" || part.id === "dining");
 
 const SPLIT_META: Record<string, { day: string; focus: string }> = {
   "upper-a": { day: "Day 1", focus: "Chest · back · shoulders" },
@@ -172,9 +175,21 @@ function markGymTrackerComplete(): void {
   }
 }
 
-export function LifeOSFourPartShell({ embedded = false, showTracker = true }: LifeOSFourPartShellProps = {}) {
-  const availableParts = showTracker ? PARTS : CAMPUS_PARTS;
-  const [activePart, setActivePart] = useState<LifeOSPart>(() => showTracker ? "tracker" : "gym");
+export function LifeOSFourPartShell({ embedded = false, showTracker = true, section }: LifeOSFourPartShellProps = {}) {
+  const availableParts = section === "gym"
+    ? GYM_PARTS
+    : section === "utd"
+      ? UTD_PARTS
+      : showTracker
+        ? PARTS
+        : CAMPUS_PARTS;
+  const [activePart, setActivePart] = useState<LifeOSPart>(() => section === "gym"
+    ? "gym"
+    : section === "utd"
+      ? "hours"
+      : showTracker
+        ? "tracker"
+        : "gym");
   const [campus, setCampus] = useState<CampusStatusResponse | null>(null);
   const [dining, setDining] = useState<DiningResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -292,8 +307,8 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true }: Li
           </button>
         </header>}
 
-        {embedded && (
-          <nav className="four-part-embedded-tabs" aria-label="Campus sections">
+        {embedded && availableParts.length > 1 && (
+          <nav className="four-part-embedded-tabs" aria-label={section === "utd" ? "UTD sections" : "Campus sections"}>
             {availableParts.map((part) => {
               const Icon = part.icon;
               return (

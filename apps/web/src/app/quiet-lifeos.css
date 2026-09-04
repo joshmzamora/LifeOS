@@ -855,19 +855,15 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     width: 100% !important;
     max-width: none !important;
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     margin: 0 !important;
   }
 
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-view="track"],
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-view="campus"],
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-view="settings"] {
-    display: none !important;
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav::before {
+    width: calc((100% - 10px) / 5);
   }
 
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-view="more"] {
-    display: flex !important;
-  }
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav:has(.nav-item:nth-child(5)[data-active="true"])::before { transform: translateX(400%); }
 
   .mobile-nav-wrap .nav-item {
     min-height: 50px;
@@ -971,7 +967,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   }
 
   .mobile-nav-wrap .primary-nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .today-view > section[aria-labelledby="coordinator-title"],
@@ -1130,7 +1126,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     width: 100% !important;
     max-width: none !important;
     display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 4px;
     margin: 0 !important;
   }
