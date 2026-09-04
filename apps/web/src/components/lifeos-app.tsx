@@ -50,6 +50,8 @@ type EditingItem =
   | { kind: "task"; item: Task }
   | null;
 
+type CalendarAddPreset = { start: Date; end?: Date } | null;
+
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
@@ -70,6 +72,7 @@ export function LifeOSApp() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
+  const [calendarAddPreset, setCalendarAddPreset] = useState<CalendarAddPreset>(null);
   const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
@@ -260,8 +263,9 @@ export function LifeOSApp() {
     return true;
   }, []);
 
-  const openAdd = useCallback((kind: "event" | "task" = "event") => {
+  const openAdd = useCallback((kind: "event" | "task" = "event", preset: CalendarAddPreset = null) => {
     setEditingItem(null);
+    setCalendarAddPreset(preset);
     setInitialKind(kind);
     setSheetOpen(true);
     writeEditorRecoveryState({ type: "item", kind });
@@ -270,6 +274,7 @@ export function LifeOSApp() {
   function openEditEvent(id: string) {
     const event = store.data.events.find((item) => item.id === id);
     if (!event) return;
+    setCalendarAddPreset(null);
     setEditingItem({ kind: "event", item: event });
     setInitialKind("event");
     setSheetOpen(true);
@@ -279,6 +284,7 @@ export function LifeOSApp() {
   function openEditTask(id: string) {
     const task = store.data.tasks.find((item) => item.id === id);
     if (!task) return;
+    setCalendarAddPreset(null);
     setEditingItem({ kind: "task", item: task });
     setInitialKind("task");
     setSheetOpen(true);
@@ -289,6 +295,15 @@ export function LifeOSApp() {
     clearEditorRecoveryState();
     setSheetOpen(false);
     setEditingItem(null);
+    setCalendarAddPreset(null);
+  }
+
+  function openCalendarAdd(date: Date, durationMinutes?: number) {
+    selectFromWeek(date);
+    openAdd("event", {
+      start: date,
+      end: durationMinutes ? new Date(date.getTime() + durationMinutes * 60_000) : undefined,
+    });
   }
 
   function openNewRoutine() {
@@ -458,16 +473,6 @@ export function LifeOSApp() {
     }
   }
 
-  if (store.loading) {
-    return (
-      <main className="app-loading">
-        <MobileInstallGate />
-        <span className="brand-mark" aria-hidden="true">L</span>
-        <p>Opening your day</p>
-      </main>
-    );
-  }
-
   const editingEvent = editingItem?.kind === "event" ? editingItem.item : null;
   const editingTask = editingItem?.kind === "task" ? editingItem.item : null;
 
@@ -485,7 +490,9 @@ export function LifeOSApp() {
         </button>
         <p className="local-note" data-connection={store.connection}>
           <span />
-          {store.connection === "online"
+          {store.loading
+            ? "Opening saved workspace…"
+            : store.connection === "online"
             ? "Your workspace is up to date"
             : store.connection === "cached"
               ? "Offline · showing your saved plan"
@@ -527,6 +534,7 @@ export function LifeOSApp() {
             anchorDate={weekAnchor}
             onChangeAnchor={changeWeekAnchor}
             onSelectDate={selectFromWeek}
+            onAddOnDate={openCalendarAdd}
             onEditEvent={openEditEvent}
             onEditTask={openEditTask}
             onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
@@ -605,6 +613,8 @@ export function LifeOSApp() {
         <AddItemSheet
           open
           initialKind={initialKind}
+          initialDate={calendarAddPreset?.start}
+          initialEndDate={calendarAddPreset?.end}
           editingEvent={editingEvent}
           editingTask={editingTask}
           onClose={closeItemSheet}
