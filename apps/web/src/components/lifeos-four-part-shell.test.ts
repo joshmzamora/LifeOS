@@ -78,10 +78,10 @@ describe("LifeOS four-part shell", () => {
     expect(shell).toContain("matching dishes");
   });
 
-  it("keeps the five simplified destinations available in the phone navigation", () => {
+  it("keeps the six simplified destinations available in the phone navigation", () => {
     const css = read("./navigation-simple.module.css");
 
-    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
     expect(css).not.toContain('.item[data-view="track"]');
   });
 });

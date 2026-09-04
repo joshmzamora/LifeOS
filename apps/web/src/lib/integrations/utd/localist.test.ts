@@ -46,6 +46,21 @@ describe("UTD Localist normalization", () => {
     expect(event.sourceIds).toContain("honors-events");
   });
 
+  it("uses a full-day fallback for all-day events without an end time", () => {
+    const [event] = normalizeUtdLocalistResponse({
+      events: [{
+        event: {
+          id: 71,
+          title: "Fall Census Day",
+          event_instances: [{ event_instance: { id: 710, start: "2026-08-31T00:00:00-05:00", all_day: true } }],
+        },
+      }],
+    }, NOW);
+
+    expect(event.allDay).toBe(true);
+    expect(Date.parse(event.end) - Date.parse(event.start)).toBe(24 * 60 * 60 * 1_000);
+  });
+
   it("keeps an ongoing instance current when its end time is omitted", () => {
     const now = Date.parse("2026-08-21T18:30:00-05:00");
     const [event] = normalizeUtdLocalistResponse({

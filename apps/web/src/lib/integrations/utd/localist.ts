@@ -76,7 +76,7 @@ function localistInstanceEnd(instance: LocalistEventInstance): number {
   const parsedEnd = instance.end ? Date.parse(instance.end) : Number.NaN;
   return Number.isFinite(parsedEnd) && parsedEnd > start
     ? parsedEnd
-    : start + 60 * 60 * 1_000;
+    : start + (instance.all_day === true ? 24 : 1) * 60 * 60 * 1_000;
 }
 
 export function classifyUtdLocalistEvent(event: LocalistEvent): string[] {
@@ -103,10 +103,11 @@ export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()
 
   const start = new Date(instance.start);
   if (!Number.isFinite(start.getTime())) return null;
-  const parsedEnd = instance.end ? new Date(instance.end) : new Date(start.getTime() + 60 * 60 * 1_000);
+  const fallbackDuration = (instance.all_day === true ? 24 : 1) * 60 * 60 * 1_000;
+  const parsedEnd = instance.end ? new Date(instance.end) : new Date(start.getTime() + fallbackDuration);
   const end = Number.isFinite(parsedEnd.getTime()) && parsedEnd.getTime() > start.getTime()
     ? parsedEnd
-    : new Date(start.getTime() + 60 * 60 * 1_000);
+    : new Date(start.getTime() + fallbackDuration);
   const url = text(event.localist_url) || text(event.url) || `https://calendar.utdallas.edu/event/${event.id}`;
   const location = [text(event.location_name), text(event.room_number), text(event.address)].filter(Boolean).join(" · ");
   const description = stripHtml(text(event.description_text) || text(event.description));
