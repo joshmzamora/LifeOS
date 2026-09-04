@@ -2,6 +2,7 @@
 
 import {
   CalendarDays,
+  CalendarClock,
   Dumbbell,
   LayoutGrid,
   ListChecks,
@@ -21,12 +22,13 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = AppView | "notes" | "profiles";
-type TabId = "calendar" | "todo" | "gym" | "utd" | "apps";
+type TabId = "calendar" | "upcoming" | "todo" | "gym" | "utd" | "apps";
 
 const MOBILE_CALENDAR_VIEW_KEY = "lifeos.calendar.outlook-view.mobile.v1";
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
   { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "upcoming", label: "Upcoming", icon: CalendarClock },
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "gym", label: "Gym", icon: Dumbbell },
   { id: "utd", label: "UTD", icon: School },
@@ -40,12 +42,13 @@ function readActiveView(): UnifiedView {
   if (root.dataset.lifeosGymView === "true") return "gym";
   if (root.dataset.lifeosUtdView === "true") return "utd";
   const core = root.dataset.lifeosActiveView;
-  if (core === "todo" || core === "week" || core === "gym" || core === "utd" || core === "track" || core === "inbox" || core === "settings" || core === "more") return core;
+  if (core === "upcoming" || core === "todo" || core === "week" || core === "gym" || core === "utd" || core === "track" || core === "inbox" || core === "settings" || core === "more") return core;
   return "week";
 }
 
 function tabForView(view: UnifiedView): TabId {
   if (view === "week") return "calendar";
+  if (view === "upcoming") return "upcoming";
   if (view === "todo") return "todo";
   if (view === "gym") return "gym";
   if (view === "utd") return "utd";
@@ -267,6 +270,7 @@ export function UnifiedMobileNavigation() {
                 }
                 setDrawerOpen(false);
                 if (item.id === "calendar") activateView("week");
+                if (item.id === "upcoming") activateView("upcoming");
                 if (item.id === "todo") activateView("todo");
                 if (item.id === "gym") activateView("gym");
                 if (item.id === "utd") activateView("utd");

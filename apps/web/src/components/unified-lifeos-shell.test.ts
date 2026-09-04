@@ -15,11 +15,14 @@ describe("unified LifeOS product shell", () => {
     expect(page).toContain("<LifeOSApp />");
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
+    expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).toContain('{ id: "gym", label: "Gym"');
     expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo" && <SimpleTodoView />');
+    expect(app).toContain('activeView === "upcoming"');
+    expect(app).toContain("<UpcomingView");
     expect(app).toContain('activeView === "gym"');
     expect(app).toContain('activeView === "utd"');
     expect(app).toContain('activeView === "track"');

@@ -123,10 +123,10 @@ export const UTD_INTEGRATIONS: UtdIntegrationDefinition[] = [
   {
     id: "athletics-events",
     name: "Athletics",
-    description: "UT Dallas sports and recreation events surfaced through campus calendars.",
+    description: "Official UT Dallas game schedules from Comets Athletics.",
     kind: "events",
     availability: "live",
-    officialUrl: "https://utdcomets.com/",
+    officialUrl: "https://utdcomets.com/calendar",
     eventClassifier: "athletics",
   },
   {

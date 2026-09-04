@@ -1,0 +1,230 @@
+"use client";
+
+import type { Event as LifeOSEvent } from "@lifeos/core";
+import { CalendarPlus, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import styles from "./upcoming-view.module.css";
+
+interface UpcomingViewProps {
+  calendarEvents: LifeOSEvent[];
+  onAddEvent(event: UtdEventCandidate): Promise<void>;
+}
+
+interface UpcomingResponse {
+  events?: UtdEventCandidate[];
+  unavailable?: boolean;
+  message?: string;
+  fetchedAt?: string;
+  source?: string;
+  sourceUrl?: string;
+}
+
+const SOURCE_OPTIONS = [
+  { id: "all", label: "All" },
+  { id: "academic-calendar", label: "Academic" },
+  { id: "career-events", label: "Career" },
+  { id: "ecs-events", label: "ECS" },
+  { id: "student-organizations", label: "Student life" },
+  { id: "athletics-events", label: "Athletics" },
+  { id: "urec-events", label: "UREC" },
+  { id: "arts-events", label: "Arts" },
+] as const;
+
+const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
+  SOURCE_OPTIONS.filter((source) => source.id !== "all").map((source) => [source.id, source.label]),
+);
+
+function comparableTitle(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function eventIsInCalendar(candidate: UtdEventCandidate, calendarEvents: LifeOSEvent[]): boolean {
+  const marker = `UTD event ID: ${candidate.externalId}`;
+  const title = comparableTitle(candidate.title);
+  const start = Date.parse(candidate.start);
+  return calendarEvents.some((event) => (
+    event.notes?.includes(marker) ||
+    (comparableTitle(event.title) === title && Math.abs(Date.parse(event.start) - start) < 60_000)
+  ));
+}
+
+function sourceLabel(event: UtdEventCandidate): string {
+  const classified = event.sourceIds.find((source) => source !== "comet-calendar" && SOURCE_LABELS[source]);
+  return classified ? SOURCE_LABELS[classified] : "Comet Calendar";
+}
+
+function dayKey(event: UtdEventCandidate): string {
+  const date = new Date(event.start);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function dayHeading(value: string): string {
+  const date = new Date(`${value}T12:00:00`);
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+}
+
+function eventTime(event: UtdEventCandidate): string {
+  if (event.allDay) return "All day";
+  const start = new Date(event.start);
+  const end = new Date(event.end);
+  return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+}
+
+export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) {
+  const [events, setEvents] = useState<UtdEventCandidate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [query, setQuery] = useState("");
+  const [source, setSource] = useState("all");
+  const [adding, setAdding] = useState<string | null>(null);
+  const [added, setAdded] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [sourceUrl, setSourceUrl] = useState("https://calendar.utdallas.edu/");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch("/api/integrations/utd/events?days=60", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("UT Dallas events could not be loaded.");
+        const body = await response.json() as UpcomingResponse;
+        if (body.unavailable) throw new Error(body.message ?? "UT Dallas events are temporarily unavailable.");
+        setEvents(body.events ?? []);
+        if (body.sourceUrl) setSourceUrl(body.sourceUrl);
+      } catch (loadError) {
+        if (controller.signal.aborted) return;
+        setError(loadError instanceof Error ? loadError.message : "UT Dallas events could not be loaded.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [refreshVersion]);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return events.filter((event) => {
+      if (source !== "all" && !event.sourceIds.includes(source)) return false;
+      if (!needle) return true;
+      return `${event.title} ${event.location ?? ""} ${event.description ?? ""}`.toLowerCase().includes(needle);
+    });
+  }, [events, query, source]);
+
+  const grouped = useMemo(() => {
+    const groups = new Map<string, UtdEventCandidate[]>();
+    for (const event of filtered) {
+      const key = dayKey(event);
+      groups.set(key, [...(groups.get(key) ?? []), event]);
+    }
+    return [...groups.entries()];
+  }, [filtered]);
+
+  const availableSources = useMemo(() => new Set(events.flatMap((event) => event.sourceIds)), [events]);
+  const alreadyAddedCount = events.filter((event) => added.has(event.externalId) || eventIsInCalendar(event, calendarEvents)).length;
+
+  async function addEvent(event: UtdEventCandidate) {
+    setAdding(event.externalId);
+    setError(null);
+    try {
+      await onAddEvent(event);
+      setAdded((current) => new Set(current).add(event.externalId));
+    } catch (addError) {
+      setError(addError instanceof Error ? addError.message : "That event could not be added.");
+    } finally {
+      setAdding(null);
+    }
+  }
+
+  return (
+    <div className={`view ${styles.view}`} data-upcoming-view="true">
+      <header className={styles.header}>
+        <div>
+          <span>UT Dallas · next 60 days</span>
+          <h1>Upcoming</h1>
+          <p>Official campus events, academic dates, career programs, recreation, and athletics—ready to add to your calendar.</p>
+        </div>
+        <div className={styles.summary} aria-label="Upcoming event summary">
+          <strong>{loading ? "—" : events.length}</strong>
+          <span>events found</span>
+          <small>{alreadyAddedCount} already in LifeOS</small>
+        </div>
+      </header>
+
+      <div className={styles.tools}>
+        <label>
+          <Search aria-hidden="true" size={17} />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search events, places, or topics" aria-label="Search upcoming events" />
+        </label>
+        <button type="button" onClick={() => setRefreshVersion((version) => version + 1)} disabled={loading}>
+          <RefreshCw aria-hidden="true" size={15} /> {loading ? "Checking" : "Refresh"}
+        </button>
+      </div>
+
+      <nav className={styles.filters} aria-label="Filter upcoming events by source">
+        {SOURCE_OPTIONS.filter((option) => option.id === "all" || availableSources.has(option.id)).map((option) => (
+          <button type="button" key={option.id} data-active={source === option.id} onClick={() => setSource(option.id)}>
+            {option.label}
+          </button>
+        ))}
+      </nav>
+
+      {error && <div className={styles.alert} role="alert"><span>{error}</span><button type="button" onClick={() => setRefreshVersion((version) => version + 1)}>Try again</button></div>}
+
+      {loading ? (
+        <div className={styles.loading} aria-label="Loading upcoming events">{[0, 1, 2, 3, 4].map((item) => <span key={item} />)}</div>
+      ) : grouped.length === 0 ? (
+        <section className={styles.empty}>
+          <CalendarPlus aria-hidden="true" size={24} />
+          <h2>No matching events</h2>
+          <p>Try another source or clear the search.</p>
+        </section>
+      ) : (
+        <div className={styles.days}>
+          {grouped.map(([date, items]) => (
+            <section className={styles.day} key={date}>
+              <header><h2>{dayHeading(date)}</h2><span>{items.length}</span></header>
+              <div>
+                {items.map((event) => {
+                  const inCalendar = added.has(event.externalId) || eventIsInCalendar(event, calendarEvents);
+                  return (
+                    <article key={event.externalId}>
+                      <div className={styles.time}><strong>{eventTime(event)}</strong><span>{sourceLabel(event)}</span></div>
+                      <div className={styles.eventCopy}>
+                        <h3>{event.title}</h3>
+                        <p>{event.location || "UT Dallas"}</p>
+                      </div>
+                      <div className={styles.actions}>
+                        <button type="button" disabled={inCalendar || adding === event.externalId} onClick={() => void addEvent(event)}>
+                          <CalendarPlus aria-hidden="true" size={15} />
+                          {inCalendar ? "Added" : adding === event.externalId ? "Adding…" : "Add"}
+                        </button>
+                        <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} on its official source`}><ExternalLink aria-hidden="true" size={15} /></a>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <footer className={styles.sourceNote}>
+        <span>Live from official UT Dallas event feeds. Events are never added automatically.</span>
+        <a href={sourceUrl} target="_blank" rel="noreferrer">Open Comet Calendar <ExternalLink aria-hidden="true" size={12} /></a>
+      </footer>
+    </div>
+  );
+}

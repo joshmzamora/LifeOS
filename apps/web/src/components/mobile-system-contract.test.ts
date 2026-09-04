@@ -27,10 +27,11 @@ describe("mobile presentation contract", () => {
     expect(globalUi).not.toContain("mobile-calendar-week-strip.css");
   });
 
-  it("keeps the phone primary navigation at five focused destinations", () => {
+  it("keeps the phone primary navigation at six focused destinations", () => {
     const navigationCss = read("./unified-mobile-navigation.module.css");
 
-    expect(navigationCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
+    expect(navigationCss).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
+    expect(navigationCss).not.toContain("grid-template-columns: repeat(5");
     expect(navigationCss).not.toContain("grid-template-columns: repeat(4");
   });
 

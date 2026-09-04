@@ -14,6 +14,7 @@ import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
+import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import {
@@ -34,6 +35,7 @@ import {
   parseWorkspaceBackup,
 } from "@/lib/storage/workspace-backup";
 import { getWorkspaceId, setWorkspaceId } from "@/lib/storage/workspace";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { handleNotificationAction } from "@/lib/notifications/notification-action-handler";
 import {
   disablePushNotifications,
@@ -369,6 +371,29 @@ export function LifeOSApp() {
     }, "LifeOS couldn’t update that calendar event.");
   }
 
+  async function addUpcomingEvent(event: UtdEventCandidate): Promise<void> {
+    await applyTrackedMutation(async () => {
+      const proposal = await store.proposeEvent({
+        title: event.title,
+        start: event.start,
+        end: event.end,
+        category: "UT Dallas",
+        schedulingType: "fixed",
+        notes: [
+          event.location ? `Location: ${event.location}` : "",
+          event.description?.slice(0, 1_800) ?? "",
+          `UTD event ID: ${event.externalId}`,
+          `Official source: ${event.url}`,
+        ].filter(Boolean).join("\n\n"),
+      });
+      if (proposal.status !== "ready_for_review") {
+        throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that event.");
+      }
+      const applied = await store.applyLifeChangeProposal(proposal.id);
+      return { ...applied, summary: `Added ${event.title} to Calendar.` };
+    }, "LifeOS couldn’t add that event to Calendar.");
+  }
+
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
     setNotificationProposalBusy(true);
@@ -461,6 +486,9 @@ export function LifeOSApp() {
             onRescheduleEvent={rescheduleWeekEvent}
             preferences={preferences}
           />
+        )}
+        {activeView === "upcoming" && (
+          <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />
         )}
         {activeView === "todo" && <SimpleTodoView />}
         {activeView === "gym" && (
