@@ -48,6 +48,7 @@ const CLASSIFIERS: Array<[string, RegExp]> = [
   ["urec", /university recreation|\burec\b|intramural|fitness|rec center|activity center|sports & recreation/i],
   ["library", /mcdermott library|library events|\blibrary\b|nebula gallery/i],
   ["health", /student health|health & wellness|wellness center|counseling|recovery|health center/i],
+  ["bass", /harry w\. bass jr\.|bass school|arts, humanities, and technology|arts_humanities_and_technology/i],
   ["arts", /arts & performances|arts & culture|performance|concert|gallery|theatre|theater|museum|athenaeum/i],
   ["research", /\bresearch\b|seminar series|research day|research showcase|symposium/i],
   ["innovation", /entrepreneurship|innovation|startup|pitch competition|venture|founder/i],
@@ -110,7 +111,7 @@ export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()
     : new Date(start.getTime() + fallbackDuration);
   const url = text(event.localist_url) || text(event.url) || `https://calendar.utdallas.edu/event/${event.id}`;
   const location = [text(event.location_name), text(event.room_number), text(event.address)].filter(Boolean).join(" · ");
-  const description = stripHtml(text(event.description_text) || text(event.description));
+  const description = stripHtml(text(event.description_text) || text(event.description)).slice(0, 600);
   const instanceId = instance.id ?? start.toISOString();
 
   return {

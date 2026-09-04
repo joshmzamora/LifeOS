@@ -12,9 +12,12 @@ describe("Upcoming events view", () => {
     const app = read("./lifeos-app.tsx");
     const route = read("../app/api/integrations/utd/events/route.ts");
 
+    expect(view).toContain('fetch("/api/integrations/utd/events?days=60&pages=1"');
     expect(view).toContain('fetch("/api/integrations/utd/events?days=60"');
     expect(view).toContain("Comet Calendar");
     expect(view).toContain('id: "academic-calendar"');
+    expect(view).toContain('id: "soon"');
+    expect(view).toContain('id: "bass-events"');
     expect(view).toContain('id: "career-events"');
     expect(view).toContain('id: "ecs-events"');
     expect(view).toContain("eventIsInCalendar");
@@ -24,6 +27,9 @@ describe("Upcoming events view", () => {
     expect(app).toContain("store.applyLifeChangeProposal");
     expect(app).toContain("UTD event ID:");
     expect(route).toContain('const LOCALIST_EVENTS_URL = "https://calendar.utdallas.edu/api/2/events"');
+    expect(route).toContain("LOCALIST_PAGE_LIMIT = 5");
+    expect(route).toContain("clampPages");
+    expect(route).toContain('searchParams.set("page", String(index + 1))');
     expect(route).toContain("sources: EVENT_SOURCES");
   });
 
@@ -31,7 +37,8 @@ describe("Upcoming events view", () => {
     const view = read("./upcoming-view.tsx");
 
     expect(view).toContain("Events are never added automatically.");
-    expect(view).toContain("Open Comet Calendar");
+    expect(view).toContain("Comet Calendar");
+    expect(view).toContain("https://bass.utdallas.edu/events/");
     expect(view).toContain("official source");
   });
 });
