@@ -20,6 +20,9 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
     expect(simpleTodo).toContain('if (event.key === "Enter") addAcademic(course.id)');
     expect(simpleTodo).toContain("window.localStorage.setItem(STORAGE_KEY");
+    expect(simpleTodo).toContain('hydratePersonalState("todos"');
+    expect(simpleTodo).toContain('queuePersonalStateSync("todos", state)');
+    expect(simpleTodo).toContain("Completed <span>{completedItems.length}</span>");
   });
 
   it("shows only one More options disclosure in the standalone mobile task editor", () => {

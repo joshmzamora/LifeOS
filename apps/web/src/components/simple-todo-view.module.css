@@ -95,6 +95,28 @@
   list-style: none;
 }
 
+.completed {
+  margin: 8px 0 0 28px;
+}
+
+.completed summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.completed summary span {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.completed .list {
+  margin-top: 3px;
+}
+
 .item,
 .addRow {
   display: grid;

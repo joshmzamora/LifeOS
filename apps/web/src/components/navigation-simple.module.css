@@ -1,5 +1,7 @@
 .nav {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   gap: 4px;
 }
 
@@ -39,16 +41,25 @@
   flex: 0 0 auto;
 }
 
+.item[data-view="settings"] {
+  margin-top: auto;
+}
+
+.item[data-view="more"] {
+  display: none;
+}
+
 @media (min-width: 900px) {
   :global(html[data-lifeos-desktop-web="true"] .sidebar) .nav {
-    visibility: hidden;
-    pointer-events: none;
+    visibility: visible;
+    pointer-events: auto;
   }
 }
 
 @media (max-width: 720px) {
   .nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
   }
 
@@ -65,8 +76,14 @@
     text-align: center;
   }
 
-  .item[data-view="track"] {
+  .item[data-view="track"],
+  .item[data-view="campus"],
+  .item[data-view="settings"] {
     display: none;
+  }
+
+  .item[data-view="more"] {
+    display: flex;
   }
 
   .item:hover,

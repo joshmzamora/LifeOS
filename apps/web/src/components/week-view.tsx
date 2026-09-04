@@ -649,7 +649,12 @@ export function WeekView({
       <header className={`view-header week-header ${weekStyles.header}`}>
         <div className={weekStyles.headerCopy}>
           <p className="eyebrow">Calendar</p>
-          <h1>{weekTitle(days)}</h1>
+          <h1 aria-label={weekTitle(days)}>
+            <span className="week-title-full" aria-hidden="true">{weekTitle(days)}</span>
+            <span className="week-title-compact" aria-hidden="true">
+              {selectedDay.toLocaleDateString("en", { month: "long", year: "numeric" })}
+            </span>
+          </h1>
           <span className={weekStyles.range}>{weekRangeLabel(days)}</span>
         </div>
         <div className={`week-controls ${weekStyles.controls}`}>

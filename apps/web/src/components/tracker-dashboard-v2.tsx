@@ -298,14 +298,13 @@ function courseById(id: string): Course | undefined {
 }
 
 type TrackerControlProps = {
-  compact?: boolean;
   tracker: Tracker;
   value: number;
   onValue: (value: number) => void;
   onDone: () => void;
 };
 
-function TrackerControl({ compact = false, tracker, value, onValue, onDone }: TrackerControlProps) {
+function TrackerControl({ tracker, value, onValue, onDone }: TrackerControlProps) {
   const step = tracker.type === "time" ? 0.5 : 1;
 
   if (tracker.type === "done") {
@@ -318,14 +317,6 @@ function TrackerControl({ compact = false, tracker, value, onValue, onDone }: Tr
 
   if (tracker.type === "lastDone") {
     return <button className="last-done-control" type="button" onClick={onDone}><Check size={14} aria-hidden="true" /> Done</button>;
-  }
-
-  if (compact) {
-    return (
-      <button className="quick-increment" type="button" onClick={() => onValue(value + step)} aria-label={`Add ${step} ${tracker.unit ?? ""} to ${tracker.name}`}>
-        <Plus size={14} aria-hidden="true" />{tracker.type === "time" ? "30m" : `1 ${tracker.unit ?? ""}`.trim()}
-      </button>
-    );
   }
 
   return (
@@ -501,62 +492,14 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   const overdueCount = useMemo(() => [...dueById.values()].filter((due) => due.kind === "overdue").length, [dueById]);
   const dailyTrackers = useMemo(() => state.trackers.filter(isDailyTarget), [state.trackers]);
   const completedDaily = useMemo(() => dailyTrackers.filter((tracker) => targetProgress(tracker, today) >= 1).length, [dailyTrackers, today]);
-  const todayProgress = useMemo(() => dailyTrackers.length === 0 ? 0 : dailyTrackers.reduce((sum, tracker) => sum + targetProgress(tracker, today), 0) / dailyTrackers.length, [dailyTrackers, today]);
-  const progressForDay = useCallback((date: string) => dailyTrackers.length === 0 ? 0 : dailyTrackers.reduce((sum, tracker) => sum + targetProgress(tracker, date), 0) / dailyTrackers.length, [dailyTrackers]);
-  const historyDates = useMemo(() => Array.from(new Set(dailyTrackers.flatMap((tracker) => Object.keys(tracker.logs)))), [dailyTrackers]);
-  const streak = useMemo(() => {
-    const cursor = new Date(`${today}T12:00:00`);
-    if (progressForDay(today) < 0.6) cursor.setDate(cursor.getDate() - 1);
-    let count = 0;
-    for (let index = 0; index < 365; index += 1) {
-      const key = dayKey(cursor);
-      if (progressForDay(key) < 0.6) break;
-      count += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return count;
-  }, [progressForDay, today]);
-  const weeklyConsistency = useMemo(() => {
-    const cursor = new Date(`${today}T12:00:00`);
-    const mondayOffset = (cursor.getDay() + 6) % 7;
-    cursor.setDate(cursor.getDate() - mondayOffset);
-    let consistent = 0;
-    for (let index = 0; index <= mondayOffset; index += 1) {
-      if (progressForDay(dayKey(cursor)) >= 0.6) consistent += 1;
-      cursor.setDate(cursor.getDate() + 1);
-    }
-    return { consistent, elapsed: mondayOffset + 1 };
-  }, [progressForDay, today]);
-  const personalBest = useMemo(() => Math.round(Math.max(todayProgress, ...historyDates.map(progressForDay), 0) * 100), [historyDates, progressForDay, todayProgress]);
-  const xp = useMemo(() => {
-    let total = 0;
-    for (const tracker of state.trackers) {
-      for (const value of Object.values(tracker.logs)) {
-        if (tracker.type === "lastDone") total += value >= 1 ? 8 : 0;
-        else if (tracker.type === "done") total += value >= 1 ? 10 : 0;
-        else if (tracker.goal && tracker.goal > 0) total += Math.round(Math.min(1, value / tracker.goal) * 10);
-        else if (value > 0) total += 2;
-      }
-    }
-    for (const courses of Object.values(studyState)) {
-      total += Math.round(Object.values(courses).reduce((sum, value) => sum + value, 0) * 4);
-    }
-    return total;
-  }, [state.trackers, studyState]);
-  const level = Math.floor(xp / 200) + 1;
-  const levelProgress = xp % 200;
-  const nextItems = useMemo(() => {
-    const priority: Record<string, number> = { water: 96, meals: 92, brush: 88, gym: 80, devices: 72, notes: 68, bag: 64, sleep: 60, reading: 52 };
-    return state.trackers.flatMap((tracker) => {
-      if (tracker.type === "lastDone") {
-        const due = dueById.get(tracker.id);
-        return due && due.kind !== "not-due" ? [{ tracker, score: due.urgency }] : [];
-      }
-      if (!isDailyTarget(tracker)) return [];
-      const progress = targetProgress(tracker, today);
-      return progress < 1 ? [{ tracker, score: (priority[tracker.id] ?? 50) - progress * 20 }] : [];
-    }).sort((a, b) => b.score - a.score).slice(0, 5).map(({ tracker }) => tracker);
-  }, [dueById, state.trackers, today]);
+  const recentDays = useMemo(() => Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(`${today}T12:00:00`);
+    date.setDate(date.getDate() - (6 - index));
+    return {
+      key: dayKey(date),
+      label: date.toLocaleDateString(undefined, { weekday: "narrow" }),
+    };
+  }), [today]);
   const fallbackMeetings = useMemo(() => CLASS_MEETINGS.filter((meeting) => meeting.day === weekday), [weekday]);
   const studyToday = studyState[today] ?? {};
   const studyTotal = Object.values(studyToday).reduce((sum, value) => sum + value, 0);
@@ -736,46 +679,11 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
 
       <div className="tracker-page">
         <section className="tracker-heading">
-          <div><h1>{embedded ? "Today" : "Trackers"}</h1><p>{dateLabel}</p></div>
+          <div><h1>Track</h1><p>{dateLabel} · {completedDaily} of {dailyTrackers.length} daily items complete</p></div>
           <div className="tracker-heading-meta">
             {overdueCount > 0 && <span className="tracker-overdue-count"><strong>{overdueCount}</strong> overdue</span>}
             <button className="tracker-reset" type="button" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /> Reset today</button>
             {embedded && <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
-          </div>
-        </section>
-
-        <section className="tracker-today-overview" aria-label="Today overview">
-          <div className="tracker-progress-panel">
-            <div className="tracker-progress-heading"><div><span>Daily progress</span><strong>{completedDaily} of {dailyTrackers.length} targets</strong></div><b>{Math.round(todayProgress * 100)}%</b></div>
-            <div className="tracker-progress-track" role="progressbar" aria-label="Daily progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(todayProgress * 100)}><span style={{ width: `${Math.round(todayProgress * 100)}%` }} /></div>
-            <dl className="tracker-stats">
-              <div><dt>Level</dt><dd>{level}<small>{levelProgress} / 200 XP</small></dd></div>
-              <div><dt>Streak</dt><dd>{streak}d<small>60% daily target</small></dd></div>
-              <div><dt>This week</dt><dd>{weeklyConsistency.consistent}/{weeklyConsistency.elapsed}<small>consistent days</small></dd></div>
-              <div><dt>Personal best</dt><dd>{personalBest}%<small>daily completion</small></dd></div>
-            </dl>
-          </div>
-
-          <div className="tracker-next-panel">
-            <div className="tracker-next-heading"><div><span>Next up</span><strong>Highest-impact actions</strong></div><small>{nextItems.length} shown</small></div>
-            <div className="tracker-next-list">
-              {nextItems.map((tracker) => {
-                const value = trackerValue(tracker, today);
-                const due = tracker.type === "lastDone" ? dueById.get(tracker.id) : undefined;
-                const detail = tracker.type === "lastDone"
-                  ? due?.label
-                  : tracker.goal !== undefined
-                    ? `${formatNumber(value)} of ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}`.trim()
-                    : value > 0 ? `${formatNumber(value)} ${tracker.unit ?? ""}`.trim() : "Not logged";
-                return (
-                  <div className="tracker-next-row" key={tracker.id} data-overdue={due?.kind === "overdue"}>
-                    <div><strong>{tracker.name}</strong><span>{detail}</span></div>
-                    <TrackerControl compact tracker={tracker} value={value} onValue={(next) => setTodayValue(tracker.id, next)} onDone={() => markDone(tracker.id)} />
-                  </div>
-                );
-              })}
-              {nextItems.length === 0 && <p className="tracker-next-empty">No urgent items. Your daily list is clear.</p>}
-            </div>
           </div>
         </section>
 
@@ -861,6 +769,13 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
                         {tracker.type === "done" && <p>{value >= 1 ? "Done today" : "Not done yet"}</p>}
                         {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : hasTrackerLog(tracker, today) ? `${formatNumber(value)} ${tracker.unit ?? ""}` : "Not logged"}</p>}
                         {tracker.type === "lastDone" && <p>{lastDoneLabel(tracker)} <span data-due={dueById.get(tracker.id)?.kind}>· {dueLabel(tracker)}</span></p>}
+                      </div>
+                      <div className="tracker-week" aria-label={`${tracker.name} seven day history`}>
+                        {recentDays.map((day) => (
+                          <span key={day.key} data-complete={targetProgress(tracker, day.key) >= 1} title={`${day.label} ${targetProgress(tracker, day.key) >= 1 ? "complete" : "not complete"}`}>
+                            {day.label}
+                          </span>
+                        ))}
                       </div>
                       <div className="tracker-control">
                         <TrackerControl tracker={tracker} value={value} onValue={(next) => setTodayValue(tracker.id, next)} onDone={() => markDone(tracker.id)} />

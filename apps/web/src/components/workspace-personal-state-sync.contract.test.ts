@@ -20,4 +20,11 @@ describe("workspace personal-state sync", () => {
       "fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));",
     );
   });
+
+  it("includes the simple To Do document in workspace sync", () => {
+    const source = read("./workspace-personal-state-sync.tsx");
+
+    expect(source).toContain('todos: "lifeos.simple-todo.v1"');
+    expect(source).toContain('detail: { namespace, payload: normalized }');
+  });
 });

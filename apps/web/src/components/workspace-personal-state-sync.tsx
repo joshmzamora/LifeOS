@@ -15,6 +15,7 @@ const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
   gym: "lifeos.gym.v1",
   academics: "lifeos.academics.v1",
   preferences: "lifeos.preferences",
+  todos: "lifeos.simple-todo.v1",
 };
 
 export const PERSONAL_STATE_APPLIED_EVENT = "lifeos:personal-state-applied";
@@ -27,6 +28,14 @@ interface AppliedPersonalStateDetail {
 function currentPayload(namespace: PersonalStateNamespace): unknown {
   if (namespace === "gym") return loadGymState();
   if (namespace === "academics") return loadAcademicWorkspace(window.localStorage);
+  if (namespace === "todos") {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEYS.todos);
+      return raw ? JSON.parse(raw) as unknown : { academic: {}, personal: [] };
+    } catch {
+      return { academic: {}, personal: [] };
+    }
+  }
   return loadPreferences(window.localStorage);
 }
 
@@ -63,6 +72,20 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
       syllabus: Array.isArray(state.syllabus) ? state.syllabus as AcademicWorkspace["syllabus"] : [],
       grades: Array.isArray(state.grades) ? state.grades as AcademicWorkspace["grades"] : [],
     } satisfies AcademicWorkspace;
+  }
+  if (namespace === "todos") {
+    const state = payload as { academic?: unknown; personal?: unknown };
+    if (!state.academic || typeof state.academic !== "object" || Array.isArray(state.academic) || !Array.isArray(state.personal)) return null;
+    const validItem = (item: unknown) => Boolean(
+      item
+      && typeof item === "object"
+      && typeof (item as { id?: unknown }).id === "string"
+      && typeof (item as { text?: unknown }).text === "string"
+      && typeof (item as { done?: unknown }).done === "boolean",
+    );
+    if (!state.personal.every(validItem)) return null;
+    if (!Object.values(state.academic).every((items) => Array.isArray(items) && items.every(validItem))) return null;
+    return payload;
   }
   return normalizePreferences(payload) satisfies LifeOSPreferences;
 }

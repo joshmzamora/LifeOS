@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarDays, LayoutGrid, ListChecks, School, Sun } from "lucide-react";
+import { Activity, CalendarDays, LayoutGrid, ListChecks, School, Settings, Sun } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
@@ -23,10 +23,11 @@ const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sun }> = [
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "track", label: "Track", icon: Activity },
   { id: "campus", label: "Campus", icon: School },
+  { id: "settings", label: "Settings", icon: Settings },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const LEGACY_VIEWS: AppView[] = ["inbox", "settings"];
+const LEGACY_VIEWS: AppView[] = ["inbox"];
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
@@ -154,7 +155,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView}>
       {ITEMS.map((item, index) => {
         const Icon = item.icon;
-        const active = item.id === activeView;
+        const active = item.id === activeView || (item.id === "more" && LEGACY_VIEWS.includes(activeView));
         return (
           <button
             key={item.id}
