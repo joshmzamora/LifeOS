@@ -94,6 +94,15 @@ export const UTD_INTEGRATIONS: UtdIntegrationDefinition[] = [
     eventClassifier: "health",
   },
   {
+    id: "bass-events",
+    name: "Bass School events",
+    description: "Performances, exhibitions, screenings, talks and other Bass School programming.",
+    kind: "events",
+    availability: "live",
+    officialUrl: "https://bass.utdallas.edu/events/",
+    eventClassifier: "bass",
+  },
+  {
     id: "arts-events",
     name: "Arts & performances",
     description: "Campus arts, performances, exhibitions and cultural programming.",

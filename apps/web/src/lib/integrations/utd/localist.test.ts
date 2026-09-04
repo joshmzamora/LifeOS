@@ -46,6 +46,21 @@ describe("UTD Localist normalization", () => {
     expect(event.sourceIds).toContain("honors-events");
   });
 
+  it("classifies Bass School events from their official department metadata", () => {
+    const [event] = normalizeUtdLocalistResponse({
+      events: [{
+        event: {
+          id: 75,
+          title: "Visiting Artist Exhibition",
+          departments: [{ name: "Harry W. Bass Jr. School of Arts, Humanities, and Technology" }],
+          event_instances: [{ event_instance: { id: 750, start: "2026-09-08T11:00:00-05:00" } }],
+        },
+      }],
+    }, NOW);
+
+    expect(event.sourceIds).toEqual(expect.arrayContaining(["comet-calendar", "bass-events"]));
+  });
+
   it("uses a full-day fallback for all-day events without an end time", () => {
     const [event] = normalizeUtdLocalistResponse({
       events: [{

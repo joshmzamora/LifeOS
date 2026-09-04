@@ -21,6 +21,7 @@ interface UpcomingResponse {
 }
 
 const SOURCE_OPTIONS = [
+  { id: "soon", label: "Soon" },
   { id: "all", label: "All" },
   { id: "academic-calendar", label: "Academic" },
   { id: "career-events", label: "Career" },
@@ -29,10 +30,15 @@ const SOURCE_OPTIONS = [
   { id: "athletics-events", label: "Athletics" },
   { id: "urec-events", label: "UREC" },
   { id: "arts-events", label: "Arts" },
+  { id: "bass-events", label: "Bass" },
+  { id: "health-events", label: "Wellness" },
+  { id: "library-events", label: "Library" },
+  { id: "research-events", label: "Research" },
+  { id: "innovation-events", label: "Innovation" },
 ] as const;
 
 const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
-  SOURCE_OPTIONS.filter((source) => source.id !== "all").map((source) => [source.id, source.label]),
+  SOURCE_OPTIONS.filter((source) => source.id !== "all" && source.id !== "soon").map((source) => [source.id, source.label]),
 );
 const UPCOMING_STORAGE_KEY = "lifeos.upcoming.v1";
 
@@ -90,9 +96,11 @@ function eventTime(event: UtdEventCandidate): string {
 export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) {
   const [events, setEvents] = useState<UtdEventCandidate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expanding, setExpanding] = useState(false);
+  const [soonReference, setSoonReference] = useState(0);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [query, setQuery] = useState("");
-  const [source, setSource] = useState("all");
+  const [source, setSource] = useState("soon");
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -113,9 +121,12 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
     const controller = new AbortController();
     const load = async () => {
       setLoading(true);
+      setExpanding(false);
+      setSoonReference(Date.now());
       setError(null);
+      let hasPreview = false;
       try {
-        const response = await fetch("/api/integrations/utd/events?days=60", {
+        const response = await fetch("/api/integrations/utd/events?days=60&pages=1", {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -123,12 +134,26 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         const body = await response.json() as UpcomingResponse;
         if (body.unavailable) throw new Error(body.message ?? "UT Dallas events are temporarily unavailable.");
         setEvents(body.events ?? []);
+        hasPreview = true;
         if (body.sourceUrl) setSourceUrl(body.sourceUrl);
+        setLoading(false);
+        setExpanding(true);
+
+        const fullResponse = await fetch("/api/integrations/utd/events?days=60", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!fullResponse.ok) return;
+        const fullBody = await fullResponse.json() as UpcomingResponse;
+        if (!fullBody.unavailable) setEvents(fullBody.events ?? []);
       } catch (loadError) {
         if (controller.signal.aborted) return;
-        setError(loadError instanceof Error ? loadError.message : "UT Dallas events could not be loaded.");
+        if (!hasPreview) setError(loadError instanceof Error ? loadError.message : "UT Dallas events could not be loaded.");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setExpanding(false);
+        }
       }
     };
     void load();
@@ -137,13 +162,15 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    const soonCutoff = soonReference + 14 * 24 * 60 * 60 * 1_000;
     return events.filter((event) => {
+      if (source === "soon" && Date.parse(event.start) > soonCutoff) return false;
       if (source === "following" && !event.sourceIds.some((id) => followedSources.includes(id))) return false;
-      if (source !== "all" && source !== "following" && !event.sourceIds.includes(source)) return false;
+      if (source !== "all" && source !== "soon" && source !== "following" && !event.sourceIds.includes(source)) return false;
       if (!needle) return true;
       return `${event.title} ${event.location ?? ""} ${event.description ?? ""}`.toLowerCase().includes(needle);
     });
-  }, [events, followedSources, query, source]);
+  }, [events, followedSources, query, soonReference, source]);
 
   const grouped = useMemo(() => {
     const groups = new Map<string, UtdEventCandidate[]>();
@@ -155,7 +182,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   }, [filtered]);
 
   const availableSources = useMemo(() => new Set(events.flatMap((event) => event.sourceIds)), [events]);
-  const alreadyAddedCount = events.filter((event) => added.has(event.externalId) || eventIsInCalendar(event, calendarEvents)).length;
+  const alreadyAddedCount = filtered.filter((event) => added.has(event.externalId) || eventIsInCalendar(event, calendarEvents)).length;
 
   async function addEvent(event: UtdEventCandidate) {
     setAdding(event.externalId);
@@ -176,12 +203,11 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         <div>
           <span>UT Dallas · next 60 days</span>
           <h1>Upcoming</h1>
-          <p>Official campus events, academic dates, career programs, recreation, and athletics—ready to add to your calendar.</p>
+          <p>Browse the full campus event calendar, narrow it to what matters, then add only what you want to your calendar.</p>
         </div>
-        <div className={styles.summary} aria-label="Upcoming event summary">
-          <strong>{loading ? "—" : events.length}</strong>
-          <span>events found</span>
-          <small>{alreadyAddedCount} already in LifeOS</small>
+        <div className={styles.resultCount} aria-live="polite">
+          <strong>{loading ? "Checking events" : `${filtered.length}${expanding ? "+" : ""} showing`}</strong>
+          <span>{expanding ? "Loading the full calendar" : alreadyAddedCount > 0 ? `${alreadyAddedCount} already added` : "Add any event in one tap"}</span>
         </div>
       </header>
 
@@ -190,19 +216,19 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
           <Search aria-hidden="true" size={17} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search events, places, or topics" aria-label="Search upcoming events" />
         </label>
-        <button type="button" onClick={() => setRefreshVersion((version) => version + 1)} disabled={loading}>
-          <RefreshCw aria-hidden="true" size={15} /> {loading ? "Checking" : "Refresh"}
+        <button type="button" onClick={() => setRefreshVersion((version) => version + 1)} disabled={loading || expanding}>
+          <RefreshCw aria-hidden="true" size={15} /> {loading || expanding ? "Checking" : "Refresh"}
         </button>
       </div>
 
       <nav className={styles.filters} aria-label="Filter upcoming events by source">
         {followedSources.length > 0 && <button type="button" data-active={source === "following"} onClick={() => setSource("following")}><Star size={11} fill="currentColor" /> Following</button>}
-        {SOURCE_OPTIONS.filter((option) => option.id === "all" || availableSources.has(option.id)).map((option) => (
+        {SOURCE_OPTIONS.filter((option) => option.id === "all" || option.id === "soon" || availableSources.has(option.id)).map((option) => (
           <button type="button" key={option.id} data-active={source === option.id} onClick={() => setSource(option.id)}>
             {option.label}
           </button>
         ))}
-        {source !== "all" && source !== "following" && <button className={styles.followButton} type="button" data-following={followedSources.includes(source)} onClick={() => setFollowedSources((current) => current.includes(source) ? current.filter((id) => id !== source) : [...current, source])}>
+        {source !== "all" && source !== "soon" && source !== "following" && <button className={styles.followButton} type="button" data-following={followedSources.includes(source)} onClick={() => setFollowedSources((current) => current.includes(source) ? current.filter((id) => id !== source) : [...current, source])}>
           <Star size={11} fill={followedSources.includes(source) ? "currentColor" : "none"} /> {followedSources.includes(source) ? "Following" : "Follow source"}
         </button>}
       </nav>
@@ -250,7 +276,10 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
 
       <footer className={styles.sourceNote}>
         <span>Live from official UT Dallas event feeds. Events are never added automatically.</span>
-        <a href={sourceUrl} target="_blank" rel="noreferrer">Open Comet Calendar <ExternalLink aria-hidden="true" size={12} /></a>
+        <div>
+          <a href="https://bass.utdallas.edu/events/" target="_blank" rel="noreferrer">Bass events <ExternalLink aria-hidden="true" size={12} /></a>
+          <a href={sourceUrl} target="_blank" rel="noreferrer">Comet Calendar <ExternalLink aria-hidden="true" size={12} /></a>
+        </div>
       </footer>
     </div>
   );
