@@ -1,7 +1,7 @@
 "use client";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { CalendarPlus, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { CalendarPlus, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import styles from "./upcoming-view.module.css";
@@ -34,6 +34,17 @@ const SOURCE_OPTIONS = [
 const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
   SOURCE_OPTIONS.filter((source) => source.id !== "all").map((source) => [source.id, source.label]),
 );
+const UPCOMING_STORAGE_KEY = "lifeos.upcoming.v1";
+
+function readFollowedSources(): string[] {
+  try {
+    const raw = window.localStorage.getItem(UPCOMING_STORAGE_KEY);
+    const ids = raw ? (JSON.parse(raw) as { followedSourceIds?: unknown }).followedSourceIds : [];
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 function comparableTitle(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -86,6 +97,17 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [sourceUrl, setSourceUrl] = useState("https://calendar.utdallas.edu/");
+  const [followedSources, setFollowedSources] = useState<string[]>(() => typeof window === "undefined" ? [] : readFollowedSources());
+
+  useEffect(() => {
+    const refresh = () => setFollowedSources(readFollowedSources());
+    window.addEventListener("lifeos:upcoming-updated", refresh);
+    return () => window.removeEventListener("lifeos:upcoming-updated", refresh);
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify({ followedSourceIds: followedSources }));
+  }, [followedSources]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,11 +138,12 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return events.filter((event) => {
-      if (source !== "all" && !event.sourceIds.includes(source)) return false;
+      if (source === "following" && !event.sourceIds.some((id) => followedSources.includes(id))) return false;
+      if (source !== "all" && source !== "following" && !event.sourceIds.includes(source)) return false;
       if (!needle) return true;
       return `${event.title} ${event.location ?? ""} ${event.description ?? ""}`.toLowerCase().includes(needle);
     });
-  }, [events, query, source]);
+  }, [events, followedSources, query, source]);
 
   const grouped = useMemo(() => {
     const groups = new Map<string, UtdEventCandidate[]>();
@@ -173,11 +196,15 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
       </div>
 
       <nav className={styles.filters} aria-label="Filter upcoming events by source">
+        {followedSources.length > 0 && <button type="button" data-active={source === "following"} onClick={() => setSource("following")}><Star size={11} fill="currentColor" /> Following</button>}
         {SOURCE_OPTIONS.filter((option) => option.id === "all" || availableSources.has(option.id)).map((option) => (
           <button type="button" key={option.id} data-active={source === option.id} onClick={() => setSource(option.id)}>
             {option.label}
           </button>
         ))}
+        {source !== "all" && source !== "following" && <button className={styles.followButton} type="button" data-following={followedSources.includes(source)} onClick={() => setFollowedSources((current) => current.includes(source) ? current.filter((id) => id !== source) : [...current, source])}>
+          <Star size={11} fill={followedSources.includes(source) ? "currentColor" : "none"} /> {followedSources.includes(source) ? "Following" : "Follow source"}
+        </button>}
       </nav>
 
       {error && <div className={styles.alert} role="alert"><span>{error}</span><button type="button" onClick={() => setRefreshVersion((version) => version + 1)}>Try again</button></div>}

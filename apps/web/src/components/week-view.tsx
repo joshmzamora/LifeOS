@@ -26,6 +26,7 @@ interface WeekViewProps {
   onSelectDate(date: Date): void;
   onAddOnDate?(date: Date): void;
   onEditEvent(id: string): void;
+  onEditTask?(id: string): void;
   onDeleteEvent?(id: string): Promise<void>;
   onRescheduleEvent?(id: string, start: Date, end: Date): Promise<void>;
   preferences: LifeOSPreferences;
@@ -54,6 +55,7 @@ type WeekEntry =
       end: Date;
       schedulingType: SchedulingType;
       status: WorkSessionStatus;
+      taskId: string;
     };
 
 type SwipeWeekGesture = { pointerId: number; startX: number; startY: number };
@@ -232,6 +234,7 @@ export function WeekView({
   onSelectDate,
   onAddOnDate,
   onEditEvent,
+  onEditTask,
   onRescheduleEvent,
   preferences,
 }: WeekViewProps) {
@@ -293,9 +296,12 @@ export function WeekView({
       end: new Date(session.plannedEnd),
       schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
       status: session.status,
+      taskId: session.taskId,
     }));
     return [...events, ...work].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
   });
+  const selectedEntries = entriesByDay[Math.min(selectedDayIndex, 6)] ?? [];
+  const selectedDueTasks = data.tasks.filter((task) => !task.completed && task.due && isSameLocalDay(new Date(task.due), selectedDay));
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -801,10 +807,26 @@ export function WeekView({
             </div>
           </div>
 
-          <div className={weekStyles.mobileDayFooter}>
-            <div><strong>{selectedDay.toLocaleDateString("en", { weekday: "long" })}</strong><span>{selectedDay.toLocaleDateString("en", { month: "long", day: "numeric" })}</span></div>
-            <button type="button" onClick={() => addOnDate(selectedDay)}><Plus aria-hidden="true" size={16} /> Add</button>
-          </div>
+          <section className={weekStyles.dayAgenda} aria-label={`Agenda for ${selectedDay.toLocaleDateString()}`}>
+            <header>
+              <div><span>Selected day</span><h2>{selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</h2></div>
+              <button type="button" onClick={() => addOnDate(selectedDay)}><Plus aria-hidden="true" size={15} /> Add</button>
+            </header>
+            {selectedEntries.length === 0 && selectedDueTasks.length === 0 ? (
+              <p className={weekStyles.agendaEmpty}>Open day. Add something, or leave the space alone.</p>
+            ) : (
+              <div className={weekStyles.agendaList}>
+                {selectedEntries.map((entry) => <button type="button" key={entry.key} onClick={() => entry.kind === "event" ? onEditEvent(entry.eventId) : onEditTask?.(entry.taskId)}>
+                  <span>{isAllDayLike(entry.start, entry.end) ? "All day" : formatTime(entry.start, preferences.timeFormat)}</span>
+                  <strong>{entry.title}</strong>
+                  <small>{entry.kind === "event" ? entry.category || "Event" : `${sessionStatusLabel(entry.status)} work`}</small>
+                </button>)}
+                {selectedDueTasks.map((task) => <button type="button" key={`due-${task.id}`} onClick={() => onEditTask?.(task.id)}>
+                  <span>Due</span><strong>{task.title}</strong><small>{task.estimatedMinutes ? `${task.estimatedMinutes} min task` : "Estimate needed"}</small>
+                </button>)}
+              </div>
+            )}
+          </section>
         </section>
       ) : (
         <section className={workloadStyles.workload} aria-label="Weekly workload">

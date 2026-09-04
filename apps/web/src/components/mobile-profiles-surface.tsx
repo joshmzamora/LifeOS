@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Copy, Link2, RefreshCw, Unlink, UserRound } from "lucide-react";
+import { CalendarDays, Check, Copy, Link2, RefreshCw, Unlink, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
@@ -226,7 +226,7 @@ export function MobileProfilesSurface() {
           <span>LifeOS</span>
           <h1>Profiles</h1>
         </div>
-        <UserRound aria-hidden="true" size={27} />
+        <div className={styles.headerActions}><UserRound aria-hidden="true" size={27} /><button type="button" aria-label="Close profiles" onClick={() => window.dispatchEvent(new Event("lifeos:close-profiles"))}><X size={18} /></button></div>
       </header>
 
       <section className={styles.list} aria-label="Choose a profile">

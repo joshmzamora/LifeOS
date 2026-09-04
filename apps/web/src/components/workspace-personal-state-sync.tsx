@@ -16,6 +16,8 @@ const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
   academics: "lifeos.academics.v1",
   preferences: "lifeos.preferences",
   todos: "lifeos.simple-todo.v1",
+  trackers: "lifeos.trackers.v1",
+  upcoming: "lifeos.upcoming.v1",
 };
 
 export const PERSONAL_STATE_APPLIED_EVENT = "lifeos:personal-state-applied";
@@ -34,6 +36,16 @@ function currentPayload(namespace: PersonalStateNamespace): unknown {
       return raw ? JSON.parse(raw) as unknown : { academic: {}, personal: [] };
     } catch {
       return { academic: {}, personal: [] };
+    }
+  }
+  if (namespace === "trackers" || namespace === "upcoming") {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEYS[namespace]);
+      return raw ? JSON.parse(raw) as unknown : namespace === "trackers"
+        ? { trackers: [], setupComplete: false, version: 2 }
+        : { followedSourceIds: [] };
+    } catch {
+      return namespace === "trackers" ? { trackers: [], setupComplete: false, version: 2 } : { followedSourceIds: [] };
     }
   }
   return loadPreferences(window.localStorage);
@@ -87,6 +99,16 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
     if (!Object.values(state.academic).every((items) => Array.isArray(items) && items.every(validItem))) return null;
     return payload;
   }
+  if (namespace === "trackers") {
+    const state = payload as { trackers?: unknown; setupComplete?: unknown; version?: unknown };
+    if (!Array.isArray(state.trackers) || typeof state.setupComplete !== "boolean" || state.version !== 2) return null;
+    return payload;
+  }
+  if (namespace === "upcoming") {
+    const state = payload as { followedSourceIds?: unknown };
+    if (!Array.isArray(state.followedSourceIds) || !state.followedSourceIds.every((id) => typeof id === "string")) return null;
+    return { followedSourceIds: state.followedSourceIds };
+  }
   return normalizePreferences(payload) satisfies LifeOSPreferences;
 }
 
@@ -102,6 +124,8 @@ function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boole
   if (namespace === "academics") {
     window.dispatchEvent(new CustomEvent(ACADEMIC_WORKSPACE_CHANGED_EVENT, { detail: normalized }));
   }
+  if (namespace === "trackers") window.dispatchEvent(new Event("lifeos:tracker-updated"));
+  if (namespace === "upcoming") window.dispatchEvent(new Event("lifeos:upcoming-updated"));
   window.dispatchEvent(new CustomEvent<AppliedPersonalStateDetail>(PERSONAL_STATE_APPLIED_EVENT, {
     detail: { namespace, payload: normalized },
   }));

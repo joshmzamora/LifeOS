@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "@/components/navigation";
-import { SimpleTodoView } from "@/components/simple-todo-view";
 
 function activeCoreView(): string | undefined {
   return document.documentElement.dataset.lifeosActiveView;
@@ -44,6 +42,7 @@ export function TodoSurface() {
     };
   }, []);
 
-  if (!workspace || !active) return null;
-  return createPortal(<SimpleTodoView />, workspace);
+  void workspace;
+  void active;
+  return null;
 }

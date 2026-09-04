@@ -7,22 +7,21 @@ function read(relativeUrl: string): string {
 }
 
 describe("To Do add behavior", () => {
-  it("opens the simple academic and personal lists without the old task editor", () => {
+  it("uses one task model for academic, personal, and daily lists", () => {
     const page = read("../app/page.tsx");
-    const surface = read("./todo-surface.tsx");
+    const app = read("./lifeos-app.tsx");
     const simpleTodo = read("./simple-todo-view.tsx");
 
     expect(page).not.toContain("TodoAddKindPickerBridge");
     expect(page).not.toContain("todo-add-kind-picker-bridge");
-    expect(surface).toContain('import { SimpleTodoView }');
-    expect(surface).toContain("createPortal(<SimpleTodoView />, workspace)");
-    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal"');
+    expect(app).toContain("<SimpleTodoView");
+    expect(app).toContain("tasks={store.data.tasks}");
+    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal" | "daily"');
     expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
-    expect(simpleTodo).toContain('if (event.key === "Enter") addAcademic(course.id)');
-    expect(simpleTodo).toContain("window.localStorage.setItem(STORAGE_KEY");
-    expect(simpleTodo).toContain('hydratePersonalState("todos"');
-    expect(simpleTodo).toContain('queuePersonalStateSync("todos", state)');
-    expect(simpleTodo).toContain("Completed <span>{completedItems.length}</span>");
+    expect(simpleTodo).toContain("onCreateTask({");
+    expect(simpleTodo).toContain("Legacy To Do ID:");
+    expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");
+    expect(simpleTodo).toContain("Completed <span>{completed.length}</span>");
   });
 
   it("shows only one More options disclosure in the standalone mobile task editor", () => {

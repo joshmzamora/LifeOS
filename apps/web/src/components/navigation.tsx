@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CalendarDays, Dumbbell, LayoutGrid, ListChecks, School } from "lucide-react";
+import { CalendarClock, CalendarDays, Dumbbell, LayoutGrid, School } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
@@ -11,8 +11,6 @@ export type AppView =
   | "gym"
   | "utd"
   | "more"
-  | "track"
-  | "inbox"
   | "settings";
 
 export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
@@ -21,16 +19,17 @@ export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = [
   { id: "week", label: "Calendar", icon: CalendarDays },
   { id: "upcoming", label: "Upcoming", icon: CalendarClock },
-  { id: "todo", label: "To Do", icon: ListChecks },
   { id: "gym", label: "Gym", icon: Dumbbell },
   { id: "utd", label: "UTD", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const SECONDARY_VIEWS: AppView[] = ["track", "inbox", "settings"];
+const SECONDARY_VIEWS: AppView[] = ["todo", "settings"];
 const LEGACY_VIEW_REDIRECTS: Record<string, AppView> = {
   today: "week",
   campus: "utd",
+  track: "todo",
+  inbox: "todo",
 };
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";

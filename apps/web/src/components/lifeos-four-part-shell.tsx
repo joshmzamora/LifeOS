@@ -27,6 +27,7 @@ interface LifeOSFourPartShellProps {
   embedded?: boolean;
   showTracker?: boolean;
   section?: "gym" | "utd";
+  onScheduleWorkout?(name: string, durationMinutes: number): Promise<void>;
 }
 
 interface CampusStatusResponse {
@@ -175,7 +176,7 @@ function markGymTrackerComplete(): void {
   }
 }
 
-export function LifeOSFourPartShell({ embedded = false, showTracker = true, section }: LifeOSFourPartShellProps = {}) {
+export function LifeOSFourPartShell({ embedded = false, showTracker = true, section, onScheduleWorkout }: LifeOSFourPartShellProps = {}) {
   const availableParts = section === "gym"
     ? GYM_PARTS
     : section === "utd"
@@ -332,7 +333,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
 
         <section className="four-part-content" aria-live="polite">
           {activePart === "tracker" && <TrackerDashboardV2 embedded showStudyPanel={false} />}
-          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={loading} />}
+          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={loading} onScheduleWorkout={onScheduleWorkout} />}
           {activePart === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={loading} onOpenDining={() => choosePart("dining")} />}
           {activePart === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading} />}
         </section>
@@ -349,8 +350,9 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
   );
 }
 
-function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boolean }) {
+function RcwGymPanel({ rcw, loading, onScheduleWorkout }: { rcw?: UtdFacilityStatus; loading: boolean; onScheduleWorkout?: (name: string, durationMinutes: number) => Promise<void> }) {
   const [gymState, setGymState] = useState<GymState>(loadGymState);
+  const [scheduling, setScheduling] = useState(false);
 
   useEffect(() => {
     const refresh = () => setGymState(loadGymState());
@@ -402,6 +404,10 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
             : recommendation?.reason ?? "Your split is ready whenever you are."}</p>
           <div className="gym-split-actions">
             <button type="button" onClick={() => openWorkoutLog(nextRoutineId)}>{nextAction} <ChevronRight size={16} aria-hidden /></button>
+            {onScheduleWorkout && <button type="button" className="secondary" disabled={scheduling} onClick={() => {
+              setScheduling(true);
+              void onScheduleWorkout(nextRoutineName, 75).finally(() => setScheduling(false));
+            }}>{scheduling ? "Scheduling…" : "Add to Calendar"}</button>}
             <button type="button" className="secondary" onClick={() => openWorkoutLog()}>Edit split</button>
           </div>
         </div>

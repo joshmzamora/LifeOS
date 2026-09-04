@@ -337,9 +337,10 @@ function formatEventTime(event: OutlookCalendarEvent): { start: string; end: str
 interface TrackerDashboardV2Props {
   embedded?: boolean;
   showStudyPanel?: boolean;
+  compact?: boolean;
 }
 
-export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: TrackerDashboardV2Props = {}) {
+export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, compact = false }: TrackerDashboardV2Props = {}) {
   const [state, setState] = useState<TrackerState>(() => ({ trackers: [], setupComplete: false, version: 2 }));
   const [starterIds, setStarterIds] = useState<string[]>(STARTER_TRACKER_IDS);
   const [studyState, setStudyState] = useState<StudyState>({});
@@ -634,7 +635,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
 
   if (!ready || !state.setupComplete) {
     return (
-      <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}`}>
+      <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`}>
         {!embedded && <header className="tracker-topbar"><div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div></header>}
         <div className="tracker-page">
           {!ready ? (
@@ -671,7 +672,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
   }
 
   return (
-    <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}`}>
+    <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`}>
       {!embedded && <header className="tracker-topbar">
         <div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div>
         <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>
@@ -679,16 +680,16 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true }: 
 
       <div className="tracker-page">
         <section className="tracker-heading">
-          <div><h1>Track</h1><p>{dateLabel} · {completedDaily} of {dailyTrackers.length} daily items complete</p></div>
+          <div><h1>{compact ? "Daily check-in" : "Track"}</h1><p>{dateLabel} · {completedDaily} of {dailyTrackers.length} daily items complete</p></div>
           <div className="tracker-heading-meta">
-            {overdueCount > 0 && <span className="tracker-overdue-count"><strong>{overdueCount}</strong> overdue</span>}
+            {!compact && overdueCount > 0 && <span className="tracker-overdue-count"><strong>{overdueCount}</strong> overdue</span>}
             <button className="tracker-reset" type="button" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /> Reset today</button>
             {embedded && <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
           </div>
         </section>
 
         <nav className="tracker-filters" aria-label="Tracker filters">
-          {["Today", "Needs attention", "Overdue", "All", ...categories].map((item) => (
+          {(compact ? ["Today", "All", ...categories] : ["Today", "Needs attention", "Overdue", "All", ...categories]).map((item) => (
             <button key={item} type="button" data-active={filter === item} onClick={() => setFilter(item)}>{item}{item === "Needs attention" && attentionCount > 0 && <span>{attentionCount}</span>}{item === "Overdue" && overdueCount > 0 && <span>{overdueCount}</span>}</button>
           ))}
         </nav>

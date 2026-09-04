@@ -10,6 +10,9 @@ import "./quiet-lifeos.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
+import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
+import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
+import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 
 const APPEARANCE_INIT = `(() => {
   try {
@@ -32,7 +35,10 @@ export default function Home() {
     <>
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <AppearanceController />
+      <PersonalProfileBootstrap />
+      <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <MobileProfilesSurface />
       <ServiceWorkerRegistrar />
     </>
   );

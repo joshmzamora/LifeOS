@@ -158,7 +158,7 @@ export function SettingsView({
             </label>
           </div>
           <p className={preferenceStyles.preferenceNote}>
-            These preferences stay on this device and immediately affect Week and day planning.
+              These preferences sync with this workspace and immediately affect calendar and day planning.
           </p>
         </section>
       </div>
