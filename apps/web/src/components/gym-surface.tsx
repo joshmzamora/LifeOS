@@ -65,6 +65,8 @@ import styles from "./gym-surface.module.css";
 
 const OPEN_GYM_EVENT = "lifeos:open-gym";
 const CLOSE_GYM_EVENT = "lifeos:close-gym";
+const GYM_UPDATED_EVENT = "lifeos:gym-updated";
+const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 const PREFS_KEY = "lifeos.gym.native-prefs.v1";
 
 type GymView = "workout" | "routines" | "history" | "progress";
@@ -256,6 +258,7 @@ export function GymSurface() {
 
   useEffect(() => {
     saveGymState(state);
+    window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
   }, [state]);
 
   useEffect(() => {
@@ -273,8 +276,20 @@ export function GymSurface() {
   }, [prToast]);
 
   useEffect(() => {
-    const openGym = () => {
-      setState(loadGymState());
+    const openGym = (event: Event) => {
+      const nextState = loadGymState();
+      const routineId = (event as CustomEvent<{ routineId?: string }>).detail?.routineId;
+      const requestedRoutine = routineId
+        ? nextState.routines.find((routine) => routine.id === routineId)
+        : undefined;
+      if (requestedRoutine && !nextState.activeWorkout) {
+        nextState.activeWorkout = createWorkoutFromRoutine(
+          requestedRoutine,
+          nextState,
+          previousRoutineLog(nextState, requestedRoutine.id),
+        );
+      }
+      setState(nextState);
       setOpen(true);
       setView("workout");
     };
@@ -447,6 +462,7 @@ export function GymSurface() {
     }));
     setExpandedHistoryId(log.id);
     setView("history");
+    window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
     navigator.vibrate?.([80, 50, 120]);
   };
 
