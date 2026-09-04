@@ -6,25 +6,53 @@
 
 .header {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 30px;
+  margin-bottom: 18px;
 }
 
 .header h1 {
-  margin: 0 0 14px;
+  margin: 0 0 6px;
   font-size: clamp(28px, 4vw, 38px);
   line-height: 1;
   letter-spacing: -0.035em;
   font-weight: 650;
 }
 
+.header p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+}
+
+.headerActions button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .tabs {
   display: flex;
   gap: 22px;
   align-items: center;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 30px;
 }
 
 .tabs button {
@@ -153,7 +181,19 @@
   font-size: 15px;
   line-height: 1.5;
   text-align: left;
-  cursor: text;
+  cursor: pointer;
+}
+
+.itemText span,
+.itemText small {
+  display: block;
+}
+
+.itemText small {
+  margin-top: 1px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .item[data-done="true"] .itemText {
@@ -240,6 +280,55 @@
   outline-offset: 2px;
 }
 
+.message {
+  width: fit-content;
+  margin: -18px 0 22px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--green-soft) 60%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.daily {
+  max-width: 100%;
+}
+
+.dailyIntro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.dailyIntro strong {
+  color: var(--ink);
+}
+
+:global(.tracker-app--compact) {
+  min-height: 0;
+  background: transparent;
+}
+
+:global(.tracker-app--compact .tracker-page) {
+  width: 100%;
+  padding: 0;
+}
+
+:global(.tracker-app--compact .tracker-heading h1) {
+  font-size: 21px;
+}
+
+:global(.tracker-app--compact .tracker-summary-grid),
+:global(.tracker-app--compact .tracker-week-strip) {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .view {
     padding: 22px 18px 54px;
@@ -249,15 +338,26 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
-    margin-bottom: 26px;
+    margin-bottom: 16px;
   }
 
   .header h1 {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions button {
+    flex: 1;
+    justify-content: center;
   }
 
   .tabs {
     width: 100%;
+    gap: 0;
+    margin-bottom: 24px;
   }
 
   .tabs button {

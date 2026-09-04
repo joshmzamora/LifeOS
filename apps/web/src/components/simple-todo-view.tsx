@@ -1,367 +1,184 @@
 "use client";
 
-import { Check, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Task, WorkSession } from "@lifeos/core";
+import { CalendarRange, Check, Clock3, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
+import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
-import { hydratePersonalState, queuePersonalStateSync } from "@/lib/storage/personal-state-client";
 import styles from "./simple-todo-view.module.css";
 
-type TodoTab = "academic" | "personal";
+type TodoTab = "academic" | "personal" | "daily";
+type LegacyItem = { id: string; text: string; done: boolean };
+type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
 
-interface SimpleTodoItem {
-  id: string;
-  text: string;
-  done: boolean;
+const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
+const LIST_PREFIX = "LifeOS list: ";
+const LEGACY_PREFIX = "Legacy To Do ID: ";
+
+interface SimpleTodoViewProps {
+  tasks: Task[];
+  workSessions: WorkSession[];
+  onCreateTask(input: NewTaskInput, completed?: boolean, silent?: boolean): Promise<void>;
+  onToggleTask(id: string): void;
+  onEditTask(id: string): void;
+  onDeleteTask(id: string): Promise<void>;
+  onAddDetailed(): void;
+  onPlanDay(): Promise<void>;
 }
 
-interface SimpleTodoState {
-  academic: Record<string, SimpleTodoItem[]>;
-  personal: SimpleTodoItem[];
+function listMarker(list: "personal" | `academic:${string}`): string {
+  return `${LIST_PREFIX}${list}`;
 }
 
-const STORAGE_KEY = "lifeos.simple-todo.v1";
-
-function emptyState(): SimpleTodoState {
-  return {
-    academic: Object.fromEntries(JOSH_FALL_2026_COURSES.map((course) => [course.id, []])),
-    personal: [],
-  };
+function belongsTo(task: Task, list: "personal" | `academic:${string}`): boolean {
+  if (task.notes?.includes(listMarker(list))) return true;
+  return list === "personal" && !task.notes?.includes(LIST_PREFIX);
 }
 
-const EMPTY_TODO_STATE = emptyState();
-
-function subscribeToHydration(): () => void {
-  return () => undefined;
+function dueLabel(task: Task): string | null {
+  if (!task.due) return null;
+  const due = new Date(task.due);
+  return Number.isFinite(due.getTime())
+    ? due.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    : null;
 }
 
-function normalizeState(value: unknown): SimpleTodoState {
-  const fallback = emptyState();
-  if (!value || typeof value !== "object" || Array.isArray(value)) return fallback;
-  const parsed = value as Partial<SimpleTodoState>;
-  const academic = { ...fallback.academic };
-
-  if (parsed.academic && typeof parsed.academic === "object") {
-    for (const course of JOSH_FALL_2026_COURSES) {
-      const items = parsed.academic[course.id];
-      if (Array.isArray(items)) academic[course.id] = items;
-    }
-  }
-
-  return {
-    academic,
-    personal: Array.isArray(parsed.personal) ? parsed.personal : [],
-  };
-}
-
-function loadState(): SimpleTodoState {
+function readLegacyState(): LegacyState | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? normalizeState(JSON.parse(raw) as unknown) : emptyState();
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) as LegacyState : null;
   } catch {
-    return emptyState();
+    return null;
   }
 }
 
-function makeItem(text: string): SimpleTodoItem {
-  return {
-    id: crypto.randomUUID(),
-    text: text.trim(),
-    done: false,
-  };
-}
-
-export function SimpleTodoView() {
+export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask, onEditTask, onDeleteTask, onAddDetailed, onPlanDay }: SimpleTodoViewProps) {
   const [tab, setTab] = useState<TodoTab>("academic");
-  const [state, setState] = useState<SimpleTodoState>(() => (
-    typeof window === "undefined" ? EMPTY_TODO_STATE : loadState()
-  ));
-  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
-  const [cloudReady, setCloudReady] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const editRef = useRef<HTMLInputElement | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const migrated = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Local persistence is best effort.
-    }
-    if (!cloudReady) return;
-    const timer = window.setTimeout(() => void queuePersonalStateSync("todos", state), 450);
-    return () => window.clearTimeout(timer);
-  }, [cloudReady, hydrated, state]);
-
-  useEffect(() => {
-    if (!editingId) return;
-    editRef.current?.focus();
-    editRef.current?.select();
-  }, [editingId]);
-
-  useEffect(() => {
+    const legacy = readLegacyState();
+    if (!legacy) return;
+    const candidates: Array<{ item: LegacyItem; list: "personal" | `academic:${string}` }> = [
+      ...(legacy.personal ?? []).map((item) => ({ item, list: "personal" as const })),
+      ...Object.entries(legacy.academic ?? {}).flatMap(([courseId, items]) =>
+        (Array.isArray(items) ? items : []).map((item) => ({ item, list: `academic:${courseId}` as const }))),
+    ];
+    const pending = candidates.filter(({ item }) => !migrated.current.has(item.id)
+      && !tasks.some((task) => task.notes?.includes(`${LEGACY_PREFIX}${item.id}`)));
+    if (pending.length === 0) return;
     let cancelled = false;
-    const refreshFromWorkspace = async () => {
-      const local = loadState();
-      let hasLocal = false;
-      try {
-        hasLocal = window.localStorage.getItem(STORAGE_KEY) !== null;
-      } catch {
-        // Cloud hydration still works when direct local storage checks are blocked.
-      }
-      try {
-        const result = await hydratePersonalState("todos", local, hasLocal);
-        if (!cancelled && result.changed) setState(normalizeState(result.payload));
-      } catch {
-        // To Do stays fully usable from local storage while workspace sync is offline.
-      } finally {
-        if (!cancelled) setCloudReady(true);
+    const migrate = async () => {
+      for (const { item, list } of pending) {
+        if (cancelled) return;
+        migrated.current.add(item.id);
+        try {
+          await onCreateTask({ title: item.text, priority: "normal", schedulingType: "flexible", notes: `${listMarker(list)}\n${LEGACY_PREFIX}${item.id}` }, item.done, true);
+        } catch {
+          migrated.current.delete(item.id);
+          return;
+        }
       }
     };
-    void refreshFromWorkspace();
-    const onFocus = () => void refreshFromWorkspace();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("focus", onFocus);
-    };
-  }, []);
+    void migrate();
+    return () => { cancelled = true; };
+  }, [onCreateTask, tasks]);
 
-  const visibleState = hydrated ? state : EMPTY_TODO_STATE;
+  const plannedTaskIds = useMemo(() => new Set(workSessions
+    .filter((session) => session.status === "planned" || session.status === "in_progress")
+    .map((session) => session.taskId)), [workSessions]);
 
-  function addAcademic(courseId: string) {
-    const text = drafts[courseId]?.trim();
-    if (!text) return;
-    setState((current) => ({
-      ...current,
-      academic: {
-        ...current.academic,
-        [courseId]: [...(current.academic[courseId] ?? []), makeItem(text)],
-      },
-    }));
-    setDrafts((current) => ({ ...current, [courseId]: "" }));
-  }
-
-  function addPersonal() {
-    const text = personalDraft.trim();
-    if (!text) return;
-    setState((current) => ({ ...current, personal: [...current.personal, makeItem(text)] }));
-    setPersonalDraft("");
-  }
-
-  function toggleAcademic(courseId: string, itemId: string) {
-    setState((current) => ({
-      ...current,
-      academic: {
-        ...current.academic,
-        [courseId]: (current.academic[courseId] ?? []).map((item) =>
-          item.id === itemId ? { ...item, done: !item.done } : item),
-      },
-    }));
-  }
-
-  function togglePersonal(itemId: string) {
-    setState((current) => ({
-      ...current,
-      personal: current.personal.map((item) => item.id === itemId ? { ...item, done: !item.done } : item),
-    }));
-  }
-
-  function updateAcademic(courseId: string, itemId: string, text: string) {
-    const clean = text.trim();
-    setEditingId(null);
-    if (!clean) {
-      deleteAcademic(courseId, itemId);
-      return;
+  async function addTask(text: string, list: "personal" | `academic:${string}`, draftKey: string) {
+    const title = text.trim();
+    if (!title || busy) return;
+    setBusy(draftKey);
+    setMessage(null);
+    try {
+      await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
+      if (list === "personal") setPersonalDraft("");
+      else setDrafts((current) => ({ ...current, [draftKey]: "" }));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "That task could not be added.");
+    } finally {
+      setBusy(null);
     }
-    setState((current) => ({
-      ...current,
-      academic: {
-        ...current.academic,
-        [courseId]: (current.academic[courseId] ?? []).map((item) =>
-          item.id === itemId ? { ...item, text: clean } : item),
-      },
-    }));
   }
 
-  function updatePersonal(itemId: string, text: string) {
-    const clean = text.trim();
-    setEditingId(null);
-    if (!clean) {
-      deletePersonal(itemId);
-      return;
+  async function planDay() {
+    setBusy("plan");
+    setMessage(null);
+    try {
+      await onPlanDay();
+      setMessage("Open tasks were fitted around your calendar.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "LifeOS needs more detail before planning your day.");
+    } finally {
+      setBusy(null);
     }
-    setState((current) => ({
-      ...current,
-      personal: current.personal.map((item) => item.id === itemId ? { ...item, text: clean } : item),
-    }));
   }
 
-  function deleteAcademic(courseId: string, itemId: string) {
-    setState((current) => ({
-      ...current,
-      academic: {
-        ...current.academic,
-        [courseId]: (current.academic[courseId] ?? []).filter((item) => item.id !== itemId),
-      },
-    }));
-  }
-
-  function deletePersonal(itemId: string) {
-    setState((current) => ({
-      ...current,
-      personal: current.personal.filter((item) => item.id !== itemId),
-    }));
-  }
-
-  function renderItem(
-    item: SimpleTodoItem,
-    onToggle: () => void,
-    onUpdate: (text: string) => void,
-    onDelete: () => void,
-  ) {
-    const editing = editingId === item.id;
+  function renderTask(task: Task) {
+    const due = dueLabel(task);
+    const planned = plannedTaskIds.has(task.id);
     return (
-      <li className={styles.item} key={item.id} data-done={item.done}>
-        <button className={styles.check} type="button" onClick={onToggle} aria-label={item.done ? "Mark incomplete" : "Mark complete"}>
-          {item.done ? <Check aria-hidden="true" size={13} strokeWidth={3} /> : null}
+      <li className={styles.item} key={task.id} data-done={task.completed}>
+        <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
+          {task.completed ? <Check aria-hidden="true" size={13} strokeWidth={3} /> : null}
         </button>
-        {editing ? (
-          <input
-            ref={editRef}
-            className={styles.editInput}
-            defaultValue={item.text}
-            onBlur={(event) => onUpdate(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-              if (event.key === "Escape") setEditingId(null);
-            }}
-            aria-label="Edit to do item"
-          />
-        ) : (
-          <button className={styles.itemText} type="button" onClick={() => setEditingId(item.id)}>
-            {item.text}
-          </button>
-        )}
-        <button className={styles.delete} type="button" onClick={onDelete} aria-label={`Delete ${item.text}`}>
-          <Trash2 aria-hidden="true" size={15} />
+        <button className={styles.itemText} type="button" onClick={() => onEditTask(task.id)}>
+          <span>{task.title}</span>
+          <small>{due ? `Due ${due}` : "No deadline"}{task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : " · Add estimate"}{planned ? " · Planned" : ""}</small>
         </button>
+        <button className={styles.delete} type="button" onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={15} /></button>
       </li>
+    );
+  }
+
+  function renderList(items: Task[], list: "personal" | `academic:${string}`, draft: string, draftKey: string, label: string) {
+    const open = items.filter((item) => !item.completed);
+    const completed = items.filter((item) => item.completed);
+    return (
+      <>
+        <ul className={styles.list}>
+          {open.map(renderTask)}
+          <li className={styles.addRow}>
+            <span className={styles.bullet} aria-hidden="true">•</span>
+            <input value={draft} onChange={(event) => list === "personal" ? setPersonalDraft(event.target.value) : setDrafts((current) => ({ ...current, [draftKey]: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") void addTask(draft, list, draftKey); }} placeholder="Add task" aria-label={`Add task to ${label}`} />
+            <button type="button" disabled={busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><Plus aria-hidden="true" size={16} /></button>
+          </li>
+        </ul>
+        {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
+      </>
     );
   }
 
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true">
       <header className={styles.header}>
-        <h1>To Do</h1>
-        <div className={styles.tabs} role="tablist" aria-label="To do lists">
-          <button type="button" role="tab" aria-selected={tab === "academic"} data-active={tab === "academic"} onClick={() => setTab("academic")}>
-            Academic
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "personal"} data-active={tab === "personal"} onClick={() => setTab("personal")}>
-            Personal
-          </button>
+        <div><h1>To Do</h1><p>Capture it once, then place it on your calendar when it matters.</p></div>
+        <div className={styles.headerActions}>
+          <button type="button" onClick={() => void planDay()} disabled={busy === "plan"}><CalendarRange size={15} /> {busy === "plan" ? "Planning…" : "Plan day"}</button>
+          <button type="button" onClick={onAddDetailed}><Plus size={15} /> Details</button>
         </div>
       </header>
+      <div className={styles.tabs} role="tablist" aria-label="To do sections">
+        {(["academic", "personal", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => setTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : "Daily"}</button>)}
+      </div>
+      {message && <p className={styles.message} role="status">{message}</p>}
 
-      {tab === "academic" ? (
-        <main className={styles.document} role="tabpanel">
-          {JOSH_FALL_2026_COURSES.map((course) => {
-            const items = visibleState.academic[course.id] ?? [];
-            const openItems = items.filter((item) => !item.done);
-            const completedItems = items.filter((item) => item.done);
-            return (
-              <section className={styles.section} key={course.id}>
-                <div className={styles.courseHeading}>
-                  <h2>{course.code}</h2>
-                  {course.title !== course.code ? <span>{course.title}</span> : null}
-                </div>
-                <ul className={styles.list}>
-                  {openItems.map((item) => renderItem(
-                    item,
-                    () => toggleAcademic(course.id, item.id),
-                    (text) => updateAcademic(course.id, item.id, text),
-                    () => deleteAcademic(course.id, item.id),
-                  ))}
-                  <li className={styles.addRow}>
-                    <span className={styles.bullet} aria-hidden="true">•</span>
-                    <input
-                      value={drafts[course.id] ?? ""}
-                      onChange={(event) => setDrafts((current) => ({ ...current, [course.id]: event.target.value }))}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") addAcademic(course.id);
-                      }}
-                      placeholder="Add item"
-                      aria-label={`Add to do for ${course.code}`}
-                    />
-                    <button type="button" onClick={() => addAcademic(course.id)} aria-label={`Add item to ${course.code}`}>
-                      <Plus aria-hidden="true" size={16} />
-                    </button>
-                  </li>
-                </ul>
-                {completedItems.length > 0 && (
-                  <details className={styles.completed}>
-                    <summary>Completed <span>{completedItems.length}</span></summary>
-                    <ul className={styles.list}>
-                      {completedItems.map((item) => renderItem(
-                        item,
-                        () => toggleAcademic(course.id, item.id),
-                        (text) => updateAcademic(course.id, item.id, text),
-                        () => deleteAcademic(course.id, item.id),
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </section>
-            );
-          })}
-        </main>
-      ) : (
-        <main className={styles.document} role="tabpanel">
-          <section className={styles.section}>
-            <div className={styles.personalHeading}>
-              <h2>Personal</h2>
-            </div>
-            <ul className={styles.list}>
-              {visibleState.personal.filter((item) => !item.done).map((item) => renderItem(
-                item,
-                () => togglePersonal(item.id),
-                (text) => updatePersonal(item.id, text),
-                () => deletePersonal(item.id),
-              ))}
-              <li className={styles.addRow}>
-                <span className={styles.bullet} aria-hidden="true">•</span>
-                <input
-                  value={personalDraft}
-                  onChange={(event) => setPersonalDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") addPersonal();
-                  }}
-                  placeholder="Add item"
-                  aria-label="Add personal to do"
-                />
-                <button type="button" onClick={addPersonal} aria-label="Add personal item">
-                  <Plus aria-hidden="true" size={16} />
-                </button>
-              </li>
-            </ul>
-            {visibleState.personal.some((item) => item.done) && (
-              <details className={styles.completed}>
-                <summary>Completed <span>{visibleState.personal.filter((item) => item.done).length}</span></summary>
-                <ul className={styles.list}>
-                  {visibleState.personal.filter((item) => item.done).map((item) => renderItem(
-                    item,
-                    () => togglePersonal(item.id),
-                    (text) => updatePersonal(item.id, text),
-                    () => deletePersonal(item.id),
-                  ))}
-                </ul>
-              </details>
-            )}
-          </section>
-        </main>
-      )}
+      {tab === "academic" && <main className={styles.document} role="tabpanel">{JOSH_FALL_2026_COURSES.map((course) => {
+        const list = `academic:${course.id}` as const;
+        return <section className={styles.section} key={course.id}><div className={styles.courseHeading}><h2>{course.code}</h2>{course.title !== course.code ? <span>{course.title}</span> : null}</div>{renderList(tasks.filter((task) => belongsTo(task, list)), list, drafts[course.id] ?? "", course.id, course.code)}</section>;
+      })}</main>}
+
+      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.section}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter((task) => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}
+
+      {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}
     </div>
   );
 }

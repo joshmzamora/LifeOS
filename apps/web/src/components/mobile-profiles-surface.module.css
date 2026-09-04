@@ -40,6 +40,25 @@
   color: var(--green);
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headerActions button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
 .list {
   display: grid;
 }
@@ -276,7 +295,7 @@
 }
 
 @media (max-width: 720px) {
-  :global(html[data-lifeos-standalone="true"]) .surface {
+  .surface {
     position: fixed;
     inset: var(--lifeos-mobile-topbar-height, calc(56px + env(safe-area-inset-top))) 0 calc(var(--lifeos-mobile-nav-height, 68px) + 16px) 0;
     z-index: 106;
@@ -361,7 +380,7 @@
 }
 
 @media (min-width: 721px) and (max-width: 899px) {
-  :global(html[data-lifeos-standalone="true"]) .surface {
+  .surface {
     position: fixed;
     inset: var(--lifeos-mobile-topbar-height, calc(56px + env(safe-area-inset-top))) 0 0;
     z-index: 106;
@@ -423,7 +442,7 @@
 }
 
 @media (min-width: 900px) {
-  :global(html[data-lifeos-desktop-web="true"]) .surface {
+  .surface {
     position: fixed;
     inset: 0 0 0 248px;
     z-index: 36;
@@ -435,7 +454,7 @@
     overscroll-behavior: contain;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .header {
+  .header {
     width: min(100%, 940px);
     min-height: 82px;
     gap: 24px;
@@ -443,50 +462,50 @@
     padding-bottom: 18px;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .header h1 {
+  .header h1 {
     font-size: clamp(40px, 4vw, 52px);
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .list {
+  .list {
     width: min(100%, 940px);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     margin: 0 auto;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .profile {
+  .profile {
     min-height: 108px;
     grid-template-columns: 60px minmax(0, 1fr) 28px;
     gap: 16px;
     padding: 18px 20px;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .avatar {
+  .avatar {
     width: 56px;
     height: 56px;
     font-size: 21px;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .copy strong {
+  .copy strong {
     font-size: 19px;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .copy small {
+  .copy small {
     font-size: 11px;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .subscriptions {
+  .subscriptions {
     width: min(100%, 940px);
     margin: 34px auto 0;
   }
 
-  :global(html[data-lifeos-desktop-web="true"]) .subscriptionList {
+  .subscriptionList {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 900px) and (max-width: 960px) {
-  :global(html[data-lifeos-desktop-web="true"]) .surface {
+  .surface {
     left: 204px;
   }
 }

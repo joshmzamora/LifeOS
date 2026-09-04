@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 
-export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos"] as const;
+export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
 
 export interface PersonalStateEnvelope<T = unknown> {

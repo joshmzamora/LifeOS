@@ -127,9 +127,17 @@
 .filters button {
   min-height: 34px;
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 0 11px;
   border-radius: 999px;
   font-size: 9px;
+}
+
+.filters .followButton {
+  border-style: dashed;
+  color: var(--green);
 }
 
 .filters button[data-active="true"] {

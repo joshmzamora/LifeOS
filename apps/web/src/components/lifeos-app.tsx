@@ -2,10 +2,9 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { Activity, ChevronRight, Inbox, Plus, RefreshCw, RotateCcw, Settings, X } from "lucide-react";
+import { ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
-import { InboxView } from "@/components/inbox-view";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { Navigation, type AppView } from "@/components/navigation";
@@ -13,7 +12,6 @@ import { NotificationActionReview } from "@/components/notification-action-revie
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
-import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -88,6 +86,10 @@ export function LifeOSApp() {
   const refreshStore = store.refresh;
   const proposeStoreCommand = store.proposeCommand;
   const applyStoreProposal = store.applyLifeChangeProposal;
+  const proposeTaskStore = store.proposeTask;
+  const proposeReplanStore = store.proposeReplan;
+  const proposeEventStore = store.proposeEvent;
+  const toggleTaskStore = store.toggleTask;
 
   const changeActiveView = useCallback((view: AppView) => {
     setActiveView(view);
@@ -394,6 +396,50 @@ export function LifeOSApp() {
     }, "LifeOS couldn’t add that event to Calendar.");
   }
 
+  const createTodoTask = useCallback(async (input: Parameters<typeof proposeTaskStore>[0], completed = false, silent = false): Promise<void> => {
+    const proposal = await proposeTaskStore(input, "capture", selectedDate, preferences);
+    if (proposal.status !== "ready_for_review") {
+      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that task.");
+    }
+    const applied = await applyStoreProposal(proposal.id);
+    if (!silent) setLastChange(applied);
+    if (completed) {
+      const snapshot = await refreshStore();
+      const legacyMarker = input.notes?.split("\n").find((line) => line.startsWith("Legacy To Do ID: "));
+      const created = snapshot?.tasks.find((task) => legacyMarker ? task.notes?.includes(legacyMarker) : task.title === input.title);
+      if (created && !created.completed) await toggleTaskStore(created.id);
+    }
+  }, [applyStoreProposal, preferences, proposeTaskStore, refreshStore, selectedDate, toggleTaskStore]);
+
+  const planSelectedDay = useCallback(async (): Promise<void> => {
+    const proposal = await proposeReplanStore(selectedDate, preferences);
+    if (proposal.status !== "ready_for_review") {
+      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before planning that day.");
+    }
+    const applied = await applyStoreProposal(proposal.id);
+    setLastChange(applied);
+  }, [applyStoreProposal, preferences, proposeReplanStore, selectedDate]);
+
+  const scheduleWorkout = useCallback(async (name: string, durationMinutes: number): Promise<void> => {
+    const start = new Date();
+    start.setSeconds(0, 0);
+    if (start.getHours() >= 17) start.setDate(start.getDate() + 1);
+    start.setHours(18, 0, 0, 0);
+    const end = new Date(start.getTime() + Math.max(30, durationMinutes) * 60_000);
+    await applyTrackedMutation(async () => {
+      const proposal = await proposeEventStore({
+        title: name,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        category: "Gym",
+        schedulingType: "flexible",
+        notes: "Scheduled from the LifeOS upper / lower rotation.",
+      });
+      if (proposal.status !== "ready_for_review") throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before scheduling that workout.");
+      return await applyStoreProposal(proposal.id);
+    }, "LifeOS couldn’t schedule that workout.");
+  }, [applyStoreProposal, applyTrackedMutation, proposeEventStore]);
+
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
     setNotificationProposalBusy(true);
@@ -482,6 +528,7 @@ export function LifeOSApp() {
             onChangeAnchor={changeWeekAnchor}
             onSelectDate={selectFromWeek}
             onEditEvent={openEditEvent}
+            onEditTask={openEditTask}
             onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
             onRescheduleEvent={rescheduleWeekEvent}
             preferences={preferences}
@@ -490,10 +537,21 @@ export function LifeOSApp() {
         {activeView === "upcoming" && (
           <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />
         )}
-        {activeView === "todo" && <SimpleTodoView />}
+        {activeView === "todo" && (
+          <SimpleTodoView
+            tasks={store.data.tasks}
+            workSessions={store.data.workSessions}
+            onCreateTask={createTodoTask}
+            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
+            onEditTask={openEditTask}
+            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.")}
+            onAddDetailed={() => openAdd("task")}
+            onPlanDay={planSelectedDay}
+          />
+        )}
         {activeView === "gym" && (
           <div className="view unified-campus-view">
-            <LifeOSFourPartShell embedded section="gym" />
+            <LifeOSFourPartShell embedded section="gym" onScheduleWorkout={scheduleWorkout} />
           </div>
         )}
         {activeView === "utd" && (
@@ -501,38 +559,21 @@ export function LifeOSApp() {
             <LifeOSFourPartShell embedded section="utd" />
           </div>
         )}
-        {activeView === "track" && (
-          <div className="view unified-track-view">
-            <TrackerDashboardV2 embedded showStudyPanel={false} />
-          </div>
-        )}
         {activeView === "more" && (
           <div className="view unified-more-view">
-            <header className="unified-section-header">
-              <h1>More</h1>
-            </header>
+            <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>People, sharing, and workspace preferences.</p></header>
             <nav className="unified-more-list" aria-label="More sections">
-              <button type="button" onClick={() => changeActiveView("track")}>
-                <Activity aria-hidden="true" size={18} /><span><strong>Track</strong><small>Daily habits and recurring upkeep</small></span><ChevronRight aria-hidden="true" size={16} />
+              <button type="button" onClick={() => changeActiveView("todo")}>
+                <ListChecks aria-hidden="true" size={18} /><span><strong>To Do</strong><small>Academic, personal, and daily check-ins</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
-              <button type="button" onClick={() => changeActiveView("inbox")}>
-                <Inbox aria-hidden="true" size={18} /><span><strong>Tasks &amp; inbox</strong><small>Scheduled and unsorted work</small></span><ChevronRight aria-hidden="true" size={16} />
+              <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}>
+                <UserRound aria-hidden="true" size={18} /><span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
               <button type="button" onClick={() => changeActiveView("settings")}>
-                <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines and calendar preferences</small></span><ChevronRight aria-hidden="true" size={16} />
+                <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines, calendar, appearance, and backup</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
             </nav>
           </div>
-        )}
-        {activeView === "inbox" && (
-          <InboxView
-            tasks={store.data.tasks}
-            workSessions={store.data.workSessions}
-            onAdd={() => openAdd("task")}
-            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
-            onEditTask={openEditTask}
-            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
-          />
         )}
         {activeView === "settings" && (
           <SettingsView
@@ -554,8 +595,8 @@ export function LifeOSApp() {
         <Navigation activeView={activeView} onChange={changeActiveView} />
       </div>
 
-      {activeView === "week" && (
-        <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd()}>
+      {activeView !== "settings" && (
+        <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd(activeView === "todo" ? "task" : "event")}>
           <Plus aria-hidden="true" size={23} strokeWidth={2} />
         </button>
       )}

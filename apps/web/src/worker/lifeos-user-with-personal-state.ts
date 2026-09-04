@@ -1,6 +1,6 @@
 import { LifeOSUserWithNotes } from "./lifeos-user-with-notes";
 
-export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos"] as const;
+export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
 
 interface PersonalStateRow extends Record<string, SqlStorageValue> {
@@ -20,6 +20,8 @@ const MAX_PERSONAL_STATE_BYTES: Record<PersonalStateNamespace, number> = {
   academics: 2_000_000,
   preferences: 100_000,
   todos: 1_000_000,
+  trackers: 2_000_000,
+  upcoming: 100_000,
 };
 
 function json(data: unknown, status = 200): Response {
@@ -81,10 +83,24 @@ export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
         updated_at TEXT NOT NULL
       );
     `);
+    state.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS personal_state_v2 (
+        namespace TEXT PRIMARY KEY CHECK (namespace IN ('trackers', 'upcoming')),
+        payload TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision >= 1),
+        updated_at TEXT NOT NULL
+      );
+    `);
+  }
+
+  private tableFor(namespace: PersonalStateNamespace): "personal_state" | "simple_todo_state" | "personal_state_v2" {
+    if (namespace === "todos") return "simple_todo_state";
+    if (namespace === "trackers" || namespace === "upcoming") return "personal_state_v2";
+    return "personal_state";
   }
 
   private readPersonalState(namespace: PersonalStateNamespace): PersonalStateRow | null {
-    const table = namespace === "todos" ? "simple_todo_state" : "personal_state";
+    const table = this.tableFor(namespace);
     const rows = this.personalStateStorage.sql.exec<PersonalStateRow>(
       `SELECT namespace, payload, revision, updated_at FROM ${table} WHERE namespace = ? LIMIT 1`,
       namespace,
@@ -140,7 +156,7 @@ export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
 
         const nextRevision = currentRevision + 1;
         const updatedAt = new Date().toISOString();
-        const table = namespace === "todos" ? "simple_todo_state" : "personal_state";
+        const table = this.tableFor(namespace);
         this.personalStateStorage.sql.exec(
           `INSERT INTO ${table} (namespace, payload, revision, updated_at)
            VALUES (?, ?, ?, ?)
