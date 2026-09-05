@@ -10,6 +10,7 @@ describe("mobile calendar refresh", () => {
   it("mounts the mobile day and comparison enhancements", () => {
     const page = read("../app/page.tsx");
     expect(page).toContain('import "./mobile-calendar-day.css"');
+    expect(page).toContain('import "./mobile-calendar-compare-exclusive.css"');
     expect(page).toContain("<MobileCalendarProfileCompare />");
     expect(page).toContain("<MobileCalendarNextUp />");
   });
@@ -33,6 +34,14 @@ describe("mobile calendar refresh", () => {
     expect(css).toContain(".lane {");
     expect(css).toContain("grid-template-columns: 76px minmax(0, 1fr)");
     expect(css).not.toContain("min-width: 720px");
+  });
+
+  it("prevents the legacy desktop compare modal from stacking over mobile compare", () => {
+    const css = read("../app/mobile-calendar-compare-exclusive.css");
+    expect(css).toContain("@media (max-width: 720px)");
+    expect(css).toContain('[class*="calendar-profile-compare_panel"][data-profile-count]');
+    expect(css).toContain('[class*="calendar-profile-compare_backdrop"]');
+    expect(css).toContain("display: none !important;");
   });
 
   it("keeps all mobile compare actions at or above a 44px touch target", () => {
