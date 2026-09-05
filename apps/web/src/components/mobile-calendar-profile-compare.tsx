@@ -246,6 +246,10 @@ function eventsDuringHour(events: DayEvent[], hourStart: Date, hourEnd: Date): D
   return events.filter((event) => event.start < hourEnd && event.end > hourStart);
 }
 
+function closeDesktopCompareMirror(): void {
+  document.querySelector<HTMLButtonElement>('button[class*="calendar-profile-compare_backdrop"]')?.click();
+}
+
 export function MobileCalendarProfileCompare() {
   const [mobile, setMobile] = useState(false);
   const [open, setOpen] = useState(false);
@@ -281,16 +285,29 @@ export function MobileCalendarProfileCompare() {
   }, []);
 
   useEffect(() => {
-    if (!mobile) setOpen(false);
-  }, [mobile]);
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
 
-  const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
-  const requestKey = `${date.getTime()}:${requestedProfiles.join(",")}:${activeProfile}`;
+  useEffect(() => {
+    if (mobile || !open) return;
+    setOpen(false);
+    setPickerOpen(false);
+    closeDesktopCompareMirror();
+  }, [mobile, open]);
+
+  const requestedProfilesKey = (selectedProfiles.length ? selectedProfiles : [activeProfile]).join(",");
+  const requestKey = `${date.getTime()}:${requestedProfilesKey}:${activeProfile}`;
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void Promise.all(requestedProfiles.map(async (profileId) => [profileId, await profileEventsForDay(profileId, date, profileId === activeProfile)] as const))
+    const profiles = requestedProfilesKey.split(",").filter(Boolean) as ProfileId[];
+    void Promise.all(profiles.map(async (profileId) => [profileId, await profileEventsForDay(profileId, date, profileId === activeProfile)] as const))
       .then((entries) => {
         if (cancelled) return;
         const schedules = emptySchedules();
@@ -298,7 +315,7 @@ export function MobileCalendarProfileCompare() {
         setLoaded({ key: requestKey, schedules });
       });
     return () => { cancelled = true; };
-  }, [activeProfile, date, open, requestKey, requestedProfiles.join(",")]);
+  }, [activeProfile, date, open, requestKey, requestedProfilesKey]);
 
   const visibleSchedules = useMemo<DaySchedules>(() => {
     if (!classesOnly) return loaded.schedules;
@@ -317,6 +334,12 @@ export function MobileCalendarProfileCompare() {
   const latestHour = allEvents.length ? Math.min(24, Math.max(22, Math.ceil(Math.max(...allEvents.map((event) => event.end.getHours() + event.end.getMinutes() / 60))))) : 22;
   const hours = Array.from({ length: Math.max(1, latestHour - earliestHour) }, (_, index) => earliestHour + index);
   const allSelected = PROFILE_IDS.every((profileId) => selectedProfiles.includes(profileId));
+
+  function closeCompare() {
+    setOpen(false);
+    setPickerOpen(false);
+    closeDesktopCompareMirror();
+  }
 
   function toggleProfile(profileId: ProfileId) {
     if (profileId === activeProfile) return;
@@ -357,7 +380,7 @@ export function MobileCalendarProfileCompare() {
           <h2>Compare</h2>
           <p>{date.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}</p>
         </div>
-        <button type="button" className={styles.close} aria-label="Close comparison" onClick={() => setOpen(false)}><X aria-hidden="true" size={22} /></button>
+        <button type="button" className={styles.close} aria-label="Close comparison" onClick={closeCompare}><X aria-hidden="true" size={22} /></button>
       </header>
 
       <div className={styles.controls}>
