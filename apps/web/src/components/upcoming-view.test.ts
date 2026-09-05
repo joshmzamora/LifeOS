@@ -23,10 +23,10 @@ describe("Upcoming events view", () => {
     expect(view).toContain('id: "career"');
     expect(view).toContain('id: "engineering"');
     expect(view).toContain('id: "free-food"');
-    expect(view).toContain("Worth checking out");
+    expect(view).not.toContain("Worth checking out");
     expect(view).toContain("upcomingCalendarFit");
     expect(view).toContain("upcomingEventBadges");
-    expect(view).toContain("rankUpcomingEvents");
+    expect(view).toContain("scoreUpcomingEvent");
     expect(view).toContain("followedOrganizers");
     expect(view).toContain("eventIsInCalendar");
     expect(view).toContain("onAddEvent(event)");
@@ -41,6 +41,20 @@ describe("Upcoming events view", () => {
     expect(route).toContain("clampPages");
     expect(route).toContain('searchParams.set("page", String(index + 1))');
     expect(route).toContain("sources: EVENT_SOURCES");
+  });
+
+  it("uses mobile-specific filters, sheets, readable sizing, and safe-area padding", () => {
+    const view = read("./upcoming-view.tsx");
+    const css = read("./upcoming-view.module.css");
+
+    expect(view).toContain("showMobileFilters");
+    expect(view).toContain("mobileFilterSheet");
+    expect(view).toContain("mobileDetailHeader");
+    expect(view).toContain('data-mobile-primary={option.id === "for-you" || option.id === "today" || option.id === "week"}');
+    expect(css).toContain("env(safe-area-inset-bottom)");
+    expect(css).toContain("font-size: 16px");
+    expect(css).toContain("min-height: 46px");
+    expect(css).toContain("position: sticky");
   });
 
   it("keeps imports deliberate and source-linked", () => {
