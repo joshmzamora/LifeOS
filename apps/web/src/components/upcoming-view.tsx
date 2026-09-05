@@ -239,7 +239,6 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
 
   useEffect(() => {
     window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify(preferences));
-    window.dispatchEvent(new Event("lifeos:upcoming-updated"));
   }, [preferences]);
 
   useEffect(() => {
@@ -318,11 +317,10 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
 
   const worthCheckingOut = useMemo(() => {
     if (range !== "for-you" || query.trim()) return [];
-    const pool = events
-      .filter((event) => {
-        const start = Date.parse(event.start);
-        return start >= nowReference && start <= nowReference + 14 * DAY_MS && eventMatchesTopic(event, topic) && !eventIsInCalendar(event, calendarEvents);
-      });
+    const pool = events.filter((event) => {
+      const start = Date.parse(event.start);
+      return start >= nowReference && start <= nowReference + 14 * DAY_MS && eventMatchesTopic(event, topic) && !eventIsInCalendar(event, calendarEvents);
+    });
     const ranked = rankUpcomingEvents(pool, rankingOptions).filter((event) => scoreUpcomingEvent(event, rankingOptions) >= 18);
     const conflictFree = ranked.filter((event) => upcomingCalendarFit(event, calendarEvents).status !== "conflict");
     return (conflictFree.length >= 2 ? conflictFree : ranked).slice(0, 4);
@@ -449,7 +447,8 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                   const expanded = expandedId === event.externalId;
                   const sourceId = followableSource(event);
                   const sourceFollowing = preferences.followedSourceIds.includes(sourceId);
-                  const organizerFollowing = Boolean(event.organizer && preferences.followedOrganizers.some((name) => name.toLowerCase() === event.organizer?.toLowerCase()));
+                  const organizer = event.organizer;
+                  const organizerFollowing = Boolean(organizer && preferences.followedOrganizers.some((name) => name.toLowerCase() === organizer.toLowerCase()));
                   return (
                     <article className={styles.event} key={event.externalId} data-expanded={expanded}>
                       <div className={styles.eventRow}>
@@ -472,15 +471,15 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                         <div className={styles.eventDetails}>
                           {event.description && <p>{event.description}</p>}
                           <div className={styles.detailMeta}>
-                            {event.organizer && <span>Hosted by {event.organizer}</span>}
+                            {organizer && <span>Hosted by {organizer}</span>}
                             <span>{sourceLabel(event)}</span>
                             <span data-fit={fit.status}>{fit.label}</span>
                           </div>
                           {upcomingEventBadges(event).length > 0 && <div className={styles.badges}>{upcomingEventBadges(event).map((badge) => <span key={badge.id}>{badge.label}</span>)}</div>}
                           <div className={styles.detailActions}>
-                            {event.organizer ? (
-                              <button type="button" data-following={organizerFollowing} onClick={() => toggleOrganizerFollow(event.organizer!)}>
-                                <Star size={12} fill={organizerFollowing ? "currentColor" : "none"} /> {organizerFollowing ? `Following ${event.organizer}` : `Follow ${event.organizer}`}
+                            {organizer ? (
+                              <button type="button" data-following={organizerFollowing} onClick={() => toggleOrganizerFollow(organizer)}>
+                                <Star size={12} fill={organizerFollowing ? "currentColor" : "none"} /> {organizerFollowing ? `Following ${organizer}` : `Follow ${organizer}`}
                               </button>
                             ) : (
                               <button type="button" data-following={sourceFollowing} onClick={() => toggleSourceFollow(sourceId)}>
