@@ -129,6 +129,16 @@ function externalId(sourceId: string, title: string, start: number): string {
   return `${sourceId}:${slug}:${new Date(start).toISOString().slice(0, 10)}`;
 }
 
+function studentEmailSourceIds(title: string): string[] {
+  const ids = ["student-emails"];
+  if (/career|internship|job fair|employer|recruit|resume|professional/i.test(title)) ids.push("career-events");
+  else if (/research|poster|symposium|research days/i.test(title)) ids.push("research-events");
+  else if (/startup|innovation|pitch|design challenge|competition|entrepreneur/i.test(title)) ids.push("innovation-events");
+  else if (/engineering|computer science|robotics?|technology|aws|microsoft/i.test(title)) ids.push("ecs-events");
+  else ids.push("student-organizations");
+  return ids;
+}
+
 export function normalizeSpecialtyPage(
   html: string,
   source: SpecialtyPageSource,
@@ -212,7 +222,7 @@ export function normalizeStudentEmailArchive(
       description: "Public UT Dallas student announcement with an explicit upcoming date.",
       organizer: source.organizer,
       url: href,
-      sourceIds: [source.id],
+      sourceIds: studentEmailSourceIds(title),
     });
   }
 
