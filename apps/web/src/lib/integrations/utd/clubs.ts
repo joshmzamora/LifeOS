@@ -58,9 +58,8 @@ export function normalizeUtdClubsResponse(value: unknown, now = Date.now(), cuto
     if (resolvedEnd < now) return [];
 
     const clubName = text(event.club?.name);
-    const description = text(event.description);
+    const description = text(event.description).slice(0, 600);
     const location = text(event.location);
-    const details = [clubName ? `Hosted by ${clubName}` : "", description].filter(Boolean).join(" · ").slice(0, 600);
 
     return [{
       externalId: `utd-clubs:${id}`,
@@ -69,7 +68,8 @@ export function normalizeUtdClubsResponse(value: unknown, now = Date.now(), cuto
       end: new Date(resolvedEnd).toISOString(),
       allDay: false,
       ...(location ? { location } : {}),
-      ...(details ? { description: details } : {}),
+      ...(description ? { description } : {}),
+      ...(clubName ? { organizer: clubName } : {}),
       url: `${CLUBS_PUBLIC_URL}/${encodeURIComponent(id)}`,
       sourceIds: ["utd-clubs", "student-organizations"],
     }];
