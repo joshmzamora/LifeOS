@@ -32,7 +32,8 @@ describe("UTD Upcoming source catalog", () => {
     ]));
   });
 
-  it("marks UTD Clubs as a live feed", () => {
+  it("marks UTD Clubs and public student announcements as live feeds", () => {
     expect(utdUpcomingSourceById("utd-clubs")).toMatchObject({ liveInFeed: true, primary: true });
+    expect(utdUpcomingSourceById("student-emails")).toMatchObject({ liveInFeed: true });
   });
 });
