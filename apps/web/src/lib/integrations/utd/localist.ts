@@ -8,6 +8,7 @@ export interface UtdEventCandidate {
   allDay: boolean;
   location?: string;
   description?: string;
+  organizer?: string;
   url: string;
   sourceIds: string[];
 }
