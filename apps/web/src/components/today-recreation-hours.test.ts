@@ -13,7 +13,7 @@ describe("Today recreation hours", () => {
     const surface = read("./lifeos-four-part-shell.tsx");
 
     expect(page).toContain("<LifeOSApp />");
-    expect(app).toContain('<LifeOSFourPartShell embedded section="gym" onScheduleWorkout={scheduleWorkout} />');
+    expect(app).toContain('<LifeOSFourPartShell embedded section="gym" />');
     expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
     expect(surface).toContain('fetch("/api/integrations/utd/campus-status"');
     expect(surface).toContain("campus?.recreation");

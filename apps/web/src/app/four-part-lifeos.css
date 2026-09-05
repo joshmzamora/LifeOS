@@ -193,16 +193,8 @@
   border-bottom: 1px solid var(--line);
 }
 
-.four-part-view-header > div {
-  display: grid;
-  gap: 5px;
-}
-
-.four-part-view-header span,
 .four-part-section-heading span,
-.rcw-kicker,
-.dhw-hero > div > span,
-.hours-summary > div > span {
+.rcw-kicker {
   color: var(--green);
   font-size: 10px;
   font-weight: 800;
@@ -217,12 +209,6 @@
   font-weight: 550;
   letter-spacing: -0.045em;
   line-height: 0.98;
-}
-
-.four-part-view-header p {
-  margin: 3px 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
 }
 
 .four-part-refresh {
@@ -677,70 +663,6 @@
   color: white;
 }
 
-.hours-summary {
-  display: grid;
-  grid-template-columns: minmax(330px, 0.85fr) minmax(320px, 1fr);
-  gap: 18px;
-  align-items: end;
-  padding: 26px 0;
-  border-top: 1px solid var(--line-dark);
-  border-bottom: 1px solid var(--line-dark);
-}
-
-.hours-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px 24px;
-}
-
-.hours-metrics > span {
-  grid-column: 1 / -1;
-  color: var(--ink-soft);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.hours-metrics > div {
-  display: flex;
-  align-items: end;
-  gap: 10px;
-}
-
-.hours-metrics strong {
-  font-family: var(--display);
-  font-size: 48px;
-  font-weight: 500;
-  line-height: 0.9;
-}
-
-.hours-metrics small {
-  max-width: 120px;
-  color: var(--ink-soft);
-  font-size: 10px;
-  line-height: 1.35;
-}
-
-.hours-summary label {
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 15px;
-  border: 1px solid var(--line-dark);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.hours-summary input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 13px;
-}
-
 .hours-day-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -797,16 +719,8 @@
 .hours-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
-}
-
-.hours-source-note {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--ink-soft);
-  font-size: 10px;
 }
 
 .hours-toolbar > button {
@@ -954,56 +868,6 @@
   color: var(--green);
   font-size: 10px;
   font-weight: 750;
-}
-
-.dhw-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 24px 28px;
-  border: 1px solid var(--line-dark);
-  border-radius: 14px 14px 4px 14px;
-  background: var(--surface);
-}
-
-.dhw-hero h2 {
-  margin: 6px 0 8px;
-  font-family: var(--display);
-  font-size: clamp(32px, 3.5vw, 44px);
-  font-weight: 520;
-  letter-spacing: -0.05em;
-}
-
-.dhw-hero p {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 12px;
-}
-
-.dhw-open-state {
-  min-width: 190px;
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border-left: 3px solid #b77758;
-  background: var(--paper);
-}
-
-.dhw-open-state[data-open="true"] {
-  border-left-color: #4c8b68;
-}
-
-.dhw-open-state span {
-  color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.dhw-open-state strong {
-  font-size: 12px;
 }
 
 .dhw-date-bar {
@@ -1294,18 +1158,12 @@
   .rcw-facility-strip a { grid-column: auto; }
   .four-part-section-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .four-part-section-heading p { text-align: left; }
-  .hours-summary { grid-template-columns: 1fr; }
   .hours-venue-row { grid-template-columns: 78px minmax(0, 1fr); gap: 8px 12px; }
   .hours-window-list { grid-column: 2; justify-content: flex-start; }
-  .dhw-hero { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 14px; padding: 18px; border-radius: 10px; }
-  .dhw-hero h2 { font-size: 29px; }
-  .dhw-hero p { display: none; }
-  .dhw-open-state { min-width: 0; width: 100%; padding: 11px; }
   .dhw-menu-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 520px) {
-  .four-part-view-header p { font-size: 11px; }
   .tracker-app--embedded .tracker-heading-meta > span { display: none; }
   .tracker-app--embedded .tracker-add-button span { display: inline; }
   .rcw-hero-actions { display: grid; grid-template-columns: 1fr 1fr; }
@@ -1314,10 +1172,8 @@
   .rcw-session-heading { align-items: flex-start; }
   .rcw-progress-ring { width: 60px; height: 60px; flex: 0 0 auto; }
   .rcw-session-actions { display: grid; }
-  .hours-metrics strong { font-size: 42px; }
   .hours-day-strip button { min-height: 64px; }
   .hours-day-strip small { display: none; }
-  .hours-toolbar { align-items: flex-start; flex-direction: column; }
   .hours-toolbar > button { min-height: 44px; }
   .hours-area-group > header { padding-inline: 12px; }
   .hours-area-group > header h2 { font-size: 15px; }

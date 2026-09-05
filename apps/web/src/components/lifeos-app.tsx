@@ -91,7 +91,6 @@ export function LifeOSApp() {
   const applyStoreProposal = store.applyLifeChangeProposal;
   const proposeTaskStore = store.proposeTask;
   const proposeReplanStore = store.proposeReplan;
-  const proposeEventStore = store.proposeEvent;
   const toggleTaskStore = store.toggleTask;
 
   const changeActiveView = useCallback((view: AppView) => {
@@ -435,26 +434,6 @@ export function LifeOSApp() {
     setLastChange(applied);
   }, [applyStoreProposal, preferences, proposeReplanStore, selectedDate]);
 
-  const scheduleWorkout = useCallback(async (name: string, durationMinutes: number): Promise<void> => {
-    const start = new Date();
-    start.setSeconds(0, 0);
-    if (start.getHours() >= 17) start.setDate(start.getDate() + 1);
-    start.setHours(18, 0, 0, 0);
-    const end = new Date(start.getTime() + Math.max(30, durationMinutes) * 60_000);
-    await applyTrackedMutation(async () => {
-      const proposal = await proposeEventStore({
-        title: name,
-        start: start.toISOString(),
-        end: end.toISOString(),
-        category: "Gym",
-        schedulingType: "flexible",
-        notes: "Scheduled from the LifeOS upper / lower rotation.",
-      });
-      if (proposal.status !== "ready_for_review") throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before scheduling that workout.");
-      return await applyStoreProposal(proposal.id);
-    }, "LifeOS couldn’t schedule that workout.");
-  }, [applyStoreProposal, applyTrackedMutation, proposeEventStore]);
-
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
     setNotificationProposalBusy(true);
@@ -559,7 +538,7 @@ export function LifeOSApp() {
         )}
         {activeView === "gym" && (
           <div className="view unified-campus-view">
-            <LifeOSFourPartShell embedded section="gym" onScheduleWorkout={scheduleWorkout} />
+            <LifeOSFourPartShell embedded section="gym" />
           </div>
         )}
         {activeView === "utd" && (
