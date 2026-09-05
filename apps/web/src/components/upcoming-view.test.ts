@@ -12,8 +12,11 @@ describe("Upcoming events view", () => {
     const app = read("./lifeos-app.tsx");
     const route = read("../app/api/integrations/utd/events/route.ts");
 
-    expect(view).toContain('fetch("/api/integrations/utd/events?days=60&pages=1"');
-    expect(view).toContain('fetch("/api/integrations/utd/events?days=60"');
+    expect(view).toContain("UPCOMING_PREVIEW_CACHE");
+    expect(view).toContain("UPCOMING_FULL_CACHE");
+    expect(view).toContain("readClientViewSnapshot");
+    expect(view).toContain("fetchClientViewSnapshot");
+    expect(app).toContain("warmLifeOSView");
     expect(view).toContain("Comet Calendar");
     expect(view).toContain('id: "academic-calendar"');
     expect(view).toContain('id: "soon"');

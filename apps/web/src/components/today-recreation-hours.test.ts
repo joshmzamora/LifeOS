@@ -11,11 +11,13 @@ describe("Today recreation hours", () => {
     const page = read("../app/page.tsx");
     const app = read("./lifeos-app.tsx");
     const surface = read("./lifeos-four-part-shell.tsx");
+    const cache = read("../lib/integrations/utd/client-view-cache.ts");
 
     expect(page).toContain("<LifeOSApp />");
     expect(app).toContain('<LifeOSFourPartShell embedded section="gym" />');
     expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
-    expect(surface).toContain('fetch("/api/integrations/utd/campus-status"');
+    expect(surface).toContain("fetchClientViewSnapshot<CampusStatusResponse>");
+    expect(cache).toContain('url: "/api/integrations/utd/campus-status"');
     expect(surface).toContain("campus?.recreation");
     expect(surface).toContain("rec\\s*center\\s*west");
     expect(surface).toContain("facility.hoursToday");

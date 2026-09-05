@@ -3,6 +3,12 @@
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import { CalendarPlus, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  fetchClientViewSnapshot,
+  readClientViewSnapshot,
+  UPCOMING_FULL_CACHE,
+  UPCOMING_PREVIEW_CACHE,
+} from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import styles from "./upcoming-view.module.css";
 
@@ -94,17 +100,23 @@ function eventTime(event: UtdEventCandidate): string {
 }
 
 export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) {
-  const [events, setEvents] = useState<UtdEventCandidate[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [expanding, setExpanding] = useState(false);
-  const [soonReference, setSoonReference] = useState(0);
+  const [initialSnapshot] = useState<UpcomingResponse | null>(() => (
+    readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
+      ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs)
+  ));
+  const hasInitialEvents = (initialSnapshot?.events?.length ?? 0) > 0;
+  const [events, setEvents] = useState<UtdEventCandidate[]>(initialSnapshot?.events ?? []);
+  const [loading, setLoading] = useState(!hasInitialEvents);
+  const [expanding, setExpanding] = useState(hasInitialEvents);
+  const [soonReference, setSoonReference] = useState(() => Date.now());
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const hasVisibleEvents = hasInitialEvents || refreshVersion > 0;
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("soon");
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [sourceUrl, setSourceUrl] = useState("https://calendar.utdallas.edu/");
+  const [sourceUrl, setSourceUrl] = useState(initialSnapshot?.sourceUrl ?? "https://calendar.utdallas.edu/");
   const [followedSources, setFollowedSources] = useState<string[]>(() => typeof window === "undefined" ? [] : readFollowedSources());
 
   useEffect(() => {
@@ -118,47 +130,49 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   }, [followedSources]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let cancelled = false;
     const load = async () => {
-      setLoading(true);
-      setExpanding(false);
+      setLoading(!hasVisibleEvents);
+      setExpanding(hasVisibleEvents);
       setSoonReference(Date.now());
       setError(null);
-      let hasPreview = false;
+      let hasPreview = hasVisibleEvents;
       try {
-        const response = await fetch("/api/integrations/utd/events?days=60&pages=1", {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("UT Dallas events could not be loaded.");
-        const body = await response.json() as UpcomingResponse;
-        if (body.unavailable) throw new Error(body.message ?? "UT Dallas events are temporarily unavailable.");
-        setEvents(body.events ?? []);
-        hasPreview = true;
-        if (body.sourceUrl) setSourceUrl(body.sourceUrl);
-        setLoading(false);
-        setExpanding(true);
+        if (!hasVisibleEvents) {
+          const body = await fetchClientViewSnapshot<UpcomingResponse>(
+            UPCOMING_PREVIEW_CACHE.key,
+            UPCOMING_PREVIEW_CACHE.url,
+            UPCOMING_PREVIEW_CACHE,
+          );
+          if (cancelled) return;
+          if (body.unavailable) throw new Error(body.message ?? "UT Dallas events are temporarily unavailable.");
+          setEvents(body.events ?? []);
+          hasPreview = true;
+          if (body.sourceUrl) setSourceUrl(body.sourceUrl);
+          setLoading(false);
+          setExpanding(true);
+        }
 
-        const fullResponse = await fetch("/api/integrations/utd/events?days=60", {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!fullResponse.ok) return;
-        const fullBody = await fullResponse.json() as UpcomingResponse;
+        const fullBody = await fetchClientViewSnapshot<UpcomingResponse>(
+          UPCOMING_FULL_CACHE.key,
+          UPCOMING_FULL_CACHE.url,
+          { ...UPCOMING_FULL_CACHE, force: true },
+        );
+        if (cancelled) return;
         if (!fullBody.unavailable) setEvents(fullBody.events ?? []);
       } catch (loadError) {
-        if (controller.signal.aborted) return;
+        if (cancelled) return;
         if (!hasPreview) setError(loadError instanceof Error ? loadError.message : "UT Dallas events could not be loaded.");
       } finally {
-        if (!controller.signal.aborted) {
+        if (!cancelled) {
           setLoading(false);
           setExpanding(false);
         }
       }
     };
     void load();
-    return () => controller.abort();
-  }, [refreshVersion]);
+    return () => { cancelled = true; };
+  }, [hasVisibleEvents, refreshVersion]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
