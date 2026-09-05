@@ -221,6 +221,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [mobileTapTargetEnabled, setMobileTapTargetEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<UpcomingPreferences>(() => typeof window === "undefined"
     ? { followedSourceIds: [], followedOrganizers: [] }
@@ -235,6 +236,14 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   useEffect(() => {
     window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const sync = () => setMobileTapTargetEnabled(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -441,6 +450,24 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                   return (
                     <article className={styles.event} key={event.externalId} data-expanded={expanded}>
                       <div className={styles.eventRow}>
+                        {mobileTapTargetEnabled && (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            aria-hidden={true}
+                            onClick={() => setExpandedId(expanded ? null : event.externalId)}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              zIndex: 3,
+                              padding: 0,
+                              border: 0,
+                              background: "transparent",
+                              cursor: "pointer",
+                              touchAction: "manipulation",
+                            }}
+                          />
+                        )}
                         <div className={styles.time}><strong>{eventTime(event)}</strong><span>{sourceLabel(event)}</span></div>
                         <button className={styles.eventCopy} type="button" aria-expanded={expanded} onClick={() => setExpandedId(expanded ? null : event.externalId)}>
                           <span className={styles.eventTitle}>{event.title}</span>
