@@ -1,7 +1,7 @@
 "use client";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { CalendarPlus, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
+import { CalendarPlus, ChevronDown, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchClientViewSnapshot,
@@ -10,6 +10,13 @@ import {
   UPCOMING_PREVIEW_CACHE,
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import {
+  rankUpcomingEvents,
+  scoreUpcomingEvent,
+  upcomingCalendarFit,
+  upcomingEventBadges,
+  whyUpcomingEvent,
+} from "@/lib/integrations/utd/upcoming-radar";
 import {
   UTD_MORE_UPCOMING_SOURCES,
   UTD_PRIMARY_UPCOMING_SOURCES,
@@ -30,37 +37,71 @@ interface UpcomingResponse {
   sourceUrl?: string;
 }
 
-const SOURCE_OPTIONS = [
-  { id: "soon", label: "Soon" },
+type RangeId = "for-you" | "today" | "week" | "weekend" | "all" | "following";
+type TopicId = "all" | "career" | "engineering" | "clubs" | "free-food" | "sports" | "arts" | "academic" | "research" | "innovation" | "honors";
+
+const RANGE_OPTIONS: Array<{ id: Exclude<RangeId, "following">; label: string }> = [
+  { id: "for-you", label: "For You" },
+  { id: "today", label: "Today" },
+  { id: "week", label: "Week" },
+  { id: "weekend", label: "Weekend" },
   { id: "all", label: "All" },
-  { id: "utd-clubs", label: "UTD Clubs" },
-  { id: "academic-calendar", label: "Academic" },
-  { id: "career-events", label: "Career" },
-  { id: "ecs-events", label: "ECS" },
-  { id: "student-organizations", label: "Student life" },
-  { id: "athletics-events", label: "Athletics" },
-  { id: "urec-events", label: "UREC" },
-  { id: "arts-events", label: "Arts" },
-  { id: "bass-events", label: "Bass" },
-  { id: "health-events", label: "Wellness" },
-  { id: "library-events", label: "Library" },
-  { id: "research-events", label: "Research" },
-  { id: "innovation-events", label: "Innovation" },
-  { id: "honors-events", label: "Honors" },
-] as const;
+];
 
-const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
-  SOURCE_OPTIONS.filter((source) => source.id !== "all" && source.id !== "soon").map((source) => [source.id, source.label]),
-);
+const TOPIC_OPTIONS: Array<{ id: TopicId; label: string }> = [
+  { id: "all", label: "All topics" },
+  { id: "career", label: "Career" },
+  { id: "engineering", label: "Engineering" },
+  { id: "clubs", label: "Clubs" },
+  { id: "free-food", label: "Free food" },
+  { id: "sports", label: "Sports" },
+  { id: "arts", label: "Arts" },
+  { id: "academic", label: "Academic" },
+  { id: "research", label: "Research" },
+  { id: "innovation", label: "Innovation" },
+  { id: "honors", label: "Honors" },
+];
+
+const SOURCE_LABELS: Record<string, string> = {
+  "comet-calendar": "Comet Calendar",
+  "utd-clubs": "UTD Clubs",
+  "academic-calendar": "Academic",
+  "career-events": "Career",
+  "ecs-events": "ECS",
+  "student-organizations": "Student life",
+  "athletics-events": "Athletics",
+  "urec-events": "UREC",
+  "arts-events": "Arts",
+  "bass-events": "Bass",
+  "health-events": "Wellness",
+  "library-events": "Library",
+  "research-events": "Research",
+  "innovation-events": "Innovation",
+  "honors-events": "Honors",
+};
+
 const UPCOMING_STORAGE_KEY = "lifeos.upcoming.v1";
+const DAY_MS = 24 * 60 * 60 * 1_000;
 
-function readFollowedSources(): string[] {
+interface UpcomingPreferences {
+  followedSourceIds: string[];
+  followedOrganizers: string[];
+}
+
+function readUpcomingPreferences(): UpcomingPreferences {
   try {
     const raw = window.localStorage.getItem(UPCOMING_STORAGE_KEY);
-    const ids = raw ? (JSON.parse(raw) as { followedSourceIds?: unknown }).followedSourceIds : [];
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+    const parsed = raw ? JSON.parse(raw) as { followedSourceIds?: unknown; followedOrganizers?: unknown } : {};
+    return {
+      followedSourceIds: Array.isArray(parsed.followedSourceIds)
+        ? parsed.followedSourceIds.filter((id): id is string => typeof id === "string")
+        : [],
+      followedOrganizers: Array.isArray(parsed.followedOrganizers)
+        ? parsed.followedOrganizers.filter((name): name is string => typeof name === "string")
+        : [],
+    };
   } catch {
-    return [];
+    return { followedSourceIds: [], followedOrganizers: [] };
   }
 }
 
@@ -79,8 +120,13 @@ function eventIsInCalendar(candidate: UtdEventCandidate, calendarEvents: LifeOSE
 }
 
 function sourceLabel(event: UtdEventCandidate): string {
+  if (event.organizer && event.sourceIds.includes("utd-clubs")) return event.organizer;
   const classified = event.sourceIds.find((source) => source !== "comet-calendar" && SOURCE_LABELS[source]);
   return classified ? SOURCE_LABELS[classified] : "Comet Calendar";
+}
+
+function followableSource(event: UtdEventCandidate): string {
+  return event.sourceIds.find((source) => source !== "comet-calendar" && SOURCE_LABELS[source]) ?? "comet-calendar";
 }
 
 function dayKey(event: UtdEventCandidate): string {
@@ -105,6 +151,63 @@ function eventTime(event: UtdEventCandidate): string {
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
+function shortEventDate(event: UtdEventCandidate): string {
+  return new Date(event.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+function startOfLocalDay(value: number): number {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function weekendWindow(now: number): [number, number] {
+  const date = new Date(startOfLocalDay(now));
+  const day = date.getDay();
+  if (day === 0) date.setDate(date.getDate() - 1);
+  else if (day !== 6) date.setDate(date.getDate() + (6 - day));
+  const start = date.getTime();
+  return [start, start + 2 * DAY_MS];
+}
+
+function eventMatchesRange(event: UtdEventCandidate, range: RangeId, now: number, preferences: UpcomingPreferences, calendarEvents: LifeOSEvent[], searching: boolean): boolean {
+  const start = Date.parse(event.start);
+  if (!Number.isFinite(start)) return false;
+  if (range === "all") return true;
+  if (range === "today") return start >= startOfLocalDay(now) && start < startOfLocalDay(now) + DAY_MS;
+  if (range === "week") return start >= now && start <= now + 7 * DAY_MS;
+  if (range === "weekend") {
+    const [weekendStart, weekendEnd] = weekendWindow(now);
+    return start >= weekendStart && start < weekendEnd;
+  }
+  if (range === "following") {
+    const followsSource = event.sourceIds.some((id) => preferences.followedSourceIds.includes(id));
+    const followsOrganizer = Boolean(event.organizer && preferences.followedOrganizers.some((name) => name.toLowerCase() === event.organizer?.toLowerCase()));
+    return followsSource || followsOrganizer;
+  }
+  if (start < now || start > now + 21 * DAY_MS) return false;
+  return searching || scoreUpcomingEvent(event, {
+    now,
+    calendarEvents,
+    followedSourceIds: preferences.followedSourceIds,
+    followedOrganizers: preferences.followedOrganizers,
+  }) >= 8;
+}
+
+function eventMatchesTopic(event: UtdEventCandidate, topic: TopicId): boolean {
+  if (topic === "all") return true;
+  if (topic === "career") return event.sourceIds.includes("career-events") || upcomingEventBadges(event).some((badge) => badge.id === "career");
+  if (topic === "engineering") return event.sourceIds.includes("ecs-events") || /engineering|robotics?|embedded|hardware|controls?|automation/i.test(`${event.title} ${event.description ?? ""}`);
+  if (topic === "clubs") return event.sourceIds.includes("utd-clubs") || event.sourceIds.includes("student-organizations");
+  if (topic === "free-food") return upcomingEventBadges(event).some((badge) => badge.id === "free-food");
+  if (topic === "sports") return event.sourceIds.includes("athletics-events") || event.sourceIds.includes("urec-events");
+  if (topic === "arts") return event.sourceIds.includes("arts-events") || event.sourceIds.includes("bass-events");
+  if (topic === "academic") return event.sourceIds.includes("academic-calendar");
+  if (topic === "research") return event.sourceIds.includes("research-events");
+  if (topic === "innovation") return event.sourceIds.includes("innovation-events");
+  return event.sourceIds.includes("honors-events");
+}
+
 export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) {
   const [initialSnapshot] = useState<UpcomingResponse | null>(() => (
     readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
@@ -114,32 +217,37 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   const [events, setEvents] = useState<UtdEventCandidate[]>(initialSnapshot?.events ?? []);
   const [loading, setLoading] = useState(!hasInitialEvents);
   const [expanding, setExpanding] = useState(hasInitialEvents);
-  const [soonReference, setSoonReference] = useState(() => Date.now());
+  const [nowReference, setNowReference] = useState(() => Date.now());
   const [refreshVersion, setRefreshVersion] = useState(0);
   const hasVisibleEvents = hasInitialEvents || refreshVersion > 0;
   const [query, setQuery] = useState("");
-  const [source, setSource] = useState("soon");
+  const [range, setRange] = useState<RangeId>("for-you");
+  const [topic, setTopic] = useState<TopicId>("all");
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [followedSources, setFollowedSources] = useState<string[]>(() => typeof window === "undefined" ? [] : readFollowedSources());
+  const [preferences, setPreferences] = useState<UpcomingPreferences>(() => typeof window === "undefined"
+    ? { followedSourceIds: [], followedOrganizers: [] }
+    : readUpcomingPreferences());
 
   useEffect(() => {
-    const refresh = () => setFollowedSources(readFollowedSources());
+    const refresh = () => setPreferences(readUpcomingPreferences());
     window.addEventListener("lifeos:upcoming-updated", refresh);
     return () => window.removeEventListener("lifeos:upcoming-updated", refresh);
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify({ followedSourceIds: followedSources }));
-  }, [followedSources]);
+    window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify(preferences));
+    window.dispatchEvent(new Event("lifeos:upcoming-updated"));
+  }, [preferences]);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(!hasVisibleEvents);
       setExpanding(hasVisibleEvents);
-      setSoonReference(Date.now());
+      setNowReference(Date.now());
       setError(null);
       let hasPreview = hasVisibleEvents;
       try {
@@ -178,17 +286,26 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
     return () => { cancelled = true; };
   }, [hasVisibleEvents, refreshVersion]);
 
+  const rankingOptions = useMemo(() => ({
+    now: nowReference,
+    calendarEvents,
+    followedSourceIds: preferences.followedSourceIds,
+    followedOrganizers: preferences.followedOrganizers,
+  }), [calendarEvents, nowReference, preferences.followedOrganizers, preferences.followedSourceIds]);
+
+  const availableTopics = useMemo(() => new Set<TopicId>([
+    "all",
+    ...TOPIC_OPTIONS.filter((option) => option.id !== "all" && events.some((event) => eventMatchesTopic(event, option.id))).map((option) => option.id),
+  ]), [events]);
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const soonCutoff = soonReference + 14 * 24 * 60 * 60 * 1_000;
-    return events.filter((event) => {
-      if (source === "soon" && Date.parse(event.start) > soonCutoff) return false;
-      if (source === "following" && !event.sourceIds.some((id) => followedSources.includes(id))) return false;
-      if (source !== "all" && source !== "soon" && source !== "following" && !event.sourceIds.includes(source)) return false;
-      if (!needle) return true;
-      return `${event.title} ${event.location ?? ""} ${event.description ?? ""}`.toLowerCase().includes(needle);
-    });
-  }, [events, followedSources, query, soonReference, source]);
+    return events
+      .filter((event) => eventMatchesRange(event, range, nowReference, preferences, calendarEvents, Boolean(needle)))
+      .filter((event) => eventMatchesTopic(event, topic))
+      .filter((event) => !needle || `${event.title} ${event.location ?? ""} ${event.description ?? ""} ${event.organizer ?? ""}`.toLowerCase().includes(needle))
+      .sort((left, right) => left.start.localeCompare(right.start));
+  }, [calendarEvents, events, nowReference, preferences, query, range, topic]);
 
   const grouped = useMemo(() => {
     const groups = new Map<string, UtdEventCandidate[]>();
@@ -199,7 +316,20 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
     return [...groups.entries()];
   }, [filtered]);
 
-  const availableSources = useMemo(() => new Set(events.flatMap((event) => event.sourceIds)), [events]);
+  const worthCheckingOut = useMemo(() => {
+    if (range !== "for-you" || query.trim()) return [];
+    const pool = events
+      .filter((event) => {
+        const start = Date.parse(event.start);
+        return start >= nowReference && start <= nowReference + 14 * DAY_MS && eventMatchesTopic(event, topic) && !eventIsInCalendar(event, calendarEvents);
+      });
+    const ranked = rankUpcomingEvents(pool, rankingOptions).filter((event) => scoreUpcomingEvent(event, rankingOptions) >= 18);
+    const conflictFree = ranked.filter((event) => upcomingCalendarFit(event, calendarEvents).status !== "conflict");
+    return (conflictFree.length >= 2 ? conflictFree : ranked).slice(0, 4);
+  }, [calendarEvents, events, nowReference, query, range, rankingOptions, topic]);
+
+  const hasFollowing = preferences.followedSourceIds.length > 0 || preferences.followedOrganizers.length > 0;
+
   async function addEvent(event: UtdEventCandidate) {
     setAdding(event.externalId);
     setError(null);
@@ -213,6 +343,27 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
     }
   }
 
+  function toggleOrganizerFollow(organizer: string) {
+    setPreferences((current) => {
+      const alreadyFollowing = current.followedOrganizers.some((name) => name.toLowerCase() === organizer.toLowerCase());
+      return {
+        ...current,
+        followedOrganizers: alreadyFollowing
+          ? current.followedOrganizers.filter((name) => name.toLowerCase() !== organizer.toLowerCase())
+          : [...current.followedOrganizers, organizer],
+      };
+    });
+  }
+
+  function toggleSourceFollow(sourceId: string) {
+    setPreferences((current) => ({
+      ...current,
+      followedSourceIds: current.followedSourceIds.includes(sourceId)
+        ? current.followedSourceIds.filter((id) => id !== sourceId)
+        : [...current.followedSourceIds, sourceId],
+    }));
+  }
+
   return (
     <div className={`view ${styles.view}`} data-upcoming-view="true">
       <header className={styles.header}>
@@ -222,26 +373,60 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
       <div className={styles.tools}>
         <label>
           <Search aria-hidden="true" size={17} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search events, places, or topics" aria-label="Search upcoming events" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search events, places, clubs, or topics" aria-label="Search upcoming events" />
         </label>
         <button type="button" onClick={() => setRefreshVersion((version) => version + 1)} disabled={loading || expanding}>
           <RefreshCw aria-hidden="true" size={15} /> {loading || expanding ? "Checking" : "Refresh"}
         </button>
       </div>
 
-      <nav className={styles.filters} aria-label="Filter upcoming events by source">
-        {followedSources.length > 0 && <button type="button" data-active={source === "following"} onClick={() => setSource("following")}><Star size={11} fill="currentColor" /> Following</button>}
-        {SOURCE_OPTIONS.filter((option) => option.id === "all" || option.id === "soon" || availableSources.has(option.id)).map((option) => (
-          <button type="button" key={option.id} data-active={source === option.id} onClick={() => setSource(option.id)}>
-            {option.label}
-          </button>
+      <nav className={styles.rangeFilters} aria-label="Choose upcoming time range">
+        {RANGE_OPTIONS.map((option) => (
+          <button type="button" key={option.id} data-active={range === option.id} onClick={() => setRange(option.id)}>{option.label}</button>
         ))}
-        {source !== "all" && source !== "soon" && source !== "following" && <button className={styles.followButton} type="button" data-following={followedSources.includes(source)} onClick={() => setFollowedSources((current) => current.includes(source) ? current.filter((id) => id !== source) : [...current, source])}>
-          <Star size={11} fill={followedSources.includes(source) ? "currentColor" : "none"} /> {followedSources.includes(source) ? "Following" : "Follow source"}
-        </button>}
+        {hasFollowing && <button type="button" data-active={range === "following"} onClick={() => setRange("following")}><Star size={11} fill="currentColor" /> Following</button>}
+      </nav>
+
+      <nav className={styles.topicFilters} aria-label="Filter upcoming events by topic">
+        {TOPIC_OPTIONS.filter((option) => availableTopics.has(option.id)).map((option) => (
+          <button type="button" key={option.id} data-active={topic === option.id} onClick={() => setTopic(option.id)}>{option.label}</button>
+        ))}
       </nav>
 
       {error && <div className={styles.alert} role="alert"><span>{error}</span><button type="button" onClick={() => setRefreshVersion((version) => version + 1)}>Try again</button></div>}
+
+      {!loading && worthCheckingOut.length > 0 && (
+        <section className={styles.spotlight} aria-labelledby="worth-checking-out-heading">
+          <header>
+            <div>
+              <span>FOR YOU</span>
+              <h2 id="worth-checking-out-heading">Worth checking out</h2>
+            </div>
+          </header>
+          <div className={styles.spotlightGrid}>
+            {worthCheckingOut.map((event) => {
+              const badges = upcomingEventBadges(event).slice(0, 3);
+              const fit = upcomingCalendarFit(event, calendarEvents);
+              const inCalendar = added.has(event.externalId) || eventIsInCalendar(event, calendarEvents);
+              return (
+                <article className={styles.spotlightCard} key={event.externalId}>
+                  <div className={styles.spotlightMeta}><span>{shortEventDate(event)} · {eventTime(event)}</span><span>{sourceLabel(event)}</span></div>
+                  <h3>{event.title}</h3>
+                  <p>{event.location || "UT Dallas"}</p>
+                  {badges.length > 0 && <div className={styles.badges}>{badges.map((badge) => <span key={badge.id}>{badge.label}</span>)}</div>}
+                  <div className={styles.spotlightReason}>{whyUpcomingEvent(event, rankingOptions)} · <span data-fit={fit.status}>{fit.label}</span></div>
+                  <div className={styles.spotlightActions}>
+                    <button type="button" disabled={inCalendar || adding === event.externalId} onClick={() => void addEvent(event)}>
+                      <CalendarPlus aria-hidden="true" size={14} /> {inCalendar ? "Added" : adding === event.externalId ? "Adding…" : "Add"}
+                    </button>
+                    <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} on its official source`}><ExternalLink aria-hidden="true" size={14} /></a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {loading ? (
         <div className={styles.loading} aria-label="Loading upcoming events">{[0, 1, 2, 3, 4].map((item) => <span key={item} />)}</div>
@@ -249,7 +434,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         <section className={styles.empty}>
           <CalendarPlus aria-hidden="true" size={24} />
           <h2>No matching events</h2>
-          <p>Try another source or clear the search.</p>
+          <p>Try another time range, topic, or search.</p>
         </section>
       ) : (
         <div className={styles.days}>
@@ -259,20 +444,53 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
               <div>
                 {items.map((event) => {
                   const inCalendar = added.has(event.externalId) || eventIsInCalendar(event, calendarEvents);
+                  const badges = upcomingEventBadges(event).slice(0, 2);
+                  const fit = upcomingCalendarFit(event, calendarEvents);
+                  const expanded = expandedId === event.externalId;
+                  const sourceId = followableSource(event);
+                  const sourceFollowing = preferences.followedSourceIds.includes(sourceId);
+                  const organizerFollowing = Boolean(event.organizer && preferences.followedOrganizers.some((name) => name.toLowerCase() === event.organizer?.toLowerCase()));
                   return (
-                    <article key={event.externalId}>
-                      <div className={styles.time}><strong>{eventTime(event)}</strong><span>{sourceLabel(event)}</span></div>
-                      <div className={styles.eventCopy}>
-                        <h3>{event.title}</h3>
-                        <p>{event.location || "UT Dallas"}</p>
-                      </div>
-                      <div className={styles.actions}>
-                        <button type="button" disabled={inCalendar || adding === event.externalId} onClick={() => void addEvent(event)}>
-                          <CalendarPlus aria-hidden="true" size={15} />
-                          {inCalendar ? "Added" : adding === event.externalId ? "Adding…" : "Add"}
+                    <article className={styles.event} key={event.externalId} data-expanded={expanded}>
+                      <div className={styles.eventRow}>
+                        <div className={styles.time}><strong>{eventTime(event)}</strong><span>{sourceLabel(event)}</span></div>
+                        <button className={styles.eventCopy} type="button" aria-expanded={expanded} onClick={() => setExpandedId(expanded ? null : event.externalId)}>
+                          <span className={styles.eventTitle}>{event.title}</span>
+                          <span className={styles.eventSubline}>{event.location || "UT Dallas"}</span>
+                          {badges.length > 0 && <span className={styles.inlineBadges}>{badges.map((badge) => <span key={badge.id}>{badge.label}</span>)}</span>}
+                          <ChevronDown className={styles.chevron} aria-hidden="true" size={14} />
                         </button>
-                        <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} on its official source`}><ExternalLink aria-hidden="true" size={15} /></a>
+                        <div className={styles.actions}>
+                          <button type="button" disabled={inCalendar || adding === event.externalId} onClick={() => void addEvent(event)}>
+                            <CalendarPlus aria-hidden="true" size={15} />
+                            {inCalendar ? "Added" : adding === event.externalId ? "Adding…" : "Add"}
+                          </button>
+                          <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} on its official source`}><ExternalLink aria-hidden="true" size={15} /></a>
+                        </div>
                       </div>
+                      {expanded && (
+                        <div className={styles.eventDetails}>
+                          {event.description && <p>{event.description}</p>}
+                          <div className={styles.detailMeta}>
+                            {event.organizer && <span>Hosted by {event.organizer}</span>}
+                            <span>{sourceLabel(event)}</span>
+                            <span data-fit={fit.status}>{fit.label}</span>
+                          </div>
+                          {upcomingEventBadges(event).length > 0 && <div className={styles.badges}>{upcomingEventBadges(event).map((badge) => <span key={badge.id}>{badge.label}</span>)}</div>}
+                          <div className={styles.detailActions}>
+                            {event.organizer ? (
+                              <button type="button" data-following={organizerFollowing} onClick={() => toggleOrganizerFollow(event.organizer!)}>
+                                <Star size={12} fill={organizerFollowing ? "currentColor" : "none"} /> {organizerFollowing ? `Following ${event.organizer}` : `Follow ${event.organizer}`}
+                              </button>
+                            ) : (
+                              <button type="button" data-following={sourceFollowing} onClick={() => toggleSourceFollow(sourceId)}>
+                                <Star size={12} fill={sourceFollowing ? "currentColor" : "none"} /> {sourceFollowing ? `Following ${SOURCE_LABELS[sourceId] ?? sourceId}` : `Follow ${SOURCE_LABELS[sourceId] ?? sourceId}`}
+                              </button>
+                            )}
+                            <a href={event.url} target="_blank" rel="noreferrer">Official source <ExternalLink aria-hidden="true" size={12} /></a>
+                          </div>
+                        </div>
+                      )}
                     </article>
                   );
                 })}
