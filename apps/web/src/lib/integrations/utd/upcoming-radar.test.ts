@@ -1,0 +1,94 @@
+import type { Event as LifeOSEvent } from "@lifeos/core";
+import { describe, expect, it } from "vitest";
+import type { UtdEventCandidate } from "./localist";
+import {
+  rankUpcomingEvents,
+  scoreUpcomingEvent,
+  upcomingCalendarFit,
+  upcomingEventBadges,
+  whyUpcomingEvent,
+} from "./upcoming-radar";
+
+const NOW = Date.parse("2026-09-05T12:00:00Z");
+
+function candidate(overrides: Partial<UtdEventCandidate> = {}): UtdEventCandidate {
+  return {
+    externalId: "event-1",
+    title: "Campus Event",
+    start: "2026-09-06T18:00:00.000Z",
+    end: "2026-09-06T19:00:00.000Z",
+    allDay: false,
+    url: "https://example.com/event",
+    sourceIds: ["comet-calendar"],
+    ...overrides,
+  };
+}
+
+function calendarEvent(overrides: Partial<LifeOSEvent> = {}): LifeOSEvent {
+  return {
+    id: "life-event-1",
+    createdAt: "2026-09-01T00:00:00.000Z",
+    updatedAt: "2026-09-01T00:00:00.000Z",
+    title: "Calc 3",
+    start: "2026-09-06T18:30:00.000Z",
+    end: "2026-09-06T19:30:00.000Z",
+    category: "Academic",
+    schedulingType: "fixed",
+    ...overrides,
+  };
+}
+
+describe("Upcoming radar", () => {
+  it("extracts high-value event badges without duplicating generic free", () => {
+    const badges = upcomingEventBadges(candidate({
+      title: "Employer Night with Free Chick-fil-A Giveaway",
+      description: "RSVP required. Meet recruiters for internship opportunities.",
+      sourceIds: ["comet-calendar", "career-events"],
+    }));
+
+    expect(badges.map((badge) => badge.id)).toEqual(expect.arrayContaining([
+      "free-food",
+      "giveaway",
+      "rsvp",
+      "career",
+    ]));
+    expect(badges.some((badge) => badge.id === "free")).toBe(false);
+  });
+
+  it("detects calendar conflicts while ignoring an already-added copy", () => {
+    const event = candidate();
+    expect(upcomingCalendarFit(event, [calendarEvent()])).toMatchObject({
+      status: "conflict",
+      conflictTitle: "Calc 3",
+    });
+
+    expect(upcomingCalendarFit(event, [calendarEvent({
+      notes: `Imported from UT Dallas\nUTD event ID: ${event.externalId}`,
+    })])).toEqual({ status: "free", label: "Free at this time" });
+  });
+
+  it("ranks relevant, free-time career and robotics events over conflicting generic events", () => {
+    const robotics = candidate({
+      externalId: "robotics",
+      title: "Comet Robotics Embedded Systems Workshop",
+      description: "Free food provided. Internship recruiters will attend.",
+      organizer: "Comet Robotics",
+      sourceIds: ["utd-clubs", "student-organizations", "ecs-events"],
+    });
+    const generic = candidate({
+      externalId: "generic",
+      title: "General Campus Talk",
+      start: "2026-09-06T18:30:00.000Z",
+      end: "2026-09-06T19:30:00.000Z",
+    });
+
+    const options = {
+      now: NOW,
+      calendarEvents: [calendarEvent()],
+      followedOrganizers: ["Comet Robotics"],
+    };
+    expect(scoreUpcomingEvent(robotics, options)).toBeGreaterThan(scoreUpcomingEvent(generic, options));
+    expect(rankUpcomingEvents([generic, robotics], options)[0]?.externalId).toBe("robotics");
+    expect(whyUpcomingEvent(robotics, options)).toBe("You follow Comet Robotics");
+  });
+});
