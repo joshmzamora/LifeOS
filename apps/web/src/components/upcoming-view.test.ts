@@ -50,6 +50,9 @@ describe("Upcoming events view", () => {
     expect(view).toContain("showMobileFilters");
     expect(view).toContain("mobileFilterSheet");
     expect(view).toContain("mobileDetailHeader");
+    expect(view).toContain("mobileTapTargetEnabled");
+    expect(view).toContain('window.matchMedia("(max-width: 720px)")');
+    expect(view).toContain('touchAction: "manipulation"');
     expect(view).toContain('data-mobile-primary={option.id === "for-you" || option.id === "today" || option.id === "week"}');
     expect(css).toContain("env(safe-area-inset-bottom)");
     expect(css).toContain("font-size: 16px");
