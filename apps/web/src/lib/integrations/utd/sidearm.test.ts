@@ -23,22 +23,33 @@ describe("UTD Athletics normalization", () => {
     expect(Date.parse(event.end) - Date.parse(event.start)).toBe(2 * 60 * 60 * 1_000);
   });
 
-  it("merges matching Athletics and Comet Calendar events", () => {
+  it("merges matching events while keeping the richest metadata", () => {
     const localist: UtdEventCandidate = {
       externalId: "localist:1:1",
       title: "Men's Soccer at Hawaii Pacific",
       start: "2026-09-05T04:30:00.000Z",
       end: "2026-09-05T06:30:00.000Z",
       allDay: false,
+      description: "Match",
+      location: "Away",
       url: "https://calendar.utdallas.edu/event/1",
-      sourceIds: ["comet-calendar", "athletics-events"],
+      sourceIds: ["comet-calendar"],
     };
     const sidearm: UtdEventCandidate = {
       ...localist,
       externalId: "sidearm:9313",
+      description: "Hawaii Invitational opening match",
+      location: "Waipahu, Hawaii",
+      organizer: "UT Dallas Athletics",
       sourceIds: ["athletics-events"],
     };
 
-    expect(mergeUtdEventSources([localist], [sidearm])).toEqual([localist]);
+    expect(mergeUtdEventSources([localist], [sidearm])).toEqual([expect.objectContaining({
+      externalId: "localist:1:1",
+      description: "Hawaii Invitational opening match",
+      location: "Waipahu, Hawaii",
+      organizer: "UT Dallas Athletics",
+      sourceIds: ["comet-calendar", "athletics-events"],
+    })]);
   });
 });
