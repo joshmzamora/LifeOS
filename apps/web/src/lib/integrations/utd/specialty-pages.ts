@@ -115,12 +115,15 @@ function eventStart(dateMs: number, context: string): number {
   return date.getTime();
 }
 
-function nearbyContext(html: string, start: number, end: number): string {
-  return stripHtml(html.slice(Math.max(0, start - 220), Math.min(html.length, end + 620))).replace(/\s+/g, " ");
+function nearbyContexts(html: string, start: number, end: number): { before: string; after: string } {
+  return {
+    before: stripHtml(html.slice(Math.max(0, start - 220), start)).replace(/\s+/g, " "),
+    after: stripHtml(html.slice(end, Math.min(html.length, end + 620))).replace(/\s+/g, " "),
+  };
 }
 
 function eventLocation(context: string): string | undefined {
-  const match = context.match(/\b(?:Location|Where)\s*:?\s*([^|•]{3,100}?)(?=\s+(?:Date|When|Time|Register|Learn|Details|$))/i);
+  const match = context.match(/\b(?:Location|Where)\s*:?\s*([^|•]{3,100}?)(?=\s+(?:Date|When|Time|Register|Learn|Details)\b|$)/i);
   return match?.[1]?.trim();
 }
 
@@ -152,15 +155,18 @@ export function normalizeSpecialtyPage(
     const title = cleanTitle(match[2]);
     if (title.length < 5 || title.length > 180 || GENERIC_TITLES.test(title)) continue;
     const index = match.index ?? 0;
-    const context = nearbyContext(html, index, index + match[0].length);
-    const parsedDate = parseDate(`${title} ${context}`, now);
+    const { before, after } = nearbyContexts(html, index, index + match[0].length);
+    const afterDate = parseDate(`${title} ${after}`, now);
+    const parsedDate = afterDate ?? parseDate(`${title} ${before}`, now);
     if (parsedDate === null) continue;
-    const start = eventStart(parsedDate, `${title} ${context}`);
+    const timingContext = afterDate !== null ? `${title} ${after}` : `${title} ${before} ${after}`;
+    const start = eventStart(parsedDate, timingContext);
     if (start < now - 3 * 60 * 60 * 1_000 || start > cutoff) continue;
-    const time = parseTime(`${title} ${context}`);
+    const time = parseTime(timingContext);
     const end = start + (time ? 60 : 24 * 60) * 60 * 1_000;
     const href = absoluteUrl(match[1], source.url);
-    const location = eventLocation(context);
+    const location = eventLocation(after);
+    const context = `${before} ${title} ${after}`.replace(/\s+/g, " ").trim();
 
     candidates.push({
       externalId: externalId(source.id, title, start),
