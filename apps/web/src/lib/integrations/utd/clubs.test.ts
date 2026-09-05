@@ -29,7 +29,8 @@ describe("UTD Clubs events", () => {
       start: "2026-09-06T23:00:00.000Z",
       end: "2026-09-07T00:00:00.000Z",
       location: "ECSW 1.315",
-      description: expect.stringContaining("Hosted by Comet Robotics"),
+      organizer: "Comet Robotics",
+      description: "Meet the team and learn about current projects.",
       sourceIds: ["utd-clubs", "student-organizations"],
       url: "https://clubs.utdnebula.com/events/club-event-1",
     })]);
