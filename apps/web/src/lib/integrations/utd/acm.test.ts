@@ -21,7 +21,7 @@ describe("ACM UTD public events", () => {
       location: "ECSW 1.315",
       organizer: "ACM UTD",
       url: "https://acmutd.co/events",
-      sourceIds: ["acm-utd", "student-organizations", "ecs-events"],
+      sourceIds: ["acm-utd", "ecs-events", "student-organizations"],
     });
     expect(Date.parse(event.end) - Date.parse(event.start)).toBe(60 * 60 * 1_000);
   });
