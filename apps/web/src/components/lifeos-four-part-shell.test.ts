@@ -25,10 +25,15 @@ describe("LifeOS four-part shell", () => {
 
   it("uses live UTD endpoints and keeps a verified Dining Hall West menu fallback", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
+    const cache = read("../lib/integrations/utd/client-view-cache.ts");
 
-    expect(shell).toContain('fetch("/api/integrations/utd/campus-status"');
-    expect(shell).toContain('fetch("/api/integrations/utd/dining"');
-    expect(shell).toContain("/api/integrations/utd/dining/menu?locationId=");
+    expect(shell).toContain("CAMPUS_STATUS_CACHE");
+    expect(shell).toContain("DINING_STATUS_CACHE");
+    expect(shell).toContain("diningMenuCache");
+    expect(shell).toContain("readClientViewSnapshot");
+    expect(cache).toContain('url: "/api/integrations/utd/campus-status"');
+    expect(cache).toContain('url: "/api/integrations/utd/dining"');
+    expect(cache).toContain("/api/integrations/utd/dining/menu?locationId=");
     expect(shell).toContain('const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b"');
     expect(shell).not.toMatch(/crowd(?:ed|ing)?\s*(?:level|score|estimate)/i);
   });

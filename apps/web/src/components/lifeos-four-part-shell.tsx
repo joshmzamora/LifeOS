@@ -13,10 +13,17 @@ import {
   Search,
   UtensilsCrossed,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { allGymExercises, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
+import {
+  CAMPUS_STATUS_CACHE,
+  DINING_STATUS_CACHE,
+  diningMenuCache,
+  fetchClientViewSnapshot,
+  readClientViewSnapshot,
+} from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningDayId, type UtdDiningDaySchedule, type UtdDiningLocation, type UtdDiningMenuPeriod, type UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -189,42 +196,50 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
       : showTracker
         ? "tracker"
         : "gym");
-  const [campus, setCampus] = useState<CampusStatusResponse | null>(null);
-  const [dining, setDining] = useState<DiningResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialCampus] = useState(() => readClientViewSnapshot<CampusStatusResponse>(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.maxAgeMs));
+  const [initialDining] = useState(() => section === "gym" ? null : readClientViewSnapshot<DiningResponse>(DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.maxAgeMs));
+  const [campus, setCampus] = useState<CampusStatusResponse | null>(initialCampus);
+  const [dining, setDining] = useState<DiningResponse | null>(initialDining);
+  const [loading, setLoading] = useState(() => !initialCampus && (section === "gym" || !initialDining));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const initialLoadIsQuiet = useRef(Boolean(initialCampus && (section === "gym" || initialDining)));
 
-  const loadCampus = useCallback(async (quiet = false) => {
+  const loadCampus = useCallback(async (quiet = false, force = quiet) => {
     if (quiet) setRefreshing(true);
     else setLoading(true);
     setError("");
     try {
-      const [campusResponse, diningResponse] = await Promise.all([
-        fetch("/api/integrations/utd/campus-status", { cache: "no-store" }),
-        fetch("/api/integrations/utd/dining", { cache: "no-store" }),
-      ]);
-      if (!campusResponse.ok || !diningResponse.ok) throw new Error("Live UTD status could not be loaded.");
-      const [campusBody, diningBody] = await Promise.all([
-        campusResponse.json() as Promise<CampusStatusResponse>,
-        diningResponse.json() as Promise<DiningResponse>,
-      ]);
-      setCampus(campusBody);
-      setDining(diningBody);
+      const tasks: Array<Promise<unknown>> = [
+        fetchClientViewSnapshot<CampusStatusResponse>(
+          CAMPUS_STATUS_CACHE.key,
+          CAMPUS_STATUS_CACHE.url,
+          { ...CAMPUS_STATUS_CACHE, force },
+        ).then(setCampus),
+      ];
+      if (section !== "gym") {
+        tasks.push(fetchClientViewSnapshot<DiningResponse>(
+          DINING_STATUS_CACHE.key,
+          DINING_STATUS_CACHE.url,
+          { ...DINING_STATUS_CACHE, force },
+        ).then(setDining));
+      }
+      const results = await Promise.allSettled(tasks);
+      if (results.every((result) => result.status === "rejected")) throw new Error("Live UTD status could not be loaded.");
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
+      if (!quiet) setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [section]);
 
   useEffect(() => {
     const hash = window.location.hash.slice(1) as LifeOSPart;
     const hashTimer = availableParts.some((part) => part.id === hash)
       ? window.setTimeout(() => setActivePart(hash), 0)
       : undefined;
-    const loadTimer = window.setTimeout(() => void loadCampus(), 0);
+    const loadTimer = window.setTimeout(() => void loadCampus(initialLoadIsQuiet.current, false), 0);
     return () => {
       if (hashTimer !== undefined) window.clearTimeout(hashTimer);
       window.clearTimeout(loadTimer);
@@ -268,6 +283,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
       menuUrl: DHW_MENU_URL,
     } satisfies UtdDiningLocation
     : undefined;
+  const contentLoading = loading && !campus && (section === "gym" || !dining);
 
   return (
     <div className="four-part-shell" data-active-view={activePart} data-embedded={embedded || undefined}>
@@ -331,9 +347,9 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
 
         <section className="four-part-content" aria-live="polite">
           {activePart === "tracker" && <TrackerDashboardV2 embedded showStudyPanel={false} />}
-          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={loading} />}
-          {activePart === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={loading} onOpenDining={() => choosePart("dining")} />}
-          {activePart === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading} />}
+          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
+          {activePart === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={() => choosePart("dining")} />}
+          {activePart === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
         </section>
       </main>
 
@@ -553,25 +569,32 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
 
   useEffect(() => {
     if (!location?.id) return;
-    const controller = new AbortController();
+    let cancelled = false;
+    const locationId = location.id;
     const load = async () => {
-      setLoading(true);
+      const cache = diningMenuCache(locationId, date);
+      const cached = readClientViewSnapshot<MenuResponse>(cache.key, cache.maxAgeMs);
+      setLoading(!cached);
       setError("");
+      if (cached) {
+        setMenu(cached);
+        setPeriodId(preferredDiningMenuPeriodId(cached.periods, date) ?? "");
+        setFollowCurrentPeriod(true);
+      }
       try {
-        const response = await fetch(`/api/integrations/utd/dining/menu?locationId=${encodeURIComponent(location.id ?? "")}&date=${date}`, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error("Dining Hall West menu could not be loaded.");
-        const body = await response.json() as MenuResponse;
+        const body = await fetchClientViewSnapshot<MenuResponse>(cache.key, cache.url, cache);
+        if (cancelled) return;
         setMenu(body);
         setPeriodId(preferredDiningMenuPeriodId(body.periods, date) ?? "");
         setFollowCurrentPeriod(true);
       } catch (loadError) {
-        if ((loadError as { name?: string }).name !== "AbortError") setError(loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.");
+        if (!cancelled && !cached) setError(loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     void load();
-    return () => controller.abort();
+    return () => { cancelled = true; };
   }, [date, location?.id]);
 
   const resolvedPeriodId = followCurrentPeriod && menu

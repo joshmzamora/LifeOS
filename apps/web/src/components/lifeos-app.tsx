@@ -15,6 +15,7 @@ import { SimpleTodoView } from "@/components/simple-todo-view";
 import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
+import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import {
   clearEditorRecoveryState,
   readEditorRecoveryState,
@@ -94,8 +95,13 @@ export function LifeOSApp() {
   const toggleTaskStore = store.toggleTask;
 
   const changeActiveView = useCallback((view: AppView) => {
+    if (view === "upcoming" || view === "utd" || view === "gym") warmLifeOSView(view);
     setActiveView(view);
     saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
+  }, []);
+
+  useEffect(() => {
+    warmLifeOSView();
   }, []);
 
   const changeSelectedDate = useCallback((date: Date) => {
