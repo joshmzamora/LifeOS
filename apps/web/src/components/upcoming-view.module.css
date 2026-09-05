@@ -267,10 +267,8 @@
 }
 
 .sourceNote {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+  display: grid;
+  gap: 12px;
   margin-top: 26px;
   padding-top: 13px;
   border-top: 1px solid var(--line);
@@ -278,11 +276,15 @@
   font-size: 9px;
 }
 
-.sourceNote > div {
+.primarySources {
   display: flex;
   align-items: center;
   gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+
+.primarySources::-webkit-scrollbar { display: none; }
 
 .sourceNote a {
   flex: 0 0 auto;
@@ -292,6 +294,43 @@
   color: var(--green);
   font-weight: 700;
   text-decoration: none;
+}
+
+.moreSources {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.moreSources summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  list-style-position: inside;
+}
+
+.moreSources > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px 14px;
+  margin-top: 10px;
+}
+
+.moreSources a {
+  min-width: 0;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+}
+
+.moreSources a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @keyframes upcoming-shimmer {
@@ -331,7 +370,18 @@
 
   .actions a { display: none; }
 
-  .sourceNote > div { width: 100%; justify-content: space-between; }
+  .primarySources {
+    margin-inline: -2px;
+    padding-inline: 2px;
+  }
+
+  .moreSources {
+    width: 100%;
+  }
+
+  .moreSources > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
