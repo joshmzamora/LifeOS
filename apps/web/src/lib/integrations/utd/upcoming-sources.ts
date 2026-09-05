@@ -77,6 +77,13 @@ export const UTD_UPCOMING_SOURCES: UtdUpcomingSource[] = [
     liveInFeed: true,
   },
   {
+    id: "acm-utd",
+    label: "ACM UTD",
+    officialUrl: "https://acmutd.co/events",
+    description: "Direct public ACM UTD calendar for computing, workshops, research, industry and community events.",
+    liveInFeed: true,
+  },
+  {
     id: "student-affairs-events",
     label: "Campus Traditions",
     officialUrl: "https://studentaffairs.utdallas.edu/traditions/",
