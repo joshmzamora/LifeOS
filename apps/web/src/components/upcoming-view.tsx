@@ -10,6 +10,10 @@ import {
   UPCOMING_PREVIEW_CACHE,
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import {
+  UTD_MORE_UPCOMING_SOURCES,
+  UTD_PRIMARY_UPCOMING_SOURCES,
+} from "@/lib/integrations/utd/upcoming-sources";
 import styles from "./upcoming-view.module.css";
 
 interface UpcomingViewProps {
@@ -29,6 +33,7 @@ interface UpcomingResponse {
 const SOURCE_OPTIONS = [
   { id: "soon", label: "Soon" },
   { id: "all", label: "All" },
+  { id: "utd-clubs", label: "UTD Clubs" },
   { id: "academic-calendar", label: "Academic" },
   { id: "career-events", label: "Career" },
   { id: "ecs-events", label: "ECS" },
@@ -41,6 +46,7 @@ const SOURCE_OPTIONS = [
   { id: "library-events", label: "Library" },
   { id: "research-events", label: "Research" },
   { id: "innovation-events", label: "Innovation" },
+  { id: "honors-events", label: "Honors" },
 ] as const;
 
 const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
@@ -116,7 +122,6 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [sourceUrl, setSourceUrl] = useState(initialSnapshot?.sourceUrl ?? "https://calendar.utdallas.edu/");
   const [followedSources, setFollowedSources] = useState<string[]>(() => typeof window === "undefined" ? [] : readFollowedSources());
 
   useEffect(() => {
@@ -148,7 +153,6 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
           if (body.unavailable) throw new Error(body.message ?? "UT Dallas events are temporarily unavailable.");
           setEvents(body.events ?? []);
           hasPreview = true;
-          if (body.sourceUrl) setSourceUrl(body.sourceUrl);
           setLoading(false);
           setExpanding(true);
         }
@@ -279,10 +283,24 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
       )}
 
       <footer className={styles.sourceNote}>
-        <div>
-          <a href="https://bass.utdallas.edu/events/" target="_blank" rel="noreferrer">Bass events <ExternalLink aria-hidden="true" size={12} /></a>
-          <a href={sourceUrl} target="_blank" rel="noreferrer">Comet Calendar <ExternalLink aria-hidden="true" size={12} /></a>
+        <div className={styles.primarySources} aria-label="Primary UTD event sources">
+          {UTD_PRIMARY_UPCOMING_SOURCES.map((item) => (
+            <a key={item.id} href={item.officialUrl} target="_blank" rel="noreferrer" title={item.description}>
+              {item.label} <ExternalLink aria-hidden="true" size={12} />
+            </a>
+          ))}
         </div>
+        <details className={styles.moreSources}>
+          <summary>More UTD sources</summary>
+          <div>
+            {UTD_MORE_UPCOMING_SOURCES.map((item) => (
+              <a key={item.id} href={item.officialUrl} target="_blank" rel="noreferrer" title={item.description}>
+                <span>{item.label}</span>
+                <ExternalLink aria-hidden="true" size={12} />
+              </a>
+            ))}
+          </div>
+        </details>
       </footer>
     </div>
   );
