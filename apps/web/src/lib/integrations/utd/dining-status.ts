@@ -5,16 +5,6 @@ import type {
   UtdDiningScheduleItem,
 } from "./dining";
 
-const DAY_IDS: UtdDiningDayId[] = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-];
-
 function canonical(value: string): string {
   return value
     .toLowerCase()
@@ -104,9 +94,9 @@ export function reconcileDiningOpenStates(
     const scheduledOpen = scheduledDiningOpenState(location, schedule, now);
     if (scheduledOpen === undefined) return location;
 
-    // Dine On Campus occasionally reports every location as closed even while the
-    // published UT Dallas schedule is in an active service window. A positive live
-    // signal is still useful, but a blanket false must not override known hours.
+    // Dine On Campus can report every location as closed even while the published
+    // UT Dallas schedule is inside an active service window. Keep positive live
+    // signals, but do not let a blanket false override known published hours.
     const open = location.open === true || scheduledOpen;
     return {
       ...location,
@@ -114,8 +104,4 @@ export function reconcileDiningOpenStates(
       statusLabel: open ? "Open" : location.statusLabel,
     };
   });
-}
-
-export function dallasDiningDay(now = new Date()): UtdDiningDayId {
-  return DAY_IDS[dallasClock(now).day === "sunday" ? 0 : DAY_IDS.indexOf(dallasClock(now).day)];
 }
