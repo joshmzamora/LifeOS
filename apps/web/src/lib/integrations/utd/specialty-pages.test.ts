@@ -56,9 +56,17 @@ describe("UTD specialty page parsing", () => {
     expect(event).toMatchObject({
       title: "2026 Pre-Law Conference: RSVP by September 16 at 5 p.m.",
       allDay: false,
-      sourceIds: ["student-emails"],
+      sourceIds: ["student-emails", "student-organizations"],
       organizer: "UT Dallas Student Communications",
     });
     expect(new Date(event.start).getDate()).toBe(16);
+  });
+
+  it("maps career announcement headlines into the Career topic", () => {
+    const [event] = normalizeStudentEmailArchive(
+      '<a href="https://example.utdallas.edu/career">Career Fair Registration Deadline September 20</a>',
+      NOW,
+    );
+    expect(event.sourceIds).toContain("career-events");
   });
 });
