@@ -106,6 +106,14 @@ function likelySameEvent(left: UtdEventCandidate, right: UtdEventCandidate): boo
   return overlap / Math.min(leftTokens.size, rightTokens.size) >= 0.6;
 }
 
+function richerText(current: string | undefined, incoming: string | undefined): string | undefined {
+  const currentValue = clean(current);
+  const incomingValue = clean(incoming);
+  if (!currentValue) return incomingValue || undefined;
+  if (!incomingValue) return currentValue;
+  return incomingValue.length > currentValue.length ? incomingValue : currentValue;
+}
+
 export function mergeUtdEventSources(
   primary: UtdEventCandidate[],
   secondary: UtdEventCandidate[],
@@ -115,6 +123,9 @@ export function mergeUtdEventSources(
     const duplicate = merged.find((candidate) => likelySameEvent(candidate, event));
     if (duplicate) {
       duplicate.sourceIds = [...new Set([...duplicate.sourceIds, ...event.sourceIds])];
+      duplicate.description = richerText(duplicate.description, event.description);
+      duplicate.location = richerText(duplicate.location, event.location);
+      duplicate.organizer = duplicate.organizer || event.organizer;
       continue;
     }
     merged.push(event);
