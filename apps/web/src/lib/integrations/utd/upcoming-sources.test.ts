@@ -26,13 +26,16 @@ describe("UTD Upcoming source catalog", () => {
       "innovation-events",
       "honors-events",
       "student-emails",
+      "acm-utd",
       "weeks-of-welcome",
       "iweek",
       "homecoming",
     ]));
   });
 
-  it("marks UTD Clubs as a live feed", () => {
+  it("marks direct public event feeds as live", () => {
     expect(utdUpcomingSourceById("utd-clubs")).toMatchObject({ liveInFeed: true, primary: true });
+    expect(utdUpcomingSourceById("student-emails")).toMatchObject({ liveInFeed: true });
+    expect(utdUpcomingSourceById("acm-utd")).toMatchObject({ liveInFeed: true });
   });
 });

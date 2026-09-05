@@ -73,7 +73,15 @@ export const UTD_UPCOMING_SOURCES: UtdUpcomingSource[] = [
     id: "student-emails",
     label: "Student Emails",
     officialUrl: "https://sites.utdallas.edu/emails/1883-2/",
-    description: "Public university-wide student announcements, opportunities and deadlines.",
+    description: "Public university-wide student announcements, opportunities and deadlines with explicit upcoming dates.",
+    liveInFeed: true,
+  },
+  {
+    id: "acm-utd",
+    label: "ACM UTD",
+    officialUrl: "https://acmutd.co/events",
+    description: "Direct public ACM UTD calendar for computing, workshops, research, industry and community events.",
+    liveInFeed: true,
   },
   {
     id: "student-affairs-events",

@@ -1,13 +1,53 @@
+import { normalizeAcmUtdEvents } from "@/lib/integrations/utd/acm";
 import { buildUtdClubsRequestUrl, normalizeUtdClubsResponse } from "@/lib/integrations/utd/clubs";
 import { normalizeUtdLocalistResponse, type UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { UTD_INTEGRATIONS, utdIntegrationById } from "@/lib/integrations/utd/registry";
 import { mergeUtdEventSources, normalizeUtdAthleticsPage } from "@/lib/integrations/utd/sidearm";
+import {
+  normalizeSpecialtyPage,
+  normalizeStudentEmailArchive,
+  type SpecialtyPageSource,
+} from "@/lib/integrations/utd/specialty-pages";
 import { UTD_UPCOMING_SOURCES, utdUpcomingSourceById } from "@/lib/integrations/utd/upcoming-sources";
 
 const LOCALIST_EVENTS_URL = "https://calendar.utdallas.edu/api/2/events";
 const LOCALIST_PAGE_LIMIT = 5;
 const CALENDAR_URL = "https://calendar.utdallas.edu/";
 const ATHLETICS_URL = "https://utdcomets.com/calendar";
+const ACM_EVENTS_URL = "https://acmutd.co/api/events";
+const STUDENT_EMAILS_URL = "https://sites.utdallas.edu/emails/1883-2/";
+const SPECIALTY_PAGE_SOURCES: SpecialtyPageSource[] = [
+  {
+    id: "innovation-events",
+    label: "Innovation",
+    url: "https://innovation.utdallas.edu/",
+    organizer: "Institute for Innovation and Entrepreneurship",
+  },
+  {
+    id: "urec-events",
+    label: "UREC",
+    url: "https://urec.utdallas.edu/programs/events/",
+    organizer: "University Recreation",
+  },
+  {
+    id: "bass-events",
+    label: "Bass Events",
+    url: "https://bass.utdallas.edu/events/",
+    organizer: "Harry W. Bass Jr. School of Arts, Humanities, and Technology",
+  },
+  {
+    id: "honors-events",
+    label: "Honors",
+    url: "https://honors.utdallas.edu/national-merit-scholars-program/program-events-previews/",
+    organizer: "Hobson Wildenthal Honors College",
+  },
+  {
+    id: "academic-calendar",
+    label: "Academic Calendar",
+    url: "https://www.utdallas.edu/academics/calendar/",
+    organizer: "UT Dallas Office of the Registrar",
+  },
+];
 const REGISTERED_EVENT_SOURCES = UTD_INTEGRATIONS
   .filter((source) => source.kind === "events" && source.availability === "live")
   .map(({ id, name, officialUrl }) => ({ id, name, officialUrl }));
@@ -106,8 +146,62 @@ async function loadUtdClubsEvents(days: number): Promise<UtdEventCandidate[]> {
   return normalizeUtdClubsResponse(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
 }
 
+async function loadAcmUtdEvents(days: number, requestedSources: string[]): Promise<UtdEventCandidate[]> {
+  const wantsAcm = requestedSources.length === 0
+    || requestedSources.includes("acm-utd")
+    || requestedSources.includes("student-organizations")
+    || requestedSources.includes("ecs-events");
+  if (!wantsAcm) return [];
+  const now = Date.now();
+  const upstream = new URL(ACM_EVENTS_URL);
+  upstream.searchParams.set("timeMin", new Date(now).toISOString());
+  const response = await fetch(upstream, {
+    headers: {
+      accept: "application/json",
+      "user-agent": "LifeOS/1.0 (+ACM UTD public events)",
+    },
+    next: { revalidate: 300 },
+  });
+  if (!response.ok) return [];
+  return normalizeAcmUtdEvents(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
+}
+
+async function loadSpecialtyEvents(days: number, requestedSources: string[]): Promise<UtdEventCandidate[]> {
+  const selected = SPECIALTY_PAGE_SOURCES.filter((source) => requestedSources.length === 0 || requestedSources.includes(source.id));
+  if (selected.length === 0) return [];
+  const now = Date.now();
+  const cutoff = now + days * 24 * 60 * 60 * 1_000;
+  const results = await Promise.allSettled(selected.map(async (source) => {
+    const response = await fetch(source.url, {
+      headers: {
+        accept: "text/html",
+        "user-agent": "LifeOS/1.0 (+UT Dallas public specialty events)",
+      },
+      next: { revalidate: 600 },
+    });
+    if (!response.ok) return [];
+    return normalizeSpecialtyPage(await response.text(), source, now, cutoff);
+  }));
+  return results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+}
+
+async function loadStudentEmailEvents(days: number, requestedSources: string[]): Promise<UtdEventCandidate[]> {
+  if (requestedSources.length > 0 && !requestedSources.includes("student-emails")) return [];
+  const response = await fetch(STUDENT_EMAILS_URL, {
+    headers: {
+      accept: "text/html",
+      "user-agent": "LifeOS/1.0 (+UT Dallas public student announcements)",
+    },
+    next: { revalidate: 900 },
+  });
+  if (!response.ok) return [];
+  const now = Date.now();
+  return normalizeStudentEmailArchive(await response.text(), now, now + days * 24 * 60 * 60 * 1_000);
+}
+
 function isLiveRequestedSource(id: string): boolean {
   if (utdUpcomingSourceById(id)?.liveInFeed) return true;
+  if (id === "student-emails" || id === "acm-utd") return true;
   const source = utdIntegrationById(id);
   return source?.kind === "events" && source.availability === "live";
 }
@@ -125,26 +219,34 @@ export async function GET(request: Request): Promise<Response> {
   upstream.searchParams.set("sort", "date");
   upstream.searchParams.set("for", "widget");
 
-  const directOnly = new Set(["athletics-events", "utd-clubs"]);
+  const directOnly = new Set(["athletics-events", "utd-clubs", "student-emails", "acm-utd"]);
   const wantsLocalist = requestedSources.length === 0 || requestedSources.some((id) => !directOnly.has(id));
   const wantsAthletics = requestedSources.length === 0 || requestedSources.includes("athletics-events");
   const wantsClubs = requestedSources.length === 0 || requestedSources.includes("utd-clubs") || requestedSources.includes("student-organizations");
-  const [localistResult, athleticsResult, clubsResult] = await Promise.allSettled([
+  const [localistResult, athleticsResult, clubsResult, acmResult, specialtyResult, studentEmailsResult] = await Promise.allSettled([
     wantsLocalist ? loadLocalistEvents(upstream, pages) : Promise.resolve([]),
     wantsAthletics ? loadAthleticsEvents() : Promise.resolve([]),
     wantsClubs ? loadUtdClubsEvents(days) : Promise.resolve([]),
+    loadAcmUtdEvents(days, requestedSources),
+    loadSpecialtyEvents(days, requestedSources),
+    loadStudentEmailEvents(days, requestedSources),
   ]);
 
   const localistEvents = localistResult.status === "fulfilled" ? localistResult.value : [];
   const athleticsEvents = athleticsResult.status === "fulfilled" ? athleticsResult.value : [];
   const clubsEvents = clubsResult.status === "fulfilled" ? clubsResult.value : [];
-  const sourceAvailable = localistEvents.length > 0 || athleticsEvents.length > 0 || clubsEvents.length > 0;
+  const acmEvents = acmResult.status === "fulfilled" ? acmResult.value : [];
+  const specialtyEvents = specialtyResult.status === "fulfilled" ? specialtyResult.value : [];
+  const studentEmailEvents = studentEmailsResult.status === "fulfilled" ? studentEmailsResult.value : [];
+  const sourceAvailable = [localistEvents, athleticsEvents, clubsEvents, acmEvents, specialtyEvents, studentEmailEvents].some((items) => items.length > 0);
   if (!sourceAvailable) return unavailableEvents();
 
-  const events = mergeUtdEventSources(
-    mergeUtdEventSources(localistEvents, athleticsEvents),
-    clubsEvents,
-  ).filter((event) => requestedSources.length === 0 || event.sourceIds.some((id) => requestedSources.includes(id)));
+  let events = mergeUtdEventSources(localistEvents, athleticsEvents);
+  events = mergeUtdEventSources(events, clubsEvents);
+  events = mergeUtdEventSources(events, acmEvents);
+  events = mergeUtdEventSources(events, specialtyEvents);
+  events = mergeUtdEventSources(events, studentEmailEvents);
+  events = events.filter((event) => requestedSources.length === 0 || event.sourceIds.some((id) => requestedSources.includes(id)));
 
   return Response.json(
     {
