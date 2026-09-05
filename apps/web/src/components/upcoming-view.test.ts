@@ -17,15 +17,17 @@ describe("Upcoming events view", () => {
     expect(view).toContain("readClientViewSnapshot");
     expect(view).toContain("fetchClientViewSnapshot");
     expect(app).toContain("warmLifeOSView");
-    expect(view).toContain('id: "utd-clubs"');
-    expect(view).toContain('id: "academic-calendar"');
-    expect(view).toContain('id: "soon"');
-    expect(view).toContain('id: "bass-events"');
-    expect(view).toContain('id: "career-events"');
-    expect(view).toContain('id: "ecs-events"');
-    expect(view).toContain("UTD_PRIMARY_UPCOMING_SOURCES");
-    expect(view).toContain("UTD_MORE_UPCOMING_SOURCES");
-    expect(view).toContain("More UTD sources");
+    expect(view).toContain('id: "for-you"');
+    expect(view).toContain('id: "today"');
+    expect(view).toContain('id: "weekend"');
+    expect(view).toContain('id: "career"');
+    expect(view).toContain('id: "engineering"');
+    expect(view).toContain('id: "free-food"');
+    expect(view).toContain("Worth checking out");
+    expect(view).toContain("upcomingCalendarFit");
+    expect(view).toContain("upcomingEventBadges");
+    expect(view).toContain("rankUpcomingEvents");
+    expect(view).toContain("followedOrganizers");
     expect(view).toContain("eventIsInCalendar");
     expect(view).toContain("onAddEvent(event)");
     expect(app).toContain('category: "UT Dallas"');
@@ -46,7 +48,7 @@ describe("Upcoming events view", () => {
     const sources = read("../lib/integrations/utd/upcoming-sources.ts");
 
     expect(view).not.toContain("Events are never added automatically.");
-    expect(view).toContain("official source");
+    expect(view).toContain("Official source");
     expect(sources).toContain("https://clubs.utdnebula.com/events");
     expect(sources).toContain("https://bass.utdallas.edu/events/");
     expect(sources).toContain("Student Emails");
