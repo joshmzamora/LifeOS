@@ -4,10 +4,14 @@ import "./trackers-dark.css";
 import "./trackers-outlook.css";
 import "./gym-location-auto-find-disabled.css";
 import "./mobile-gym-accessibility.css";
+import "./calendar-profile-compare-fullscreen.css";
+import "./calendar-profile-compare-time-align.css";
+import "./mobile-calendar-compare-accessibility.css";
 import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
 import { AppearanceController } from "@/components/appearance-controller";
+import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
@@ -38,6 +42,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <CalendarProfileCompare />
       <MobileProfilesSurface />
       <ServiceWorkerRegistrar />
     </>
