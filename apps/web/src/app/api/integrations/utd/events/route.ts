@@ -8,9 +8,16 @@ const LOCALIST_EVENTS_URL = "https://calendar.utdallas.edu/api/2/events";
 const LOCALIST_PAGE_LIMIT = 5;
 const CALENDAR_URL = "https://calendar.utdallas.edu/";
 const ATHLETICS_URL = "https://utdcomets.com/calendar";
-const EVENT_SOURCES = UTD_UPCOMING_SOURCES
-  .filter((source) => source.liveInFeed)
-  .map(({ id, label: name, officialUrl }) => ({ id, name, officialUrl }));
+const REGISTERED_EVENT_SOURCES = UTD_INTEGRATIONS
+  .filter((source) => source.kind === "events" && source.availability === "live")
+  .map(({ id, name, officialUrl }) => ({ id, name, officialUrl }));
+const registeredEventSourceIds = new Set(REGISTERED_EVENT_SOURCES.map((source) => source.id));
+const EVENT_SOURCES = [
+  ...REGISTERED_EVENT_SOURCES,
+  ...UTD_UPCOMING_SOURCES
+    .filter((source) => source.liveInFeed && !registeredEventSourceIds.has(source.id))
+    .map(({ id, label: name, officialUrl }) => ({ id, name, officialUrl })),
+];
 
 function clampDays(value: string | null): number {
   const parsed = Number(value ?? 45);
