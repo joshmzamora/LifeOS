@@ -3,9 +3,10 @@
 import { BellRing, ChevronDown, ChevronRight, Utensils, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import type {
-  UtdDiningLocation,
-  UtdDiningMenuPeriod,
+import {
+  preferredDiningMenuPeriodId,
+  type UtdDiningLocation,
+  type UtdDiningMenuPeriod,
 } from "@/lib/integrations/utd/dining";
 import styles from "./mobile-dining-today.module.css";
 
@@ -71,6 +72,7 @@ export function MobileDiningToday() {
   const [diningError, setDiningError] = useState<string | null>(null);
   const [menuPeriods, setMenuPeriods] = useState<UtdDiningMenuPeriod[]>([]);
   const [activePeriodId, setActivePeriodId] = useState<string | null>(null);
+  const [followCurrentPeriod, setFollowCurrentPeriod] = useState(true);
   const [menuLoaded, setMenuLoaded] = useState(false);
   const [menuMessage, setMenuMessage] = useState<string | null>(null);
   const [fullMenuOpen, setFullMenuOpen] = useState(false);
@@ -180,8 +182,11 @@ export function MobileDiningToday() {
 
   const activeMenuPeriod = useMemo(() => {
     if (menuPeriods.length === 0) return null;
-    return menuPeriods.find((period) => period.id === activePeriodId) ?? menuPeriods[0];
-  }, [activePeriodId, menuPeriods]);
+    const resolvedPeriodId = followCurrentPeriod
+      ? preferredDiningMenuPeriodId(menuPeriods, undefined, now)
+      : activePeriodId;
+    return menuPeriods.find((period) => period.id === resolvedPeriodId) ?? menuPeriods[0];
+  }, [activePeriodId, followCurrentPeriod, menuPeriods, now]);
 
   const previewMenu = useMemo(() => {
     if (!activeMenuPeriod) return { categories: [], remainingCategories: 0 };
@@ -209,7 +214,8 @@ export function MobileDiningToday() {
         if (!response.ok) throw new Error(body.error || "Menu unavailable.");
         const periods = body.periods ?? [];
         setMenuPeriods(periods);
-        setActivePeriodId(periods[0]?.id ?? null);
+        setActivePeriodId(preferredDiningMenuPeriodId(periods));
+        setFollowCurrentPeriod(true);
         setMenuMessage(body.message ?? (periods.length === 0 ? "No Dining Hall West menu is published right now." : null));
       } catch {
         if (controller.signal.aborted) return;
@@ -349,7 +355,7 @@ export function MobileDiningToday() {
                             key={period.id}
                             aria-selected={period.id === activeMenuPeriod.id}
                             data-active={period.id === activeMenuPeriod.id}
-                            onClick={() => setActivePeriodId(period.id)}
+                            onClick={() => { setActivePeriodId(period.id); setFollowCurrentPeriod(false); }}
                           >
                             {period.name}
                           </button>
@@ -447,7 +453,7 @@ export function MobileDiningToday() {
                     key={period.id}
                     aria-selected={period.id === activeMenuPeriod.id}
                     data-active={period.id === activeMenuPeriod.id}
-                    onClick={() => setActivePeriodId(period.id)}
+                    onClick={() => { setActivePeriodId(period.id); setFollowCurrentPeriod(false); }}
                   >
                     {period.name}
                   </button>

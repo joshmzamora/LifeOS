@@ -8,6 +8,7 @@ import {
   officialUtdDiningScheduleFallback,
   parseUtdDiningOpenNow,
   parseUtdDiningSchedule,
+  preferredDiningMenuPeriodId,
 } from "./dining";
 
 const HTML = `
@@ -210,5 +211,18 @@ describe("UTD dining parser", () => {
     const merged = mergeDiningMenuPeriods(first, second);
     expect(merged).toHaveLength(1);
     expect(merged[0].categories[0].items).toHaveLength(1);
+  });
+
+  it("selects the current Dallas meal period instead of always showing breakfast", () => {
+    const periods = ["Breakfast", "Lunch", "Dinner"].map((name) => ({
+      id: name.toLowerCase(),
+      name,
+      categories: [],
+    }));
+
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-04", new Date("2026-09-04T14:00:00Z"))).toBe("breakfast");
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-04", new Date("2026-09-04T17:30:00Z"))).toBe("lunch");
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-04", new Date("2026-09-04T23:35:00Z"))).toBe("dinner");
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-05", new Date("2026-09-04T23:35:00Z"))).toBe("breakfast");
   });
 });

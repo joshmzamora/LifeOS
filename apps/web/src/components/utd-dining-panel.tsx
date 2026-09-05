@@ -2,9 +2,10 @@
 
 import { ExternalLink, Utensils, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import type {
-  UtdDiningLocation,
-  UtdDiningMenuPeriod,
+import {
+  preferredDiningMenuPeriodId,
+  type UtdDiningLocation,
+  type UtdDiningMenuPeriod,
 } from "@/lib/integrations/utd/dining";
 import styles from "./utd-dining-panel.module.css";
 
@@ -76,7 +77,7 @@ export function UtdDiningPanel({
       if (!response.ok) throw new Error(body.error || "Menu unavailable.");
       const nextPeriods = body.periods ?? [];
       setPeriods(nextPeriods);
-      setActivePeriodId(nextPeriods[0]?.id ?? null);
+      setActivePeriodId(preferredDiningMenuPeriodId(nextPeriods));
       setMenuUnavailable(body.unavailable === true || nextPeriods.length === 0);
       setMenuMessage(body.message ?? (nextPeriods.length === 0 ? "No menu items are published for this location right now." : null));
     } catch {

@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from "r
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { allGymExercises, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
-import type { UtdDiningDayId, UtdDiningDaySchedule, UtdDiningLocation, UtdDiningMenuPeriod, UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
+import { preferredDiningMenuPeriodId, type UtdDiningDayId, type UtdDiningDaySchedule, type UtdDiningLocation, type UtdDiningMenuPeriod, type UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
@@ -27,7 +27,6 @@ interface LifeOSFourPartShellProps {
   embedded?: boolean;
   showTracker?: boolean;
   section?: "gym" | "utd";
-  onScheduleWorkout?(name: string, durationMinutes: number): Promise<void>;
 }
 
 interface CampusStatusResponse {
@@ -65,13 +64,12 @@ const PARTS: Array<{
   id: LifeOSPart;
   label: string;
   eyebrow: string;
-  description: string;
   icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
 }> = [
-  { id: "tracker", label: "Tracker", eyebrow: "Daily rhythm", description: "Habits, health, and life upkeep", icon: ListChecks },
-  { id: "gym", label: "RCW Gym", eyebrow: "Rec Center West", description: "Hours and workout access", icon: Dumbbell },
-  { id: "hours", label: "UTD Hours", eyebrow: "Open now", description: "Facility and dining hours", icon: Clock3 },
-  { id: "dining", label: "DHW Menu", eyebrow: "Dining Hall West", description: "Menu by meal and station", icon: UtensilsCrossed },
+  { id: "tracker", label: "Tracker", eyebrow: "Daily rhythm", icon: ListChecks },
+  { id: "gym", label: "RCW Gym", eyebrow: "Rec Center West", icon: Dumbbell },
+  { id: "hours", label: "UTD Hours", eyebrow: "Open now", icon: Clock3 },
+  { id: "dining", label: "DHW Menu", eyebrow: "Dining Hall West", icon: UtensilsCrossed },
 ];
 
 const CAMPUS_PARTS = PARTS.filter((part) => part.id !== "tracker");
@@ -176,7 +174,7 @@ function markGymTrackerComplete(): void {
   }
 }
 
-export function LifeOSFourPartShell({ embedded = false, showTracker = true, section, onScheduleWorkout }: LifeOSFourPartShellProps = {}) {
+export function LifeOSFourPartShell({ embedded = false, showTracker = true, section }: LifeOSFourPartShellProps = {}) {
   const availableParts = section === "gym"
     ? GYM_PARTS
     : section === "utd"
@@ -323,7 +321,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
         )}
 
         <div className="four-part-view-header">
-          <div><span>{active.eyebrow}</span><h1>{active.label}</h1><p>{active.description}</p></div>
+          <h1>{active.label}</h1>
           <button className="four-part-refresh four-part-refresh-desktop" type="button" onClick={() => void loadCampus(true)} disabled={refreshing}>
             <RefreshCw size={15} aria-hidden /> {refreshing ? "Refreshing" : "Refresh live data"}
           </button>
@@ -333,7 +331,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
 
         <section className="four-part-content" aria-live="polite">
           {activePart === "tracker" && <TrackerDashboardV2 embedded showStudyPanel={false} />}
-          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={loading} onScheduleWorkout={onScheduleWorkout} />}
+          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={loading} />}
           {activePart === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={loading} onOpenDining={() => choosePart("dining")} />}
           {activePart === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading} />}
         </section>
@@ -350,9 +348,8 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
   );
 }
 
-function RcwGymPanel({ rcw, loading, onScheduleWorkout }: { rcw?: UtdFacilityStatus; loading: boolean; onScheduleWorkout?: (name: string, durationMinutes: number) => Promise<void> }) {
+function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boolean }) {
   const [gymState, setGymState] = useState<GymState>(loadGymState);
-  const [scheduling, setScheduling] = useState(false);
 
   useEffect(() => {
     const refresh = () => setGymState(loadGymState());
@@ -374,8 +371,6 @@ function RcwGymPanel({ rcw, loading, onScheduleWorkout }: { rcw?: UtdFacilitySta
     detail: routineId ? { routineId } : undefined,
   }));
   const nextRoutineId = activeWorkout?.routineId ?? recommendation?.routineId;
-  const nextRoutineName = activeWorkout?.name ?? recommendation?.routineName ?? "Choose a workout";
-  const nextAction = activeWorkout ? "Resume workout" : recommendation?.ready === false ? "View workout" : "Start workout";
 
   return (
     <div className="rcw-panel">
@@ -395,36 +390,9 @@ function RcwGymPanel({ rcw, loading, onScheduleWorkout }: { rcw?: UtdFacilitySta
         </div>
       </section>
 
-      <section className="gym-split-hero" data-ready={recommendation?.ready !== false}>
-        <div className="gym-split-next">
-          <span>{activeWorkout ? "Workout in progress" : "Next in your rotation"}</span>
-          <h2>{nextRoutineName}</h2>
-          <p>{activeWorkout
-            ? `${activeWorkout.exercises.length} exercises are ready in your workout log.`
-            : recommendation?.reason ?? "Your split is ready whenever you are."}</p>
-          <div className="gym-split-actions">
-            <button type="button" onClick={() => openWorkoutLog(nextRoutineId)}>{nextAction} <ChevronRight size={16} aria-hidden /></button>
-            {onScheduleWorkout && <button type="button" className="secondary" disabled={scheduling} onClick={() => {
-              setScheduling(true);
-              void onScheduleWorkout(nextRoutineName, 75).finally(() => setScheduling(false));
-            }}>{scheduling ? "Scheduling…" : "Add to Calendar"}</button>}
-            <button type="button" className="secondary" onClick={() => openWorkoutLog()}>Edit split</button>
-          </div>
-        </div>
-        <div className="gym-split-week" aria-label="Suggested four-day training week">
-          <span><strong>M</strong><small>Upper A</small></span>
-          <span><strong>T</strong><small>Lower A</small></span>
-          <span data-rest="true"><strong>W</strong><small>Rest</small></span>
-          <span><strong>T</strong><small>Upper B</small></span>
-          <span><strong>F</strong><small>Lower B</small></span>
-          <span data-rest="true"><strong>W/E</strong><small>Recover</small></span>
-        </div>
-      </section>
-
       <section className="rcw-plans-section">
         <div className="four-part-section-heading">
-          <div><span className="rcw-kicker">Training split</span><h2>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</h2></div>
-          <p>Repeat the rotation in order. Rest days can move around classes; the sequence stays intact.</p>
+          <h2>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</h2>
         </div>
         <div className="rcw-plan-grid">
           {gymState.routines.map((routine, index) => {
@@ -506,11 +474,6 @@ function UtdHoursPanel({
     return `${facility.name} campus facility`.toLowerCase().includes(query.trim().toLowerCase());
   });
   const scheduledCount = activeDay?.items.filter((item) => !item.closed).length ?? 0;
-  const openNowCount = activeDay?.id === today
-    ? activeDay.items.filter((item) => liveLocationFor(item, dining?.locations ?? [])?.open === true).length
-    : 0;
-  const facilityOpenCount = facilities.filter((facility) => facility.open === true).length;
-  const closingSoonCount = dining?.locations.filter((location) => location.open === true && location.closingSoon).length ?? 0;
   const hasResults = groupedDining.length > 0 || visibleFacilities.length > 0;
   const chooseDay = (day: UtdDiningDayId) => {
     setSelectedDay(day);
@@ -519,18 +482,6 @@ function UtdHoursPanel({
 
   return (
     <div className="utd-hours-panel">
-      <section className="hours-command">
-        <div className="hours-command-copy">
-          <span>Campus hours · {activeDay?.id === today ? "live now" : activeDay?.label ?? "weekly schedule"}</span>
-          <h2>{activeDay?.id === today ? "Open now" : activeDay?.label ?? "Campus hours"}</h2>
-        </div>
-        <div className="hours-metrics" aria-label="Campus hours summary">
-          <div><strong>{loading ? "—" : openNowCount}</strong><small>dining open now</small></div>
-          <div><strong>{loading ? "—" : facilityOpenCount}</strong><small>facilities open</small></div>
-          <div><strong>{loading ? "—" : closingSoonCount}</strong><small>closing soon</small></div>
-        </div>
-      </section>
-
       <section className="hours-controls" aria-label="Filter campus hours">
         <label><Search size={18} aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search DHW, Starbucks, RCW…" aria-label="Search UTD places" /></label>
         <nav className="hours-filter-tabs" aria-label="Place type">
@@ -548,7 +499,6 @@ function UtdHoursPanel({
       </nav>}
 
       {!loading && visibleFacilities.length > 0 && <section className="hours-facility-rail" aria-label="Campus facilities today">
-        <header><div><span>Live facilities</span><h2>Library + recreation today</h2></div><small>Today only</small></header>
         <div>{visibleFacilities.map((facility) => <article key={facility.id} data-open={facility.open === true}>
           <span className="four-part-live-dot" data-open={facility.open === true} />
           <div><strong>{facility.name}</strong><small>{facility.hoursToday ?? "Hours unavailable"}</small></div>
@@ -557,7 +507,6 @@ function UtdHoursPanel({
       </section>}
 
       <div className="hours-toolbar">
-        <div className="hours-source-note"><span className="four-part-live-dot" data-open={dining?.scheduleSource === "live"} /><span>{dining?.scheduleSource === "official-snapshot" ? `Official schedule snapshot, checked ${dateLabel(dining.scheduleCheckedAt ?? "2026-08-29")}. Live open-now status remains separate.` : "Official weekly schedule · live open-now status where available."}</span></div>
         <button type="button" data-active={showClosed} aria-pressed={showClosed} onClick={() => setShowClosed((current) => !current)}>{showClosed ? "Showing closed" : "Closed hidden"}</button>
       </div>
 
@@ -581,7 +530,7 @@ function UtdHoursPanel({
           </section>)}
         </div>
       )}
-      <div className="hours-links"><span>{scheduledCount} dining locations scheduled</span><a href={UREC_URL} target="_blank" rel="noreferrer">UREC hours <ExternalLink size={13} /></a><a href={`${UTD_DINING_URL}#${activeDay?.id ?? today}`} target="_blank" rel="noreferrer">Official {activeDay?.id ?? today} schedule <ExternalLink size={13} /></a></div>
+      <div className="hours-links"><span>{scheduledCount} dining locations{dining?.scheduleSource === "official-snapshot" ? ` · snapshot ${dateLabel(dining.scheduleCheckedAt ?? "2026-08-29")}` : ""}</span><a href={UREC_URL} target="_blank" rel="noreferrer">UREC hours <ExternalLink size={13} /></a><a href={`${UTD_DINING_URL}#${activeDay?.id ?? today}`} target="_blank" rel="noreferrer">Official schedule <ExternalLink size={13} /></a></div>
     </div>
   );
 }
@@ -590,10 +539,17 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
   const [date, setDate] = useState(() => dallasDate());
   const [menu, setMenu] = useState<MenuResponse | null>(null);
   const [periodId, setPeriodId] = useState("");
+  const [followCurrentPeriod, setFollowCurrentPeriod] = useState(true);
+  const [clock, setClock] = useState(() => new Date());
   const [menuQuery, setMenuQuery] = useState("");
   const [dietFilter, setDietFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!location?.id) return;
@@ -606,7 +562,8 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
         if (!response.ok) throw new Error("Dining Hall West menu could not be loaded.");
         const body = await response.json() as MenuResponse;
         setMenu(body);
-        setPeriodId((current) => body.periods.some((period) => period.id === current) ? current : body.periods[0]?.id ?? "");
+        setPeriodId(preferredDiningMenuPeriodId(body.periods, date) ?? "");
+        setFollowCurrentPeriod(true);
       } catch (loadError) {
         if ((loadError as { name?: string }).name !== "AbortError") setError(loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.");
       } finally {
@@ -617,7 +574,10 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
     return () => controller.abort();
   }, [date, location?.id]);
 
-  const activePeriod = menu?.periods.find((period) => period.id === periodId) ?? menu?.periods[0];
+  const resolvedPeriodId = followCurrentPeriod && menu
+    ? preferredDiningMenuPeriodId(menu.periods, date, clock)
+    : periodId;
+  const activePeriod = menu?.periods.find((period) => period.id === resolvedPeriodId) ?? menu?.periods[0];
   const canGoBack = date > dallasDate();
   const allPeriodItems = activePeriod?.categories.flatMap((category) => category.items) ?? [];
   const availableDietFilters = DINING_FILTERS.map((filter) => ({
@@ -640,22 +600,19 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
   const visibleItemCount = filteredCategories.reduce((total, category) => total + category.items.length, 0);
   const changeDate = (offset: number) => {
     setDate((current) => shiftDate(current, offset));
+    setFollowCurrentPeriod(true);
     setMenuQuery("");
     setDietFilter("all");
   };
   const choosePeriod = (nextPeriodId: string) => {
     setPeriodId(nextPeriodId);
+    setFollowCurrentPeriod(false);
     setMenuQuery("");
     setDietFilter("all");
   };
 
   return (
     <div className="dhw-panel">
-      <section className="dhw-hero">
-        <div><span>Dining Hall West · live menu</span><h2>Eat before you’re starving.</h2><p>Scan the real lineup by meal, station, or dietary need before you walk over.</p></div>
-        <div className="dhw-open-state" data-open={location?.open === true}><span>{location?.open === true ? "Open now" : location?.open === false ? "Closed now" : "Checking status"}</span><strong>{location?.hours || location?.statusLabel || "Hours unavailable"}</strong></div>
-      </section>
-
       <div className="dhw-date-bar">
         <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} /></button>
         <div><span>Menu for</span><strong>{dateLabel(date)}</strong><small>{new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</small></div>

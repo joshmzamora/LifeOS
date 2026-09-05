@@ -580,3 +580,45 @@ export function mergeDiningMenuPeriods(...groups: UtdDiningMenuPeriod[][]): UtdD
   }
   return [...periods.values()];
 }
+
+function localDateInDallas(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function minutesInDallas(now: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return Number(values.hour) * 60 + Number(values.minute);
+}
+
+export function preferredDiningMenuPeriodId(
+  periods: UtdDiningMenuPeriod[],
+  date?: string,
+  now = new Date(),
+): string | null {
+  if (periods.length === 0) return null;
+  if (date && date !== localDateInDallas(now)) return periods[0].id;
+
+  const minutes = minutesInDallas(now);
+  const pattern = minutes >= 16 * 60
+    ? /\b(dinner|supper|evening)\b/i
+    : minutes >= 10 * 60 + 30
+      ? /\b(lunch|brunch|midday)\b/i
+      : /\b(breakfast|morning)\b/i;
+  const matchingPeriod = periods.find((period) => pattern.test(period.name));
+  if (matchingPeriod) return matchingPeriod.id;
+
+  return minutes >= 16 * 60 ? periods[periods.length - 1].id : periods[0].id;
+}

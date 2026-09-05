@@ -182,8 +182,6 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   }, [filtered]);
 
   const availableSources = useMemo(() => new Set(events.flatMap((event) => event.sourceIds)), [events]);
-  const alreadyAddedCount = filtered.filter((event) => added.has(event.externalId) || eventIsInCalendar(event, calendarEvents)).length;
-
   async function addEvent(event: UtdEventCandidate) {
     setAdding(event.externalId);
     setError(null);
@@ -200,15 +198,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   return (
     <div className={`view ${styles.view}`} data-upcoming-view="true">
       <header className={styles.header}>
-        <div>
-          <span>UT Dallas · next 60 days</span>
-          <h1>Upcoming</h1>
-          <p>Browse the full campus event calendar, narrow it to what matters, then add only what you want to your calendar.</p>
-        </div>
-        <div className={styles.resultCount} aria-live="polite">
-          <strong>{loading ? "Checking events" : `${filtered.length}${expanding ? "+" : ""} showing`}</strong>
-          <span>{expanding ? "Loading the full calendar" : alreadyAddedCount > 0 ? `${alreadyAddedCount} already added` : "Add any event in one tap"}</span>
-        </div>
+        <h1>Upcoming</h1>
       </header>
 
       <div className={styles.tools}>
@@ -275,7 +265,6 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
       )}
 
       <footer className={styles.sourceNote}>
-        <span>Live from official UT Dallas event feeds. Events are never added automatically.</span>
         <div>
           <a href="https://bass.utdallas.edu/events/" target="_blank" rel="noreferrer">Bass events <ExternalLink aria-hidden="true" size={12} /></a>
           <a href={sourceUrl} target="_blank" rel="noreferrer">Comet Calendar <ExternalLink aria-hidden="true" size={12} /></a>

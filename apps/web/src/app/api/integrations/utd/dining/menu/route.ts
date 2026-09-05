@@ -87,7 +87,7 @@ export async function GET(request: Request): Promise<Response> {
   })();
 
   let detailPeriods: UtdDiningMenuPeriod[] = [];
-  if (directPeriods.length === 0 && periodDescriptors.length > 0) {
+  if (periodDescriptors.length > 0) {
     const details = await Promise.all(periodDescriptors.map(async (periodId) => {
       const detailUrl = new URL(`${DINE_ON_CAMPUS_API}/location/${encodeURIComponent(locationId)}/periods/${encodeURIComponent(periodId)}`);
       detailUrl.searchParams.set("platform", "0");

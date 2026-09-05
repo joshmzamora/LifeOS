@@ -13,7 +13,7 @@ describe("LifeOS four-part shell", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
 
     expect(page).toContain("<LifeOSApp />");
-    expect(app).toContain('<LifeOSFourPartShell embedded section="gym" onScheduleWorkout={scheduleWorkout} />');
+    expect(app).toContain('<LifeOSFourPartShell embedded section="gym" />');
     expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
     expect(shell).toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('id: "gym", label: "RCW Gym"');
@@ -39,7 +39,7 @@ describe("LifeOS four-part shell", () => {
     expect(shell).toContain("dining?.schedule");
     expect(shell).toContain("hours-day-strip");
     expect(shell).toContain("item.windows.map");
-    expect(shell).toContain("Official weekly schedule");
+    expect(shell).toContain("Official schedule");
   });
 
   it("uses a real upper-lower split and opens the full workout logger", () => {
@@ -62,7 +62,6 @@ describe("LifeOS four-part shell", () => {
   it("makes hours an open-now decision surface with direct dining access", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
 
-    expect(shell).toContain('activeDay?.id === today ? "Open now"');
     expect(shell).toContain('["open", "Open now"]');
     expect(shell).toContain("hours-facility-rail");
     expect(shell).toContain("onOpenDining");

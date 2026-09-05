@@ -82,7 +82,7 @@ export function recommendNextGymRoutine(
     reason: ready
       ? latest
         ? `Next in rotation · ${Math.floor(hours)}h since your last workout`
-        : "Start your routine rotation"
+        : "Ready"
       : `Recovery first · about ${Math.ceil(minimumRecoveryHours - hours)}h to go`,
   };
 }

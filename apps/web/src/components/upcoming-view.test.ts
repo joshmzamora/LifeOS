@@ -36,7 +36,7 @@ describe("Upcoming events view", () => {
   it("keeps imports deliberate and source-linked", () => {
     const view = read("./upcoming-view.tsx");
 
-    expect(view).toContain("Events are never added automatically.");
+    expect(view).not.toContain("Events are never added automatically.");
     expect(view).toContain("Comet Calendar");
     expect(view).toContain("https://bass.utdallas.edu/events/");
     expect(view).toContain("official source");
