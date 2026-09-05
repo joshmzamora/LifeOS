@@ -28,6 +28,11 @@ interface HoursRule {
   endMinutes: number;
 }
 
+interface HeadingSection {
+  name: string;
+  body: string;
+}
+
 const DAY_INDEX: Record<string, number> = {
   sun: 0,
   sunday: 0,
@@ -185,10 +190,11 @@ function extractHoursRules(value: string): HoursRule[] {
   });
 }
 
-function dallasParts(now: Date): { day: number; minutes: number } {
+function dallasParts(now: Date): { day: number; minutes: number; month: number } {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
     weekday: "short",
+    month: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -196,7 +202,7 @@ function dallasParts(now: Date): { day: number; minutes: number } {
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   const day = DAY_INDEX[(values.weekday ?? "").toLowerCase()] ?? 0;
   const minutes = Number(values.hour ?? 0) * 60 + Number(values.minute ?? 0);
-  return { day, minutes };
+  return { day, minutes, month: Number(values.month ?? 1) };
 }
 
 function facilityStatus(id: string, name: string, rules: HoursRule[], now: Date): UtdFacilityStatus {
@@ -230,25 +236,66 @@ function facilityStatus(id: string, name: string, rules: HoursRule[], now: Date)
   };
 }
 
-function h3Sections(html: string): Array<{ name: string; body: string }> {
-  const headings = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi)];
+function headingSections(html: string, level: 2 | 3): HeadingSection[] {
+  const pattern = new RegExp(`<h${level}\\b[^>]*>([\\s\\S]*?)<\\/h${level}>`, "gi");
+  const headings = [...html.matchAll(pattern)];
   return headings.map((heading, index) => ({
     name: cleanCell(heading[1]),
     body: html.slice((heading.index ?? 0) + heading[0].length, headings[index + 1]?.index ?? html.length),
   }));
 }
 
+function h3Sections(html: string): HeadingSection[] {
+  return headingSections(html, 3);
+}
+
+function namedSeason(value: string): "spring" | "summer" | "fall" | "winter" | null {
+  const match = value.toLowerCase().match(/\b(spring|summer|fall|winter)\b/);
+  return match ? match[1] as "spring" | "summer" | "fall" | "winter" : null;
+}
+
+function seasonMatchesMonth(season: ReturnType<typeof namedSeason>, month: number): boolean {
+  if (!season) return true;
+  if (season === "winter") return month === 12 || month === 1;
+  if (season === "spring") return month >= 2 && month <= 5;
+  if (season === "summer") return month >= 5 && month <= 8;
+  return month >= 8 && month <= 11;
+}
+
+function currentSeasonalSection(sections: HeadingSection[], now: Date): HeadingSection | undefined {
+  const { month } = dallasParts(now);
+  const seasonal = sections.filter((section) => /\b(?:spring|summer|fall|winter)\b.*\bhours\b/i.test(section.name));
+  return seasonal.find((section) => seasonMatchesMonth(namedSeason(section.name), month));
+}
+
 export function parseUtdLibraryStatus(html: string, now = new Date()): UtdFacilityStatus {
   const sections = h3Sections(html);
-  const seasonal = sections.find((section) => /^(?:spring|summer|fall|winter)\s+hours$/i.test(section.name));
+  const seasonal = currentSeasonalSection(sections, now);
   const building = sections.find((section) => /^library building$/i.test(section.name));
-  const rules = seasonal ? extractHoursRules(seasonal.body) : building ? extractHoursRules(building.body) : [];
+  const seasonalRules = seasonal ? extractHoursRules(seasonal.body) : [];
+  const buildingRules = building ? extractHoursRules(building.body) : [];
+  const rules = seasonalRules.length > 0 ? seasonalRules : buildingRules;
   return facilityStatus("library", "McDermott Library", rules, now);
 }
 
+function currentFacilityHoursBlock(html: string, now: Date): string | null {
+  const blocks = headingSections(html, 2).filter((section) => /\bfacility hours\b/i.test(section.name));
+  if (blocks.length === 0) {
+    const facilityStart = html.search(/Facility Hours/i);
+    return facilityStart >= 0 ? html.slice(facilityStart) : null;
+  }
+
+  const { month } = dallasParts(now);
+  const matching = blocks.find((section) => seasonMatchesMonth(namedSeason(section.name), month));
+  if (matching) return matching.body;
+
+  const generic = blocks.find((section) => namedSeason(section.name) === null);
+  return generic?.body ?? null;
+}
+
 export function parseUtdRecreationStatuses(html: string, now = new Date()): UtdFacilityStatus[] {
-  const facilityStart = html.search(/Facility Hours/i);
-  const source = facilityStart >= 0 ? html.slice(facilityStart) : html;
+  const source = currentFacilityHoursBlock(html, now);
+  if (!source) return [];
   const sections = h3Sections(source);
   const targets = [
     { id: "activity-center", name: "Activity Center", pattern: /^activity center$/i },
@@ -258,6 +305,8 @@ export function parseUtdRecreationStatuses(html: string, now = new Date()): UtdF
   return targets.flatMap((target) => {
     const section = sections.find((candidate) => target.pattern.test(candidate.name));
     if (!section) return [];
-    return [facilityStatus(target.id, target.name, extractHoursRules(section.body), now)];
+    const rules = extractHoursRules(section.body);
+    if (rules.length === 0) return [];
+    return [facilityStatus(target.id, target.name, rules, now)];
   });
 }
