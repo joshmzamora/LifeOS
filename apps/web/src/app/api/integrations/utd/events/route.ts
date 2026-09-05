@@ -1,3 +1,4 @@
+import { normalizeAcmUtdEvents } from "@/lib/integrations/utd/acm";
 import { buildUtdClubsRequestUrl, normalizeUtdClubsResponse } from "@/lib/integrations/utd/clubs";
 import { normalizeUtdLocalistResponse, type UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { UTD_INTEGRATIONS, utdIntegrationById } from "@/lib/integrations/utd/registry";
@@ -13,6 +14,7 @@ const LOCALIST_EVENTS_URL = "https://calendar.utdallas.edu/api/2/events";
 const LOCALIST_PAGE_LIMIT = 5;
 const CALENDAR_URL = "https://calendar.utdallas.edu/";
 const ATHLETICS_URL = "https://utdcomets.com/calendar";
+const ACM_EVENTS_URL = "https://acmutd.co/api/events";
 const STUDENT_EMAILS_URL = "https://sites.utdallas.edu/emails/1883-2/";
 const SPECIALTY_PAGE_SOURCES: SpecialtyPageSource[] = [
   {
@@ -144,6 +146,26 @@ async function loadUtdClubsEvents(days: number): Promise<UtdEventCandidate[]> {
   return normalizeUtdClubsResponse(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
 }
 
+async function loadAcmUtdEvents(days: number, requestedSources: string[]): Promise<UtdEventCandidate[]> {
+  const wantsAcm = requestedSources.length === 0
+    || requestedSources.includes("acm-utd")
+    || requestedSources.includes("student-organizations")
+    || requestedSources.includes("ecs-events");
+  if (!wantsAcm) return [];
+  const now = Date.now();
+  const upstream = new URL(ACM_EVENTS_URL);
+  upstream.searchParams.set("timeMin", new Date(now).toISOString());
+  const response = await fetch(upstream, {
+    headers: {
+      accept: "application/json",
+      "user-agent": "LifeOS/1.0 (+ACM UTD public events)",
+    },
+    next: { revalidate: 300 },
+  });
+  if (!response.ok) return [];
+  return normalizeAcmUtdEvents(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
+}
+
 async function loadSpecialtyEvents(days: number, requestedSources: string[]): Promise<UtdEventCandidate[]> {
   const selected = SPECIALTY_PAGE_SOURCES.filter((source) => requestedSources.length === 0 || requestedSources.includes(source.id));
   if (selected.length === 0) return [];
@@ -179,7 +201,7 @@ async function loadStudentEmailEvents(days: number, requestedSources: string[]):
 
 function isLiveRequestedSource(id: string): boolean {
   if (utdUpcomingSourceById(id)?.liveInFeed) return true;
-  if (id === "student-emails") return true;
+  if (id === "student-emails" || id === "acm-utd") return true;
   const source = utdIntegrationById(id);
   return source?.kind === "events" && source.availability === "live";
 }
@@ -197,14 +219,15 @@ export async function GET(request: Request): Promise<Response> {
   upstream.searchParams.set("sort", "date");
   upstream.searchParams.set("for", "widget");
 
-  const directOnly = new Set(["athletics-events", "utd-clubs", "student-emails"]);
+  const directOnly = new Set(["athletics-events", "utd-clubs", "student-emails", "acm-utd"]);
   const wantsLocalist = requestedSources.length === 0 || requestedSources.some((id) => !directOnly.has(id));
   const wantsAthletics = requestedSources.length === 0 || requestedSources.includes("athletics-events");
   const wantsClubs = requestedSources.length === 0 || requestedSources.includes("utd-clubs") || requestedSources.includes("student-organizations");
-  const [localistResult, athleticsResult, clubsResult, specialtyResult, studentEmailsResult] = await Promise.allSettled([
+  const [localistResult, athleticsResult, clubsResult, acmResult, specialtyResult, studentEmailsResult] = await Promise.allSettled([
     wantsLocalist ? loadLocalistEvents(upstream, pages) : Promise.resolve([]),
     wantsAthletics ? loadAthleticsEvents() : Promise.resolve([]),
     wantsClubs ? loadUtdClubsEvents(days) : Promise.resolve([]),
+    loadAcmUtdEvents(days, requestedSources),
     loadSpecialtyEvents(days, requestedSources),
     loadStudentEmailEvents(days, requestedSources),
   ]);
@@ -212,13 +235,15 @@ export async function GET(request: Request): Promise<Response> {
   const localistEvents = localistResult.status === "fulfilled" ? localistResult.value : [];
   const athleticsEvents = athleticsResult.status === "fulfilled" ? athleticsResult.value : [];
   const clubsEvents = clubsResult.status === "fulfilled" ? clubsResult.value : [];
+  const acmEvents = acmResult.status === "fulfilled" ? acmResult.value : [];
   const specialtyEvents = specialtyResult.status === "fulfilled" ? specialtyResult.value : [];
   const studentEmailEvents = studentEmailsResult.status === "fulfilled" ? studentEmailsResult.value : [];
-  const sourceAvailable = [localistEvents, athleticsEvents, clubsEvents, specialtyEvents, studentEmailEvents].some((items) => items.length > 0);
+  const sourceAvailable = [localistEvents, athleticsEvents, clubsEvents, acmEvents, specialtyEvents, studentEmailEvents].some((items) => items.length > 0);
   if (!sourceAvailable) return unavailableEvents();
 
   let events = mergeUtdEventSources(localistEvents, athleticsEvents);
   events = mergeUtdEventSources(events, clubsEvents);
+  events = mergeUtdEventSources(events, acmEvents);
   events = mergeUtdEventSources(events, specialtyEvents);
   events = mergeUtdEventSources(events, studentEmailEvents);
   events = events.filter((event) => requestedSources.length === 0 || event.sourceIds.some((id) => requestedSources.includes(id)));
