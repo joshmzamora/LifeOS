@@ -8,6 +8,7 @@ import {
   type UtdDiningDaySchedule,
   type UtdDiningLocation,
 } from "@/lib/integrations/utd/dining";
+import { reconcileDiningOpenStates } from "@/lib/integrations/utd/dining-status";
 
 const AUXILIARY_DINING_URL = "https://services.utdallas.edu/dining/";
 const DINE_ON_CAMPUS_SITE_ID = "5751fd3790975b60e04893f2";
@@ -87,15 +88,16 @@ async function fetchAuxiliaryDining(): Promise<DiningSourceResult> {
 }
 
 export async function GET(): Promise<Response> {
-  const date = localDateInDallas();
+  const now = new Date();
+  const date = localDateInDallas(now);
   const [dineOnCampus, auxiliary] = await Promise.all([
     fetchDineOnCampus(date),
     fetchAuxiliaryDining(),
   ]);
 
-  const dineOpen = dineOnCampus.locations.filter((location) => location.open === true);
-  const openNow = withDisplayNames(mergeUtdDiningLocations(auxiliary.locations, dineOpen));
-  const allLocations = withDisplayNames(mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations));
+  const mergedLocations = withDisplayNames(mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations));
+  const locations = reconcileDiningOpenStates(mergedLocations, auxiliary.schedule, now);
+  const openNow = locations.filter((location) => location.open === true);
   const unavailable = !dineOnCampus.ok && !auxiliary.ok;
   const sourceIds = [
     ...(dineOnCampus.ok ? ["dine-on-campus"] : []),
@@ -105,7 +107,7 @@ export async function GET(): Promise<Response> {
   return Response.json(
     {
       openNow,
-      locations: allLocations,
+      locations,
       schedule: auxiliary.schedule,
       scheduleSource: auxiliary.ok ? "live" : "official-snapshot",
       scheduleCheckedAt: auxiliary.ok ? date : UTD_DINING_SCHEDULE_FALLBACK_CHECKED_AT,
@@ -115,7 +117,7 @@ export async function GET(): Promise<Response> {
         : openNow.length === 0
           ? "No campus dining locations are reporting open right now."
           : null,
-      fetchedAt: new Date().toISOString(),
+      fetchedAt: now.toISOString(),
       date,
       sourceIds,
       sources: {
