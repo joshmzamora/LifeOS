@@ -37,7 +37,7 @@ export function normalizeAcmUtdEvents(
       ...(description ? { description } : {}),
       organizer: "ACM UTD",
       url: "https://acmutd.co/events",
-      sourceIds: ["acm-utd", "student-organizations", "ecs-events"],
+      sourceIds: ["acm-utd", "ecs-events", "student-organizations"],
     }];
   });
 
