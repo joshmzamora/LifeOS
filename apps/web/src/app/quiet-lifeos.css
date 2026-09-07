@@ -1,20 +1,20 @@
 /* Shared product presentation. Geometry for timed events stays in week-view. */
 :root {
-  --paper: #f7f7f5;
-  --paper-deep: #f2f2f0;
+  --paper: #f3f4f1;
+  --paper-deep: #eaece7;
   --surface: #ffffff;
-  --ink: #242526;
-  --ink-soft: #707276;
+  --ink: #202923;
+  --ink-soft: #626c65;
   --line: #e6e6e3;
   --line-dark: #d7d7d3;
   --green: #315f52;
   --green-soft: #e8efec;
   --display: var(--sans);
   --shadow: none;
-  --lifeos-sidebar-width: 208px;
+  --lifeos-sidebar-width: 196px;
   --lifeos-page-gutter: clamp(20px, 2.5vw, 36px);
   --lifeos-content-width: 1180px;
-  --lifeos-title-size: 28px;
+  --lifeos-title-size: 30px;
   --lifeos-control-height: 36px;
   --lifeos-radius: 8px;
   --lifeos-on-accent: #ffffff;
@@ -22,6 +22,13 @@
 
 html[data-lifeos-theme="dark"] {
   --lifeos-on-accent: #142b23;
+  --paper: #171d1a;
+  --paper-deep: #121713;
+  --surface: #1d2520;
+  --ink: #e9eee9;
+  --ink-soft: #a6b2a8;
+  --line: #303b33;
+  --line-dark: #455348;
 }
 
 /* One rhythm across primary and secondary tools. Keep platform navigation and
@@ -365,8 +372,9 @@ body,
 }
 
 .sidebar .nav-item[data-active="true"] {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--green);
+  box-shadow: inset 3px 0 0 var(--green), 0 1px 3px #142b2308;
 }
 
 html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
@@ -379,7 +387,8 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   margin-top: 12px;
   border-color: var(--line);
   border-radius: 7px;
-  background: transparent;
+  background: var(--green);
+  color: var(--lifeos-on-accent);
   font-size: 12px;
   font-weight: 600;
 }
@@ -2038,4 +2047,53 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   .dhw-menu-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* App frame and shared interaction surfaces. */
+body .app-shell { font-variant-numeric: tabular-nums; }
+body .workspace .week-header { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+body .workspace .week-controls button { background-color: var(--surface); }
+body .workspace .week-controls button:hover { background-color: var(--green-soft); }
+body .workspace .week-view > section[aria-label="Week calendar"] { border-radius: 12px; }
+body .workspace .week-view [class*="dayStrip"] { background: var(--surface); }
+body .workspace .week-view [class*="dayTab"][data-selected="true"] { background: var(--green-soft); }
+body .workspace .week-view [class*="timedEvent"] { border-radius: 6px; border-top: 0; border-right: 0; border-bottom: 0; }
+body .workspace .week-view [class*="timedEvent"]:hover { filter: brightness(.97); outline: 1px solid var(--calendar-color); outline-offset: -1px; }
+body .workspace .unified-more-list { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+body .workspace .unified-more-list > button { margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 18px; background: var(--surface); }
+body .workspace .unified-more-list > button:last-child { border-bottom: 0; }
+body .workspace .unified-more-list > button:hover { background: var(--paper); }
+body .add-sheet { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 80px #00000024; }
+body .add-sheet .sheet-header { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+body .add-sheet .kind-switch { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+body .add-sheet .kind-switch button { flex: 1; min-height: 44px; border: 0; border-radius: 7px; color: var(--ink-soft); background: transparent; }
+body .add-sheet .kind-switch button[data-active="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px #00000012; }
+body .add-sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { border: 1px solid var(--line-dark); border-radius: 8px; background: var(--surface); color: var(--ink); }
+body .add-sheet .form-actions { position: sticky; bottom: 0; padding-block: 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); z-index: 2; }
+body .add-sheet .form-actions button { min-height: 44px; border-radius: 8px; }
+@media (min-width: 721px) {
+  body, body .app-shell { background: var(--paper); }
+  body .app-shell .workspace { min-height: calc(100dvh - 16px); margin-top: 8px; margin-right: 8px; padding-top: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+  body .app-shell .sidebar { border-right: 0; padding-top: 28px; }
+  body .sidebar .brand-lockup { padding: 0 10px 28px; }
+  body .sidebar .nav-item { min-height: 42px; margin-bottom: 3px; }
+}
+@media (min-width: 721px) and (max-width: 1024px) {
+  body .app-shell .workspace { padding-inline: 18px; }
+  body .workspace .week-header { flex-wrap: wrap; gap: 12px; }
+  body .workspace .week-controls { width: 100%; justify-content: flex-start; }
+  body .sidebar .nav-item { min-height: 46px; }
+}
+@media (max-width: 720px) {
+  body .workspace .week-header { gap: 10px; padding-bottom: 12px; }
+  body .workspace .week-controls { width: 100%; gap: 6px; }
+  body .mobile-nav-wrap .nav-item { min-height: 52px; font-size: 11px; font-weight: 600; }
+  body .mobile-nav-wrap .nav-item[data-active="true"] { background: var(--green-soft); color: var(--green); }
+  body .add-sheet { max-height: calc(100dvh - max(12px, env(safe-area-inset-top))); border-radius: 18px 18px 0 0; overflow-y: auto; overscroll-behavior: contain; }
+  body .add-sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { font-size: 16px; min-height: 44px; }
+  body .add-sheet .form-row-three { display: grid; grid-template-columns: minmax(0, 1fr); }
+  body .add-sheet .form-row-three > :first-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body :is(.sidebar .nav-item, .week-controls button, .unified-more-list > button) { transition: background-color 140ms ease, color 140ms ease; }
 }
