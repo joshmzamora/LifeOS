@@ -48,7 +48,7 @@
 
 .topBar > div:first-child { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .topBar h1 { margin: 0; font-size: 30px; font-weight: 760; line-height: 42px; letter-spacing: -.035em; }
-.atGym { min-height: 25px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb,var(--green) 10%,white); color: var(--green); font-size: 10px; font-weight: 700; }
+.atGym { min-height: 25px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb,var(--green) 10%,white); color: var(--green); font-size: 12px; font-weight: 700; }
 
 .iconButton {
   width: 42px;
@@ -97,7 +97,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 10px;
   background: var(--green);
   color: white;
   text-align: left;
@@ -107,7 +107,7 @@
 .bigIcon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(255,255,255,.14); }
 .quickWorkout > span:nth-child(2), .rowCopy, .lastWorkout > span:first-child { min-width: 0; display: grid; gap: 2px; }
 .quickWorkout strong { font-size: 16px; font-weight: 760; }
-.quickWorkout small { color: rgba(255,255,255,.72); font-size: 11px; }
+.quickWorkout small { color: rgba(255,255,255,.72); font-size: 12px; }
 
 .nativeSection { min-width: 0; display: grid; gap: 8px; }
 .sectionTitle { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
@@ -116,7 +116,7 @@
 
 .nativeList,
 .settingsList,
-.prList { overflow: hidden; border: 1px solid rgba(60,60,67,.07); border-radius: 18px; background: rgba(255,255,255,.9); }
+.prList { overflow: hidden; border: 1px solid rgba(60,60,67,.07); border-radius: 10px; background: rgba(255,255,255,.9); }
 
 .nativeRow,
 .settingsList > button {
@@ -138,13 +138,13 @@
 .settingsList > button:last-of-type { border-bottom: 0; }
 .rowIcon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb,var(--green) 9%,white); color: var(--green); }
 .rowCopy strong { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.rowCopy small { overflow: hidden; color: rgba(60,60,67,.62); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.rowCopy small { overflow: hidden; color: rgba(60,60,67,.62); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .nativeRow > svg, .settingsList > button > svg { color: rgba(60,60,67,.35); }
 
-.lastWorkout { width: 100%; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border: 1px solid rgba(60,60,67,.07); border-radius: 18px; background: rgba(255,255,255,.9); color: var(--ink); text-align: left; }
+.lastWorkout { width: 100%; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border: 1px solid rgba(60,60,67,.07); border-radius: 10px; background: rgba(255,255,255,.9); color: var(--ink); text-align: left; }
 .lastWorkout strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.lastWorkout small { overflow: hidden; color: rgba(60,60,67,.58); font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
-.lastWorkout > span:last-child { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; color: var(--green); font-size: 11px; font-weight: 720; }
+.lastWorkout small { overflow: hidden; color: rgba(60,60,67,.58); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.lastWorkout > span:last-child { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; color: var(--green); font-size: 12px; font-weight: 720; }
 
 .miniStats,
 .progressCards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
@@ -153,7 +153,7 @@
 .miniStats strong,
 .progressCards strong { max-width: 100%; overflow: hidden; font-size: 20px; font-weight: 760; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
 .miniStats span,
-.progressCards span { margin-top: 5px; color: rgba(60,60,67,.58); font-size: 9px; white-space: nowrap; }
+.progressCards span { margin-top: 5px; color: rgba(60,60,67,.58); font-size: 12px; white-space: nowrap; }
 .progressCards { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .progressCards > div { min-height: 88px; align-items: flex-start; padding: 13px; }
 
@@ -178,7 +178,7 @@
 }
 .bottomTabs button { min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 1px; border: 0; border-radius: 17px; background: transparent; color: rgba(60,60,67,.55); }
 .bottomTabs button[data-active="true"] { color: var(--green); }
-.bottomTabs span { overflow: hidden; font-size: 8.5px; font-weight: 690; text-overflow: ellipsis; white-space: nowrap; }
+.bottomTabs span { overflow: hidden; font-size: 12px; font-weight: 690; text-overflow: ellipsis; white-space: nowrap; }
 :global(html[data-lifeos-keyboard="true"]) .bottomTabs { opacity: 0; pointer-events: none; transform: translateY(18px); }
 
 .createRoutineRow,
@@ -186,13 +186,13 @@
 .createRoutineRow input,
 .weightEntry input { min-width: 0; min-height: 48px; padding: 0 13px; border: 1px solid rgba(60,60,67,.1); border-radius: 14px; outline: 0; background: rgba(255,255,255,.9); color: var(--ink); font-size: 16px; }
 .createRoutineRow button,
-.weightEntry button { min-width: 48px; min-height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: var(--green); color: white; font-size: 11px; font-weight: 740; }
+.weightEntry button { min-width: 48px; min-height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: var(--green); color: white; font-size: 12px; font-weight: 740; }
 
 .routineList,
 .historyList { display: grid; gap: 9px; }
 .routineCard,
 .historyCard,
-.exerciseCard { overflow: hidden; border: 1px solid rgba(60,60,67,.07); border-radius: 18px; background: rgba(255,255,255,.92); }
+.exerciseCard { overflow: hidden; border: 1px solid rgba(60,60,67,.07); border-radius: 10px; background: rgba(255,255,255,.92); }
 .routineSummary,
 .historySummary { width: 100%; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border: 0; background: transparent; color: var(--ink); text-align: left; }
 .routineSummary > span,
@@ -201,7 +201,7 @@
 .historySummary strong { overflow: hidden; font-size: 15px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
 .routineSummary small,
 .historySummary small,
-.historySummary em { overflow: hidden; color: rgba(60,60,67,.56); font-size: 9.5px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.historySummary em { overflow: hidden; color: rgba(60,60,67,.56); font-size: 12px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .routineSummary svg,
 .historySummary svg { flex: 0 0 auto; color: rgba(60,60,67,.36); transition: transform 140ms ease; }
 .routineSummary svg[data-open="true"],
@@ -209,12 +209,12 @@
 .routineActions,
 .historyActions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px 10px; }
 .routineActions button,
-.historyActions button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: #f2f2f7; color: var(--green); font-size: 10px; font-weight: 720; }
+.historyActions button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: #f2f2f7; color: var(--green); font-size: 12px; font-weight: 720; }
 .historyActions button:last-child { color: #b0443d; }
 .routineEditor,
 .historyDetails { display: grid; gap: 10px; padding: 12px; border-top: 1px solid rgba(60,60,67,.08); background: rgba(248,248,249,.82); }
 .routineEditor label { display: grid; gap: 5px; }
-.routineEditor label > span { color: rgba(60,60,67,.58); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.routineEditor label > span { color: rgba(60,60,67,.58); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .routineEditor input,
 .routineEditor select { min-height: 44px; padding: 0 11px; border: 1px solid rgba(60,60,67,.1); border-radius: 12px; background: white; color: var(--ink); font-size: 14px; }
 .routineExercises { overflow: hidden; border: 1px solid rgba(60,60,67,.08); border-radius: 13px; background: white; }
@@ -223,29 +223,29 @@
 .routineExercises strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .routineExercises button { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: rgba(60,60,67,.48); }
 .addRoutineExercise,
-.deleteAction { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: color-mix(in srgb,var(--green) 7%,white); color: var(--green); font-size: 10px; font-weight: 720; }
+.deleteAction { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: color-mix(in srgb,var(--green) 7%,white); color: var(--green); font-size: 12px; font-weight: 720; }
 .deleteAction { background: transparent; color: #b0443d; }
-.emptyState { min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: rgba(60,60,67,.44); }
+.emptyState { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: rgba(60,60,67,.44); }
 .emptyState strong { color: rgba(60,60,67,.68); font-size: 13px; }
 .historyDetails > div:not(.historyActions) { min-height: 46px; display: grid; gap: 3px; padding: 7px 9px; border-radius: 11px; background: white; }
-.historyDetails > div > strong { font-size: 11px; }
-.historyDetails > div > span { overflow: hidden; color: rgba(60,60,67,.56); font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+.historyDetails > div > strong { font-size: 12px; }
+.historyDetails > div > span { overflow: hidden; color: rgba(60,60,67,.56); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 .unitSwitch { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(118,118,128,.08); }
-.unitSwitch button { min-width: 37px; min-height: 30px; border: 0; border-radius: 8px; background: transparent; color: rgba(60,60,67,.58); font-size: 10px; font-weight: 720; }
+.unitSwitch button { min-width: 37px; min-height: 30px; border: 0; border-radius: 8px; background: transparent; color: rgba(60,60,67,.58); font-size: 12px; font-weight: 720; }
 .unitSwitch button[data-active="true"] { background: white; color: var(--green); box-shadow: 0 2px 7px rgba(20,24,22,.06); }
 .weightEntry { grid-template-columns: minmax(0,1fr) 66px; }
 .weightChart { min-height: 104px; display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; padding: 9px 8px 7px; border-radius: 14px; background: rgba(255,255,255,.72); }
 .weightChart > div { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
 .weightChart > div > span { width: min(17px,70%); min-height: 8px; border-radius: 999px 999px 4px 4px; background: var(--green); }
-.weightChart small { color: rgba(60,60,67,.52); font-size: 7px; white-space: nowrap; }
+.weightChart small { color: rgba(60,60,67,.52); font-size: 12px; white-space: nowrap; }
 .prList > div { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(60,60,67,.08); }
 .prList > div:last-child { border-bottom: 0; }
 .prList > div > span { min-width: 0; display: grid; gap: 2px; }
 .prList strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.prList small { color: rgba(60,60,67,.52); font-size: 8.5px; }
+.prList small { color: rgba(60,60,67,.52); font-size: 12px; }
 .prList em { flex: 0 0 auto; color: var(--green); font-size: 12px; font-style: normal; font-weight: 760; }
-.emptyInline { justify-content: center !important; color: rgba(60,60,67,.48); font-size: 11px; }
+.emptyInline { justify-content: center !important; color: rgba(60,60,67,.48); font-size: 12px; }
 
 .settingsList > button { grid-template-columns: 42px minmax(0,1fr) auto; }
 .switch { width: 43px; height: 25px; position: relative; display: block; flex: 0 0 auto; border-radius: 999px; background: rgba(120,120,128,.22); transition: background 140ms ease; }
@@ -253,42 +253,42 @@
 .switch[data-on="true"] { background: var(--green); }
 .switch[data-on="true"] i { transform: translateX(18px); }
 .settingSelect { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid rgba(60,60,67,.08); color: var(--ink); font-size: 12px; font-weight: 650; }
-.settingSelect select { min-height: 36px; padding: 0 8px; border: 1px solid rgba(60,60,67,.1); border-radius: 10px; background: white; color: var(--ink); font-size: 11px; }
+.settingSelect select { min-height: 36px; padding: 0 8px; border: 1px solid rgba(60,60,67,.1); border-radius: 10px; background: white; color: var(--ink); font-size: 12px; }
 
 /* Active session */
 .sessionTopBar { align-items: center; min-height: calc(62px + env(safe-area-inset-top)); padding-bottom: 7px; }
 .sessionTitle { min-width: 0; flex: 1; display: grid; gap: 1px; text-align: center; }
 .sessionTitle input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 760; text-align: center; }
-.sessionTitle span { color: rgba(60,60,67,.52); font-size: 9px; font-variant-numeric: tabular-nums; }
-.finishTop { min-width: 58px; min-height: 38px; padding: 0 11px; border: 0; border-radius: 12px; background: var(--green); color: white; font-size: 11px; font-weight: 760; }
+.sessionTitle span { color: rgba(60,60,67,.52); font-size: 12px; font-variant-numeric: tabular-nums; }
+.finishTop { min-width: 58px; min-height: 38px; padding: 0 11px; border: 0; border-radius: 12px; background: var(--green); color: white; font-size: 12px; font-weight: 760; }
 
 .sessionMeta { width: 100%; max-width: 680px; min-height: 40px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 6px; margin: 0 auto 10px; padding: 0 3px; }
 .sessionMeta span,
-.sessionMeta button { min-height: 36px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: rgba(60,60,67,.56); font-size: 10px; font-weight: 650; }
+.sessionMeta button { min-height: 36px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: rgba(60,60,67,.56); font-size: 12px; font-weight: 650; }
 .sessionMeta button { color: #a8443c; }
-.swipeHint { justify-content: center; overflow: hidden; color: rgba(60,60,67,.34) !important; font-size: 8px !important; text-overflow: ellipsis; white-space: nowrap; }
+.swipeHint { justify-content: center; overflow: hidden; color: rgba(60,60,67,.34) !important; font-size: 12px !important; text-overflow: ellipsis; white-space: nowrap; }
 
 .exerciseStack { width: 100%; max-width: 680px; display: grid; gap: 10px; margin: 0 auto; }
 .exerciseCard { position: relative; transition: box-shadow 160ms ease, opacity 160ms ease; }
 .exerciseCard[data-superset="true"] { border-left: 3px solid color-mix(in srgb,var(--green) 72%,white); }
-.supersetTag { min-height: 25px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 0; color: var(--green); font-size: 9px; font-weight: 760; }
+.supersetTag { min-height: 25px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 0; color: var(--green); font-size: 12px; font-weight: 760; }
 
 .exerciseHeader { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid rgba(60,60,67,.08); }
 .exerciseHeader > div { min-width: 0; display: flex; align-items: center; gap: 9px; }
-.exerciseHeader > div > span { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: color-mix(in srgb,var(--green) 9%,white); color: var(--green); font-size: 10px; font-weight: 800; }
+.exerciseHeader > div > span { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: color-mix(in srgb,var(--green) 9%,white); color: var(--green); font-size: 12px; font-weight: 800; }
 .exerciseHeader > div > div { min-width: 0; display: grid; gap: 2px; }
 .exerciseHeader strong { overflow: hidden; font-size: 14px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
-.exerciseHeader small { color: rgba(60,60,67,.52); font-size: 9px; }
+.exerciseHeader small { color: rgba(60,60,67,.52); font-size: 12px; }
 .exerciseHeader > button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 11px; background: transparent; color: rgba(60,60,67,.48); }
 
 .setHeader,
 .setRow { display: grid; grid-template-columns: 30px minmax(62px,1.15fr) minmax(50px,.78fr) minmax(44px,.7fr) 40px; align-items: center; gap: 4px; }
-.setHeader { padding: 8px 8px 3px; color: rgba(60,60,67,.46); font-size: 8px; font-weight: 720; text-align: center; text-transform: uppercase; }
+.setHeader { padding: 8px 8px 3px; color: rgba(60,60,67,.46); font-size: 12px; font-weight: 720; text-align: center; text-transform: uppercase; }
 .setList { display: grid; gap: 5px; padding: 4px 8px 7px; }
 
 .setShell { position: relative; overflow: hidden; border-radius: 11px; background: transparent; touch-action: pan-y; }
 .setShell[data-complete="true"] { background: color-mix(in srgb,var(--green) 6%,transparent); }
-.swipeBehind { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 11px; border-radius: 11px; font-size: 9px; font-weight: 760; pointer-events: none; }
+.swipeBehind { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 11px; border-radius: 11px; font-size: 12px; font-weight: 760; pointer-events: none; }
 .swipeBehind span { min-height: 40px; display: inline-flex; align-items: center; gap: 5px; }
 .swipeBehind span:first-child { color: var(--green); }
 .swipeBehind span:last-child { color: #b0443d; }
@@ -297,12 +297,12 @@
 .setRow { min-height: 44px; position: relative; z-index: 1; border-radius: 11px; background: rgba(255,255,255,.96); transition: transform 150ms cubic-bezier(.2,.75,.25,1), background 120ms ease; will-change: transform; }
 .setRow[data-complete="true"] { background: color-mix(in srgb,var(--green) 8%,white); }
 
-.setNumber { width: 30px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: rgba(60,60,67,.54); font-size: 10px; font-weight: 800; }
+.setNumber { width: 30px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: rgba(60,60,67,.54); font-size: 12px; font-weight: 800; }
 .setNumber[data-set-type="warmup"] { background: #fff3d8; color: #8a5d12; }
 .setNumber[data-set-type="drop"] { background: #e8f0ff; color: #315d9b; }
 .setNumber[data-set-type="failure"] { background: #ffe9e7; color: #a13f37; }
 
-.previous { min-width: 0; height: 40px; overflow: hidden; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: rgba(60,60,67,.48); font-size: 9px; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.previous { min-width: 0; height: 40px; overflow: hidden; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: rgba(60,60,67,.48); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .previous:active { background: rgba(118,118,128,.08); color: var(--green); }
 
 .setRow input { width: 100%; min-width: 0; height: 40px; padding: 0 5px; border: 1px solid rgba(60,60,67,.09); border-radius: 9px; outline: 0; background: #f7f7f9; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; font-weight: 690; text-align: center; scroll-margin-block: 96px 340px; }
@@ -311,30 +311,30 @@
 .completeSet[data-complete="true"] { border-color: var(--green); background: var(--green); color: white; }
 
 .quickSetTools { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 4px 0 2px; }
-.quickSetTools button { min-width: 0; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: #f2f2f7; color: var(--green); font-size: 9px; font-weight: 730; }
+.quickSetTools button { min-width: 0; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: #f2f2f7; color: var(--green); font-size: 12px; font-weight: 730; }
 .quickSetTools button:nth-child(2) { color: rgba(60,60,67,.62); }
 
-.addSet { width: calc(100% - 16px); min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: #f7f7f9; color: var(--green); font-size: 10px; font-weight: 720; }
+.addSet { width: calc(100% - 16px); min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: #f7f7f9; color: var(--green); font-size: 12px; font-weight: 720; }
 .exerciseNotes { margin: 0 8px 8px; border-top: 1px solid rgba(60,60,67,.07); }
-.exerciseNotes summary { min-height: 38px; display: flex; align-items: center; color: rgba(60,60,67,.52); font-size: 9.5px; font-weight: 650; list-style: none; }
+.exerciseNotes summary { min-height: 38px; display: flex; align-items: center; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 650; list-style: none; }
 .exerciseNotes summary::-webkit-details-marker { display: none; }
 .exerciseNotes textarea,
 .workoutNotes textarea { width: 100%; min-height: 68px; resize: vertical; padding: 9px 10px; border: 1px solid rgba(60,60,67,.09); border-radius: 10px; outline: 0; background: #f7f7f9; color: var(--ink); font-size: 13px; }
-.addExercise { width: 100%; max-width: 680px; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 10px auto 0; border: 1px dashed color-mix(in srgb,var(--green) 30%,rgba(60,60,67,.1)); border-radius: 15px; background: rgba(255,255,255,.74); color: var(--green); font-size: 11px; font-weight: 720; }
+.addExercise { width: 100%; max-width: 680px; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 10px auto 0; border: 1px dashed color-mix(in srgb,var(--green) 30%,rgba(60,60,67,.1)); border-radius: 15px; background: rgba(255,255,255,.74); color: var(--green); font-size: 12px; font-weight: 720; }
 .workoutNotes { width: 100%; max-width: 680px; display: grid; gap: 6px; margin: 13px auto 0; }
-.workoutNotes > span { padding-left: 3px; color: rgba(60,60,67,.52); font-size: 9px; font-weight: 700; }
+.workoutNotes > span { padding-left: 3px; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 700; }
 
 .restDock { position: fixed; left: 10px; right: 10px; bottom: max(8px,env(safe-area-inset-bottom)); z-index: 30; min-height: 62px; display: grid; grid-template-columns: minmax(92px,1fr) 54px 54px 54px; align-items: center; gap: 4px; padding: 5px; border: 1px solid color-mix(in srgb,var(--green) 15%,white); border-radius: 22px; background: rgba(246,251,248,.92); box-shadow: 0 12px 34px rgba(20,24,22,.16), inset 0 1px 0 rgba(255,255,255,.92); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
 .restDock[data-done="true"] { background: color-mix(in srgb,var(--green) 10%,white); }
 .restDock > div { min-width: 0; display: flex; align-items: center; gap: 7px; padding-left: 10px; color: var(--green); }
 .restDock strong { font-size: 19px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.restDock button { min-height: 48px; border: 0; border-radius: 15px; background: rgba(255,255,255,.72); color: var(--green); font-size: 10px; font-weight: 720; }
+.restDock button { min-height: 48px; border: 0; border-radius: 15px; background: rgba(255,255,255,.72); color: var(--green); font-size: 12px; font-weight: 720; }
 
-.prToast { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; z-index: 80; width: min(calc(100vw - 28px),360px); min-height: 58px; display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; gap: 9px; transform: translateX(-50%); padding: 8px 12px; border: 1px solid rgba(255,255,255,.85); border-radius: 18px; background: rgba(255,252,232,.94); color: #74500f; box-shadow: 0 12px 30px rgba(60,44,10,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: prIn 220ms cubic-bezier(.2,.85,.25,1); }
+.prToast { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; z-index: 80; width: min(calc(100vw - 28px),360px); min-height: 58px; display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; gap: 9px; transform: translateX(-50%); padding: 8px 12px; border: 1px solid rgba(255,255,255,.85); border-radius: 10px; background: rgba(255,252,232,.94); color: #74500f; box-shadow: 0 12px 30px rgba(60,44,10,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: prIn 220ms cubic-bezier(.2,.85,.25,1); }
 .prToast > svg { width: 34px; height: 34px; padding: 8px; border-radius: 11px; background: #fff1bd; }
 .prToast > span { min-width: 0; display: grid; gap: 1px; }
 .prToast strong { font-size: 12px; }
-.prToast small { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.prToast small { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes prIn { from { opacity: 0; transform: translate(-50%,-10px) scale(.97); } to { opacity: 1; transform: translate(-50%,0) scale(1); } }
 
 /* iPhone keyboard focus mode. Keep the active set visible and collapse everything else. */
@@ -417,7 +417,7 @@
 .exerciseLibrary > button:last-child { border-bottom: 0; }
 .exerciseLibrary > button > span { min-width: 0; display: grid; gap: 2px; }
 .exerciseLibrary strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.exerciseLibrary small { color: rgba(60,60,67,.52); font-size: 9px; }
+.exerciseLibrary small { color: rgba(60,60,67,.52); font-size: 12px; }
 .exerciseLibrary > button > svg { flex: 0 0 auto; color: var(--green); }
 .createExercise { color: var(--green) !important; }
 
@@ -432,27 +432,27 @@
 
 .plateFields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .plateFields label { display: grid; gap: 5px; }
-.plateFields span { padding-left: 3px; color: rgba(60,60,67,.54); font-size: 9px; font-weight: 700; }
+.plateFields span { padding-left: 3px; color: rgba(60,60,67,.54); font-size: 12px; font-weight: 700; }
 .plateFields input { min-width: 0; min-height: 50px; padding: 0 12px; border: 1px solid rgba(60,60,67,.1); border-radius: 14px; outline: 0; background: white; color: var(--ink); font-size: 18px; font-weight: 720; text-align: center; }
 .plateResult { min-height: 112px; display: grid; align-content: center; gap: 9px; padding: 14px; border-radius: 16px; background: white; text-align: center; }
-.plateResult > span { color: rgba(60,60,67,.52); font-size: 10px; font-weight: 680; }
+.plateResult > span { color: rgba(60,60,67,.52); font-size: 12px; font-weight: 680; }
 .plateResult > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .plateResult strong { min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb,var(--green) 9%,white); color: var(--green); font-size: 12px; }
-.plateResult small { color: #9a5f13; font-size: 9px; }
+.plateResult small { color: #9a5f13; font-size: 12px; }
 .useWeight { min-height: 50px; border: 0; border-radius: 15px; background: var(--green); color: white; font-size: 13px; font-weight: 760; }
 
 @media (min-width:721px) {
-  .shell { left: 230px; }
+  .shell { left: var(--lifeos-sidebar-width, 230px); }
   .topBar,
-  .sessionTopBar { left: 230px; padding-inline: 24px; }
+  .sessionTopBar { left: var(--lifeos-sidebar-width, 230px); padding-inline: 24px; }
   .mainScroll,
   .sessionScroll { padding-inline: 24px; }
   .bottomTabs,
-  .restDock { width: 440px; left: calc(50% + 115px); right: auto; transform: translateX(-50%); }
+  .restDock { width: 440px; left: calc(50% + var(--lifeos-sidebar-width, 230px) / 2); right: auto; transform: translateX(-50%); }
   .picker,
   .actionSheet,
   .plateSheet { margin-bottom: 18px; border-radius: 26px; }
-  .prToast { left: calc(50% + 115px); }
+  .prToast { left: calc(50% + var(--lifeos-sidebar-width, 230px) / 2); }
 }
 
 @media (max-width:390px) {
@@ -463,7 +463,7 @@
   .setHeader,
   .setList { padding-inline: 6px; }
   .quickSetTools { gap: 3px; }
-  .quickSetTools button { font-size: 8px; }
+  .quickSetTools button { font-size: 12px; }
   .restDock { grid-template-columns: minmax(82px,1fr) 49px 49px 49px; }
   .restDock button { min-height: 46px; }
   .swipeHint { display: none !important; }

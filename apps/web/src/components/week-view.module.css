@@ -83,7 +83,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line-dark) 54%, transparent);
-  border-radius: 20px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 94%, white);
   box-shadow: 0 14px 38px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.8);
 }
@@ -160,7 +160,7 @@
 
 .dayTab[data-today="true"] > strong {
   background: var(--green);
-  color: white;
+  color: var(--lifeos-on-accent, white);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--green) 22%, transparent);
 }
 
@@ -232,8 +232,8 @@
   overflow: hidden;
   border: 0;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--calendar-color) 15%, white);
-  color: color-mix(in srgb, var(--calendar-color) 80%, var(--ink));
+  background: color-mix(in srgb, var(--calendar-color) 15%, var(--surface));
+  color: var(--ink);
   font: inherit;
   font-size: 9px;
   font-weight: 720;
@@ -362,8 +362,8 @@
   border: 0;
   border-left: 3px solid var(--calendar-color);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--calendar-color) 13%, white);
-  color: color-mix(in srgb, var(--calendar-color) 78%, var(--ink));
+  background: color-mix(in srgb, var(--calendar-color) 13%, var(--surface));
+  color: var(--ink);
   box-shadow: 0 1px 2px rgba(25,32,30,.055);
   font: inherit;
   text-align: left;
@@ -388,7 +388,7 @@
   max-width: 100%;
   overflow: hidden;
   color: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 760;
   line-height: 1.15;
   text-overflow: ellipsis;
@@ -399,7 +399,7 @@
   max-width: 100%;
   overflow: hidden;
   color: color-mix(in srgb, currentColor 82%, transparent);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 580;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -411,7 +411,7 @@
   max-width: 100%;
   overflow: hidden;
   color: color-mix(in srgb, currentColor 72%, transparent);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 580;
   line-height: 1.15;
   text-overflow: ellipsis;
@@ -838,4 +838,27 @@
   .dayAgenda { margin-top: 12px; }
   .agendaList button { grid-template-columns: 58px minmax(0, 1fr); }
   .agendaList small { grid-column: 2; }
+
+  /* Use the same selected-day presentation in the browser and installed app.
+     Component selectors survive both development and production CSS names. */
+  .calendarShell {
+    width: 100% !important;
+    margin-inline: 0 !important;
+    --week-time-width: 48px;
+  }
+  .dayStrip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-height: 56px;
+  }
+  .dayStripSpacer { display: none; }
+  .dayTab { min-height: 56px; }
+  .dayColumns,
+  .allDayColumns { grid-template-columns: minmax(0, 1fr); }
+  .dayColumn:not([data-selected="true"]),
+  .allDayColumn:not([data-selected="true"]) { display: none; }
+  .timeRail { background: var(--surface); }
+  .timeRail span { font-size: 11px; }
+  .timelineScroll {
+    height: clamp(340px, calc(100dvh - 290px), 620px);
+  }
 }
