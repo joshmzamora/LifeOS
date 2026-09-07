@@ -26,6 +26,8 @@ import {
 } from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningDayId, type UtdDiningDaySchedule, type UtdDiningLocation, type UtdDiningMenuPeriod, type UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
+import { matchesCampusPlace } from "@/lib/integrations/utd/place-search";
+import discovery from "./utd-discovery.module.css";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
 export type LifeOSPart = "tracker" | "gym" | "hours" | "dining";
@@ -479,7 +481,7 @@ function UtdHoursPanel({
       const live = activeDay?.id === today ? liveLocationFor(item, dining?.locations ?? []) : undefined;
       if (!showClosed && item.closed) continue;
       if (filter === "open" && live?.open !== true) continue;
-      if (normalizedQuery && !`${item.area} ${item.venue}`.toLowerCase().includes(normalizedQuery)) continue;
+      if (!matchesCampusPlace(normalizedQuery, `${item.area} ${item.venue} dining`)) continue;
       groups.set(item.area, [...(groups.get(item.area) ?? []), item]);
     }
     return [...groups.entries()];
@@ -487,7 +489,7 @@ function UtdHoursPanel({
   const visibleFacilities = facilities.filter((facility) => {
     if (filter === "dining") return false;
     if (filter === "open" && facility.open !== true) return false;
-    return `${facility.name} campus facility`.toLowerCase().includes(query.trim().toLowerCase());
+    return matchesCampusPlace(query, `${facility.name} campus facility ${campus?.library?.id === facility.id ? "library" : "recreation"}`);
   });
   const scheduledCount = activeDay?.items.filter((item) => !item.closed).length ?? 0;
   const hasResults = groupedDining.length > 0 || visibleFacilities.length > 0;
@@ -498,6 +500,12 @@ function UtdHoursPanel({
 
   return (
     <div className="utd-hours-panel">
+      <nav className={discovery.shortcuts} aria-label="UTD quick access">
+        <button type="button" onClick={onOpenDining}><UtensilsCrossed size={18} aria-hidden />DHW menu</button>
+        <button type="button" onClick={() => { setQuery(""); setSelectedDay(today); setFilter("open"); }}><Clock3 size={18} aria-hidden />Open now</button>
+        <button type="button" onClick={() => { setQuery("library"); setFilter("facilities"); }}><Search size={18} aria-hidden />Library hours</button>
+        <button type="button" onClick={() => { setQuery("gym"); setFilter("facilities"); }}><Dumbbell size={18} aria-hidden />Recreation hours</button>
+      </nav>
       <section className="hours-controls" aria-label="Filter campus hours">
         <label><Search size={18} aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search DHW, Starbucks, RCW…" aria-label="Search UTD places" /></label>
         <nav className="hours-filter-tabs" aria-label="Place type">
@@ -507,14 +515,17 @@ function UtdHoursPanel({
         </nav>
       </section>
 
-      {schedule.length > 0 && <nav className="hours-day-strip" aria-label="Dining schedule days">
+      {(query || filter !== "all") && <button className={discovery.reset} type="button" onClick={() => { setQuery(""); setFilter("all"); }}>Clear search & filters</button>}
+      {schedule.length > 0 && <details className={discovery.days}>
+        <summary><strong>{activeDay?.id === today ? "Today" : activeDay?.label}</strong>Change day</summary>
+        <nav className="hours-day-strip" aria-label="Dining schedule days">
         {schedule.map((day) => {
           const [weekday, date] = day.label.split(",").map((part) => part.trim());
           return <button type="button" key={day.id} data-active={activeDay?.id === day.id} aria-pressed={activeDay?.id === day.id} onClick={() => chooseDay(day.id)}><strong>{weekday.slice(0, 3)}</strong><span>{date || weekday}</span>{day.id === today && <small>Today</small>}</button>;
         })}
-      </nav>}
+      </nav></details>}
 
-      {!loading && visibleFacilities.length > 0 && <section className="hours-facility-rail" aria-label="Campus facilities today">
+      {!loading && visibleFacilities.length > 0 && <section className={`hours-facility-rail ${discovery.facilities}`} aria-label="Campus facilities today">
         <div>{visibleFacilities.map((facility) => <article key={facility.id} data-open={facility.open === true}>
           <span className="four-part-live-dot" data-open={facility.open === true} />
           <div><strong>{facility.name}</strong><small>{facility.hoursToday ?? "Hours unavailable"}</small></div>
