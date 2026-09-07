@@ -1,4 +1,4 @@
-/* Final quiet product layer: neutral canvas, compact hierarchy, and list-first surfaces. */
+/* Shared product presentation. Geometry for timed events stays in week-view. */
 :root {
   --paper: #f7f7f5;
   --paper-deep: #f2f2f0;
@@ -11,8 +11,285 @@
   --green-soft: #e8efec;
   --display: var(--sans);
   --shadow: none;
-  --lifeos-sidebar-width: 224px;
-  --lifeos-page-gutter: clamp(28px, 4vw, 56px);
+  --lifeos-sidebar-width: 208px;
+  --lifeos-page-gutter: clamp(20px, 2.5vw, 36px);
+  --lifeos-content-width: 1180px;
+  --lifeos-title-size: 28px;
+  --lifeos-control-height: 36px;
+  --lifeos-radius: 8px;
+  --lifeos-on-accent: #ffffff;
+}
+
+html[data-lifeos-theme="dark"] {
+  --lifeos-on-accent: #142b23;
+}
+
+/* One rhythm across primary and secondary tools. Keep platform navigation and
+   calendar time geometry in their existing owners. */
+body .workspace {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+body .workspace :is(.view, .unified-campus-view, .unified-more-view, .unified-track-view) {
+  min-width: 0;
+  margin-inline: 0 auto;
+}
+
+body .workspace :is(.view-header, .unified-section-header, .four-part-view-header, .tracker-heading) {
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+}
+
+body .workspace :is(.view-header, .unified-section-header, .four-part-view-header, .tracker-heading) h1 {
+  font-size: var(--lifeos-title-size) !important;
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+}
+
+body .workspace .week-header :is(.week-title-full, .week-title-compact) {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+body .workspace .week-header {
+  min-height: 56px;
+  align-items: center;
+}
+
+body .workspace .week-controls {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+body .workspace .week-controls button {
+  min-width: var(--lifeos-control-height);
+  height: var(--lifeos-control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body .workspace .week-controls [data-calendar-profile-compare-action] button {
+  flex-direction: row;
+  white-space: nowrap;
+}
+
+body .workspace .week-controls :is(.add-button, [class*="headerAdd"]) {
+  color: var(--lifeos-on-accent) !important;
+}
+
+body .workspace .week-view > section[aria-label="Week calendar"] {
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+body .workspace .week-view [class*="timedEvent"] {
+  background: color-mix(in srgb, var(--calendar-color) 12%, var(--surface)) !important;
+  color: var(--ink) !important;
+  box-shadow: none;
+}
+
+body .workspace .week-view [class*="timedEvent"] strong {
+  color: inherit;
+}
+
+body .workspace .week-view [class*="dayStrip"] {
+  background: var(--paper);
+}
+
+body .workspace .week-view [class*="dayTab"][data-today="true"] > strong {
+  color: var(--lifeos-on-accent);
+  box-shadow: none;
+}
+
+body .workspace :is(.four-part-content, .unified-section-header, .four-part-view-header) {
+  width: 100%;
+  margin-inline: 0;
+}
+
+body .workspace :is(.section-heading, .four-part-section-heading) {
+  min-height: 32px;
+  margin-bottom: 8px;
+}
+
+body .workspace :is(.section-heading, .four-part-section-heading) h2 {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+
+body :is(.workspace, .sidebar, .add-sheet) :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+body .workspace :is(button, a) > svg {
+  flex-shrink: 0;
+}
+
+body .workspace :is(.four-part-refresh, .tracker-add-button, .tracker-reset, .add-button,
+  .rcw-summary-actions button, .rcw-summary-actions a, .four-part-empty > button) {
+  min-height: var(--lifeos-control-height);
+  gap: 6px;
+  padding-inline: 12px;
+  border-radius: var(--lifeos-radius);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body .workspace :is(.rcw-hero, .rcw-active-session, .tracker-setup, .hours-summary,
+  .dhw-hero, .hours-facility-rail article, .rcw-plan-grid > article) {
+  border-radius: var(--lifeos-radius);
+  box-shadow: none;
+  background-image: none;
+}
+
+body .workspace :is(.four-part-empty, .tracker-empty) {
+  min-height: 112px;
+  padding: 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+body .workspace .four-part-shell[data-embedded="true"] .four-part-content {
+  min-height: 0;
+}
+
+body .workspace .rcw-plans-section .rcw-plan-grid > article {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 14px;
+}
+
+body .workspace .rcw-plans-section {
+  margin-top: 12px;
+}
+
+body .workspace .rcw-plans-section .rcw-plan-grid :is(h3, p, .gym-split-exercises) {
+  grid-column: 1 / -1;
+  min-height: 0;
+  margin: 0;
+}
+
+body .workspace .rcw-plans-section .rcw-plan-grid .rcw-plan-meta span {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+body .workspace .rcw-plans-section .rcw-plan-grid .rcw-plan-meta {
+  gap: 12px;
+}
+
+body .workspace .rcw-plans-section .rcw-plan-grid > article > button {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-self: start;
+  min-height: var(--lifeos-control-height);
+  font-size: 13px;
+}
+
+body .workspace :is(.hours-filter-tabs, .dhw-diet-filters, .tracker-filters) button {
+  min-height: var(--lifeos-control-height);
+  font-size: 13px;
+}
+
+body .workspace :is(.hours-day-strip, .hours-filter-tabs) button[data-active="true"],
+body .workspace .hours-day-strip button[aria-pressed="true"] {
+  color: var(--lifeos-on-accent);
+}
+
+body .workspace .hours-day-strip button[aria-pressed="true"] :is(strong, span, small) {
+  color: inherit;
+}
+
+body .workspace .hours-day-strip button :is(span, small) {
+  font-size: 12px;
+}
+
+body .workspace :is(.hours-controls, .dhw-menu-tools) > label:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+body .workspace :is(.hours-controls, .dhw-menu-tools) input:focus-visible {
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body .workspace :is(.four-part-refresh, .tracker-add-button, .tracker-reset,
+    .hours-filter-tabs button, .dhw-diet-filters button):not(:disabled):hover {
+    border-color: var(--line-dark);
+    background-color: var(--green-soft);
+    color: var(--ink);
+  }
+}
+
+@media (min-width: 721px) {
+  body .workspace .hours-facility-rail > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body .app-shell .workspace {
+    margin-left: var(--lifeos-sidebar-width);
+    padding-inline: var(--lifeos-page-gutter);
+  }
+
+  body .app-shell .sidebar {
+    width: var(--lifeos-sidebar-width);
+    padding: 20px 12px 16px;
+  }
+
+  body .workspace > .view {
+    max-width: var(--lifeos-content-width);
+  }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  :root {
+    --lifeos-control-height: 44px;
+  }
+  body .workspace :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --lifeos-title-size: 26px;
+  }
+  body .workspace :is(.unified-more-view, .unified-track-view, .unified-campus-view) {
+    padding-top: 4px;
+    padding-bottom: 24px;
+  }
+  body .workspace .tracker-reset {
+    min-width: 44px;
+    font-size: 0;
+  }
 }
 
 html,
@@ -30,7 +307,7 @@ body,
 
 .workspace {
   margin-left: var(--lifeos-sidebar-width);
-  padding: 26px var(--lifeos-page-gutter) 72px;
+  padding: 20px var(--lifeos-page-gutter) 40px;
 }
 
 .view[data-simple-todo-view="true"] {
@@ -65,7 +342,7 @@ body,
 }
 
 .brand-lockup {
-  padding-bottom: 24px;
+  padding-bottom: 20px;
 }
 
 .brand-lockup strong {
@@ -109,7 +386,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .local-note {
   margin-top: 14px;
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .view-header h1,
@@ -238,7 +515,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   background: transparent;
   color: var(--ink);
   box-shadow: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .today-view > .onboarding .import-option:hover {
@@ -285,7 +562,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .unified-more-view .unified-section-header h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--lifeos-title-size);
   font-weight: 650;
 }
 
@@ -326,7 +603,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .unified-more-list small {
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* Track: one plain checklist with compact seven-day context. */
@@ -350,14 +627,14 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .tracker-heading h1 {
-  font-size: 30px;
+  font-size: var(--lifeos-title-size);
   font-weight: 650;
   letter-spacing: -.03em;
 }
 
 .tracker-heading p {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tracker-heading-meta {
@@ -373,7 +650,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   background: transparent;
   color: var(--ink);
   box-shadow: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tracker-overdue-count {
@@ -396,7 +673,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   border-radius: 0;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 570;
 }
 
@@ -416,7 +693,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .tracker-groups {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 26px;
+  gap: 20px;
 }
 
 .tracker-group-heading {
@@ -477,7 +754,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   border-radius: 4px;
   background: var(--paper);
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .tracker-week span[data-complete="true"] {
@@ -619,7 +896,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   align-items: center;
   gap: 5px;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .rcw-summary-hours {
@@ -648,7 +925,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   color: var(--ink);
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 570;
   text-decoration: none;
 }
@@ -704,7 +981,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   grid-row: 1 / 4;
   align-self: start;
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rcw-plan-grid .rcw-plan-meta,
@@ -722,7 +999,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .rcw-plan-grid p {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rcw-plan-grid > article > button {
@@ -732,7 +1009,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .hours-venue-row,
@@ -767,7 +1044,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .settings-view .view-header h1 {
-  font-size: 30px;
+  font-size: var(--lifeos-title-size);
   font-weight: 650;
 }
 
@@ -810,7 +1087,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   .change-receipt {
     margin-bottom: 14px;
     padding: 9px 11px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .mobile-nav-wrap {
@@ -1059,8 +1336,8 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 @media (min-width: 721px) and (max-width: 1100px) {
   :root {
-    --lifeos-sidebar-width: 204px;
-    --lifeos-page-gutter: clamp(26px, 3.5vw, 38px);
+    --lifeos-sidebar-width: 184px;
+    --lifeos-page-gutter: 20px;
   }
 
   .sidebar {
@@ -1118,7 +1395,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     gap: 3px;
     padding: 4px 2px;
     border-radius: 10px;
-    font-size: 10px;
+    font-size: 12px;
     text-align: center;
   }
 
@@ -1189,7 +1466,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   }
 
   html[data-lifeos-desktop-web="true"] .workspace {
-    padding-top: 26px;
+    padding-top: 20px;
   }
 }
 
@@ -1237,7 +1514,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .rcw-plans-section .rcw-plan-grid .rcw-plan-number {
   grid-row: auto;
   color: var(--green);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 760;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -1257,7 +1534,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .rcw-plans-section .rcw-plan-grid p {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .gym-split-exercises {
@@ -1272,7 +1549,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   border-radius: 5px;
   background: var(--paper);
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .rcw-plans-section .rcw-plan-grid > article > button {
@@ -1317,7 +1594,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .hours-filter-tabs,
@@ -1346,7 +1623,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   color: var(--ink-soft);
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -1399,17 +1676,17 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .hours-facility-rail article strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .hours-facility-rail article small {
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .hours-facility-rail article b {
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
   text-transform: uppercase;
 }
@@ -1444,14 +1721,14 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .hours-venue-copy strong {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .hours-venue-copy small {
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .hours-window-list {
@@ -1471,7 +1748,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   color: var(--green);
   cursor: pointer;
   font: inherit;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1482,7 +1759,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .hours-links > span {
   margin-right: auto;
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dhw-date-bar {
@@ -1522,7 +1799,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   border-radius: 999px;
   background: var(--paper-deep);
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .dhw-period-tabs button[data-active="true"] {
@@ -1549,7 +1826,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .dhw-serving-summary > span {
   color: #a05a28;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 760;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -1561,7 +1838,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .dhw-serving-summary small {
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dhw-diet-filters button {
@@ -1582,7 +1859,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dhw-results-note button {
@@ -1633,11 +1910,11 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .dhw-item-list strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dhw-item-list p {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dhw-item-list em {
@@ -1656,7 +1933,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   color: var(--green);
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 

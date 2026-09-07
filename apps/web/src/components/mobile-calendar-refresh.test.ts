@@ -17,8 +17,8 @@ describe("mobile calendar refresh", () => {
 
   it("keeps the normal phone calendar focused on a readable day timeline", () => {
     const css = read("../app/mobile-calendar-day.css");
-    expect(css).toContain('[class*="week-view_dayStrip"]');
-    expect(css).toContain('[class*="week-view_timedEvent"]');
+    expect(css).toContain('.week-view [class*="dayStrip"]');
+    expect(css).toContain('.week-view [class*="timedEvent"]');
     expect(css).toContain("mobile-calendar-next-up");
     expect(css).toContain('button[aria-label="Next week"]');
   });

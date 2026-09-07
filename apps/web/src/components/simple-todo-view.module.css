@@ -1,21 +1,21 @@
 .view {
   width: min(900px, 100%);
   margin: 0 auto;
-  padding: 30px clamp(18px, 4vw, 48px) 70px;
+  padding: 0 0 32px;
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .header h1 {
   margin: 0 0 6px;
-  font-size: clamp(28px, 4vw, 38px);
-  line-height: 1;
+  font-size: var(--lifeos-title-size, 28px);
+  line-height: 1.15;
   letter-spacing: -0.035em;
   font-weight: 650;
 }
@@ -33,12 +33,12 @@
 
 .headerActions button {
   display: inline-flex;
-  min-height: 36px;
+  min-height: var(--lifeos-control-height, 36px);
   align-items: center;
   gap: 6px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--lifeos-radius, 8px);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -52,7 +52,7 @@
   gap: 22px;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 30px;
+  margin-bottom: 18px;
 }
 
 .tabs button {
@@ -88,7 +88,7 @@
 }
 
 .section + .section {
-  margin-top: 34px;
+  margin-top: 24px;
 }
 
 .courseHeading,
