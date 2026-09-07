@@ -1,0 +1,15 @@
+.shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 0; }
+.shortcuts button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.shortcuts button:hover { background: var(--green-soft); border-color: var(--line-dark); }
+.shortcuts button:first-child { background: var(--green); color: var(--lifeos-on-accent); border-color: var(--green); }
+.shortcuts svg { flex-shrink: 0; }
+.days { margin-block: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.days summary { min-height: 44px; cursor: pointer; color: var(--ink-soft); font-size: 13px; line-height: 44px; }
+.days summary strong { color: var(--ink); margin-right: 8px; }
+.reset { min-height: 44px; border: 0; background: transparent; color: var(--green); font: inherit; cursor: pointer; }
+@media (max-width: 900px) { .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (max-width: 720px) {
+  :global(body .workspace) .facilities > div { display: grid; grid-template-columns: 1fr; gap: 6px; overflow: visible; }
+  :global(body .workspace) .facilities article { min-width: 0; width: 100%; padding: 10px 12px; }
+}
