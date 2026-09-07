@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, UserRound, X } from "lucide-react";
+import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
@@ -554,8 +554,9 @@ export function LifeOSApp() {
         )}
         {activeView === "more" && (
           <div className="view unified-more-view">
-            <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>People, sharing, and workspace preferences.</p></header>
+            <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>Events, people, and preferences.</p></header>
             <nav className="unified-more-list" aria-label="More sections">
+              <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("todo")}>
                 <ListChecks aria-hidden="true" size={18} /><span><strong>To Do</strong><small>Academic, personal, and daily check-ins</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
