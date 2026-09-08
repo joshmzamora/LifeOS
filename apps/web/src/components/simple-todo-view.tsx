@@ -11,13 +11,23 @@ import styles from "./simple-todo-view.module.css";
 
 type TodoTab = "academic" | "personal" | "roommates" | "daily";
 type TodoList = "personal" | `academic:${string}`;
+type QuickFilter = "all" | "today" | "overdue" | "week";
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
 
 const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
+const TODO_FILTER_STORAGE_KEY = "lifeos.simple-todo.filter.v1";
 const LIST_PREFIX = "LifeOS list: ";
 const LEGACY_PREFIX = "Legacy To Do ID: ";
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+const QUICK_FILTERS: Array<{ id: QuickFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "today", label: "Today" },
+  { id: "overdue", label: "Overdue" },
+  { id: "week", label: "This week" },
+];
 
 interface SimpleTodoViewProps {
   tasks: Task[];
@@ -37,6 +47,10 @@ function normalizeTodoTab(value: string | null): TodoTab | null {
     : null;
 }
 
+function normalizeQuickFilter(value: string | null): QuickFilter | null {
+  return value === "all" || value === "today" || value === "overdue" || value === "week" ? value : null;
+}
+
 function listMarker(list: TodoList): string {
   return `${LIST_PREFIX}${list}`;
 }
@@ -46,12 +60,64 @@ function belongsTo(task: Task, list: TodoList): boolean {
   return list === "personal" && !task.notes?.includes(LIST_PREFIX);
 }
 
-function dueLabel(task: Task): string | null {
+function startOfToday(now = Date.now()): number {
+  const date = new Date(now);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function dueTime(task: Task): number | null {
   if (!task.due) return null;
-  const due = new Date(task.due);
-  return Number.isFinite(due.getTime())
-    ? due.toLocaleDateString(undefined, { month: "short", day: "numeric" })
-    : null;
+  const parsed = Date.parse(task.due);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function taskDueState(task: Task, now = Date.now()): "overdue" | "today" | "upcoming" | "none" {
+  const due = dueTime(task);
+  if (due === null) return "none";
+  const today = startOfToday(now);
+  if (due < today) return "overdue";
+  if (due < today + DAY_MS) return "today";
+  return "upcoming";
+}
+
+function dueLabel(task: Task): string | null {
+  const dueAt = dueTime(task);
+  if (dueAt === null) return null;
+  const due = new Date(dueAt);
+  const state = taskDueState(task);
+  if (state === "overdue") return "Overdue";
+  if (state === "today") return "Due today";
+  const tomorrow = startOfToday() + DAY_MS;
+  if (dueAt >= tomorrow && dueAt < tomorrow + DAY_MS) return "Due tomorrow";
+  return `Due ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}
+
+function taskMatchesFilter(task: Task, filter: QuickFilter, now = Date.now()): boolean {
+  if (filter === "all") return true;
+  if (task.completed) return false;
+  const due = dueTime(task);
+  if (due === null) return false;
+  const today = startOfToday(now);
+  if (filter === "overdue") return due < today;
+  if (filter === "today") return due >= today && due < today + DAY_MS;
+  return due >= today && due < today + 7 * DAY_MS;
+}
+
+function sortTasks(items: Task[]): Task[] {
+  const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
+  return [...items].sort((left, right) => {
+    const leftDue = dueTime(left);
+    const rightDue = dueTime(right);
+    if (leftDue !== null || rightDue !== null) {
+      if (leftDue === null) return 1;
+      if (rightDue === null) return -1;
+      if (leftDue !== rightDue) return leftDue - rightDue;
+    }
+    const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
+    if (priorityDifference !== 0) return priorityDifference;
+    return left.title.localeCompare(right.title);
+  });
 }
 
 function readLegacyState(): LegacyState | null {
@@ -65,6 +131,7 @@ function readLegacyState(): LegacyState | null {
 
 export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask, onEditTask, onDeleteTask, onAddDetailed, onPlanDay }: SimpleTodoViewProps) {
   const [tab, setTab] = useState<TodoTab>("academic");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,12 +141,14 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   useEffect(() => {
     try {
       const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
+      const savedFilter = normalizeQuickFilter(window.localStorage.getItem(TODO_FILTER_STORAGE_KEY));
       if (savedTab) {
         setTab(savedTab);
         if (savedTab === "roommates") window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
       }
+      if (savedFilter) setQuickFilter(savedFilter);
     } catch {
-      // Remembering the active tab is a convenience; To Do still works without local storage.
+      // Remembering view state is a convenience; To Do still works without local storage.
     }
   }, []);
 
@@ -115,12 +184,32 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     .filter((session) => session.status === "planned" || session.status === "in_progress")
     .map((session) => session.taskId)), [workSessions]);
 
+  const currentTabTasks = useMemo(() => {
+    if (tab === "personal") return tasks.filter((task) => belongsTo(task, "personal"));
+    if (tab === "academic") return tasks.filter((task) => JOSH_FALL_2026_COURSES.some((course) => belongsTo(task, `academic:${course.id}`)));
+    return [];
+  }, [tab, tasks]);
+
+  const filterCounts = useMemo(() => Object.fromEntries(QUICK_FILTERS.map(({ id }) => [
+    id,
+    currentTabTasks.filter((task) => !task.completed && taskMatchesFilter(task, id)).length,
+  ])) as Record<QuickFilter, number>, [currentTabTasks]);
+
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
     try {
       window.localStorage.setItem(TODO_TAB_STORAGE_KEY, nextTab);
     } catch {
       // Keep navigation responsive even if storage is unavailable.
+    }
+  }
+
+  function changeQuickFilter(nextFilter: QuickFilter) {
+    setQuickFilter(nextFilter);
+    try {
+      window.localStorage.setItem(TODO_FILTER_STORAGE_KEY, nextFilter);
+    } catch {
+      // Filtering remains usable when storage is unavailable.
     }
   }
 
@@ -156,14 +245,15 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   function renderTask(task: Task) {
     const due = dueLabel(task);
     const planned = plannedTaskIds.has(task.id);
+    const dueState = taskDueState(task);
     return (
-      <li className={styles.item} key={task.id} data-done={task.completed}>
+      <li className={styles.item} key={task.id} data-done={task.completed} data-due-state={dueState} data-priority={task.priority}>
         <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
           {task.completed ? <Check aria-hidden="true" size={13} strokeWidth={3} /> : null}
         </button>
         <button className={styles.itemText} type="button" onClick={() => onEditTask(task.id)}>
           <span>{task.title}</span>
-          <small>{due ? `Due ${due}` : "No deadline"}{task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : " · Add estimate"}{planned ? " · Planned" : ""}</small>
+          <small>{due ?? "No deadline"}{task.priority === "high" ? " · High priority" : ""}{task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : " · Add estimate"}{planned ? " · Planned" : ""}</small>
         </button>
         <button className={styles.delete} type="button" onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={15} /></button>
       </li>
@@ -171,12 +261,13 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   }
 
   function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string) {
-    const open = items.filter((item) => !item.completed);
-    const completed = items.filter((item) => item.completed);
+    const open = sortTasks(items.filter((item) => !item.completed && taskMatchesFilter(item, quickFilter)));
+    const completed = quickFilter === "all" ? sortTasks(items.filter((item) => item.completed)) : [];
     return (
       <>
         <ul className={styles.list}>
           {open.map(renderTask)}
+          {open.length === 0 && quickFilter !== "all" && <li className={styles.filterEmpty}>Nothing {quickFilter === "overdue" ? "overdue" : quickFilter === "today" ? "due today" : "due this week"}.</li>}
           <li className={styles.addRow}>
             <span className={styles.bullet} aria-hidden="true">•</span>
             <input
@@ -197,6 +288,8 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     );
   }
 
+  const showQuickFilters = tab === "academic" || tab === "personal";
+
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true">
       <header className={styles.header}>
@@ -209,6 +302,17 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
         {(["academic", "personal", "roommates", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
       </div>
+
+      {showQuickFilters && (
+        <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
+          {QUICK_FILTERS.map((filter) => (
+            <button type="button" key={filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
+              {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}
+            </button>
+          ))}
+        </nav>
+      )}
+
       {message && <p className={styles.message} role="status">{message}</p>}
 
       {tab === "academic" && <main className={styles.document} role="tabpanel">{JOSH_FALL_2026_COURSES.map((course) => {
