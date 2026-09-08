@@ -12,8 +12,10 @@ import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
 import "./mobile-calendar-day.css";
+import "./mobile-calendar-polish.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
+import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
 import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
@@ -54,6 +56,7 @@ export default function Home() {
       <WorkspacePersonalStateSync />
       <LifeOSApp />
       <MobileCalendarNextUp />
+      <MobileCalendarGestures />
       <MobileProfilesSurface />
       <ServiceWorkerRegistrar />
     </>

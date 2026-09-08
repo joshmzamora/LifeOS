@@ -8,6 +8,8 @@ type NextUp = {
   label: "Now" | "Next" | "First";
   title: string;
   time: string;
+  relative: string;
+  target: HTMLButtonElement;
 };
 
 const MOBILE_QUERY = "(max-width: 720px)";
@@ -68,6 +70,14 @@ function parseClock(token: string, day: Date): Date | null {
   return value;
 }
 
+function compactDuration(milliseconds: number): string {
+  const minutes = Math.max(1, Math.round(milliseconds / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+}
+
 function nextUpFromCalendar(root: HTMLElement): NextUp | null {
   const selected = selectedCalendarDate(root);
   const now = new Date();
@@ -83,18 +93,54 @@ function nextUpFromCalendar(root: HTMLElement): NextUp | null {
     let end = parseClock(endToken ?? "", selected);
     if (!start || !end) return [];
     if (end <= start) end = addDays(end, 1);
-    return [{ title, time, start, end }];
+    return [{ title, time, start, end, target: button }];
   }).sort((a, b) => a.start.getTime() - b.start.getTime());
 
   if (!events.length) return null;
   if (today) {
     const active = events.find((event) => event.start <= now && event.end > now);
-    if (active) return { label: "Now", title: active.title, time: active.time };
+    if (active) {
+      return {
+        label: "Now",
+        title: active.title,
+        time: active.time,
+        relative: `ends in ${compactDuration(active.end.getTime() - now.getTime())}`,
+        target: active.target,
+      };
+    }
     const next = events.find((event) => event.start > now);
-    return next ? { label: "Next", title: next.title, time: next.time } : null;
+    return next ? {
+      label: "Next",
+      title: next.title,
+      time: next.time,
+      relative: `in ${compactDuration(next.start.getTime() - now.getTime())}`,
+      target: next.target,
+    } : null;
   }
-  if (future) return { label: "First", title: events[0].title, time: events[0].time };
+  if (future) {
+    const first = events[0];
+    return {
+      label: "First",
+      title: first.title,
+      time: first.time,
+      relative: selected.toLocaleDateString([], { weekday: "short" }),
+      target: first.target,
+    };
+  }
   return null;
+}
+
+function focusCalendarEvent(target: HTMLButtonElement): void {
+  target.scrollIntoView({ block: "center", behavior: "smooth" });
+  target.dataset.mobileCalendarFocus = "true";
+  window.setTimeout(() => {
+    if (target.dataset.mobileCalendarFocus === "true") delete target.dataset.mobileCalendarFocus;
+  }, 1_200);
+  try {
+    navigator.vibrate?.(5);
+  } catch {
+    // Haptics are optional.
+  }
 }
 
 export function MobileCalendarNextUp() {
@@ -186,12 +232,17 @@ export function MobileCalendarNextUp() {
 
   if (!host || !nextUp) return null;
   return createPortal(
-    <div className="mobile-calendar-next-up" role="status" aria-label={`${nextUp.label}: ${nextUp.title}, ${nextUp.time}`}>
+    <button
+      type="button"
+      className="mobile-calendar-next-up"
+      aria-label={`${nextUp.label}: ${nextUp.title}, ${nextUp.time}, ${nextUp.relative}. Jump to event.`}
+      onClick={() => focusCalendarEvent(nextUp.target)}
+    >
       <span className="mobile-calendar-next-up-icon"><Clock3 aria-hidden="true" size={16} /></span>
       <span className="mobile-calendar-next-up-label">{nextUp.label}</span>
       <strong>{nextUp.title}</strong>
-      <span className="mobile-calendar-next-up-time">{nextUp.time}</span>
-    </div>,
+      <span className="mobile-calendar-next-up-time">{nextUp.relative} · {nextUp.time}</span>
+    </button>,
     host,
   );
 }
