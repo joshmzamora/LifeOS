@@ -191,6 +191,7 @@ export function WorkspacePersonalStateSync() {
     };
 
     const pushLocalChanges = () => runExclusive(async () => {
+      if (document.visibilityState === "hidden") return;
       await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
@@ -204,15 +205,16 @@ export function WorkspacePersonalStateSync() {
           if (previous === nextFingerprint) return;
 
           await queuePersonalStateSync(namespace, payload);
-          const result = await flushPersonalState(namespace);
-          if (result === "cloud") fingerprints.current.set(namespace, nextFingerprint);
+          fingerprints.current.set(namespace, nextFingerprint);
+          if (navigator.onLine !== false) await flushPersonalState(namespace);
         } catch {
-          // Retry local changes on the next scan/focus/online sync.
+          // The queued IndexedDB state is retried on the next focus/online reconciliation.
         }
       }));
     });
 
     const reconcileRemote = () => runExclusive(async () => {
+      if (navigator.onLine === false) return;
       await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
@@ -221,8 +223,8 @@ export function WorkspacePersonalStateSync() {
           const previous = fingerprints.current.get(namespace);
           if (previous !== undefined && previous !== nextFingerprint) {
             await queuePersonalStateSync(namespace, payload);
-            const result = await flushPersonalState(namespace);
-            if (result === "cloud") fingerprints.current.set(namespace, nextFingerprint);
+            fingerprints.current.set(namespace, nextFingerprint);
+            await flushPersonalState(namespace);
             return;
           }
 
@@ -246,7 +248,9 @@ export function WorkspacePersonalStateSync() {
     void initialize().then(() => {
       if (cancelled) return;
       localScanInterval = window.setInterval(() => void pushLocalChanges(), LOCAL_CHANGE_SCAN_MS);
-      remoteReconcileInterval = window.setInterval(() => void reconcileRemote(), REMOTE_RECONCILE_MS);
+      remoteReconcileInterval = window.setInterval(() => {
+        if (document.visibilityState === "visible") void reconcileRemote();
+      }, REMOTE_RECONCILE_MS);
     });
 
     const onFocus = () => void reconcileRemote();
