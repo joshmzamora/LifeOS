@@ -14,6 +14,7 @@ type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
 
 const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
+const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
 const LIST_PREFIX = "LifeOS list: ";
 const LEGACY_PREFIX = "Legacy To Do ID: ";
 
@@ -26,6 +27,10 @@ interface SimpleTodoViewProps {
   onDeleteTask(id: string): Promise<void>;
   onAddDetailed(): void;
   onPlanDay(): Promise<void>;
+}
+
+function isTodoTab(value: string | null): value is TodoTab {
+  return value === "academic" || value === "personal" || value === "chores" || value === "daily";
 }
 
 function listMarker(list: TodoList): string {
@@ -64,6 +69,15 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   const migrated = useRef(new Set<string>());
 
   useEffect(() => {
+    try {
+      const savedTab = window.localStorage.getItem(TODO_TAB_STORAGE_KEY);
+      if (isTodoTab(savedTab)) setTab(savedTab);
+    } catch {
+      // Remembering the active tab is a convenience; To Do still works without local storage.
+    }
+  }, []);
+
+  useEffect(() => {
     const legacy = readLegacyState();
     if (!legacy) return;
     const candidates: Array<{ item: LegacyItem; list: "personal" | `academic:${string}` }> = [
@@ -94,6 +108,15 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   const plannedTaskIds = useMemo(() => new Set(workSessions
     .filter((session) => session.status === "planned" || session.status === "in_progress")
     .map((session) => session.taskId)), [workSessions]);
+
+  function changeTab(nextTab: TodoTab) {
+    setTab(nextTab);
+    try {
+      window.localStorage.setItem(TODO_TAB_STORAGE_KEY, nextTab);
+    } catch {
+      // Keep navigation responsive even if storage is unavailable.
+    }
+  }
 
   async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
@@ -180,7 +203,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
         </div>
       </header>
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["academic", "personal", "chores", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => setTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "chores" ? "Chores" : "Daily"}</button>)}
+        {(["academic", "personal", "chores", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "chores" ? "Chores" : "Daily"}</button>)}
       </div>
       {message && <p className={styles.message} role="status">{message}</p>}
 
