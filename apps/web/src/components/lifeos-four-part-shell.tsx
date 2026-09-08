@@ -48,41 +48,8 @@ export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
   return <UtdFiveTabHub />;
 }
 
-function UtdFiveTabHub() {
+function UtdUpcomingPanel() {
   const store = useLifeOSStore();
-  const [activeTab, setActiveTab] = useState<UtdTab>("hours");
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  const [visited, setVisited] = useState<Set<UtdTab>>(new Set());
-  useLayoutEffect(() => {
-    const restore = () => {
-      let saved = "hours";
-      try { saved = sessionStorage.getItem("lifeos.utd-tab.v1") ?? saved; } catch {}
-      const hash = location.hash.slice(1);
-      setActiveTab(isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours");
-    };
-    restore();
-    window.addEventListener("popstate", restore);
-    window.addEventListener("lifeos:utd-route", restore);
-    return () => { window.removeEventListener("popstate", restore); window.removeEventListener("lifeos:utd-route", restore); };
-  }, []);
-  useLayoutEffect(() => {
-    try { sessionStorage.setItem("lifeos.utd-tab.v1", activeTab); } catch {}
-  }, [activeTab]);
-  useEffect(() => {
-    setVisited((current) => current.has(activeTab) ? current : new Set([...current, activeTab]));
-  }, [activeTab]);
-
-  const activeLabel = useMemo(
-    () => UTD_TABS.find((tab) => tab.id === activeTab)?.label,
-    [activeTab],
-  );
-
-  function chooseTab(tab: UtdTab) {
-    if (tab === activeTab) return;
-    window.history.pushState({ ...window.history.state }, "", `#${tab}`);
-    setActiveTab(tab);
-  }
 
   async function addUpcomingEvent(event: UtdEventCandidate): Promise<void> {
     const proposal = await store.proposeEvent({
@@ -102,6 +69,46 @@ function UtdFiveTabHub() {
       throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that event.");
     }
     await store.applyLifeChangeProposal(proposal.id);
+  }
+
+  return <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />;
+}
+
+function UtdFiveTabHub() {
+  const [activeTab, setActiveTab] = useState<UtdTab>("hours");
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [visited, setVisited] = useState<Set<UtdTab>>(new Set());
+
+  useLayoutEffect(() => {
+    const restore = () => {
+      let saved = "hours";
+      try { saved = sessionStorage.getItem("lifeos.utd-tab.v1") ?? saved; } catch {}
+      const hash = location.hash.slice(1);
+      setActiveTab(isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours");
+    };
+    restore();
+    window.addEventListener("popstate", restore);
+    window.addEventListener("lifeos:utd-route", restore);
+    return () => { window.removeEventListener("popstate", restore); window.removeEventListener("lifeos:utd-route", restore); };
+  }, []);
+
+  useLayoutEffect(() => {
+    try { sessionStorage.setItem("lifeos.utd-tab.v1", activeTab); } catch {}
+  }, [activeTab]);
+
+  useEffect(() => {
+    setVisited((current) => current.has(activeTab) ? current : new Set([...current, activeTab]));
+  }, [activeTab]);
+
+  const activeLabel = useMemo(
+    () => UTD_TABS.find((tab) => tab.id === activeTab)?.label,
+    [activeTab],
+  );
+
+  function chooseTab(tab: UtdTab) {
+    if (tab === activeTab) return;
+    window.history.pushState({ ...window.history.state }, "", `#${tab}`);
+    setActiveTab(tab);
   }
 
   return (
@@ -147,9 +154,11 @@ function UtdFiveTabHub() {
             <LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab} onSelectPart={(part) => chooseTab(part)} />
           </div></Activity>
         ))}
-        {(activeTab === "upcoming" || visited.has("upcoming")) && (<Activity mode={activeTab === "upcoming" ? "visible" : "hidden"}>
-          <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />
-        </Activity>)}
+        {(activeTab === "upcoming" || visited.has("upcoming")) && (
+          <Activity mode={activeTab === "upcoming" ? "visible" : "hidden"}>
+            <UtdUpcomingPanel />
+          </Activity>
+        )}
       </div>
     </div>
   );
