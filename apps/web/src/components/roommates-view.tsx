@@ -1,14 +1,16 @@
 "use client";
 
 import type { Task } from "@lifeos/core";
+import dynamic from "next/dynamic";
 import { CalendarRange, ListChecks, UsersRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ChoreBoard } from "@/components/chore-board";
-import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import styles from "./roommates-view.module.css";
+
+const CalendarProfileCompare = dynamic(() => import("@/components/calendar-profile-compare").then((module) => module.CalendarProfileCompare));
+const MobileCalendarProfileCompare = dynamic(() => import("@/components/mobile-calendar-profile-compare").then((module) => module.MobileCalendarProfileCompare));
 
 type RoommatesTab = "chores" | "compare";
 const TAB_STORAGE_KEY = "lifeos.roommates.tab.v1";
