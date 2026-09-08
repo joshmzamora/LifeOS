@@ -122,6 +122,11 @@ export function NativeRuntimePolish() {
       syncFrame = 0;
       if (!media.matches) return;
       annotateFormInputs();
+      // The app navigation hook restores both browser and standalone scroll.
+      if (document.documentElement.dataset.lifeosNavigationManaged === "true") {
+        activeView = currentCoreView();
+        return;
+      }
       const next = currentCoreView();
       if (!next || next === activeView) return;
 

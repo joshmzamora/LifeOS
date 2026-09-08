@@ -1,5 +1,8 @@
 "use client";
 
+import { ModalSheet } from "./modal-sheet";
+import { displayDate } from "@/lib/dates/display-date";
+
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -19,9 +22,17 @@ import { planningDayHours } from "@/lib/preferences/preferences";
 import weekStyles from "./week-view.module.css";
 import workloadStyles from "./week-workload.module.css";
 
+function calendarCategory(category: string): string {
+  if (/class|academic|lecture|school|course/i.test(category)) return "class";
+  if (/work|job|study/i.test(category)) return "work";
+  if (/chore|clean|roommate/i.test(category)) return "chores";
+  return "personal";
+}
+
 interface WeekViewProps {
   data: LifeOSSnapshot;
   anchorDate: Date;
+  selectedDate?: Date;
   onChangeAnchor(date: Date): void;
   onSelectDate(date: Date): void;
   onAddOnDate?(date: Date, durationMinutes?: number): void;
@@ -245,6 +256,7 @@ function clamp(value: number, minimum: number, maximum: number): number {
 export function WeekView({
   data,
   anchorDate,
+  selectedDate,
   onChangeAnchor,
   onSelectDate,
   onAddOnDate,
@@ -263,7 +275,7 @@ export function WeekView({
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
-    const index = days.findIndex((day) => isSameLocalDay(day, new Date()));
+    const index = days.findIndex((day) => isSameLocalDay(day, selectedDate ?? new Date()));
     return index >= 0 ? index : 0;
   });
   const selectedDay = days[Math.min(selectedDayIndex, 6)] ?? days[0];
@@ -393,10 +405,12 @@ export function WeekView({
     setSlotDraft(null);
     setWeekDirection(null);
     onChangeAnchor(next);
+    onSelectDate(next);
   }
 
   function selectDay(index: number) {
     setSelectedDayIndex(index);
+    onSelectDate(days[index]);
     setEventPreview(null);
     setSlotDraft(null);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
@@ -748,6 +762,7 @@ export function WeekView({
         </div>
       </header>
 
+      <p className="calendar-key"><span data-category="class">Class</span><span data-category="work">Work</span><span data-category="personal">Personal</span><span data-category="chores">Chores</span><small>Open space is available time</small></p>
       <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
         <button type="button" data-active={mode === "calendar" && !wholeDay} onClick={() => changeCalendarRange(false)}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
         <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
@@ -783,8 +798,9 @@ export function WeekView({
                         key={entry.key}
                         type="button"
                         className={weekStyles.allDayEvent}
+                        data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
                         data-type={entry.schedulingType}
-                        onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onSelectDate(day)}
+                        onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
                       >
                         {entry.title}
                       </button>
@@ -834,6 +850,7 @@ export function WeekView({
                             key={entry.key}
                             type="button"
                             className={`${weekStyles.timedEvent} ${entry.kind === "event" ? "week-native-event" : ""}`}
+                            data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
                             data-type={entry.schedulingType}
                             data-status={entry.kind === "work" ? entry.status : undefined}
                             data-direct-manipulation={directManipulation || undefined}
@@ -845,11 +862,11 @@ export function WeekView({
                             onPointerMove={moveEventGesture}
                             onPointerUp={finishEventGesture}
                             onPointerCancel={cancelEventGesture}
-                            onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onSelectDate(day)}
+                            onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
                           >
                             <strong>{entry.title}</strong>
                             <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>
-                            {layout.height >= 54 && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : entry.schedulingType}</small>}
+                            {layout.height >= 54 && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
                             {directManipulation && (
                               <i
                                 className="week-native-resize-handle"
@@ -887,7 +904,7 @@ export function WeekView({
 
           <section className={weekStyles.dayAgenda} aria-label={`Agenda for ${selectedDay.toLocaleDateString()}`}>
             <header>
-              <div><span>Selected day</span><h2>{selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</h2></div>
+              <div><span>Selected day</span><h2>{displayDate(selectedDay)}</h2></div>
               <button type="button" onClick={() => addOnDate(selectedDay)}><Plus aria-hidden="true" size={15} /> Add</button>
             </header>
             {selectedEntries.length === 0 && selectedDueTasks.length === 0 ? (
@@ -938,20 +955,7 @@ export function WeekView({
       )}
 
       {eventPreview && (
-        <>
-          <button
-            type="button"
-            className="week-native-preview-dismiss"
-            aria-label="Close event preview"
-            tabIndex={-1}
-            onClick={() => setEventPreview(null)}
-          />
-          <aside
-            className="week-native-event-preview"
-            role="dialog"
-            aria-label={`${eventPreview.entry.title} event details`}
-            style={{ left: eventPreview.left, top: eventPreview.top }}
-          >
+        <ModalSheet className="week-native-event-preview" label={`${eventPreview.entry.title} event details`} onClose={() => setEventPreview(null)}>
             <div className="week-native-event-preview-head">
               <span data-type={eventPreview.entry.schedulingType} />
               <div>
@@ -961,7 +965,7 @@ export function WeekView({
               <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview"><X aria-hidden="true" size={15} /></button>
             </div>
             <p className="week-native-event-preview-time">
-              {eventPreview.entry.start.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
+              {displayDate(eventPreview.entry.start)}
               <span>{formatTime(eventPreview.entry.start, preferences.timeFormat)}–{formatTime(eventPreview.entry.end, preferences.timeFormat)}</span>
             </p>
             {eventPreview.entry.notes && <p className="week-native-event-preview-notes">{eventPreview.entry.notes}</p>}
@@ -974,8 +978,7 @@ export function WeekView({
             <button className="week-native-event-preview-edit" type="button" onClick={() => { const id = eventPreview.entry.eventId; setEventPreview(null); onEditEvent(id); }}>
               <Pencil aria-hidden="true" size={14} /> Edit event
             </button>
-          </aside>
-        </>
+        </ModalSheet>
       )}
     </div>
   );

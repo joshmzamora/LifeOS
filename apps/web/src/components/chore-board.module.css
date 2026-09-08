@@ -444,3 +444,12 @@
     min-height: 38px;
   }
 }
+@media (pointer: coarse) {
+  .alertButton, .composer button, .composer input, .composer select, .titleButton, .delete { min-height: 44px; }
+  .composer input, .composer select { font-size: 16px; }
+  .chore { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .check { position: relative; width: 44px; height: 44px; border: 0; background: transparent; margin: 0; }
+  .check::before { content: ''; position: absolute; width: 18px; height: 18px; border: 1.4px solid var(--ink-soft); border-radius: 50%; }
+  .check svg { position: relative; }
+  .delete { width: 44px; opacity: 1; }
+}

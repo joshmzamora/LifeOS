@@ -1,5 +1,7 @@
 "use client";
 
+import { displayDate } from "@/lib/dates/display-date";
+
 import type { Task, WorkSession } from "@lifeos/core";
 import { CalendarRange, Check, Clock3, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -87,10 +89,7 @@ function dueLabel(task: Task): string | null {
   const due = new Date(dueAt);
   const state = taskDueState(task);
   if (state === "overdue") return "Overdue";
-  if (state === "today") return "Due today";
-  const tomorrow = startOfToday() + DAY_MS;
-  if (dueAt >= tomorrow && dueAt < tomorrow + DAY_MS) return "Due tomorrow";
-  return `Due ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  return displayDate(due);
 }
 
 function taskMatchesFilter(task: Task, filter: QuickFilter, now = Date.now()): boolean {
@@ -234,7 +233,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     setMessage(null);
     try {
       await onPlanDay();
-      setMessage("Open tasks were fitted around your calendar.");
+      setMessage("Review the proposed times before saving.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "LifeOS needs more detail before planning your day.");
     } finally {
@@ -267,7 +266,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
       <>
         <ul className={styles.list}>
           {open.map(renderTask)}
-          {open.length === 0 && quickFilter !== "all" && <li className={styles.filterEmpty}>Nothing {quickFilter === "overdue" ? "overdue" : quickFilter === "today" ? "due today" : "due this week"}.</li>}
+          {open.length === 0 && quickFilter !== "all" && <li className={`${styles.filterEmpty} lifeos-empty`}>Nothing {quickFilter === "overdue" ? "overdue" : quickFilter === "today" ? "due today" : "due this week"}.</li>}
           <li className={styles.addRow}>
             <span className={styles.bullet} aria-hidden="true">•</span>
             <input
@@ -304,7 +303,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
       </div>
 
       {showQuickFilters && (
-        <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
+        <nav className={`${styles.quickFilters} lifeos-filters`} aria-label="Filter tasks by due date">
           {QUICK_FILTERS.map((filter) => (
             <button type="button" key={filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
               {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}

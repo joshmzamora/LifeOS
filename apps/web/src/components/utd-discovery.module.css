@@ -7,7 +7,7 @@
 .days summary { min-height: 44px; cursor: pointer; color: var(--ink-soft); font-size: 13px; line-height: 44px; }
 .days summary strong { color: var(--ink); margin-right: 8px; }
 .reset { min-height: 44px; border: 0; background: transparent; color: var(--green); font: inherit; cursor: pointer; }
-@media (max-width: 900px) { .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .shortcuts { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 4px; } .shortcuts button { flex: 0 0 auto; min-height: 44px; scroll-snap-align: start; } }
 
 @media (max-width: 720px) {
   :global(body .workspace) .facilities > div { display: grid; grid-template-columns: 1fr; gap: 6px; overflow: visible; }

@@ -33,6 +33,8 @@ import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 export type LifeOSPart = "tracker" | "gym" | "hours" | "dining";
 
 interface LifeOSFourPartShellProps {
+  initialPart?: LifeOSPart;
+  onSelectPart?(part: LifeOSPart): void;
   embedded?: boolean;
   showTracker?: boolean;
   section?: "gym" | "utd";
@@ -183,7 +185,7 @@ function markGymTrackerComplete(): void {
   }
 }
 
-export function LifeOSFourPartShell({ embedded = false, showTracker = true, section }: LifeOSFourPartShellProps = {}) {
+export function LifeOSFourPartShell({ embedded = false, showTracker = true, section, initialPart, onSelectPart }: LifeOSFourPartShellProps = {}) {
   const availableParts = section === "gym"
     ? GYM_PARTS
     : section === "utd"
@@ -191,13 +193,13 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
       : showTracker
         ? PARTS
         : CAMPUS_PARTS;
-  const [activePart, setActivePart] = useState<LifeOSPart>(() => section === "gym"
+  const [activePart, setActivePart] = useState<LifeOSPart>(() => initialPart ?? (section === "gym"
     ? "gym"
     : section === "utd"
       ? "hours"
       : showTracker
         ? "tracker"
-        : "gym");
+        : "gym"));
   const [initialCampus] = useState(() => readClientViewSnapshot<CampusStatusResponse>(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.maxAgeMs));
   const [initialDining] = useState(() => section === "gym" ? null : readClientViewSnapshot<DiningResponse>(DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.maxAgeMs));
   const [campus, setCampus] = useState<CampusStatusResponse | null>(initialCampus);
@@ -238,7 +240,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
 
   useEffect(() => {
     const hash = window.location.hash.slice(1) as LifeOSPart;
-    const hashTimer = availableParts.some((part) => part.id === hash)
+    const hashTimer = !initialPart && availableParts.some((part) => part.id === hash)
       ? window.setTimeout(() => setActivePart(hash), 0)
       : undefined;
     const loadTimer = window.setTimeout(() => void loadCampus(initialLoadIsQuiet.current, false), 0);
@@ -246,7 +248,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
       if (hashTimer !== undefined) window.clearTimeout(hashTimer);
       window.clearTimeout(loadTimer);
     };
-  }, [availableParts, loadCampus]);
+  }, [availableParts, loadCampus, initialPart]);
 
   useEffect(() => {
     const refresh = () => void loadCampus(true);
@@ -265,8 +267,9 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
 
   const choosePart = (part: LifeOSPart) => {
     if (!availableParts.some((item) => item.id === part)) return;
+    if (onSelectPart) { onSelectPart(part); return; }
     setActivePart(part);
-    window.history.replaceState(null, "", `#${part}`);
+    window.history.replaceState({ ...window.history.state }, "", `#${part}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -508,7 +511,7 @@ function UtdHoursPanel({
       </nav>
       <section className="hours-controls" aria-label="Filter campus hours">
         <label><Search size={18} aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search DHW, Starbucks, RCW…" aria-label="Search UTD places" /></label>
-        <nav className="hours-filter-tabs" aria-label="Place type">
+        <nav className="hours-filter-tabs lifeos-filters" aria-label="Place type">
           {([ ["all", "All"], ["open", "Open now"], ["dining", "Dining"], ["facilities", "Facilities"] ] as Array<[HoursFilter, string]>).map(([id, label]) => (
             <button type="button" key={id} data-active={filter === id} aria-pressed={filter === id} disabled={id === "open" && activeDay?.id !== today} onClick={() => setFilter(id)}>{label}</button>
           ))}
