@@ -1,0 +1,104 @@
+@media (max-width: 720px) {
+  /* Day view should behave like a touch surface: vertical scrolling stays native,
+     while horizontal gestures can move between days. */
+  .week-view [class*="timelineScroll"],
+  .week-view [class*="dayColumn"][data-selected="true"] {
+    touch-action: pan-y;
+  }
+
+  .week-view [class*="timelineScroll"] {
+    scroll-padding-block: 96px 72px;
+  }
+
+  .week-view [class*="dayTab"] {
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+
+  .week-view [class*="dayAgenda"] > header button {
+    min-width: 64px;
+    min-height: 44px !important;
+  }
+
+  .week-view [class*="agendaList"] button {
+    min-height: 58px !important;
+    touch-action: manipulation;
+  }
+
+  .mobile-calendar-next-up {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 100ms ease, border-color 120ms ease, background 120ms ease;
+  }
+
+  .mobile-calendar-next-up:active {
+    transform: scale(.985);
+    border-color: color-mix(in srgb, var(--green) 36%, var(--line));
+    background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  }
+
+  .mobile-calendar-next-up-time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .week-view button[data-mobile-calendar-focus="true"] {
+    outline: 2px solid color-mix(in srgb, var(--green) 72%, transparent) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--green) 9%, transparent) !important;
+  }
+
+  /* Dedicated mobile Compare is already full-screen. Tighten its touch behavior
+     and make the high-value free-time controls as easy to hit as the rest. */
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="timeline"] {
+    touch-action: pan-y;
+    scroll-padding-top: 44px;
+  }
+
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="freeChips"] button {
+    min-height: 44px;
+    padding-inline: 13px;
+    touch-action: manipulation;
+  }
+
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="hourBlock"][data-current="true"] {
+    box-shadow: inset 3px 0 0 var(--mobile-compare-green);
+  }
+
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="hourBlock"] {
+    scroll-margin-top: 12px;
+  }
+
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="peopleButton"],
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="dateControls"] button,
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="segmented"] button,
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="choice"],
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="selectAll"],
+  section[class*="mobile-calendar-profile-compare_panel"] [class*="done"] {
+    touch-action: manipulation;
+  }
+
+  section[class*="mobile-calendar-profile-compare_picker"] {
+    max-height: min(74dvh, 620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 390px) {
+  .mobile-calendar-next-up-time {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-calendar-next-up {
+    transition: none;
+  }
+}
