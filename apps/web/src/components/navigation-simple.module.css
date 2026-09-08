@@ -46,9 +46,17 @@
 }
 
 @media (min-width: 900px) {
+  .nav {
+    flex: 0 0 auto;
+  }
+
   :global(html[data-lifeos-desktop-web="true"] .sidebar) .nav {
     visibility: visible;
     pointer-events: auto;
+  }
+
+  .item[data-view="more"] {
+    margin-top: 0;
   }
 }
 
