@@ -11,6 +11,7 @@ import styles from "./chore-board.module.css";
 type ChoreFrequency = "daily" | "weekly" | "biweekly" | "monthly";
 type ChoreScope = "personal" | "shared";
 type ChoreAssignee = "josh" | "joel" | "arav" | "unassigned";
+type ChoreView = "mine" | "all" | ChoreAssignee;
 
 type ChoreMeta = {
   scope: ChoreScope;
@@ -36,6 +37,7 @@ const CHORE_ASSIGNEE_PREFIX = "LifeOS chore assignee: ";
 const CHORE_SEED_PREFIX = "LifeOS chore seed: ";
 const CHORE_SEED_STORAGE_KEY = "lifeos.chores.seeded.v1";
 const CHORE_ALERTS_STORAGE_KEY = "lifeos.chores.alerts.v1";
+const CHORE_VIEW_STORAGE_KEY = "lifeos.chores.view.v1";
 const CHORE_ALERT_SENT_PREFIX = "lifeos.chores.alert-sent.v1";
 
 const PROFILES: Array<{ id: Exclude<ChoreAssignee, "unassigned">; label: string }> = [
@@ -139,15 +141,27 @@ function assigneeLabel(assignee: ChoreAssignee): string {
   return PROFILES.find((profile) => profile.id === assignee)?.label ?? assignee;
 }
 
+function startOfToday(): number {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return now.getTime();
+}
+
+function isOverdue(task: Task): boolean {
+  if (!task.due || task.completed) return false;
+  const due = Date.parse(task.due);
+  return Number.isFinite(due) && due < startOfToday();
+}
+
 function dueText(task: Task): string {
   if (!task.due) return "No due date";
   const due = new Date(task.due);
   if (!Number.isFinite(due.getTime())) return "No due date";
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const today = startOfToday();
   const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
   if (dueDay < today) return "Overdue";
   if (dueDay === today) return "Due today";
+  if (dueDay === today + 24 * 60 * 60 * 1_000) return "Due tomorrow";
   return `Due ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
@@ -158,6 +172,23 @@ function isDueNow(task: Task): boolean {
   const endOfToday = new Date();
   endOfToday.setHours(23, 59, 59, 999);
   return due.getTime() <= endOfToday.getTime();
+}
+
+function sortChores(items: Task[]): Task[] {
+  return [...items].sort((left, right) => {
+    if (left.completed !== right.completed) return left.completed ? 1 : -1;
+    if (isOverdue(left) !== isOverdue(right)) return isOverdue(left) ? -1 : 1;
+    const leftDue = left.due ? Date.parse(left.due) : Number.POSITIVE_INFINITY;
+    const rightDue = right.due ? Date.parse(right.due) : Number.POSITIVE_INFINITY;
+    if (leftDue !== rightDue) return leftDue - rightDue;
+    return left.title.localeCompare(right.title);
+  });
+}
+
+function normalizeChoreView(value: string | null): ChoreView | null {
+  return value === "mine" || value === "all" || value === "josh" || value === "joel" || value === "arav" || value === "unassigned"
+    ? value
+    : null;
 }
 
 function taskInput(task: Task, meta: ChoreMeta, due = task.due): NewTaskInput {
@@ -177,6 +208,8 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   const [frequency, setFrequency] = useState<ChoreFrequency>("weekly");
   const [assignee, setAssignee] = useState<ChoreAssignee>("unassigned");
   const [activeProfileId, setActiveProfileId] = useState<ChoreAssignee>("josh");
+  const [view, setView] = useState<ChoreView>("mine");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [alertsEnabled, setAlertsEnabled] = useState(false);
@@ -184,8 +217,14 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   const seeded = useRef(false);
 
   const chores = useMemo(() => tasks.filter(isChore), [tasks]);
-  const personalChores = useMemo(() => chores.filter((task) => choreMeta(task).scope === "personal"), [chores]);
-  const sharedChores = useMemo(() => chores.filter((task) => choreMeta(task).scope === "shared"), [chores]);
+  const visibleChores = useMemo(() => chores.filter((task) => {
+    const meta = choreMeta(task);
+    if (view === "all") return true;
+    if (view === "mine") return meta.assignee === activeProfileId;
+    return meta.assignee === view;
+  }), [activeProfileId, chores, view]);
+  const personalChores = useMemo(() => visibleChores.filter((task) => choreMeta(task).scope === "personal"), [visibleChores]);
+  const sharedChores = useMemo(() => visibleChores.filter((task) => choreMeta(task).scope === "shared"), [visibleChores]);
   const dueChores = useMemo(() => chores.filter((task) => {
     const meta = choreMeta(task);
     return isDueNow(task) && (meta.assignee === "unassigned" || meta.assignee === activeProfileId);
@@ -195,6 +234,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     try {
       setActiveProfileId((resolvePersonalProfile(window.localStorage)?.id as ChoreAssignee | undefined) ?? "josh");
       setAlertsEnabled(window.localStorage.getItem(CHORE_ALERTS_STORAGE_KEY) !== "0");
+      setView(normalizeChoreView(window.localStorage.getItem(CHORE_VIEW_STORAGE_KEY)) ?? "mine");
       setPermission(readNotificationPermission());
     } catch {
       setActiveProfileId("josh");
@@ -281,6 +321,11 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     };
   }, [alertsEnabled, dueChores, permission]);
 
+  function changeView(nextView: ChoreView) {
+    setView(nextView);
+    try { window.localStorage.setItem(CHORE_VIEW_STORAGE_KEY, nextView); } catch { /* no-op */ }
+  }
+
   async function addChore() {
     const title = draft.trim();
     if (!title || busy) return;
@@ -312,6 +357,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     try {
       await onCreateTask(taskInput(task, nextMeta, due), false, true);
       await onDeleteTask(task.id);
+      setEditingId(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "LifeOS could not update that chore.");
     } finally {
@@ -362,15 +408,21 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
 
   function renderChore(task: Task) {
     const meta = choreMeta(task);
+    const editing = editingId === task.id;
     return (
-      <li className={styles.chore} key={task.id} data-done={task.completed} data-due={isDueNow(task) || undefined}>
+      <li className={styles.chore} key={task.id} data-done={task.completed} data-due={isDueNow(task) || undefined} data-overdue={isOverdue(task) || undefined}>
         <button className={styles.check} type="button" disabled={busy === task.id} onClick={() => void toggleChore(task)} aria-label={task.completed ? `Restore ${task.title}` : `Complete ${task.title}`}>
           {task.completed ? <Check aria-hidden="true" size={13} strokeWidth={3} /> : null}
         </button>
         <div className={styles.choreBody}>
           <button className={styles.titleButton} type="button" onClick={() => onEditTask(task.id)}>{task.title}</button>
-          <span className={styles.metaLine}>{assigneeLabel(meta.assignee)} · {frequencyLabel(meta.frequency)} · {dueText(task)}</span>
-          {!task.completed && (
+          <div className={styles.metaRow}>
+            <span className={styles.assigneeChip} data-unassigned={meta.assignee === "unassigned" || undefined}>{assigneeLabel(meta.assignee)}</span>
+            <span className={styles.metaLine}>{frequencyLabel(meta.frequency)}</span>
+            <span className={styles.dueLabel}>{dueText(task)}</span>
+            {!task.completed && <button className={styles.editDetails} type="button" onClick={() => setEditingId(editing ? null : task.id)}>{editing ? "Done" : "Adjust"}</button>}
+          </div>
+          {!task.completed && editing && (
             <div className={styles.rowControls}>
               <label><span>Assigned</span><select value={meta.assignee} disabled={busy === task.id} onChange={(event) => void replaceChore(task, { assignee: event.target.value as ChoreAssignee })}>
                 <option value="unassigned">Unassigned</option>
@@ -392,8 +444,9 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   }
 
   function renderSection(title: string, items: Task[]) {
-    const open = items.filter((task) => !task.completed);
-    const completed = items.filter((task) => task.completed);
+    const sorted = sortChores(items);
+    const open = sorted.filter((task) => !task.completed);
+    const completed = sorted.filter((task) => task.completed);
     return (
       <section className={styles.section}>
         <div className={styles.sectionHeading}><h3>{title}</h3><span>{open.length} open</span></div>
@@ -405,6 +458,12 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
 
   const currentProfileLabel = assigneeLabel(activeProfileId);
   const alertOn = alertsEnabled && permission === "granted";
+  const viewOptions: Array<{ id: ChoreView; label: string }> = [
+    { id: "mine", label: `Mine (${currentProfileLabel})` },
+    { id: "all", label: "Everyone" },
+    ...PROFILES.map((profile) => ({ id: profile.id as ChoreView, label: profile.label })),
+    { id: "unassigned", label: "Unassigned" },
+  ];
 
   return (
     <div className={styles.board}>
@@ -418,6 +477,10 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
 
       {dueChores.length > 0 && <div className={styles.dueBanner} role="status"><strong>{dueChores.length} chore{dueChores.length === 1 ? "" : "s"} due for {currentProfileLabel}</strong><span>{dueChores.slice(0, 3).map((task) => task.title).join(" · ")}{dueChores.length > 3 ? ` · +${dueChores.length - 3} more` : ""}</span></div>}
       {message && <p className={styles.message} role="status">{message}</p>}
+
+      <nav className={styles.viewFilters} aria-label="Filter chores by roommate">
+        {viewOptions.map((option) => <button type="button" key={option.id} data-active={view === option.id} onClick={() => changeView(option.id)}>{option.label}</button>)}
+      </nav>
 
       <div className={styles.composer}>
         <input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void addChore(); }} placeholder="Add a chore" aria-label="Chore name" />
