@@ -2,6 +2,7 @@ import type { Event as LifeOSEvent } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import type { UtdEventCandidate } from "./localist";
 import {
+  dedupeUpcomingEvents,
   learnedUpcomingPreferenceScore,
   rankUpcomingEvents,
   scoreUpcomingEvent,
@@ -129,5 +130,43 @@ describe("Upcoming radar", () => {
     expect(learnedUpcomingPreferenceScore(recreation, options)).toBeLessThan(0);
     expect(scoreUpcomingEvent(similar, { ...options, now: NOW })).toBeGreaterThan(scoreUpcomingEvent(recreation, { ...options, now: NOW }));
     expect(whyUpcomingEvent(similar, options)).toBe("Based on events you marked Interested");
+  });
+
+  it("deduplicates the same event surfaced by multiple feeds and keeps richer metadata", () => {
+    const sparse = candidate({
+      externalId: "feed-a",
+      title: "UTD Robotics Night!",
+      sourceIds: ["comet-calendar"],
+    });
+    const rich = candidate({
+      externalId: "feed-b",
+      title: "Robotics Night",
+      description: "Hands-on robot hardware and controls.",
+      location: "ECSW 1.315",
+      sourceIds: ["utd-clubs", "ecs-events"],
+    });
+
+    const unique = dedupeUpcomingEvents([sparse, rich]);
+    expect(unique).toHaveLength(1);
+    expect(unique[0]).toMatchObject({ externalId: "feed-b", location: "ECSW 1.315" });
+    expect(unique[0]?.sourceIds).toEqual(expect.arrayContaining(["comet-calendar", "utd-clubs", "ecs-events"]));
+  });
+
+  it("caps repeated similar feedback so one organizer cannot grow the learner forever", () => {
+    const target = candidate({
+      externalId: "target",
+      title: "Robotics Hardware Workshop",
+      organizer: "Comet Robotics",
+      sourceIds: ["utd-clubs", "ecs-events"],
+    });
+    const samples = Array.from({ length: 12 }, (_, index) => candidate({
+      externalId: `liked-${index}`,
+      title: `Comet Robotics Hardware Workshop ${index}`,
+      organizer: "Comet Robotics",
+      sourceIds: ["utd-clubs", "ecs-events"],
+    }));
+    const feedbackByEventId = Object.fromEntries(samples.map((event) => [event.externalId, "interested" as const]));
+
+    expect(learnedUpcomingPreferenceScore(target, { feedbackByEventId, learningEvents: samples })).toBeLessThanOrEqual(45);
   });
 });

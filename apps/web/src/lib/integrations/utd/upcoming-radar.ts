@@ -97,6 +97,47 @@ function similarityScore(event: UtdEventCandidate, sample: UtdEventCandidate): n
   return score;
 }
 
+function normalizedTitle(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\b(?:utd|ut dallas|the university of texas at dallas)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function roundedStart(event: UtdEventCandidate): number | null {
+  const start = Date.parse(event.start);
+  if (!Number.isFinite(start)) return null;
+  return Math.round(start / (30 * 60_000));
+}
+
+/**
+ * Multiple UTD feeds sometimes surface the same event with different external IDs.
+ * Keep the richer copy instead of making the user dismiss near-identical cards twice.
+ */
+export function dedupeUpcomingEvents(events: UtdEventCandidate[]): UtdEventCandidate[] {
+  const byKey = new Map<string, UtdEventCandidate>();
+  for (const event of events) {
+    const title = normalizedTitle(event.title);
+    const start = roundedStart(event);
+    const key = title && start !== null ? `${title}:${start}` : event.externalId;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, event);
+      continue;
+    }
+    const existingRichness = (existing.description?.length ?? 0) + (existing.location ? 40 : 0) + existing.sourceIds.length * 10;
+    const eventRichness = (event.description?.length ?? 0) + (event.location ? 40 : 0) + event.sourceIds.length * 10;
+    if (eventRichness > existingRichness) {
+      byKey.set(key, { ...event, sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])] });
+    } else {
+      byKey.set(key, { ...existing, sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])] });
+    }
+  }
+  return [...byKey.values()];
+}
+
 export function learnedUpcomingPreferenceScore(
   event: UtdEventCandidate,
   options: Pick<UpcomingRankingOptions, "feedbackByEventId" | "learningEvents"> = {},
@@ -104,7 +145,7 @@ export function learnedUpcomingPreferenceScore(
   const feedback = options.feedbackByEventId ?? {};
   const explicit = feedback[event.externalId];
   const learningEvents = options.learningEvents ?? [];
-  let learned = 0;
+  const contributions: number[] = [];
 
   for (const sample of learningEvents) {
     if (sample.externalId === event.externalId) continue;
@@ -112,13 +153,19 @@ export function learnedUpcomingPreferenceScore(
     if (!sampleFeedback) continue;
     const similarity = similarityScore(event, sample);
     if (similarity === 0) continue;
-    learned += sampleFeedback === "interested" ? similarity : -similarity;
+    contributions.push(sampleFeedback === "interested" ? similarity : -similarity);
   }
 
-  learned = Math.max(-45, Math.min(45, learned));
-  if (explicit === "interested") return learned + 55;
-  if (explicit === "not_interested") return learned - 120;
-  return learned;
+  // A large run of nearly identical events from one organizer should not dominate forever.
+  // The strongest six examples are enough to learn the preference while keeping later feedback meaningful.
+  const learned = contributions
+    .sort((left, right) => Math.abs(right) - Math.abs(left))
+    .slice(0, 6)
+    .reduce((sum, value) => sum + value, 0);
+  const bounded = Math.max(-45, Math.min(45, learned));
+  if (explicit === "interested") return bounded + 55;
+  if (explicit === "not_interested") return bounded - 120;
+  return bounded;
 }
 
 export function upcomingEventBadges(event: UtdEventCandidate): UpcomingBadge[] {
@@ -220,7 +267,7 @@ export function scoreUpcomingEvent(event: UtdEventCandidate, options: UpcomingRa
 }
 
 export function rankUpcomingEvents(events: UtdEventCandidate[], options: UpcomingRankingOptions = {}): UtdEventCandidate[] {
-  return [...events].sort((left, right) => {
+  return dedupeUpcomingEvents(events).sort((left, right) => {
     const scoreDifference = scoreUpcomingEvent(right, options) - scoreUpcomingEvent(left, options);
     if (scoreDifference !== 0) return scoreDifference;
     return left.start.localeCompare(right.start);
