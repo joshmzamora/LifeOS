@@ -1,8 +1,8 @@
 "use client";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { CalendarPlus, ChevronDown, ExternalLink, RefreshCw, Search, SlidersHorizontal, Star, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Bell, BellRing, CalendarPlus, ChevronDown, ExternalLink, Heart, RefreshCw, Search, SlidersHorizontal, Star, ThumbsDown, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchClientViewSnapshot,
   readClientViewSnapshot,
@@ -11,14 +11,18 @@ import {
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
+  learnedUpcomingPreferenceScore,
   scoreUpcomingEvent,
   upcomingCalendarFit,
   upcomingEventBadges,
+  whyUpcomingEvent,
+  type UpcomingEventFeedback,
 } from "@/lib/integrations/utd/upcoming-radar";
 import {
   UTD_MORE_UPCOMING_SOURCES,
   UTD_PRIMARY_UPCOMING_SOURCES,
 } from "@/lib/integrations/utd/upcoming-sources";
+import { ensureNotificationPermission } from "@/lib/permissions/browser-permissions";
 import styles from "./upcoming-view.module.css";
 
 interface UpcomingViewProps {
@@ -80,26 +84,48 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const UPCOMING_STORAGE_KEY = "lifeos.upcoming.v1";
 const DAY_MS = 24 * 60 * 60 * 1_000;
+const MINUTE_MS = 60 * 1_000;
 
 interface UpcomingPreferences {
   followedSourceIds: string[];
   followedOrganizers: string[];
+  feedbackByEventId: Record<string, UpcomingEventFeedback>;
+  smartAlertedEventIds: string[];
+  remindedEventIds: string[];
+  alertsEnabled: boolean;
+}
+
+const EMPTY_UPCOMING_PREFERENCES: UpcomingPreferences = {
+  followedSourceIds: [],
+  followedOrganizers: [],
+  feedbackByEventId: {},
+  smartAlertedEventIds: [],
+  remindedEventIds: [],
+  alertsEnabled: false,
+};
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 function readUpcomingPreferences(): UpcomingPreferences {
   try {
     const raw = window.localStorage.getItem(UPCOMING_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) as { followedSourceIds?: unknown; followedOrganizers?: unknown } : {};
+    const parsed = raw ? JSON.parse(raw) as Record<string, unknown> : {};
+    const rawFeedback = parsed.feedbackByEventId;
+    const feedbackByEventId = rawFeedback && typeof rawFeedback === "object" && !Array.isArray(rawFeedback)
+      ? Object.fromEntries(Object.entries(rawFeedback).filter(([, value]) => value === "interested" || value === "not_interested")) as Record<string, UpcomingEventFeedback>
+      : {};
     return {
-      followedSourceIds: Array.isArray(parsed.followedSourceIds)
-        ? parsed.followedSourceIds.filter((id): id is string => typeof id === "string")
-        : [],
-      followedOrganizers: Array.isArray(parsed.followedOrganizers)
-        ? parsed.followedOrganizers.filter((name): name is string => typeof name === "string")
-        : [],
+      followedSourceIds: stringArray(parsed.followedSourceIds),
+      followedOrganizers: stringArray(parsed.followedOrganizers),
+      feedbackByEventId,
+      smartAlertedEventIds: stringArray(parsed.smartAlertedEventIds),
+      remindedEventIds: stringArray(parsed.remindedEventIds),
+      alertsEnabled: parsed.alertsEnabled === true,
     };
   } catch {
-    return { followedSourceIds: [], followedOrganizers: [] };
+    return EMPTY_UPCOMING_PREFERENCES;
   }
 }
 
@@ -164,7 +190,15 @@ function weekendWindow(now: number): [number, number] {
   return [start, start + 2 * DAY_MS];
 }
 
-function eventMatchesRange(event: UtdEventCandidate, range: RangeId, now: number, preferences: UpcomingPreferences, calendarEvents: LifeOSEvent[], searching: boolean): boolean {
+function eventMatchesRange(
+  event: UtdEventCandidate,
+  range: RangeId,
+  now: number,
+  preferences: UpcomingPreferences,
+  calendarEvents: LifeOSEvent[],
+  learningEvents: UtdEventCandidate[],
+  searching: boolean,
+): boolean {
   const start = Date.parse(event.start);
   if (!Number.isFinite(start)) return false;
   if (range === "all") return true;
@@ -185,6 +219,8 @@ function eventMatchesRange(event: UtdEventCandidate, range: RangeId, now: number
     calendarEvents,
     followedSourceIds: preferences.followedSourceIds,
     followedOrganizers: preferences.followedOrganizers,
+    feedbackByEventId: preferences.feedbackByEventId,
+    learningEvents,
   }) >= 8;
 }
 
@@ -200,6 +236,26 @@ function eventMatchesTopic(event: UtdEventCandidate, topic: TopicId): boolean {
   if (topic === "research") return event.sourceIds.includes("research-events");
   if (topic === "innovation") return event.sourceIds.includes("innovation-events");
   return event.sourceIds.includes("honors-events");
+}
+
+async function showUpcomingNotification(event: UtdEventCandidate, title: string): Promise<boolean> {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+  const options: NotificationOptions = {
+    body: `${eventTime(event)}${event.location ? ` · ${event.location}` : ""}`,
+    tag: `lifeos-upcoming:${event.externalId}`,
+    data: { url: event.url },
+  };
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification(title, options);
+    } else {
+      new Notification(title, options);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) {
@@ -223,9 +279,12 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [mobileTapTargetEnabled, setMobileTapTargetEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [feedbackNotice, setFeedbackNotice] = useState<{ id: string; title: string } | null>(null);
   const [preferences, setPreferences] = useState<UpcomingPreferences>(() => typeof window === "undefined"
-    ? { followedSourceIds: [], followedOrganizers: [] }
+    ? EMPTY_UPCOMING_PREFERENCES
     : readUpcomingPreferences());
+  const smartAlertSentThisSession = useRef(false);
+  const lastReminderAt = useRef(0);
 
   useEffect(() => {
     const refresh = () => setPreferences(readUpcomingPreferences());
@@ -234,7 +293,11 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify(preferences));
+    try {
+      window.localStorage.setItem(UPCOMING_STORAGE_KEY, JSON.stringify(preferences));
+    } catch {
+      // Upcoming still works when local storage is unavailable.
+    }
   }, [preferences]);
 
   useEffect(() => {
@@ -289,6 +352,83 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
     return () => { cancelled = true; };
   }, [hasVisibleEvents, refreshVersion]);
 
+  useEffect(() => {
+    if (!preferences.alertsEnabled || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    let cancelled = false;
+
+    const checkAlerts = async () => {
+      if (cancelled) return;
+      const now = Date.now();
+      const interestedReminder = events
+        .filter((event) => preferences.feedbackByEventId[event.externalId] === "interested")
+        .filter((event) => !preferences.remindedEventIds.includes(event.externalId))
+        .filter((event) => {
+          const start = Date.parse(event.start);
+          return Number.isFinite(start) && start > now && start - now <= 60 * MINUTE_MS;
+        })
+        .sort((left, right) => left.start.localeCompare(right.start))[0];
+
+      if (interestedReminder && now - lastReminderAt.current >= 5 * MINUTE_MS) {
+        const shown = await showUpcomingNotification(interestedReminder, `${interestedReminder.title} starts soon`);
+        if (shown && !cancelled) {
+          lastReminderAt.current = now;
+          setPreferences((current) => ({
+            ...current,
+            remindedEventIds: current.remindedEventIds.includes(interestedReminder.externalId)
+              ? current.remindedEventIds
+              : [...current.remindedEventIds, interestedReminder.externalId],
+          }));
+          return;
+        }
+      }
+
+      if (smartAlertSentThisSession.current || Object.keys(preferences.feedbackByEventId).length < 2) return;
+      const candidate = events
+        .filter((event) => !preferences.feedbackByEventId[event.externalId])
+        .filter((event) => !preferences.smartAlertedEventIds.includes(event.externalId))
+        .filter((event) => {
+          const start = Date.parse(event.start);
+          return Number.isFinite(start) && start > now && start - now <= 72 * 60 * MINUTE_MS;
+        })
+        .map((event) => ({
+          event,
+          learned: learnedUpcomingPreferenceScore(event, {
+            feedbackByEventId: preferences.feedbackByEventId,
+            learningEvents: events,
+          }),
+          score: scoreUpcomingEvent(event, {
+            now,
+            calendarEvents,
+            followedSourceIds: preferences.followedSourceIds,
+            followedOrganizers: preferences.followedOrganizers,
+            feedbackByEventId: preferences.feedbackByEventId,
+            learningEvents: events,
+          }),
+        }))
+        .filter((item) => item.learned >= 14 && item.score >= 24)
+        .sort((left, right) => right.score - left.score)[0];
+
+      if (!candidate) return;
+      const shown = await showUpcomingNotification(candidate.event, `Event you may like: ${candidate.event.title}`);
+      if (shown && !cancelled) {
+        smartAlertSentThisSession.current = true;
+        setPreferences((current) => ({
+          ...current,
+          smartAlertedEventIds: current.smartAlertedEventIds.includes(candidate.event.externalId)
+            ? current.smartAlertedEventIds
+            : [...current.smartAlertedEventIds, candidate.event.externalId],
+        }));
+      }
+    };
+
+    void checkAlerts();
+    const interval = window.setInterval(() => void checkAlerts(), MINUTE_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [calendarEvents, events, preferences]);
+
   const availableTopics = useMemo(() => new Set<TopicId>([
     "all",
     ...TOPIC_OPTIONS.filter((option) => option.id !== "all" && events.some((event) => eventMatchesTopic(event, option.id))).map((option) => option.id),
@@ -296,11 +436,26 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    const scoreOptions = {
+      now: nowReference,
+      calendarEvents,
+      followedSourceIds: preferences.followedSourceIds,
+      followedOrganizers: preferences.followedOrganizers,
+      feedbackByEventId: preferences.feedbackByEventId,
+      learningEvents: events,
+    };
     return events
-      .filter((event) => eventMatchesRange(event, range, nowReference, preferences, calendarEvents, Boolean(needle)))
+      .filter((event) => preferences.feedbackByEventId[event.externalId] !== "not_interested")
+      .filter((event) => eventMatchesRange(event, range, nowReference, preferences, calendarEvents, events, Boolean(needle)))
       .filter((event) => eventMatchesTopic(event, topic))
       .filter((event) => !needle || `${event.title} ${event.location ?? ""} ${event.description ?? ""} ${event.organizer ?? ""}`.toLowerCase().includes(needle))
-      .sort((left, right) => left.start.localeCompare(right.start));
+      .sort((left, right) => {
+        if (range !== "for-you") return left.start.localeCompare(right.start);
+        const dayDifference = dayKey(left).localeCompare(dayKey(right));
+        if (dayDifference !== 0) return dayDifference;
+        const scoreDifference = scoreUpcomingEvent(right, scoreOptions) - scoreUpcomingEvent(left, scoreOptions);
+        return scoreDifference || left.start.localeCompare(right.start);
+      });
   }, [calendarEvents, events, nowReference, preferences, query, range, topic]);
 
   const grouped = useMemo(() => {
@@ -313,6 +468,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
   }, [filtered]);
 
   const hasFollowing = preferences.followedSourceIds.length > 0 || preferences.followedOrganizers.length > 0;
+  const feedbackCount = Object.keys(preferences.feedbackByEventId).length;
 
   async function addEvent(event: UtdEventCandidate) {
     setAdding(event.externalId);
@@ -346,6 +502,48 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         ? current.followedSourceIds.filter((id) => id !== sourceId)
         : [...current.followedSourceIds, sourceId],
     }));
+  }
+
+  function setEventFeedback(event: UtdEventCandidate, next: UpcomingEventFeedback) {
+    const existing = preferences.feedbackByEventId[event.externalId];
+    setPreferences((current) => {
+      const feedbackByEventId = { ...current.feedbackByEventId };
+      if (feedbackByEventId[event.externalId] === next) delete feedbackByEventId[event.externalId];
+      else feedbackByEventId[event.externalId] = next;
+      return { ...current, feedbackByEventId };
+    });
+    if (next === "not_interested" && existing !== "not_interested") {
+      setExpandedId(null);
+      setFeedbackNotice({ id: event.externalId, title: event.title });
+    } else {
+      setFeedbackNotice(null);
+    }
+  }
+
+  function undoNotInterested() {
+    if (!feedbackNotice) return;
+    setPreferences((current) => {
+      const feedbackByEventId = { ...current.feedbackByEventId };
+      delete feedbackByEventId[feedbackNotice.id];
+      return { ...current, feedbackByEventId };
+    });
+    setFeedbackNotice(null);
+  }
+
+  async function toggleSmartAlerts() {
+    if (preferences.alertsEnabled) {
+      setPreferences((current) => ({ ...current, alertsEnabled: false }));
+      return;
+    }
+    const permission = await ensureNotificationPermission();
+    if (permission === "granted") {
+      setPreferences((current) => ({ ...current, alertsEnabled: true }));
+      setError(null);
+      return;
+    }
+    setError(permission === "denied"
+      ? "Upcoming alerts are blocked in your browser or system notification settings."
+      : "This browser could not enable Upcoming alerts.");
   }
 
   function chooseMobileRange(nextRange: RangeId) {
@@ -398,6 +596,23 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         ))}
       </nav>
 
+      <div className={styles.alert} data-upcoming-learning="true">
+        <span>{feedbackCount === 0
+          ? "Mark events Interested or Not interested and For You will learn what you like."
+          : `For You is learning from ${feedbackCount} event${feedbackCount === 1 ? "" : "s"} you rated.`}</span>
+        <button type="button" onClick={() => void toggleSmartAlerts()} aria-pressed={preferences.alertsEnabled}>
+          {preferences.alertsEnabled ? <BellRing aria-hidden="true" size={13} /> : <Bell aria-hidden="true" size={13} />}
+          {preferences.alertsEnabled ? "Smart alerts on" : "Enable smart alerts"}
+        </button>
+      </div>
+
+      {feedbackNotice && (
+        <div className={styles.alert} role="status">
+          <span>Got it. I’ll show you less like “{feedbackNotice.title}.”</span>
+          <button type="button" onClick={undoNotInterested}>Undo</button>
+        </div>
+      )}
+
       {showMobileFilters && (
         <div className={styles.mobileFilterBackdrop} role="presentation" onClick={() => setShowMobileFilters(false)}>
           <section className={styles.mobileFilterSheet} role="dialog" aria-modal="true" aria-label="Upcoming filters" onClick={(event) => event.stopPropagation()}>
@@ -447,8 +662,17 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                   const sourceFollowing = preferences.followedSourceIds.includes(sourceId);
                   const organizer = event.organizer;
                   const organizerFollowing = Boolean(organizer && preferences.followedOrganizers.some((name) => name.toLowerCase() === organizer.toLowerCase()));
+                  const feedback = preferences.feedbackByEventId[event.externalId];
+                  const why = whyUpcomingEvent(event, {
+                    now: nowReference,
+                    calendarEvents,
+                    followedSourceIds: preferences.followedSourceIds,
+                    followedOrganizers: preferences.followedOrganizers,
+                    feedbackByEventId: preferences.feedbackByEventId,
+                    learningEvents: events,
+                  });
                   return (
-                    <article className={styles.event} key={event.externalId} data-expanded={expanded}>
+                    <article className={styles.event} key={event.externalId} data-expanded={expanded} data-feedback={feedback ?? "neutral"}>
                       <div className={styles.eventRow}>
                         {mobileTapTargetEnabled && (
                           <button
@@ -476,9 +700,9 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                           <ChevronDown className={styles.chevron} aria-hidden="true" size={14} />
                         </button>
                         <div className={styles.actions}>
-                          <button type="button" disabled={inCalendar || adding === event.externalId} onClick={() => void addEvent(event)}>
-                            <CalendarPlus aria-hidden="true" size={16} />
-                            {inCalendar ? "Added" : adding === event.externalId ? "Adding…" : "Add"}
+                          <button type="button" aria-pressed={feedback === "interested"} onClick={() => setEventFeedback(event, "interested")}>
+                            <Heart aria-hidden="true" size={16} fill={feedback === "interested" ? "currentColor" : "none"} />
+                            {feedback === "interested" ? "Interested" : "Interested"}
                           </button>
                           <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} on its official source`}><ExternalLink aria-hidden="true" size={15} /></a>
                         </div>
@@ -496,11 +720,18 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                               {organizer && <span>Hosted by {organizer}</span>}
                               <span>{sourceLabel(event)}</span>
                               <span data-fit={fit.status}>{fit.label}</span>
+                              <span>{why}</span>
                             </div>
                             {upcomingEventBadges(event).length > 0 && <div className={styles.badges}>{upcomingEventBadges(event).map((badge) => <span key={badge.id}>{badge.label}</span>)}</div>}
                             <div className={styles.detailActions}>
                               <button type="button" disabled={inCalendar || adding === event.externalId} onClick={() => void addEvent(event)}>
                                 <CalendarPlus aria-hidden="true" size={14} /> {inCalendar ? "Added" : adding === event.externalId ? "Adding…" : "Add to calendar"}
+                              </button>
+                              <button type="button" data-following={feedback === "interested"} aria-pressed={feedback === "interested"} onClick={() => setEventFeedback(event, "interested")}>
+                                <Heart size={12} fill={feedback === "interested" ? "currentColor" : "none"} /> Interested
+                              </button>
+                              <button type="button" onClick={() => setEventFeedback(event, "not_interested")}>
+                                <ThumbsDown size={12} /> Not interested
                               </button>
                               {organizer ? (
                                 <button type="button" data-following={organizerFollowing} onClick={() => toggleOrganizerFollow(organizer)}>
