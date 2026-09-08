@@ -1,5 +1,8 @@
 "use client";
 
+import { ModalSheet } from "./modal-sheet";
+import { displayDate } from "@/lib/dates/display-date";
+
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import { Bell, BellRing, CalendarPlus, ChevronDown, ExternalLink, Heart, RefreshCw, Search, SlidersHorizontal, Star, ThumbsDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -189,15 +192,7 @@ function dayKey(event: UtdEventCandidate): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-function dayHeading(value: string): string {
-  const date = new Date(`${value}T12:00:00`);
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
-  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-}
+function dayHeading(value: string): string { return displayDate(new Date(`${value}T12:00:00`)); }
 
 function eventTime(event: UtdEventCandidate): string {
   if (event.allDay) return "All day";
@@ -398,7 +393,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         const fullBody = await fetchClientViewSnapshot<UpcomingResponse>(
           UPCOMING_FULL_CACHE.key,
           UPCOMING_FULL_CACHE.url,
-          { ...UPCOMING_FULL_CACHE, force: true },
+          { ...UPCOMING_FULL_CACHE, force: refreshVersion > 0 },
         );
         if (cancelled) return;
         if (!fullBody.unavailable) setEvents(dedupeUpcomingEvents(fullBody.events ?? []));
@@ -639,7 +634,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         </button>
       </div>
 
-      <nav className={styles.rangeFilters} aria-label="Choose upcoming time range">
+      <nav className={`${styles.rangeFilters} lifeos-filters`} aria-label="Choose upcoming time range">
         {RANGE_OPTIONS.map((option) => (
           <button
             type="button"
@@ -657,7 +652,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
         </button>
       </nav>
 
-      <nav className={styles.topicFilters} aria-label="Filter upcoming events by topic">
+      <nav className={`${styles.topicFilters} lifeos-filters`} aria-label="Filter upcoming events by topic">
         {TOPIC_OPTIONS.filter((option) => availableTopics.has(option.id)).map((option) => (
           <button type="button" key={option.id} data-active={topic === option.id} onClick={() => setTopic(option.id)}>{option.label}</button>
         ))}
@@ -681,8 +676,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
       )}
 
       {showMobileFilters && (
-        <div className={styles.mobileFilterBackdrop} role="presentation" onClick={() => setShowMobileFilters(false)}>
-          <section className={styles.mobileFilterSheet} role="dialog" aria-modal="true" aria-label="Upcoming filters" onClick={(event) => event.stopPropagation()}>
+        <ModalSheet className={styles.mobileFilterSheet} label="Upcoming filters" onClose={() => setShowMobileFilters(false)}>
             <header>
               <div><span>UPCOMING</span><h2>Filters</h2></div>
               <button type="button" onClick={() => setShowMobileFilters(false)} aria-label="Close filters"><X aria-hidden="true" size={20} /></button>
@@ -700,16 +694,15 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                 {TOPIC_OPTIONS.filter((option) => availableTopics.has(option.id)).map((option) => <button type="button" key={option.id} data-active={topic === option.id} onClick={() => chooseMobileTopic(option.id)}>{option.label}</button>)}
               </div>
             </div>
-          </section>
-        </div>
+        </ModalSheet>
       )}
 
-      {error && <div className={styles.alert} role="alert"><span>{error}</span><button type="button" onClick={() => setRefreshVersion((version) => version + 1)}>Try again</button></div>}
+      {error && <div className={`${styles.alert} error-banner`} role="alert"><span>{error}</span><button type="button" onClick={() => setRefreshVersion((version) => version + 1)}>Try again</button></div>}
 
       {loading ? (
         <div className={styles.loading} aria-label="Loading upcoming events">{[0, 1, 2, 3, 4].map((item) => <span key={item} />)}</div>
       ) : grouped.length === 0 ? (
-        <section className={styles.empty}>
+        <section className={`${styles.empty} lifeos-empty`}>
           <CalendarPlus aria-hidden="true" size={24} />
           <h2>No matching events</h2>
           <p>Try another time range, topic, or search.</p>

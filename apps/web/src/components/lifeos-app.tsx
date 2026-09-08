@@ -3,17 +3,19 @@
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
 import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, UserRound, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { Navigation, type AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
+import { PlanDaySheet } from "@/components/plan-day-sheet";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
 import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
+import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import {
@@ -58,7 +60,6 @@ const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 
 function saveStandaloneSessionValue(key: string, value: string): void {
-  if (document.documentElement.dataset.lifeosStandalone !== "true") return;
   try {
     window.sessionStorage.setItem(key, value);
   } catch {
@@ -67,9 +68,11 @@ function saveStandaloneSessionValue(key: string, value: string): void {
 }
 
 export function LifeOSApp() {
-  const [activeView, setActiveView] = useState<AppView>("week");
+  const { activeView, ready: navigationReady, navigate } = useAppNavigation();
+  const [visited, setVisited] = useState<Set<AppView>>(new Set());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
+  const [planOpen, setPlanOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
@@ -96,8 +99,21 @@ export function LifeOSApp() {
 
   const changeActiveView = useCallback((view: AppView) => {
     if (view === "upcoming" || view === "utd" || view === "gym") warmLifeOSView(view);
-    setActiveView(view);
+    navigate(view);
     saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
+  }, [navigate]);
+
+  if (navigationReady && !visited.has(activeView)) setVisited(new Set([...visited, activeView]));
+
+  useLayoutEffect(() => {
+    try {
+      const date = sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+      const anchor = sessionStorage.getItem(WEEK_ANCHOR_STORAGE_KEY);
+      // Restore browser state before the calendar first paints.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (date && Number.isFinite(Date.parse(date))) setSelectedDate(new Date(date));
+      if (anchor && Number.isFinite(Date.parse(anchor))) setWeekAnchor(new Date(anchor));
+    } catch { /* Optional session memory. */ }
   }, []);
 
   useEffect(() => {
@@ -431,14 +447,7 @@ export function LifeOSApp() {
     }
   }, [applyStoreProposal, preferences, proposeTaskStore, refreshStore, selectedDate, toggleTaskStore]);
 
-  const planSelectedDay = useCallback(async (): Promise<void> => {
-    const proposal = await proposeReplanStore(selectedDate, preferences);
-    if (proposal.status !== "ready_for_review") {
-      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before planning that day.");
-    }
-    const applied = await applyStoreProposal(proposal.id);
-    setLastChange(applied);
-  }, [applyStoreProposal, preferences, proposeReplanStore, selectedDate]);
+  const planSelectedDay = useCallback(async (): Promise<void> => { setPlanOpen(true); }, []);
 
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
@@ -513,10 +522,11 @@ export function LifeOSApp() {
           </div>
         )}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
-        {activeView === "week" && (
+        {navigationReady && (activeView === "week" || visited.has("week")) && (<Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
             data={store.data}
             anchorDate={weekAnchor}
+            selectedDate={selectedDate}
             onChangeAnchor={changeWeekAnchor}
             onSelectDate={selectFromWeek}
             onAddOnDate={openCalendarAdd}
@@ -526,11 +536,11 @@ export function LifeOSApp() {
             onRescheduleEvent={rescheduleWeekEvent}
             preferences={preferences}
           />
-        )}
-        {activeView === "upcoming" && (
+        </Activity>)}
+        {navigationReady && (activeView === "upcoming" || visited.has("upcoming")) && (<Activity mode={activeView === "upcoming" ? "visible" : "hidden"}>
           <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />
-        )}
-        {activeView === "todo" && (
+        </Activity>)}
+        {navigationReady && (activeView === "todo" || visited.has("todo")) && (<Activity mode={activeView === "todo" ? "visible" : "hidden"}>
           <SimpleTodoView
             tasks={store.data.tasks}
             workSessions={store.data.workSessions}
@@ -541,18 +551,18 @@ export function LifeOSApp() {
             onAddDetailed={() => openAdd("task")}
             onPlanDay={planSelectedDay}
           />
-        )}
-        {activeView === "gym" && (
+        </Activity>)}
+        {navigationReady && (activeView === "gym" || visited.has("gym")) && (<Activity mode={activeView === "gym" ? "visible" : "hidden"}>
           <div className="view unified-campus-view">
             <LifeOSFourPartShell embedded section="gym" />
           </div>
-        )}
-        {activeView === "utd" && (
+        </Activity>)}
+        {navigationReady && (activeView === "utd" || visited.has("utd")) && (<Activity mode={activeView === "utd" ? "visible" : "hidden"}>
           <div className="view unified-campus-view">
             <LifeOSFourPartShell embedded section="utd" />
           </div>
-        )}
-        {activeView === "more" && (
+        </Activity>)}
+        {navigationReady && (activeView === "more" || visited.has("more")) && (<Activity mode={activeView === "more" ? "visible" : "hidden"}>
           <div className="view unified-more-view">
             <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>Events, people, and preferences.</p></header>
             <nav className="unified-more-list" aria-label="More sections">
@@ -568,8 +578,8 @@ export function LifeOSApp() {
               </button>
             </nav>
           </div>
-        )}
-        {activeView === "settings" && (
+        </Activity>)}
+        {navigationReady && (activeView === "settings" || visited.has("settings")) && (<Activity mode={activeView === "settings" ? "visible" : "hidden"}>
           <SettingsView
             routines={store.data.routines}
             preferences={preferences}
@@ -582,7 +592,7 @@ export function LifeOSApp() {
             onInspectBackup={inspectBackup}
             onRestoreBackup={restoreBackup}
           />
-        )}
+        </Activity>)}
       </section>
 
       <div className="mobile-nav-wrap">
@@ -595,6 +605,7 @@ export function LifeOSApp() {
         </button>
       )}
 
+      {planOpen && <PlanDaySheet date={selectedDate} preferences={preferences} tasks={store.data.tasks} propose={proposeReplanStore} apply={async (id) => { setLastChange(await applyStoreProposal(id)); }} onClose={() => setPlanOpen(false)} />}
       {sheetOpen && (
         <AddItemSheet
           open

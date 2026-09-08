@@ -1,0 +1,86 @@
+"use client";
+
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView } from "@/components/navigation";
+
+const KEY = "lifeos.active-view.v1";
+export function resolveView(value: unknown): AppView {
+  if (value === "gym" || value === "upcoming" || value === "campus") return "utd";
+  if (value === "track" || value === "inbox") return "todo";
+  return ["week", "todo", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
+}
+function stored(key: string): string | null {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+function save(key: string, value: string) {
+  try { sessionStorage.setItem(key, value); } catch { /* Optional session memory. */ }
+}
+function saveScroll(view: AppView) {
+  save(`lifeos.scroll:${view}`, JSON.stringify([window.scrollY, document.querySelector(".workspace")?.scrollTop ?? 0]));
+}
+
+/** One history owner for both navigation bars; URLs also work without storage. */
+export function useAppNavigation() {
+  const [activeView, setActiveView] = useState<AppView>("week");
+  const [ready, setReady] = useState(false);
+  const current = useRef<AppView>("week");
+  const navigate = useCallback((requested: AppView) => {
+    const view = resolveView(requested);
+    if (view === current.current && requested !== "gym" && requested !== "upcoming") return;
+    saveScroll(current.current);
+    const url = new URL(location.href);
+    url.searchParams.set("view", view);
+    url.hash = view === "utd" ? (requested === "gym" || requested === "upcoming" ? requested : stored("lifeos.utd-tab.v1") ?? "hours") : "";
+    history.pushState({ ...history.state }, "", url);
+    current.current = view;
+    save(KEY, view);
+    setActiveView(view);
+    window.dispatchEvent(new Event("lifeos:utd-route"));
+  }, []);
+
+  useLayoutEffect(() => {
+    const restore = () => {
+      const url = new URL(location.href);
+      const view = resolveView(url.searchParams.get("view") ?? stored(KEY));
+      current.current = view;
+      save(KEY, view);
+      setActiveView(view);
+      setReady(true);
+    };
+    restore();
+    const url = new URL(location.href);
+    url.searchParams.set("view", current.current);
+    history.replaceState({ ...history.state }, "", url);
+    document.documentElement.dataset.lifeosNavigationManaged = "true";
+    const previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    const onNavigate = (event: Event) => navigate((event as CustomEvent<AppView>).detail);
+    const onPageHide = () => saveScroll(current.current);
+    const onPop = () => { saveScroll(current.current); restore(); };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener(LIFEOS_CORE_NAVIGATE_EVENT, onNavigate);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      delete document.documentElement.dataset.lifeosNavigationManaged;
+      history.scrollRestoration = previousRestoration;
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener(LIFEOS_CORE_NAVIGATE_EVENT, onNavigate);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [navigate]);
+
+  useLayoutEffect(() => {
+    if (!ready) return;
+    document.documentElement.dataset.lifeosActiveView = activeView;
+    window.dispatchEvent(new CustomEvent(LIFEOS_CORE_VIEW_CHANGED_EVENT, { detail: activeView }));
+    const frame = requestAnimationFrame(() => {
+      try {
+        const [page, workspace] = JSON.parse(stored(`lifeos.scroll:${activeView}`) ?? "[0,0]");
+        window.scrollTo(0, Number(page) || 0);
+        document.querySelector(".workspace")?.scrollTo(0, Number(workspace) || 0);
+      } catch { /* Ignore invalid saved positions. */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeView, ready]);
+  return { activeView, ready, navigate };
+}

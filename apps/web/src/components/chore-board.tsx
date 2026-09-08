@@ -1,4 +1,5 @@
 "use client";
+import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task } from "@lifeos/core";
 import { Bell, BellOff, Check, Plus, Trash2 } from "lucide-react";
@@ -160,9 +161,7 @@ function dueText(task: Task): string {
   const today = startOfToday();
   const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
   if (dueDay < today) return "Overdue";
-  if (dueDay === today) return "Due today";
-  if (dueDay === today + 24 * 60 * 60 * 1_000) return "Due tomorrow";
-  return `Due ${due.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  return displayDate(due);
 }
 
 function isDueNow(task: Task): boolean {
@@ -450,7 +449,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     return (
       <section className={styles.section}>
         <div className={styles.sectionHeading}><h3>{title}</h3><span>{open.length} open</span></div>
-        {open.length > 0 ? <ul className={styles.list}>{open.map(renderChore)}</ul> : <p className={styles.empty}>Nothing open here.</p>}
+        {open.length > 0 ? <ul className={styles.list}>{open.map(renderChore)}</ul> : <p className={`${styles.empty} lifeos-empty`}>Nothing open here.</p>}
         {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderChore)}</ul></details>}
       </section>
     );
@@ -478,7 +477,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
       {dueChores.length > 0 && <div className={styles.dueBanner} role="status"><strong>{dueChores.length} chore{dueChores.length === 1 ? "" : "s"} due for {currentProfileLabel}</strong><span>{dueChores.slice(0, 3).map((task) => task.title).join(" · ")}{dueChores.length > 3 ? ` · +${dueChores.length - 3} more` : ""}</span></div>}
       {message && <p className={styles.message} role="status">{message}</p>}
 
-      <nav className={styles.viewFilters} aria-label="Filter chores by roommate">
+      <nav className={`${styles.viewFilters} lifeos-filters`} aria-label="Filter chores by roommate">
         {viewOptions.map((option) => <button type="button" key={option.id} data-active={view === option.id} onClick={() => changeView(option.id)}>{option.label}</button>)}
       </nav>
 

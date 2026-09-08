@@ -468,3 +468,15 @@
     opacity: 1;
   }
 }
+@media (pointer: coarse) {
+  .check { min-width: 44px; min-height: 44px; }
+  .delete, .addRow button { width: 44px; height: 44px; opacity: 1; }
+  .itemText { min-height: 44px; }
+  .editInput, .addRow input { font-size: 16px; }
+}
+@media (pointer: coarse) {
+  .item, .addRow { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .check { position: relative; width: 44px; height: 44px; border: 0; background: transparent; }
+  .check::before { content: ''; position: absolute; width: 18px; height: 18px; border: 1.4px solid var(--ink-soft); border-radius: 50%; }
+  .check svg { position: relative; }
+}
