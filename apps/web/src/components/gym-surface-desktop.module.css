@@ -1,0 +1,108 @@
+.desktopGym {
+  display: contents;
+}
+
+@media (min-width: 900px) {
+  .desktopGym :global(section[aria-label="Gym"] button),
+  .desktopGym :global(section[aria-label="Active workout"] button) {
+    cursor: pointer;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] > header) {
+    min-height: 76px;
+    align-items: center;
+    padding: 12px 32px;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] > header h1) {
+    font-size: 32px;
+    line-height: 1;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] > main) {
+    padding: 148px 36px 36px;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] > main > div) {
+    max-width: 960px;
+    gap: 20px;
+  }
+
+  .desktopGym :global(nav[aria-label="Gym navigation"]) {
+    top: 88px;
+    bottom: auto;
+    width: min(720px, calc(100vw - var(--lifeos-sidebar-width, 230px) - 72px));
+    min-height: 52px;
+    padding: 4px;
+    border-color: rgba(60, 60, 67, .09);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .78);
+    box-shadow: 0 8px 24px rgba(20, 24, 22, .08), inset 0 1px 0 rgba(255, 255, 255, .9);
+  }
+
+  .desktopGym :global(nav[aria-label="Gym navigation"] button) {
+    min-height: 42px;
+    flex-direction: row;
+    gap: 7px;
+    padding: 0 12px;
+    border-radius: 10px;
+  }
+
+  .desktopGym :global(nav[aria-label="Gym navigation"] button[data-active="true"]) {
+    background: color-mix(in srgb, var(--green) 8%, white);
+  }
+
+  .desktopGym :global(nav[aria-label="Gym navigation"] span) {
+    font-size: 13px;
+  }
+
+  .desktopGym :global(section[aria-label="Active workout"] > header) {
+    min-height: 72px;
+    padding: 10px 32px;
+  }
+
+  .desktopGym :global(section[aria-label="Active workout"] > main) {
+    padding: 90px 36px 44px;
+  }
+
+  .desktopGym :global(section[aria-label="Active workout"] > main > div),
+  .desktopGym :global(section[aria-label="Active workout"] > main > button),
+  .desktopGym :global(section[aria-label="Active workout"] > main > label) {
+    max-width: 1020px;
+  }
+
+  .desktopGym :global(section[aria-label="Active workout"] > main > div:first-child) {
+    margin-bottom: 12px;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] [role="presentation"]),
+  .desktopGym :global(section[aria-label="Active workout"] [role="presentation"]) {
+    align-items: center;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] section[role="dialog"]),
+  .desktopGym :global(section[aria-label="Active workout"] section[role="dialog"]) {
+    margin-bottom: 0;
+    border-radius: 22px;
+  }
+
+  .desktopGym :global(section[aria-label="Gym"] button:focus-visible),
+  .desktopGym :global(section[aria-label="Active workout"] button:focus-visible),
+  .desktopGym :global(section[aria-label="Gym"] input:focus-visible),
+  .desktopGym :global(section[aria-label="Active workout"] input:focus-visible) {
+    outline: 2px solid color-mix(in srgb, var(--green) 55%, white);
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .desktopGym :global(section[aria-label="Gym"] > main > div) {
+    max-width: 1080px;
+  }
+
+  .desktopGym :global(section[aria-label="Active workout"] > main > div),
+  .desktopGym :global(section[aria-label="Active workout"] > main > button),
+  .desktopGym :global(section[aria-label="Active workout"] > main > label) {
+    max-width: 1100px;
+  }
+}

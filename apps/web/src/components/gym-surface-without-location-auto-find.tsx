@@ -1,6 +1,7 @@
 "use client";
 
 import { GymSurface } from "@/components/gym-surface";
+import desktopStyles from "./gym-surface-desktop.module.css";
 
 const GYM_STORAGE_KEY = "lifeos.gym.v1";
 
@@ -38,5 +39,5 @@ export function disableGymLocationAutoFind(): void {
  */
 export function GymSurfaceWithoutLocationAutoFind() {
   disableGymLocationAutoFind();
-  return <GymSurface />;
+  return <div className={desktopStyles.desktopGym}><GymSurface /></div>;
 }
