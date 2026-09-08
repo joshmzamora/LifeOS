@@ -1,17 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { CalendarClock, Clock3, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
-import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
-import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
-import { UpcomingView } from "@/components/upcoming-view";
-import { RoommatesView } from "@/components/roommates-view";
-import {
-  LifeOSFourPartShell as LegacyLifeOSFourPartShell,
-  type LifeOSPart as LegacyLifeOSPart,
-} from "./lifeos-four-part-shell-legacy";
+import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
+
+const TrackerDashboardV2 = dynamic(() => import("@/components/tracker-dashboard-v2").then((module) => module.TrackerDashboardV2));
+const UpcomingView = dynamic(() => import("@/components/upcoming-view").then((module) => module.UpcomingView));
+const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
+const LegacyLifeOSFourPartShell = dynamic(() => import("./lifeos-four-part-shell-legacy").then((module) => module.LifeOSFourPartShell));
 
 export type LifeOSPart = LegacyLifeOSPart | "upcoming";
 
@@ -69,8 +69,9 @@ function UtdFiveTabHub() {
   useLayoutEffect(() => {
     try { sessionStorage.setItem("lifeos.utd-tab.v1", activeTab); } catch {}
   }, [activeTab]);
-
-  if (!visited.has(activeTab)) setVisited(new Set([...visited, activeTab]));
+  useEffect(() => {
+    setVisited((current) => current.has(activeTab) ? current : new Set([...current, activeTab]));
+  }, [activeTab]);
 
   const activeLabel = useMemo(
     () => UTD_TABS.find((tab) => tab.id === activeTab)?.label,
