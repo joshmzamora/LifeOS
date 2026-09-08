@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, CalendarDays, Dumbbell, LayoutGrid, School } from "lucide-react";
+import { ListChecks, CalendarDays, LayoutGrid, School } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import styles from "./navigation-simple.module.css";
 
@@ -19,17 +19,18 @@ export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = [
   { id: "week", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
-  { id: "gym", label: "Gym", icon: Dumbbell },
   { id: "utd", label: "UTD", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const SECONDARY_VIEWS: AppView[] = ["upcoming", "settings"];
+const SECONDARY_VIEWS: AppView[] = ["settings"];
 const LEGACY_VIEW_REDIRECTS: Record<string, AppView> = {
   today: "week",
   campus: "utd",
   track: "todo",
   inbox: "todo",
+  gym: "utd",
+  upcoming: "utd",
 };
 
 const TAB_SCROLL_STORAGE_PREFIX = "lifeos.tab-scroll.v1:";
@@ -116,7 +117,8 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   const restored = useRef(false);
 
   const selectView = useCallback((nextView: AppView, scrollSameView = true) => {
-    if (nextView === activeView) {
+    const resolvedView = currentView(nextView);
+    if (resolvedView === activeView) {
       if (scrollSameView) workspaceElement()?.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -124,15 +126,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     if (standaloneApp()) {
       const workspace = workspaceElement();
       if (workspace) saveScrollPosition(activeView, workspace.scrollTop);
-      saveActiveView(nextView);
+      saveActiveView(resolvedView);
       const activeElement = document.activeElement;
       if (activeElement instanceof HTMLElement && activeElement.matches("input, textarea, select, [contenteditable='true']")) {
         activeElement.blur();
       }
     }
 
-    onChange(nextView);
-    if (standaloneApp()) restoreScroll(nextView);
+    onChange(resolvedView);
+    if (standaloneApp()) restoreScroll(resolvedView);
   }, [activeView, onChange]);
 
   useEffect(() => {
