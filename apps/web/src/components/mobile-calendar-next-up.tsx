@@ -10,6 +10,7 @@ type NextUp = {
   time: string;
 };
 
+const MOBILE_QUERY = "(max-width: 720px)";
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",
   "july", "august", "september", "october", "november", "december",
@@ -101,11 +102,15 @@ export function MobileCalendarNextUp() {
   const [nextUp, setNextUp] = useState<NextUp | null>(null);
 
   useEffect(() => {
+    const media = window.matchMedia(MOBILE_QUERY);
     let inserted: HTMLElement | null = null;
     let frame = 0;
+    let timer = 0;
+    let observing = false;
+
     const sync = () => {
       frame = 0;
-      if (!window.matchMedia("(max-width: 720px)").matches) {
+      if (!media.matches) {
         setHost(null);
         setNextUp(null);
         return;
@@ -125,20 +130,57 @@ export function MobileCalendarNextUp() {
       setHost(inserted);
       setNextUp(nextUpFromCalendar(root));
     };
+
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(sync);
     };
+
     const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-selected", "aria-pressed", "data-active-view"] });
-    const timer = window.setInterval(schedule, 60_000);
-    window.addEventListener("resize", schedule);
-    schedule();
-    return () => {
-      observer.disconnect();
-      window.clearInterval(timer);
-      window.removeEventListener("resize", schedule);
-      if (frame) window.cancelAnimationFrame(frame);
+    const activate = () => {
+      if (!media.matches) return;
+      if (!observing) {
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-selected", "aria-pressed", "data-active-view"],
+        });
+        observing = true;
+      }
+      if (!timer) timer = window.setInterval(schedule, 60_000);
+      schedule();
+    };
+
+    const deactivate = () => {
+      if (observing) {
+        observer.disconnect();
+        observing = false;
+      }
+      if (timer) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
+      if (frame) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
       inserted?.remove();
+      inserted = null;
+      setHost(null);
+      setNextUp(null);
+    };
+
+    const onMediaChange = () => {
+      if (media.matches) activate();
+      else deactivate();
+    };
+
+    media.addEventListener?.("change", onMediaChange);
+    if (media.matches) activate();
+
+    return () => {
+      media.removeEventListener?.("change", onMediaChange);
+      deactivate();
     };
   }, []);
 
