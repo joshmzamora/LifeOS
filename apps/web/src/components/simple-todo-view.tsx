@@ -9,7 +9,7 @@ import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
-type TodoTab = "academic" | "personal" | "chores" | "daily";
+type TodoTab = "academic" | "personal" | "roommates" | "daily";
 type TodoList = "personal" | `academic:${string}`;
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
@@ -30,8 +30,11 @@ interface SimpleTodoViewProps {
   onPlanDay(): Promise<void>;
 }
 
-function isTodoTab(value: string | null): value is TodoTab {
-  return value === "academic" || value === "personal" || value === "chores" || value === "daily";
+function normalizeTodoTab(value: string | null): TodoTab | null {
+  if (value === "chores") return "roommates";
+  return value === "academic" || value === "personal" || value === "roommates" || value === "daily"
+    ? value
+    : null;
 }
 
 function listMarker(list: TodoList): string {
@@ -70,8 +73,11 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
 
   useEffect(() => {
     try {
-      const savedTab = window.localStorage.getItem(TODO_TAB_STORAGE_KEY);
-      if (isTodoTab(savedTab)) setTab(savedTab);
+      const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
+      if (savedTab) {
+        setTab(savedTab);
+        if (savedTab === "roommates") window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
+      }
     } catch {
       // Remembering the active tab is a convenience; To Do still works without local storage.
     }
@@ -201,7 +207,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
         </div>
       </header>
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["academic", "personal", "chores", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "chores" ? "Chores" : "Daily"}</button>)}
+        {(["academic", "personal", "roommates", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
       </div>
       {message && <p className={styles.message} role="status">{message}</p>}
 
@@ -212,7 +218,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
 
       {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.section}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter((task) => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}
 
-      {tab === "chores" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
+      {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
 
       {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}
     </div>
