@@ -2,6 +2,7 @@ import type { Event as LifeOSEvent } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import type { UtdEventCandidate } from "./localist";
 import {
+  learnedUpcomingPreferenceScore,
   rankUpcomingEvents,
   scoreUpcomingEvent,
   upcomingCalendarFit,
@@ -90,5 +91,43 @@ describe("Upcoming radar", () => {
     expect(scoreUpcomingEvent(robotics, options)).toBeGreaterThan(scoreUpcomingEvent(generic, options));
     expect(rankUpcomingEvents([generic, robotics], options)[0]?.externalId).toBe("robotics");
     expect(whyUpcomingEvent(robotics, options)).toBe("You follow Comet Robotics");
+  });
+
+  it("learns from Interested and Not interested feedback", () => {
+    const liked = candidate({
+      externalId: "liked",
+      title: "Comet Robotics Controls Workshop",
+      description: "Hands-on embedded systems and robot controls.",
+      organizer: "Comet Robotics",
+      sourceIds: ["utd-clubs", "ecs-events"],
+    });
+    const disliked = candidate({
+      externalId: "disliked",
+      title: "General Recreation Social",
+      description: "Open recreation and casual games.",
+      sourceIds: ["urec-events"],
+    });
+    const similar = candidate({
+      externalId: "similar",
+      title: "Comet Robotics Embedded Hardware Night",
+      description: "Build robot hardware and embedded controls.",
+      organizer: "Comet Robotics",
+      sourceIds: ["utd-clubs", "ecs-events"],
+    });
+    const recreation = candidate({
+      externalId: "recreation",
+      title: "Recreation Games Night",
+      description: "Casual recreation games.",
+      sourceIds: ["urec-events"],
+    });
+    const options = {
+      feedbackByEventId: { liked: "interested", disliked: "not_interested" } as const,
+      learningEvents: [liked, disliked, similar, recreation],
+    };
+
+    expect(learnedUpcomingPreferenceScore(similar, options)).toBeGreaterThan(0);
+    expect(learnedUpcomingPreferenceScore(recreation, options)).toBeLessThan(0);
+    expect(scoreUpcomingEvent(similar, { ...options, now: NOW })).toBeGreaterThan(scoreUpcomingEvent(recreation, { ...options, now: NOW }));
+    expect(whyUpcomingEvent(similar, options)).toBe("Based on events you marked Interested");
   });
 });
