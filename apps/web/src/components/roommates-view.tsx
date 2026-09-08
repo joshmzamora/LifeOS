@@ -45,6 +45,9 @@ export function RoommatesView() {
 
   useEffect(() => {
     try { window.sessionStorage.setItem(TAB_STORAGE_KEY, tab); } catch { /* Optional view memory. */ }
+    if (tab !== "compare") return;
+    const frame = window.requestAnimationFrame(openCompareCalendar);
+    return () => window.cancelAnimationFrame(frame);
   }, [tab]);
 
   async function createTask(input: NewTaskInput): Promise<void> {
@@ -82,7 +85,6 @@ export function RoommatesView() {
 
   function chooseTab(next: RoommatesTab): void {
     setTab(next);
-    if (next === "compare") window.requestAnimationFrame(openCompareCalendar);
   }
 
   return (
@@ -124,6 +126,10 @@ export function RoommatesView() {
           <button type="button" onClick={openCompareCalendar}>Open Compare Calendar</button>
         </main>
       )}
+
+      <div className={styles.compareHost} data-week-calendar="true" aria-hidden="true">
+        <header><span className="roommates-compare-controls" /></header>
+      </div>
 
       {editingTask ? (
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setEditingTask(null); }}>
