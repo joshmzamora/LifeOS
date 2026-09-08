@@ -14,6 +14,107 @@
 .contentHeading, .pickPrompt { display: none; }
 .legacyPanel :global(.four-part-embedded-tabs), .legacyPanel :global(.four-part-view-header) { display: none !important; }
 .legacyPanel :global(.four-part-content) { padding-top: 0 !important; }
+
+@media (min-width: 900px) {
+  .hub {
+    width: min(100%, 1220px);
+    margin: 0;
+  }
+
+  .header {
+    margin-bottom: 20px;
+  }
+
+  .header > span {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 760;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  .header h1 {
+    margin-bottom: 5px;
+    font-size: clamp(38px, 3vw, 46px);
+    font-weight: 740;
+    line-height: 1;
+    letter-spacing: -.05em;
+  }
+
+  .header p {
+    font-size: 13px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    margin-bottom: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .card {
+    min-width: 0;
+    min-height: 76px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    box-shadow: 0 2px 8px rgba(20, 32, 27, .025);
+  }
+
+  .card > span {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .card strong {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 690;
+  }
+
+  .card small {
+    display: block;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card:hover {
+    border-color: color-mix(in srgb, var(--green) 24%, var(--line));
+    background: var(--surface);
+  }
+
+  .card[data-active="true"] {
+    border-color: color-mix(in srgb, var(--green) 36%, var(--line));
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  .card[data-active="true"] strong,
+  .card[data-active="true"] small {
+    color: var(--green);
+  }
+
+  .content {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+}
+
 @media (max-width: 600px) {
   .header h1 { font-size: 26px; }
   .grid { margin-bottom: 14px; }
