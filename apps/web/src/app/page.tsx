@@ -38,10 +38,19 @@ const APPEARANCE_INIT = `(() => {
   } catch {}
 })();`;
 
+const ROOMMATES_MIGRATION = `(() => {
+  try {
+    const key = "lifeos.simple-todo.active-tab.v1";
+    const value = localStorage.getItem(key);
+    if (value === "roommates" || value === "chores") localStorage.setItem(key, "personal");
+  } catch {}
+})();`;
+
 export default function Home() {
   return (
     <>
       <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
+      <script id="lifeos-roommates-migration" dangerouslySetInnerHTML={{ __html: ROOMMATES_MIGRATION }} />
       <AppearanceController />
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />

@@ -6,6 +6,7 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import { UpcomingView } from "@/components/upcoming-view";
+import { RoommatesView } from "@/components/roommates-view";
 import {
   LifeOSFourPartShell as LegacyLifeOSFourPartShell,
   type LifeOSPart as LegacyLifeOSPart,
@@ -40,6 +41,9 @@ function isUtdTab(value: string): value is UtdTab {
 }
 
 export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
+  // The old standalone Gym route is now the Roommates top-level slot.
+  // UTD Gym still renders the legacy Gym surface directly inside UtdFiveTabHub.
+  if (props.section === "gym") return <RoommatesView />;
   if (props.section !== "utd") return <LegacyLifeOSFourPartShell {...props} />;
   return <UtdFiveTabHub />;
 }
@@ -63,7 +67,6 @@ function UtdFiveTabHub() {
     return () => { window.removeEventListener("popstate", restore); window.removeEventListener("lifeos:utd-route", restore); };
   }, []);
   useLayoutEffect(() => {
-
     try { sessionStorage.setItem("lifeos.utd-tab.v1", activeTab); } catch {}
   }, [activeTab]);
 

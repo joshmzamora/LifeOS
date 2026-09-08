@@ -5,9 +5,9 @@ import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppVie
 
 const KEY = "lifeos.active-view.v1";
 export function resolveView(value: unknown): AppView {
-  if (value === "gym" || value === "upcoming" || value === "campus") return "utd";
+  if (value === "upcoming" || value === "campus") return "utd";
   if (value === "track" || value === "inbox") return "todo";
-  return ["week", "todo", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
+  return ["week", "todo", "gym", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
 }
 function stored(key: string): string | null {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -26,11 +26,11 @@ export function useAppNavigation() {
   const current = useRef<AppView>("week");
   const navigate = useCallback((requested: AppView) => {
     const view = resolveView(requested);
-    if (view === current.current && requested !== "gym" && requested !== "upcoming") return;
+    if (view === current.current && requested !== "upcoming") return;
     saveScroll(current.current);
     const url = new URL(location.href);
     url.searchParams.set("view", view);
-    url.hash = view === "utd" ? (requested === "gym" || requested === "upcoming" ? requested : stored("lifeos.utd-tab.v1") ?? "hours") : "";
+    url.hash = view === "utd" ? (requested === "upcoming" ? requested : stored("lifeos.utd-tab.v1") ?? "hours") : "";
     history.pushState({ ...history.state }, "", url);
     current.current = view;
     save(KEY, view);

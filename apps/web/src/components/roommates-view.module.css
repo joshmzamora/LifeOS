@@ -1,0 +1,289 @@
+.view {
+  width: min(100%, 1080px);
+  margin: 0;
+  padding-bottom: 40px;
+}
+
+.header {
+  margin-bottom: 18px;
+}
+
+.header > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-size: clamp(36px, 4vw, 46px);
+  font-weight: 740;
+  line-height: 1;
+  letter-spacing: -.05em;
+}
+
+.header p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.tabs button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.tabs button[data-active="true"] {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.content {
+  min-width: 0;
+}
+
+.compare {
+  min-height: 280px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.compareIcon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.compare h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  letter-spacing: -.025em;
+}
+
+.compare p {
+  max-width: 540px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.compare > button,
+.save {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--green);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.compare > button:hover,
+.save:hover {
+  background: color-mix(in srgb, var(--green) 90%, black);
+}
+
+.message {
+  width: fit-content;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--green-soft);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.compareHost {
+  width: 0;
+  height: 0;
+  position: fixed;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 32, 27, .18);
+  backdrop-filter: blur(4px);
+}
+
+.editor {
+  width: min(430px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(20, 32, 27, .14);
+}
+
+.editor header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor header span {
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.editor h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+
+.editor header button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.editor header button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.editor input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-dark);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.save {
+  justify-self: end;
+}
+
+.save:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+@media (max-width: 720px) {
+  .view {
+    width: 100%;
+    padding-bottom: 24px;
+  }
+
+  .header {
+    margin-bottom: 14px;
+  }
+
+  .header > span {
+    display: none;
+  }
+
+  .header h1 {
+    font-size: 30px;
+  }
+
+  .header p {
+    font-size: 12px;
+  }
+
+  .tabs {
+    gap: 4px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+  }
+
+  .tabs button {
+    min-height: 46px;
+    flex: 1;
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .compare {
+    min-height: 220px;
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 18px;
+  }
+
+  .compareIcon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .compare > button {
+    grid-column: 1 / -1;
+    min-height: 46px;
+  }
+
+  .backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .editor {
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+  }
+}
