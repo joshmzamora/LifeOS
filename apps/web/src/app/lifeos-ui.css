@@ -1,8 +1,13 @@
 @import "./lifeos-ui-legacy.css";
 
-/* Gym and Upcoming live inside UTD now. */
+/* Upcoming lives inside UTD. Roommates now owns chores and calendar comparison. */
 .unified-more-list > button:first-child {
   display: none;
+}
+
+[data-calendar-profile-compare-action="true"],
+[data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] > button:nth-child(3) {
+  display: none !important;
 }
 
 @media (min-width: 900px) {
