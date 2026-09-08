@@ -1,0 +1,325 @@
+.board {
+  max-width: 800px;
+}
+
+.topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.topline h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.topline p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.alertButton,
+.composer button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dueBanner {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--surface) 82%, var(--ink) 4%);
+  font-size: 12px;
+}
+
+.dueBanner span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message {
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 110px 115px 135px auto;
+  gap: 7px;
+  margin-bottom: 22px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.composer input,
+.composer select,
+.rowControls select {
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.composer input:focus,
+.composer select:focus,
+.rowControls select:focus {
+  border-color: var(--line-dark);
+}
+
+.section + .section {
+  margin-top: 24px;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sectionHeading h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.sectionHeading span,
+.empty {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.empty {
+  margin: 10px 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chore {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 32px;
+  align-items: start;
+  gap: 7px;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+}
+
+.chore[data-due="true"] .metaLine {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.check {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  margin-top: 3px;
+  padding: 0;
+  border: 1.4px solid var(--ink-soft);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chore[data-done="true"] .check {
+  border-color: var(--ink);
+}
+
+.choreBody {
+  min-width: 0;
+}
+
+.titleButton {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chore[data-done="true"] .titleButton {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.metaLine {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+
+.rowControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.rowControls label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.rowControls select {
+  width: auto;
+  height: 27px;
+  padding: 0 6px;
+  font-size: 10.5px;
+}
+
+.delete {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.chore:hover .delete,
+.chore:focus-within .delete {
+  opacity: 1;
+}
+
+.delete:hover,
+.alertButton:hover,
+.composer button:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.completed {
+  margin: 7px 0 0 29px;
+}
+
+.completed summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.check:focus-visible,
+.titleButton:focus-visible,
+.delete:focus-visible,
+.alertButton:focus-visible,
+.composer button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .topline {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .alertButton {
+    width: fit-content;
+  }
+
+  .composer {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .composer input {
+    grid-column: 1 / -1;
+  }
+
+  .composer button {
+    grid-column: 1 / -1;
+  }
+
+  .dueBanner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .dueBanner span {
+    white-space: normal;
+  }
+
+  .delete {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .composer {
+    grid-template-columns: 1fr;
+  }
+
+  .composer input,
+  .composer button {
+    grid-column: auto;
+  }
+
+  .rowControls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .rowControls label {
+    justify-content: space-between;
+  }
+}
