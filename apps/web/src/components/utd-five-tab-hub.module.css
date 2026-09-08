@@ -121,11 +121,6 @@
   padding-top: 0 !important;
 }
 
-/* Upcoming now lives in UTD, so do not duplicate it in More. */
-:global(.unified-more-list > button:first-child) {
-  display: none;
-}
-
 @media (max-width: 780px) {
   .header {
     padding: 4px 2px 0;
