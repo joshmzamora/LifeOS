@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, CalendarDays, LayoutGrid, School } from "lucide-react";
+import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
 import styles from "./navigation-simple.module.css";
 
 export type AppView =
@@ -18,6 +18,7 @@ export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = [
   { id: "week", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
+  { id: "gym", label: "Roommates", icon: UsersRound },
   { id: "utd", label: "UTD", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
