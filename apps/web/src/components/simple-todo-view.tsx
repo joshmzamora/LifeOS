@@ -8,7 +8,8 @@ import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
-type TodoTab = "academic" | "personal" | "daily";
+type TodoTab = "academic" | "personal" | "chores" | "daily";
+type TodoList = "personal" | "chores" | `academic:${string}`;
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
 
@@ -27,11 +28,11 @@ interface SimpleTodoViewProps {
   onPlanDay(): Promise<void>;
 }
 
-function listMarker(list: "personal" | `academic:${string}`): string {
+function listMarker(list: TodoList): string {
   return `${LIST_PREFIX}${list}`;
 }
 
-function belongsTo(task: Task, list: "personal" | `academic:${string}`): boolean {
+function belongsTo(task: Task, list: TodoList): boolean {
   if (task.notes?.includes(listMarker(list))) return true;
   return list === "personal" && !task.notes?.includes(LIST_PREFIX);
 }
@@ -57,6 +58,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   const [tab, setTab] = useState<TodoTab>("academic");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
+  const [choresDraft, setChoresDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const migrated = useRef(new Set<string>());
@@ -93,7 +95,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     .filter((session) => session.status === "planned" || session.status === "in_progress")
     .map((session) => session.taskId)), [workSessions]);
 
-  async function addTask(text: string, list: "personal" | `academic:${string}`, draftKey: string) {
+  async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
     if (!title || busy) return;
     setBusy(draftKey);
@@ -101,6 +103,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     try {
       await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
       if (list === "personal") setPersonalDraft("");
+      else if (list === "chores") setChoresDraft("");
       else setDrafts((current) => ({ ...current, [draftKey]: "" }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That task could not be added.");
@@ -139,7 +142,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     );
   }
 
-  function renderList(items: Task[], list: "personal" | `academic:${string}`, draft: string, draftKey: string, label: string) {
+  function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string) {
     const open = items.filter((item) => !item.completed);
     const completed = items.filter((item) => item.completed);
     return (
@@ -148,8 +151,18 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
           {open.map(renderTask)}
           <li className={styles.addRow}>
             <span className={styles.bullet} aria-hidden="true">•</span>
-            <input value={draft} onChange={(event) => list === "personal" ? setPersonalDraft(event.target.value) : setDrafts((current) => ({ ...current, [draftKey]: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") void addTask(draft, list, draftKey); }} placeholder="Add task" aria-label={`Add task to ${label}`} />
-            <button type="button" disabled={busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><Plus aria-hidden="true" size={16} /></button>
+            <input
+              value={draft}
+              onChange={(event) => {
+                if (list === "personal") setPersonalDraft(event.target.value);
+                else if (list === "chores") setChoresDraft(event.target.value);
+                else setDrafts((current) => ({ ...current, [draftKey]: event.target.value }));
+              }}
+              onKeyDown={(event) => { if (event.key === "Enter") void addTask(draft, list, draftKey); }}
+              placeholder={list === "chores" ? "Add chore" : "Add task"}
+              aria-label={`Add ${list === "chores" ? "chore" : "task"} to ${label}`}
+            />
+            <button type="button" disabled={busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add ${list === "chores" ? "chore" : "task"} to ${label}`}><Plus aria-hidden="true" size={16} /></button>
           </li>
         </ul>
         {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
@@ -167,7 +180,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
         </div>
       </header>
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["academic", "personal", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => setTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : "Daily"}</button>)}
+        {(["academic", "personal", "chores", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => setTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "chores" ? "Chores" : "Daily"}</button>)}
       </div>
       {message && <p className={styles.message} role="status">{message}</p>}
 
@@ -177,6 +190,8 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
       })}</main>}
 
       {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.section}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter((task) => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}
+
+      {tab === "chores" && <main className={styles.document} role="tabpanel"><section className={styles.section}><div className={styles.personalHeading}><h2>Chores</h2></div>{renderList(tasks.filter((task) => belongsTo(task, "chores")), "chores", choresDraft, "chores", "Chores")}</section></main>}
 
       {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}
     </div>
