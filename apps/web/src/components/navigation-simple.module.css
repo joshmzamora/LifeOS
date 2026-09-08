@@ -63,7 +63,7 @@
 @media (max-width: 720px) {
   .nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0;
   }
 
@@ -73,9 +73,9 @@
     flex-direction: column;
     justify-content: center;
     gap: 3px;
-    padding: 4px 2px;
+    padding: 4px 1px;
     border-radius: 14px;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 650;
     text-align: center;
   }
