@@ -4,3 +4,158 @@
 .unified-more-list > button:first-child {
   display: none;
 }
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .sidebar {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar > .primary-nav {
+    flex: 0 0 auto;
+    margin-bottom: 16px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] {
+    margin-top: 0 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tools {
+    margin-top: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .local-note {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view {
+    width: min(100%, 1040px);
+    max-width: 1040px;
+    margin: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header {
+    min-height: 104px;
+    display: grid;
+    align-content: end;
+    margin-bottom: 20px;
+    padding: 0 0 18px;
+    border-bottom: 1px solid var(--lifeos-desktop-border, var(--line));
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header > span {
+    margin-bottom: 5px;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 760;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header h1 {
+    margin: 0 0 5px;
+    color: var(--ink);
+    font-size: clamp(40px, 3vw, 48px);
+    font-weight: 740;
+    line-height: 1;
+    letter-spacing: -.055em;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button {
+    min-height: 92px;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--lifeos-desktop-border, var(--line));
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(20, 32, 27, .025);
+    transition: border-color 120ms ease, background 120ms ease, transform 100ms ease;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button:hover {
+    border-color: color-mix(in srgb, var(--green) 24%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 34%, var(--surface));
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button:active {
+    transform: scale(.99);
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button > svg:first-child {
+    width: 38px;
+    height: 38px;
+    padding: 9px;
+    border-radius: 11px;
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button > span {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button strong {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button small {
+    color: var(--ink-soft);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] {
+    width: min(100%, 1180px);
+    max-width: 1180px;
+    margin: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] > header:first-child {
+    min-height: 88px;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 0 16px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] > header:first-child h1 {
+    margin: 0;
+    font-size: clamp(40px, 3vw, 48px);
+    font-weight: 740;
+    line-height: 1;
+    letter-spacing: -.055em;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label="Choose upcoming time range"],
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label="Filter upcoming events by topic"] {
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1120px) {
+  html[data-lifeos-desktop-web="true"] .unified-more-list {
+    grid-template-columns: 1fr;
+  }
+}
