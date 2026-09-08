@@ -1,5 +1,5 @@
 .view {
-  width: min(900px, 100%);
+  width: min(1040px, 100%);
   margin: 0 auto;
   padding: 0 0 32px;
 }
@@ -52,7 +52,7 @@
   gap: 22px;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 
 .tabs button {
@@ -83,8 +83,55 @@
   background: currentColor;
 }
 
+.quickFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+
+.quickFilters button {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.quickFilters button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.quickFilters button[data-active="true"] {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.quickFilters button span {
+  min-width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
 .document {
-  max-width: 760px;
+  max-width: 900px;
 }
 
 .section + .section {
@@ -150,8 +197,18 @@
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) 32px;
   align-items: center;
-  min-height: 34px;
+  min-height: 38px;
   gap: 6px;
+}
+
+.item[data-due-state="overdue"] .itemText small {
+  color: #a8443c;
+  font-weight: 650;
+}
+
+.item[data-due-state="today"] .itemText small {
+  color: var(--green);
+  font-weight: 650;
 }
 
 .check {
@@ -264,6 +321,12 @@
   color: var(--ink);
 }
 
+.filterEmpty {
+  padding: 9px 28px 7px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
 :global(html[data-lifeos-theme="dark"]) .editInput,
 :global(html[data-lifeos-theme="dark"]) .addRow input {
   border-color: transparent;
@@ -272,6 +335,7 @@
 }
 
 .tabs button:focus-visible,
+.quickFilters button:focus-visible,
 .check:focus-visible,
 .itemText:focus-visible,
 .addRow button:focus-visible,
@@ -282,7 +346,7 @@
 
 .message {
   width: fit-content;
-  margin: -18px 0 22px;
+  margin: 0 0 16px;
   padding: 8px 10px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--green-soft) 60%, transparent);
@@ -357,11 +421,31 @@
   .tabs {
     width: 100%;
     gap: 0;
-    margin-bottom: 24px;
+    margin-bottom: 12px;
   }
 
   .tabs button {
     flex: 1;
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .quickFilters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -2px 20px;
+    padding: 0 2px 2px;
+    scrollbar-width: none;
+  }
+
+  .quickFilters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quickFilters button {
+    min-height: 40px;
+    flex: 0 0 auto;
+    padding-inline: 13px;
   }
 
   .courseHeading {
@@ -373,6 +457,11 @@
   .courseHeading span {
     max-width: 100%;
     white-space: normal;
+  }
+
+  .item,
+  .addRow {
+    min-height: 44px;
   }
 
   .delete {
