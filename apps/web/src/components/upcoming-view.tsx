@@ -733,7 +733,10 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                   });
                   return (
                     <article className={styles.event} key={event.externalId} data-expanded={expanded} data-feedback={feedback ?? "neutral"}>
-                      <div className={styles.eventRow}>
+                      <div
+                        className={styles.eventRow}
+                        style={mobileTapTargetEnabled ? { gridTemplateColumns: "minmax(0, 1fr) auto" } : undefined}
+                      >
                         {mobileTapTargetEnabled && (
                           <button
                             type="button"
@@ -760,9 +763,23 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
                           <ChevronDown className={styles.chevron} aria-hidden="true" size={14} />
                         </button>
                         <div className={styles.actions}>
-                          <button type="button" aria-pressed={feedback === "interested"} onClick={() => setEventFeedback(event, "interested")}>
+                          <button
+                            type="button"
+                            aria-label="Interested"
+                            title="Interested"
+                            aria-pressed={feedback === "interested"}
+                            onClick={() => setEventFeedback(event, "interested")}
+                          >
                             <Heart aria-hidden="true" size={16} fill={feedback === "interested" ? "currentColor" : "none"} />
-                            Interested
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Not interested"
+                            title="Not interested"
+                            aria-pressed={feedback === "not_interested"}
+                            onClick={() => setEventFeedback(event, "not_interested")}
+                          >
+                            <ThumbsDown aria-hidden="true" size={16} fill={feedback === "not_interested" ? "currentColor" : "none"} />
                           </button>
                           <a href={event.url} target="_blank" rel="noreferrer" aria-label={`Open ${event.title} on its official source`}><ExternalLink aria-hidden="true" size={15} /></a>
                         </div>
