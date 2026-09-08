@@ -1,5 +1,5 @@
 .board {
-  max-width: 800px;
+  max-width: 920px;
 }
 
 .topline {
@@ -47,11 +47,15 @@
   align-items: baseline;
   gap: 10px;
   margin-bottom: 12px;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, #a8443c 24%, var(--line));
   border-radius: 9px;
-  background: color-mix(in srgb, var(--surface) 82%, var(--ink) 4%);
+  background: color-mix(in srgb, #a8443c 5%, var(--surface));
   font-size: 12px;
+}
+
+.dueBanner strong {
+  color: var(--ink);
 }
 
 .dueBanner span {
@@ -68,6 +72,44 @@
   font-size: 12px;
 }
 
+.viewFilters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.viewFilters::-webkit-scrollbar {
+  display: none;
+}
+
+.viewFilters button {
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.viewFilters button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.viewFilters button[data-active="true"] {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
+
 .composer {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) 110px 115px 135px auto;
@@ -76,6 +118,7 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
 }
 
 .composer input,
@@ -97,6 +140,8 @@
 .composer select:focus,
 .rowControls select:focus {
   border-color: var(--line-dark);
+  outline: 2px solid color-mix(in srgb, var(--green) 22%, transparent);
+  outline-offset: 1px;
 }
 
 .section + .section {
@@ -140,25 +185,34 @@
   grid-template-columns: 22px minmax(0, 1fr) 32px;
   align-items: start;
   gap: 7px;
-  padding: 8px 0;
+  padding: 10px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
 }
 
-.chore[data-due="true"] .metaLine {
-  color: var(--ink);
-  font-weight: 650;
+.chore[data-overdue="true"] {
+  background: linear-gradient(90deg, color-mix(in srgb, #a8443c 5%, transparent), transparent 58%);
+}
+
+.chore[data-overdue="true"] .dueLabel {
+  color: #a8443c;
+  font-weight: 700;
+}
+
+.chore[data-due="true"]:not([data-overdue="true"]) .dueLabel {
+  color: var(--green);
+  font-weight: 700;
 }
 
 .check {
   display: grid;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   place-items: center;
-  margin-top: 3px;
+  margin-top: 2px;
   padding: 0;
   border: 1.4px solid var(--ink-soft);
   border-radius: 50%;
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
@@ -191,18 +245,63 @@
   text-decoration: line-through;
 }
 
-.metaLine {
-  display: block;
-  margin-top: 2px;
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  margin-top: 4px;
+}
+
+.assigneeChip {
+  min-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green) 9%, var(--surface));
+  color: var(--green);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.assigneeChip[data-unassigned="true"] {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  color: var(--ink-soft);
+}
+
+.metaLine,
+.dueLabel {
   color: var(--ink-soft);
   font-size: 10.5px;
+}
+
+.editDetails {
+  min-height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.editDetails:hover {
+  background: var(--green-soft);
 }
 
 .rowControls {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 7px;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
 }
 
 .rowControls label {
@@ -215,8 +314,8 @@
 
 .rowControls select {
   width: auto;
-  height: 27px;
-  padding: 0 6px;
+  height: 29px;
+  padding: 0 7px;
   font-size: 10.5px;
 }
 
@@ -261,7 +360,9 @@
 .check:focus-visible,
 .titleButton:focus-visible,
 .delete:focus-visible,
+.editDetails:focus-visible,
 .alertButton:focus-visible,
+.viewFilters button:focus-visible,
 .composer button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
@@ -275,6 +376,12 @@
 
   .alertButton {
     width: fit-content;
+    min-height: 42px;
+  }
+
+  .viewFilters button {
+    min-height: 42px;
+    padding-inline: 14px;
   }
 
   .composer {
@@ -283,6 +390,12 @@
 
   .composer input {
     grid-column: 1 / -1;
+  }
+
+  .composer input,
+  .composer select,
+  .composer button {
+    min-height: 42px;
   }
 
   .composer button {
@@ -297,6 +410,10 @@
 
   .dueBanner span {
     white-space: normal;
+  }
+
+  .chore {
+    min-height: 54px;
   }
 
   .delete {
@@ -321,5 +438,9 @@
 
   .rowControls label {
     justify-content: space-between;
+  }
+
+  .rowControls select {
+    min-height: 38px;
   }
 }
