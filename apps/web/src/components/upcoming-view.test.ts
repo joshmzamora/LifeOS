@@ -43,6 +43,24 @@ describe("Upcoming events view", () => {
     expect(route).toContain("sources: EVENT_SOURCES");
   });
 
+  it("learns from event feedback and exposes opt-in smart alerts", () => {
+    const view = read("./upcoming-view.tsx");
+    const radar = read("../lib/integrations/utd/upcoming-radar.ts");
+    const sync = read("./workspace-personal-state-sync.tsx");
+
+    expect(view).toContain("feedbackByEventId");
+    expect(view).toContain("Interested");
+    expect(view).toContain("Not interested");
+    expect(view).toContain("Enable smart alerts");
+    expect(view).toContain("ensureNotificationPermission");
+    expect(view).toContain("showUpcomingNotification");
+    expect(view).toContain("smartAlertedEventIds");
+    expect(radar).toContain("learnedUpcomingPreferenceScore");
+    expect(radar).toContain('sampleFeedback === "interested"');
+    expect(sync).toContain("feedbackByEventId");
+    expect(sync).toContain("smartAlertedEventIds");
+  });
+
   it("uses mobile-specific filters, sheets, readable sizing, and safe-area padding", () => {
     const view = read("./upcoming-view.tsx");
     const css = read("./upcoming-view.module.css");

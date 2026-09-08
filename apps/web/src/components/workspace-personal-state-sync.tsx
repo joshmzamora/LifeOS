@@ -105,9 +105,29 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
     return payload;
   }
   if (namespace === "upcoming") {
-    const state = payload as { followedSourceIds?: unknown };
+    const state = payload as {
+      followedSourceIds?: unknown;
+      followedOrganizers?: unknown;
+      feedbackByEventId?: unknown;
+      smartAlertedEventIds?: unknown;
+      remindedEventIds?: unknown;
+      alertsEnabled?: unknown;
+    };
     if (!Array.isArray(state.followedSourceIds) || !state.followedSourceIds.every((id) => typeof id === "string")) return null;
-    return { followedSourceIds: state.followedSourceIds };
+    const stringArray = (value: unknown): string[] => Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+    const feedback = state.feedbackByEventId && typeof state.feedbackByEventId === "object" && !Array.isArray(state.feedbackByEventId)
+      ? Object.fromEntries(Object.entries(state.feedbackByEventId).filter(([, value]) => value === "interested" || value === "not_interested"))
+      : {};
+    return {
+      followedSourceIds: state.followedSourceIds,
+      followedOrganizers: stringArray(state.followedOrganizers),
+      feedbackByEventId: feedback,
+      smartAlertedEventIds: stringArray(state.smartAlertedEventIds),
+      remindedEventIds: stringArray(state.remindedEventIds),
+      alertsEnabled: state.alertsEnabled === true,
+    };
   }
   return normalizePreferences(payload) satisfies LifeOSPreferences;
 }

@@ -12,6 +12,8 @@ export type UpcomingBadgeId =
   | "workshop"
   | "auditions";
 
+export type UpcomingEventFeedback = "interested" | "not_interested";
+
 export interface UpcomingBadge {
   id: UpcomingBadgeId;
   label: string;
@@ -28,6 +30,8 @@ export interface UpcomingRankingOptions {
   calendarEvents?: LifeOSEvent[];
   followedSourceIds?: string[];
   followedOrganizers?: string[];
+  feedbackByEventId?: Record<string, UpcomingEventFeedback>;
+  learningEvents?: UtdEventCandidate[];
 }
 
 const BADGE_RULES: Array<[UpcomingBadgeId, string, RegExp]> = [
@@ -51,6 +55,12 @@ const INTEREST_RULES: Array<[number, RegExp]> = [
   [8, /hackathon|design competition|case competition|research showcase|research seminar/i],
 ];
 
+const LEARNING_STOP_WORDS = new Set([
+  "about", "after", "again", "also", "and", "are", "at", "for", "from", "have", "into", "our",
+  "that", "the", "their", "this", "through", "to", "utd", "with", "you", "your", "event", "events",
+  "student", "students", "university", "dallas", "campus", "join", "come", "will", "more", "all",
+]);
+
 function haystack(event: UtdEventCandidate): string {
   return `${event.title} ${event.description ?? ""} ${event.location ?? ""} ${event.organizer ?? ""}`;
 }
@@ -62,6 +72,53 @@ function markerFor(candidate: UtdEventCandidate): string {
 function eventAlreadyAdded(candidate: UtdEventCandidate, calendarEvents: LifeOSEvent[]): boolean {
   const marker = markerFor(candidate);
   return calendarEvents.some((event) => event.notes?.includes(marker));
+}
+
+function learningTokens(event: UtdEventCandidate): Set<string> {
+  return new Set(haystack(event)
+    .toLowerCase()
+    .replace(/[^a-z0-9+#]+/g, " ")
+    .split(/\s+/)
+    .filter((token) => token.length >= 3 && !LEARNING_STOP_WORDS.has(token))
+    .slice(0, 80));
+}
+
+function similarityScore(event: UtdEventCandidate, sample: UtdEventCandidate): number {
+  let score = 0;
+  const sharedSources = event.sourceIds.filter((sourceId) => sample.sourceIds.includes(sourceId) && sourceId !== "comet-calendar");
+  if (sharedSources.length > 0) score += Math.min(12, 6 + sharedSources.length * 3);
+  if (event.organizer && sample.organizer && event.organizer.toLowerCase() === sample.organizer.toLowerCase()) score += 18;
+
+  const eventTokens = learningTokens(event);
+  const sampleTokens = learningTokens(sample);
+  let overlap = 0;
+  for (const token of eventTokens) if (sampleTokens.has(token)) overlap += 1;
+  score += Math.min(16, overlap * 2);
+  return score;
+}
+
+export function learnedUpcomingPreferenceScore(
+  event: UtdEventCandidate,
+  options: Pick<UpcomingRankingOptions, "feedbackByEventId" | "learningEvents"> = {},
+): number {
+  const feedback = options.feedbackByEventId ?? {};
+  const explicit = feedback[event.externalId];
+  const learningEvents = options.learningEvents ?? [];
+  let learned = 0;
+
+  for (const sample of learningEvents) {
+    if (sample.externalId === event.externalId) continue;
+    const sampleFeedback = feedback[sample.externalId];
+    if (!sampleFeedback) continue;
+    const similarity = similarityScore(event, sample);
+    if (similarity === 0) continue;
+    learned += sampleFeedback === "interested" ? similarity : -similarity;
+  }
+
+  learned = Math.max(-45, Math.min(45, learned));
+  if (explicit === "interested") return learned + 55;
+  if (explicit === "not_interested") return learned - 120;
+  return learned;
 }
 
 export function upcomingEventBadges(event: UtdEventCandidate): UpcomingBadge[] {
@@ -158,6 +215,7 @@ export function scoreUpcomingEvent(event: UtdEventCandidate, options: UpcomingRa
   if (fit.status === "conflict") score -= 35;
   if (eventAlreadyAdded(event, calendarEvents)) score -= 25;
 
+  score += learnedUpcomingPreferenceScore(event, options);
   return score;
 }
 
@@ -170,6 +228,8 @@ export function rankUpcomingEvents(events: UtdEventCandidate[], options: Upcomin
 }
 
 export function whyUpcomingEvent(event: UtdEventCandidate, options: UpcomingRankingOptions = {}): string {
+  if ((options.feedbackByEventId ?? {})[event.externalId] === "interested") return "You marked this Interested";
+  if (learnedUpcomingPreferenceScore(event, options) >= 12) return "Based on events you marked Interested";
   const followedOrganizers = new Set((options.followedOrganizers ?? []).map((name) => name.toLowerCase()));
   if (event.organizer && followedOrganizers.has(event.organizer.toLowerCase())) return `You follow ${event.organizer}`;
   if (event.sourceIds.some((id) => (options.followedSourceIds ?? []).includes(id))) return "From a source you follow";
