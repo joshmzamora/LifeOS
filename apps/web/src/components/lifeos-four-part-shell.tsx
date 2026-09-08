@@ -50,12 +50,14 @@ function UtdFiveTabHub() {
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (isUtdTab(hash)) {
-      setActiveTab(hash);
+    const mobile = window.matchMedia("(max-width: 780px)").matches;
+    if (mobile) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      setActiveTab(null);
       return;
     }
-    if (!window.matchMedia("(max-width: 780px)").matches) setActiveTab("tracker");
+    const hash = window.location.hash.slice(1);
+    setActiveTab(isUtdTab(hash) ? hash : "tracker");
   }, []);
 
   const activeLabel = useMemo(
