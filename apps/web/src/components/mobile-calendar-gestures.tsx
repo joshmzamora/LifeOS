@@ -15,10 +15,6 @@ type CalendarPointer = {
   column: HTMLElement;
 };
 
-function isMobile(): boolean {
-  return window.matchMedia(MOBILE_QUERY).matches;
-}
-
 function weekRoot(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-week-calendar="true"]');
 }
@@ -118,13 +114,15 @@ function closeDesktopCompareMirror(): void {
 
 export function MobileCalendarGestures() {
   useEffect(() => {
+    const media = window.matchMedia(MOBILE_QUERY);
     let pointer: CalendarPointer | null = null;
     let lastDay = "";
     let hadMobileCompare = false;
     let dayScrollTimer: number | undefined;
+    let active = false;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (!isMobile() || !event.isPrimary) return;
+      if (!event.isPrimary) return;
       if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target || target.closest("button")) return;
@@ -146,7 +144,7 @@ export function MobileCalendarGestures() {
     const handlePointerUp = (event: PointerEvent) => {
       const gesture = pointer;
       pointer = null;
-      if (!gesture || gesture.pointerId !== event.pointerId || !isMobile()) return;
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
 
       const dx = event.clientX - gesture.startX;
       const dy = event.clientY - gesture.startY;
@@ -187,7 +185,7 @@ export function MobileCalendarGestures() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !isMobile()) return;
+      if (event.key !== "Escape") return;
       const mobilePanel = document.querySelector<HTMLElement>(
         'section[class*="mobile-calendar-profile-compare_panel"]',
       );
@@ -209,12 +207,6 @@ export function MobileCalendarGestures() {
     };
 
     const sync = () => {
-      if (!isMobile()) {
-        lastDay = "";
-        hadMobileCompare = false;
-        return;
-      }
-
       const root = weekRoot();
       if (root) {
         const identity = selectedDayIdentity(root);
@@ -234,28 +226,53 @@ export function MobileCalendarGestures() {
     };
 
     const observer = new MutationObserver(sync);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-selected", "aria-pressed", "data-current", "data-active-view"],
-    });
 
-    document.addEventListener("pointerdown", handlePointerDown, { capture: true });
-    document.addEventListener("pointerup", handlePointerUp, { capture: true });
-    document.addEventListener("pointercancel", handlePointerCancel, { capture: true });
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", sync);
-    sync();
+    const activate = () => {
+      if (active || !media.matches) return;
+      active = true;
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-selected", "aria-pressed", "data-current", "data-active-view"],
+      });
+      document.addEventListener("pointerdown", handlePointerDown, true);
+      document.addEventListener("pointerup", handlePointerUp, true);
+      document.addEventListener("pointercancel", handlePointerCancel, true);
+      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("resize", sync);
+      sync();
+    };
 
-    return () => {
+    const deactivate = () => {
+      if (!active) return;
+      active = false;
       observer.disconnect();
-      document.removeEventListener("pointerdown", handlePointerDown, { capture: true });
-      document.removeEventListener("pointerup", handlePointerUp, { capture: true });
-      document.removeEventListener("pointercancel", handlePointerCancel, { capture: true });
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      document.removeEventListener("pointerup", handlePointerUp, true);
+      document.removeEventListener("pointercancel", handlePointerCancel, true);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", sync);
-      if (dayScrollTimer !== undefined) window.clearTimeout(dayScrollTimer);
+      pointer = null;
+      lastDay = "";
+      hadMobileCompare = false;
+      if (dayScrollTimer !== undefined) {
+        window.clearTimeout(dayScrollTimer);
+        dayScrollTimer = undefined;
+      }
+    };
+
+    const handleMediaChange = () => {
+      if (media.matches) activate();
+      else deactivate();
+    };
+
+    media.addEventListener?.("change", handleMediaChange);
+    if (media.matches) activate();
+
+    return () => {
+      media.removeEventListener?.("change", handleMediaChange);
+      deactivate();
     };
   }, []);
 

@@ -3,7 +3,9 @@
 import type { Task } from "@lifeos/core";
 import { CalendarRange, ListChecks, UsersRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ChoreBoard } from "@/components/chore-board";
+import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import styles from "./roommates-view.module.css";
@@ -140,6 +142,9 @@ export function RoommatesView() {
           </section>
         </div>
       ) : null}
+
+      <CalendarProfileCompare />
+      <MobileCalendarProfileCompare />
     </div>
   );
 }

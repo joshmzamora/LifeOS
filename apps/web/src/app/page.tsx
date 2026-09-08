@@ -14,11 +14,9 @@ import "./quiet-lifeos.css";
 import "./mobile-calendar-day.css";
 import "./mobile-calendar-polish.css";
 import { AppearanceController } from "@/components/appearance-controller";
-import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
 import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
-import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
@@ -57,8 +55,6 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
-      <CalendarProfileCompare />
-      <MobileCalendarProfileCompare />
       <MobileCalendarNextUp />
       <MobileCalendarGestures />
       <MobileProfilesSurface />

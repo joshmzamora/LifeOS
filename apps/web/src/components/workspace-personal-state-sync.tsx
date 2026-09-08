@@ -20,6 +20,10 @@ const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
   upcoming: "lifeos.upcoming.v1",
 };
 
+const PERSONAL_STATE_NAMESPACES = Object.keys(STORAGE_KEYS) as PersonalStateNamespace[];
+const LOCAL_CHANGE_SCAN_MS = 5_000;
+const REMOTE_RECONCILE_MS = 60_000;
+
 export const PERSONAL_STATE_APPLIED_EVENT = "lifeos:personal-state-applied";
 
 interface AppliedPersonalStateDetail {
@@ -158,10 +162,11 @@ export function WorkspacePersonalStateSync() {
 
   useEffect(() => {
     let cancelled = false;
-    let interval = 0;
+    let localScanInterval = 0;
+    let remoteReconcileInterval = 0;
 
     const initialize = async () => {
-      for (const namespace of Object.keys(STORAGE_KEYS) as PersonalStateNamespace[]) {
+      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
           const local = currentPayload(namespace);
@@ -172,55 +177,86 @@ export function WorkspacePersonalStateSync() {
         } catch {
           // A storage/backend failure in one namespace must not disable syncing for the others.
         }
-      }
+      }));
     };
 
-    const sync = async () => {
+    const runExclusive = async (work: () => Promise<void>) => {
       if (cancelled || syncing.current) return;
       syncing.current = true;
       try {
-        for (const namespace of Object.keys(STORAGE_KEYS) as PersonalStateNamespace[]) {
-          if (cancelled) return;
-          try {
-            const payload = currentPayload(namespace);
-            const nextFingerprint = JSON.stringify(payload);
-            const previous = fingerprints.current.get(namespace);
-            if (previous !== undefined && previous !== nextFingerprint) {
-              await queuePersonalStateSync(namespace, payload);
-              const result = await flushPersonalState(namespace);
-              if (result === "cloud") fingerprints.current.set(namespace, nextFingerprint);
-              continue;
-            }
-
-            const hydrated = await hydratePersonalState(
-              namespace,
-              payload,
-              hasPersistedLocalValue(namespace),
-            );
-            if (hydrated.changed) {
-              const applied = applyRemote(namespace, hydrated.payload);
-              fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
-            } else if (previous === undefined) {
-              fingerprints.current.set(namespace, nextFingerprint);
-            }
-          } catch {
-            // Retry this namespace on the next scheduled/focus/online sync.
-          }
-        }
+        await work();
       } finally {
         syncing.current = false;
       }
     };
 
-    void initialize().then(() => {
-      if (cancelled) return;
-      interval = window.setInterval(() => void sync(), 4_000);
+    const pushLocalChanges = () => runExclusive(async () => {
+      if (document.visibilityState === "hidden") return;
+      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
+        if (cancelled) return;
+        try {
+          const payload = currentPayload(namespace);
+          const nextFingerprint = JSON.stringify(payload);
+          const previous = fingerprints.current.get(namespace);
+          if (previous === undefined) {
+            fingerprints.current.set(namespace, nextFingerprint);
+            return;
+          }
+          if (previous === nextFingerprint) return;
+
+          await queuePersonalStateSync(namespace, payload);
+          fingerprints.current.set(namespace, nextFingerprint);
+          if (navigator.onLine !== false) await flushPersonalState(namespace);
+        } catch {
+          // The queued IndexedDB state is retried on the next focus/online reconciliation.
+        }
+      }));
     });
 
-    const onFocus = () => void sync();
-    const onOnline = () => void sync();
+    const reconcileRemote = () => runExclusive(async () => {
+      if (navigator.onLine === false) return;
+      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
+        if (cancelled) return;
+        try {
+          const payload = currentPayload(namespace);
+          const nextFingerprint = JSON.stringify(payload);
+          const previous = fingerprints.current.get(namespace);
+          if (previous !== undefined && previous !== nextFingerprint) {
+            await queuePersonalStateSync(namespace, payload);
+            fingerprints.current.set(namespace, nextFingerprint);
+            await flushPersonalState(namespace);
+            return;
+          }
+
+          const hydrated = await hydratePersonalState(
+            namespace,
+            payload,
+            hasPersistedLocalValue(namespace),
+          );
+          if (hydrated.changed) {
+            const applied = applyRemote(namespace, hydrated.payload);
+            fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
+          } else if (previous === undefined) {
+            fingerprints.current.set(namespace, nextFingerprint);
+          }
+        } catch {
+          // Retry this namespace on the next scheduled/focus/online sync.
+        }
+      }));
+    });
+
+    void initialize().then(() => {
+      if (cancelled) return;
+      localScanInterval = window.setInterval(() => void pushLocalChanges(), LOCAL_CHANGE_SCAN_MS);
+      remoteReconcileInterval = window.setInterval(() => {
+        if (document.visibilityState === "visible") void reconcileRemote();
+      }, REMOTE_RECONCILE_MS);
+    });
+
+    const onFocus = () => void reconcileRemote();
+    const onOnline = () => void reconcileRemote();
     const onVisibility = () => {
-      if (document.visibilityState === "visible") void sync();
+      if (document.visibilityState === "visible") void reconcileRemote();
     };
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
@@ -228,7 +264,8 @@ export function WorkspacePersonalStateSync() {
 
     return () => {
       cancelled = true;
-      if (interval) window.clearInterval(interval);
+      if (localScanInterval) window.clearInterval(localScanInterval);
+      if (remoteReconcileInterval) window.clearInterval(remoteReconcileInterval);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisibility);
