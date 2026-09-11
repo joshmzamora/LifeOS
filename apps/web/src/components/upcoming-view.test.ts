@@ -7,7 +7,7 @@ function read(relativeUrl: string): string {
 }
 
 describe("Upcoming calendar view", () => {
-  it("renders Upcoming as a separate discovery calendar under Calendar", () => {
+  it("keeps Upcoming as a separate discovery calendar under Calendar", () => {
     const view = read("./upcoming-view.tsx");
     const calendar = read("./upcoming-calendar-view.tsx");
     const navigation = read("./navigation.tsx");
@@ -18,34 +18,47 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("UPCOMING_FULL_CACHE");
     expect(calendar).toContain("dedupeUpcomingEvents");
     expect(calendar).toContain("My Calendar");
-    expect(calendar).toContain("Discovery from AI and UTD sources");
+    expect(calendar).toContain("Upcoming");
     expect(calendar).toContain("Add to My Calendar");
     expect(calendar).toContain("eventIsInCalendar");
     expect(navigation).toContain('item.id === "week" && activeView === "upcoming"');
     expect(utdHub).not.toContain('id: "upcoming"');
   });
 
-  it("supports dense-event browsing with week, day, agenda, filters, and overflow", () => {
+  it("uses a decision-first information architecture for dense discovery", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const css = read("./upcoming-calendar-view.module.css");
 
-    expect(calendar).toContain('id: "top"');
-    expect(calendar).toContain('id: "career"');
-    expect(calendar).toContain('id: "engineering"');
-    expect(calendar).toContain('id: "clubs"');
-    expect(calendar).toContain('id: "research"');
-    expect(calendar).toContain("Must attend");
-    expect(calendar).toContain("High value");
-    expect(calendar).toContain('DisplayMode = "week" | "day" | "agenda"');
+    expect(calendar).toContain('DisplayMode = "for-you" | "week" | "agenda"');
+    expect(calendar).toContain("For You");
+    expect(calendar).toContain("Worth your attention");
+    expect(calendar).toContain("More this week");
+    expect(calendar).toContain("Free only");
+    expect(calendar).toContain("Hide events already on My Calendar");
     expect(calendar).toContain("layoutUpcomingTimedEvents");
     expect(calendar).toContain("showOverflow");
-    expect(calendar).toContain("Free only");
-    expect(calendar).toContain("Hide added");
-    expect(calendar).toContain("Best this week");
-    expect(css).toContain("grid-template-columns: 50px repeat(7");
-    expect(css).toContain(".dayView");
-    expect(css).toContain(".timedMore");
-    expect(css).toContain(".agendaEvent");
+    expect(calendar).toContain('id: "career"');
+    expect(calendar).toContain('id: "engineering"');
+    expect(calendar).toContain('id: "research"');
+    expect(calendar).toContain('id: "innovation"');
+    expect(calendar).toContain("recommendationScore");
+    expect(css).toContain(".recommendationGrid");
+    expect(css).toContain(".summaryStrip");
+    expect(css).toContain(".weekFrame");
+    expect(css).toContain(".agendaRow");
+    expect(css).not.toContain(".dayView");
+  });
+
+  it("progressively discloses secondary category controls", () => {
+    const calendar = read("./upcoming-calendar-view.tsx");
+    const css = read("./upcoming-calendar-view.module.css");
+
+    expect(calendar).toContain("filtersOpen");
+    expect(calendar).toContain("Keep the main screen quiet");
+    expect(calendar).toContain("categoryGrid");
+    expect(calendar).toContain("Reset");
+    expect(css).toContain(".filterPanel");
+    expect(css).toContain(".categoryGrid");
   });
 
   it("loads AI-ingested discovery events separately from My Calendar with batched availability", () => {
@@ -72,8 +85,8 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain('fetch("/api/calendar/availability"');
     expect(calendar).toContain("ranges: chunk.map");
     expect(calendar).toContain("availabilityById");
-    expect(calendar).toContain("You’re free");
-    expect(calendar).toContain("Schedule conflict");
+    expect(calendar).toContain("This fits your schedule");
+    expect(calendar).toContain("This conflicts with My Calendar");
     expect(calendar).toContain("Add anyway");
     expect(availabilityRoute).toContain("Array.isArray(payload.ranges)");
     expect(availabilityRoute).toContain('"https://lifeos.internal/snapshot"');
