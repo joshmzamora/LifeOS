@@ -159,3 +159,46 @@
     min-height: 66px;
   }
 }
+
+/* Narrow tablets should transition gracefully from phone to the two-column tablet layout. */
+@media (min-width: 721px) and (max-width: 779px) {
+  html[data-lifeos-standalone="true"] {
+    --lifeos-tablet-gutter: clamp(20px, 3.5vw, 26px);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button {
+    min-height: 70px;
+    padding-block: 10px;
+  }
+
+  html[data-lifeos-standalone="true"] :where(.unified-more-view > .unified-section-header, [data-upcoming-view="true"] > header:first-child) {
+    min-height: 80px;
+    margin-bottom: 14px;
+  }
+
+  html[data-lifeos-standalone="true"] .day-strip {
+    scroll-snap-type: x proximity;
+    overscroll-behavior-inline: contain;
+  }
+
+  html[data-lifeos-standalone="true"] .day-chip {
+    scroll-snap-align: start;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 899px) {
+  html[data-lifeos-standalone="true"] .unified-more-list > button:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline-offset: 3px;
+  }
+
+  html[data-lifeos-standalone="true"] :where(.day-strip, [data-upcoming-view="true"] nav[aria-label]) {
+    -webkit-overflow-scrolling: touch;
+  }
+}
