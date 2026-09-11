@@ -1,5 +1,75 @@
 @import "./lifeos-ui-finish.css";
 
+/* This sheet loads after the shared LifeOS UI layers, so keep final overrides small and low-risk. */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button:focus-visible {
+    border-color: color-mix(in srgb, var(--green) 34%, var(--line));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 9%, transparent), var(--lifeos-desktop-shadow);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label] {
+    display: flex;
+    gap: 7px;
+    padding-block: 2px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label] button {
+    min-height: 36px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 620;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 90ms ease;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label] button:active {
+    transform: scale(.98);
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button small {
+    max-width: 48ch;
+  }
+
+  html[data-lifeos-desktop-web="true"] .local-note {
+    color: color-mix(in srgb, var(--ink-soft) 82%, transparent);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 899px) {
+  html[data-lifeos-standalone="true"] .unified-more-list > button {
+    min-height: 76px;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button strong {
+    letter-spacing: -.01em;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button small {
+    line-height: 1.38;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label] {
+    display: flex;
+    gap: 8px;
+    scroll-padding-inline: var(--lifeos-mobile-gutter, 16px);
+    scroll-snap-type: x proximity;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label] button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding-inline: 13px;
+    border-radius: 999px;
+    scroll-snap-align: start;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 640;
+  }
+}
+
 @media (max-width: 720px) {
   html[data-lifeos-standalone="true"] [aria-label="UTD dining"] [role="tablist"] > button,
   html[data-lifeos-standalone="true"] [aria-labelledby="utd-full-menu-title"] [role="tablist"] > button {
@@ -20,5 +90,12 @@
 
   html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] button {
     min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [data-upcoming-view="true"] nav[aria-label] button {
+    transform: none !important;
+    transition-duration: .01ms !important;
   }
 }
