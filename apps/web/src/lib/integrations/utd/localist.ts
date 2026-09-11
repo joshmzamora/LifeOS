@@ -104,32 +104,28 @@ export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()
     .map((wrapper) => wrapper.event_instance)
     .filter((instance): instance is LocalistEventInstance => Boolean(instance?.start) && Number.isFinite(Date.parse(instance?.start ?? "")))
     .sort((left, right) => Date.parse(left.start ?? "") - Date.parse(right.start ?? ""));
-  const instance = instances.find((candidate) => localistInstanceEnd(candidate) >= now) ?? instances.at(-1);
-  if (!instance?.start) return null;
+  const instance = instances.find((item) => localistInstanceEnd(item) >= now)
+    ?? instances[instances.length - 1];
+  if (!instance?.start || !event.id || !text(event.title)) return null;
 
-  const title = stripHtml(text(event.title));
-  const url = text(event.localist_url) || text(event.url);
-  if (!title || !url) return null;
-
-  const startMs = Date.parse(instance.start);
-  const parsedEnd = instance.end ? Date.parse(instance.end) : Number.NaN;
-  const allDay = instance.all_day === true;
-  const endMs = Number.isFinite(parsedEnd) && parsedEnd > startMs
+  const start = new Date(instance.start);
+  if (!Number.isFinite(start.getTime())) return null;
+  const fallbackDuration = (instance.all_day === true ? 24 : 1) * 60 * 60 * 1_000;
+  const parsedEnd = instance.end ? new Date(instance.end) : new Date(start.getTime() + fallbackDuration);
+  const end = Number.isFinite(parsedEnd.getTime()) && parsedEnd.getTime() > start.getTime()
     ? parsedEnd
-    : startMs + (allDay ? 24 : 1) * 60 * 60 * 1_000;
-  const rawId = text(event.id) || text(instance.id) || `${title}-${instance.start}`;
-  const room = text(event.room_number);
-  const locationName = text(event.location_name);
-  const address = text(event.address);
-  const location = [locationName, room, address].filter(Boolean).join(" · ");
-  const description = stripHtml(text(event.description_text) || text(event.description));
+    : new Date(start.getTime() + fallbackDuration);
+  const url = text(event.localist_url) || text(event.url) || `https://calendar.utdallas.edu/event/${event.id}`;
+  const location = [text(event.location_name), text(event.room_number), text(event.address)].filter(Boolean).join(" · ");
+  const description = stripHtml(text(event.description_text) || text(event.description)).slice(0, 600);
+  const instanceId = instance.id ?? start.toISOString();
 
   return {
-    externalId: `localist:${rawId}:${instance.start}`,
-    title,
-    start: new Date(startMs).toISOString(),
-    end: new Date(endMs).toISOString(),
-    allDay,
+    externalId: `localist:${event.id}:${instanceId}`,
+    title: text(event.title),
+    start: start.toISOString(),
+    end: end.toISOString(),
+    allDay: instance.all_day === true,
     ...(location ? { location } : {}),
     ...(description ? { description } : {}),
     url,
@@ -138,11 +134,19 @@ export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()
   };
 }
 
-export function normalizeUtdLocalistResponse(payload: unknown, now = Date.now()): UtdEventCandidate[] {
-  if (!payload || typeof payload !== "object") return [];
-  const candidate = payload as { events?: Array<{ event?: LocalistEvent }> };
-  if (!Array.isArray(candidate.events)) return [];
-  return candidate.events
-    .map((wrapper) => wrapper?.event ? normalizeUtdLocalistEvent(wrapper.event, now) : null)
-    .filter((event): event is UtdEventCandidate => Boolean(event));
+export function normalizeUtdLocalistResponse(value: unknown, now = Date.now()): UtdEventCandidate[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  const events = (value as { events?: unknown }).events;
+  if (!Array.isArray(events)) return [];
+  const normalized = events
+    .map((wrapper) => wrapper && typeof wrapper === "object" && !Array.isArray(wrapper)
+      ? normalizeUtdLocalistEvent((wrapper as { event?: LocalistEvent }).event ?? {}, now)
+      : null)
+    .filter((item): item is UtdEventCandidate => Boolean(item));
+  const seen = new Set<string>();
+  return normalized.filter((item) => {
+    if (seen.has(item.externalId)) return false;
+    seen.add(item.externalId);
+    return true;
+  }).sort((left, right) => left.start.localeCompare(right.start));
 }
