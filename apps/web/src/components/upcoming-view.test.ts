@@ -51,6 +51,7 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain('fetch("/api/upcoming/events"');
     expect(calendar).toContain("mergeDiscoveryEvents");
     expect(route).toContain('"https://lifeos.internal/upcoming-events"');
+    expect(route).toContain("calendar-availability");
     expect(worker).toContain("upcoming_event_candidates");
     expect(worker).toContain("ai-discovery");
     expect(worker).toContain("must_attend");
@@ -67,8 +68,22 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("Schedule conflict");
     expect(calendar).toContain("Add anyway");
     expect(availabilityRoute).toContain('"https://lifeos.internal/calendar-availability"');
-    expect(availability).toContain("expandEvents");
+    expect(availability).toContain('DEFAULT_TIME_ZONE = "America/Chicago"');
     expect(availability).toContain("workSessions");
+    expect(availability).toContain("recurrenceDays");
+  });
+
+  it("adds density filters to My Calendar without changing the stored schedule", () => {
+    const controls = read("./calendar-visibility-controls.tsx");
+    const css = read("./calendar-visibility-controls.module.css");
+    const bootstrap = read("./personal-profile-bootstrap.tsx");
+
+    expect(controls).toContain('label: "Classes"');
+    expect(controls).toContain('label: "Events"');
+    expect(controls).toContain('label: "Work"');
+    expect(controls).toContain("dataset.calendarFilter");
+    expect(css).toContain('data-calendar-filter="classes"');
+    expect(bootstrap).toContain("<CalendarVisibilityControls />");
   });
 
   it("provides a two-way My Calendar and Upcoming switch", () => {
