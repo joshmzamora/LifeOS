@@ -6,6 +6,7 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 import { CalendarKindSwitcher } from "./calendar-kind-switcher";
+import { CalendarVisibilityControls } from "./calendar-visibility-controls";
 
 function seedStorageKey(workspaceId: string, profileId: string, version: number): string {
   return `lifeos.personal-profile.seed.${workspaceId}.${profileId}.v${version}`;
@@ -101,5 +102,10 @@ export function PersonalProfileBootstrap() {
       });
   }, []);
 
-  return <CalendarKindSwitcher />;
+  return (
+    <>
+      <CalendarKindSwitcher />
+      <CalendarVisibilityControls />
+    </>
+  );
 }
