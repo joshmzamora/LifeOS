@@ -6,7 +6,7 @@
   }
 
   html[data-lifeos-standalone="true"] .workspace {
-    padding-inline: var(--lifeos-tablet-gutter);
+    padding-inline: max(var(--lifeos-tablet-gutter), env(safe-area-inset-left)) max(var(--lifeos-tablet-gutter), env(safe-area-inset-right));
   }
 
   html[data-lifeos-standalone="true"] :where(.unified-more-view, [data-upcoming-view="true"]) {
@@ -40,9 +40,12 @@
 
   html[data-lifeos-standalone="true"] .unified-more-list > button {
     min-height: 76px;
+    grid-template-columns: 36px minmax(0, 1fr) 18px;
+    gap: 11px;
     padding: 12px 14px;
     border-radius: var(--lifeos-tablet-radius);
     box-shadow: 0 1px 2px rgba(20, 32, 27, .035), 0 7px 20px rgba(20, 32, 27, .025);
+    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease, transform 90ms ease;
   }
 
   html[data-lifeos-standalone="true"] .unified-more-list > button > svg:first-child {
@@ -50,11 +53,30 @@
     height: 36px;
   }
 
+  html[data-lifeos-standalone="true"] .unified-more-list > button > span {
+    min-width: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button strong {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button small {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label] {
     display: flex;
     gap: 8px;
     overflow-x: auto;
     padding: 2px 1px 8px;
+    scroll-padding-inline: 1px;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     overscroll-behavior-inline: contain;
@@ -100,5 +122,40 @@
   html[data-lifeos-standalone="true"] .timeline-item {
     min-height: 72px;
     border-radius: 12px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 899px) and (hover: hover) and (pointer: fine) {
+  html[data-lifeos-standalone="true"] .unified-more-list > button:hover {
+    border-color: color-mix(in srgb, var(--green) 22%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 18%, var(--surface));
+    box-shadow: 0 1px 2px rgba(20, 32, 27, .04), 0 9px 24px rgba(20, 32, 27, .035);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button:hover > svg:last-child {
+    transform: translateX(2px);
+    color: var(--green);
+  }
+}
+
+/* Short landscape tablets and compact browser windows need less vertical ceremony. */
+@media (min-width: 721px) and (max-width: 899px) and (max-height: 650px) {
+  html[data-lifeos-standalone="true"] :where(.unified-more-view > .unified-section-header, [data-upcoming-view="true"] > header:first-child) {
+    min-height: 70px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+
+  html[data-lifeos-standalone="true"] :where(.unified-more-view > .unified-section-header h1, [data-upcoming-view="true"] > header:first-child h1) {
+    font-size: clamp(32px, 4.8vw, 40px);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button {
+    min-height: 68px;
+    padding-block: 9px;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item {
+    min-height: 66px;
   }
 }
