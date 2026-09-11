@@ -18,8 +18,8 @@ export interface CalendarAvailability {
 }
 
 function validRange(startValue: string | Date, endValue: string | Date): { start: Date; end: Date } | null {
-  const start = startValue instanceof Date ? new Date(startValue) : new Date(startValue);
-  const end = endValue instanceof Date ? new Date(endValue) : new Date(endValue);
+  const start = new Date(startValue);
+  const end = new Date(endValue);
   if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) return null;
   return { start, end };
 }
@@ -34,11 +34,11 @@ function eventBlocksTime(event: LifeOSEvent): boolean {
 }
 
 function workSessionBlocksTime(session: WorkSession): boolean {
-  return session.status !== "completed";
+  return session.status === "planned" || session.status === "in_progress";
 }
 
 export function calendarAvailability(
-  snapshot: Pick<LifeOSSnapshot, "events" | "workSessions">,
+  snapshot: Pick<LifeOSSnapshot, "events" | "tasks" | "workSessions">,
   startValue: string | Date,
   endValue: string | Date,
   options: { excludeEventId?: string } = {},
@@ -58,6 +58,7 @@ export function calendarAvailability(
       category: occurrence.category,
     }));
 
+  const taskTitles = new Map(snapshot.tasks.map((task) => [task.id, task.title]));
   const workConflicts: CalendarBusyBlock[] = snapshot.workSessions
     .filter(workSessionBlocksTime)
     .flatMap((session) => {
@@ -67,7 +68,7 @@ export function calendarAvailability(
       return [{
         kind: "workSession" as const,
         id: session.id,
-        title: "Planned work session",
+        title: taskTitles.get(session.taskId) ?? "Planned work session",
         start: start.toISOString(),
         end: end.toISOString(),
       }];
