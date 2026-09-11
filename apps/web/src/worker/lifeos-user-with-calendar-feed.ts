@@ -1,10 +1,17 @@
 import { LifeOSUserWithPersonalState } from "./lifeos-user-with-personal-state";
 import type { LifeOSCalendarFeed } from "./lifeos-calendar-feed";
+import type { UtdEventCandidate, UpcomingEventPriority } from "../lib/integrations/utd/localist";
 import { WORKSPACE_ID_PATTERN } from "../lib/storage/workspace-identity";
 
 interface CalendarFeedRow extends Record<string, SqlStorageValue> {
   token: string;
   profile_label: string;
+  updated_at: string;
+}
+
+interface UpcomingEventRow extends Record<string, SqlStorageValue> {
+  external_id: string;
+  payload: string;
   updated_at: string;
 }
 
@@ -18,6 +25,8 @@ type CalendarFeedEnv = CloudflareEnv & {
   LIFEOS_CALENDAR_FEEDS: DurableObjectNamespace<LifeOSCalendarFeed>;
 };
 
+const UPCOMING_PRIORITIES = new Set<UpcomingEventPriority>(["must_attend", "high_value", "optional", "skip"]);
+
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
     status,
@@ -29,6 +38,54 @@ function normalizeProfileLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim().replace(/\s+/g, " ");
   return /^[A-Za-z0-9 ._-]{1,40}$/.test(normalized) ? normalized : null;
+}
+
+function compactText(value: unknown, maxLength: number): string {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, maxLength) : "";
+}
+
+function normalizeUpcomingEvent(value: unknown): UtdEventCandidate | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  const title = compactText(input.title, 220);
+  const url = compactText(input.url, 1_200);
+  const start = typeof input.start === "string" ? new Date(input.start) : new Date(Number.NaN);
+  const parsedEnd = typeof input.end === "string" ? new Date(input.end) : new Date(Number.NaN);
+  if (!title || !url || !Number.isFinite(start.getTime())) return null;
+  const allDay = input.allDay === true;
+  const end = Number.isFinite(parsedEnd.getTime()) && parsedEnd.getTime() > start.getTime()
+    ? parsedEnd
+    : new Date(start.getTime() + (allDay ? 24 : 1) * 60 * 60 * 1_000);
+  const suppliedId = compactText(input.externalId, 300);
+  const fallbackKey = `${url}|${title}|${start.toISOString()}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 240);
+  const externalId = suppliedId || `ai:${fallbackKey}`;
+  const sourceIds = Array.isArray(input.sourceIds)
+    ? input.sourceIds.map((item) => compactText(item, 80)).filter(Boolean).slice(0, 12)
+    : [];
+  if (!sourceIds.includes("ai-discovery")) sourceIds.push("ai-discovery");
+  const priority = UPCOMING_PRIORITIES.has(input.priority as UpcomingEventPriority)
+    ? input.priority as UpcomingEventPriority
+    : undefined;
+  const location = compactText(input.location, 300);
+  const organizer = compactText(input.organizer, 220);
+  const description = compactText(input.description, 2_500);
+  const priorityReason = compactText(input.priorityReason, 500);
+
+  return {
+    externalId,
+    title,
+    start: start.toISOString(),
+    end: end.toISOString(),
+    allDay,
+    ...(location ? { location } : {}),
+    ...(description ? { description } : {}),
+    ...(organizer ? { organizer } : {}),
+    url,
+    sourceIds,
+    ...(priority ? { priority } : {}),
+    ...(priorityReason ? { priorityReason } : {}),
+    ingestionSource: "ai",
+  };
 }
 
 function randomFeedToken(): string {
@@ -49,6 +106,13 @@ export class LifeOSUserWithCalendarFeed extends LifeOSUserWithPersonalState {
         singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
         token TEXT NOT NULL,
         profile_label TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `);
+    state.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS upcoming_event_candidates (
+        external_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
     `);
@@ -162,9 +226,75 @@ export class LifeOSUserWithCalendarFeed extends LifeOSUserWithPersonalState {
     return json(this.publicCalendarFeed(this.saveCalendarFeed(token, profileLabel)));
   }
 
+  private readUpcomingEvents(): UtdEventCandidate[] {
+    const rows = this.calendarFeedStorage.sql.exec<UpcomingEventRow>(
+      "SELECT external_id, payload, updated_at FROM upcoming_event_candidates ORDER BY updated_at DESC",
+    );
+    const events: UtdEventCandidate[] = [];
+    for (const row of rows) {
+      try {
+        const event = normalizeUpcomingEvent(JSON.parse(row.payload));
+        if (event) events.push(event);
+      } catch {
+        // Ignore malformed legacy rows rather than breaking the discovery calendar.
+      }
+    }
+    return events.sort((left, right) => left.start.localeCompare(right.start));
+  }
+
+  private saveUpcomingEvent(event: UtdEventCandidate): void {
+    const updatedAt = new Date().toISOString();
+    this.calendarFeedStorage.sql.exec(
+      `INSERT INTO upcoming_event_candidates (external_id, payload, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT (external_id) DO UPDATE SET
+         payload = excluded.payload,
+         updated_at = excluded.updated_at`,
+      event.externalId,
+      JSON.stringify(event),
+      updatedAt,
+    );
+  }
+
+  private async handleUpcomingEvents(request: Request): Promise<Response> {
+    if (request.method === "GET") return json({ events: this.readUpcomingEvents() });
+
+    if (request.method === "DELETE") {
+      const externalId = new URL(request.url).searchParams.get("externalId")?.trim();
+      if (!externalId) return json({ error: "externalId is required" }, 400);
+      this.calendarFeedStorage.sql.exec("DELETE FROM upcoming_event_candidates WHERE external_id = ?", externalId);
+      return json({ ok: true, externalId });
+    }
+
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    let payload: unknown;
+    try {
+      payload = await request.json();
+    } catch {
+      return json({ error: "Invalid Upcoming event request" }, 400);
+    }
+    const objectPayload = payload && typeof payload === "object" && !Array.isArray(payload) ? payload as Record<string, unknown> : null;
+    const inputs = objectPayload && Array.isArray(objectPayload.events)
+      ? objectPayload.events
+      : objectPayload && objectPayload.event
+        ? [objectPayload.event]
+        : Array.isArray(payload)
+          ? payload
+          : [payload];
+    if (inputs.length === 0 || inputs.length > 100) return json({ error: "Provide between 1 and 100 events" }, 400);
+    const normalized = inputs.map(normalizeUpcomingEvent);
+    if (normalized.some((event) => !event)) {
+      return json({ error: "Each event needs a title, valid start time, and official source URL" }, 400);
+    }
+    const events = normalized as UtdEventCandidate[];
+    for (const event of events) this.saveUpcomingEvent(event);
+    return json({ events, stored: events.length }, 201);
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/calendar-feed") return this.handleCalendarFeed(request);
+    if (url.pathname === "/upcoming-events") return this.handleUpcomingEvents(request);
     return super.fetch(request);
   }
 }
