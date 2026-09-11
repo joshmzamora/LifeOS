@@ -1,0 +1,104 @@
+/* Tablet / compact-window refinement for LifeOS secondary surfaces. */
+@media (min-width: 721px) and (max-width: 899px) {
+  html[data-lifeos-standalone="true"] {
+    --lifeos-tablet-gutter: clamp(24px, 4vw, 38px);
+    --lifeos-tablet-radius: 14px;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-inline: var(--lifeos-tablet-gutter);
+  }
+
+  html[data-lifeos-standalone="true"] :where(.unified-more-view, [data-upcoming-view="true"]) {
+    width: min(100%, 780px);
+    margin-inline: auto;
+  }
+
+  html[data-lifeos-standalone="true"] :where(.unified-more-view > .unified-section-header, [data-upcoming-view="true"] > header:first-child) {
+    min-height: 88px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  html[data-lifeos-standalone="true"] :where(.unified-more-view > .unified-section-header h1, [data-upcoming-view="true"] > header:first-child h1) {
+    font-size: clamp(36px, 5.2vw, 44px);
+    line-height: 1.02;
+    letter-spacing: -.05em;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-view > .unified-section-header p {
+    max-width: 560px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button {
+    min-height: 76px;
+    padding: 12px 14px;
+    border-radius: var(--lifeos-tablet-radius);
+    box-shadow: 0 1px 2px rgba(20, 32, 27, .035), 0 7px 20px rgba(20, 32, 27, .025);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button > svg:first-child {
+    width: 36px;
+    height: 36px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label] {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 1px 8px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label]::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label] :where(button, [role="tab"]) {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header {
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header > :first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .add-button {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding-inline: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .day-strip {
+    scroll-padding-inline: 2px;
+  }
+
+  html[data-lifeos-standalone="true"] .day-chip {
+    min-width: 74px;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item {
+    min-height: 72px;
+    border-radius: 12px;
+  }
+}
