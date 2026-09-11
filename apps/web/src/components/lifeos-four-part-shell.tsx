@@ -1,21 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { CalendarClock, Clock3, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
+import { Clock3, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
 import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
 
 const TrackerDashboardV2 = dynamic(() => import("@/components/tracker-dashboard-v2").then((module) => module.TrackerDashboardV2));
-const UpcomingView = dynamic(() => import("@/components/upcoming-view").then((module) => module.UpcomingView));
 const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
 const LegacyLifeOSFourPartShell = dynamic(() => import("./lifeos-four-part-shell-legacy").then((module) => module.LifeOSFourPartShell));
 
-export type LifeOSPart = LegacyLifeOSPart | "upcoming";
+export type LifeOSPart = LegacyLifeOSPart;
 
-type UtdTab = "tracker" | "gym" | "hours" | "dining" | "upcoming";
+type UtdTab = "tracker" | "gym" | "hours" | "dining";
 
 interface LifeOSFourPartShellProps {
   embedded?: boolean;
@@ -33,7 +30,6 @@ const UTD_TABS: Array<{
   { id: "gym", label: "Gym", detail: "RCW workouts", icon: Dumbbell },
   { id: "hours", label: "Hours", detail: "What is open", icon: Clock3 },
   { id: "dining", label: "Dining", detail: "DHW menu", icon: UtensilsCrossed },
-  { id: "upcoming", label: "Upcoming", detail: "UTD events", icon: CalendarClock },
 ];
 
 function isUtdTab(value: string): value is UtdTab {
@@ -46,32 +42,6 @@ export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
   if (props.section === "gym") return <RoommatesView />;
   if (props.section !== "utd") return <LegacyLifeOSFourPartShell {...props} />;
   return <UtdFiveTabHub />;
-}
-
-function UtdUpcomingPanel() {
-  const store = useLifeOSStore();
-
-  async function addUpcomingEvent(event: UtdEventCandidate): Promise<void> {
-    const proposal = await store.proposeEvent({
-      title: event.title,
-      start: event.start,
-      end: event.end,
-      category: "UT Dallas",
-      schedulingType: "fixed",
-      notes: [
-        event.location ? `Location: ${event.location}` : "",
-        event.description?.slice(0, 1_800) ?? "",
-        `UTD event ID: ${event.externalId}`,
-        `Official source: ${event.url}`,
-      ].filter(Boolean).join("\n\n"),
-    });
-    if (proposal.status !== "ready_for_review") {
-      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that event.");
-    }
-    await store.applyLifeChangeProposal(proposal.id);
-  }
-
-  return <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />;
 }
 
 function UtdFiveTabHub() {
@@ -143,7 +113,7 @@ function UtdFiveTabHub() {
         {!activeTab && (
           <div className={styles.pickPrompt}>
             <strong>Choose a UTD section</strong>
-            <span>Tap one of the five boxes above.</span>
+            <span>Tap one of the four boxes above.</span>
           </div>
         )}
         {activeTab && <div className={styles.contentHeading}>{activeLabel}</div>}
@@ -154,11 +124,6 @@ function UtdFiveTabHub() {
             <LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab} onSelectPart={(part) => chooseTab(part)} />
           </div></Activity>
         ))}
-        {(activeTab === "upcoming" || visited.has("upcoming")) && (
-          <Activity mode={activeTab === "upcoming" ? "visible" : "hidden"}>
-            <UtdUpcomingPanel />
-          </Activity>
-        )}
       </div>
     </div>
   );

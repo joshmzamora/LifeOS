@@ -10,8 +10,10 @@ import {
   UPCOMING_FULL_CACHE,
   UPCOMING_PREVIEW_CACHE,
 } from "@/lib/integrations/utd/client-view-cache";
-import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import type { UtdEventCandidate, UpcomingEventPriority } from "@/lib/integrations/utd/localist";
 import { dedupeUpcomingEvents } from "@/lib/integrations/utd/upcoming-radar";
+import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
+import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { ModalSheet } from "./modal-sheet";
 import styles from "./upcoming-calendar-view.module.css";
 
@@ -30,10 +32,12 @@ interface UpcomingCalendarViewProps {
   onAddEvent(event: UtdEventCandidate): Promise<void>;
 }
 
-type FilterId = "all" | "career" | "engineering" | "clubs" | "academic" | "research" | "sports" | "arts" | "wellness" | "honors";
+type FilterId = "all" | "top" | "career" | "engineering" | "clubs" | "academic" | "research" | "sports" | "arts" | "wellness" | "honors";
+type DisplayMode = "calendar" | "agenda";
 
 const FILTERS: Array<{ id: FilterId; label: string; sources: string[] }> = [
   { id: "all", label: "All", sources: [] },
+  { id: "top", label: "Top picks", sources: [] },
   { id: "career", label: "Career", sources: ["career-events"] },
   { id: "engineering", label: "Engineering", sources: ["ecs-events"] },
   { id: "clubs", label: "Clubs", sources: ["utd-clubs", "student-organizations"] },
@@ -47,33 +51,42 @@ const FILTERS: Array<{ id: FilterId; label: string; sources: string[] }> = [
 
 const START_HOUR = 7;
 const END_HOUR = 23;
-const HOUR_HEIGHT = 58;
+const HOUR_HEIGHT = 54;
 const DAY_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+const PRIORITY_LABELS: Record<UpcomingEventPriority, string> = {
+  must_attend: "Must attend",
+  high_value: "High value",
+  optional: "Optional",
+  skip: "Skip",
+};
 
 function comparableTitle(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function eventIsInCalendar(candidate: UtdEventCandidate, calendarEvents: LifeOSEvent[]): boolean {
-  const marker = `UTD event ID: ${candidate.externalId}`;
+  const utdMarker = `UTD event ID: ${candidate.externalId}`;
+  const upcomingMarker = `Upcoming event ID: ${candidate.externalId}`;
   const title = comparableTitle(candidate.title);
   const start = Date.parse(candidate.start);
   return calendarEvents.some((event) => (
-    event.notes?.includes(marker) ||
-    (comparableTitle(event.title) === title && Math.abs(Date.parse(event.start) - start) < 60_000)
+    event.notes?.includes(utdMarker)
+    || event.notes?.includes(upcomingMarker)
+    || (comparableTitle(event.title) === title && Math.abs(Date.parse(event.start) - start) < 60_000)
   ));
 }
 
 function filterMatches(event: UtdEventCandidate, filter: FilterId): boolean {
-  if (filter === "all") return true;
+  if (filter === "all") return event.priority !== "skip";
+  if (filter === "top") return event.priority === "must_attend" || event.priority === "high_value";
   const sources = FILTERS.find((item) => item.id === filter)?.sources ?? [];
   if (event.sourceIds.some((source) => sources.includes(source))) return true;
   const haystack = `${event.title} ${event.description ?? ""} ${event.organizer ?? ""}`;
   if (filter === "career") return /career|internship|recruit|employer|network/i.test(haystack);
-  if (filter === "engineering") return /engineering|robot|mechanical|electrical|computer science|\becs\b/i.test(haystack);
+  if (filter === "engineering") return /engineering|robot|mechanical|electrical|semiconductor|hardware|embedded|mechatronic|computer science|\becs\b/i.test(haystack);
   if (filter === "clubs") return /club|student org|organization/i.test(haystack);
   if (filter === "academic") return /academic|registrar|class|exam|registration/i.test(haystack);
-  if (filter === "research") return /research|seminar|symposium/i.test(haystack);
+  if (filter === "research") return /research|seminar|symposium|lab/i.test(haystack);
   if (filter === "sports") return /sport|basketball|soccer|volleyball|baseball|fitness|intramural/i.test(haystack);
   if (filter === "arts") return /arts|concert|theatre|theater|gallery|performance/i.test(haystack);
   if (filter === "wellness") return /health|wellness|counseling/i.test(haystack);
@@ -88,6 +101,12 @@ function eventTime(event: UtdEventCandidate): string {
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
+function conflictTime(startValue: string, endValue: string): string {
+  const start = new Date(startValue);
+  const end = new Date(endValue);
+  return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+}
+
 function eventPosition(event: UtdEventCandidate): { top: number; height: number } {
   const start = new Date(event.start);
   const end = new Date(event.end);
@@ -99,7 +118,7 @@ function eventPosition(event: UtdEventCandidate): { top: number; height: number 
   const clippedEnd = Math.max(clippedStart + 15, Math.min(visibleEnd, endMinutes));
   return {
     top: ((clippedStart - visibleStart) / 60) * HOUR_HEIGHT,
-    height: Math.max(28, ((clippedEnd - clippedStart) / 60) * HOUR_HEIGHT),
+    height: Math.max(26, ((clippedEnd - clippedStart) / 60) * HOUR_HEIGHT),
   };
 }
 
@@ -112,12 +131,55 @@ function weekTitle(days: Date[]): string {
 
 function sourceLabel(event: UtdEventCandidate): string {
   if (event.organizer) return event.organizer;
+  if (event.ingestionSource === "ai") return "LifeOS discovery";
   if (event.sourceIds.includes("career-events")) return "Career Center";
   if (event.sourceIds.includes("ecs-events")) return "ECS";
   if (event.sourceIds.includes("utd-clubs")) return "UTD Clubs";
   if (event.sourceIds.includes("athletics-events")) return "Athletics";
   if (event.sourceIds.includes("honors-events")) return "Honors";
   return "UT Dallas";
+}
+
+function mergeDiscoveryEvents(officialEvents: UtdEventCandidate[], aiEvents: UtdEventCandidate[]): UtdEventCandidate[] {
+  const merged = new Map<string, UtdEventCandidate>();
+  for (const event of dedupeUpcomingEvents(officialEvents)) merged.set(event.externalId, event);
+  for (const event of aiEvents) {
+    const existing = merged.get(event.externalId);
+    if (!existing) {
+      merged.set(event.externalId, event);
+      continue;
+    }
+    merged.set(event.externalId, {
+      ...existing,
+      ...event,
+      location: event.location || existing.location,
+      description: event.description || existing.description,
+      organizer: event.organizer || existing.organizer,
+      sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])],
+    });
+  }
+  return dedupeUpcomingEvents([...merged.values()]);
+}
+
+interface TimedLayout {
+  event: UtdEventCandidate;
+  lane: number;
+  laneCount: number;
+}
+
+function layoutTimedEvents(events: UtdEventCandidate[]): TimedLayout[] {
+  const sorted = [...events].sort((left, right) => left.start.localeCompare(right.start));
+  const laneEnds: number[] = [];
+  const assigned = sorted.map((event) => {
+    const start = Date.parse(event.start);
+    const end = Date.parse(event.end);
+    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = end;
+    return { event, lane };
+  });
+  const laneCount = Math.max(1, laneEnds.length);
+  return assigned.map(({ event, lane }) => ({ event, lane, laneCount }));
 }
 
 export function UpcomingCalendarView({
@@ -131,9 +193,13 @@ export function UpcomingCalendarView({
   const cached = readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
     ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs);
   const [response, setResponse] = useState<UpcomingResponse | null>(cached);
+  const [aiEvents, setAiEvents] = useState<UtdEventCandidate[]>([]);
   const [filter, setFilter] = useState<FilterId>("all");
   const [query, setQuery] = useState("");
+  const [displayMode, setDisplayMode] = useState<DisplayMode>("calendar");
   const [selected, setSelected] = useState<UtdEventCandidate | null>(null);
+  const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -142,11 +208,22 @@ export function UpcomingCalendarView({
   const weekStart = days[0].getTime();
   const weekEnd = addDays(days[6], 1).getTime();
 
+  async function loadAiEvents(): Promise<UtdEventCandidate[]> {
+    const result = await fetch("/api/upcoming/events", {
+      headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
+      cache: "no-store",
+    });
+    if (!result.ok) return [];
+    const payload = await result.json() as UpcomingResponse;
+    return Array.isArray(payload.events) ? payload.events : [];
+  }
+
   async function load(force = false) {
     if (force) setRefreshing(true);
     else setLoading(true);
     setMessage(null);
     try {
+      const aiPromise = loadAiEvents();
       const preview = await fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_PREVIEW_CACHE.key,
         UPCOMING_PREVIEW_CACHE.url,
@@ -159,6 +236,7 @@ export function UpcomingCalendarView({
         { ...UPCOMING_FULL_CACHE, force },
       );
       setResponse(full);
+      setAiEvents(await aiPromise);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
     } finally {
@@ -168,31 +246,56 @@ export function UpcomingCalendarView({
   }
 
   useEffect(() => {
-    if (cached) {
-      void load(false);
-      return;
-    }
     void load(false);
-    // Load once when this calendar is mounted; cache handles repeat visits.
+    // Load once when this calendar is mounted; caches handle repeat visits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!selected || eventIsInCalendar(selected, calendarEvents)) {
+      setAvailability(null);
+      setAvailabilityLoading(false);
+      return;
+    }
+    let active = true;
+    setAvailability(null);
+    setAvailabilityLoading(true);
+    void fetch("/api/calendar/availability", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        [WORKSPACE_HEADER]: getWorkspaceId(),
+      },
+      body: JSON.stringify({ start: selected.start, end: selected.end }),
+    })
+      .then(async (result) => {
+        if (!result.ok) throw new Error("Availability unavailable");
+        return result.json() as Promise<CalendarAvailability>;
+      })
+      .then((next) => { if (active) setAvailability(next); })
+      .catch(() => { if (active) setAvailability(null); })
+      .finally(() => { if (active) setAvailabilityLoading(false); });
+    return () => { active = false; };
+  }, [calendarEvents, selected]);
+
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return dedupeUpcomingEvents(response?.events ?? [])
+    return mergeDiscoveryEvents(response?.events ?? [], aiEvents)
       .filter((event) => {
         const start = Date.parse(event.start);
         const end = Date.parse(event.end);
         return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
       })
       .filter((event) => filterMatches(event, filter))
-      .filter((event) => !normalizedQuery || `${event.title} ${event.location ?? ""} ${event.organizer ?? ""}`.toLowerCase().includes(normalizedQuery))
+      .filter((event) => !normalizedQuery || `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${event.priorityReason ?? ""}`.toLowerCase().includes(normalizedQuery))
       .sort((left, right) => left.start.localeCompare(right.start));
-  }, [filter, query, response?.events, weekEnd, weekStart]);
+  }, [aiEvents, filter, query, response?.events, weekEnd, weekStart]);
 
   const allDayByDay = days.map((day) => filtered.filter((event) => event.allDay && isSameLocalDay(new Date(event.start), day)));
   const timedByDay = days.map((day) => filtered.filter((event) => !event.allDay && isSameLocalDay(new Date(event.start), day)));
+  const agendaByDay = days.map((day) => filtered.filter((event) => isSameLocalDay(new Date(event.start), day)));
   const hours = Array.from({ length: END_HOUR - START_HOUR }, (_, index) => START_HOUR + index);
+  const topPickCount = filtered.filter((event) => event.priority === "must_attend" || event.priority === "high_value").length;
 
   async function addSelected() {
     if (!selected || adding || eventIsInCalendar(selected, calendarEvents)) return;
@@ -215,10 +318,13 @@ export function UpcomingCalendarView({
         <div>
           <div className={styles.calendarTabs} role="tablist" aria-label="Calendar type">
             <button type="button" role="tab" aria-selected="false" onClick={onShowMyCalendar}>My Calendar</button>
-            <button type="button" role="tab" aria-selected="true">Upcoming Calendar</button>
+            <button type="button" role="tab" aria-selected="true">Upcoming</button>
           </div>
-          <h1>{weekTitle(days)}</h1>
-          <p>Campus events shown directly from Upcoming. Nothing here is added to your real calendar unless you choose it.</p>
+          <div className={styles.titleRow}>
+            <h1>{weekTitle(days)}</h1>
+            <span>{filtered.length} events{topPickCount ? ` · ${topPickCount} top picks` : ""}</span>
+          </div>
+          <p>Discovery only. AI and UTD sources can add events here, but nothing enters My Calendar until you choose it.</p>
         </div>
         <div className={styles.headerActions}>
           <button type="button" onClick={() => onChangeAnchor(new Date())}>Today</button>
@@ -228,20 +334,24 @@ export function UpcomingCalendarView({
         </div>
       </header>
 
-      <div className={styles.filters}>
+      <div className={styles.toolbar}>
         <label className={styles.search}>
           <Search size={15} aria-hidden="true" />
-          <input value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search Upcoming" />
+          <input value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events" />
         </label>
-        <div className={styles.filterChips} aria-label="Upcoming calendar filters">
-          {FILTERS.map((option) => (
-            <button key={option.id} type="button" data-active={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}</button>
-          ))}
+        <div className={styles.viewToggle} aria-label="Upcoming display">
+          <button type="button" data-active={displayMode === "calendar"} onClick={() => setDisplayMode("calendar")}>Calendar</button>
+          <button type="button" data-active={displayMode === "agenda"} onClick={() => setDisplayMode("agenda")}>Agenda</button>
         </div>
+      </div>
+      <div className={styles.filterChips} aria-label="Upcoming calendar filters">
+        {FILTERS.map((option) => (
+          <button key={option.id} type="button" data-active={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}</button>
+        ))}
       </div>
 
       {message && <p className={styles.message} role="status">{message}</p>}
-      {loading && !response ? <div className={styles.empty}>Loading Upcoming calendar…</div> : (
+      {loading && !response ? <div className={styles.empty}>Loading Upcoming…</div> : displayMode === "calendar" ? (
         <section className={styles.calendar} aria-label="Upcoming events calendar">
           <div className={styles.corner}><CalendarDays size={15} /></div>
           {days.map((day) => (
@@ -254,11 +364,12 @@ export function UpcomingCalendarView({
           <div className={styles.allDayLabel}>all-day</div>
           {allDayByDay.map((events, index) => (
             <div className={styles.allDayColumn} key={`all-${days[index].toISOString()}`}>
-              {events.map((event) => (
-                <button key={event.externalId} type="button" data-added={eventIsInCalendar(event, calendarEvents)} onClick={() => setSelected(event)}>
+              {events.slice(0, 3).map((event) => (
+                <button key={event.externalId} type="button" data-added={eventIsInCalendar(event, calendarEvents)} data-priority={event.priority} onClick={() => setSelected(event)}>
                   {event.title}
                 </button>
               ))}
+              {events.length > 3 && <button type="button" className={styles.moreEvents} onClick={() => setDisplayMode("agenda")}>+{events.length - 3} more</button>}
             </div>
           ))}
 
@@ -268,15 +379,17 @@ export function UpcomingCalendarView({
           {timedByDay.map((events, dayIndex) => (
             <div className={styles.dayColumn} key={`timed-${days[dayIndex].toISOString()}`} style={{ height: DAY_HEIGHT }}>
               {hours.map((hour) => <i key={hour} style={{ top: (hour - START_HOUR) * HOUR_HEIGHT }} />)}
-              {events.map((event, eventIndex) => {
+              {layoutTimedEvents(events).map(({ event, lane, laneCount }) => {
                 const position = eventPosition(event);
+                const width = 100 / laneCount;
                 return (
                   <button
                     key={event.externalId}
                     type="button"
                     className={styles.event}
                     data-added={eventIsInCalendar(event, calendarEvents)}
-                    style={{ top: position.top, height: position.height, left: `${4 + (eventIndex % 3) * 3}%`, right: "4%" }}
+                    data-priority={event.priority}
+                    style={{ top: position.top, height: position.height, left: `calc(${lane * width}% + 3px)`, width: `calc(${width}% - 6px)` }}
                     onClick={() => setSelected(event)}
                   >
                     <strong>{event.title}</strong>
@@ -285,6 +398,27 @@ export function UpcomingCalendarView({
                   </button>
                 );
               })}
+            </div>
+          ))}
+        </section>
+      ) : (
+        <section className={styles.agenda} aria-label="Upcoming events agenda">
+          {agendaByDay.map((events, index) => (
+            <div className={styles.agendaDay} key={days[index].toISOString()}>
+              <header data-today={isSameLocalDay(days[index], new Date())}>
+                <strong>{days[index].toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</strong>
+                <span>{events.length || "No"} {events.length === 1 ? "event" : "events"}</span>
+              </header>
+              {events.length === 0 ? <p>No events.</p> : events.map((event) => (
+                <button key={event.externalId} type="button" className={styles.agendaEvent} data-added={eventIsInCalendar(event, calendarEvents)} data-priority={event.priority} onClick={() => setSelected(event)}>
+                  <span className={styles.agendaTime}>{eventTime(event)}</span>
+                  <span className={styles.agendaMain}>
+                    <strong>{event.title}</strong>
+                    <small>{[event.location, sourceLabel(event)].filter(Boolean).join(" · ")}</small>
+                  </span>
+                  {event.priority && event.priority !== "skip" && <span className={styles.priorityBadge} data-priority={event.priority}>{PRIORITY_LABELS[event.priority]}</span>}
+                </button>
+              ))}
             </div>
           ))}
         </section>
@@ -298,12 +432,27 @@ export function UpcomingCalendarView({
             <div>
               <span>{sourceLabel(selected)}</span>
               <h2>{selected.title}</h2>
+              {selected.priority && selected.priority !== "skip" && <div className={styles.detailPriority} data-priority={selected.priority}>{PRIORITY_LABELS[selected.priority]}</div>}
             </div>
             <button type="button" aria-label="Close" onClick={() => setSelected(null)}><X size={18} /></button>
           </div>
           <div className={styles.detailBody}>
             <p><strong>{new Date(selected.start).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</strong> · {eventTime(selected)}</p>
             {selected.location && <p>{selected.location}</p>}
+            {!eventIsInCalendar(selected, calendarEvents) && (
+              <div className={styles.availability} data-state={availabilityLoading ? "checking" : availability?.free ? "free" : availability ? "busy" : "unknown"}>
+                <strong>{availabilityLoading ? "Checking My Calendar…" : availability?.free ? "You’re free" : availability ? "Schedule conflict" : "Availability unavailable"}</strong>
+                {availability && !availability.free && (
+                  <div>
+                    {availability.conflicts.slice(0, 3).map((conflict) => (
+                      <span key={`${conflict.kind}-${conflict.id}-${conflict.start}`}>{conflict.title} · {conflictTime(conflict.start, conflict.end)}</span>
+                    ))}
+                    {availability.conflicts.length > 3 && <span>+{availability.conflicts.length - 3} more conflict{availability.conflicts.length - 3 === 1 ? "" : "s"}</span>}
+                  </div>
+                )}
+              </div>
+            )}
+            {selected.priorityReason && <p className={styles.why}><strong>Why:</strong> {selected.priorityReason}</p>}
             {selected.description && <p>{selected.description}</p>}
           </div>
           <div className={styles.detailActions}>
@@ -315,7 +464,13 @@ export function UpcomingCalendarView({
               onClick={() => void addSelected()}
             >
               <Plus size={15} />
-              {eventIsInCalendar(selected, calendarEvents) ? "Already in My Calendar" : adding ? "Adding…" : "Add to My Calendar"}
+              {eventIsInCalendar(selected, calendarEvents)
+                ? "Already in My Calendar"
+                : adding
+                  ? "Adding…"
+                  : availability && !availability.free
+                    ? "Add anyway"
+                    : "Add to My Calendar"}
             </button>
           </div>
         </ModalSheet>

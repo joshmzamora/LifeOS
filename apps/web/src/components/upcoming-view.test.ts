@@ -7,48 +7,86 @@ function read(relativeUrl: string): string {
 }
 
 describe("Upcoming calendar view", () => {
-  it("renders Upcoming as a separate read-only calendar instead of the real LifeOS schedule", () => {
+  it("renders Upcoming as a separate discovery calendar under Calendar", () => {
     const view = read("./upcoming-view.tsx");
     const calendar = read("./upcoming-calendar-view.tsx");
-    const app = read("./lifeos-app.tsx");
+    const navigation = read("./navigation.tsx");
+    const utdHub = read("./lifeos-four-part-shell.tsx");
 
     expect(view).toContain("UpcomingCalendarView");
     expect(calendar).toContain("UPCOMING_PREVIEW_CACHE");
     expect(calendar).toContain("UPCOMING_FULL_CACHE");
     expect(calendar).toContain("dedupeUpcomingEvents");
-    expect(calendar).toContain("Upcoming Calendar");
     expect(calendar).toContain("My Calendar");
-    expect(calendar).toContain("Nothing here is added to your real calendar unless you choose it.");
+    expect(calendar).toContain("Discovery only");
     expect(calendar).toContain("Add to My Calendar");
     expect(calendar).toContain("eventIsInCalendar");
-    expect(app).toContain('category: "UT Dallas"');
-    expect(app).toContain("store.proposeEvent");
-    expect(app).toContain("store.applyLifeChangeProposal");
-    expect(app).toContain("UTD event ID:");
+    expect(navigation).toContain('item.id === "week" && activeView === "upcoming"');
+    expect(utdHub).not.toContain('id: "upcoming"');
   });
 
-  it("lays Upcoming events on a weekly time grid with useful category filters", () => {
+  it("supports dense-event browsing with ranking, filters, calendar and agenda modes", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const css = read("./upcoming-calendar-view.module.css");
 
+    expect(calendar).toContain('id: "top"');
     expect(calendar).toContain('id: "career"');
     expect(calendar).toContain('id: "engineering"');
     expect(calendar).toContain('id: "clubs"');
-    expect(calendar).toContain('id: "academic"');
     expect(calendar).toContain('id: "research"');
-    expect(calendar).toContain('id: "sports"');
-    expect(calendar).toContain('id: "arts"');
-    expect(calendar).toContain('id: "wellness"');
-    expect(calendar).toContain('id: "honors"');
-    expect(calendar).toContain("getWeekDays");
-    expect(calendar).toContain("eventPosition");
-    expect(calendar).toContain("allDayByDay");
-    expect(calendar).toContain("timedByDay");
-    expect(css).toContain("grid-template-columns: 54px repeat(7");
-    expect(css).toContain("overflow-x: auto");
+    expect(calendar).toContain("Must attend");
+    expect(calendar).toContain("High value");
+    expect(calendar).toContain('DisplayMode = "calendar" | "agenda"');
+    expect(calendar).toContain("layoutTimedEvents");
+    expect(calendar).toContain("+{events.length - 3} more");
+    expect(css).toContain("grid-template-columns: 50px repeat(7");
+    expect(css).toContain(".agendaEvent");
   });
 
-  it("provides a two-way My Calendar and Upcoming Calendar switch", () => {
+  it("loads AI-ingested discovery events separately from My Calendar", () => {
+    const calendar = read("./upcoming-calendar-view.tsx");
+    const route = read("../app/api/upcoming/events/route.ts");
+    const worker = read("../worker/lifeos-user-with-calendar-feed.ts");
+
+    expect(calendar).toContain('fetch("/api/upcoming/events"');
+    expect(calendar).toContain("mergeDiscoveryEvents");
+    expect(route).toContain('"https://lifeos.internal/upcoming-events"');
+    expect(route).toContain("calendar-availability");
+    expect(worker).toContain("upcoming_event_candidates");
+    expect(worker).toContain("ai-discovery");
+    expect(worker).toContain("must_attend");
+    expect(worker).not.toContain("applyLifeChangeProposal");
+  });
+
+  it("checks real schedule availability before an Upcoming event is added", () => {
+    const calendar = read("./upcoming-calendar-view.tsx");
+    const availabilityRoute = read("../app/api/calendar/availability/route.ts");
+    const availability = read("../lib/planning/calendar-availability.ts");
+
+    expect(calendar).toContain('fetch("/api/calendar/availability"');
+    expect(calendar).toContain("You’re free");
+    expect(calendar).toContain("Schedule conflict");
+    expect(calendar).toContain("Add anyway");
+    expect(availabilityRoute).toContain('"https://lifeos.internal/calendar-availability"');
+    expect(availability).toContain('DEFAULT_TIME_ZONE = "America/Chicago"');
+    expect(availability).toContain("workSessions");
+    expect(availability).toContain("recurrenceDays");
+  });
+
+  it("adds density filters to My Calendar without changing the stored schedule", () => {
+    const controls = read("./calendar-visibility-controls.tsx");
+    const css = read("./calendar-visibility-controls.module.css");
+    const bootstrap = read("./personal-profile-bootstrap.tsx");
+
+    expect(controls).toContain('label: "Classes"');
+    expect(controls).toContain('label: "Events"');
+    expect(controls).toContain('label: "Work"');
+    expect(controls).toContain("dataset.calendarFilter");
+    expect(css).toContain('data-calendar-filter="classes"');
+    expect(bootstrap).toContain("<CalendarVisibilityControls />");
+  });
+
+  it("provides a two-way My Calendar and Upcoming switch", () => {
     const view = read("./upcoming-view.tsx");
     const switcher = read("./calendar-kind-switcher.tsx");
     const bootstrap = read("./personal-profile-bootstrap.tsx");
@@ -58,18 +96,5 @@ describe("Upcoming calendar view", () => {
     expect(switcher).toContain("Upcoming Calendar");
     expect(switcher).toContain('detail: "upcoming"');
     expect(bootstrap).toContain("<CalendarKindSwitcher />");
-  });
-
-  it("keeps source data deliberate and linked", () => {
-    const calendar = read("./upcoming-calendar-view.tsx");
-    const sources = read("../lib/integrations/utd/upcoming-sources.ts");
-    const route = read("../app/api/integrations/utd/events/route.ts");
-
-    expect(calendar).toContain("Official source");
-    expect(sources).toContain("https://clubs.utdnebula.com/events");
-    expect(sources).toContain("https://bass.utdallas.edu/events/");
-    expect(route).toContain('const LOCALIST_EVENTS_URL = "https://calendar.utdallas.edu/api/2/events"');
-    expect(route).toContain("buildUtdClubsRequestUrl");
-    expect(route).toContain("loadUtdClubsEvents");
   });
 });

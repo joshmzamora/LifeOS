@@ -30,7 +30,9 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView}>
       {ITEMS.map((item, index) => {
         const Icon = item.icon;
-        const active = item.id === activeView || (item.id === "more" && SECONDARY_VIEWS.includes(activeView));
+        const active = item.id === activeView
+          || (item.id === "week" && activeView === "upcoming")
+          || (item.id === "more" && SECONDARY_VIEWS.includes(activeView));
         return (
           <button
             key={item.id}

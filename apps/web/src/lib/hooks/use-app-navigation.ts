@@ -5,9 +5,9 @@ import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppVie
 
 const KEY = "lifeos.active-view.v1";
 export function resolveView(value: unknown): AppView {
-  if (value === "upcoming" || value === "campus") return "utd";
+  if (value === "campus") return "utd";
   if (value === "track" || value === "inbox") return "todo";
-  return ["week", "todo", "gym", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
+  return ["week", "upcoming", "todo", "gym", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
 }
 function stored(key: string): string | null {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -26,22 +26,23 @@ export function useAppNavigation() {
   const current = useRef<AppView>("week");
   const navigate = useCallback((requested: AppView) => {
     const view = resolveView(requested);
-    if (view === current.current && requested !== "upcoming") return;
+    if (view === current.current) return;
     saveScroll(current.current);
     const url = new URL(location.href);
     url.searchParams.set("view", view);
-    url.hash = view === "utd" ? (requested === "upcoming" ? requested : stored("lifeos.utd-tab.v1") ?? "hours") : "";
+    url.hash = view === "utd" ? stored("lifeos.utd-tab.v1") ?? "hours" : "";
     history.pushState({ ...history.state }, "", url);
     current.current = view;
     save(KEY, view);
     setActiveView(view);
-    window.dispatchEvent(new Event("lifeos:utd-route"));
+    if (view === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
   }, []);
 
   useLayoutEffect(() => {
     const restore = () => {
       const url = new URL(location.href);
-      const view = resolveView(url.searchParams.get("view") ?? stored(KEY));
+      const requested = url.searchParams.get("view") ?? stored(KEY);
+      const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
       current.current = view;
       save(KEY, view);
       setActiveView(view);
@@ -50,6 +51,7 @@ export function useAppNavigation() {
     restore();
     const url = new URL(location.href);
     url.searchParams.set("view", current.current);
+    if (current.current !== "utd") url.hash = "";
     history.replaceState({ ...history.state }, "", url);
     document.documentElement.dataset.lifeosNavigationManaged = "true";
     const previousRestoration = history.scrollRestoration;

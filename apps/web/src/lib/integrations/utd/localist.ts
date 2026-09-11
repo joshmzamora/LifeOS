@@ -1,5 +1,7 @@
 import { UTD_INTEGRATIONS } from "./registry";
 
+export type UpcomingEventPriority = "must_attend" | "high_value" | "optional" | "skip";
+
 export interface UtdEventCandidate {
   externalId: string;
   title: string;
@@ -11,6 +13,9 @@ export interface UtdEventCandidate {
   organizer?: string;
   url: string;
   sourceIds: string[];
+  priority?: UpcomingEventPriority;
+  priorityReason?: string;
+  ingestionSource?: "official" | "ai" | "manual";
 }
 
 type LocalistEventInstance = {
@@ -125,6 +130,7 @@ export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()
     ...(description ? { description } : {}),
     url,
     sourceIds: classifyUtdLocalistEvent(event),
+    ingestionSource: "official",
   };
 }
 
