@@ -1,4 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
 
 function workspaceId(request: Request): string | null {
@@ -33,11 +35,36 @@ async function forward(request: Request): Promise<Response> {
     }
   }
 
-  return stub.fetch(target.toString(), {
+  const response = await stub.fetch(target.toString(), {
     method: request.method,
     headers: { "content-type": "application/json" },
     body,
   });
+
+  if (request.method !== "POST" || !response.ok) return response;
+
+  const payload = await response.json() as { events?: UtdEventCandidate[]; stored?: number; [key: string]: unknown };
+  const events = Array.isArray(payload.events) ? payload.events : [];
+  const items = await Promise.all(events.map(async (event) => {
+    try {
+      const availabilityResponse = await stub.fetch("https://lifeos.internal/calendar-availability", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ start: event.start, end: event.end }),
+      });
+      const availability = availabilityResponse.ok
+        ? await availabilityResponse.json() as CalendarAvailability
+        : null;
+      return { event, availability };
+    } catch {
+      return { event, availability: null };
+    }
+  }));
+
+  return Response.json(
+    { ...payload, items },
+    { status: response.status, headers: { "cache-control": "no-store" } },
+  );
 }
 
 export function GET(request: Request) {
