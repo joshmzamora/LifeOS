@@ -53,7 +53,8 @@
 .calendarTabs button,
 .headerActions button,
 .filterChips button,
-.viewToggle button {
+.viewToggle button,
+.scopeControls button {
   border: 0;
   background: transparent;
   color: var(--ink-soft);
@@ -99,7 +100,8 @@
   font-weight: 600;
 }
 
-.headerActions button:disabled {
+.headerActions button:disabled,
+.scopeControls button:disabled {
   opacity: .55;
 }
 
@@ -113,7 +115,7 @@
 
 .search {
   min-height: 36px;
-  width: min(320px, 100%);
+  width: min(360px, 100%);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -122,6 +124,10 @@
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink-soft);
+}
+
+.search:focus-within {
+  border-color: var(--ink-soft);
 }
 
 .search input {
@@ -134,10 +140,18 @@
   font-size: 13px;
 }
 
+.filterRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
 .filterChips {
+  min-width: 0;
   display: flex;
   gap: 5px;
-  padding-bottom: 10px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -146,7 +160,8 @@
   display: none;
 }
 
-.filterChips button {
+.filterChips button,
+.scopeControls button {
   min-height: 31px;
   flex: 0 0 auto;
   padding: 0 9px;
@@ -163,6 +178,121 @@
   color: var(--surface);
 }
 
+.scopeControls {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 5px;
+}
+
+.scopeControls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.scopeControls button[data-active="true"] {
+  border-color: var(--ink-soft);
+  background: var(--surface-raised, var(--surface));
+  color: var(--ink);
+}
+
+.highlights {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  margin: 0 0 10px;
+}
+
+.highlightsLabel {
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.highlights > div {
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.highlights > div::-webkit-scrollbar {
+  display: none;
+}
+
+.highlights button {
+  position: relative;
+  min-width: 210px;
+  max-width: 280px;
+  min-height: 58px;
+  flex: 1 0 210px;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.highlights button:hover {
+  border-color: var(--ink-soft);
+  background: var(--surface-raised, var(--surface));
+}
+
+.highlights button[data-priority="must_attend"] {
+  border-left: 3px solid var(--ink);
+}
+
+.highlights button > small,
+.highlights button > strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.highlights button > small {
+  padding-right: 44px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+}
+
+.highlights button > strong {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.highlights button > span {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 8px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.highlights button > span[data-state="free"] {
+  color: var(--ink);
+}
+
 .message,
 .empty {
   margin: 8px 0;
@@ -175,12 +305,15 @@
 }
 
 .calendar {
+  position: relative;
   display: grid;
   grid-template-columns: 50px repeat(7, minmax(0, 1fr));
+  max-height: min(74vh, 780px);
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
+  overscroll-behavior: contain;
 }
 
 .corner,
@@ -196,11 +329,22 @@
   border-right: 1px solid var(--line);
 }
 
+.corner,
+.dayHeader {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+
 .corner {
+  left: 0;
   min-height: 48px;
   display: grid;
   place-items: center;
   color: var(--ink-soft);
+  z-index: 11;
 }
 
 .dayHeader {
@@ -210,7 +354,17 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  padding: 0 5px;
+  border-top: 0;
+  border-left: 0;
   border-right: 1px solid var(--line);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dayHeader:hover {
+  background: var(--surface-raised, var(--surface));
 }
 
 .dayHeader:last-of-type {
@@ -234,16 +388,34 @@
   font-size: 12px;
 }
 
-.dayHeader[data-today="true"] strong {
+.dayHeader small {
+  min-width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.dayHeader[data-today="true"] strong,
+.dayStrip button[data-today="true"] strong {
   background: var(--ink);
   color: var(--surface);
 }
 
 .allDayLabel {
+  position: sticky;
+  left: 0;
+  z-index: 7;
   min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--surface);
   color: var(--ink-soft);
   font-size: 9px;
 }
@@ -276,7 +448,7 @@
 .allDayColumn button[data-added="true"],
 .event[data-added="true"],
 .agendaEvent[data-added="true"] {
-  opacity: .5;
+  opacity: .48;
 }
 
 .moreEvents {
@@ -287,6 +459,13 @@
 .timeAxis {
   position: relative;
   grid-column: 1;
+  background: var(--surface);
+}
+
+.calendar > .timeAxis {
+  position: sticky;
+  left: 0;
+  z-index: 6;
 }
 
 .timeAxis span {
@@ -303,6 +482,7 @@
   min-width: 118px;
   overflow: hidden;
   border-right: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .dayColumn:last-child {
@@ -349,6 +529,23 @@
   border-left-width: 2px;
 }
 
+.event[data-availability="conflict"] {
+  border-style: dashed;
+  opacity: .76;
+}
+
+.event[data-availability="free"]::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .45;
+}
+
 .event strong,
 .event span,
 .event small {
@@ -359,6 +556,7 @@
 }
 
 .event strong {
+  padding-right: 4px;
   font-size: 9px;
   line-height: 1.15;
 }
@@ -369,6 +567,196 @@
   color: var(--ink-soft);
   font-size: 8px;
   line-height: 1.1;
+}
+
+.timedMore {
+  position: absolute;
+  z-index: 4;
+  min-height: 26px;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px dashed var(--ink-soft);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  text-align: center;
+  cursor: pointer;
+}
+
+.timedMore:hover {
+  color: var(--ink);
+  background: var(--surface-raised, var(--surface));
+}
+
+.dayView {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+
+.dayStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised, var(--surface));
+}
+
+.dayStrip button {
+  min-width: 0;
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  align-content: center;
+  justify-content: center;
+  padding: 5px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dayStrip button:last-child {
+  border-right: 0;
+}
+
+.dayStrip button[data-active="true"] {
+  background: var(--surface);
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.dayStrip button span {
+  align-self: center;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dayStrip button strong {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+.dayStrip button small {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.dayViewTitle {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dayViewTitle > div > span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dayViewTitle h2 {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.dayViewTitle > span {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.dayAllDay {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.dayAllDay > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.dayAllDay > div {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+}
+
+.dayAllDay button {
+  min-height: 28px;
+  flex: 0 0 auto;
+  max-width: 320px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dayTimeline {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  max-height: min(70vh, 760px);
+  overflow: auto;
+}
+
+.dayTimeline > .timeAxis {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+}
+
+.dayTimeline > .dayColumn {
+  min-width: 0;
+  border-right: 0;
+}
+
+.dayEvent {
+  padding: 5px 7px;
+}
+
+.dayEvent strong {
+  font-size: 10px;
+}
+
+.dayEvent span,
+.dayEvent small {
+  font-size: 9px;
+}
+
+.dayTimedMore {
+  min-height: 28px;
 }
 
 .agenda {
@@ -383,6 +771,9 @@
 }
 
 .agendaDay > header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   min-height: 40px;
   display: flex;
   align-items: center;
@@ -396,22 +787,16 @@
   font-size: 12px;
 }
 
-.agendaDay > header span,
-.agendaDay > p {
+.agendaDay > header span {
   color: var(--ink-soft);
   font-size: 11px;
 }
 
-.agendaDay > p {
-  margin: 0;
-  padding: 10px 12px 12px;
-}
-
 .agendaEvent {
   width: 100%;
-  min-height: 48px;
+  min-height: 50px;
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) auto;
+  grid-template-columns: 105px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 8px 12px;
@@ -456,6 +841,31 @@
   font-size: 10px;
 }
 
+.agendaMeta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.agendaMeta > small {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 8px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.agendaMeta > small[data-state="free"] {
+  color: var(--ink);
+}
+
+.agendaMeta > small[data-state="conflict"] {
+  border-style: dashed;
+}
+
 .priorityBadge,
 .detailPriority {
   width: fit-content;
@@ -479,12 +889,14 @@
   color: var(--ink);
 }
 
-.detailSheet {
+.detailSheet,
+.overflowSheet {
   width: min(540px, calc(100vw - 24px));
   padding: 0;
 }
 
-.detailHeader {
+.detailHeader,
+.overflowHeader {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -493,7 +905,8 @@
   border-bottom: 1px solid var(--line);
 }
 
-.detailHeader span {
+.detailHeader span,
+.overflowHeader span {
   color: var(--ink-soft);
   font-size: 10px;
   font-weight: 700;
@@ -501,7 +914,8 @@
   letter-spacing: .04em;
 }
 
-.detailHeader h2 {
+.detailHeader h2,
+.overflowHeader h2 {
   margin: 4px 0 8px;
   font-size: 20px;
   line-height: 1.15;
@@ -511,7 +925,8 @@
   padding: 4px 7px;
 }
 
-.detailHeader button {
+.detailHeader button,
+.overflowHeader button {
   width: 34px;
   height: 34px;
   display: grid;
@@ -610,12 +1025,82 @@
   opacity: .5;
 }
 
+.overflowList {
+  max-height: min(62vh, 520px);
+  overflow-y: auto;
+}
+
+.overflowList button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 3px 10px;
+  padding: 10px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.overflowList button:last-child {
+  border-bottom: 0;
+}
+
+.overflowList button:hover {
+  background: var(--surface-raised, var(--surface));
+}
+
+.overflowList button > span {
+  grid-row: 1 / span 2;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.overflowList button > strong,
+.overflowList button > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overflowList button > strong {
+  font-size: 11px;
+}
+
+.overflowList button > small {
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
 .spin {
   animation: spin .8s linear infinite;
 }
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+@media (max-width: 860px) {
+  .filterRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .scopeControls {
+    align-self: flex-start;
+  }
+
+  .highlights {
+    grid-template-columns: 1fr;
+  }
+
+  .highlightsLabel {
+    min-height: 18px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -647,6 +1132,7 @@
 
   .calendar {
     grid-template-columns: 44px repeat(7, 128px);
+    max-height: 70vh;
     scroll-snap-type: x proximity;
   }
 
@@ -657,12 +1143,39 @@
     scroll-snap-align: start;
   }
 
+  .dayHeader small {
+    display: none;
+  }
+
+  .highlights button {
+    min-width: min(250px, 78vw);
+    flex-basis: min(250px, 78vw);
+  }
+
+  .dayStrip {
+    min-width: 560px;
+  }
+
+  .dayView {
+    overflow-x: auto;
+  }
+
+  .dayViewTitle,
+  .dayAllDay,
+  .dayTimeline {
+    min-width: 560px;
+  }
+
   .agendaEvent {
-    grid-template-columns: 82px minmax(0, 1fr);
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .agendaMeta {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 
   .priorityBadge {
-    grid-column: 2;
     justify-self: start;
   }
 
@@ -674,5 +1187,10 @@
   .detailActions a,
   .detailActions button {
     min-height: 46px;
+  }
+
+  .overflowList button {
+    grid-template-columns: 74px minmax(0, 1fr);
+    padding-inline: 14px;
   }
 }
