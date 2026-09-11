@@ -1,0 +1,152 @@
+.card {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.heading strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.heading p,
+.enableRow p,
+.help,
+.message,
+.loading {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.heading code {
+  font-size: 12px;
+}
+
+.icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised, var(--surface));
+}
+
+.linkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.linkRow input {
+  min-width: 0;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--line-dark, var(--line));
+  border-radius: 8px;
+  background: var(--background, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.linkRow button,
+.linkRow a,
+.actions button,
+.enableRow button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--line-dark, var(--line));
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--surface) !important;
+}
+
+.help {
+  margin-top: 9px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.danger {
+  color: var(--danger, #b42318) !important;
+}
+
+.enableRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.message {
+  margin-top: 11px;
+}
+
+.linkRow button:disabled,
+.actions button:disabled,
+.enableRow button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+@media (max-width: 720px) {
+  .card {
+    padding: 14px;
+  }
+
+  .linkRow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .linkRow input {
+    grid-column: 1 / -1;
+    font-size: 16px;
+  }
+
+  .linkRow button,
+  .linkRow a,
+  .actions button,
+  .enableRow button {
+    min-height: 44px;
+  }
+
+  .actions,
+  .enableRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
