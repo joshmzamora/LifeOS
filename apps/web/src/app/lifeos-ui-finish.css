@@ -84,3 +84,35 @@ html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label] 
 @media (prefers-reduced-motion:reduce){
 :where(html[data-lifeos-desktop-web="true"],html[data-lifeos-standalone="true"]) :where(.nav-item,.sidebar-add,.add-button,.day-chip,.timeline-item,.unified-more-list>button>svg:last-child){transform:none!important;transition-duration:.01ms!important}
 }
+
+/* Content hierarchy and edge-case polish. */
+:where(html[data-lifeos-desktop-web="true"],html[data-lifeos-standalone="true"]) :where(.view-header h1,.unified-section-header h1,[data-upcoming-view="true"]>header:first-child h1){text-wrap:balance;overflow-wrap:anywhere}
+:where(html[data-lifeos-desktop-web="true"],html[data-lifeos-standalone="true"]) :where(.workspace,main,.unified-more-view,[data-upcoming-view="true"]){min-width:0}
+:where(html[data-lifeos-desktop-web="true"],html[data-lifeos-standalone="true"]) :where(.timeline-item,.unified-more-list>button){contain:layout style}
+:where(html[data-lifeos-desktop-web="true"],html[data-lifeos-standalone="true"]) :where(.timeline-item strong,.timeline-item p,.timeline-item span){min-width:0;overflow-wrap:anywhere}
+:where(html[data-lifeos-desktop-web="true"],html[data-lifeos-standalone="true"]) :where(.eyebrow,.section-heading h2,.settings-section>h2){text-wrap:pretty}
+
+@media (min-width:900px){
+html[data-lifeos-desktop-web="true"] .view-header{gap:20px}
+html[data-lifeos-desktop-web="true"] .view-header>:first-child{min-width:0}
+html[data-lifeos-desktop-web="true"] .view-header .add-button{flex:0 0 auto}
+html[data-lifeos-desktop-web="true"] .timeline-item{scroll-margin-block:12px}
+html[data-lifeos-desktop-web="true"] .unified-more-list>button{scroll-margin-block:10px}
+html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label]{row-gap:8px}
+}
+
+@media (max-width:899px){
+html[data-lifeos-standalone="true"] .view-header{gap:12px;align-items:flex-start}
+html[data-lifeos-standalone="true"] .view-header>:first-child{min-width:0;flex:1 1 auto}
+html[data-lifeos-standalone="true"] .view-header .add-button{flex:0 0 auto}
+html[data-lifeos-standalone="true"] .unified-more-list>button{grid-template-columns:auto minmax(0,1fr) auto}
+html[data-lifeos-standalone="true"] .unified-more-list>button>span{min-width:0}
+html[data-lifeos-standalone="true"] .unified-more-list>button small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label]{scroll-padding-inline:4px}
+}
+
+@media (max-width:420px){
+html[data-lifeos-standalone="true"] .view-header h1{font-size:clamp(30px,9vw,36px);line-height:1.02}
+html[data-lifeos-standalone="true"] .section-heading{align-items:flex-start}
+html[data-lifeos-standalone="true"] .section-heading span{max-width:46%;font-size:11px}
+}
