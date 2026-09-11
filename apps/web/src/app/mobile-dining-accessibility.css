@@ -121,8 +121,40 @@
   }
 }
 
+/* Make tabbed and segmented surfaces read as one control family across LifeOS. */
+:where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [role="tablist"] > button {
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 90ms ease;
+}
+
+:where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [role="tablist"] > button[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--green) 26%, var(--line));
+  background: color-mix(in srgb, var(--green-soft) 58%, var(--surface));
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 7%, transparent), 0 1px 2px rgba(20, 32, 27, .035);
+  font-weight: 680;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [role="tablist"] > button:not([aria-selected="true"]):hover {
+    border-color: color-mix(in srgb, var(--green) 17%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 20%, transparent);
+  }
+}
+
+:where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [role="tablist"] > button:active {
+  transform: scale(.985);
+}
+
+@media (max-width: 899px) {
+  html[data-lifeos-standalone="true"] [role="tablist"] > button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [data-upcoming-view="true"] nav[aria-label] button {
+  :where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [data-upcoming-view="true"] nav[aria-label] button,
+  :where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) [role="tablist"] > button {
     transform: none !important;
     transition-duration: .01ms !important;
   }
