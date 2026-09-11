@@ -18,14 +18,14 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("UPCOMING_FULL_CACHE");
     expect(calendar).toContain("dedupeUpcomingEvents");
     expect(calendar).toContain("My Calendar");
-    expect(calendar).toContain("Discovery only");
+    expect(calendar).toContain("Discovery from AI and UTD sources");
     expect(calendar).toContain("Add to My Calendar");
     expect(calendar).toContain("eventIsInCalendar");
     expect(navigation).toContain('item.id === "week" && activeView === "upcoming"');
     expect(utdHub).not.toContain('id: "upcoming"');
   });
 
-  it("supports dense-event browsing with ranking, filters, calendar and agenda modes", () => {
+  it("supports dense-event browsing with week, day, agenda, filters, and overflow", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const css = read("./upcoming-calendar-view.module.css");
 
@@ -36,10 +36,15 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain('id: "research"');
     expect(calendar).toContain("Must attend");
     expect(calendar).toContain("High value");
-    expect(calendar).toContain('DisplayMode = "calendar" | "agenda"');
-    expect(calendar).toContain("layoutTimedEvents");
-    expect(calendar).toContain("+{events.length - 3} more");
+    expect(calendar).toContain('DisplayMode = "week" | "day" | "agenda"');
+    expect(calendar).toContain("layoutUpcomingTimedEvents");
+    expect(calendar).toContain("showOverflow");
+    expect(calendar).toContain("Free only");
+    expect(calendar).toContain("Hide added");
+    expect(calendar).toContain("Best this week");
     expect(css).toContain("grid-template-columns: 50px repeat(7");
+    expect(css).toContain(".dayView");
+    expect(css).toContain(".timedMore");
     expect(css).toContain(".agendaEvent");
   });
 
@@ -58,16 +63,20 @@ describe("Upcoming calendar view", () => {
     expect(worker).not.toContain("applyLifeChangeProposal");
   });
 
-  it("checks real schedule availability before an Upcoming event is added", () => {
+  it("checks and batches real schedule availability for discovery filtering", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const availabilityRoute = read("../app/api/calendar/availability/route.ts");
     const availability = read("../lib/planning/calendar-availability.ts");
 
     expect(calendar).toContain('fetch("/api/calendar/availability"');
+    expect(calendar).toContain("ranges: chunk.map");
+    expect(calendar).toContain("availabilityById");
     expect(calendar).toContain("You’re free");
     expect(calendar).toContain("Schedule conflict");
     expect(calendar).toContain("Add anyway");
-    expect(availabilityRoute).toContain('"https://lifeos.internal/calendar-availability"');
+    expect(availabilityRoute).toContain("Array.isArray(payload.ranges)");
+    expect(availabilityRoute).toContain('"https://lifeos.internal/snapshot"');
+    expect(availabilityRoute).toContain("calendarAvailability(snapshot");
     expect(availability).toContain('DEFAULT_TIME_ZONE = "America/Chicago"');
     expect(availability).toContain("workSessions");
     expect(availability).toContain("recurrenceDays");
