@@ -215,73 +215,124 @@
 }
 
 @media (max-width: 720px) {
+  :global([data-week-calendar="true"] .calendar-key) {
+    margin: 0 0 2px;
+    gap: 10px;
+  }
+
+  :global([data-week-calendar="true"] .calendar-key small) {
+    display: none;
+  }
+
   .modeSwitch {
     width: 100%;
+    padding: 3px;
+    border-radius: 15px;
   }
 
   .modeSwitch button {
-    min-height: 44px;
+    min-height: 40px;
     flex: 1;
     justify-content: center;
-    font-size: 11px;
+    gap: 5px;
+    padding-inline: 8px;
+    border-radius: 12px;
+    font-size: 10.5px;
+  }
+
+  .workload {
+    gap: 11px;
   }
 
   .summaryGrid {
-    gap: 8px;
+    gap: 6px;
   }
 
   .summaryGrid article {
-    min-height: 88px;
-    padding: 12px;
-    border-radius: 14px;
+    min-height: 72px;
+    padding: 9px 11px;
+    border-radius: 13px;
+  }
+
+  .summaryGrid span {
+    font-size: 8px;
   }
 
   .summaryGrid strong {
-    font-size: 19px;
+    margin-top: 3px;
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .summaryGrid small {
+    margin-top: 3px;
+    font-size: 8.5px;
+    line-height: 1.2;
   }
 
   .dayLoads {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 7px;
+    gap: 6px;
   }
 
   .dayLoad {
     min-height: 0;
-    gap: 10px;
-    padding: 13px 14px;
-    border-radius: 15px;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .dayTop span {
+    font-size: 8px;
+  }
+
+  .dayTop strong {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+
+  .dayTop em {
+    padding: 3px 7px;
+    font-size: 8px;
+  }
+
+  .loadBar {
+    height: 6px;
   }
 
   .metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
   }
 
   .metrics span {
     min-width: 0;
     display: block;
+    font-size: 8.5px;
     text-align: center;
   }
 
   .metrics strong {
     display: block;
-    margin-bottom: 2px;
-    font-size: 12px;
+    margin-bottom: 1px;
+    font-size: 11px;
   }
 
   .note {
-    font-size: 11px;
+    padding: 9px 11px;
+    font-size: 10px;
   }
 }
 
 @media (max-width: 390px) {
   .summaryGrid strong {
-    font-size: 17px;
+    font-size: 16px;
   }
 
+  .summaryGrid small,
   .metrics span {
-    font-size: 8.5px;
+    font-size: 8px;
   }
 }
 
