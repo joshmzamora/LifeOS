@@ -7,6 +7,7 @@ import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import preferenceStyles from "./preferences.module.css";
 import styles from "./routine-management.module.css";
+import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
 interface SettingsViewProps {
@@ -158,8 +159,9 @@ export function SettingsView({
             </label>
           </div>
           <p className={preferenceStyles.preferenceNote}>
-              These preferences sync with this workspace and immediately affect calendar and day planning.
+            These preferences sync with this workspace and immediately affect calendar and day planning.
           </p>
+          <CalendarFeedSettings />
         </section>
       </div>
 
