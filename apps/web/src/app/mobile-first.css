@@ -1,0 +1,1371 @@
+/*
+ * LifeOS mobile-first interface
+ *
+ * This file is the single phone-level owner for layout, density, navigation,
+ * mobile controls, and cross-surface behavior. Component styles continue to own
+ * desktop. Do not add another page-level mobile patch stylesheet.
+ */
+
+@media (max-width: 720px) {
+  :root {
+    --m-gutter: 15px;
+    --m-touch: 44px;
+    --m-nav: 66px;
+    --m-radius: 12px;
+    --m-card-radius: 13px;
+    --m-bottom: calc(var(--m-nav) + env(safe-area-inset-bottom));
+  }
+
+  html,
+  body {
+    width: 100%;
+    min-width: 0;
+    min-height: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-x: none;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .app-shell {
+    width: 100%;
+    min-width: 0;
+    min-height: 100dvh;
+    background: var(--paper);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .workspace {
+    width: 100%;
+    min-width: 0;
+    min-height: 100dvh;
+    margin: 0;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      var(--m-gutter)
+      calc(var(--m-bottom) + 34px);
+    overflow-x: clip;
+  }
+
+  .view,
+  .unified-campus-view,
+  .unified-more-view {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    animation: none;
+  }
+
+  .view-header,
+  .week-header,
+  .unified-section-header {
+    min-height: 0;
+    margin: 0 0 12px;
+  }
+
+  .view-header h1,
+  .week-header h1,
+  .unified-section-header h1 {
+    margin: 0;
+    font-size: clamp(30px, 8.6vw, 34px);
+    line-height: 1;
+    letter-spacing: -.045em;
+  }
+
+  .view-header p,
+  .unified-section-header p {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* Persistent top-level navigation. */
+  .mobile-nav-wrap {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    display: block;
+    min-height: var(--m-bottom);
+    padding: 4px 6px max(5px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line-dark);
+    background: var(--surface);
+    box-shadow: 0 -8px 24px rgba(20, 31, 27, .08);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .mobile-nav-wrap .primary-nav {
+    width: 100%;
+    min-height: 58px;
+    margin: 0 auto;
+  }
+
+  .mobile-quick-add {
+    width: 46px;
+    height: 46px;
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(var(--m-bottom) + 10px);
+    z-index: 89;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--green);
+    color: white;
+    box-shadow: 0 7px 20px color-mix(in srgb, var(--green) 22%, transparent);
+  }
+
+  /* Shared mobile controls: large hit area without visually giant buttons. */
+  .lifeos-filters {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .lifeos-filters button {
+    min-height: 38px;
+  }
+
+  .change-receipt,
+  .connection-banner,
+  .error-banner {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Calendar                                                               */
+  /* ---------------------------------------------------------------------- */
+
+  [data-week-calendar="true"] {
+    gap: 8px;
+  }
+
+  [data-week-calendar="true"] .week-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 5px 8px;
+    margin-bottom: 5px;
+  }
+
+  [data-week-calendar="true"] .week-header > div:first-child {
+    display: contents;
+  }
+
+  [data-week-calendar="true"] .week-header .eyebrow {
+    display: none;
+  }
+
+  [data-week-calendar="true"] .week-header h1 {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    white-space: nowrap;
+  }
+
+  [data-week-calendar="true"] .week-header [class*="range"] {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  [data-week-calendar="true"] .week-controls {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  [data-week-calendar="true"] .week-controls button {
+    min-width: var(--m-touch);
+    height: var(--m-touch);
+    padding: 0 10px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--surface);
+  }
+
+  [data-week-calendar="true"] .week-controls button[aria-label="Previous week"],
+  [data-week-calendar="true"] .week-controls button[aria-label="Next week"] {
+    display: none;
+  }
+
+  [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    margin: 5px 0 0;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"] button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 8px;
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-week-calendar="true"] .calendar-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    margin: 4px 0 2px;
+    padding: 0;
+    overflow: visible;
+    font-size: 10px;
+    white-space: normal;
+  }
+
+  [data-week-calendar="true"] > .lifeos-filters,
+  [data-week-calendar="true"] .lifeos-filters {
+    display: flex;
+    gap: 5px;
+    margin: 3px 0 7px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  [data-week-calendar="true"] .lifeos-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-week-calendar="true"] .lifeos-filters button {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding-inline: 11px;
+    font-size: 11px;
+  }
+
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    overflow: visible;
+  }
+
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_summaryGrid"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_summaryGrid"] article {
+    min-width: 0;
+    min-height: 72px;
+    padding: 9px 8px;
+    border-radius: 11px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_summaryGrid"] article span {
+    font-size: 7.5px;
+    letter-spacing: .045em;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_summaryGrid"] article strong {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_summaryGrid"] article small {
+    display: none;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_dayLoads"] {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_dayLoad"] {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 10px 11px;
+    border-radius: 12px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_dayTop"] {
+    grid-row: 1 / span 2;
+    align-self: center;
+    display: block;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_dayTop"] em {
+    display: inline-flex;
+    margin-top: 5px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_loadBar"] {
+    height: 6px;
+    align-self: end;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_metrics"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_metrics"] span {
+    text-align: center;
+    font-size: 8px;
+  }
+
+  [data-week-calendar="true"] [class*="week-workload_metrics"] strong {
+    display: block;
+    font-size: 11px;
+  }
+
+  .week-view [class*="dayStrip"] {
+    position: sticky;
+    top: max(4px, env(safe-area-inset-top));
+    z-index: 34;
+    min-height: 54px;
+    border-radius: 11px;
+    background: var(--surface);
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  .week-view [class*="dayTab"] {
+    min-width: 42px;
+    min-height: 52px;
+  }
+
+  .week-view [class*="timelineScroll"] {
+    height: clamp(360px, calc(100dvh - 292px), 650px);
+    margin-top: 5px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    scroll-padding-block: 84px var(--m-bottom);
+  }
+
+  .week-view [class*="timedEvent"] {
+    min-height: 34px;
+    padding: 6px 8px 5px 10px;
+    border-radius: 7px;
+  }
+
+  .week-view [class*="timedEvent"] strong {
+    font-size: 12px;
+  }
+
+  .mobile-calendar-next-up {
+    width: 100%;
+    min-height: 50px;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-areas: "icon title time" "icon label time";
+    align-items: center;
+    gap: 2px 8px;
+    margin: 0 0 8px;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Upcoming Calendar                                                      */
+  /* ---------------------------------------------------------------------- */
+
+  [class*="upcoming-calendar-view_shell"] {
+    width: 100%;
+    padding: 0 0 24px;
+  }
+
+  [class*="upcoming-calendar-view_topbar"] {
+    display: block;
+    padding: 0 0 10px;
+  }
+
+  [class*="upcoming-calendar-view_calendarTabs"] {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [class*="upcoming-calendar-view_calendarTabs"] button {
+    min-width: 0;
+    min-height: 38px;
+  }
+
+  [class*="upcoming-calendar-view_headingRow"] {
+    align-items: start;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  [class*="upcoming-calendar-view_headingRow"] h1 {
+    font-size: 28px;
+  }
+
+  [class*="upcoming-calendar-view_viewNav"] {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [class*="upcoming-calendar-view_viewNav"] button {
+    min-width: 0;
+    min-height: 40px;
+  }
+
+  [class*="upcoming-calendar-view_commandBar"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  [class*="upcoming-calendar-view_searchBox"] {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+
+  [class*="upcoming-calendar-view_freeToggle"],
+  [class*="upcoming-calendar-view_filterButton"] {
+    min-height: 40px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* To Do                                                                  */
+  /* ---------------------------------------------------------------------- */
+
+  [data-simple-todo-view="true"] {
+    width: 100%;
+    padding: 2px 0 20px;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child {
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child h1 {
+    margin: 0 0 4px;
+    font-size: 32px;
+    line-height: 1;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child p {
+    max-width: 330px;
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] button {
+    min-height: 42px;
+    padding-inline: 10px;
+    font-size: 11.5px;
+  }
+
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] {
+    min-height: 42px;
+    margin-bottom: 8px;
+    gap: 0;
+  }
+
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button {
+    min-height: 42px;
+    padding-bottom: 8px;
+    font-size: 12px;
+  }
+
+  [data-simple-todo-view="true"] [class*="quickFilters"] {
+    display: flex;
+    gap: 5px;
+    margin: 0 0 12px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  [data-simple-todo-view="true"] [class*="quickFilters"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-simple-todo-view="true"] [class*="quickFilters"] button {
+    min-height: 38px;
+    flex: 0 0 auto;
+    padding-inline: 12px;
+    font-size: 11px;
+  }
+
+  [data-simple-todo-view="true"] [class*="section"] + [class*="section"] {
+    margin-top: 12px;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseHeading"] {
+    gap: 1px;
+    margin-bottom: 1px;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseHeading"] h2 {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseHeading"] span {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  [data-simple-todo-view="true"] [class*="addRow"],
+  [data-simple-todo-view="true"] [class*="item"] {
+    min-height: 40px;
+  }
+
+  [data-simple-todo-view="true"] [class*="addRow"] input,
+  [data-simple-todo-view="true"] [class*="itemText"] {
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Roommates                                                              */
+  /* ---------------------------------------------------------------------- */
+
+  [data-roommates-view="true"] {
+    padding-bottom: 20px;
+  }
+
+  [data-roommates-view="true"] [class*="roommates-view_header"] {
+    margin-bottom: 10px;
+  }
+
+  [data-roommates-view="true"] [class*="roommates-view_header"] h1 {
+    font-size: 32px;
+  }
+
+  [data-roommates-view="true"] [class*="roommates-view_tabs"] {
+    gap: 2px;
+    margin-bottom: 12px;
+    padding-bottom: 7px;
+  }
+
+  [data-roommates-view="true"] [class*="roommates-view_tabs"] button {
+    min-height: 42px;
+    padding-inline: 6px;
+    font-size: 11.5px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_topline"] {
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_topline"] h2 {
+    font-size: 17px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_topline"] p {
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_alertButton"] {
+    min-height: 40px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_viewFilters"] {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 9px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_viewFilters"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_viewFilters"] button {
+    min-height: 38px;
+    flex: 0 0 auto;
+    padding-inline: 10px;
+    font-size: 10.5px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_composer"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 13px;
+    padding: 8px;
+    border-radius: 11px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_composer"] > input {
+    grid-column: 1 / -1;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_composer"] > button {
+    grid-column: auto;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_composer"] input,
+  [data-roommates-view="true"] [class*="chore-board_composer"] select,
+  [data-roommates-view="true"] [class*="chore-board_composer"] button {
+    min-width: 0;
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_section"] + [class*="chore-board_section"] {
+    margin-top: 14px;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_chore"] {
+    min-height: 52px;
+    padding: 8px 0;
+  }
+
+  [data-roommates-view="true"] [class*="chore-board_titleButton"] {
+    min-height: 40px;
+    font-size: 13px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* UTD shell                                                              */
+  /* ---------------------------------------------------------------------- */
+
+  .unified-campus-view [class*="utd-five-tab-hub_header"] {
+    margin-bottom: 10px;
+  }
+
+  .unified-campus-view [class*="utd-five-tab-hub_header"] h1 {
+    font-size: 32px;
+  }
+
+  .unified-campus-view nav[aria-label="UTD sections"] {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    margin-bottom: 12px;
+    padding: 3px;
+    overflow: visible;
+    border-radius: 10px;
+    scrollbar-width: none;
+  }
+
+  .unified-campus-view nav[aria-label="UTD sections"] button {
+    min-width: 0;
+    min-height: 42px;
+    padding: 5px 4px;
+    border-radius: 8px;
+    font-size: 11px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* UTD Tracker                                                            */
+  /* ---------------------------------------------------------------------- */
+
+  .unified-campus-view .tracker-app--embedded,
+  .unified-campus-view .tracker-app--embedded .tracker-page {
+    min-height: 0;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+  }
+
+  .unified-campus-view .tracker-heading {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0 0 10px;
+  }
+
+  .unified-campus-view .tracker-heading h1 {
+    margin: 0 0 3px;
+    font-size: 30px;
+    line-height: 1;
+  }
+
+  .unified-campus-view .tracker-heading p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .unified-campus-view .tracker-heading-meta {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    justify-content: stretch;
+  }
+
+  .unified-campus-view .tracker-heading-meta button {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+
+  .unified-campus-view .tracker-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 0 12px;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .unified-campus-view .tracker-filters button {
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
+  .unified-campus-view .tracker-group {
+    margin-top: 12px;
+  }
+
+  .unified-campus-view .tracker-group-heading {
+    min-height: 32px;
+    margin-bottom: 0;
+    padding: 0 2px 5px;
+  }
+
+  .unified-campus-view .tracker-group-heading h2 {
+    font-size: 14px;
+  }
+
+  .unified-campus-view .tracker-row {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "copy control"
+      "week week";
+    align-items: center;
+    gap: 7px 10px;
+    min-height: 0;
+    padding: 9px 2px;
+  }
+
+  .unified-campus-view .tracker-row-copy {
+    grid-area: copy;
+    min-width: 0;
+  }
+
+  .unified-campus-view .tracker-row-title {
+    align-items: center;
+  }
+
+  .unified-campus-view .tracker-row-title h3 {
+    min-width: 0;
+    overflow: visible;
+    font-size: 13.5px;
+    line-height: 1.2;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .unified-campus-view .tracker-row-copy p {
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .unified-campus-view .tracker-remove {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  .unified-campus-view .tracker-control {
+    grid-area: control;
+    min-width: 0;
+    align-self: center;
+  }
+
+  .unified-campus-view .stepper-control {
+    width: 118px;
+    min-width: 118px;
+    height: 40px;
+  }
+
+  .unified-campus-view .stepper-control button {
+    width: 38px;
+    min-width: 38px;
+    height: 40px;
+  }
+
+  .unified-campus-view .stepper-control input {
+    width: 42px;
+    min-width: 0;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .unified-campus-view .done-control,
+  .unified-campus-view .last-done-control {
+    min-width: 44px;
+    min-height: 40px;
+  }
+
+  .unified-campus-view .tracker-week {
+    grid-area: week;
+    width: auto;
+    display: flex;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 0;
+  }
+
+  .unified-campus-view .tracker-week span {
+    width: 8px;
+    min-width: 8px;
+    height: 8px;
+    min-height: 8px;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--line-dark);
+    color: transparent;
+    font-size: 0;
+  }
+
+  .unified-campus-view .tracker-week span[data-complete="true"] {
+    background: var(--green);
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* UTD Gym                                                                */
+  /* ---------------------------------------------------------------------- */
+
+  .unified-campus-view .rcw-panel,
+  .unified-campus-view .utd-hours-panel,
+  .unified-campus-view .dhw-panel {
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .unified-campus-view .rcw-summary {
+    padding: 0 2px 12px;
+  }
+
+  .unified-campus-view .rcw-summary-copy strong {
+    font-size: 15px;
+  }
+
+  .unified-campus-view .rcw-summary-copy span,
+  .unified-campus-view .rcw-summary-hours span {
+    font-size: 10.5px;
+  }
+
+  .unified-campus-view .rcw-summary-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .unified-campus-view .rcw-summary-actions > * {
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+    padding: 0 8px;
+    overflow: hidden;
+    font-size: 10.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .unified-campus-view .rcw-summary-actions > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .unified-campus-view .four-part-section-heading {
+    margin-bottom: 9px;
+  }
+
+  .unified-campus-view .four-part-section-heading h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .unified-campus-view .rcw-plan-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+    border: 0;
+  }
+
+  .unified-campus-view .rcw-plan-grid article {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+  }
+
+  .unified-campus-view .rcw-plan-meta {
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .unified-campus-view .rcw-plan-grid h3 {
+    margin: 7px 0 4px;
+    font-size: 20px;
+  }
+
+  .unified-campus-view .rcw-plan-grid p {
+    min-height: 0;
+    font-size: 10.5px;
+  }
+
+  .unified-campus-view .gym-split-exercises {
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .unified-campus-view .gym-split-exercises span {
+    padding: 4px 6px;
+    font-size: 9px;
+  }
+
+  .unified-campus-view .rcw-plan-grid article > button {
+    min-height: 40px;
+    margin-top: 9px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* UTD Hours                                                              */
+  /* ---------------------------------------------------------------------- */
+
+  .unified-campus-view .utd-hours-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .unified-campus-view [class*="utd-discovery_shortcuts"] {
+    order: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .unified-campus-view [class*="utd-discovery_shortcuts"] button {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 7px 9px;
+    font-size: 10.5px;
+    white-space: normal;
+  }
+
+  .unified-campus-view .hours-controls {
+    order: 2;
+    display: grid;
+    gap: 7px;
+  }
+
+  .unified-campus-view .hours-controls > label {
+    min-height: 44px;
+  }
+
+  .unified-campus-view .hours-filter-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    overflow: visible;
+  }
+
+  .unified-campus-view .hours-filter-tabs button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 5px;
+    font-size: 9.5px;
+  }
+
+  .unified-campus-view [class*="utd-discovery_reset"] {
+    order: 3;
+  }
+
+  .unified-campus-view [class*="utd-discovery_days"] {
+    order: 4;
+    margin: 0;
+    padding-bottom: 5px;
+  }
+
+  .unified-campus-view .hours-toolbar {
+    order: 5;
+    justify-content: flex-start;
+    margin: 0;
+  }
+
+  .unified-campus-view .hours-toolbar > button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 8.5px;
+  }
+
+  .unified-campus-view .hours-facility-rail {
+    order: 6;
+  }
+
+  .unified-campus-view .hours-schedule,
+  .unified-campus-view .four-part-loading,
+  .unified-campus-view .four-part-empty {
+    order: 7;
+  }
+
+  .unified-campus-view .hours-links {
+    order: 8;
+  }
+
+  .unified-campus-view [class*="utd-discovery_facilities"] > div {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+    overflow: visible;
+  }
+
+  .unified-campus-view [class*="utd-discovery_facilities"] article {
+    min-width: 0;
+    width: 100%;
+    min-height: 58px;
+    padding: 8px 10px;
+  }
+
+  .unified-campus-view .hours-area-group {
+    border-radius: 10px;
+  }
+
+  .unified-campus-view .hours-area-group > header {
+    min-height: 42px;
+    padding: 8px 10px;
+  }
+
+  .unified-campus-view .hours-venue-row {
+    min-height: 0;
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 5px 9px;
+    padding: 9px 10px;
+  }
+
+  .unified-campus-view .hours-window-list {
+    grid-column: 2;
+    justify-content: flex-start;
+    gap: 3px 8px;
+  }
+
+  .unified-campus-view .hours-links {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px 12px;
+    font-size: 9px;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* UTD Dining                                                             */
+  /* ---------------------------------------------------------------------- */
+
+  .unified-campus-view .dhw-date-bar {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 7px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+  }
+
+  .unified-campus-view .dhw-date-bar > button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .unified-campus-view .dhw-date-bar strong {
+    font-size: 22px;
+  }
+
+  .unified-campus-view .dhw-period-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    overflow: visible;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .unified-campus-view .dhw-period-tabs button {
+    min-width: 0;
+    min-height: 42px;
+    padding: 5px 3px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+    font-size: 9.5px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .unified-campus-view .dhw-period-tabs button:first-child {
+    border-radius: 9px 0 0 9px;
+  }
+
+  .unified-campus-view .dhw-period-tabs button:last-child {
+    border-right: 0;
+    border-radius: 0 9px 9px 0;
+  }
+
+  .unified-campus-view .dhw-menu-tools {
+    display: grid;
+    gap: 8px;
+  }
+
+  .unified-campus-view .dhw-serving-summary span {
+    font-size: 8px;
+  }
+
+  .unified-campus-view .dhw-serving-summary strong {
+    font-size: 21px;
+  }
+
+  .unified-campus-view .dhw-serving-summary small {
+    font-size: 10px;
+  }
+
+  .unified-campus-view .dhw-menu-tools label {
+    min-height: 44px;
+  }
+
+  .unified-campus-view .dhw-diet-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    overflow: visible;
+  }
+
+  .unified-campus-view .dhw-diet-filters button {
+    min-height: 36px;
+    flex: 0 0 auto;
+    padding: 0 9px;
+    font-size: 9.5px;
+  }
+
+  .unified-campus-view .dhw-menu-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .unified-campus-view .dhw-menu-grid > section {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .unified-campus-view .dhw-category-heading {
+    min-height: 40px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .unified-campus-view .dhw-category-heading h3 {
+    font-size: 14px;
+  }
+
+  .unified-campus-view .dhw-item-list article {
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .unified-campus-view .dhw-item-list strong {
+    font-size: 12px;
+  }
+
+  .unified-campus-view .dhw-item-list article > div:last-child {
+    max-width: 45%;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* More, sheets, dialogs                                                  */
+  /* ---------------------------------------------------------------------- */
+
+  .unified-more-view > .unified-section-header,
+  .unified-campus-view > .unified-section-header {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .unified-more-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .unified-more-list > button {
+    width: 100%;
+    min-height: 56px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    text-align: left;
+  }
+
+  .sheet-backdrop,
+  .tracker-dialog-backdrop {
+    align-items: end;
+    padding: 0;
+    overscroll-behavior: contain;
+  }
+
+  .add-sheet,
+  dialog.lifeos-modal-sheet,
+  .tracker-dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)));
+    margin: auto 0 0;
+    padding: 24px var(--m-gutter) calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .field input,
+  .field select,
+  .field textarea,
+  .tracker-dialog input,
+  .tracker-dialog select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .form-row,
+  .form-row-three {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .form-actions {
+    position: sticky;
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    z-index: 2;
+    margin: 4px calc(-1 * var(--m-gutter)) calc(-16px - env(safe-area-inset-bottom));
+    padding: 9px var(--m-gutter) calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+}
+
+@media (max-width: 380px) {
+  :root {
+    --m-gutter: 12px;
+  }
+
+  [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"] button,
+  .unified-campus-view nav[aria-label="UTD sections"] button {
+    font-size: 10px;
+  }
+
+  .unified-campus-view .stepper-control {
+    width: 108px;
+    min-width: 108px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .sidebar {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    margin-left: 0;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    display: block;
+    padding: 6px 18px max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-quick-add,
+  .mobile-calendar-next-up {
+    transition: none;
+  }
+}
