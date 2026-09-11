@@ -44,10 +44,42 @@ function sortHiddenEvents(events: UtdEventCandidate[]): UtdEventCandidate[] {
   ));
 }
 
+interface AssignedEvent {
+  event: UtdEventCandidate;
+  lane: number;
+}
+
+function preferredVisibleLanes(assigned: AssignedEvent[], visibleCount: number): number[] {
+  const scores = new Map<number, { max: number; total: number; firstStart: number }>();
+  for (const item of assigned) {
+    const weight = priorityWeight(item.event);
+    const start = parsedRange(item.event).start;
+    const current = scores.get(item.lane);
+    scores.set(item.lane, {
+      max: Math.max(current?.max ?? Number.NEGATIVE_INFINITY, weight),
+      total: (current?.total ?? 0) + weight,
+      firstStart: Math.min(current?.firstStart ?? Number.POSITIVE_INFINITY, start),
+    });
+  }
+
+  return [...scores.entries()]
+    .sort((left, right) => (
+      right[1].max - left[1].max
+      || right[1].total - left[1].total
+      || left[1].firstStart - right[1].firstStart
+      || left[0] - right[0]
+    ))
+    .slice(0, visibleCount)
+    .map(([lane]) => lane)
+    .sort((left, right) => left - right);
+}
+
 /**
  * Packs only genuinely-overlapping event groups together. A crowded noon block
  * must not make an unrelated 4 PM event narrow. When a collision group exceeds
  * maxStack, the final visual lane is reserved for a compact "+N more" control.
+ * Priority determines which source lanes remain visible so a Must Attend or
+ * High Value event is not hidden merely because it received a later lane.
  */
 export function layoutUpcomingTimedEvents(
   events: UtdEventCandidate[],
@@ -84,7 +116,7 @@ export function layoutUpcomingTimedEvents(
 
   groups.forEach((group, groupIndex) => {
     const laneEnds: number[] = [];
-    const assigned = group.map((event) => {
+    const assigned: AssignedEvent[] = group.map((event) => {
       const { start, end } = parsedRange(event);
       let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
       if (lane === -1) lane = laneEnds.length;
@@ -95,17 +127,19 @@ export function layoutUpcomingTimedEvents(
     const laneCount = Math.max(1, laneEnds.length);
     const groupId = `group-${groupIndex}-${group[0]?.externalId ?? "event"}`;
     if (laneCount <= stack) {
-      for (const item of assigned) {
-        layouts.push({ ...item, laneCount, groupId });
-      }
+      for (const item of assigned) layouts.push({ ...item, laneCount, groupId });
       return;
     }
 
-    const visibleEventLanes = stack - 1;
-    const hidden = assigned.filter((item) => item.lane >= visibleEventLanes).map((item) => item.event);
+    const visibleSourceLanes = preferredVisibleLanes(assigned, stack - 1);
+    const visibleLaneSet = new Set(visibleSourceLanes);
+    const visualLaneBySource = new Map(visibleSourceLanes.map((lane, index) => [lane, index]));
+    const hidden = assigned.filter((item) => !visibleLaneSet.has(item.lane)).map((item) => item.event);
+
     for (const item of assigned) {
-      if (item.lane >= visibleEventLanes) continue;
-      layouts.push({ ...item, laneCount: stack, groupId });
+      const visualLane = visualLaneBySource.get(item.lane);
+      if (visualLane === undefined) continue;
+      layouts.push({ event: item.event, lane: visualLane, laneCount: stack, groupId });
     }
 
     const starts = group.map((event) => parsedRange(event).start);
