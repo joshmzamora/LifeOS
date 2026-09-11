@@ -91,6 +91,34 @@
   html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] button {
     min-width: 44px;
   }
+
+  html[data-lifeos-standalone="true"] :where(.view-header h1, .unified-section-header h1) {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button :where(strong, small) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 420px) {
+  html[data-lifeos-standalone="true"] .section-heading {
+    align-items: flex-start;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading span {
+    max-width: 48%;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
