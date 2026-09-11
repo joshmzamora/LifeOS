@@ -61,6 +61,15 @@ describe("Upcoming calendar view", () => {
     expect(css).toContain(".categoryGrid");
   });
 
+  it("supports slash-to-search without cluttering the visible toolbar", () => {
+    const view = read("./upcoming-view.tsx");
+
+    expect(view).toContain('event.key !== "/"');
+    expect(view).toContain('[aria-label="Upcoming search and filters"] input');
+    expect(view).toContain("input.focus()");
+    expect(view).toContain("input.select()");
+  });
+
   it("loads AI-ingested discovery events separately from My Calendar with batched availability", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const route = read("../app/api/upcoming/events/route.ts");
