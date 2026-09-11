@@ -1,16 +1,28 @@
 @import "./lifeos-ui-legacy.css";
 
 /* Upcoming lives inside UTD. Roommates now owns chores and calendar comparison. */
-.unified-more-list > button:first-child {
-  display: none;
-}
-
+.unified-more-list > button:first-child { display: none; }
 [data-calendar-profile-compare-action="true"],
-[data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] > button:nth-child(3) {
-  display: none !important;
-}
+[data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] > button:nth-child(3) { display: none !important; }
 
+/* One restrained desktop visual language: warm canvas, quiet borders, dense controls. */
 @media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] {
+    --lifeos-desktop-radius: 12px;
+    --lifeos-desktop-radius-sm: 9px;
+    --lifeos-desktop-shadow: 0 1px 2px rgba(20, 32, 27, .035), 0 8px 24px rgba(20, 32, 27, .025);
+  }
+
+  html[data-lifeos-desktop-web="true"] body {
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html[data-lifeos-desktop-web="true"] :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--green) 62%, transparent);
+    outline-offset: 2px;
+  }
+
   html[data-lifeos-desktop-web="true"] .sidebar {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -21,18 +33,15 @@
     margin-bottom: 16px;
   }
 
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] {
-    margin-top: 0 !important;
-  }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] { margin-top: 0 !important; }
+  html[data-lifeos-desktop-web="true"] .desktop-web-tools { margin-top: 0; }
+  html[data-lifeos-desktop-web="true"] .local-note { flex: 0 0 auto; margin-top: auto; }
 
-  html[data-lifeos-desktop-web="true"] .desktop-web-tools {
-    margin-top: 0;
+  /* Make navigation feel like one application instead of a stack of independent pills. */
+  html[data-lifeos-desktop-web="true"] .sidebar :where(.nav-item, button) {
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 90ms ease;
   }
-
-  html[data-lifeos-desktop-web="true"] .local-note {
-    flex: 0 0 auto;
-    margin-top: auto;
-  }
+  html[data-lifeos-desktop-web="true"] .sidebar :where(.nav-item, button):active { transform: scale(.985); }
 
   html[data-lifeos-desktop-web="true"] .unified-more-view {
     width: min(100%, 1040px);
@@ -41,96 +50,83 @@
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header {
-    min-height: 104px;
+    min-height: 96px;
     display: grid;
     align-content: end;
-    margin-bottom: 20px;
-    padding: 0 0 18px;
+    margin-bottom: 18px;
+    padding: 0 0 16px;
     border-bottom: 1px solid var(--lifeos-desktop-border, var(--line));
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header > span {
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     color: var(--green);
     font-size: 10px;
     font-weight: 760;
-    letter-spacing: .09em;
+    letter-spacing: .1em;
     text-transform: uppercase;
   }
 
-  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header h1 {
-    margin: 0 0 5px;
+  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header h1,
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] > header:first-child h1 {
+    margin: 0;
     color: var(--ink);
-    font-size: clamp(40px, 3vw, 48px);
-    font-weight: 740;
-    line-height: 1;
-    letter-spacing: -.055em;
+    font-size: clamp(36px, 3vw, 46px);
+    font-weight: 735;
+    line-height: 1.02;
+    letter-spacing: -.05em;
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header p {
-    margin: 0;
+    margin: 6px 0 0;
+    max-width: 620px;
     color: var(--ink-soft);
     font-size: 13px;
+    line-height: 1.5;
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 9px;
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-list > button {
-    min-height: 92px;
+    min-height: 84px;
     display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) 20px;
+    grid-template-columns: 36px minmax(0, 1fr) 18px;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 13px 15px;
     border: 1px solid var(--lifeos-desktop-border, var(--line));
-    border-radius: 14px;
+    border-radius: var(--lifeos-desktop-radius);
     background: var(--surface);
     color: var(--ink);
     cursor: pointer;
     text-align: left;
-    box-shadow: 0 2px 8px rgba(20, 32, 27, .025);
-    transition: border-color 120ms ease, background 120ms ease, transform 100ms ease;
+    box-shadow: var(--lifeos-desktop-shadow);
+    transition: border-color 120ms ease, background 120ms ease, transform 90ms ease, box-shadow 120ms ease;
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-list > button:hover {
-    border-color: color-mix(in srgb, var(--green) 24%, var(--line));
-    background: color-mix(in srgb, var(--green-soft) 34%, var(--surface));
+    border-color: color-mix(in srgb, var(--green) 25%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 22%, var(--surface));
+    box-shadow: 0 1px 2px rgba(20,32,27,.04), 0 10px 28px rgba(20,32,27,.04);
   }
-
-  html[data-lifeos-desktop-web="true"] .unified-more-list > button:active {
-    transform: scale(.99);
-  }
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button:active { transform: scale(.992); }
 
   html[data-lifeos-desktop-web="true"] .unified-more-list > button > svg:first-child {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     padding: 9px;
-    border-radius: 11px;
+    border-radius: var(--lifeos-desktop-radius-sm);
     background: var(--green-soft);
     color: var(--green);
   }
 
-  html[data-lifeos-desktop-web="true"] .unified-more-list > button > span {
-    min-width: 0;
-    display: grid;
-    gap: 3px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .unified-more-list > button strong {
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  html[data-lifeos-desktop-web="true"] .unified-more-list > button small {
-    color: var(--ink-soft);
-    font-size: 11px;
-    line-height: 1.35;
-  }
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button > span { min-width: 0; display: grid; gap: 3px; }
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button strong { color: var(--ink); font-size: 14px; font-weight: 690; letter-spacing: -.01em; }
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button small { color: var(--ink-soft); font-size: 11px; line-height: 1.4; }
 
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] {
     width: min(100%, 1180px);
@@ -139,28 +135,30 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] > header:first-child {
-    min-height: 88px;
+    min-height: 82px;
     display: flex;
     align-items: flex-end;
-    padding: 0 0 16px;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] > header:first-child h1 {
-    margin: 0;
-    font-size: clamp(40px, 3vw, 48px);
-    font-weight: 740;
-    line-height: 1;
-    letter-spacing: -.055em;
+    padding: 0 0 15px;
   }
 
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label="Choose upcoming time range"],
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav[aria-label="Filter upcoming events by topic"] {
     max-width: 100%;
+    scrollbar-width: thin;
+  }
+
+  /* Keep dense data surfaces readable without turning every item into a floating card. */
+  html[data-lifeos-desktop-web="true"] :where(.workspace, main) :where(input, select, textarea) {
+    border-radius: var(--lifeos-desktop-radius-sm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-lifeos-desktop-web="true"] *,
+    html[data-lifeos-desktop-web="true"] *::before,
+    html[data-lifeos-desktop-web="true"] *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
   }
 }
 
 @media (min-width: 900px) and (max-width: 1120px) {
-  html[data-lifeos-desktop-web="true"] .unified-more-list {
-    grid-template-columns: 1fr;
-  }
+  html[data-lifeos-desktop-web="true"] .unified-more-list { grid-template-columns: 1fr; }
 }
