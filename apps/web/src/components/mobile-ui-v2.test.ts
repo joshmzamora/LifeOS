@@ -15,7 +15,7 @@ describe("LifeOS mobile UI v2", () => {
     expect(page).not.toContain('import "./mobile-calendar-polish.css"');
   });
 
-  it("builds a safe-area-aware app shell and bottom navigation", () => {
+  it("builds a safe-area-aware app shell and a forced five-column bottom navigation", () => {
     const mobile = read("../app/mobile-lifeos-v2.css");
     const navigation = read("./navigation-simple.module.css");
 
@@ -24,9 +24,10 @@ describe("LifeOS mobile UI v2", () => {
     expect(mobile).toContain(".mobile-nav-wrap");
     expect(mobile).toContain(".mobile-quick-add");
     expect(mobile).toContain("padding:\n      max(14px, env(safe-area-inset-top))");
-    expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important");
+    expect(navigation).toContain("grid-auto-flow: column");
     expect(navigation).toContain("min-height: 58px");
-    expect(navigation).toContain("font-size: 10.5px");
+    expect(navigation).toContain("font-size: 10px");
   });
 
   it("owns the major mobile surfaces instead of only patching Calendar", () => {
