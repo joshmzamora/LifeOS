@@ -1,3 +1,5 @@
+@import "./lifeos-ui-finish.css";
+
 @media (max-width: 720px) {
   html[data-lifeos-standalone="true"] [aria-label="UTD dining"] [role="tablist"] > button,
   html[data-lifeos-standalone="true"] [aria-labelledby="utd-full-menu-title"] [role="tablist"] > button {
