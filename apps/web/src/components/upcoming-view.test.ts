@@ -48,7 +48,7 @@ describe("Upcoming calendar view", () => {
     expect(css).toContain(".agendaEvent");
   });
 
-  it("loads AI-ingested discovery events separately from My Calendar", () => {
+  it("loads AI-ingested discovery events separately from My Calendar with batched availability", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const route = read("../app/api/upcoming/events/route.ts");
     const worker = read("../worker/lifeos-user-with-calendar-feed.ts");
@@ -56,7 +56,8 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain('fetch("/api/upcoming/events"');
     expect(calendar).toContain("mergeDiscoveryEvents");
     expect(route).toContain('"https://lifeos.internal/upcoming-events"');
-    expect(route).toContain("calendar-availability");
+    expect(route).toContain('"https://lifeos.internal/snapshot"');
+    expect(route).toContain("calendarAvailability(snapshot");
     expect(worker).toContain("upcoming_event_candidates");
     expect(worker).toContain("ai-discovery");
     expect(worker).toContain("must_attend");
