@@ -162,3 +162,118 @@
 @media (min-width: 900px) and (max-width: 1120px) {
   html[data-lifeos-desktop-web="true"] .unified-more-list { grid-template-columns: 1fr; }
 }
+
+/* Mobile resolves after the older native layers so secondary screens feel as intentional as Today. */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] {
+    --lifeos-mobile-section-gap: 14px;
+    --lifeos-mobile-secondary-radius: 14px;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html[data-lifeos-standalone="true"] :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--green) 68%, transparent) !important;
+    outline-offset: 2px !important;
+  }
+
+  html[data-lifeos-standalone="true"] :where(button, a) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-view,
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-view > .unified-section-header,
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] > header:first-child {
+    min-height: 78px;
+    margin: 0 0 var(--lifeos-mobile-section-gap);
+    padding: 4px 0 12px;
+    border-bottom: 1px solid var(--lifeos-mobile-border, var(--line));
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-view > .unified-section-header h1,
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] > header:first-child h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(32px, 9.5vw, 40px);
+    font-weight: 735;
+    line-height: 1;
+    letter-spacing: -.05em;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-view > .unified-section-header p {
+    margin: 5px 0 0;
+    color: var(--ink-soft);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button {
+    min-height: 72px;
+    padding: 11px 12px;
+    border-radius: var(--lifeos-mobile-secondary-radius);
+    box-shadow: 0 2px 10px rgba(20, 32, 27, .035);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button:active {
+    transform: scale(.985);
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label="Choose upcoming time range"],
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label="Filter upcoming events by topic"] {
+    width: calc(100% + (var(--lifeos-mobile-gutter, 16px) * 2));
+    max-width: none;
+    margin-inline: calc(var(--lifeos-mobile-gutter, 16px) * -1);
+    padding-inline: var(--lifeos-mobile-gutter, 16px);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label="Choose upcoming time range"]::-webkit-scrollbar,
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label="Filter upcoming events by topic"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-lifeos-standalone="true"] *,
+    html[data-lifeos-standalone="true"] *::before,
+    html[data-lifeos-standalone="true"] *::after {
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+      animation-duration: .01ms !important;
+    }
+  }
+}
+
+/* Give iPad-sized layouts breathing room without inheriting desktop scale too early. */
+@media (min-width: 721px) and (max-width: 899px) {
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-inline: clamp(22px, 4vw, 36px);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-view,
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] {
+    width: min(100%, 760px);
+    margin-inline: auto;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
