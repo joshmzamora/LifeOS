@@ -12,6 +12,7 @@ import {
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate, UpcomingEventPriority } from "@/lib/integrations/utd/localist";
 import { dedupeUpcomingEvents } from "@/lib/integrations/utd/upcoming-radar";
+import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { ModalSheet } from "./modal-sheet";
 import styles from "./upcoming-calendar-view.module.css";
@@ -97,6 +98,12 @@ function eventTime(event: UtdEventCandidate): string {
   if (event.allDay) return "All day";
   const start = new Date(event.start);
   const end = new Date(event.end);
+  return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+}
+
+function conflictTime(startValue: string, endValue: string): string {
+  const start = new Date(startValue);
+  const end = new Date(endValue);
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
@@ -191,6 +198,8 @@ export function UpcomingCalendarView({
   const [query, setQuery] = useState("");
   const [displayMode, setDisplayMode] = useState<DisplayMode>("calendar");
   const [selected, setSelected] = useState<UtdEventCandidate | null>(null);
+  const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -241,6 +250,33 @@ export function UpcomingCalendarView({
     // Load once when this calendar is mounted; caches handle repeat visits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!selected || eventIsInCalendar(selected, calendarEvents)) {
+      setAvailability(null);
+      setAvailabilityLoading(false);
+      return;
+    }
+    let active = true;
+    setAvailability(null);
+    setAvailabilityLoading(true);
+    void fetch("/api/calendar/availability", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        [WORKSPACE_HEADER]: getWorkspaceId(),
+      },
+      body: JSON.stringify({ start: selected.start, end: selected.end }),
+    })
+      .then(async (result) => {
+        if (!result.ok) throw new Error("Availability unavailable");
+        return result.json() as Promise<CalendarAvailability>;
+      })
+      .then((next) => { if (active) setAvailability(next); })
+      .catch(() => { if (active) setAvailability(null); })
+      .finally(() => { if (active) setAvailabilityLoading(false); });
+    return () => { active = false; };
+  }, [calendarEvents, selected]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -403,6 +439,19 @@ export function UpcomingCalendarView({
           <div className={styles.detailBody}>
             <p><strong>{new Date(selected.start).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</strong> · {eventTime(selected)}</p>
             {selected.location && <p>{selected.location}</p>}
+            {!eventIsInCalendar(selected, calendarEvents) && (
+              <div className={styles.availability} data-state={availabilityLoading ? "checking" : availability?.free ? "free" : availability ? "busy" : "unknown"}>
+                <strong>{availabilityLoading ? "Checking My Calendar…" : availability?.free ? "You’re free" : availability ? "Schedule conflict" : "Availability unavailable"}</strong>
+                {availability && !availability.free && (
+                  <div>
+                    {availability.conflicts.slice(0, 3).map((conflict) => (
+                      <span key={`${conflict.kind}-${conflict.id}-${conflict.start}`}>{conflict.title} · {conflictTime(conflict.start, conflict.end)}</span>
+                    ))}
+                    {availability.conflicts.length > 3 && <span>+{availability.conflicts.length - 3} more conflict{availability.conflicts.length - 3 === 1 ? "" : "s"}</span>}
+                  </div>
+                )}
+              </div>
+            )}
             {selected.priorityReason && <p className={styles.why}><strong>Why:</strong> {selected.priorityReason}</p>}
             {selected.description && <p>{selected.description}</p>}
           </div>
@@ -415,7 +464,13 @@ export function UpcomingCalendarView({
               onClick={() => void addSelected()}
             >
               <Plus size={15} />
-              {eventIsInCalendar(selected, calendarEvents) ? "Already in My Calendar" : adding ? "Adding…" : "Add to My Calendar"}
+              {eventIsInCalendar(selected, calendarEvents)
+                ? "Already in My Calendar"
+                : adding
+                  ? "Adding…"
+                  : availability && !availability.free
+                    ? "Add anyway"
+                    : "Add to My Calendar"}
             </button>
           </div>
         </ModalSheet>
