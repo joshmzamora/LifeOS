@@ -1,6 +1,6 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
-import { renderLifeOSClassCalendar } from "../lib/integrations/calendar-feed/ics";
+import { renderLifeOSCalendar } from "../lib/integrations/calendar-feed/ics";
 import { WORKSPACE_ID_PATTERN } from "../lib/storage/workspace-identity";
 
 interface CalendarFeedConfig {
@@ -77,7 +77,7 @@ export class LifeOSCalendarFeed extends DurableObject<CloudflareEnv> {
       const response = await this.bindings.LIFEOS_USERS.get(id).fetch("https://lifeos.internal/snapshot");
       if (!response.ok) return new Response("Calendar feed unavailable", { status: 502 });
       const snapshot = await response.json() as LifeOSSnapshot;
-      const calendar = renderLifeOSClassCalendar(snapshot, config.profileLabel);
+      const calendar = renderLifeOSCalendar(snapshot, config.profileLabel);
       const fileLabel = config.profileLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "calendar";
       const headers = new Headers({
         "content-type": "text/calendar; charset=utf-8",

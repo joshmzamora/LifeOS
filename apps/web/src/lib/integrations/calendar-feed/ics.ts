@@ -77,7 +77,7 @@ function recurrenceRule(event: Event): string | null {
   const days = (event.recurrence.daysOfWeek ?? [])
     .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
     .map((day) => WEEKDAYS[day]);
-  const parts = [`FREQ=WEEKLY`, `INTERVAL=${interval}`];
+  const parts = ["FREQ=WEEKLY", `INTERVAL=${interval}`];
   if (days.length > 0) parts.push(`BYDAY=${days.join(",")}`);
   if (event.recurrence.until) {
     const until = utcDateTime(event.recurrence.until);
@@ -99,6 +99,7 @@ function eventLines(event: Event): string[] {
   const stamp = utcDateTime(event.updatedAt || event.createdAt) ?? utcDateTime(new Date().toISOString());
   const rule = recurrenceRule(event);
   const location = eventLocation(event);
+  const category = event.category.trim() || "LifeOS";
 
   return [
     "BEGIN:VEVENT",
@@ -110,7 +111,7 @@ function eventLines(event: Event): string[] {
     ...(rule ? [`RRULE:${rule}`] : []),
     ...(location ? [`LOCATION:${escapeText(location)}`] : []),
     ...(event.notes ? [`DESCRIPTION:${escapeText(event.notes)}`] : []),
-    `CATEGORIES:${escapeText(CLASS_CATEGORY)}`,
+    `CATEGORIES:${escapeText(category)}`,
     "END:VEVENT",
   ];
 }
@@ -138,27 +139,43 @@ function timeZoneLines(): string[] {
   ];
 }
 
-export function classCalendarEvents(snapshot: LifeOSSnapshot): Event[] {
-  return snapshot.events
-    .filter((event) => event.category === CLASS_CATEGORY && event.schedulingType === "fixed")
-    .sort((left, right) => left.start.localeCompare(right.start) || left.title.localeCompare(right.title));
-}
-
-export function renderLifeOSClassCalendar(snapshot: LifeOSSnapshot, profileLabel: string): string {
+function renderCalendar(events: Event[], profileLabel: string, productName: string): string {
   const label = profileLabel.trim() || "LifeOS";
   const calendarName = `LifeOS - ${label}`;
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//LifeOS//Class Calendar//EN",
+    `PRODID:-//LifeOS//${productName}//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeText(calendarName)}`,
     `X-WR-TIMEZONE:${CALENDAR_TIME_ZONE}`,
     "X-PUBLISHED-TTL:PT4H",
     ...timeZoneLines(),
-    ...classCalendarEvents(snapshot).flatMap(eventLines),
+    ...events.flatMap(eventLines),
     "END:VCALENDAR",
   ];
   return `${lines.map(foldLine).join("\r\n")}\r\n`;
+}
+
+export function calendarEvents(snapshot: LifeOSSnapshot): Event[] {
+  return snapshot.events
+    .filter((event) => Number.isFinite(Date.parse(event.start)) && Number.isFinite(Date.parse(event.end)))
+    .sort((left, right) => left.start.localeCompare(right.start) || left.title.localeCompare(right.title));
+}
+
+export function classCalendarEvents(snapshot: LifeOSSnapshot): Event[] {
+  return snapshot.events
+    .filter((event) => event.category === CLASS_CATEGORY && event.schedulingType === "fixed")
+    .filter((event) => !event.notes?.includes("UTD event ID:"))
+    .sort((left, right) => left.start.localeCompare(right.start) || left.title.localeCompare(right.title));
+}
+
+export function renderLifeOSCalendar(snapshot: LifeOSSnapshot, profileLabel: string): string {
+  return renderCalendar(calendarEvents(snapshot), profileLabel, "Calendar");
+}
+
+// Kept for any callers that still explicitly need a classes-only export.
+export function renderLifeOSClassCalendar(snapshot: LifeOSSnapshot, profileLabel: string): string {
+  return renderCalendar(classCalendarEvents(snapshot), profileLabel, "Class Calendar");
 }

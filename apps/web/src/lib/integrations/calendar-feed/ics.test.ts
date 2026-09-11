@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { classCalendarEvents, renderLifeOSClassCalendar } from "./ics";
+import {
+  calendarEvents,
+  classCalendarEvents,
+  renderLifeOSCalendar,
+  renderLifeOSClassCalendar,
+} from "./ics";
 
 const snapshot: LifeOSSnapshot = {
   schemaVersion: 2,
@@ -26,6 +31,17 @@ const snapshot: LifeOSSnapshot = {
       },
     },
     {
+      id: "campus-1",
+      createdAt: "2026-08-20T12:00:00.000Z",
+      updatedAt: "2026-08-21T12:00:00.000Z",
+      title: "Engineering networking night",
+      start: "2026-09-18T18:00:00-05:00",
+      end: "2026-09-18T20:00:00-05:00",
+      category: "UT Dallas",
+      schedulingType: "fixed",
+      notes: "UTD event ID: localist-123",
+    },
+    {
       id: "personal-1",
       createdAt: "2026-08-20T12:00:00.000Z",
       updatedAt: "2026-08-21T12:00:00.000Z",
@@ -38,17 +54,27 @@ const snapshot: LifeOSSnapshot = {
   ],
 };
 
-describe("LifeOS class calendar feed", () => {
-  it("exports only fixed UT Dallas classes", () => {
-    expect(classCalendarEvents(snapshot).map((event) => event.id)).toEqual(["class-1"]);
-    const ics = renderLifeOSClassCalendar(snapshot, "Josh");
+describe("LifeOS calendar feed", () => {
+  it("exports every valid LifeOS calendar event", () => {
+    expect(calendarEvents(snapshot).map((event) => event.id)).toEqual(["class-1", "personal-1", "campus-1"]);
+    const ics = renderLifeOSCalendar(snapshot, "Josh");
     expect(ics).toContain("X-WR-CALNAME:LifeOS - Josh");
     expect(ics).toContain("SUMMARY:ENGR 2300 · Linear Algebra");
+    expect(ics).toContain("SUMMARY:Dinner");
+    expect(ics).toContain("SUMMARY:Engineering networking night");
+    expect(ics).toContain("CATEGORIES:Personal");
+  });
+
+  it("keeps the explicit class-only helper for callers that still need it", () => {
+    expect(classCalendarEvents(snapshot).map((event) => event.id)).toEqual(["class-1"]);
+    const ics = renderLifeOSClassCalendar(snapshot, "Josh");
+    expect(ics).toContain("SUMMARY:ENGR 2300 · Linear Algebra");
     expect(ics).not.toContain("SUMMARY:Dinner");
+    expect(ics).not.toContain("SUMMARY:Engineering networking night");
   });
 
   it("keeps recurring class times in America/Chicago and emits a weekly rule", () => {
-    const ics = renderLifeOSClassCalendar(snapshot, "Josh");
+    const ics = renderLifeOSCalendar(snapshot, "Josh");
     expect(ics).toContain("DTSTART;TZID=America/Chicago:20260825T083000");
     expect(ics).toContain("DTEND;TZID=America/Chicago:20260825T094500");
     expect(ics).toContain("RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,TH;UNTIL=20261210T055959Z");
@@ -61,14 +87,14 @@ describe("LifeOS class calendar feed", () => {
         ? { ...event, recurrence: event.recurrence ? { ...event.recurrence, interval: Number.NaN } : undefined }
         : event),
     };
-    const ics = renderLifeOSClassCalendar(invalidIntervalSnapshot, "Josh");
+    const ics = renderLifeOSCalendar(invalidIntervalSnapshot, "Josh");
     expect(ics).toContain("RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=TU,TH");
     expect(ics).not.toContain("INTERVAL=NaN");
   });
 
   it("uses stable event ids so Outlook updates instead of duplicating", () => {
-    const first = renderLifeOSClassCalendar(snapshot, "Josh");
-    const second = renderLifeOSClassCalendar(snapshot, "Josh");
+    const first = renderLifeOSCalendar(snapshot, "Josh");
+    const second = renderLifeOSCalendar(snapshot, "Josh");
     expect(first).toContain("UID:lifeos-class-1@lifeos");
     expect(second).toContain("UID:lifeos-class-1@lifeos");
   });

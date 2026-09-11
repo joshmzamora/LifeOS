@@ -5,6 +5,7 @@ import { requestApplyLifeChangeProposal, requestManualProposal } from "@/lib/com
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
+import { CalendarKindSwitcher } from "./calendar-kind-switcher";
 
 function seedStorageKey(workspaceId: string, profileId: string, version: number): string {
   return `lifeos.personal-profile.seed.${workspaceId}.${profileId}.v${version}`;
@@ -100,5 +101,5 @@ export function PersonalProfileBootstrap() {
       });
   }, []);
 
-  return null;
+  return <CalendarKindSwitcher />;
 }
