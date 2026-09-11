@@ -15,10 +15,17 @@ interface UpcomingViewProps {
 export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) {
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [weekStartsOn, setWeekStartsOn] = useState<0 | 1>(DEFAULT_PREFERENCES.weekStartsOn);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setWeekStartsOn(loadPreferences(window.localStorage).weekStartsOn);
+    const frame = window.requestAnimationFrame(() => {
+      setWeekStartsOn(loadPreferences(window.localStorage).weekStartsOn);
+      setReady(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  if (!ready) return null;
 
   return (
     <UpcomingCalendarView

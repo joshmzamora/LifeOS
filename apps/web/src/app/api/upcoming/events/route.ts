@@ -1,6 +1,7 @@
+import type { LifeOSSnapshot } from "@lifeos/core";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
+import { calendarAvailability, type CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
 
 function workspaceId(request: Request): string | null {
@@ -45,21 +46,22 @@ async function forward(request: Request): Promise<Response> {
 
   const payload = await response.json() as { events?: UtdEventCandidate[]; stored?: number; [key: string]: unknown };
   const events = Array.isArray(payload.events) ? payload.events : [];
-  const items = await Promise.all(events.map(async (event) => {
+  let snapshot: LifeOSSnapshot | null = null;
+  try {
+    const snapshotResponse = await stub.fetch("https://lifeos.internal/snapshot", { method: "GET" });
+    if (snapshotResponse.ok) snapshot = await snapshotResponse.json() as LifeOSSnapshot;
+  } catch {
+    snapshot = null;
+  }
+
+  const items: Array<{ event: UtdEventCandidate; availability: CalendarAvailability | null }> = events.map((event) => {
+    if (!snapshot) return { event, availability: null };
     try {
-      const availabilityResponse = await stub.fetch("https://lifeos.internal/calendar-availability", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ start: event.start, end: event.end }),
-      });
-      const availability = availabilityResponse.ok
-        ? await availabilityResponse.json() as CalendarAvailability
-        : null;
-      return { event, availability };
+      return { event, availability: calendarAvailability(snapshot, event.start, event.end) };
     } catch {
       return { event, availability: null };
     }
-  }));
+  });
 
   return Response.json(
     { ...payload, items },
