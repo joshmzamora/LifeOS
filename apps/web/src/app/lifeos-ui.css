@@ -333,3 +333,103 @@
     opacity: .5;
   }
 }
+
+/* Fourth pass: quiet navigation hierarchy, readable fields, and smoother dense-content behavior. */
+:where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"]) ::selection {
+  background: color-mix(in srgb, var(--green-soft) 78%, transparent);
+  color: var(--ink);
+}
+
+:where(html[data-lifeos-desktop-web="true"], html[data-lifeos-standalone="true"])
+  :where(input, select, textarea) {
+  caret-color: var(--green);
+}
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .workspace {
+    scrollbar-gutter: stable;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink-soft) 24%, transparent) transparent;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar::-webkit-scrollbar { width: 8px; }
+  html[data-lifeos-desktop-web="true"] .sidebar::-webkit-scrollbar-track { background: transparent; }
+  html[data-lifeos-desktop-web="true"] .sidebar::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink-soft) 24%, transparent);
+    background-clip: padding-box;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar :where(.nav-item, button)[aria-current="page"],
+  html[data-lifeos-desktop-web="true"] .sidebar :where(.nav-item, button)[aria-selected="true"] {
+    position: relative;
+    font-weight: 680;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar :where(.nav-item, button)[aria-current="page"]::before,
+  html[data-lifeos-desktop-web="true"] .sidebar :where(.nav-item, button)[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    inset-block: 9px;
+    inset-inline-start: 2px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--green);
+  }
+
+  html[data-lifeos-desktop-web="true"] :where(.workspace, main) :where(input, select, textarea) {
+    transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  }
+
+  html[data-lifeos-desktop-web="true"] :where(.workspace, main) :where(input, select, textarea):focus {
+    border-color: color-mix(in srgb, var(--green) 32%, var(--line));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-soft) 55%, transparent);
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button:focus-visible {
+    border-color: color-mix(in srgb, var(--green) 34%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 18%, var(--surface));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] nav :where(button, [role="tab"]):not([aria-selected="true"]):not([aria-pressed="true"]):hover {
+      background: color-mix(in srgb, var(--green-soft) 22%, var(--surface));
+      border-color: color-mix(in srgb, var(--green) 18%, var(--line));
+    }
+  }
+}
+
+@media (max-width: 899px) {
+  html[data-lifeos-standalone="true"] :where(input, textarea, select) {
+    font-size: max(16px, 1em);
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button strong,
+  html[data-lifeos-standalone="true"] .unified-more-list > button small {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav :where(button, [role="tab"]) {
+    scroll-snap-align: start;
+  }
+
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label="Choose upcoming time range"],
+  html[data-lifeos-standalone="true"] [data-upcoming-view="true"] nav[aria-label="Filter upcoming events by topic"] {
+    scroll-snap-type: inline proximity;
+  }
+
+  html[data-lifeos-standalone="true"] .unified-more-list > button:focus-visible {
+    background: color-mix(in srgb, var(--green-soft) 28%, var(--surface));
+  }
+}
