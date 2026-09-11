@@ -30,7 +30,7 @@ describe("layoutUpcomingTimedEvents", () => {
     expect(result.overflows).toHaveLength(0);
   });
 
-  it("reserves the last visual lane for +more when a time block is very crowded", () => {
+  it("keeps high-priority lanes visible when a time block overflows", () => {
     const result = layoutUpcomingTimedEvents([
       event("a", "2026-09-14T12:00:00-05:00", "2026-09-14T13:00:00-05:00"),
       event("b", "2026-09-14T12:00:00-05:00", "2026-09-14T13:00:00-05:00"),
@@ -40,9 +40,10 @@ describe("layoutUpcomingTimedEvents", () => {
 
     expect(result.layouts).toHaveLength(2);
     expect(result.layouts.every((item) => item.laneCount === 3)).toBe(true);
+    expect(result.layouts.map((item) => item.event.externalId)).toEqual(["c", "d"]);
     expect(result.overflows).toHaveLength(1);
     expect(result.overflows[0]?.lane).toBe(2);
-    expect(result.overflows[0]?.hiddenEvents.map((item) => item.externalId)).toEqual(["c", "d"]);
+    expect(result.overflows[0]?.hiddenEvents.map((item) => item.externalId)).toEqual(["a", "b"]);
   });
 
   it("reuses a lane when one event ends exactly as the next begins", () => {
