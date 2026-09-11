@@ -1,6 +1,7 @@
 import { LifeOSUserWithPersonalState } from "./lifeos-user-with-personal-state";
 import type { LifeOSCalendarFeed } from "./lifeos-calendar-feed";
 import type { UtdEventCandidate, UpcomingEventPriority } from "../lib/integrations/utd/localist";
+import { calendarAvailability } from "../lib/planning/calendar-availability";
 import { WORKSPACE_ID_PATTERN } from "../lib/storage/workspace-identity";
 
 interface CalendarFeedRow extends Record<string, SqlStorageValue> {
@@ -291,10 +292,32 @@ export class LifeOSUserWithCalendarFeed extends LifeOSUserWithPersonalState {
     return json({ events, stored: events.length }, 201);
   }
 
+  private async handleCalendarAvailability(request: Request): Promise<Response> {
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    let payload: Record<string, unknown>;
+    try {
+      const value = await request.json();
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid");
+      payload = value as Record<string, unknown>;
+    } catch {
+      return json({ error: "Invalid availability request" }, 400);
+    }
+
+    const start = compactText(payload.start, 80);
+    const end = compactText(payload.end, 80);
+    const excludeEventId = compactText(payload.excludeEventId, 120) || undefined;
+    try {
+      return json(calendarAvailability(this.getSnapshot(), start, end, { excludeEventId }));
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : "Invalid availability range" }, 400);
+    }
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/calendar-feed") return this.handleCalendarFeed(request);
     if (url.pathname === "/upcoming-events") return this.handleUpcomingEvents(request);
+    if (url.pathname === "/calendar-availability") return this.handleCalendarAvailability(request);
     return super.fetch(request);
   }
 }
