@@ -11,6 +11,7 @@ import "./lifeos-ui-compact-surfaces.css";
 import "./lifeos-mobile-nav-finish.css";
 import "./lifeos-todo-touch-finish.css";
 import "./lifeos-ui-finish.css";
+import "./lifeos-mobile-header-finish.css";
 
 export const metadata: Metadata = {
   title: {
