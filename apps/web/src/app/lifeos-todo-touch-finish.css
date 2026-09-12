@@ -1,0 +1,70 @@
+/* Mobile To Do finish: preserve the compact visual rhythm while making primary controls reliably touch-safe. */
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-add="true"] {
+    min-height: 44px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [aria-label="Task filters"] > button {
+    min-height: 44px;
+    padding-inline: 3px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-search="true"],
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-sort="true"] {
+    min-height: 44px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-search="true"] input {
+    height: 42px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-view="true"] [data-todo-search="true"] button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] {
+    min-height: 60px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 2px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-of-type,
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-menu-root] > button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    align-self: center;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-of-type:active,
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-menu-root] > button:active {
+    transform: scale(.94);
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-menu="true"] button {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 390px) {
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+  }
+
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-of-type,
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-menu-root] > button {
+    width: 42px;
+    min-width: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] > button:first-of-type,
+  html[data-lifeos-standalone="true"] [data-todo-task="true"] [data-todo-menu-root] > button {
+    transform: none !important;
+    transition-duration: .01ms !important;
+  }
+}
