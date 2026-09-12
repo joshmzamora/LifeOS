@@ -7,6 +7,7 @@ import "./lifeos-ui.css";
 import "./lifeos-ui-tablet.css";
 import "./lifeos-item-editor-finish.css";
 import "./mobile-dining-accessibility.css";
+import "./lifeos-ui-compact-surfaces.css";
 
 export const metadata: Metadata = {
   title: {
