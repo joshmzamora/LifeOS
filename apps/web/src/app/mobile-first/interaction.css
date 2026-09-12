@@ -20,6 +20,25 @@
     user-select: none;
   }
 
+  /* Keep the active state minimal: a small rail, not a filled icon pill. */
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item::before {
+    width: 22px !important;
+    height: 2px !important;
+    top: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    opacity: 0;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item[data-active="true"] {
+    font-weight: 680 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item[data-active="true"]::before {
+    background: var(--green) !important;
+    opacity: 1;
+  }
+
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item:active {
     transform: scale(.96);
     opacity: .74;
@@ -127,8 +146,8 @@
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item::before {
-    top: 2px !important;
-    height: 21px !important;
+    top: 0 !important;
+    height: 2px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item svg {
@@ -156,5 +175,9 @@
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item,
   html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
     transition: transform 90ms ease, opacity 90ms ease, color 150ms ease, box-shadow 150ms ease !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item::before {
+    transition: opacity 140ms ease, background-color 140ms ease !important;
   }
 }
