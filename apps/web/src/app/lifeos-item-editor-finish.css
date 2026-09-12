@@ -1,0 +1,130 @@
+/* Final interaction polish for the shared Add/Edit item sheet. */
+
+.add-sheet {
+  overscroll-behavior: contain;
+}
+
+.add-sheet :where(.field-title,.form-row,.form-row-three,.item-form > .field:not(.field-title),.scheduling-type,label:has(input[name="planNow"])) {
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.add-sheet :where(.field-title,.form-row,.form-row-three,.item-form > .field:not(.field-title)):focus-within,
+.add-sheet .scheduling-type:focus-within,
+.add-sheet label:has(input[name="planNow"]):focus-within {
+  border-color: color-mix(in srgb, var(--green) 30%, var(--editor-divider));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 7%, transparent);
+}
+
+.add-sheet .kind-switch button,
+.add-sheet .sheet-header > button,
+.add-sheet .form-actions button,
+.add-sheet .scheduling-type label > span {
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 90ms ease;
+}
+
+.add-sheet .kind-switch button[data-active="true"] {
+  color: var(--ink);
+}
+
+.add-sheet :where(button,input,select,textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--green) 65%, white);
+  outline-offset: 2px;
+}
+
+.add-sheet .field-title input:focus-visible,
+.add-sheet :where(.form-row,.form-row-three) :where(input,select):focus-visible,
+.add-sheet .item-form > .field:not(.field-title) textarea:focus-visible {
+  outline: none;
+}
+
+.add-sheet label:has(input[name="planNow"]) input:focus-visible {
+  outline-offset: 3px;
+}
+
+.add-sheet .form-actions button:active,
+.add-sheet .kind-switch button:active,
+.add-sheet .sheet-header > button:active {
+  transform: scale(.98);
+}
+
+@media (min-width: 721px) {
+  .add-sheet {
+    max-height: min(88dvh, 760px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink-soft) 18%, transparent) transparent;
+  }
+
+  .add-sheet::-webkit-scrollbar { width: 7px; }
+  .add-sheet::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink-soft) 22%, transparent);
+    background-clip: padding-box;
+  }
+
+  .add-sheet .sheet-header > button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .add-sheet .form-actions {
+    position: sticky;
+    bottom: -18px;
+    z-index: 4;
+    margin: 3px -18px -18px;
+    padding: 12px 18px 18px;
+    border-top: 1px solid color-mix(in srgb, var(--editor-divider) 78%, transparent);
+    background: color-mix(in srgb, var(--paper) 94%, white);
+    backdrop-filter: blur(16px) saturate(125%);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .add-sheet .sheet-header > button:hover,
+  .add-sheet .button-secondary:hover {
+    background: color-mix(in srgb, var(--ink-soft) 13%, transparent);
+    color: var(--ink);
+  }
+
+  .add-sheet .kind-switch button:not([data-active="true"]):hover {
+    background: color-mix(in srgb, white 48%, transparent);
+    color: var(--ink);
+  }
+
+  .add-sheet .button-primary:hover {
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--green) 16%, transparent);
+  }
+
+  .add-sheet .scheduling-type label:hover > span {
+    background: color-mix(in srgb, var(--green-soft) 20%, transparent);
+  }
+
+  .add-sheet .scheduling-type input:checked + span:hover {
+    background: color-mix(in srgb, var(--green-soft) 72%, white);
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .add-sheet {
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::-webkit-scrollbar { display: none; }
+  html[data-lifeos-standalone="true"] .add-sheet .form-actions button { font-weight: 650; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-sheet,
+  .add-sheet :where(.field-title,.form-row,.form-row-three,.item-form > .field:not(.field-title),.scheduling-type,label:has(input[name="planNow"])),
+  .add-sheet :where(.kind-switch button,.sheet-header > button,.form-actions button,.scheduling-type label > span),
+  .add-sheet label:has(input[name="planNow"]) input,
+  .add-sheet label:has(input[name="planNow"]) input::after {
+    animation: none !important;
+    transition-duration: .01ms !important;
+  }
+}
