@@ -8,6 +8,7 @@ import "./lifeos-ui-tablet.css";
 import "./lifeos-item-editor-finish.css";
 import "./mobile-dining-accessibility.css";
 import "./lifeos-ui-compact-surfaces.css";
+import "./lifeos-mobile-nav-finish.css";
 
 export const metadata: Metadata = {
   title: {
@@ -78,153 +79,99 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
 
             const focusedEditor = () => {
               const active = document.activeElement;
-              return active instanceof HTMLElement && active.matches(EDITABLE) ? active : null;
+              return active instanceof Element ? active.closest(EDITABLE) : null;
             };
 
-            const latestPointerSample = (event) => {
-              const coalesced = event.getCoalescedEvents?.();
-              return coalesced?.length ? coalesced[coalesced.length - 1] : event;
+            const closeSheet = (sheet) => {
+              const backdrop = sheet.closest(".sheet-backdrop");
+              if (!backdrop) return;
+              const close = backdrop.querySelector(".sheet-header button");
+              if (close instanceof HTMLElement) close.click();
             };
 
-            const snapBack = (current) => {
-              const distance = Math.max(0, current.lastY - current.startY);
-              const duration = reducedMotion ? 0 : Math.min(360, 220 + distance * .55);
-              current.sheet.style.transition = "transform " + duration + "ms cubic-bezier(.2,.9,.2,1.08)";
-              current.sheet.style.transform = "translate3d(0,0,0) scale(1)";
-              current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "0");
-              if (current.backdrop) {
-                current.backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(240, duration)) + "ms ease";
-                current.backdrop.style.opacity = "1";
-              }
-              window.setTimeout(() => reset(current.sheet), duration + 12);
+            const shouldStartSheetDrag = (event, sheet) => {
+              if (!(event.target instanceof Element)) return false;
+              if (event.target.closest(INTERACTIVE)) return false;
+              if (focusedEditor()) return false;
+              const rect = sheet.getBoundingClientRect();
+              return event.clientY - rect.top <= 84;
             };
 
-            document.addEventListener("pointerdown", (event) => {
-              if (document.documentElement.dataset.lifeosStandalone !== "true") return;
-              if (event.pointerType === "mouse" && event.button !== 0) return;
-
-              const editor = focusedEditor();
-              const target = event.target;
-              const scrollSurface = target?.closest?.(".workspace, .add-sheet");
-              if (editor && scrollSurface && !target?.closest?.(EDITABLE)) {
-                keyboardDrag = {
-                  editor,
-                  pointerId: event.pointerId,
-                  startX: event.clientX,
-                  startY: event.clientY,
-                };
-              }
-
-              const sheet = target?.closest?.(".add-sheet");
-              if (!sheet || target?.closest?.(INTERACTIVE)) return;
-              const header = target?.closest?.(".add-sheet .sheet-header");
-              const bounds = sheet.getBoundingClientRect();
-              const inGrabZone = event.clientY >= bounds.top && event.clientY <= bounds.top + 48;
-              if (!header && !inGrabZone) return;
-              const now = performance.now();
+            const onPointerDown = (event) => {
+              if (event.pointerType === "mouse" || event.button !== 0) return;
+              const sheet = event.target instanceof Element ? event.target.closest(".add-sheet") : null;
+              if (!(sheet instanceof HTMLElement) || !shouldStartSheetDrag(event, sheet)) return;
               drag = {
                 sheet,
-                backdrop: sheet.closest(".sheet-backdrop"),
-                sheetHeight: Math.max(1, bounds.height),
                 pointerId: event.pointerId,
-                startX: event.clientX,
                 startY: event.clientY,
-                lastX: event.clientX,
-                lastY: event.clientY,
-                previousY: event.clientY,
-                previousAt: now,
-                lastAt: now,
+                currentY: event.clientY,
               };
-              sheet.setAttribute("data-lifeos-dragging", "true");
-              sheet.style.transition = "none";
               sheet.setPointerCapture?.(event.pointerId);
-            }, { passive: true });
+              sheet.dataset.lifeosDragging = "true";
+            };
 
-            document.addEventListener("pointermove", (event) => {
-              const sample = latestPointerSample(event);
-
-              if (keyboardDrag && keyboardDrag.pointerId === event.pointerId) {
-                const deltaY = Math.abs(sample.clientY - keyboardDrag.startY);
-                const deltaX = Math.abs(sample.clientX - keyboardDrag.startX);
-                if (deltaY > 12 && deltaY > deltaX * 1.08) {
-                  keyboardDrag.editor.blur();
-                  keyboardDrag = null;
-                }
-              }
-
-              if (!drag || drag.pointerId !== event.pointerId) return;
-              const totalX = sample.clientX - drag.startX;
-              const totalY = sample.clientY - drag.startY;
-              if (Math.abs(totalX) > 10 && Math.abs(totalX) > Math.abs(totalY) * 1.15) {
-                const current = drag;
-                drag = null;
-                snapBack(current);
-                return;
-              }
-
-              event.preventDefault();
-              const now = performance.now();
-              drag.previousY = drag.lastY;
-              drag.previousAt = drag.lastAt;
-              drag.lastX = sample.clientX;
-              drag.lastY = sample.clientY;
-              drag.lastAt = now;
-
-              const rawDelta = sample.clientY - drag.startY;
-              const resisted = rawDelta < 0
-                ? Math.max(-14, rawDelta * .12)
-                : rawDelta < 160
-                  ? rawDelta
-                  : 160 + (rawDelta - 160) * .35;
-              const downward = Math.max(0, resisted);
-              const progress = Math.min(1, downward / Math.max(300, drag.sheetHeight * .45));
+            const onPointerMove = (event) => {
+              if (!drag || event.pointerId !== drag.pointerId) return;
+              drag.currentY = event.clientY;
+              const delta = Math.max(0, drag.currentY - drag.startY);
+              const resisted = delta <= 28 ? delta : 28 + (delta - 28) * .56;
+              const progress = Math.min(1, delta / 220);
+              drag.sheet.style.transform = `translate3d(0, ${resisted}px, 0)`;
               drag.sheet.style.setProperty("--lifeos-sheet-drag-progress", String(progress));
-              drag.sheet.style.transform = "translate3d(0," + resisted + "px,0) scale(" + Math.max(.978, 1 - downward / 16000) + ")";
-              if (drag.backdrop) drag.backdrop.style.opacity = String(Math.max(.14, 1 - progress * .86));
-            }, { passive: false });
+              const backdrop = drag.sheet.closest(".sheet-backdrop");
+              if (backdrop instanceof HTMLElement) backdrop.style.opacity = String(1 - progress * .35);
+            };
 
-            const finish = (event) => {
-              if (keyboardDrag?.pointerId === event.pointerId) keyboardDrag = null;
-              if (!drag || drag.pointerId !== event.pointerId) return;
+            const finishDrag = (event, cancelled = false) => {
+              if (!drag || event.pointerId !== drag.pointerId) return;
               const current = drag;
               drag = null;
-
-              const delta = Math.max(0, current.lastY - current.startY);
-              const sampleMs = Math.max(1, current.lastAt - current.previousAt);
-              const velocity = Math.max(0, (current.lastY - current.previousY) / sampleMs);
-              const threshold = Math.min(190, Math.max(112, current.sheetHeight * .18));
-              const projected = delta + velocity * 190;
-              const dismiss = projected >= threshold || (delta >= 48 && velocity >= .55);
-
-              if (!dismiss) {
-                snapBack(current);
+              const delta = Math.max(0, current.currentY - current.startY);
+              if (!cancelled && delta > 126) {
+                closeSheet(current.sheet);
+                reset(current.sheet);
                 return;
               }
-
-              const duration = reducedMotion ? 0 : Math.max(165, Math.min(245, 235 - velocity * 45));
-              current.sheet.style.transition = "transform " + duration + "ms cubic-bezier(.32,.72,.2,1)";
-              current.sheet.style.transform = "translate3d(0,105dvh,0) scale(.975)";
-              current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "1");
-              if (current.backdrop) {
-                current.backdrop.style.transition = "opacity " + (reducedMotion ? 0 : Math.min(190, duration)) + "ms ease";
-                current.backdrop.style.opacity = "0";
+              if (!reducedMotion) {
+                current.sheet.style.transition = "transform 180ms cubic-bezier(.2,.8,.2,1)";
+                const backdrop = current.sheet.closest(".sheet-backdrop");
+                if (backdrop instanceof HTMLElement) backdrop.style.transition = "opacity 180ms ease";
               }
-              window.setTimeout(() => {
-                window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-                reset(current.sheet);
-              }, duration + 4);
+              current.sheet.style.transform = "translate3d(0,0,0)";
+              const backdrop = current.sheet.closest(".sheet-backdrop");
+              if (backdrop instanceof HTMLElement) backdrop.style.opacity = "1";
+              window.setTimeout(() => reset(current.sheet), reducedMotion ? 0 : 190);
             };
 
-            const cancel = (event) => {
-              if (keyboardDrag?.pointerId === event.pointerId) keyboardDrag = null;
-              if (!drag || drag.pointerId !== event.pointerId) return;
-              const current = drag;
-              drag = null;
-              snapBack(current);
+            const onTouchStart = (event) => {
+              if (!document.documentElement.dataset.lifeosKeyboard || document.documentElement.dataset.lifeosKeyboard !== "true") return;
+              if (event.touches.length !== 1) return;
+              const target = event.target instanceof Element ? event.target.closest(EDITABLE) : null;
+              if (!target) return;
+              keyboardDrag = { startY: event.touches[0].clientY, currentY: event.touches[0].clientY, target };
             };
 
-            document.addEventListener("pointerup", finish, { passive: true });
-            document.addEventListener("pointercancel", cancel, { passive: true });
+            const onTouchMove = (event) => {
+              if (!keyboardDrag || event.touches.length !== 1) return;
+              keyboardDrag.currentY = event.touches[0].clientY;
+            };
+
+            const onTouchEnd = () => {
+              if (!keyboardDrag) return;
+              const delta = keyboardDrag.currentY - keyboardDrag.startY;
+              const target = keyboardDrag.target;
+              keyboardDrag = null;
+              if (delta > 56 && target === document.activeElement && target instanceof HTMLElement) target.blur();
+            };
+
+            addEventListener("pointerdown", onPointerDown, { passive: true });
+            addEventListener("pointermove", onPointerMove, { passive: true });
+            addEventListener("pointerup", (event) => finishDrag(event), { passive: true });
+            addEventListener("pointercancel", (event) => finishDrag(event, true), { passive: true });
+            addEventListener("touchstart", onTouchStart, { passive: true });
+            addEventListener("touchmove", onTouchMove, { passive: true });
+            addEventListener("touchend", onTouchEnd, { passive: true });
           })();`}
         </Script>
         <NativeAppChrome />
