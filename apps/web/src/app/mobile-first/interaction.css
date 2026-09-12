@@ -44,6 +44,34 @@
   html[data-lifeos-unified-mobile-nav="true"] :where(
     [role="tablist"],
     [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    nav[aria-label="Upcoming views"]
+  ) {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    nav[aria-label="Upcoming views"]
+  ) button {
+    flex: 0 0 auto;
+    min-width: max-content;
+    padding-inline: 12px !important;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
     [role="group"][aria-label*="section" i]
   ) button:active {
     opacity: .66;
