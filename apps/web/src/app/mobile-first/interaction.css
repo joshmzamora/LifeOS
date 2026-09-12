@@ -117,6 +117,48 @@
   ) button:active {
     opacity: .66;
   }
+
+  /* Make add/edit surfaces read as native phone sheets instead of desktop modals. */
+  html[data-lifeos-unified-mobile-nav="true"] .sheet-backdrop {
+    background: color-mix(in srgb, var(--ink) 32%, transparent) !important;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.add-sheet, dialog.lifeos-modal-sheet, .tracker-dialog) {
+    position: relative;
+    border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .add-sheet::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    z-index: 3;
+    width: 34px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink-soft) 28%, transparent);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .add-sheet .sheet-header {
+    min-height: 58px !important;
+    padding-top: 11px !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 76%, transparent) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .add-sheet .sheet-header :where(button, [role="button"]) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 50% !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .add-sheet :where(.sheet-body, form) {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-width: 390px) {
