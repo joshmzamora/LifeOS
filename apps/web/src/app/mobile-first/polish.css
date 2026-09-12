@@ -207,6 +207,91 @@
     padding-inline: 14px !important;
   }
 
+  /* Real-phone interaction polish: keep keyboard, sheets and long content predictable. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: max(16px, 1em);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    [role="button"],
+    a,
+    input,
+    select,
+    textarea
+  ) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    [role="button"],
+    a,
+    input,
+    select,
+    textarea
+  ):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--green) 82%, white) !important;
+    outline-offset: 2px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .add-sheet,
+    dialog.lifeos-modal-sheet,
+    .tracker-dialog
+  ) {
+    max-height: min(90dvh, 760px) !important;
+    overscroll-behavior: contain;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .add-sheet,
+    dialog.lifeos-modal-sheet,
+    .tracker-dialog
+  ) :where(.sheet-body, form) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.add-sheet, dialog.lifeos-modal-sheet, .tracker-dialog) .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .task-list,
+    .inbox-list,
+    .tracker-row,
+    .hours-venue-row,
+    .dhw-item-list article
+  ) :where(h2, h3, strong, p, span) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i]
+  ) {
+    scrollbar-width: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i]
+  )::-webkit-scrollbar {
+    display: none;
+  }
+
   @media (max-width: 390px) {
     html[data-lifeos-unified-mobile-nav="true"] {
       --lifeos-mobile-gutter: 12px;
@@ -215,5 +300,16 @@
     html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
       padding-inline: 4px !important;
     }
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  html[data-lifeos-unified-mobile-nav="true"] *,
+  html[data-lifeos-unified-mobile-nav="true"] *::before,
+  html[data-lifeos-unified-mobile-nav="true"] *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
