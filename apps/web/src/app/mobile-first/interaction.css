@@ -32,6 +32,28 @@
     white-space: nowrap;
   }
 
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    right: max(12px, env(safe-area-inset-right)) !important;
+    bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--green) 18%, transparent) !important;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke-width: 2 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add:active {
+    transform: scale(.94);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--green) 14%, transparent) !important;
+  }
+
   html[data-lifeos-unified-mobile-nav="true"] :where(
     .task-list,
     .inbox-list,
@@ -78,6 +100,14 @@
   }
 }
 
+@media (max-width: 390px) {
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    right: max(10px, env(safe-area-inset-right)) !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
+
 @media (max-width: 720px) and (orientation: landscape) and (max-height: 500px) {
   html[data-lifeos-unified-mobile-nav="true"] .workspace {
     padding-bottom: calc(58px + env(safe-area-inset-bottom)) !important;
@@ -106,6 +136,12 @@
     height: 17px !important;
   }
 
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+
   html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) {
     margin-bottom: 7px !important;
     padding-bottom: 7px !important;
@@ -117,7 +153,8 @@
 }
 
 @media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
-  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
-    transition: transform 90ms ease, opacity 90ms ease, color 150ms ease !important;
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item,
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    transition: transform 90ms ease, opacity 90ms ease, color 150ms ease, box-shadow 150ms ease !important;
   }
 }
