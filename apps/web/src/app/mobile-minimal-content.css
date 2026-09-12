@@ -1,0 +1,530 @@
+/*
+ * Minimal mobile content contract.
+ *
+ * The unified five-tab bar is intentionally out of scope. This layer only
+ * simplifies the content above it: fewer framed surfaces, tighter hierarchy,
+ * quieter secondary controls, and less duplicated navigation.
+ */
+
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] {
+    --lifeos-mobile-gutter: 15px;
+    --lifeos-mobile-section-gap: 12px;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-inline: var(--lifeos-mobile-gutter) !important;
+  }
+
+  /* The primary tabs already expose the right destinations. Avoid a second
+     floating primary action competing with screen-specific actions. */
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    display: none !important;
+  }
+
+  /* CALENDAR ------------------------------------------------------------- */
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] {
+    gap: 8px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] > .week-header {
+    min-height: 48px !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 1px 0 5px !important;
+    border: 0 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header .eyebrow,
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .calendar-key {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 {
+    margin: 0 !important;
+    font-size: clamp(26px, 7.2vw, 30px) !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header .week-controls {
+    gap: 1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header .week-controls button {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header .week-controls button:active {
+    background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    margin: 0 0 2px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
+    min-height: 38px !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button svg {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button[data-active="true"] {
+    color: var(--ink) !important;
+    box-shadow: inset 0 -2px 0 var(--green) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child {
+    min-height: 56px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child > button {
+    min-height: 55px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child > button[data-selected="true"] {
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child > button[data-selected="true"] > strong {
+    background: var(--green-soft) !important;
+    color: var(--green) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label^="Agenda for"] {
+    margin-top: 12px !important;
+    padding-top: 10px !important;
+    border-top: 1px solid var(--line) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label^="Agenda for"] > header span {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label^="Agenda for"] > header button {
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  /* UPCOMING ------------------------------------------------------------- */
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="Calendar type"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] header:has(nav[aria-label="Calendar type"]) {
+    gap: 0 !important;
+    padding: 0 0 6px !important;
+    border: 0 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] header:has(nav[aria-label="Calendar type"]) h1 {
+    margin: 0 !important;
+    font-size: clamp(27px, 7.4vw, 31px) !important;
+    font-weight: 700 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] header:has(nav[aria-label="Calendar type"]) h1 + p {
+    margin-top: 4px !important;
+    font-size: 10px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] header:has(nav[aria-label="Calendar type"]) h1 + p + div,
+  html[data-lifeos-unified-mobile-nav="true"] header:has(nav[aria-label="Calendar type"]) div:has(> button[aria-label="Previous week"]) {
+    width: auto !important;
+    gap: 1px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] header:has(nav[aria-label="Calendar type"]) div:has(> button[aria-label="Previous week"]) button {
+    min-height: 36px !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="Upcoming views"] {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    margin: 2px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="Upcoming views"] button {
+    min-height: 38px !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="Upcoming views"] button svg {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="Upcoming views"] button[data-active="true"] {
+    color: var(--ink) !important;
+    box-shadow: inset 0 -2px 0 var(--green) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming search and filters"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    margin-top: 8px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming search and filters"] > label {
+    min-height: 40px !important;
+    flex: 1 0 100% !important;
+    padding-inline: 8px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming search and filters"] > button {
+    min-height: 36px !important;
+    flex: 0 0 auto !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming search and filters"] > button[data-active="true"] {
+    background: var(--green-soft) !important;
+    color: var(--green) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section,
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section + section {
+    gap: 5px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:first-child > div > span,
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:first-child > small,
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section + section > div:first-child > div > span {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:first-child h2,
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section + section > div:first-child h2 {
+    font-size: 16px !important;
+    font-weight: 690 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:last-child,
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section + section > div:last-child {
+    gap: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:last-child > button,
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section + section > div:last-child > button {
+    min-height: 0 !important;
+    padding: 12px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:last-child > button:first-child {
+    min-height: 0 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming summary"] + section > div:last-child > button > p {
+    margin-top: 5px !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming agenda"] {
+    gap: 4px !important;
+    margin-top: 8px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming agenda"] > section {
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming agenda"] > section > header {
+    min-height: 42px !important;
+    padding: 8px 0 5px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] section[aria-label="Upcoming agenda"] > section button {
+    padding-inline: 0 !important;
+    background: transparent !important;
+  }
+
+  /* UTD ------------------------------------------------------------------ */
+  html[data-lifeos-unified-mobile-nav="true"] .unified-campus-view > div > header {
+    margin: 0 0 9px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-campus-view > div > header > span,
+  html[data-lifeos-unified-mobile-nav="true"] .unified-campus-view > div > header > p {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-campus-view > div > header h1 {
+    margin: 0 !important;
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="UTD sections"] {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="UTD sections"] > button {
+    min-width: 0 !important;
+    min-height: 40px !important;
+    justify-content: center !important;
+    padding: 0 3px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="UTD sections"] > button svg,
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="UTD sections"] > button small {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="UTD sections"] > button[data-active="true"] {
+    color: var(--ink) !important;
+    box-shadow: inset 0 -2px 0 var(--green) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] nav[aria-label="UTD sections"] > button strong {
+    font-size: 11px !important;
+    font-weight: 650 !important;
+  }
+
+  /* ROOMMATES (the existing Gym tab destination) ------------------------ */
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] > header {
+    margin: 0 0 9px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] > header > span,
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] > header > p {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] > header h1 {
+    margin: 0 !important;
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [role="tablist"][aria-label="Roommates sections"] {
+    gap: 0 !important;
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [role="tablist"][aria-label="Roommates sections"] > button {
+    min-height: 40px !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [role="tablist"][aria-label="Roommates sections"] > button svg {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [role="tablist"][aria-label="Roommates sections"] > button[data-active="true"] {
+    color: var(--ink) !important;
+    box-shadow: inset 0 -2px 0 var(--green) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] main[role="tabpanel"]:has(> button) {
+    min-height: 0 !important;
+    grid-template-columns: 1fr !important;
+    gap: 9px !important;
+    padding: 14px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] main[role="tabpanel"]:has(> button) > div:first-child {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-roommates-view="true"] main[role="tabpanel"]:has(> button) > button {
+    width: fit-content !important;
+    min-height: 40px !important;
+    grid-column: auto !important;
+    padding: 0 11px !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+  }
+
+  /* MORE ----------------------------------------------------------------- */
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-view > .unified-section-header {
+    min-height: 0 !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-view > .unified-section-header > span,
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-view > .unified-section-header > p {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-view > .unified-section-header h1 {
+    margin: 0 !important;
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-list {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-list > button {
+    min-height: 56px !important;
+    display: grid !important;
+    grid-template-columns: 28px minmax(0, 1fr) 18px !important;
+    gap: 9px !important;
+    padding: 8px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ink) !important;
+    text-align: left !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-list > button > svg:first-child {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 5px !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-list > button strong {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .unified-more-list > button small {
+    display: none !important;
+  }
+
+  /* Secondary surfaces opened from More inherit the same restrained header. */
+  html[data-lifeos-unified-mobile-nav="true"] [data-todo-view="true"] > header,
+  html[data-lifeos-unified-mobile-nav="true"] .settings-view > .view-header {
+    margin-bottom: 8px !important;
+    border: 0 !important;
+  }
+}
