@@ -5,6 +5,7 @@ import { NativeAppChrome } from "@/components/native-app-chrome";
 import "./globals.css";
 import "./lifeos-ui.css";
 import "./lifeos-ui-tablet.css";
+import "./lifeos-item-editor-finish.css";
 import "./mobile-dining-accessibility.css";
 
 export const metadata: Metadata = {
