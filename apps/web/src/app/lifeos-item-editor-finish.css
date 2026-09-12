@@ -128,3 +128,88 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Give the editor a clearer foreground layer without making it feel modal-heavy. */
+.sheet-backdrop {
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.add-sheet {
+  border: 1px solid color-mix(in srgb, var(--editor-divider) 88%, white);
+  box-shadow: 0 22px 70px rgba(20, 32, 27, .18), 0 2px 10px rgba(20, 32, 27, .07);
+}
+
+.add-sheet .sheet-header {
+  z-index: 5;
+  background: color-mix(in srgb, var(--paper) 94%, white);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+.add-sheet .sheet-header h2 {
+  letter-spacing: -.025em;
+}
+
+@media (min-width: 721px) {
+  .add-sheet .sheet-header {
+    position: sticky;
+    top: 0;
+    margin: -18px -18px 8px;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--editor-divider) 72%, transparent);
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .sheet-backdrop {
+    align-items: flex-end;
+    background: color-mix(in srgb, var(--ink) 24%, transparent);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet {
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 44px rgba(20, 32, 27, .15);
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    content: "";
+    position: sticky;
+    top: 7px;
+    z-index: 7;
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 7px auto 2px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink-soft) 30%, transparent);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet .sheet-header {
+    position: sticky;
+    top: 0;
+    margin-inline: -16px;
+    padding: 10px 16px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--editor-divider) 66%, transparent);
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet .form-actions {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sheet-backdrop,
+  .add-sheet .sheet-header,
+  .add-sheet .form-actions {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
