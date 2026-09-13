@@ -159,6 +159,36 @@
   html[data-lifeos-unified-mobile-nav="true"] .add-sheet :where(.sheet-body, form) {
     padding-bottom: max(14px, env(safe-area-inset-bottom));
   }
+
+  /* Cross-app interaction consistency. Keep controls calm until they are used. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, [role="button"], a) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, [role="button"], a, input, select, textarea):focus-visible {
+    scroll-margin-block: 76px 104px;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, input, select, textarea):disabled,
+  html[data-lifeos-unified-mobile-nav="true"] [aria-disabled="true"] {
+    opacity: .48 !important;
+    box-shadow: none !important;
+    filter: saturate(.55);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, [role="button"])[aria-pressed="true"],
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, [role="tab"])[aria-selected="true"] {
+    font-weight: 680;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .change-receipt,
+    .connection-banner,
+    .error-banner
+  ) {
+    box-shadow: none !important;
+  }
 }
 
 @media (max-width: 390px) {
