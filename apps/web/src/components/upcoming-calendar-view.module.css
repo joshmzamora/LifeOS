@@ -772,7 +772,7 @@
   border-radius: 5px;
   background: var(--surface-raised, var(--surface));
   color: var(--ink);
-  font-size: 8px;
+  font-size: clamp(8px, .68vw, 10px);
   font-weight: 650;
   text-align: left;
   text-overflow: ellipsis;
@@ -802,7 +802,7 @@
   right: 5px;
   transform: translateY(-50%);
   color: var(--ink-soft);
-  font-size: 7px;
+  font-size: clamp(7px, .55vw, 8px);
   white-space: nowrap;
 }
 
@@ -864,7 +864,7 @@
 }
 
 .weekEvent strong {
-  font-size: 8px;
+  font-size: clamp(8px, .75vw, 10px);
   line-height: 1.15;
 }
 
@@ -872,7 +872,7 @@
 .weekEvent small {
   margin-top: 2px;
   color: var(--ink-soft);
-  font-size: 7px;
+  font-size: clamp(7px, .6vw, 9px);
   line-height: 1.1;
 }
 
@@ -885,7 +885,7 @@
   border-radius: 6px;
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 8px;
+  font-size: clamp(8px, .65vw, 10px);
   font-weight: 800;
   cursor: pointer;
 }
