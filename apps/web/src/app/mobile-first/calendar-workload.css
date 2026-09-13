@@ -12,7 +12,7 @@
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto auto !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 6px !important;
     position: static !important;
     padding: 2px 0 8px !important;
   }
@@ -35,6 +35,8 @@
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-title-full { display: none !important; }
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-title-compact { display: inline !important; }
 
+  /* Pager is deliberately right-aligned on its own row: this preserves the strong month title while
+     keeping navigation visually associated with the right edge where the desktop control lived. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls {
     min-width: 0 !important;
     width: max-content !important;
@@ -42,9 +44,9 @@
     position: static !important;
     inset: auto !important;
     transform: none !important;
-    justify-self: start !important;
+    justify-self: end !important;
     flex: 0 0 auto !important;
-    margin: 0 !important;
+    margin: -2px 0 0 !important;
     gap: 6px !important;
   }
 
