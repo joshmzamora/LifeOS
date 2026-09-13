@@ -8,10 +8,10 @@
 
 @media (max-width: 720px) {
   :root {
-    --m-title-size: clamp(29px, 8vw, 32px);
+    --m-title-size: clamp(28px, 7.5vw, 32px);
     --m-section-size: 19px;
-    --m-body-size: 13px;
-    --m-meta-size: 11px;
+    --m-body-size: 15px;
+    --m-meta-size: 12px;
   }
 
   /* Global phone density and typography. */
@@ -381,7 +381,7 @@
   }
 
   /* Hours: keep controls readable without turning them into giant cards. */
-  .unified-campus-view [class*="utd-discovery_shortcuts"] button {
+  .unified-campus-view nav[aria-label="UTD quick access"] button {
     min-height: 40px;
     font-size: 11px;
     line-height: 1.2;
@@ -397,7 +397,7 @@
     font-size: 10px;
   }
 
-  .unified-campus-view [class*="utd-discovery_facilities"] article {
+  .unified-campus-view .hours-facility-rail article {
     min-height: 54px;
   }
 
@@ -494,3 +494,402 @@
     width: 38px;
   }
 }
+
+
+/* iPhone content layout. Semantic selectors also work with production module hashes. */
+@media (max-width: 720px) {
+  :root {
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --display: var(--sans);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .workspace {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: calc(var(--m-bottom) + 24px);
+  }
+  .view-header h1, .week-header h1, .unified-section-header h1 {
+    line-height: 1.12;
+    letter-spacing: -.035em;
+  }
+  .mobile-nav-wrap {
+    padding-top: 4px;
+    box-shadow: none;
+    background: var(--surface);
+  }
+  .mobile-nav-wrap .nav-item {
+    min-height: 52px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .mobile-nav-wrap .nav-item span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .mobile-nav-wrap .nav-item svg {
+    width: 22px;
+    height: 22px;
+  }
+  .mobile-nav-wrap .nav-item[data-active="true"] {
+    color: var(--green);
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD sections"] {
+    gap: 2px;
+    padding: 3px;
+    margin-bottom: 10px;
+    border: 0;
+    background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD sections"] button {
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"] {
+    background: var(--surface);
+    color: var(--green);
+    box-shadow: 0 1px 3px #00000012;
+  }
+  body .workspace .unified-campus-view .utd-hours-panel {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px;
+  }
+  body .workspace .unified-campus-view .utd-hours-panel > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-block: 0;
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD quick access"] {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0;
+    order: 0;
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD quick access"]::-webkit-scrollbar {
+    display: none;
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD quick access"] button {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD quick access"] button:first-child {
+    background: var(--green);
+    color: var(--lifeos-on-accent, white);
+  }
+  body .workspace .unified-campus-view nav[aria-label="UTD quick access"] svg {
+    width: 16px;
+    height: 16px;
+  }
+  body .workspace .unified-campus-view .hours-controls {
+    order: 0;
+    gap: 6px;
+  }
+  body .workspace .unified-campus-view .hours-controls > label, body .workspace .unified-campus-view .dhw-menu-tools label {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+    box-shadow: none;
+  }
+  body .workspace .unified-campus-view .hours-controls input, body .workspace .unified-campus-view .dhw-menu-tools input {
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    padding-block: 0;
+    font-size: 16px;
+  }
+  body .workspace .unified-campus-view .hours-filter-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  body .workspace .unified-campus-view .hours-filter-tabs button {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    background: transparent;
+  }
+  body .workspace .unified-campus-view .hours-filter-tabs button[data-active="true"] {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  body .workspace .unified-campus-view .utd-hours-panel > details {
+    grid-column: 1;
+    order: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    align-self: start;
+  }
+  body .workspace .unified-campus-view .utd-hours-panel > details summary {
+    min-height: 44px;
+    line-height: 44px;
+    font-size: 12px;
+  }
+  body .workspace .unified-campus-view .utd-hours-panel > details[open] {
+    grid-column: 1 / -1;
+  }
+  body .workspace .unified-campus-view .hours-toolbar {
+    grid-column: 2;
+    order: 0;
+    align-self: start;
+    justify-content: flex-end;
+    padding: 0;
+    margin: 0;
+  }
+  body .workspace .unified-campus-view .hours-toolbar > button {
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  body .workspace .unified-campus-view .hours-facility-rail {
+    order: 1;
+  }
+  body .workspace .unified-campus-view .hours-facility-rail > div {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 0;
+    overflow: visible;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  body .workspace .unified-campus-view .hours-facility-rail article {
+    min-width: 0;
+    width: 100%;
+    min-height: 58px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body .workspace .unified-campus-view .hours-facility-rail article:last-child {
+    border-bottom: 0;
+  }
+  body .workspace .unified-campus-view .hours-facility-rail article strong {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  body .workspace .unified-campus-view .hours-facility-rail article small {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  body .workspace .unified-campus-view .hours-facility-rail article b {
+    font-size: 10px;
+  }
+  body .workspace .unified-campus-view .hours-area-group > header {
+    min-height: 38px;
+    padding: 8px 2px;
+    background: transparent;
+  }
+  body .workspace .unified-campus-view .hours-area-group > header h2 {
+    font-size: 13px;
+  }
+  body .workspace .unified-campus-view .hours-venue-row {
+    grid-template-columns: 70px minmax(0,1fr);
+    gap: 5px 8px;
+    padding: 10px;
+  }
+  body .workspace .unified-campus-view .hours-venue-copy strong {
+    font-size: 14px;
+  }
+  body .workspace .unified-campus-view .hours-window-list {
+    font-size: 12px;
+  }
+  body .workspace .unified-campus-view .dhw-panel {
+    gap: 8px;
+  }
+  body .workspace .unified-campus-view .dhw-date-bar {
+    padding: 0;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+  }
+  body .workspace .unified-campus-view .dhw-date-bar strong {
+    font-size: 19px;
+  }
+  body .workspace .unified-campus-view .dhw-period-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 0;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  }
+  body .workspace .unified-campus-view .dhw-period-tabs button {
+    flex: 1 0 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    white-space: nowrap;
+    font-size: 12px;
+    border: 0;
+    border-radius: 8px;
+  }
+  body .workspace .unified-campus-view .dhw-period-tabs button[data-active="true"] {
+    background: var(--surface);
+    color: var(--green);
+    box-shadow: 0 1px 3px #00000012;
+  }
+  body .workspace .unified-campus-view .dhw-serving-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    min-height: 0;
+    padding: 4px 0;
+    gap: 4px 8px;
+    border: 0;
+    background: transparent;
+  }
+  body .workspace .unified-campus-view .dhw-serving-summary > span {
+    display: none;
+  }
+  body .workspace .unified-campus-view .dhw-serving-summary strong {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  body .workspace .unified-campus-view .dhw-serving-summary span, body .workspace .unified-campus-view .dhw-serving-summary small {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  body .workspace .unified-campus-view .dhw-menu-tools {
+    gap: 6px;
+  }
+  body .workspace .unified-campus-view .dhw-diet-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0;
+  }
+  body .workspace .unified-campus-view .dhw-diet-filters button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    border: 0;
+    border-radius: 9px;
+  }
+  body .workspace .unified-campus-view .dhw-item-list strong {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  body .workspace .unified-campus-view .dhw-item-list article {
+    padding-block: 10px;
+  }
+  body .workspace .unified-campus-view .dhw-category-heading h3 {
+    font-size: 16px;
+  }
+  body .workspace [data-simple-todo-view="true"] > header:first-child {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 8px;
+  }
+  body .workspace [data-simple-todo-view="true"] > header:first-child p {
+    display: none;
+  }
+  body .workspace [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] {
+    display: flex;
+    width: auto;
+    margin-left: auto;
+    gap: 4px;
+  }
+  body .workspace [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] button {
+    min-height: 44px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  body .workspace [data-simple-todo-view="true"] > header:first-child h1 {
+    margin: 0;
+  }
+  [data-simple-todo-view="true"] [class*="itemText"] {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  [data-simple-todo-view="true"] [class*="addRow"] input {
+    font-size: 16px;
+  }
+  body .workspace [data-simple-todo-view="true"] nav[aria-label="Filter tasks by due date"] {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-bottom: 8px;
+    padding: 0;
+    overflow-x: auto;
+  }
+  body .workspace [data-simple-todo-view="true"] nav[aria-label="Filter tasks by due date"] button {
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  body .workspace [data-roommates-view="true"] nav[aria-label="Filter chores by roommate"] {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 0;
+    margin-bottom: 8px;
+  }
+  body .workspace [data-roommates-view="true"] nav[aria-label="Filter chores by roommate"] button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 10px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  [data-roommates-view="true"] input, [data-roommates-view="true"] select {
+    font-size: 16px;
+  }
+  [data-roommates-view="true"] [class*="titleButton"] {
+    font-size: 15px;
+    min-height: 44px;
+  }
+  .add-sheet input, .add-sheet select, .add-sheet textarea, .tracker-dialog input {
+    font-size: 16px;
+  }
+  .add-sheet .form-actions > button {
+    min-height: 44px;
+  }
+}
+

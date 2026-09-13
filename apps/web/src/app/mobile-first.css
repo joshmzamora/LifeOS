@@ -1003,7 +1003,7 @@
     flex-direction: column;
   }
 
-  .unified-campus-view [class*="utd-discovery_shortcuts"] {
+  .unified-campus-view nav[aria-label="UTD quick access"] {
     order: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1012,7 +1012,7 @@
     padding: 0;
   }
 
-  .unified-campus-view [class*="utd-discovery_shortcuts"] button {
+  .unified-campus-view nav[aria-label="UTD quick access"] button {
     width: 100%;
     min-width: 0;
     min-height: 42px;
@@ -1050,7 +1050,7 @@
     order: 3;
   }
 
-  .unified-campus-view [class*="utd-discovery_days"] {
+  .unified-campus-view .utd-hours-panel > details {
     order: 4;
     margin: 0;
     padding-bottom: 5px;
@@ -1082,14 +1082,14 @@
     order: 8;
   }
 
-  .unified-campus-view [class*="utd-discovery_facilities"] > div {
+  .unified-campus-view .hours-facility-rail > div {
     display: grid;
     grid-template-columns: 1fr;
     gap: 5px;
     overflow: visible;
   }
 
-  .unified-campus-view [class*="utd-discovery_facilities"] article {
+  .unified-campus-view .hours-facility-rail article {
     min-width: 0;
     width: 100%;
     min-height: 58px;
@@ -1202,9 +1202,10 @@
 
   .unified-campus-view .dhw-diet-filters {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 5px;
-    overflow: visible;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .unified-campus-view .dhw-diet-filters button {
@@ -1369,3 +1370,4 @@
     transition: none;
   }
 }
+
