@@ -1,31 +1,92 @@
-/* Minimal bottom-navigation active state for phones. */
+/* Minimal bottom navigation for phones.
+ * Keep the five existing destinations, but make the shell lighter and give
+ * content more usable vertical space on real devices.
+ */
 @media (max-width: 720px) {
-  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
-    position: relative;
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
+    min-height: calc(58px + env(safe-area-inset-bottom)) !important;
+    padding: 2px max(6px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
+    border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent) !important;
+    background: color-mix(in srgb, var(--surface) 91%, transparent) !important;
+    box-shadow: 0 -1px 8px color-mix(in srgb, var(--ink) 4%, transparent) !important;
+    backdrop-filter: blur(18px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(130%) !important;
   }
 
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .primary-nav {
+    min-height: 52px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
+    position: relative;
+    min-height: 50px !important;
+    gap: 1px !important;
+    padding: 4px 0 1px !important;
+    border-radius: 8px !important;
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item svg {
+    width: 18px !important;
+    height: 18px !important;
+    stroke-width: 1.8 !important;
+  }
+
+  /* Active state is only a short rail; avoid filled icon pills or heavy cards. */
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item::before {
-    top: 1px !important;
+    left: 50% !important;
+    top: 0 !important;
     width: 20px !important;
     height: 2px !important;
     border-radius: 999px !important;
     background: transparent !important;
-    transform: translateX(-50%) scaleX(.55);
+    transform: translateX(-50%) scaleX(.55) !important;
     opacity: 0;
     transition: opacity 140ms ease, transform 140ms ease;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item[data-active="true"] {
-    font-weight: 680 !important;
+    color: var(--green) !important;
+    font-weight: 690 !important;
+    background: transparent !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item[data-active="true"]::before {
     background: var(--green) !important;
     opacity: 1;
-    transform: translateX(-50%) scaleX(1);
+    transform: translateX(-50%) scaleX(1) !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item:active {
     transform: scale(.96);
+    opacity: .74;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    right: max(12px, env(safe-area-inset-right)) !important;
+    bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 50% !important;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--green) 16%, transparent) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* Keep the final row visible above the slimmer fixed shell. */
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
+    font-size: 9px !important;
   }
 }
