@@ -15,6 +15,16 @@
     min-width: 0;
   }
 
+  /*
+   * The bottom nav already honors the iPhone's horizontal safe areas. Match that
+   * behavior for actual page content so landscape/standalone views never tuck
+   * text or controls under a notch or rounded screen corner.
+   */
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-left: max(var(--lifeos-mobile-gutter, 14px), calc(env(safe-area-inset-left) + 8px)) !important;
+    padding-right: max(var(--lifeos-mobile-gutter, 14px), calc(env(safe-area-inset-right) + 8px)) !important;
+  }
+
   /* Keep focused controls and anchored content clear of the phone chrome. */
   html[data-lifeos-unified-mobile-nav="true"] {
     scroll-padding-top: max(12px, env(safe-area-inset-top));
@@ -67,6 +77,12 @@
 
   /* Keep sticky/fixed controls visually attached to the phone edges on notched devices. */
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
+    padding-left: max(8px, env(safe-area-inset-left)) !important;
+    padding-right: max(8px, env(safe-area-inset-right)) !important;
+  }
+
+  /* Bottom sheets can also reach the physical screen edge, so inset their content. */
+  html[data-lifeos-unified-mobile-nav="true"] .add-sheet {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
