@@ -69,8 +69,8 @@ const FILTERS: Array<{ id: FilterId; label: string; sources: string[] }> = [
 
 const START_HOUR = 7;
 const END_HOUR = 23;
-const HOUR_HEIGHT = 50;
-const DAY_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+const MOBILE_HOUR_HEIGHT = 50;
+const DESKTOP_HOUR_HEIGHT = 64;
 const DISPLAY_MODE_STORAGE_KEY = "lifeos.upcoming-display.v3";
 
 const PRIORITY_LABELS: Record<UpcomingEventPriority, string> = {
@@ -150,7 +150,7 @@ function conflictTime(startValue: string, endValue: string): string {
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
-function rangePosition(startValue: string, endValue: string): { top: number; height: number } {
+function rangePosition(startValue: string, endValue: string, hourHeight: number): { top: number; height: number } {
   const start = new Date(startValue);
   const end = new Date(endValue);
   const startMinutes = start.getHours() * 60 + start.getMinutes();
@@ -160,8 +160,8 @@ function rangePosition(startValue: string, endValue: string): { top: number; hei
   const clippedStart = Math.max(visibleStart, Math.min(visibleEnd, startMinutes));
   const clippedEnd = Math.max(clippedStart + 15, Math.min(visibleEnd, endMinutes));
   return {
-    top: ((clippedStart - visibleStart) / 60) * HOUR_HEIGHT,
-    height: Math.max(25, ((clippedEnd - clippedStart) / 60) * HOUR_HEIGHT),
+    top: ((clippedStart - visibleStart) / 60) * hourHeight,
+    height: Math.max(hourHeight >= DESKTOP_HOUR_HEIGHT ? 30 : 25, ((clippedEnd - clippedStart) / 60) * hourHeight),
   };
 }
 
@@ -281,6 +281,7 @@ export function UpcomingCalendarView({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [hideAdded, setHideAdded] = useState(true);
+  const [desktopCalendarLayout, setDesktopCalendarLayout] = useState(false);
   const [selected, setSelected] = useState<UtdEventCandidate | null>(null);
   const [overflowEvents, setOverflowEvents] = useState<UtdEventCandidate[] | null>(null);
   const [daySheetIndex, setDaySheetIndex] = useState<number | null>(null);
@@ -300,6 +301,14 @@ export function UpcomingCalendarView({
 
   useEffect(() => {
     setDisplayMode(restoreDisplayMode());
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setDesktopCalendarLayout(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, []);
 
   function changeDisplayMode(mode: DisplayMode): void {
@@ -462,7 +471,9 @@ export function UpcomingCalendarView({
   const timedByDay = days.map((day) => filtered.filter((event) => !event.allDay && isSameLocalDay(new Date(event.start), day)));
   const agendaByDay = days.map((day) => filtered.filter((event) => isSameLocalDay(new Date(event.start), day)));
   const hours = Array.from({ length: END_HOUR - START_HOUR }, (_, index) => START_HOUR + index);
-  const weekLayouts = timedByDay.map((events) => layoutUpcomingTimedEvents(events, 3));
+  const hourHeight = desktopCalendarLayout ? DESKTOP_HOUR_HEIGHT : MOBILE_HOUR_HEIGHT;
+  const dayHeight = (END_HOUR - START_HOUR) * hourHeight;
+  const weekLayouts = timedByDay.map((events) => layoutUpcomingTimedEvents(events, desktopCalendarLayout ? 2 : 3));
 
   const recommendations = useMemo(() => filtered
     .filter((event) => event.priority !== "skip" && (priorityWeight(event) >= 4 || interestWeight(event) > 0))
@@ -673,16 +684,18 @@ export function UpcomingCalendarView({
             </div>
           ))}
 
-          <div className={styles.timeRail} style={{ height: DAY_HEIGHT }}>
-            {hours.map((hour) => <span key={hour} style={{ top: (hour - START_HOUR) * HOUR_HEIGHT }}>{new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: "numeric" }).replace(" ", "")}</span>)}
+          <div className={styles.timeRail} style={{ height: dayHeight }}>
+            {hours.map((hour) => <span key={hour} style={{ top: (hour - START_HOUR) * hourHeight }}>{new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: "numeric" }).replace(" ", "")}</span>)}
           </div>
           {weekLayouts.map(({ layouts, overflows }, dayIndex) => (
-            <div className={styles.dayColumn} key={`column-${days[dayIndex].toISOString()}`} style={{ height: DAY_HEIGHT }}>
-              {hours.map((hour) => <i key={hour} style={{ top: (hour - START_HOUR) * HOUR_HEIGHT }} />)}
+            <div className={styles.dayColumn} key={`column-${days[dayIndex].toISOString()}`} style={{ height: dayHeight }}>
+              {hours.map((hour) => <i key={hour} style={{ top: (hour - START_HOUR) * hourHeight }} />)}
               {layouts.map(({ event, lane, laneCount }) => {
-                const position = rangePosition(event.start, event.end);
+                const position = rangePosition(event.start, event.end, hourHeight);
                 const width = 100 / laneCount;
                 const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
+                const timeThreshold = desktopCalendarLayout ? 32 : 38;
+                const locationThreshold = desktopCalendarLayout ? 52 : 58;
                 return (
                   <button
                     key={event.externalId}
@@ -690,23 +703,25 @@ export function UpcomingCalendarView({
                     className={styles.weekEvent}
                     data-priority={event.priority}
                     data-status={status?.state}
+                    title={`${event.title} · ${eventTime(event)}${event.location ? ` · ${event.location}` : ""}`}
                     style={{ top: position.top, height: position.height, left: `calc(${lane * width}% + 3px)`, width: `calc(${width}% - 6px)` }}
                     onClick={() => setSelected(event)}
                   >
                     <strong>{event.title}</strong>
-                    {position.height >= 38 && <span>{eventTime(event)}</span>}
-                    {position.height >= 58 && event.location && <small>{event.location}</small>}
+                    {position.height >= timeThreshold && <span>{eventTime(event)}</span>}
+                    {position.height >= locationThreshold && event.location && <small>{event.location}</small>}
                   </button>
                 );
               })}
               {overflows.map((overflow) => {
-                const position = rangePosition(overflow.start, overflow.end);
+                const position = rangePosition(overflow.start, overflow.end, hourHeight);
                 const width = 100 / overflow.laneCount;
                 return (
                   <button
                     key={`overflow-${overflow.groupId}`}
                     type="button"
                     className={styles.stackOverflow}
+                    title={`${overflow.hiddenEvents.length} more events`}
                     style={{ top: position.top + 2, left: `calc(${overflow.lane * width}% + 3px)`, width: `calc(${width}% - 6px)` }}
                     onClick={() => showOverflow(overflow)}
                   >+{overflow.hiddenEvents.length}</button>
