@@ -1,0 +1,31 @@
+/* Minimal bottom-navigation active state for phones. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
+    position: relative;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item::before {
+    top: 1px !important;
+    width: 20px !important;
+    height: 2px !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    transform: translateX(-50%) scaleX(.55);
+    opacity: 0;
+    transition: opacity 140ms ease, transform 140ms ease;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item[data-active="true"] {
+    font-weight: 680 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item[data-active="true"]::before {
+    background: var(--green) !important;
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item:active {
+    transform: scale(.96);
+  }
+}
