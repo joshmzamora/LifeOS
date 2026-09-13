@@ -43,6 +43,8 @@
   ) {
     min-height: 44px;
     max-width: 100%;
+    /* iOS Safari zooms the page when focused controls render below 16px. */
+    font-size: max(16px, 1em);
   }
 
   html[data-lifeos-unified-mobile-nav="true"] :where(
