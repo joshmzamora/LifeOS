@@ -136,9 +136,9 @@
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article span {
     display: block;
     overflow: hidden;
-    font-size: 8.5px !important;
-    line-height: 1.1 !important;
-    letter-spacing: .045em !important;
+    font-size: 9.5px !important;
+    line-height: 1.15 !important;
+    letter-spacing: .035em !important;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -155,7 +155,7 @@
     display: block;
     margin-top: 4px !important;
     overflow: hidden;
-    font-size: 9px !important;
+    font-size: 9.5px !important;
     line-height: 1.15 !important;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -219,27 +219,8 @@
   }
 }
 
-@media (max-width: 390px) {
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 { font-size: 27px !important; }
-
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls button {
-    min-width: 36px !important;
-    width: 36px !important;
-    min-height: 36px !important;
-    height: 36px !important;
-  }
-
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
-    padding-inline: 5px !important;
-    font-size: 11.5px !important;
-  }
-
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] svg {
-    width: 15px !important;
-    height: 15px !important;
-  }
-
-  /* Very narrow phones get a safer 2x2 KPI grid. */
+/* Modern iPhones sit around 393-430 CSS px wide. Use the safer 2x2 summary there, not just on legacy narrow phones. */
+@media (max-width: 430px) {
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
@@ -259,5 +240,31 @@
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article:nth-child(-n+2) {
     border-bottom: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article span,
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article small {
+    font-size: 10px !important;
+  }
+}
+
+@media (max-width: 390px) {
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 { font-size: 27px !important; }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls button {
+    min-width: 36px !important;
+    width: 36px !important;
+    min-height: 36px !important;
+    height: 36px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
+    padding-inline: 5px !important;
+    font-size: 11.5px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] svg {
+    width: 15px !important;
+    height: 15px !important;
   }
 }
