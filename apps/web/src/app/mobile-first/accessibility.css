@@ -35,6 +35,31 @@
     min-height: 20px;
   }
 
+  /* Keep phone form controls thumb-friendly and prevent native date/time widgets from overflowing. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea
+  ) {
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"]
+  ) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] textarea {
+    min-height: 96px;
+    line-height: 1.45;
+    resize: vertical;
+  }
+
   /* Prevent metadata and timestamps from shrinking into unreadable microcopy. */
   html[data-lifeos-unified-mobile-nav="true"] :where(
     time,
