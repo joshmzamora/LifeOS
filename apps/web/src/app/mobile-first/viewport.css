@@ -1,0 +1,72 @@
+/* Mobile viewport resilience: keep dense LifeOS content inside the phone canvas. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"],
+  html[data-lifeos-unified-mobile-nav="true"] body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .workspace,
+  html[data-lifeos-unified-mobile-nav="true"] main,
+  html[data-lifeos-unified-mobile-nav="true"] section,
+  html[data-lifeos-unified-mobile-nav="true"] article,
+  html[data-lifeos-unified-mobile-nav="true"] form,
+  html[data-lifeos-unified-mobile-nav="true"] fieldset {
+    min-width: 0;
+  }
+
+  /* Long user-entered content should wrap instead of creating a sideways page. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    p,
+    li,
+    dd,
+    td,
+    th,
+    label,
+    .task-title,
+    .event-title,
+    .tracker-row-title,
+    .hours-venue-row
+  ) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Media and embedded content should never be wider than the usable viewport. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(img, svg, canvas, video, iframe) {
+    max-width: 100%;
+  }
+
+  /* Preserve wide data when it is genuinely useful without making the whole app pan. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(.table-wrap, [class*="tableWrap"], [class*="table-wrap"]) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(pre, code) {
+    max-width: 100%;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] pre {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Keep sticky/fixed controls visually attached to the phone edges on notched devices. */
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* Avoid accidental horizontal rubber-banding around compact selector rails. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    nav[aria-label="Upcoming views"]
+  ) {
+    touch-action: pan-x;
+  }
+}
