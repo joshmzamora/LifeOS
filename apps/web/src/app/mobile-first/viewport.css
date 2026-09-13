@@ -15,6 +15,17 @@
     min-width: 0;
   }
 
+  /* Keep focused controls and anchored content clear of the phone chrome. */
+  html[data-lifeos-unified-mobile-nav="true"] {
+    scroll-padding-top: max(12px, env(safe-area-inset-top));
+    scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(:target, input, select, textarea, button):focus-visible {
+    scroll-margin-top: max(16px, env(safe-area-inset-top));
+    scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
   /* Long user-entered content should wrap instead of creating a sideways page. */
   html[data-lifeos-unified-mobile-nav="true"] :where(
     p,
@@ -58,6 +69,17 @@
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+  }
+
+  /* Keep high-use Upcoming controls reachable while scrolling long discovery lists. */
+  html[data-lifeos-unified-mobile-nav="true"] [class*="upcoming-calendar-view_commandBar"] {
+    position: sticky;
+    top: max(0px, env(safe-area-inset-top));
+    z-index: 28;
+    padding-block: 7px;
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    backdrop-filter: blur(14px) saturate(130%);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
   }
 
   /* Avoid accidental horizontal rubber-banding around compact selector rails. */
