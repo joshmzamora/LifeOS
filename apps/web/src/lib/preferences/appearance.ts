@@ -3,6 +3,11 @@ export type LifeOSAppearance = "system" | "light" | "dark";
 export const APPEARANCE_STORAGE_KEY = "lifeos.appearance.v1";
 export const APPEARANCE_CHANGE_EVENT = "lifeos:appearance-change";
 
+const THEME_COLORS = {
+  light: "#f5f7f4",
+  dark: "#0f1311",
+} as const;
+
 export function normalizeAppearance(value: unknown): LifeOSAppearance {
   return value === "light" || value === "dark" || value === "system" ? value : "system";
 }
@@ -34,7 +39,7 @@ export function applyAppearance(appearance: LifeOSAppearance): "light" | "dark" 
   root.style.colorScheme = applied;
 
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  themeMeta?.setAttribute("content", applied === "dark" ? "#151917" : "#f4f1e8");
+  themeMeta?.setAttribute("content", THEME_COLORS[applied]);
   return applied;
 }
 
