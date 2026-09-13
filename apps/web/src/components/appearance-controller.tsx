@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect } from "react";
+import { useEffect } from "react";
 import {
   APPEARANCE_CHANGE_EVENT,
   APPEARANCE_STORAGE_KEY,
@@ -10,7 +10,7 @@ import {
 } from "@/lib/preferences/appearance";
 
 export function AppearanceController() {
-  useLayoutEffect(() => {
+  useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
 
     const sync = () => applyAppearance(loadAppearance(window.localStorage));
