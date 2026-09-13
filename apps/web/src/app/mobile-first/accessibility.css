@@ -1,0 +1,60 @@
+/* Phone legibility + tap-target guardrails. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Keep supporting copy readable without making the mobile UI feel oversized. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) p {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Secondary selectors are still primary touch controls on a phone. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    nav[aria-label="Upcoming views"]
+  ) button {
+    min-height: 44px !important;
+  }
+
+  /* Icon-only actions should never collapse below a comfortable thumb target. */
+  html[data-lifeos-unified-mobile-nav="true"] button[aria-label]:not(.nav-item) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Native toggles are otherwise very small on iOS and Android. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(input[type="checkbox"], input[type="radio"]) {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+  }
+
+  /* Prevent metadata and timestamps from shrinking into unreadable microcopy. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    time,
+    .meta,
+    .metadata,
+    .task-meta,
+    .event-meta,
+    .tracker-meta
+  ) {
+    font-size: max(11.5px, .72rem);
+    line-height: 1.35;
+  }
+
+  /* Long labels should wrap rather than squeeze neighboring mobile actions. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .settings-row,
+    .tracker-row,
+    .task-list > li,
+    .inbox-list > li
+  ) > :where(div, label, span, p) {
+    min-width: 0;
+  }
+}
