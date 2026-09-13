@@ -5,7 +5,6 @@
     padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
   }
 
-  /* Give the month title and week controls their own tracks so they can never collide. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header {
     min-height: 0 !important;
     display: grid !important;
@@ -31,13 +30,8 @@
     text-overflow: ellipsis !important;
   }
 
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-title-full {
-    display: none !important;
-  }
-
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-title-compact {
-    display: inline !important;
-  }
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-title-full { display: none !important; }
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-title-compact { display: inline !important; }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls {
     min-width: 0 !important;
@@ -55,26 +49,18 @@
     height: 40px !important;
   }
 
-  /* Filter chips should feel like secondary controls, not a second navigation bar. */
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] :where(
-    [role="tablist"],
-    [role="group"][aria-label*="filter" i]
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] :where([role="tablist"], [role="group"][aria-label*="filter" i]) {
     gap: 6px !important;
     padding-block: 1px !important;
   }
 
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] :where(
-    [role="tablist"],
-    [role="group"][aria-label*="filter" i]
-  ) button {
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] :where([role="tablist"], [role="group"][aria-label*="filter" i]) button {
     min-height: 38px !important;
     padding-inline: 12px !important;
     border-radius: 999px !important;
     font-size: 13px !important;
   }
 
-  /* The Calendar / Full day / Workload switch is navigation, not another oversized card. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
     min-height: 46px !important;
     padding: 3px !important;
@@ -95,20 +81,34 @@
     height: 17px !important;
   }
 
-  /* Make the workload summary dense but still comfortably readable on a real phone. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] {
-    gap: 10px !important;
+    gap: 8px !important;
   }
 
+  /* Four related KPIs read as one compact summary, not four separate cards. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child {
-    gap: 7px !important;
+    gap: 0 !important;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--surface) 58%, transparent) !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article {
-    min-height: 72px !important;
-    padding: 10px 12px !important;
-    border-radius: 14px !important;
+    min-height: 68px !important;
+    padding: 9px 11px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
     box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article:nth-child(odd) {
+    border-right: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article:nth-child(-n+2) {
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article span {
@@ -130,17 +130,30 @@
     line-height: 1.2 !important;
   }
 
-  /* Daily load entries should read like compact rows rather than stacked dashboard cards. */
+  /* Days form a continuous scan list instead of repeating rounded dashboard cards. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) {
-    gap: 6px !important;
+    gap: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button {
     min-height: 0 !important;
-    padding: 10px 12px !important;
+    margin: 0 !important;
+    padding: 11px 2px !important;
     gap: 7px !important;
-    border-radius: 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
     box-shadow: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button:last-child {
+    border-bottom: 0 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button:active {
+    background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:first-child strong {
@@ -153,7 +166,7 @@
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:nth-child(2) {
-    height: 5px !important;
+    height: 4px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:last-child {
@@ -172,17 +185,13 @@
 }
 
 @media (max-width: 390px) {
-  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 {
-    font-size: 27px !important;
-  }
-
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 { font-size: 27px !important; }
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls button {
     min-width: 38px !important;
     width: 38px !important;
     min-height: 38px !important;
     height: 38px !important;
   }
-
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
     padding-inline: 8px !important;
     font-size: 12px !important;
