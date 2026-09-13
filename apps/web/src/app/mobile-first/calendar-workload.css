@@ -5,14 +5,18 @@
     padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
   }
 
+  /* Keep the month title and date controls on separate tracks on phones.
+     This avoids the real-device collision seen when the title and controls compete
+     for the same horizontal row. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header {
     min-height: 0 !important;
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
     align-items: center !important;
-    gap: 10px !important;
+    gap: 7px !important;
     position: static !important;
-    padding: 2px 0 6px !important;
+    padding: 2px 0 7px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header > :first-child {
@@ -35,9 +39,12 @@
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls {
     min-width: 0 !important;
+    width: max-content !important;
+    max-width: 100% !important;
     position: static !important;
     inset: auto !important;
     transform: none !important;
+    justify-self: end !important;
     flex: 0 0 auto !important;
     margin: 0 !important;
   }
