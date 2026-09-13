@@ -116,8 +116,40 @@
 }
 
 @media (max-width: 600px) {
-  .header h1 { font-size: 26px; }
-  .grid { margin-bottom: 14px; }
-  .card { padding: 8px 10px; }
-  .card svg { display: none; }
+  .header h1 {
+    font-size: 26px;
+  }
+  .grid {
+    margin-bottom: 14px;
+  }
+  .card {
+    padding: 8px 10px;
+  }
+  .card svg {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 10px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -.035em;
+  }
+  .header p {
+    font-size: 12px;
+  }
+  .grid {
+    margin-bottom: 10px;
+  }
+  .card strong {
+    font-size: 13px;
+  }
 }

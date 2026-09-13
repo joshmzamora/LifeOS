@@ -58,7 +58,7 @@ describe("LifeOS mobile-first UI", () => {
     const css = mobileCss();
     expect(css).toContain('nav[aria-label="UTD sections"]');
     expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
-    expect(css).toContain('utd-discovery_shortcuts');
+    expect(css).toContain('nav[aria-label="UTD quick access"]');
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     expect(css).toContain(".dhw-period-tabs");
     expect(css).toContain(".dhw-diet-filters");
@@ -79,3 +79,4 @@ describe("LifeOS mobile-first UI", () => {
     expect(css).toContain(".hours-schedule,\n  .unified-campus-view .four-part-loading");
   });
 });
+
