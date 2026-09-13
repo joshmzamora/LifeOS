@@ -84,4 +84,46 @@
   ) > :where(div, label, span, p) {
     min-width: 0;
   }
+
+  /*
+   * Phone keyboards already consume a large part of the viewport. While someone
+   * is actively editing, get persistent app chrome out of the way so the field,
+   * suggestions and form actions have the maximum usable height. The nav returns
+   * immediately when focus leaves the editable control.
+   */
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) .mobile-nav-wrap,
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) .mobile-quick-add {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) .mobile-nav-wrap {
+    transform: translateY(calc(100% + env(safe-area-inset-bottom))) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) .workspace {
+    padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+  }
 }
