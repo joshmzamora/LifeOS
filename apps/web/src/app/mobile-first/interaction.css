@@ -93,8 +93,19 @@
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-inline: contain;
+    scroll-padding-inline: 12px;
     scroll-snap-type: inline proximity;
+    scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    nav[aria-label="Upcoming views"]
+  )::-webkit-scrollbar {
+    display: none;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] :where(
@@ -113,7 +124,8 @@
   html[data-lifeos-unified-mobile-nav="true"] :where(
     [role="tablist"],
     [role="group"][aria-label*="view" i],
-    [role="group"][aria-label*="section" i]
+    [role="group"][aria-label*="section" i],
+    nav[aria-label="Upcoming views"]
   ) button:active {
     opacity: .66;
   }
