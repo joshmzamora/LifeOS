@@ -784,7 +784,21 @@ export function WeekView({
   const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
 
   return (
-    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-week-direction={weekDirection ?? undefined}>
+    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-outlook-calendar="true" data-week-direction={weekDirection ?? undefined}>
+      <div className="lifeos-outlook-calendar-toolbar" role="toolbar" aria-label="Calendar commands">
+        <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(selectedDay)}>
+          <Plus aria-hidden="true" size={16} /> New event
+        </button>
+        <button className="lifeos-outlook-today" type="button" onClick={jumpToday}>Today</button>
+        <div className="lifeos-outlook-period-nav" role="group" aria-label="Change week">
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveWeek(-1)} aria-label="Previous week"><ChevronLeft aria-hidden="true" size={18} /></button>
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveWeek(1)} aria-label="Next week"><ChevronRight aria-hidden="true" size={18} /></button>
+        </div>
+        <strong className="lifeos-outlook-date-title">{weekTitle(days)}</strong>
+        <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
+        <button className="lifeos-outlook-view-label" type="button" onClick={() => changeCalendarRange(false)} aria-label="Week view">Week</button>
+      </div>
+
       <header className={`view-header week-header ${weekStyles.header}`}>
         <div className={weekStyles.headerCopy}>
           <p className="eyebrow">Calendar</p>
@@ -821,7 +835,7 @@ export function WeekView({
               const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
               return (
                 <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
-                  <span>{day.toLocaleDateString("en", { weekday: "narrow" })}</span>
+                  <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
                   <strong>{day.getDate()}</strong>
                   <i className={weekStyles.dayDots} aria-hidden="true">{hasFixed && <b data-type="fixed" />}{hasFlexible && <b data-type="flexible" />}</i>
                 </button>
@@ -829,7 +843,7 @@ export function WeekView({
             })}
           </div>
 
-          {entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end))) && (
+          {(desktopCalendarLayout || entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end)))) && (
             <div className={weekStyles.allDayRail}>
               <span className={weekStyles.allDayLabel}>all-day</span>
               <div className={weekStyles.allDayColumns}>
