@@ -12,6 +12,7 @@ import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
 import "./mobile-first/index.css";
+import "./desktop-calendar-outlook-final.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
