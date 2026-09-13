@@ -2,18 +2,18 @@
 @media (max-width: 720px) {
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] {
     min-width: 0;
-    padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
   }
 
-  /* Keep the month and week controls in separate layout tracks so they can never overlap. */
+  /* Give the month title and week controls their own tracks so they can never collide. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header {
     min-height: 0 !important;
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto !important;
     align-items: center !important;
-    column-gap: 10px !important;
+    gap: 10px !important;
     position: static !important;
-    padding-block: 2px 4px !important;
+    padding: 2px 0 6px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header > :first-child {
@@ -23,9 +23,9 @@
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 {
     max-width: 100% !important;
     margin: 0 !important;
-    font-size: clamp(27px, 8vw, 34px) !important;
-    line-height: .98 !important;
-    letter-spacing: -.045em !important;
+    font-size: clamp(29px, 8vw, 34px) !important;
+    line-height: 1 !important;
+    letter-spacing: -.04em !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -55,91 +55,125 @@
     height: 40px !important;
   }
 
-  /* The mode switch is navigation, not another card. */
+  /* Filter chips should feel like secondary controls, not a second navigation bar. */
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="filter" i]
+  ) {
+    gap: 6px !important;
+    padding-block: 1px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="filter" i]
+  ) button {
+    min-height: 38px !important;
+    padding-inline: 12px !important;
+    border-radius: 999px !important;
+    font-size: 13px !important;
+  }
+
+  /* The Calendar / Full day / Workload switch is navigation, not another oversized card. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
-    min-height: 44px !important;
-    padding: 2px !important;
-    border-radius: 13px !important;
+    min-height: 46px !important;
+    padding: 3px !important;
+    border-radius: 14px !important;
     box-shadow: none !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
     min-height: 40px !important;
-    padding-inline: 9px !important;
-    border-radius: 10px !important;
+    padding-inline: 10px !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+    gap: 6px !important;
   }
 
-  /* Make the workload summary glanceable instead of four large dashboard cards. */
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+
+  /* Make the workload summary dense but still comfortably readable on a real phone. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] {
-    gap: 8px !important;
+    gap: 10px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child {
-    gap: 5px !important;
+    gap: 7px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article {
-    min-height: 58px !important;
-    padding: 7px 10px !important;
-    border-radius: 11px !important;
+    min-height: 72px !important;
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
     box-shadow: none !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article span {
-    font-size: 7.5px !important;
-    letter-spacing: .055em !important;
+    font-size: 9.5px !important;
+    line-height: 1.1 !important;
+    letter-spacing: .06em !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article strong {
-    margin-top: 2px !important;
-    font-size: 16px !important;
+    margin-top: 3px !important;
+    font-size: 20px !important;
     line-height: 1 !important;
+    letter-spacing: -.02em !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:first-child > article small {
-    margin-top: 2px !important;
-    font-size: 7.75px !important;
-    line-height: 1.15 !important;
+    margin-top: 4px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
   }
 
-  /* Daily load rows should scan like a list, not a stack of oversized cards. */
+  /* Daily load entries should read like compact rows rather than stacked dashboard cards. */
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) {
-    gap: 3px !important;
+    gap: 6px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button {
     min-height: 0 !important;
-    padding: 8px 10px !important;
-    gap: 6px !important;
-    border-radius: 11px !important;
+    padding: 10px 12px !important;
+    gap: 7px !important;
+    border-radius: 14px !important;
     box-shadow: none !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:first-child strong {
-    font-size: 13px !important;
+    font-size: 15px !important;
+    line-height: 1.05 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:first-child span {
+    font-size: 10px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:nth-child(2) {
-    height: 4px !important;
+    height: 5px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:last-child {
-    gap: 2px !important;
+    gap: 4px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:last-child span {
-    font-size: 8px !important;
-    line-height: 1.1 !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] section[aria-label="Weekly workload"] > div:nth-child(2) > button > div:last-child strong {
-    font-size: 10.5px !important;
+    font-size: 13px !important;
+    line-height: 1.05 !important;
   }
 }
 
 @media (max-width: 390px) {
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-header h1 {
-    font-size: 26px !important;
+    font-size: 27px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] .week-controls button {
@@ -147,5 +181,10 @@
     width: 38px !important;
     min-height: 38px !important;
     height: 38px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button {
+    padding-inline: 8px !important;
+    font-size: 12px !important;
   }
 }
