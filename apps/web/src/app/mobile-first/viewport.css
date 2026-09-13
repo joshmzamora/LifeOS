@@ -98,14 +98,18 @@
     -webkit-backdrop-filter: blur(14px) saturate(130%);
   }
 
-  /* Avoid accidental horizontal rubber-banding around compact selector rails. */
+  /*
+   * Selector rails can scroll horizontally, but a vertical swipe that starts on
+   * one should still scroll the page. `pan-x` alone traps that common phone
+   * gesture, so allow normal touch manipulation while preserving horizontal pan.
+   */
   html[data-lifeos-unified-mobile-nav="true"] :where(
     [role="tablist"],
     [role="group"][aria-label*="view" i],
     [role="group"][aria-label*="section" i],
     nav[aria-label="Upcoming views"]
   ) {
-    touch-action: pan-x;
+    touch-action: manipulation;
   }
 }
 
