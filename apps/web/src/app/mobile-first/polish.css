@@ -108,7 +108,7 @@
     [role="group"][aria-label*="section" i],
     nav[aria-label="Upcoming views"]
   ) button {
-    min-height: 40px !important;
+    min-height: 44px !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
