@@ -1,0 +1,41 @@
+/* Keep mobile page headers visually compact without sacrificing thumb targets. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) {
+    align-items: flex-start;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(button[aria-label], a[aria-label]) {
+    position: relative;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 6px !important;
+    border-radius: 10px !important;
+  }
+
+  /* Expand the actual hit area to 44px while keeping the visible control small. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(button[aria-label], a[aria-label])::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(button[aria-label], a[aria-label]) svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* Action clusters should stay on one concise line and never push the title wider. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(.header-actions, .view-header-actions, [class*="headerActions"]) {
+    flex: 0 0 auto;
+    gap: 8px !important;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 390px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(.header-actions, .view-header-actions, [class*="headerActions"]) {
+    gap: 6px !important;
+  }
+}
