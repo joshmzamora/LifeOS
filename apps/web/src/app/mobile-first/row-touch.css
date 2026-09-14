@@ -1,0 +1,46 @@
+/* Complete thumb-target coverage for dense, high-frequency mobile rows. */
+@media (max-width: 720px) and (pointer: coarse) {
+  /*
+   * Rows are already visually compact, but their trailing actions can still
+   * inherit desktop-sized hit areas. Keep the visible treatment minimal while
+   * guaranteeing a reliable 44px target for the actions people tap repeatedly.
+   */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .task-list,
+    .inbox-list
+  ) > li :where(button, [role="button"]) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .settings-row,
+    .tracker-row,
+    .hours-venue-row
+  ) :where(button, [role="button"]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Direct row links should be comfortably tappable without turning the row
+     itself into a large card or adding extra visual chrome. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .task-list,
+    .inbox-list,
+    .settings-list,
+    .unified-more-list
+  ) > :where(li, a, button) > a {
+    min-height: 44px;
+  }
+
+  /* Give labeled native toggles a full finger-height target while preserving
+     the smaller 20px checkbox/radio visual established by accessibility.css. */
+  html[data-lifeos-unified-mobile-nav="true"] label:has(> :where(
+    input[type="checkbox"],
+    input[type="radio"]
+  )) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
