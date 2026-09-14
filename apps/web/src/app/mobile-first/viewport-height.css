@@ -1,0 +1,44 @@
+/* Stabilize the phone canvas as mobile browser chrome expands, collapses, or rotates. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"],
+  html[data-lifeos-unified-mobile-nav="true"] body {
+    min-height: 100svh;
+  }
+
+  @supports (height: 100dvh) {
+    html[data-lifeos-unified-mobile-nav="true"],
+    html[data-lifeos-unified-mobile-nav="true"] body {
+      min-height: 100dvh;
+    }
+  }
+
+  /*
+   * Fixed backdrops should follow the visual viewport, not the older layout
+   * viewport. This prevents a visible strip behind bottom sheets after Safari's
+   * address bar changes height or the phone rotates.
+   */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .sheet-backdrop,
+    [class*="modalBackdrop"],
+    [class*="modal-backdrop"]
+  ) {
+    height: 100svh;
+    max-height: 100svh;
+  }
+
+  @supports (height: 100dvh) {
+    html[data-lifeos-unified-mobile-nav="true"] :where(
+      .sheet-backdrop,
+      [class*="modalBackdrop"],
+      [class*="modal-backdrop"]
+    ) {
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+  }
+
+  /* Keep the app from horizontally shifting when a scrollable overlay opens. */
+  html[data-lifeos-unified-mobile-nav="true"] body {
+    width: 100%;
+  }
+}
