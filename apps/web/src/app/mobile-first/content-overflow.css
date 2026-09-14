@@ -1,0 +1,56 @@
+/* Keep intrinsically wide content from forcing the phone canvas sideways. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .workspace,
+    main,
+    section,
+    article,
+    form,
+    fieldset,
+    .view-content,
+    .unified-section,
+    .task-list,
+    .inbox-list,
+    .settings-list
+  ) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* User-entered titles, notes and links should wrap instead of widening rows. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .task-list,
+    .inbox-list,
+    .settings-list,
+    .tracker-row,
+    .event-row,
+    .change-receipt,
+    .connection-banner,
+    .error-banner
+  ) :where(p, span, strong, small, a) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Rich/technical content may stay wide, but it should scroll locally. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(pre, table) {
+    max-width: 100%;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] pre {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(img, video, canvas, svg:not(.nav-item svg)) {
+    max-width: 100%;
+  }
+
+  /* Tables preserve their useful column width inside their own scroll region. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(.table-wrap, .table-scroll, [role="region"]:has(> table)) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
