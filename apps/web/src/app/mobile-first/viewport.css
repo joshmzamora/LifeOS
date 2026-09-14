@@ -114,6 +114,27 @@
 }
 
 /*
+ * On phone-width portrait screens, descriptions under every section title cost a
+ * surprising amount of above-the-fold space. Keep the title prominent, but let
+ * the working content begin sooner; wider mobile layouts keep the helper copy.
+ */
+@media (max-width: 430px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) {
+    margin-bottom: 9px !important;
+    padding-block: 3px 8px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) h1 {
+    font-size: clamp(24px, 6.5vw, 27px) !important;
+    line-height: 1.02 !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) p {
+    display: none !important;
+  }
+}
+
+/*
  * Short-height phones and landscape need a different density balance than portrait.
  * Keep controls touch-safe, but spend less vertical space on chrome so actual LifeOS
  * content remains visible above the keyboard and bottom navigation.
