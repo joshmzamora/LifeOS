@@ -206,3 +206,23 @@
     padding-block: 4px;
   }
 }
+
+/*
+ * Landscape phones have width to spare but almost no vertical room. Treat header
+ * descriptions as optional chrome here, just like narrow portrait phones, so the
+ * actual schedule/tasks content starts sooner without reducing any touch target.
+ */
+@media (max-width: 720px) and (orientation: landscape) and (max-height: 500px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) {
+    margin-bottom: 6px !important;
+    padding-block: 1px 5px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) h1 {
+    font-size: clamp(22px, 4.5vw, 26px) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) p {
+    display: none !important;
+  }
+}
