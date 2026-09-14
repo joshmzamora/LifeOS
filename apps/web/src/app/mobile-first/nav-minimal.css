@@ -23,7 +23,8 @@
     gap: 1px !important;
     padding: 4px 0 1px !important;
     border-radius: 8px !important;
-    font-size: 9.5px !important;
+    /* Do not undo the readable label size established by the mobile polish layer. */
+    font-size: 10.5px !important;
     font-weight: 600 !important;
     line-height: 1 !important;
   }
@@ -67,8 +68,11 @@
   html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
     right: max(12px, env(safe-area-inset-right)) !important;
     bottom: calc(64px + env(safe-area-inset-bottom)) !important;
-    width: 42px !important;
-    height: 42px !important;
+    /* Keep the visible control itself at the same 44px minimum as its touch target. */
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
     border-radius: 50% !important;
     box-shadow: 0 4px 14px color-mix(in srgb, var(--green) 16%, transparent) !important;
   }
@@ -87,6 +91,7 @@
 
 @media (max-width: 360px) {
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
-    font-size: 9px !important;
+    /* Stay compact on very narrow phones without dropping into microcopy. */
+    font-size: 10px !important;
   }
 }
