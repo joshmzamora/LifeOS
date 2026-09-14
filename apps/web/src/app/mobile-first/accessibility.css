@@ -143,3 +143,19 @@
     scroll-padding-bottom: clamp(96px, 28dvh, 240px) !important;
   }
 }
+
+/* Keep the mobile shell calm for users who ask the OS to minimize motion. */
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .mobile-nav-wrap,
+    .mobile-quick-add,
+    .nav-item,
+    [role="tablist"] button,
+    [role="group"] button
+  ) {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
