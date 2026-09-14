@@ -86,6 +86,22 @@
   }
 
   /*
+   * A touch-focused field does not always receive :focus-visible. Give actual
+   * editing controls their own scroll clearance so browser auto-scrolling keeps
+   * the active field comfortably above the software keyboard, especially near
+   * the bottom of long sheets and forms.
+   */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea,
+    [contenteditable="true"]
+  ):focus {
+    scroll-margin-top: max(16px, env(safe-area-inset-top));
+    scroll-margin-bottom: clamp(96px, 28dvh, 240px);
+  }
+
+  /*
    * Phone keyboards already consume a large part of the viewport. While someone
    * is actively editing, get persistent app chrome out of the way so the field,
    * suggestions and form actions have the maximum usable height. The nav returns
@@ -124,6 +140,6 @@
     [contenteditable="true"]:focus
   )) .workspace {
     padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
-    scroll-padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: clamp(96px, 28dvh, 240px) !important;
   }
 }
