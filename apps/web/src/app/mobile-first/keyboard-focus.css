@@ -1,0 +1,52 @@
+/*
+ * Mobile keyboard focus mode.
+ *
+ * When a real text/form control owns focus, the software keyboard already takes a
+ * large part of the viewport. Temporarily get fixed navigation chrome out of the
+ * way so editing, search, and sheet forms can use the remaining screen height.
+ * :has() keeps this CSS-only and automatically restores the shell on blur.
+ */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    textarea:focus,
+    select:focus,
+    [contenteditable="true"]:focus
+  )) .mobile-nav-wrap,
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    textarea:focus,
+    select:focus,
+    [contenteditable="true"]:focus
+  )) .mobile-quick-add {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* The nav is hidden while typing, so do not reserve its full 70–80px gutter. */
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    textarea:focus,
+    select:focus,
+    [contenteditable="true"]:focus
+  )) .workspace {
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Focused fields no longer need clearance for the hidden bottom navigation. */
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    textarea:focus,
+    select:focus,
+    [contenteditable="true"]:focus
+  )) :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select,
+    [contenteditable="true"]
+  ):focus {
+    scroll-margin-bottom: max(28px, env(safe-area-inset-bottom)) !important;
+  }
+}
