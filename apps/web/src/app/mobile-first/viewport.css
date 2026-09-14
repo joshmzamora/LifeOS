@@ -81,8 +81,16 @@
     padding-right: max(8px, env(safe-area-inset-right)) !important;
   }
 
-  /* Bottom sheets can also reach the physical screen edge, so inset their content. */
-  html[data-lifeos-unified-mobile-nav="true"] .add-sheet {
+  /*
+   * Every phone sheet can reach the physical screen edge. Inset all of them so
+   * fields, close buttons and sticky actions stay clear of landscape notches and
+   * rounded display corners, not just the primary Add sheet.
+   */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .add-sheet,
+    dialog.lifeos-modal-sheet,
+    .tracker-dialog
+  ) {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
