@@ -253,6 +253,7 @@
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
   html[data-lifeos-unified-mobile-nav="true"] :where(.add-sheet, dialog.lifeos-modal-sheet, .tracker-dialog) .form-actions {
@@ -260,6 +261,7 @@
     bottom: 0;
     z-index: 2;
     padding-bottom: max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
     background: color-mix(in srgb, var(--surface) 96%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
