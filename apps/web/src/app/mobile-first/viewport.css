@@ -152,9 +152,10 @@
     padding-block: 2px !important;
   }
 
+  /* Preserve the same thin active indicator used by the normal mobile nav. */
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item::before {
-    top: 2px !important;
-    height: 21px !important;
+    top: 0 !important;
+    height: 2px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item svg {
