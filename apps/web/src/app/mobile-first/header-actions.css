@@ -4,21 +4,23 @@
     align-items: flex-start;
   }
 
+  /*
+   * Use a real 44px interactive box instead of extending a 36px control with a
+   * pseudo-element. The negative margin keeps the header's visual footprint at
+   * roughly 36px while accessibility tooling and pointer hit-testing see the
+   * full thumb-safe target. This also avoids stealing ::after from controls that
+   * use it for badges, status dots or other decoration.
+   */
   html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(button[aria-label], a[aria-label]) {
     position: relative;
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
-    padding: 6px !important;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: -4px;
+    padding: 10px !important;
     border-radius: 10px !important;
-  }
-
-  /* Expand the actual hit area to 44px while keeping the visible control small. */
-  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(button[aria-label], a[aria-label])::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
+    touch-action: manipulation;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) :where(button[aria-label], a[aria-label]) svg {
