@@ -111,6 +111,43 @@
   }
 
   /*
+   * User-entered notes, URLs and imported event titles can contain a single long
+   * token. Keep those strings inside the phone viewport instead of letting one
+   * item create page-level horizontal scrolling. Preserve code/pre overflow so
+   * technical content can still scroll intentionally.
+   */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .workspace,
+    main,
+    section,
+    article,
+    li,
+    .settings-row,
+    .tracker-row,
+    .task-list > li,
+    .inbox-list > li
+  ) {
+    min-width: 0;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    p,
+    dd,
+    figcaption,
+    .meta,
+    .metadata,
+    .task-meta,
+    .event-meta,
+    .tracker-meta
+  ) {
+    overflow-wrap: anywhere;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(img, video, canvas, svg):not(.nav-item svg) {
+    max-width: 100%;
+  }
+
+  /*
    * A touch-focused field does not always receive :focus-visible. Give actual
    * editing controls their own scroll clearance so browser auto-scrolling keeps
    * the active field comfortably above the software keyboard, especially near
