@@ -1,0 +1,38 @@
+/* Immediate tactile feedback for touch interactions.
+ * Keep it subtle: controls should feel pressed without adding animation noise.
+ */
+@media (max-width: 720px) and (hover: none) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    a[href],
+    [role="button"],
+    [role="tab"],
+    .nav-item
+  ):not(:disabled):active {
+    opacity: 0.72;
+  }
+
+  /* Cards/rows that act as controls benefit from a small physical press cue. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .task-list > li,
+    .inbox-list > li,
+    .tracker-row
+  ):has(> :where(button, a[href])):active {
+    transform: scale(0.995);
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    a[href],
+    [role="button"],
+    [role="tab"],
+    .nav-item,
+    .task-list > li,
+    .inbox-list > li,
+    .tracker-row
+  ) {
+    transition: none !important;
+  }
+}
