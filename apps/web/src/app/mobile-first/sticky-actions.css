@@ -1,0 +1,30 @@
+/* Keep important form actions reachable on short phone viewports. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    [aria-modal="true"]
+  ) :where(
+    footer,
+    [data-dialog-footer],
+    [data-sheet-footer]
+  ) {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: inherit;
+  }
+
+  /* A sticky footer should not hide the last editable row when it scrolls into view. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    [aria-modal="true"]
+  ) :where(
+    input,
+    select,
+    textarea,
+    [contenteditable="true"]
+  ) {
+    scroll-margin-bottom: max(88px, calc(64px + env(safe-area-inset-bottom)));
+  }
+}
