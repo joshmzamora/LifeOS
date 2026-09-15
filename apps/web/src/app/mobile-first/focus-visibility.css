@@ -1,0 +1,37 @@
+/* Keep keyboard focus obvious without leaving persistent rings after touch taps. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    input,
+    select,
+    textarea,
+    [contenteditable="true"]
+  ):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    input,
+    select,
+    textarea,
+    [contenteditable="true"]
+  ):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--green) 72%, white);
+    outline-offset: 2px;
+  }
+
+  /* Inset the ring where an outer outline is likely to be clipped by a swipe rail. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"]
+  ) > :where(button, [role="tab"]):focus-visible {
+    outline-offset: -2px;
+  }
+}
