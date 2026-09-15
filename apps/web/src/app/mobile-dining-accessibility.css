@@ -4,6 +4,39 @@
     min-height: 44px;
   }
 
+  /* Dining filters can get wider than a phone. Keep them as a single, swipeable
+     control rail instead of squeezing labels or widening the whole page. */
+  html[data-lifeos-standalone="true"] :where(
+    [aria-label="UTD dining"],
+    [aria-labelledby="utd-full-menu-title"]
+  ) [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] :where(
+    [aria-label="UTD dining"],
+    [aria-labelledby="utd-full-menu-title"]
+  ) [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] :where(
+    [aria-label="UTD dining"],
+    [aria-labelledby="utd-full-menu-title"]
+  ) [role="tablist"] > button {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+
   html[data-lifeos-standalone="true"] button[aria-label="Close full dining menu"] {
     width: 44px;
     min-width: 44px;
