@@ -1,0 +1,39 @@
+/* Keep swipeable phone rails visually aligned with the page while still allowing
+ * their first and last controls to clear rounded screen edges and safe areas. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    [role="group"][aria-label*="filter" i],
+    nav[aria-label="Upcoming views"],
+    .day-strip
+  ) {
+    scroll-padding-left: max(10px, env(safe-area-inset-left));
+    scroll-padding-right: max(10px, env(safe-area-inset-right));
+  }
+
+  /* A little terminal breathing room makes it obvious the rail can be swiped and
+     prevents the final control from sitting flush against the viewport edge. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    [role="group"][aria-label*="filter" i],
+    nav[aria-label="Upcoming views"],
+    .day-strip
+  ) > :last-child {
+    margin-inline-end: max(8px, env(safe-area-inset-right));
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    [role="group"][aria-label*="view" i],
+    [role="group"][aria-label*="section" i],
+    [role="group"][aria-label*="filter" i],
+    nav[aria-label="Upcoming views"],
+    .day-strip
+  ) > :first-child {
+    scroll-margin-inline-start: max(8px, env(safe-area-inset-left));
+  }
+}
