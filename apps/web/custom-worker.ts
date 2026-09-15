@@ -4,7 +4,7 @@ import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
-export { LifeOSUserWithCalendarFeed as LifeOSUser } from "./src/worker/lifeos-user-with-calendar-feed";
+export { LifeOSUserWithSharedTodos as LifeOSUser } from "./src/worker/lifeos-user-with-shared-todos";
 
 interface WorkersAiBinding {
   run(

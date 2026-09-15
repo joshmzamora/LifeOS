@@ -15,6 +15,16 @@ afterEach(() => {
 });
 
 describe("workspace installation handoff", () => {
+  it("uses Josh's remembered workspace without importing another profile's workspace", () => {
+    const storage = createStorage("other_workspace_12345678901234567890");
+    storage.setItem("lifeos.personal-profile.v1", "joel");
+    storage.setItem("lifeos.profile-workspace.josh.v1", "josh_workspace_12345678901234567890");
+    vi.stubGlobal("window", { localStorage: storage });
+
+    expect(getWorkspaceId()).toBe("josh_workspace_12345678901234567890");
+    expect(storage.getItem("lifeos.workspace")).toBe("other_workspace_12345678901234567890");
+  });
+
   it("keeps an existing workspace available for iOS installation", () => {
     const workspaceId = "workspace_12345678901234567890";
     const cookies: string[] = [];
