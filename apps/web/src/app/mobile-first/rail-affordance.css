@@ -1,0 +1,54 @@
+/* Make horizontally scrollable phone controls read as swipeable without adding chrome. */
+
+@media (max-width: 720px) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .lifeos-filters,
+    .tracker-filters,
+    .hours-filter-tabs,
+    .dhw-period-tabs,
+    .dhw-diet-filters,
+    [role="tablist"],
+    [class*="viewNav"],
+    [class*="quickFilters"]
+  ) {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .lifeos-filters,
+    .tracker-filters,
+    .hours-filter-tabs,
+    .dhw-period-tabs,
+    .dhw-diet-filters,
+    [role="tablist"],
+    [class*="viewNav"],
+    [class*="quickFilters"]
+  )::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* A small trailing fade hints that more controls continue off-screen. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .lifeos-filters,
+    .tracker-filters,
+    .hours-filter-tabs,
+    .dhw-period-tabs,
+    .dhw-diet-filters,
+    [role="tablist"],
+    [class*="viewNav"],
+    [class*="quickFilters"]
+  ) {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  }
+
+  /* Do not fade controls that intentionally wrap instead of scrolling. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [class*="viewFilters"],
+    [aria-label="UTD sections"]
+  ) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
