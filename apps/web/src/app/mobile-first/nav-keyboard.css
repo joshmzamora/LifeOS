@@ -1,0 +1,32 @@
+/* Keep fixed mobile actions from competing with the software keyboard.
+ * Modern mobile browsers expose a short visual viewport while the keyboard is
+ * open; on that short viewport, the bottom nav and floating add button consume
+ * valuable form space and can overlap focused controls.
+ */
+@media (max-width: 720px) and (max-height: 520px) {
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap,
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    display: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Do not treat a deliberately rotated phone as a keyboard-open portrait phone. */
+@media (max-width: 720px) and (max-height: 520px) and (orientation: landscape) {
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
+    display: flex !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    display: grid !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+}
