@@ -1,11 +1,4 @@
-/*
- * LifeOS phone UI entrypoint.
- *
- * Keep page.tsx pointed at this file only. The foundation owns the phone shell
- * and surface reflow. Refinement owns density, legibility, and hierarchy tuning
- * discovered through real-device review. Neither file should become an ad-hoc
- * screenshot patch stack.
- */
+/* LifeOS phone UI entrypoint. */
 
 @import "../mobile-first.css";
 @import "./refinement.css";
@@ -25,3 +18,4 @@
 @import "./form-resilience.css";
 @import "./row-touch.css";
 @import "./content-overflow.css";
+@import "./motion-preferences.css";
