@@ -1,0 +1,75 @@
+/* Keep touch interactions responsive without leaving sticky hover states on phones. */
+
+@media (max-width: 720px) and (hover: none) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    [role="button"],
+    a,
+    .nav-item,
+    .day-chip,
+    .week-event,
+    .tracker-row,
+    .hours-venue-row
+  ) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button:not(:disabled),
+    [role="button"],
+    a,
+    .nav-item,
+    .day-chip,
+    .week-event,
+    .tracker-row,
+    .hours-venue-row
+  ):active {
+    opacity: .72;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .mobile-nav-wrap .nav-item,
+    .mobile-quick-add,
+    .add-button,
+    .sheet-header button
+  ):active {
+    transform: scale(.96);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    [role="button"],
+    a,
+    .nav-item,
+    .day-chip,
+    .week-event,
+    .tracker-row,
+    .hours-venue-row
+  ) {
+    transition: opacity 80ms ease, transform 80ms ease;
+  }
+}
+
+@media (max-width: 720px) and (hover: none) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    [role="button"],
+    a,
+    .nav-item,
+    .day-chip,
+    .week-event,
+    .tracker-row,
+    .hours-venue-row
+  ) {
+    transition: none !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .mobile-nav-wrap .nav-item,
+    .mobile-quick-add,
+    .add-button,
+    .sheet-header button
+  ):active {
+    transform: none !important;
+  }
+}
