@@ -8,13 +8,13 @@ import {
   requestApplyLifeChangeProposal,
   requestLifeChangeProposal,
 } from "@/lib/commands/life-change-client";
+import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import {
   parseOutlookIcs,
   type OutlookIcsImportItem,
   type OutlookIcsImportResult,
 } from "@/lib/integrations/calendar-feed/ics-import";
 import type { EventInput } from "@/lib/items/item-operations";
-import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import styles from "./calendar-feed-settings.module.css";
 
@@ -34,11 +34,14 @@ function stable(value: unknown): string {
   return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(",")}}`;
 }
 
-function exactCalendarMatch(event: Event, input: EventInput): boolean {
+function sameTiming(event: Event, input: EventInput): boolean {
   return event.title.trim() === input.title.trim() &&
     event.start === input.start &&
-    event.end === input.end &&
-    stable(event.recurrence) === stable(input.recurrence);
+    event.end === input.end;
+}
+
+function exactCalendarMatch(event: Event, input: EventInput): boolean {
+  return sameTiming(event, input) && stable(event.recurrence) === stable(input.recurrence);
 }
 
 function sameImportedEvent(event: Event, item: OutlookIcsImportItem): boolean {
@@ -65,6 +68,14 @@ function importPlan(events: Event[], parsed: OutlookIcsImportResult): PlannedImp
         existingId: imported.id,
       };
     }
+
+    // Events exported by LifeOS in the first place should never be duplicated on
+    // the round trip through Outlook. Match title and the first occurrence even
+    // if an older LifeOS export encoded the recurrence end slightly differently.
+    if (item.uid.toLowerCase().endsWith("@lifeos") && events.some((event) => sameTiming(event, item.input))) {
+      return { item, action: "skip" };
+    }
+
     if (events.some((event) => exactCalendarMatch(event, item.input))) {
       return { item, action: "skip" };
     }
