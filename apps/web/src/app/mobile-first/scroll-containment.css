@@ -1,0 +1,29 @@
+/* Keep touch scrolling local to the surface the user is manipulating. */
+@media (max-width: 720px) and (pointer: coarse) {
+  html,
+  body {
+    overscroll-behavior-x: none;
+  }
+
+  body .workspace {
+    overscroll-behavior-x: none;
+  }
+
+  body .workspace :is(
+    .hours-filter-tabs,
+    .dhw-diet-filters,
+    nav[aria-label="UTD sections"]
+  ) {
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body .workspace :is(
+    [role="dialog"],
+    .sheet,
+    .drawer,
+    .modal
+  ) {
+    overscroll-behavior: contain;
+  }
+}
