@@ -70,6 +70,17 @@ function browserEnvironment(): WorkspaceEnvironment {
 
 export function getWorkspaceId(): string {
   try {
+    // Preserve other profiles' private workspaces while Josh is the only UI profile.
+    const previousProfile = window.localStorage.getItem("lifeos.personal-profile.v1");
+    if (previousProfile && previousProfile !== "josh" && previousProfile !== "none") {
+      const key = "lifeos.profile-workspace.josh.v1";
+      let joshWorkspace = window.localStorage.getItem(key);
+      if (!joshWorkspace || !WORKSPACE_ID_PATTERN.test(joshWorkspace)) {
+        joshWorkspace = crypto.randomUUID();
+        window.localStorage.setItem(key, joshWorkspace);
+      }
+      return joshWorkspace;
+    }
     const resolved = resolveWorkspaceId(browserEnvironment());
     volatileWorkspaceId = resolved;
     return resolved;

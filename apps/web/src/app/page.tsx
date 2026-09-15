@@ -19,7 +19,6 @@ import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
 import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
-import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 
 const APPEARANCE_INIT = `(() => {
@@ -57,7 +56,6 @@ export default function Home() {
       <LifeOSApp />
       <MobileCalendarNextUp />
       <MobileCalendarGestures />
-      <MobileProfilesSurface />
       <ServiceWorkerRegistrar />
     </>
   );
