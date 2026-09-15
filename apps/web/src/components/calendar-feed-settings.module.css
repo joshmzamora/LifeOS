@@ -44,6 +44,57 @@
   background: var(--surface-raised, var(--surface));
 }
 
+.fileInput {
+  display: none;
+}
+
+.importActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.importActions button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--line-dark, var(--line));
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.importActions button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.importPreview {
+  display: grid;
+  gap: 3px;
+  margin-top: 11px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised, var(--surface));
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.importPreview strong {
+  color: var(--ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .linkRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -126,6 +177,15 @@
 @media (max-width: 720px) {
   .card {
     padding: 14px;
+  }
+
+  .importActions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .importActions button {
+    min-height: 44px;
   }
 
   .linkRow {
