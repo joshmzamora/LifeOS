@@ -1,0 +1,32 @@
+/* Make the mobile shell feel more like a native app without blocking intentional rails. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"],
+  html[data-lifeos-unified-mobile-nav="true"] body {
+    overscroll-behavior-x: none;
+    max-width: 100%;
+  }
+
+  /* Prevent a vertical pull at the top/bottom from chaining into browser chrome
+     while preserving normal momentum scrolling inside the workspace. */
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Horizontal selector rails should consume sideways gestures themselves rather
+     than turning a slightly diagonal thumb swipe into page-level movement. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="tablist"],
+    nav[aria-label="Upcoming views"],
+    [role="group"][aria-label*="filter" i]
+  ) {
+    overscroll-behavior-inline: contain;
+    touch-action: pan-x pan-y;
+  }
+
+  /* Anchor jumps and programmatic focus should clear persistent mobile chrome. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(main, .workspace) {
+    scroll-padding-top: max(12px, env(safe-area-inset-top));
+    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
