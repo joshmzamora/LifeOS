@@ -1,0 +1,48 @@
+/* Keep bottom-of-screen actions comfortable to reach with one hand. */
+@media (max-width: 720px) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .mobile-quick-add,
+    [data-floating-action],
+    [aria-label*="quick add" i]
+  ) {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  /* Bottom sheet actions should favor the thumb zone instead of tiny side-by-side controls. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    [aria-modal="true"]
+  ) :where(.sheet-actions, .dialog-actions, footer) > :where(button, [role="button"]) {
+    min-height: 48px;
+  }
+
+  /* Give the final actionable row breathing room above persistent bottom navigation. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    main,
+    .workspace,
+    [data-scroll-container]
+  ) {
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 390px) and (pointer: coarse) {
+  /* On narrow phones, stacked dialog actions are easier to hit than squeezed pairs. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    [aria-modal="true"]
+  ) :where(.sheet-actions, .dialog-actions) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    [aria-modal="true"]
+  ) :where(.sheet-actions, .dialog-actions) > :where(button, [role="button"]) {
+    width: 100%;
+  }
+}
