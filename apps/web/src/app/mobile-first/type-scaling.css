@@ -1,0 +1,41 @@
+/* Keep phone typography stable across rotation and browser text autosizing. */
+
+@media (max-width: 720px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-wrap: break-word;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  input,
+  select,
+  textarea {
+    /* 16px prevents iOS Safari from zooming the viewport on focus. */
+    font-size: max(16px, 1em);
+  }
+
+  .view-header h1,
+  .week-header h1,
+  .unified-section-header h1 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd,
+  .change-receipt,
+  .connection-banner,
+  .error-banner {
+    overflow-wrap: anywhere;
+  }
+}
