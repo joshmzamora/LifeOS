@@ -27,6 +27,31 @@
     min-height: 44px;
   }
 
+  /* Make taps feel immediate without leaving Safari's gray highlight over the UI. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    a,
+    [role="button"],
+    [role="tab"],
+    label[for],
+    input[type="checkbox"],
+    input[type="radio"]
+  ) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Avoid accidental text selection while repeatedly tapping compact app controls. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    button,
+    [role="button"],
+    [role="tab"],
+    .nav-item
+  ) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   /* Native toggles are otherwise very small on iOS and Android. */
   html[data-lifeos-unified-mobile-nav="true"] :where(input[type="checkbox"], input[type="radio"]) {
     width: 20px;
