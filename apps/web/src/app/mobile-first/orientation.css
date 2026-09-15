@@ -1,0 +1,36 @@
+/* Keep LifeOS usable when a phone rotates to landscape. */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-top: max(10px, env(safe-area-inset-top)) !important;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Vertical space is scarce in landscape, so tighten presentation chrome only. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) {
+    margin-bottom: 10px !important;
+    gap: 4px !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header) h1 {
+    font-size: clamp(24px, 6vh, 30px) !important;
+    line-height: 1.05 !important;
+  }
+
+  /* Sheets should use the short viewport rather than extending beyond it. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    .sheet,
+    .mobile-sheet
+  ) {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px) !important;
+  }
+
+  /* Keep the persistent nav reachable without spending unnecessary height. */
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap :where(.nav-item, a, button) {
+    min-height: 44px !important;
+  }
+}
