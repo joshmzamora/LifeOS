@@ -14,11 +14,14 @@
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .primary-nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     min-height: 52px !important;
   }
 
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item {
     position: relative;
+    min-width: 0 !important;
     min-height: 50px !important;
     gap: 1px !important;
     padding: 4px 0 1px !important;
@@ -31,9 +34,22 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Five destinations must stay evenly distributed even on 320px-class phones.
+     Let long/localized labels truncate inside their own cell rather than pushing
+     neighboring destinations off-center or widening the fixed navigation shell. */
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item > :where(span, .nav-label) {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap .nav-item svg {
     width: 18px !important;
     height: 18px !important;
+    flex: 0 0 auto;
     stroke-width: 1.8 !important;
   }
 
