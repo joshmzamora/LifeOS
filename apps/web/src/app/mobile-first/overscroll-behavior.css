@@ -1,0 +1,18 @@
+/* Keep nested mobile scrollers from dragging the whole LifeOS viewport. */
+@media (max-width: 768px) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  [role="dialog"],
+  [role="listbox"],
+  .overflow-y-auto,
+  .overflow-auto {
+    overscroll-behavior: contain;
+  }
+
+  .overflow-x-auto {
+    overscroll-behavior-x: contain;
+  }
+}
