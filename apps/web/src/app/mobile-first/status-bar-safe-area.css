@@ -1,0 +1,20 @@
+/* Keep phone content clear of notches and standalone PWA status bars. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] {
+    --lifeos-mobile-safe-top: max(12px, env(safe-area-inset-top));
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.workspace, main) {
+    scroll-padding-top: calc(var(--lifeos-mobile-safe-top) + 12px);
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(.view-header, .unified-section-header):first-child {
+    padding-top: var(--lifeos-mobile-safe-top);
+  }
+
+  @media (display-mode: standalone) {
+    html[data-lifeos-unified-mobile-nav="true"] :where(.workspace, main) {
+      padding-top: env(safe-area-inset-top);
+    }
+  }
+}
