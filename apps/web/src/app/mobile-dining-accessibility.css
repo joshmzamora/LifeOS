@@ -19,4 +19,102 @@
   html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] button {
     min-width: 44px;
   }
+
+  /* Keep the app chrome visually small while preserving comfortable tap targets. */
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(6px, env(safe-area-inset-bottom)) !important;
+    height: calc(58px + max(env(safe-area-inset-bottom), 4px)) !important;
+    gap: 1px !important;
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom)) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 7px 22px rgba(20, 32, 27, .10) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button {
+    min-height: 46px !important;
+    gap: 1px !important;
+    padding: 1px !important;
+    border-radius: 10px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke-width: 1.8 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button span {
+    font-size: 8.5px !important;
+    font-weight: 620 !important;
+    line-height: 1 !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button[data-active="true"] {
+    background: transparent !important;
+    color: var(--green) !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > nav[aria-label="Primary navigation"] > button[data-active="true"] svg {
+    stroke-width: 2.2 !important;
+  }
+
+  /* More should feel like a compact menu, not a second card dashboard. */
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(62px + max(14px, env(safe-area-inset-bottom))) !important;
+    max-height: min(62dvh, 480px) !important;
+    border-radius: 18px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header {
+    min-height: 48px !important;
+    padding: 4px 8px 4px 13px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header strong {
+    font-size: 17px !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-outlook-mobile-nav="true"] > aside[aria-label="LifeOS apps"] > header button {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+    padding: 5px 8px 9px !important;
+  }
+
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button {
+    min-height: 44px !important;
+    grid-template-columns: 27px minmax(0, 1fr) !important;
+    gap: 7px !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+  }
+
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button span {
+    font-size: 12px !important;
+  }
+
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > button[data-active="true"] {
+    background: color-mix(in srgb, var(--green-soft) 55%, transparent) !important;
+  }
+
+  html[data-lifeos-standalone="true"] nav[aria-label="LifeOS destinations"] > span[aria-hidden="true"] {
+    margin: 3px 8px !important;
+  }
 }
