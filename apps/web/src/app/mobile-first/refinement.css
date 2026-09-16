@@ -175,54 +175,6 @@
     gap: 5px;
   }
 
-  /* To Do: collapse dead space so course/task information wins. */
-  [data-simple-todo-view="true"] > header:first-child {
-    margin-bottom: 8px;
-  }
-
-  [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] button {
-    min-height: 40px;
-    font-size: 11px;
-  }
-
-  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] {
-    min-height: 39px;
-    margin-bottom: 6px;
-  }
-
-  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button {
-    min-height: 39px;
-    padding-bottom: 6px;
-    font-size: 11.5px;
-  }
-
-  [data-simple-todo-view="true"] [class*="quickFilters"] {
-    margin-bottom: 9px;
-  }
-
-  [data-simple-todo-view="true"] [class*="quickFilters"] button {
-    min-height: 36px;
-    padding-inline: 10px;
-    font-size: 10.5px;
-  }
-
-  [data-simple-todo-view="true"] [class*="section"] + [class*="section"] {
-    margin-top: 9px;
-  }
-
-  [data-simple-todo-view="true"] [class*="courseHeading"] h2 {
-    font-size: 14.5px;
-  }
-
-  [data-simple-todo-view="true"] [class*="courseHeading"] span {
-    font-size: 10.5px;
-  }
-
-  [data-simple-todo-view="true"] [class*="addRow"] input,
-  [data-simple-todo-view="true"] [class*="itemText"] {
-    font-size: 13.5px;
-  }
-
   /* Roommates: no clipped assignee rail. Secondary filters wrap intentionally. */
   [data-roommates-view="true"] [class*="roommates-view_tabs"] button {
     min-height: 40px;
