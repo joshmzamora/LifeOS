@@ -1,0 +1,36 @@
+/* Keep wide phone-only content usable without letting it widen the whole app. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    .table-scroll,
+    .table-wrapper,
+    [data-scroll-x="true"],
+    [role="region"][aria-label*="table" i]
+  ) {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  /* Prevent a single long URL/code token from creating page-level horizontal scroll. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    main,
+    .workspace,
+    section,
+    article
+  ) {
+    overflow-wrap: anywhere;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(pre, code) {
+    max-width: 100%;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] pre {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
