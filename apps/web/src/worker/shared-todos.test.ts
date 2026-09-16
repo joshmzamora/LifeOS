@@ -4,7 +4,7 @@ vi.mock("./lifeos-user-with-calendar-feed", () => ({ LifeOSUserWithCalendarFeed:
 import { LifeOSUserWithSharedTodos } from "./lifeos-user-with-shared-todos";
 import type { TodoSnapshot } from "../lib/storage/shared-todos";
 
-function service() {
+function service(sockets: Pick<WebSocket, "send">[] = []) {
   const db = new DatabaseSync(":memory:");
   const storage = {
     sql: { exec(query: string, ...args: (string | number)[]) {
@@ -16,13 +16,30 @@ function service() {
       try { const result = run(); db.exec("COMMIT"); return result; } catch (error) { db.exec("ROLLBACK"); throw error; }
     },
   };
-  const worker = new LifeOSUserWithSharedTodos({ storage } as unknown as DurableObjectState, {} as CloudflareEnv);
+  const worker = new LifeOSUserWithSharedTodos({ storage, getWebSockets: () => sockets } as unknown as DurableObjectState, {} as CloudflareEnv);
   const send = (id: string, taskId: string, kind: string, patch: unknown = {}) => worker.fetch(new Request("https://test/shared-todos", { method: "POST", body: JSON.stringify({ id, taskId, kind, patch }) }));
   const read = async () => (await worker.fetch(new Request("https://test/shared-todos"))).json() as Promise<TodoSnapshot>;
   return { send, read };
 }
 
 describe("shared Josh tasks", () => {
+  it("pushes the committed snapshot to every connected reader before the write returns", async () => {
+    const first = { send: vi.fn() };
+    const second = { send: vi.fn() };
+    const api = service([first, second]);
+    await api.send("a", "task-a", "create", { title: "Live task" });
+    const committed = await api.read();
+    expect(JSON.parse(first.send.mock.calls[0][0])).toEqual(committed);
+    expect(JSON.parse(second.send.mock.calls[0][0])).toEqual(committed);
+  });
+  it("keeps delivering and saving when one reader disconnects", async () => {
+    const disconnected = { send: () => { throw new Error("closed"); } };
+    const reader = { send: vi.fn() };
+    const api = service([disconnected, reader]);
+    expect((await api.send("a", "task-a", "create", { title: "Live task" })).status).toBe(200);
+    expect(reader.send).toHaveBeenCalledOnce();
+    expect((await api.read()).tasks).toHaveLength(1);
+  });
   it("combines two installations without whole-list overwrites", async () => {
     const api = service();
     await Promise.all([api.send("a", "task-a", "import", { title: "Math" }), api.send("b", "task-b", "import", { title: "Read" })]);

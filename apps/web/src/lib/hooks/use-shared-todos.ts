@@ -2,6 +2,7 @@
 import type { Task } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseTodoOperation, projectTodo, type TodoOperation, type TodoSnapshot } from "@/lib/storage/shared-todos";
+import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 
 const CACHE = "lifeos.shared-josh-todos.cache.v1";
 const QUEUE = "lifeos.shared-josh-todos.op.v1:";
@@ -31,6 +32,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
   const [status, setStatus] = useState("Connecting…");
   const channel = useRef<BroadcastChannel | null>(null);
   const rendered = useRef("");
+  const live = useRef(false);
   const redraw = useCallback(() => {
     if (!alive.current) return;
     const next = pending().reduce((list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()), base.current.tasks);
@@ -55,7 +57,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
         if (op) localStorage.removeItem(QUEUE + op.id);
         try { localStorage.setItem(CACHE, JSON.stringify(base.current)); } catch { /* Queue remains durable. */ }
         redraw();
-        if (!op) break;
+        if (!op && !pending().length) break;
         channel.current?.postMessage("changed");
       }
       if (alive.current) setStatus(pending().length ? "Saving…" : "All changes saved · Shared with everyone");
@@ -78,10 +80,17 @@ export function useSharedTodos(legacyTasks: Task[]) {
 
   useEffect(() => {
     alive.current = true;
+    const stopLive = connectSharedTodos(snapshot => {
+      if (snapshot.revision < base.current.revision) return;
+      base.current = snapshot;
+      try { localStorage.setItem(CACHE, JSON.stringify(snapshot)); } catch { /* Optional snapshot cache. */ }
+      redraw();
+      setStatus(pending().length ? "Saving…" : "All changes saved · Shared with everyone");
+    }, connected => { live.current = connected; });
     const initialFrame = requestAnimationFrame(() => {
     try {
       const cached = JSON.parse(localStorage.getItem(CACHE) ?? "null") as TodoSnapshot | null;
-      if (cached && Array.isArray(cached.tasks) && Number.isSafeInteger(cached.revision)) base.current = cached;
+      if (cached && Array.isArray(cached.tasks) && Number.isSafeInteger(cached.revision) && cached.revision >= base.current.revision) base.current = cached;
       redraw();
     } catch { /* The server can still load a fresh list. */ }
     void sync();
@@ -92,13 +101,14 @@ export function useSharedTodos(legacyTasks: Task[]) {
     }
     const resume = () => { if (document.visibilityState === "visible") { redraw(); void sync(); } };
     const storage = (event: StorageEvent) => { if (event.key?.startsWith(QUEUE)) resume(); };
-    const timer = window.setInterval(resume, 2000);
+    const timer = window.setInterval(() => { if (!live.current || pending().length) resume(); }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
     window.addEventListener("storage", storage);
     document.addEventListener("visibilitychange", resume);
     return () => {
       alive.current = false;
+      stopLive();
       cancelAnimationFrame(initialFrame);
       clearInterval(timer);
       window.removeEventListener("online", resume);
