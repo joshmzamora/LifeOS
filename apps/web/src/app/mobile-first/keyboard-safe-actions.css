@@ -1,0 +1,58 @@
+/* Keep form actions reachable when a phone's virtual keyboard reduces the viewport. */
+
+@media (max-width: 720px) {
+  /* Sheets and dialogs commonly end with primary actions. Let those actions stay
+     visible while the body scrolls behind them instead of falling under the keyboard. */
+  html[data-lifeos-unified-mobile-nav="true"] :where(
+    [role="dialog"],
+    [aria-modal="true"],
+    .sheet,
+    .bottom-sheet,
+    .modal
+  ) :where(
+    .dialog-actions,
+    .modal-actions,
+    .sheet-actions,
+    .form-actions
+  ) {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+
+  /* When an editor has focus the persistent app nav is hidden elsewhere in the
+     mobile layer. Give the local submit/cancel row the reclaimed bottom edge. */
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) :where(
+    [role="dialog"],
+    [aria-modal="true"],
+    .sheet,
+    .bottom-sheet,
+    .modal
+  ) :where(
+    .dialog-actions,
+    .modal-actions,
+    .sheet-actions,
+    .form-actions
+  ) {
+    bottom: 0;
+  }
+
+  /* Avoid an oversized sticky footer on compact phones with several actions. */
+  @media (max-width: 390px) {
+    html[data-lifeos-unified-mobile-nav="true"] :where(
+      .dialog-actions,
+      .modal-actions,
+      .sheet-actions,
+      .form-actions
+    ) {
+      gap: 8px;
+    }
+  }
+}
