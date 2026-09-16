@@ -1,0 +1,39 @@
+/* Compact task-first treatment for the To Do surface on narrow phones. */
+@media (max-width: 480px) {
+  [data-simple-todo-view="true"] [class*="courseLabel"] small {
+    display: none;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseLabel"] strong {
+    font-size: 15px;
+  }
+
+  [data-simple-todo-view="true"] [class*="section"] + [class*="section"] {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  }
+
+  [data-simple-todo-view="true"] [class*="completed"] {
+    margin-top: 0;
+  }
+
+  [data-simple-todo-view="true"] [class*="completed"] summary {
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  [data-simple-todo-view="true"] [class*="addRow"] input::placeholder {
+    opacity: .68;
+  }
+
+  [data-simple-todo-view="true"] [class*="quickFilters"] {
+    scroll-snap-type: x proximity;
+    overscroll-behavior-inline: contain;
+  }
+
+  [data-simple-todo-view="true"] [class*="quickFilters"] button {
+    scroll-snap-align: start;
+  }
+}
