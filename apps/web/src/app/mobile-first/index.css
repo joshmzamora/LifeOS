@@ -40,6 +40,7 @@
 @import "./pressed-states.css";
 @import "./autofill-resilience.css";
 @import "./keyboard-safe-actions.css";
+@import "./keyboard-submit-resilience.css";
 @import "./table-resilience.css";
 @import "./dialog-viewport.css";
 @import "./mobile-menu-safe-area.css";
