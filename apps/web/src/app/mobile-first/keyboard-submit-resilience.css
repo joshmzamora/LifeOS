@@ -1,0 +1,29 @@
+/* Keep the active mobile form action reachable when the software keyboard is open. */
+@media (max-width: 720px) {
+  html[data-lifeos-unified-mobile-nav="true"] form:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) :where(
+    button[type="submit"],
+    input[type="submit"]
+  ) {
+    scroll-margin-bottom: clamp(88px, 24dvh, 220px);
+  }
+
+  /* iOS can pan a focused field into view without moving its nearby action row.
+     Give the end of forms enough breathing room to scroll both into the visual viewport. */
+  html[data-lifeos-unified-mobile-nav="true"] form:has(:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+    select:focus,
+    textarea:focus,
+    [contenteditable="true"]:focus
+  )) {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] form > :last-child {
+    scroll-margin-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
