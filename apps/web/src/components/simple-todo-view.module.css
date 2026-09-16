@@ -1,7 +1,8 @@
 :global(body .workspace) .view {
-  width: min(980px, 100%);
+  width: min(860px, 100%);
   margin: 0 auto;
-  padding: 0 0 28px;
+  padding: 0 0 24px;
+  font-family: Arial, "Helvetica Neue", sans-serif;
 }
 
 .header {
@@ -9,32 +10,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .header h1 {
   margin: 0;
-  font-size: 23px;
-  font-weight: 680;
-  letter-spacing: -.035em;
+  font-size: 22px;
   line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -.02em;
 }
 
 .subtitle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  color: var(--ink-soft);
-  font-size: 9.5px;
+  display: none;
 }
 
 .syncStatus {
   display: inline-flex;
+  min-height: 26px;
   align-items: center;
   gap: 5px;
-  min-height: 28px;
-  padding: 2px 0 2px 6px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink-soft);
@@ -58,27 +54,28 @@
 .tabs {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 31px;
-  margin-bottom: 2px;
+  gap: 18px;
+  min-height: 30px;
+  margin: 0;
   border-bottom: 1px solid var(--line);
 }
 
 .tabs button {
   position: relative;
-  min-height: 31px;
-  padding: 0 1px 5px;
+  min-height: 30px;
+  padding: 0 0 5px;
   border: 0;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .tabs button[data-active="true"] {
   color: var(--ink);
+  font-weight: 600;
 }
 
 .tabs button[data-active="true"]::after {
@@ -93,9 +90,9 @@
 
 .quickFilters {
   display: flex;
-  gap: 1px;
-  margin: 0 0 2px;
-  padding: 2px 0;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -105,32 +102,43 @@
 }
 
 .quickFilters button {
+  position: relative;
   display: inline-flex;
   flex: 0 0 auto;
+  min-height: 24px;
   align-items: center;
   gap: 3px;
-  min-height: 25px;
-  padding: 0 7px;
+  padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
   font-size: 9.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .quickFilters button[data-active="true"] {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
+  font-weight: 600;
+}
+
+.quickFilters button[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
 }
 
 .quickFilters button span {
-  font-size: 8.5px;
+  font-size: 8px;
   font-variant-numeric: tabular-nums;
-  opacity: .7;
+  opacity: .65;
 }
 
 .docToolbar {
@@ -139,56 +147,46 @@
   z-index: 8;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 10px;
   min-width: 0;
-  margin: 0 0 4px;
-  padding: 2px 0;
+  margin: 0 0 3px;
+  padding: 2px 0 3px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+.docToolbarLabel,
+.docToolbarHint {
+  display: none;
 }
 
 .docToolbar button,
 .classComposer button,
 .addClassInline {
   display: inline-flex;
-  min-height: 26px;
+  min-height: 25px;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 0 6px;
+  padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--ink-soft);
   font: inherit;
   font-size: 9.5px;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .docToolbar button:hover,
 .classComposer button:hover,
 .addClassInline:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.docToolbarLabel {
-  padding: 0 5px 0 1px;
-  color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.docToolbarHint {
-  min-width: 0;
-  margin-left: 3px;
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-size: 8.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .document,
@@ -209,24 +207,25 @@
   min-width: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
 }
 
 .section + .section {
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .courseHeading {
   width: 100%;
   min-height: 25px;
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: baseline;
   gap: 4px;
   margin: 0;
-  padding: 0 2px 0 0;
+  padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
@@ -236,7 +235,7 @@
 
 .courseHeading:hover,
 .courseHeading[data-active="true"] {
-  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+  background: transparent;
 }
 
 .classBullet {
@@ -252,16 +251,15 @@
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 7px;
 }
 
 .courseLabel strong {
   flex: 0 0 auto;
   color: var(--ink);
   font-size: 14px;
-  line-height: 1.18;
-  font-weight: 720;
-  letter-spacing: -.01em;
+  line-height: 1.2;
+  font-weight: 700;
 }
 
 .courseLabel small {
@@ -275,18 +273,13 @@
 }
 
 .sectionCount {
-  min-width: 16px;
-  padding-right: 2px;
-  color: var(--ink-soft);
-  font-size: 8.5px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  display: none;
 }
 
 .nestedList {
-  margin-left: 8px;
-  padding-left: 10px;
-  border-left: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
+  margin-left: 18px;
+  padding-left: 0;
+  border: 0;
 }
 
 .personalSection {
@@ -315,22 +308,24 @@
 .item,
 .addRow {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 27px;
+  grid-template-columns: 20px minmax(0, 1fr) 24px;
   gap: 2px;
   align-items: center;
-  min-height: 30px;
-  border-radius: 4px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .item + .item {
-  border-top: 1px solid color-mix(in srgb, var(--line) 28%, transparent);
+  border-top: 0;
 }
 
 .check {
   position: relative;
   display: grid;
-  width: 22px;
-  height: 30px;
+  width: 20px;
+  height: 28px;
   place-items: center;
   padding: 0;
   border: 0;
@@ -359,14 +354,14 @@
 
 .itemText {
   min-width: 0;
-  min-height: 28px;
-  padding: 2px 1px;
+  min-height: 26px;
+  padding: 1px 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 12.5px;
-  line-height: 1.22;
+  font-size: 13px;
+  line-height: 1.2;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: text;
@@ -401,33 +396,34 @@
 .inlineTitle {
   width: 100%;
   min-width: 0;
-  min-height: 28px;
-  padding: 2px 4px;
-  border: 1px solid var(--green);
-  border-radius: 4px;
-  background: var(--surface);
+  min-height: 26px;
+  padding: 1px 0;
+  border: 0;
+  border-bottom: 1px solid var(--green);
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 12.5px;
-  outline-offset: 1px;
+  font-size: 13px;
 }
 
 .delete,
 .addRow button {
   display: grid;
-  width: 27px;
-  height: 30px;
+  width: 24px;
+  height: 28px;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
 }
 
 .delete {
-  opacity: .38;
+  opacity: .35;
 }
 
 .addRow {
@@ -435,14 +431,14 @@
 }
 
 .addRow:focus-within {
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  background: transparent;
 }
 
 .bullet {
   display: grid;
-  width: 22px;
+  width: 20px;
   place-items: center;
-  color: var(--ink-soft);
+  color: var(--ink);
   font-size: 14px;
 }
 
@@ -450,19 +446,19 @@
 .classComposer input {
   width: 100%;
   min-width: 0;
-  min-height: 28px;
-  padding: 1px;
+  min-height: 26px;
+  padding: 1px 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .addRow input::placeholder,
 .classComposer input::placeholder {
-  color: color-mix(in srgb, var(--ink-soft) 78%, transparent);
+  color: color-mix(in srgb, var(--ink-soft) 70%, transparent);
 }
 
 .view .addRow input {
@@ -476,7 +472,7 @@
 }
 
 .addRow button:disabled {
-  opacity: .16;
+  opacity: .1;
   cursor: default;
 }
 
@@ -486,8 +482,8 @@
 
 .completed summary {
   width: fit-content;
-  min-height: 24px;
-  padding: 4px 2px;
+  min-height: 22px;
+  padding: 3px 0;
   color: var(--ink-soft);
   font-size: 8.5px;
   cursor: pointer;
@@ -499,17 +495,17 @@
 }
 
 .filterEmpty {
-  padding: 3px 22px;
+  padding: 2px 20px;
   color: var(--ink-soft);
   font-size: 9px;
 }
 
 .message {
   margin: 0 0 4px;
-  padding: 5px 7px;
-  border-radius: 5px;
-  background: var(--green-soft);
-  color: var(--ink);
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
   font-size: 9px;
 }
 
@@ -517,13 +513,13 @@
   display: grid;
   grid-template-columns: 18px minmax(120px, 1fr) auto auto;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
   margin-top: 4px;
   padding: 0;
 }
 
 .classComposer button {
-  border: 1px solid var(--line);
+  border: 0;
 }
 
 .addClassInline {
@@ -533,7 +529,7 @@
 
 .view button:focus-visible,
 .completed summary:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
   outline-offset: 1px;
 }
 
@@ -590,144 +586,127 @@
 
   .delete:hover,
   .quickFilters button:not([data-active="true"]):hover {
-    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
   }
 }
 
 @media (max-width: 640px) {
   :global(body .workspace) .view {
-    padding: 0 0 20px;
+    width: 100%;
+    padding: 0 0 18px;
   }
 
   :global([data-simple-todo-view="true"]) .header {
-    min-height: 28px;
-    margin-bottom: 1px;
+    min-height: 26px;
+    margin-bottom: 0;
   }
 
   :global([data-simple-todo-view="true"]) .header h1 {
-    font-size: 21px;
-  }
-
-  :global([data-simple-todo-view="true"]) .subtitle {
-    display: none;
+    font-size: 20px;
   }
 
   :global([data-simple-todo-view="true"]) .syncStatus {
     max-width: 42%;
-    min-height: 28px;
-    padding: 1px;
+    min-height: 26px;
     font-size: 8.5px;
-    justify-content: flex-end;
   }
 
   :global([data-simple-todo-view="true"]) .tabs {
-    min-height: 31px;
-    margin-bottom: 0;
+    min-height: 30px;
+    gap: 0;
   }
 
   :global([data-simple-todo-view="true"]) .tabs button {
     flex: 1;
-    min-height: 31px;
-    padding-bottom: 5px;
+    min-height: 30px;
+    padding: 0 1px 5px;
     font-size: 10px;
   }
 
   :global([data-simple-todo-view="true"]) .quickFilters {
-    margin-bottom: 0;
-    padding-block: 1px;
+    gap: 11px;
+    padding: 3px 0 1px;
   }
 
   :global([data-simple-todo-view="true"]) .quickFilters button {
-    min-height: 25px;
-    padding-inline: 7px;
+    min-height: 24px;
     font-size: 9px;
   }
 
   :global([data-simple-todo-view="true"]) .docToolbar {
-    top: max(1px, env(safe-area-inset-top));
+    top: max(2px, env(safe-area-inset-top));
+    gap: 9px;
     margin-bottom: 2px;
-    padding-block: 1px;
+    padding: 2px 0;
   }
 
   :global([data-simple-todo-view="true"]) .docToolbar button {
-    min-height: 27px;
-    padding-inline: 5px;
+    min-height: 28px;
     font-size: 9px;
   }
 
-  :global([data-simple-todo-view="true"]) .docToolbarLabel,
-  :global([data-simple-todo-view="true"]) .docToolbarHint {
-    display: none;
-  }
-
   :global([data-simple-todo-view="true"]) .academicDocument {
-    padding-top: 1px;
+    padding: 2px 0 10px;
   }
 
   :global([data-simple-todo-view="true"]) .section + .section {
-    margin-top: 1px;
+    margin-top: 2px;
   }
 
   :global([data-simple-todo-view="true"]) .courseHeading {
-    min-height: 25px;
-    grid-template-columns: 17px minmax(0, 1fr) auto;
-    gap: 3px;
+    min-height: 28px;
+    grid-template-columns: 18px minmax(0, 1fr);
   }
 
-  :global([data-simple-todo-view="true"]) .classBullet {
-    width: 17px;
-    font-size: 20px;
+  :global([data-simple-todo-view="true"]) .courseLabel {
+    gap: 5px;
   }
 
   :global([data-simple-todo-view="true"]) .courseLabel strong {
-    font-size: 13.5px;
+    font-size: 14px;
   }
 
   :global([data-simple-todo-view="true"]) .courseLabel small {
-    display: none;
+    font-size: 8.5px;
   }
 
   :global([data-simple-todo-view="true"]) .nestedList {
-    margin-left: 8px;
-    padding-left: 7px;
+    margin-left: 18px;
   }
 
   :global([data-simple-todo-view="true"]) .item,
   :global([data-simple-todo-view="true"]) .addRow {
-    min-height: 36px;
-    grid-template-columns: 30px minmax(0, 1fr) 34px;
+    min-height: 34px;
+    grid-template-columns: 28px minmax(0, 1fr) 30px;
   }
 
   :global([data-simple-todo-view="true"]) .check {
-    width: 30px;
-    height: 36px;
+    width: 28px;
+    height: 34px;
   }
 
   :global([data-simple-todo-view="true"]) .itemText,
   :global([data-simple-todo-view="true"]) .inlineTitle {
-    min-height: 34px;
+    min-height: 32px;
     font-size: 13px;
-  }
-
-  :global([data-simple-todo-view="true"]) .itemText small {
-    font-size: 8px;
   }
 
   :global([data-simple-todo-view="true"]) .delete,
   :global([data-simple-todo-view="true"]) .addRow button {
-    width: 34px;
-    height: 36px;
-    opacity: 1;
+    width: 30px;
+    height: 34px;
+    opacity: .45;
   }
 
   :global([data-simple-todo-view="true"]) .addRow input,
   :global([data-simple-todo-view="true"]) .classComposer input {
-    min-height: 36px;
+    min-height: 34px;
     font-size: 16px;
   }
 
   :global([data-simple-todo-view="true"]) .classComposer {
-    grid-template-columns: 17px minmax(0, 1fr) auto auto;
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
+    gap: 6px;
   }
 
   :global([data-simple-todo-view="true"]) .classComposer button,
