@@ -3,7 +3,7 @@
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { Check, Clock3, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, Check, Clock3, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -250,6 +250,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const due = dueLabel(task);
     const planned = plannedTaskIds.has(task.id);
     const dueState = taskDueState(task);
+    const metadata = [due, task.priority === "high" ? "High priority" : null, task.estimatedMinutes ? `${task.estimatedMinutes} min` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
     return (
       <li className={styles.item} key={task.id} data-done={task.completed} data-due-state={dueState} data-priority={task.priority}>
         <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
@@ -261,7 +262,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           } else setEditingId(null);
         }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
           <span>{task.title}</span>
-          <small>{due ?? ""}{task.priority === "high" ? " · High priority" : ""}{task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}{planned ? " · Planned" : ""}</small>
+          {metadata && <small>{metadata}</small>}
         </button>}
         <button className={styles.delete} type="button" onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={15} /></button>
       </li>
@@ -277,7 +278,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           {open.map(renderTask)}
           {open.length === 0 && quickFilter !== "all" && <li className={`${styles.filterEmpty} lifeos-empty`}>Nothing {quickFilter === "overdue" ? "overdue" : quickFilter === "today" ? "due today" : "due this week"}.</li>}
           <li className={styles.addRow}>
-            <span className={styles.bullet} aria-hidden="true">•</span>
+            <span className={styles.bullet} aria-hidden="true"><Plus size={18} /></span>
             <input
               value={draft}
               onChange={(event) => {
@@ -286,10 +287,10 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
               }}
               maxLength={500}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
-              placeholder="Add task"
+              placeholder="Add a task…"
               aria-label={`Add task to ${label}`}
             />
-            <button type="button" disabled={busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><Plus aria-hidden="true" size={16} /></button>
+            <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={17} /></button>
           </li>
         </ul>
         {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
@@ -298,21 +299,23 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   }
 
   const showQuickFilters = tab === "academic" || tab === "personal";
+  const openCount = tasks.filter(task => !task.completed).length;
+  const saved = shared.status.startsWith("All changes saved");
 
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true">
       <header className={styles.header}>
-        <div><h1>To Do</h1><p>Capture it once, then place it on your calendar when it matters.</p></div>
-        <button className={styles.syncStatus} type="button" onClick={() => void shared.retry()} aria-label="Retry task sync"><span role="status">{shared.status}</span></button>
+        <div><h1>To Do</h1><div className={styles.subtitle}>Josh’s list <span aria-hidden="true">·</span> {openCount} open</div></div>
+        <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
         {(["academic", "personal", "roommates", "daily"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
       </div>
 
       {showQuickFilters && (
-        <nav className={`${styles.quickFilters} lifeos-filters`} aria-label="Filter tasks by due date">
+        <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
           {QUICK_FILTERS.map((filter) => (
-            <button type="button" key={filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
+            <button type="button" key={filter.id} aria-pressed={quickFilter === filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
               {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}
             </button>
           ))}
@@ -323,7 +326,9 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
       {tab === "academic" && <main className={styles.document} role="tabpanel">{JOSH_FALL_2026_COURSES.map((course) => {
         const list = `academic:${course.id}` as const;
-        return <section className={styles.section} key={course.id}><div className={styles.courseHeading}><h2>{course.code}</h2>{course.title !== course.code ? <span>{course.title}</span> : null}</div>{renderList(tasks.filter((task) => belongsTo(task, list)), list, drafts[course.id] ?? "", course.id, course.code)}</section>;
+        const courseTasks = tasks.filter(task => belongsTo(task, list));
+        const remaining = courseTasks.filter(task => !task.completed).length;
+        return <section className={styles.section} key={course.id}><div className={styles.courseHeading}><div><h2>{course.code}</h2>{course.title !== course.code ? <p>{course.title}</p> : null}</div><span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span></div>{renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code)}</section>;
       })}</main>}
 
       {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.section}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter((task) => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}

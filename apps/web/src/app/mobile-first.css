@@ -480,104 +480,22 @@
   /* To Do                                                                  */
   /* ---------------------------------------------------------------------- */
 
-  [data-simple-todo-view="true"] {
-    width: 100%;
-    padding: 2px 0 20px;
-  }
 
-  [data-simple-todo-view="true"] > header:first-child {
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
 
-  [data-simple-todo-view="true"] > header:first-child h1 {
-    margin: 0 0 4px;
-    font-size: 32px;
-    line-height: 1;
-  }
 
-  [data-simple-todo-view="true"] > header:first-child p {
-    max-width: 330px;
-    margin: 0;
-    font-size: 11.5px;
-    line-height: 1.35;
-  }
 
-  [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
 
-  [data-simple-todo-view="true"] > header:first-child [class*="headerActions"] button {
-    min-height: 42px;
-    padding-inline: 10px;
-    font-size: 11.5px;
-  }
 
-  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] {
-    min-height: 42px;
-    margin-bottom: 8px;
-    gap: 0;
-  }
 
-  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button {
-    min-height: 42px;
-    padding-bottom: 8px;
-    font-size: 12px;
-  }
 
-  [data-simple-todo-view="true"] [class*="quickFilters"] {
-    display: flex;
-    gap: 5px;
-    margin: 0 0 12px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
 
-  [data-simple-todo-view="true"] [class*="quickFilters"]::-webkit-scrollbar {
-    display: none;
-  }
 
-  [data-simple-todo-view="true"] [class*="quickFilters"] button {
-    min-height: 38px;
-    flex: 0 0 auto;
-    padding-inline: 12px;
-    font-size: 11px;
-  }
 
-  [data-simple-todo-view="true"] [class*="section"] + [class*="section"] {
-    margin-top: 12px;
-  }
 
-  [data-simple-todo-view="true"] [class*="courseHeading"] {
-    gap: 1px;
-    margin-bottom: 1px;
-  }
 
-  [data-simple-todo-view="true"] [class*="courseHeading"] h2 {
-    font-size: 15px;
-    line-height: 1.2;
-  }
 
-  [data-simple-todo-view="true"] [class*="courseHeading"] span {
-    font-size: 11px;
-    line-height: 1.25;
-  }
 
-  [data-simple-todo-view="true"] [class*="addRow"],
-  [data-simple-todo-view="true"] [class*="item"] {
-    min-height: 40px;
-  }
 
-  [data-simple-todo-view="true"] [class*="addRow"] input,
-  [data-simple-todo-view="true"] [class*="itemText"] {
-    min-height: 40px;
-    font-size: 14px;
-  }
 
   /* ---------------------------------------------------------------------- */
   /* Roommates                                                              */
@@ -1370,4 +1288,5 @@
     transition: none;
   }
 }
+
 

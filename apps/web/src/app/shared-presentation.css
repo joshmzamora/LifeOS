@@ -220,19 +220,8 @@ body .workspace .dhw-category-heading h3 { font-size: 19px; font-weight: 700; }
 body .workspace .dhw-item-list article { padding: 14px 0; border-bottom: 1px solid var(--line); background: transparent; }
 body .workspace .dhw-item-list strong { font-size: 16px; line-height: 1.4; }
 body .workspace .dhw-item-list p { font-family: var(--sans); font-size: 13px; line-height: 1.5; }
-body .workspace [data-simple-todo-view="true"] > header:first-child { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-body .workspace [data-simple-todo-view="true"] > header:first-child h1 { margin: 0; font-size: 28px; font-weight: 650; }
-body .workspace [data-simple-todo-view="true"] > header:first-child p { display: none; }
-body .workspace [data-simple-todo-view="true"] [class*="headerActions"] { display: flex; width: auto; gap: 4px; margin-left: auto; }
-body .workspace [data-simple-todo-view="true"] [class*="headerActions"] button { min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--ink); font-size: 13px; white-space: nowrap; }
-body .workspace [data-simple-todo-view="true"] [class*="headerActions"] button:first-child { border-radius: 8px; background: var(--green-soft); color: var(--green); }
-body .workspace [data-simple-todo-view="true"] [role="tablist"] button { min-height: 46px; font-size: 14px; }
-body .workspace :is([data-simple-todo-view="true"], [data-roommates-view="true"]) nav { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; padding: 0; }
-body .workspace :is([data-simple-todo-view="true"], [data-roommates-view="true"]) nav button { flex: 0 0 auto; min-height: 44px; padding: 0 13px; border: 0; background: var(--surface-muted); color: var(--ink); font-size: 13px; white-space: nowrap; }
-body .workspace [data-simple-todo-view="true"] [class*="courseHeading"] h2 { font-size: 17px; font-weight: 700; }
-body .workspace [data-simple-todo-view="true"] [class*="courseHeading"] span { font-size: 12px; line-height: 1.4; }
-body .workspace [data-simple-todo-view="true"] [class*="itemText"] { font-size: 16px; line-height: 1.4; }
-body .workspace [data-simple-todo-view="true"] [class*="addRow"] input { font-size: 16px; min-height: 44px; }
+body .workspace [data-roommates-view="true"] nav { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; padding: 0; }
+body .workspace [data-roommates-view="true"] nav button { flex: 0 0 auto; min-height: 44px; padding: 0 13px; border: 0; background: var(--surface-muted); color: var(--ink); font-size: 13px; white-space: nowrap; }
 body .workspace [data-roommates-view="true"] > header h1 { font-size: 28px; font-weight: 650; }
 body .workspace [data-roommates-view="true"] > header p { display: none; }
 body .workspace [data-roommates-view="true"] [class*="titleButton"] { min-height: 44px; font-size: 16px; }
