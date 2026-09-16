@@ -28,31 +28,16 @@
   }
 
   /* Make taps feel immediate without leaving Safari's gray highlight over the UI. */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    button,
-    a,
-    [role="button"],
-    [role="tab"],
-    label[for],
-    input[type="checkbox"],
-    input[type="radio"]
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, a, [role="button"], [role="tab"], label[for], input[type="checkbox"], input[type="radio"]) {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Avoid accidental text selection while repeatedly tapping compact app controls. */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    button,
-    [role="button"],
-    [role="tab"],
-    .nav-item
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(button, [role="button"], [role="tab"], .nav-item) {
     -webkit-user-select: none;
     user-select: none;
   }
 
-  /* Native toggles are otherwise very small on iOS and Android. */
   html[data-lifeos-unified-mobile-nav="true"] :where(input[type="checkbox"], input[type="radio"]) {
     width: 20px;
     height: 20px;
@@ -60,23 +45,13 @@
     min-height: 20px;
   }
 
-  /* Keep phone form controls thumb-friendly and prevent native date/time widgets from overflowing. */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-    select,
-    textarea
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
     min-height: 44px;
     max-width: 100%;
-    /* iOS Safari zooms the page when focused controls render below 16px. */
     font-size: max(16px, 1em);
   }
 
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    input[type="date"],
-    input[type="time"],
-    input[type="datetime-local"]
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(input[type="date"], input[type="time"], input[type="datetime-local"]) {
     width: 100%;
     min-width: 0;
   }
@@ -87,59 +62,20 @@
     resize: vertical;
   }
 
-  /* Prevent metadata and timestamps from shrinking into unreadable microcopy. */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    time,
-    .meta,
-    .metadata,
-    .task-meta,
-    .event-meta,
-    .tracker-meta
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(time, .meta, .metadata, .task-meta, .event-meta, .tracker-meta) {
     font-size: max(11.5px, .72rem);
     line-height: 1.35;
   }
 
-  /* Long labels should wrap rather than squeeze neighboring mobile actions. */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    .settings-row,
-    .tracker-row,
-    .task-list > li,
-    .inbox-list > li
-  ) > :where(div, label, span, p) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.settings-row, .tracker-row, .task-list > li, .inbox-list > li) > :where(div, label, span, p) {
     min-width: 0;
   }
 
-  /*
-   * User-entered notes, URLs and imported event titles can contain a single long
-   * token. Keep those strings inside the phone viewport instead of letting one
-   * item create page-level horizontal scrolling. Preserve code/pre overflow so
-   * technical content can still scroll intentionally.
-   */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    .workspace,
-    main,
-    section,
-    article,
-    li,
-    .settings-row,
-    .tracker-row,
-    .task-list > li,
-    .inbox-list > li
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.workspace, main, section, article, li, .settings-row, .tracker-row, .task-list > li, .inbox-list > li) {
     min-width: 0;
   }
 
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    p,
-    dd,
-    figcaption,
-    .meta,
-    .metadata,
-    .task-meta,
-    .event-meta,
-    .tracker-meta
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(p, dd, figcaption, .meta, .metadata, .task-meta, .event-meta, .tracker-meta) {
     overflow-wrap: anywhere;
   }
 
@@ -147,74 +83,53 @@
     max-width: 100%;
   }
 
-  /*
-   * A touch-focused field does not always receive :focus-visible. Give actual
-   * editing controls their own scroll clearance so browser auto-scrolling keeps
-   * the active field comfortably above the software keyboard, especially near
-   * the bottom of long sheets and forms.
-   */
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-    select,
-    textarea,
-    [contenteditable="true"]
-  ):focus {
+  html[data-lifeos-unified-mobile-nav="true"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, [contenteditable="true"]):focus {
     scroll-margin-top: max(16px, env(safe-area-inset-top));
     scroll-margin-bottom: clamp(96px, 28dvh, 240px);
   }
 
-  /*
-   * Phone keyboards already consume a large part of the viewport. While someone
-   * is actively editing, get persistent app chrome out of the way so the field,
-   * suggestions and form actions have the maximum usable height. The nav returns
-   * immediately when focus leaves the editable control.
-   */
-  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
-    select:focus,
-    textarea:focus,
-    [contenteditable="true"]:focus
-  )) .mobile-nav-wrap,
-  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
-    select:focus,
-    textarea:focus,
-    [contenteditable="true"]:focus
-  )) .mobile-quick-add {
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus, [contenteditable="true"]:focus)) .mobile-nav-wrap,
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus, [contenteditable="true"]:focus)) .mobile-quick-add {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
 
-  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
-    select:focus,
-    textarea:focus,
-    [contenteditable="true"]:focus
-  )) .mobile-nav-wrap {
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus, [contenteditable="true"]:focus)) .mobile-nav-wrap {
     transform: translateY(calc(100% + env(safe-area-inset-bottom))) !important;
   }
 
-  html[data-lifeos-unified-mobile-nav="true"]:has(:where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
-    select:focus,
-    textarea:focus,
-    [contenteditable="true"]:focus
-  )) .workspace {
+  html[data-lifeos-unified-mobile-nav="true"]:has(:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus, [contenteditable="true"]:focus)) .workspace {
     padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
     scroll-padding-bottom: clamp(96px, 28dvh, 240px) !important;
   }
 }
 
+/* Landscape phones have very little vertical room. Keep persistent chrome compact
+   and account for left/right safe areas around notches and rounded display edges. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] .workspace {
+    padding-left: max(12px, env(safe-area-inset-left)) !important;
+    padding-right: max(12px, env(safe-area-inset-right)) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-nav-wrap {
+    padding-left: max(8px, env(safe-area-inset-left)) !important;
+    padding-right: max(8px, env(safe-area-inset-right)) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    bottom: calc(58px + env(safe-area-inset-bottom)) !important;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where([role="dialog"], [aria-modal="true"]) {
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))) !important;
+  }
+}
+
 /* Keep the mobile shell calm for users who ask the OS to minimize motion. */
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
-  html[data-lifeos-unified-mobile-nav="true"] :where(
-    .mobile-nav-wrap,
-    .mobile-quick-add,
-    .nav-item,
-    [role="tablist"] button,
-    [role="group"] button
-  ) {
+  html[data-lifeos-unified-mobile-nav="true"] :where(.mobile-nav-wrap, .mobile-quick-add, .nav-item, [role="tablist"] button, [role="group"] button) {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
