@@ -1,0 +1,24 @@
+/* Make longer text entry comfortable on phones without changing desktop forms. */
+@media (max-width: 760px) and (pointer: coarse) {
+  html[data-lifeos-unified-mobile-nav="true"] textarea {
+    min-height: 112px;
+    max-height: min(42dvh, 320px);
+    resize: vertical;
+    line-height: 1.45;
+    scroll-padding-block: 12px;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(input, textarea)[type="search"],
+  html[data-lifeos-unified-mobile-nav="true"] input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :where(input, textarea):focus {
+    scroll-margin-block: max(16px, env(safe-area-inset-top)) max(96px, calc(env(safe-area-inset-bottom) + 72px));
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] textarea::placeholder {
+    text-overflow: ellipsis;
+  }
+}
