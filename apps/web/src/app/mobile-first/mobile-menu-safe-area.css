@@ -1,0 +1,24 @@
+/* Keep floating/mobile menus usable around phone edges and safe areas. */
+@media (max-width: 767px) {
+  [role="menu"],
+  [role="listbox"] {
+    max-width: calc(100vw - 24px);
+    max-height: min(70dvh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [role="menuitem"],
+  [role="option"] {
+    min-height: 44px;
+    scroll-margin-block: 8px;
+  }
+
+  /* Prevent long labels or user-provided text from forcing popovers off-screen. */
+  [role="menuitem"] > *,
+  [role="option"] > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
