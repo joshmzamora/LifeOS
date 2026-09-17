@@ -34,6 +34,7 @@ type FreeWindow = { start: Date; end: Date };
 
 const PROFILE_IDS: ProfileId[] = ["josh", "joel", "arav"];
 const PROFILE_LABELS: Record<ProfileId, string> = { josh: "Josh", joel: "Joel", arav: "Arav" };
+const PROFILE_INITIALS: Record<ProfileId, string> = { josh: "J", joel: "Jo", arav: "A" };
 const PROFILE_EVENTS: Record<ProfileId, ComparableEvent[]> = {
   josh: JOSH_PROFILE.events,
   joel: JOEL_PROFILE.events,
@@ -256,7 +257,7 @@ export function MobileCalendarProfileCompare() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [date, setDate] = useState(() => startOfDay(new Date()));
   const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
-  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(["josh"]);
+  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(() => [...PROFILE_IDS]);
   const [classesOnly, setClassesOnly] = useState(true);
   const [loaded, setLoaded] = useState<{ key: string; schedules: DaySchedules }>({ key: "", schedules: emptySchedules() });
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -274,10 +275,10 @@ export function MobileCalendarProfileCompare() {
       if (!window.matchMedia(MOBILE_QUERY).matches) return;
       const current = currentProfileId();
       setActiveProfile(current);
-      setSelectedProfiles([current]);
+      setSelectedProfiles([...PROFILE_IDS]);
       setDate(selectedCalendarDate());
       setClassesOnly(true);
-      setPickerOpen(true);
+      setPickerOpen(false);
       setOpen(true);
     };
     window.addEventListener("lifeos:open-calendar-profile-compare", show);
@@ -395,8 +396,8 @@ export function MobileCalendarProfileCompare() {
           <ChevronDown aria-hidden="true" size={15} />
         </button>
         <div className={styles.segmented} role="group" aria-label="Comparison event filter">
-          <button type="button" data-active={classesOnly} onClick={() => setClassesOnly(true)}>Classes</button>
-          <button type="button" data-active={!classesOnly} onClick={() => setClassesOnly(false)}>All</button>
+          <button type="button" aria-pressed={classesOnly} data-active={classesOnly} onClick={() => setClassesOnly(true)}>Classes</button>
+          <button type="button" aria-pressed={!classesOnly} data-active={!classesOnly} onClick={() => setClassesOnly(false)}>All</button>
         </div>
       </div>
 
@@ -424,12 +425,12 @@ export function MobileCalendarProfileCompare() {
           return (
             <section className={styles.hourBlock} data-current={currentHour || undefined} id={`mobile-compare-hour-${hour}`} key={hour}>
               <header><time>{formatTime(hourStart)}</time>{currentHour ? <span>Now</span> : null}</header>
-              <div className={styles.lanes}>
+              <div className={styles.lanes} data-count={orderedProfiles.length}>
                 {orderedProfiles.map((profileId) => {
                   const events = eventsDuringHour(visibleSchedules[profileId], hourStart, hourEnd);
                   return (
                     <div className={styles.lane} data-profile={profileId} key={profileId}>
-                      <div className={styles.person}><span>{PROFILE_LABELS[profileId][0]}</span><strong>{PROFILE_LABELS[profileId]}</strong></div>
+                      <div className={styles.person}><span>{PROFILE_INITIALS[profileId]}</span><strong>{PROFILE_LABELS[profileId]}</strong></div>
                       <div className={styles.busyArea}>
                         {events.length ? events.map((event) => (
                           <article className={styles.event} key={`${profileId}-${hour}-${event.key}`}>
@@ -460,7 +461,7 @@ export function MobileCalendarProfileCompare() {
                 const selected = selectedProfiles.includes(profileId);
                 return (
                   <button type="button" className={styles.choice} data-profile={profileId} data-selected={selected} disabled={current} onClick={() => toggleProfile(profileId)} key={profileId}>
-                    <span className={styles.choiceAvatar}>{PROFILE_LABELS[profileId][0]}</span>
+                    <span className={styles.choiceAvatar}>{PROFILE_INITIALS[profileId]}</span>
                     <span><strong>{PROFILE_LABELS[profileId]}</strong><small>{current ? "You · always included" : selected ? "Included" : "Tap to include"}</small></span>
                     {selected ? <Check aria-hidden="true" size={19} /> : null}
                   </button>
@@ -474,3 +475,4 @@ export function MobileCalendarProfileCompare() {
     </section>
   );
 }
+

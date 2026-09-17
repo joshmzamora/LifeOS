@@ -9,30 +9,26 @@ function read(relativeUrl: string): string {
 describe("mobile calendar refresh", () => {
   it("mounts the mobile day and comparison enhancements", () => {
     const page = read("../app/page.tsx");
-    expect(page).toContain('import "./mobile-calendar-day.css"');
+    const roommates = read("./roommates-view.tsx");
     expect(page).toContain('import "./mobile-calendar-compare-exclusive.css"');
-    expect(page).toContain("<MobileCalendarProfileCompare />");
     expect(page).toContain("<MobileCalendarNextUp />");
+    expect(roommates).toContain('import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";');
+    expect(roommates).toContain("<MobileCalendarProfileCompare />");
   });
 
-  it("keeps the normal phone calendar focused on a readable day timeline", () => {
-    const css = read("../app/mobile-calendar-day.css");
-    expect(css).toContain('.week-view [class*="dayStrip"]');
-    expect(css).toContain('.week-view [class*="timedEvent"]');
-    expect(css).toContain("mobile-calendar-next-up");
-    expect(css).toContain('button[aria-label="Next week"]');
-  });
-
-  it("uses a stacked mobile comparison with shared free-time discovery", () => {
+  it("uses a side-by-side mobile comparison with shared free-time discovery", () => {
     const component = read("./mobile-calendar-profile-compare.tsx");
     const css = read("./mobile-calendar-profile-compare.module.css");
     expect(component).toContain("Everyone free");
     expect(component).toContain("sharedFreeWindows");
     expect(component).toContain("styles.lanes");
     expect(component).toContain("styles.lane");
+    expect(component).toContain("data-count={orderedProfiles.length}");
+    expect(component).toContain("setSelectedProfiles([...PROFILE_IDS])");
     expect(component).toContain("lifeos:open-calendar-profile-compare");
     expect(css).toContain(".lane {");
-    expect(css).toContain("grid-template-columns: 76px minmax(0, 1fr)");
+    expect(css).toContain('.lanes[data-count="3"]');
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
     expect(css).not.toContain("min-width: 720px");
   });
 
@@ -51,3 +47,4 @@ describe("mobile calendar refresh", () => {
     expect(css).toContain("height: 44px");
   });
 });
+

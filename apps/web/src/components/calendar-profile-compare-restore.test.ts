@@ -10,10 +10,11 @@ describe("calendar profile compare restoration", () => {
   it("mounts the existing comparison experience and its layout fixes", () => {
     const page = read("../app/page.tsx");
     const compare = read("./calendar-profile-compare.tsx");
+    const roommates = read("./roommates-view.tsx");
     const week = read("./week-view.tsx");
 
-    expect(page).toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
-    expect(page).toContain("<CalendarProfileCompare />");
+    expect(roommates).toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
+    expect(roommates).toContain("<CalendarProfileCompare />");
     expect(page).toContain('import "./calendar-profile-compare-fullscreen.css";');
     expect(page).toContain('import "./calendar-profile-compare-time-align.css";');
     expect(page).toContain('import "./mobile-calendar-compare-accessibility.css";');
@@ -26,3 +27,4 @@ describe("calendar profile compare restoration", () => {
     expect(week).toContain('data-week-calendar="true"');
   });
 });
+

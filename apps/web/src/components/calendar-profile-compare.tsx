@@ -472,6 +472,7 @@ export function CalendarProfileCompare() {
       <section
         className={styles.profileColumn}
         data-profile={profileId}
+        key={profileId}
         aria-label={`${PROFILE_LABELS[profileId]} schedule`}
       >
         <header className={styles.profileHeader}>
@@ -732,3 +733,4 @@ export function CalendarProfileCompare() {
 
   return <>{launcher}{comparison}</>;
 }
+
