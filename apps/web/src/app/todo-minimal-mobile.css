@@ -3,6 +3,7 @@
   [data-simple-todo-view="true"] {
     --todo-gap: 6px;
     padding-bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+    overscroll-behavior-y: contain;
   }
 
   [data-simple-todo-view="true"] > header:first-child { min-height:30px; margin-bottom:2px !important; }
@@ -13,9 +14,9 @@
   [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] { min-height:34px !important; margin-bottom:2px !important; border-bottom:1px solid var(--line) !important; }
   [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button { min-height:34px !important; padding-bottom:5px !important; font-size:10.5px !important; }
 
-  [data-simple-todo-view="true"] .lifeos-filters { gap:12px !important; margin:0 0 4px !important; padding:0 !important; overflow-x:auto; scrollbar-width:none; }
+  [data-simple-todo-view="true"] .lifeos-filters { gap:12px !important; margin:0 0 4px !important; padding:0 !important; overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; }
   [data-simple-todo-view="true"] .lifeos-filters::-webkit-scrollbar { display:none; }
-  [data-simple-todo-view="true"] .lifeos-filters button { min-height:28px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; font-size:10px !important; white-space:nowrap; }
+  [data-simple-todo-view="true"] .lifeos-filters button { min-height:28px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; font-size:10px !important; white-space:nowrap; scroll-snap-align:start; }
   [data-simple-todo-view="true"] .lifeos-filters button[data-active="true"] { color:var(--ink) !important; text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:4px; }
   [data-simple-todo-view="true"] .lifeos-filters button span { display:none !important; }
 
@@ -54,8 +55,8 @@
   [data-simple-todo-view="true"] input { -webkit-user-select:text; user-select:text; }
   [data-simple-todo-view="true"] button:active { opacity:.62; }
 
-  /* When the keyboard is open, keep the composer visible and remove dead space. */
-  [data-simple-todo-view="true"] input:focus { scroll-margin-block:72px 160px; }
+  /* Keep focused composers clear of the keyboard and browser chrome. */
+  [data-simple-todo-view="true"] input:focus { scroll-margin-block:72px calc(120px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width:390px) {
@@ -67,7 +68,7 @@
 @media (max-width:720px) and (max-height:560px) {
   [data-simple-todo-view="true"] { padding-bottom:calc(50px + env(safe-area-inset-bottom)) !important; }
   [data-simple-todo-view="true"] > header:first-child { display:none !important; }
-  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] { position:sticky; top:0; z-index:6; background:var(--paper); }
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] { position:sticky; top:env(safe-area-inset-top); z-index:6; background:var(--paper); }
   [data-simple-todo-view="true"] .lifeos-filters { margin-bottom:1px !important; }
 }
 
