@@ -316,6 +316,32 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     window.requestAnimationFrame(() => draftInputRefs.current[courseId]?.focus());
   }
 
+  useEffect(() => {
+    function handleQuickAdd(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== "n" && event.key !== "N") return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, button, [contenteditable='true']")) return;
+      if (tab !== "academic" && tab !== "personal") return;
+      event.preventDefault();
+      if (tab === "personal") {
+        window.requestAnimationFrame(() => draftInputRefs.current.personal?.focus());
+        return;
+      }
+      const courseId = activeCourseId ?? courses[0]?.id;
+      if (!courseId) {
+        setClassDraft("");
+        setAddingClass(true);
+        return;
+      }
+      setActiveCourseId(courseId);
+      window.requestAnimationFrame(() => draftInputRefs.current[courseId]?.focus());
+    }
+
+    window.addEventListener("keydown", handleQuickAdd);
+    return () => window.removeEventListener("keydown", handleQuickAdd);
+  }, [activeCourseId, courses, tab]);
+
   async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
     if (!title || busy === draftKey) return;
@@ -402,21 +428,22 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       </div>
 
       {showQuickFilters && (
-        <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
-          {QUICK_FILTERS.map(filter => (
-            <button type="button" key={filter.id} aria-pressed={quickFilter === filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
-              {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {tab === "academic" && (
-        <div className={styles.docToolbar} role="toolbar" aria-label="Academic document tools">
-          <span className={styles.docToolbarLabel}>Doc</span>
-          <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
-          <button type="button" onClick={focusActiveBullet}><Plus size={14} /> Bullet</button>
-          <span className={styles.docToolbarHint}>Tap a class, then keep typing.</span>
+        <div className={styles.commandBar}>
+          <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
+            {QUICK_FILTERS.map(filter => (
+              <button type="button" key={filter.id} aria-pressed={quickFilter === filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
+                {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}
+              </button>
+            ))}
+          </nav>
+          {tab === "academic" && (
+            <div className={styles.docToolbar} role="toolbar" aria-label="Academic document tools">
+              <span className={styles.docToolbarLabel}>Doc</span>
+              <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
+              <button type="button" onClick={focusActiveBullet} aria-keyshortcuts="N" title="Add bullet (N)"><Plus size={14} /> Bullet <kbd className={styles.shortcut}>N</kbd></button>
+              <span className={styles.docToolbarHint}>Choose a class and type.</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -431,7 +458,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
             const active = activeCourseId === course.id;
             return (
               <section className={styles.section} key={course.id} data-active={active}>
-                <button className={styles.courseHeading} type="button" data-active={active} onClick={() => setActiveCourseId(course.id)}>
+                <button className={styles.courseHeading} type="button" data-active={active} onClick={() => { setActiveCourseId(course.id); window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus()); }}>
                   <span className={styles.classBullet} aria-hidden="true">•</span>
                   <span className={styles.courseLabel}>
                     <strong>{course.code}</strong>

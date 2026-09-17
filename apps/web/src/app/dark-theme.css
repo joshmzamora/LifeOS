@@ -22,24 +22,24 @@ html[data-lifeos-theme="light"] {
 }
 
 html[data-lifeos-theme="dark"] {
-  --paper: #0f1311;
-  --paper-deep: #0b0f0d;
-  --surface: #171c19;
-  --surface-raised: #1c231f;
-  --surface-muted: #121815;
-  --ink: #f1f5f2;
-  --ink-soft: #a7b2ab;
-  --line: #2c3530;
-  --line-dark: #3c4942;
-  --green: #8bd0b6;
-  --green-soft: #1b352b;
-  --fixed: #ec8d6d;
-  --fixed-soft: #3e2923;
-  --flexible: #80bdd4;
-  --flexible-soft: #203641;
-  --optional: #d2b58c;
-  --optional-soft: #392f25;
-  --shadow: 0 26px 86px rgba(0, 0, 0, .48);
+  --paper: #0b0d12;
+  --paper-deep: #0e1118;
+  --surface: #141821;
+  --surface-raised: #1a1f2a;
+  --surface-muted: #10141c;
+  --ink: #f4f6f8;
+  --ink-soft: #9ba6b7;
+  --line: #252b38;
+  --line-dark: #353e50;
+  --green: #91a7ff;
+  --green-soft: #202946;
+  --fixed: #ff8e72;
+  --fixed-soft: #402823;
+  --flexible: #70c8dd;
+  --flexible-soft: #1d3540;
+  --optional: #c6a9e8;
+  --optional-soft: #342b41;
+  --shadow: 0 26px 86px rgba(0, 0, 0, .52);
   color-scheme: dark;
   background: var(--paper);
 }
