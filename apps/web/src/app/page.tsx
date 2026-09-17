@@ -26,8 +26,10 @@ import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstra
 
 const APPEARANCE_INIT = `(() => {
   try {
+    const mobile = matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)").matches;
     const value = localStorage.getItem("lifeos.appearance.v1");
-    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
+    const saved = value === "light" || value === "dark" || value === "system" ? value : "system";
+    const appearance = mobile ? "system" : saved;
     const resolved = appearance === "system"
       ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : appearance;
