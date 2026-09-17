@@ -36,6 +36,28 @@
   [data-simple-todo-view="true"] [class*="quickFilters"] button {
     scroll-snap-align: start;
   }
+
+  /* Keep destructive chrome out of the reading path until a row is engaged. */
+  [data-simple-todo-view="true"] [class*="delete"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-simple-todo-view="true"] [class*="item"]:focus-within [class*="delete"],
+  [data-simple-todo-view="true"] [class*="item"]:active [class*="delete"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Make the checkbox forgiving to tap without making the visible circle huge. */
+  [data-simple-todo-view="true"] [class*="check"] {
+    touch-action: manipulation;
+  }
+
+  [data-simple-todo-view="true"] [class*="itemText"],
+  [data-simple-todo-view="true"] [class*="courseHeading"] {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* On genuinely narrow phones, protect the task text from action chrome. */
