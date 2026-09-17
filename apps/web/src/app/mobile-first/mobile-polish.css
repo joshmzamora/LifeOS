@@ -1,0 +1,57 @@
+/* Cross-surface phone polish: safe areas, touch behavior, and compact sheets. */
+@media (max-width: 720px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-bottom: calc(var(--m-bottom) + env(safe-area-inset-bottom) + 24px);
+  }
+
+  body { overscroll-behavior-y: none; }
+
+  button, a, input, select, textarea, summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body .workspace {
+    padding-inline: max(16px, min(5vw, 20px));
+    padding-bottom: calc(var(--m-bottom) + env(safe-area-inset-bottom) + 24px);
+  }
+
+  .mobile-nav-wrap { padding-bottom: env(safe-area-inset-bottom); }
+
+  [role="tablist"],
+  .lifeos-filters,
+  .hours-filter-tabs,
+  .dhw-period-tabs,
+  .dhw-diet-filters {
+    scroll-snap-type: x proximity;
+  }
+
+  [role="tablist"] > *,
+  .lifeos-filters > *,
+  .hours-filter-tabs > *,
+  .dhw-period-tabs > *,
+  .dhw-diet-filters > * {
+    scroll-snap-align: start;
+  }
+
+  .add-sheet,
+  dialog.lifeos-modal-sheet,
+  .tracker-dialog {
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  .form-actions { padding-bottom: env(safe-area-inset-bottom); }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    scroll-margin-block: 72px calc(var(--m-bottom) + env(safe-area-inset-bottom) + 84px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 720px) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
