@@ -72,6 +72,7 @@
 
 /* Appearance resolves after every platform layer so light/dark tokens win consistently. */
 @import "./dark-theme.css";
+@import "./neutral-dark-palette.css";
 
 /* Secondary tools keep touch behavior, then resolve onto the shared LifeOS palette. */
 @import "./mobile-secondary-ui.css";

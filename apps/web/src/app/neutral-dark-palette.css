@@ -1,0 +1,48 @@
+/*
+ * Neutral dark palette.
+ * Keep the interface charcoal-first and reserve green for meaningful accent states.
+ */
+html[data-lifeos-theme="dark"] {
+  --paper: #0c0e0d;
+  --paper-deep: #111412;
+  --surface: #151917;
+  --surface-raised: #1a1f1c;
+  --surface-muted: #101311;
+  --ink: #f2f4f3;
+  --ink-soft: #a0a8a3;
+  --line: #262c28;
+  --line-dark: #333a35;
+  --green: #67c6a3;
+  --green-soft: #173229;
+  --shadow: 0 26px 86px rgba(0, 0, 0, .5);
+}
+
+/* Selected navigation should read as a quiet accent, not a large teal block. */
+html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
+  background: #173229;
+  color: #8bdbbd;
+}
+
+html[data-lifeos-theme="dark"] .nav-item:hover,
+html[data-lifeos-theme="dark"] .sidebar-add,
+html[data-lifeos-theme="dark"] .day-chip:hover {
+  background: #1a1f1c;
+}
+
+/* Keep passive copy neutral; green is reserved for active/interactive states. */
+html[data-lifeos-theme="dark"] :is(
+  .local-note,
+  .task-placeholder,
+  [data-todo-view="true"] input::placeholder,
+  [data-todo-view="true"] textarea::placeholder
+) {
+  color: #69736d;
+}
+
+html[data-lifeos-theme="dark"] :is(
+  .task-placeholder:hover,
+  [data-todo-view="true"] input:hover::placeholder,
+  [data-todo-view="true"] textarea:hover::placeholder
+) {
+  color: #a0a8a3;
+}
