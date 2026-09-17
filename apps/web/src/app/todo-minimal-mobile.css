@@ -1,0 +1,229 @@
+/* Minimal mobile To Do: tasks first, controls second. */
+@media (max-width: 720px) {
+  [data-simple-todo-view="true"] {
+    --todo-gap: 6px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child {
+    min-height: 30px;
+    margin-bottom: 2px !important;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child h1 {
+    font-size: 22px !important;
+    line-height: 1 !important;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child p {
+    display: none !important;
+  }
+
+  [data-simple-todo-view="true"] > header:first-child button {
+    min-height: 30px !important;
+    padding-inline: 7px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    font-size: 10px !important;
+  }
+
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] {
+    min-height: 34px !important;
+    margin-bottom: 2px !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button {
+    min-height: 34px !important;
+    padding-bottom: 5px !important;
+    font-size: 10.5px !important;
+  }
+
+  /* Filters read as a quiet text rail instead of chips. */
+  [data-simple-todo-view="true"] .lifeos-filters {
+    gap: 12px !important;
+    margin: 0 0 4px !important;
+    padding: 0 !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  [data-simple-todo-view="true"] .lifeos-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-simple-todo-view="true"] .lifeos-filters button {
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font-size: 10px !important;
+    white-space: nowrap;
+  }
+
+  [data-simple-todo-view="true"] .lifeos-filters button[data-active="true"] {
+    color: var(--ink) !important;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  [data-simple-todo-view="true"] .lifeos-filters button span {
+    display: none !important;
+  }
+
+  /* Per-course Add bullet rows already do the job; this toolbar is duplicate chrome. */
+  [data-simple-todo-view="true"] [role="toolbar"][aria-label="Academic document tools"] {
+    display: none !important;
+  }
+
+  [data-simple-todo-view="true"] [role="tabpanel"] {
+    max-width: none !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="academicDocument"] {
+    padding: 2px 0 6px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="section"] {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 96px;
+  }
+
+  [data-simple-todo-view="true"] [class*="section"] + [class*="section"] {
+    margin-top: 4px !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseHeading"] {
+    min-height: 25px !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseLabel"] strong {
+    font-size: 13.5px !important;
+    font-weight: 680 !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseLabel"] small {
+    display: none !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="classBullet"] {
+    font-size: 17px !important;
+    opacity: .65;
+  }
+
+  [data-simple-todo-view="true"] [class*="nestedList"] {
+    margin-left: 7px !important;
+    padding-left: 8px !important;
+    border-left: 0 !important;
+  }
+
+  [data-simple-todo-view="true"] li[class*="item"],
+  [data-simple-todo-view="true"] li[class*="addRow"] {
+    min-height: 32px !important;
+    grid-template-columns: 25px minmax(0, 1fr) 24px !important;
+    gap: 1px !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="itemText"] {
+    min-height: 32px !important;
+    padding-block: 2px !important;
+    font-size: 12.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Only surface metadata when timing actually needs attention. */
+  [data-simple-todo-view="true"] [class*="itemText"] small {
+    display: none !important;
+  }
+
+  [data-simple-todo-view="true"] [data-due-state="today"] [class*="itemText"] small,
+  [data-simple-todo-view="true"] [data-due-state="overdue"] [class*="itemText"] small {
+    display: block !important;
+    margin-top: 0 !important;
+    font-size: 8.5px !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="check"] {
+    width: 25px !important;
+    height: 32px !important;
+  }
+
+  [data-simple-todo-view="true"] button[aria-label^="Delete "] {
+    width: 24px !important;
+    height: 32px !important;
+    opacity: .18 !important;
+  }
+
+  [data-simple-todo-view="true"] li:focus-within > button[aria-label^="Delete "],
+  [data-simple-todo-view="true"] li:hover > button[aria-label^="Delete "] {
+    opacity: .7 !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="addRow"] input {
+    min-height: 32px !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="addRow"] input::placeholder {
+    opacity: .52;
+  }
+
+  [data-simple-todo-view="true"] [class*="addRow"] button {
+    width: 24px !important;
+    height: 32px !important;
+    opacity: .5;
+  }
+
+  [data-simple-todo-view="true"] details[class*="completed"] {
+    margin-top: 0 !important;
+  }
+
+  [data-simple-todo-view="true"] details[class*="completed"] > summary {
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 !important;
+    font-size: 9px !important;
+    opacity: .68;
+  }
+
+  [data-simple-todo-view="true"] [class*="addClassInline"] {
+    min-height: 28px !important;
+    margin-top: 3px !important;
+    padding-inline: 2px !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 9.5px !important;
+    opacity: .68;
+  }
+
+  [data-simple-todo-view="true"] button,
+  [data-simple-todo-view="true"] summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 390px) {
+  [data-simple-todo-view="true"] > header:first-child h1 {
+    font-size: 21px !important;
+  }
+
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button {
+    font-size: 10px !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="nestedList"] {
+    margin-left: 4px !important;
+    padding-left: 5px !important;
+  }
+}
