@@ -3,13 +3,22 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-top: max(12px, env(safe-area-inset-top));
     scroll-padding-bottom: calc(var(--m-bottom) + env(safe-area-inset-bottom) + 24px);
   }
 
-  body { overscroll-behavior-y: none; }
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
 
   button, a, input, select, textarea, summary {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent iOS from zooming the viewport when a form control receives focus. */
+  input, select, textarea {
+    font-size: max(16px, 1em);
   }
 
   body .workspace {
@@ -17,7 +26,10 @@
     padding-bottom: calc(var(--m-bottom) + env(safe-area-inset-bottom) + 24px);
   }
 
-  .mobile-nav-wrap { padding-bottom: env(safe-area-inset-bottom); }
+  .mobile-nav-wrap {
+    padding-bottom: env(safe-area-inset-bottom);
+    touch-action: manipulation;
+  }
 
   [role="tablist"],
   .lifeos-filters,
@@ -25,6 +37,17 @@
   .dhw-period-tabs,
   .dhw-diet-filters {
     scroll-snap-type: x proximity;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [role="tablist"]::-webkit-scrollbar,
+  .lifeos-filters::-webkit-scrollbar,
+  .hours-filter-tabs::-webkit-scrollbar,
+  .dhw-period-tabs::-webkit-scrollbar,
+  .dhw-diet-filters::-webkit-scrollbar {
+    display: none;
   }
 
   [role="tablist"] > *,
@@ -41,6 +64,8 @@
     max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
     padding-bottom: max(16px, env(safe-area-inset-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .form-actions { padding-bottom: env(safe-area-inset-bottom); }
@@ -49,6 +74,14 @@
   select:focus,
   textarea:focus {
     scroll-margin-block: 72px calc(var(--m-bottom) + env(safe-area-inset-bottom) + 84px);
+  }
+
+  @supports (height: 100svh) {
+    .add-sheet,
+    dialog.lifeos-modal-sheet,
+    .tracker-dialog {
+      max-height: calc(100svh - max(12px, env(safe-area-inset-top)));
+    }
   }
 }
 
