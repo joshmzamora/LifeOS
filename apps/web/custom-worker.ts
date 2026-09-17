@@ -2,9 +2,10 @@
 // @ts-expect-error Generated module is not present before the Cloudflare build.
 import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
+import { SHARED_TODO_WORKSPACE } from "./src/lib/storage/shared-todos";
 
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
-export { LifeOSUserWithCalendarFeed as LifeOSUser } from "./src/worker/lifeos-user-with-calendar-feed";
+export { LifeOSUserWithSharedTodos as LifeOSUser } from "./src/worker/lifeos-user-with-shared-todos";
 
 interface WorkersAiBinding {
   run(
@@ -101,6 +102,10 @@ async function calendarFeedResponse(request: Request, env: LifeOSWorkerEnv, toke
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/api/shared-todos/live") {
+      const id = env.LIFEOS_USERS.idFromName(SHARED_TODO_WORKSPACE);
+      return env.LIFEOS_USERS.get(id).fetch(new Request("https://lifeos.internal/shared-todos/live", request));
+    }
     if (url.pathname === "/api/neural-voice") {
       return neuralVoiceResponse(request, env as LifeOSWorkerEnv);
     }

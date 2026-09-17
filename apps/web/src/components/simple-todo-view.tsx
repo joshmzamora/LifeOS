@@ -3,11 +3,12 @@
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { CalendarRange, Check, Clock3, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, Check, Clock3, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
+import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
@@ -16,7 +17,7 @@ type TodoList = "personal" | `academic:${string}`;
 type QuickFilter = "all" | "today" | "overdue" | "week";
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
-type CourseSection = { id: string; code: string; title: string; custom?: boolean };
+type CourseSection = { id: string; code: string; title: string };
 
 const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
@@ -34,6 +35,7 @@ const QUICK_FILTERS: Array<{ id: QuickFilter; label: string }> = [
 ];
 
 interface SimpleTodoViewProps {
+  shared: ReturnType<typeof useSharedTodos>;
   tasks: Task[];
   workSessions: WorkSession[];
   onCreateTask(input: NewTaskInput, completed?: boolean, silent?: boolean): Promise<void>;
@@ -77,7 +79,7 @@ function readCustomCourses(): CourseSection[] {
       const code = candidate.code.trim();
       if (!code) return [];
       const title = typeof candidate.title === "string" && candidate.title.trim() ? candidate.title.trim() : code;
-      return [{ id: candidate.id, code, title, custom: true }];
+      return [{ id: candidate.id, code, title }];
     });
   } catch {
     return [];
@@ -88,7 +90,7 @@ function saveCustomCourses(courses: CourseSection[]): void {
   try {
     window.localStorage.setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(courses));
   } catch {
-    // Custom class headings remain usable for this session if storage is unavailable.
+    // Custom headings are a local UI preference; tasks still sync normally.
   }
 }
 
@@ -144,12 +146,14 @@ function sortTasks(items: Task[]): Task[] {
     }
     const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
     if (priorityDifference !== 0) return priorityDifference;
-    return left.title.localeCompare(right.title);
+    return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
   });
 }
 
 function readLegacyState(): LegacyState | null {
   try {
+    const oldProfile = window.localStorage.getItem("lifeos.personal-profile.v1");
+    if (oldProfile && oldProfile !== "josh") return null;
     const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
     return raw ? JSON.parse(raw) as LegacyState : null;
   } catch {
@@ -162,7 +166,18 @@ function customCourseId(name: string): string {
   return `custom-${slug}-${Date.now().toString(36)}`;
 }
 
-export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask, onEditTask, onDeleteTask, onAddDetailed, onPlanDay }: SimpleTodoViewProps) {
+export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoViewProps) {
+  const tasks = shared.tasks;
+  const mutate = shared.mutate;
+  const onCreateTask = useCallback(async (input: NewTaskInput, completed = false) => {
+    const legacyId = input.notes?.split("\n").find(line => line.startsWith(LEGACY_PREFIX))?.slice(LEGACY_PREFIX.length);
+    const id = legacyId ? "legacy:" + legacyId : crypto.randomUUID();
+    await mutate(legacyId ? "import" : "create", id, { ...input, completed });
+  }, [mutate]);
+  const onToggleTask = (id: string) => { const task = tasks.find(item => item.id === id); if (task) void mutate("update", id, { completed: !task.completed }).catch(error => setMessage(error.message)); };
+  const onDeleteTask = async (id: string) => { try { await mutate("delete", id, {}); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not delete task."); } };
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   const [tab, setTab] = useState<TodoTab>("academic");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -178,23 +193,26 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   const classInputRef = useRef<HTMLInputElement | null>(null);
 
   const courses = useMemo<CourseSection[]>(() => [
-    ...JOSH_FALL_2026_COURSES.map((course) => ({ id: course.id, code: course.code, title: course.title })),
+    ...JOSH_FALL_2026_COURSES.map(course => ({ id: course.id, code: course.code, title: course.title })),
     ...customCourses,
   ], [customCourses]);
 
   useEffect(() => {
-    try {
-      const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
-      const savedFilter = normalizeQuickFilter(window.localStorage.getItem(TODO_FILTER_STORAGE_KEY));
-      if (savedTab) {
-        setTab(savedTab);
-        if (savedTab === "roommates") window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
+    const frame = requestAnimationFrame(() => {
+      try {
+        const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
+        const savedFilter = normalizeQuickFilter(window.localStorage.getItem(TODO_FILTER_STORAGE_KEY));
+        if (savedTab) {
+          setTab(savedTab);
+          if (savedTab === "roommates") window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
+        }
+        if (savedFilter) setQuickFilter(savedFilter);
+        setCustomCourses(readCustomCourses());
+      } catch {
+        // Remembering view state is a convenience; To Do still works without local storage.
       }
-      if (savedFilter) setQuickFilter(savedFilter);
-      setCustomCourses(readCustomCourses());
-    } catch {
-      // Remembering view state is a convenience; To Do still works without local storage.
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -205,12 +223,12 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     const legacy = readLegacyState();
     if (!legacy) return;
     const candidates: Array<{ item: LegacyItem; list: "personal" | `academic:${string}` }> = [
-      ...(legacy.personal ?? []).map((item) => ({ item, list: "personal" as const })),
+      ...(legacy.personal ?? []).map(item => ({ item, list: "personal" as const })),
       ...Object.entries(legacy.academic ?? {}).flatMap(([courseId, items]) =>
-        (Array.isArray(items) ? items : []).map((item) => ({ item, list: `academic:${courseId}` as const }))),
+        (Array.isArray(items) ? items : []).map(item => ({ item, list: `academic:${courseId}` as const }))),
     ];
     const pending = candidates.filter(({ item }) => !migrated.current.has(item.id)
-      && !tasks.some((task) => task.notes?.includes(`${LEGACY_PREFIX}${item.id}`)));
+      && !tasks.some(task => task.notes?.includes(`${LEGACY_PREFIX}${item.id}`)));
     if (pending.length === 0) return;
     let cancelled = false;
     const migrate = async () => {
@@ -218,7 +236,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
         if (cancelled) return;
         migrated.current.add(item.id);
         try {
-          await onCreateTask({ title: item.text, priority: "normal", schedulingType: "flexible", notes: `${listMarker(list)}\n${LEGACY_PREFIX}${item.id}` }, item.done, true);
+          await onCreateTask({ title: item.text, priority: "normal", schedulingType: "flexible", notes: `${listMarker(list)}\n${LEGACY_PREFIX}${item.id}` }, item.done);
         } catch {
           migrated.current.delete(item.id);
           return;
@@ -230,18 +248,18 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   }, [onCreateTask, tasks]);
 
   const plannedTaskIds = useMemo(() => new Set(workSessions
-    .filter((session) => session.status === "planned" || session.status === "in_progress")
-    .map((session) => session.taskId)), [workSessions]);
+    .filter(session => session.status === "planned" || session.status === "in_progress")
+    .map(session => session.taskId)), [workSessions]);
 
   const currentTabTasks = useMemo(() => {
-    if (tab === "personal") return tasks.filter((task) => belongsTo(task, "personal"));
-    if (tab === "academic") return tasks.filter((task) => courses.some((course) => belongsTo(task, `academic:${course.id}`)));
+    if (tab === "personal") return tasks.filter(task => belongsTo(task, "personal"));
+    if (tab === "academic") return tasks.filter(task => courses.some(course => belongsTo(task, `academic:${course.id}`)));
     return [];
   }, [courses, tab, tasks]);
 
   const filterCounts = useMemo(() => Object.fromEntries(QUICK_FILTERS.map(({ id }) => [
     id,
-    currentTabTasks.filter((task) => !task.completed && taskMatchesFilter(task, id)).length,
+    currentTabTasks.filter(task => !task.completed && taskMatchesFilter(task, id)).length,
   ])) as Record<QuickFilter, number>, [currentTabTasks]);
 
   function changeTab(nextTab: TodoTab) {
@@ -270,7 +288,15 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   function addClass() {
     const title = classDraft.trim();
     if (!title) return;
-    const course: CourseSection = { id: customCourseId(title), code: title, title, custom: true };
+    const existing = courses.find(course => course.code.toLowerCase() === title.toLowerCase());
+    if (existing) {
+      setActiveCourseId(existing.id);
+      setClassDraft("");
+      setAddingClass(false);
+      window.requestAnimationFrame(() => draftInputRefs.current[existing.id]?.focus());
+      return;
+    }
+    const course: CourseSection = { id: customCourseId(title), code: title, title };
     const next = [...customCourses, course];
     setCustomCourses(next);
     saveCustomCourses(next);
@@ -292,28 +318,15 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
 
   async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
-    if (!title || busy) return;
+    if (!title || busy === draftKey) return;
     setBusy(draftKey);
     setMessage(null);
     try {
       await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
       if (list === "personal") setPersonalDraft("");
-      else setDrafts((current) => ({ ...current, [draftKey]: "" }));
+      else setDrafts(current => ({ ...current, [draftKey]: "" }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That task could not be added.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function planDay() {
-    setBusy("plan");
-    setMessage(null);
-    try {
-      await onPlanDay();
-      setMessage("Review the proposed times before saving.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "LifeOS needs more detail before planning your day.");
     } finally {
       setBusy(null);
     }
@@ -323,23 +336,28 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
     const due = dueLabel(task);
     const planned = plannedTaskIds.has(task.id);
     const dueState = taskDueState(task);
+    const metadata = [due, task.priority === "high" ? "High" : null, task.estimatedMinutes ? `${task.estimatedMinutes}m` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
     return (
       <li className={styles.item} key={task.id} data-done={task.completed} data-due-state={dueState} data-priority={task.priority}>
         <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
           {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
         </button>
-        <button className={styles.itemText} type="button" onClick={() => onEditTask(task.id)}>
+        {editingId === task.id ? <input className={styles.inlineTitle} autoFocus value={editingTitle} maxLength={500} aria-label="Edit task title" onChange={event => setEditingTitle(event.target.value)} onBlur={() => {
+          if (editingTitle.trim() && editingTitle.trim() !== task.title) {
+            void mutate("update", task.id, { title: editingTitle }).then(() => setEditingId(null)).catch(error => setMessage(error.message));
+          } else setEditingId(null);
+        }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
           <span>{task.title}</span>
-          <small>{due ?? "No deadline"}{task.priority === "high" ? " · High" : ""}{task.estimatedMinutes ? ` · ${task.estimatedMinutes}m` : ""}{planned ? " · Planned" : ""}</small>
-        </button>
+          {metadata && <small>{metadata}</small>}
+        </button>}
         <button className={styles.delete} type="button" onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={14} /></button>
       </li>
     );
   }
 
   function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string) {
-    const open = sortTasks(items.filter((item) => !item.completed && taskMatchesFilter(item, quickFilter)));
-    const completed = quickFilter === "all" ? sortTasks(items.filter((item) => item.completed)) : [];
+    const open = sortTasks(items.filter(item => !item.completed && taskMatchesFilter(item, quickFilter)));
+    const completed = quickFilter === "all" ? sortTasks(items.filter(item => item.completed)) : [];
     return (
       <>
         <ul className={styles.list}>
@@ -348,18 +366,19 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
           <li className={styles.addRow}>
             <span className={styles.bullet} aria-hidden="true">•</span>
             <input
-              ref={(node) => { draftInputRefs.current[draftKey] = node; }}
+              ref={node => { draftInputRefs.current[draftKey] = node; }}
               value={draft}
               onFocus={() => { if (list !== "personal") setActiveCourseId(draftKey); }}
-              onChange={(event) => {
+              onChange={event => {
                 if (list === "personal") setPersonalDraft(event.target.value);
-                else setDrafts((current) => ({ ...current, [draftKey]: event.target.value }));
+                else setDrafts(current => ({ ...current, [draftKey]: event.target.value }));
               }}
-              onKeyDown={(event) => { if (event.key === "Enter") void addTask(draft, list, draftKey); }}
-              placeholder="Add bullet"
+              maxLength={500}
+              onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
+              placeholder="Add bullet…"
               aria-label={`Add task to ${label}`}
             />
-            <button type="button" disabled={busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><Plus aria-hidden="true" size={15} /></button>
+            <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
           </li>
         </ul>
         {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
@@ -368,29 +387,24 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
   }
 
   const showQuickFilters = tab === "academic" || tab === "personal";
+  const openCount = tasks.filter(task => !task.completed).length;
+  const saved = shared.status.startsWith("All changes saved");
 
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true">
       <header className={styles.header}>
-        <div><h1>To Do</h1><p>Classes and tasks in one compact working document.</p></div>
-        <div className={styles.headerActions}>
-          <button type="button" onClick={() => void planDay()} disabled={busy === "plan"}><CalendarRange size={14} /> {busy === "plan" ? "Planning…" : "Plan"}</button>
-          <button type="button" onClick={onAddDetailed}><Plus size={14} /> Details</button>
-        </div>
+        <div><h1>To Do</h1><div className={styles.subtitle}>Josh’s list <span aria-hidden="true">·</span> {openCount} open</div></div>
+        <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["academic", "personal", "roommates", "daily"] as const).map((item) => (
-          <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>
-            {item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}
-          </button>
-        ))}
+        {(["academic", "personal", "roommates", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
       </div>
 
       {showQuickFilters && (
-        <nav className={`${styles.quickFilters} lifeos-filters`} aria-label="Filter tasks by due date">
-          {QUICK_FILTERS.map((filter) => (
-            <button type="button" key={filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
+        <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
+          {QUICK_FILTERS.map(filter => (
+            <button type="button" key={filter.id} aria-pressed={quickFilter === filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
               {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}
             </button>
           ))}
@@ -402,7 +416,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
           <span className={styles.docToolbarLabel}>Doc</span>
           <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
           <button type="button" onClick={focusActiveBullet}><Plus size={14} /> Bullet</button>
-          <span className={styles.docToolbarHint}>Tap a class to target it.</span>
+          <span className={styles.docToolbarHint}>Tap a class, then keep typing.</span>
         </div>
       )}
 
@@ -410,17 +424,23 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
 
       {tab === "academic" && (
         <main className={`${styles.document} ${styles.academicDocument}`} role="tabpanel">
-          {courses.map((course) => {
+          {courses.map(course => {
             const list = `academic:${course.id}` as const;
+            const courseTasks = tasks.filter(task => belongsTo(task, list));
+            const remaining = courseTasks.filter(task => !task.completed).length;
             const active = activeCourseId === course.id;
             return (
               <section className={styles.section} key={course.id} data-active={active}>
                 <button className={styles.courseHeading} type="button" data-active={active} onClick={() => setActiveCourseId(course.id)}>
                   <span className={styles.classBullet} aria-hidden="true">•</span>
-                  <span className={styles.courseLabel}><strong>{course.code}</strong>{course.title !== course.code ? <small>{course.title}</small> : null}</span>
+                  <span className={styles.courseLabel}>
+                    <strong>{course.code}</strong>
+                    {course.title !== course.code ? <small>{course.title}</small> : null}
+                  </span>
+                  {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
                 </button>
                 <div className={styles.nestedList}>
-                  {renderList(tasks.filter((task) => belongsTo(task, list)), list, drafts[course.id] ?? "", course.id, course.code)}
+                  {renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code)}
                 </div>
               </section>
             );
@@ -432,9 +452,10 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
               <input
                 ref={classInputRef}
                 value={classDraft}
-                onChange={(event) => setClassDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") addClass();
+                maxLength={120}
+                onChange={event => setClassDraft(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) addClass();
                   if (event.key === "Escape") setAddingClass(false);
                 }}
                 placeholder="Class name"
@@ -449,14 +470,7 @@ export function SimpleTodoView({ tasks, workSessions, onCreateTask, onToggleTask
         </main>
       )}
 
-      {tab === "personal" && (
-        <main className={styles.document} role="tabpanel">
-          <section className={styles.section}>
-            <div className={styles.personalHeading}><h2>Personal</h2></div>
-            {renderList(tasks.filter((task) => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}
-          </section>
-        </main>
-      )}
+      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}
 
       {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
 

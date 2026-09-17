@@ -1,0 +1,245 @@
+/* Shared LifeOS presentation. Breakpoints change layout, never palette or control identity. */
+:root {
+  --lifeos-title-size: 28px;
+  --lifeos-control-height: 44px;
+  --lifeos-radius: 8px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: var(--sans);
+}
+html body .workspace {
+  font-family: var(--sans);
+  background: var(--paper) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html body .workspace :is(.view-header, .week-header, .unified-section-header, .four-part-view-header) h1,
+html body .workspace [data-simple-todo-view="true"] > header h1,
+html body .workspace [data-roommates-view="true"] > header h1 {
+  font-family: var(--sans);
+  font-size: var(--lifeos-title-size) !important;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+html body .workspace .unified-campus-view h1 {
+  font-size: var(--lifeos-title-size) !important;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+html body .workspace :is(.unified-section-header, .four-part-view-header) > span,
+html body .workspace [data-roommates-view="true"] > header > span { display: none; }
+html body .workspace .unified-more-view > .unified-section-header {
+  min-height: 0;
+  margin-bottom: 16px;
+  padding: 0;
+  border: 0;
+}
+html body .workspace .unified-more-list { display: grid; grid-template-columns: 1fr; gap: 0; max-width: 900px; }
+html body .app-shell .nav-item { font-family: var(--sans); font-weight: 600; box-shadow: none; }
+html[data-lifeos-theme] body .app-shell .nav-item[data-active="true"] {
+  color: var(--green) !important;
+  background: var(--green-soft);
+}
+html body .app-shell .nav-item::before { display: none !important; }
+html body .app-shell .nav-item svg { width: 21px; height: 21px; }
+/* The same compact tablet tabs on all screens; only available width changes. */
+html body .workspace .unified-campus-view nav[aria-label="UTD sections"] {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+html body .workspace .unified-campus-view nav[aria-label="UTD sections"] button {
+  flex: 1 0 auto;
+  display: flex;
+  min-height: 44px;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  box-shadow: none;
+}
+html body .workspace .unified-campus-view nav[aria-label="UTD sections"] button strong { font-size: 13px; font-weight: 600; }
+html body .workspace .unified-campus-view nav[aria-label="UTD sections"] button svg { display: block; width: 18px; height: 18px; }
+html body .workspace .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"] { color: var(--green); background: var(--green-soft); }
+@media (max-width: 380px) {
+  html body .workspace .unified-campus-view nav[aria-label="UTD sections"] button { flex-direction: column; padding-inline: 6px; }
+}
+/* Use the tablet calendar header on every device, with one set of actions. */
+html body .lifeos-outlook-calendar-toolbar { display: none; }
+body .workspace :is(input, textarea, select) { font-size: 16px; }
+body .workspace :is(button, a):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+body .workspace :is(.hours-controls > label, .dhw-menu-tools label) {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  box-shadow: none;
+}
+body .workspace :is(.hours-controls, .dhw-menu-tools) input {
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+}
+body .workspace .unified-campus-view { padding-top: 0; }
+body .workspace .unified-campus-view .utd-hours-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+body .workspace .utd-hours-panel > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+/* Search, place filters and Dining already expose each quick-link destination. */
+body .workspace .utd-hours-panel nav[aria-label="UTD quick access"] { display: none; }
+body .workspace .hours-controls { order: 0; gap: 8px; }
+body .workspace :is(.hours-filter-tabs, .dhw-diet-filters) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 0;
+  background: transparent;
+}
+body .workspace :is(.hours-filter-tabs, .dhw-diet-filters) > button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+body .workspace :is(.hours-filter-tabs, .dhw-diet-filters) > button[data-active="true"] {
+  background: var(--green-soft); color: var(--green);
+}
+body .workspace .utd-hours-panel > details {
+  grid-column: 1;
+  order: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body .workspace .utd-hours-panel > details[open] { grid-column: 1 / -1; }
+body .workspace .utd-hours-panel > details summary { min-height: 44px; line-height: 44px; font-size: 12px; }
+body .workspace .hours-toolbar { grid-column: 2; order: 0; align-self: start; margin: 0; padding: 0; }
+body .workspace .hours-toolbar > button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+body .workspace .hours-facility-rail { order: 1; }
+body .workspace .hours-facility-rail > div { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0; overflow: visible; }
+body .workspace .hours-facility-rail article {
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body .workspace .hours-facility-rail article strong { font-size: 16px; font-weight: 650; line-height: 1.35; }
+body .workspace .hours-facility-rail article small { font-size: 13px; line-height: 1.5; }
+body .workspace .hours-facility-rail article b { font-size: 11px; font-weight: 600; text-transform: none; }
+
+body .workspace .hours-area-group > header {
+  min-height: 44px;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+}
+body .workspace .hours-area-group > header h2 { font-size: 13px; font-weight: 650; color: var(--ink-soft); }
+body .workspace .hours-area-group > header > svg { display: none; }
+body .workspace .hours-venue-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+body .workspace .hours-venue-copy { grid-column: 1; grid-row: 1; }
+body .workspace .hours-venue-copy strong { font-size: 16px; font-weight: 650; line-height: 1.3; }
+body .workspace .hours-venue-copy small { display: none; }
+body .workspace .hours-status {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 600;
+}
+body .workspace .hours-window-list { grid-column: 1 / -1; grid-row: 2; gap: 3px; font-size: 13px; }
+body .workspace .hours-window-list svg { display: none; }
+body .workspace .hours-menu-link { grid-column: 1 / -1; grid-row: 3; justify-self: start; min-height: 44px; width: auto; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 13px; white-space: nowrap; }
+body .workspace .lifeos-filters > button[data-active="true"] { background: var(--green-soft); color: var(--green); }
+body .workspace .hours-links { padding-top: 12px; font-size: 11px; }
+body .workspace .dhw-panel { gap: 12px; }
+body .workspace .dhw-date-bar { min-height: 52px; padding: 0; border: 0; background: transparent; }
+body .workspace .dhw-date-bar strong { font-size: 22px; font-weight: 700; }
+body .workspace .dhw-period-tabs { display: flex; gap: 4px; padding: 4px; overflow-x: auto; border: 0; border-radius: 12px; background: var(--surface-muted); }
+body .workspace .dhw-period-tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; font-size: 13px; white-space: nowrap; }
+body .workspace .dhw-period-tabs button[data-active="true"] { background: var(--green-soft); color: var(--green); }
+body .workspace .dhw-menu-tools { gap: 12px; }
+body .workspace .dhw-serving-summary { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 6px; min-height: 0; padding: 4px 0; background: transparent; }
+body .workspace .dhw-serving-summary > span { display: none; }
+body .workspace .dhw-serving-summary strong { font-size: 22px; }
+body .workspace .dhw-serving-summary small { font-size: 12px; }
+body .workspace .dhw-menu-grid { gap: 18px; }
+body .workspace .dhw-menu-grid > section { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+body .workspace .dhw-category-heading { min-height: 44px; padding: 12px 0; background: transparent; border-bottom: 1px solid var(--line); }
+body .workspace .dhw-category-heading h3 { font-size: 19px; font-weight: 700; }
+body .workspace .dhw-item-list article { padding: 14px 0; border-bottom: 1px solid var(--line); background: transparent; }
+body .workspace .dhw-item-list strong { font-size: 16px; line-height: 1.4; }
+body .workspace .dhw-item-list p { font-family: var(--sans); font-size: 13px; line-height: 1.5; }
+body .workspace [data-roommates-view="true"] nav { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; padding: 0; }
+body .workspace [data-roommates-view="true"] nav button { flex: 0 0 auto; min-height: 44px; padding: 0 13px; border: 0; background: var(--surface-muted); color: var(--ink); font-size: 13px; white-space: nowrap; }
+body .workspace [data-roommates-view="true"] > header h1 { font-size: 28px; font-weight: 650; }
+body .workspace [data-roommates-view="true"] > header p { display: none; }
+body .workspace [data-roommates-view="true"] [class*="titleButton"] { min-height: 44px; font-size: 16px; }
+html body .workspace [data-roommates-view="true"] [class*="composer"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 8px;
+}
+html body .workspace [data-roommates-view="true"] [class*="composer"] > * {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  grid-column: auto;
+}
+html body .workspace [data-roommates-view="true"] [class*="composer"] > input {
+  grid-column: 1 / -1;
+}
+body .workspace .unified-more-list > button { min-height: 72px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+body .workspace .unified-more-list > button strong { font-size: 17px; }
+body .workspace .unified-more-list > button small { font-size: 12px; line-height: 1.4; }
+body .workspace .add-sheet .form-actions > button { min-height: 48px; border-radius: 12px; }

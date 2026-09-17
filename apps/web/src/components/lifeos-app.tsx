@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, UserRound, X } from "lucide-react";
+import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, X } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
@@ -17,6 +17,7 @@ import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
+import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import {
   clearEditorRecoveryState,
@@ -90,6 +91,7 @@ export function LifeOSApp() {
   const handledNotificationActions = useRef(new Set<string>());
   const restoredEditorRecovery = useRef(false);
   const store = useLifeOSStore();
+  const sharedTodos = useSharedTodos(store.data.tasks);
   const refreshStore = store.refresh;
   const proposeStoreCommand = store.proposeCommand;
   const applyStoreProposal = store.applyLifeChangeProposal;
@@ -542,6 +544,7 @@ export function LifeOSApp() {
         </Activity>)}
         {navigationReady && (activeView === "todo" || visited.has("todo")) && (<Activity mode={activeView === "todo" ? "visible" : "hidden"}>
           <SimpleTodoView
+            shared={sharedTodos}
             tasks={store.data.tasks}
             workSessions={store.data.workSessions}
             onCreateTask={createTodoTask}
@@ -569,9 +572,6 @@ export function LifeOSApp() {
               <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("todo")}>
                 <ListChecks aria-hidden="true" size={18} /><span><strong>To Do</strong><small>Academic, personal, and daily check-ins</small></span><ChevronRight aria-hidden="true" size={16} />
-              </button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}>
-                <UserRound aria-hidden="true" size={18} /><span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
               <button type="button" onClick={() => changeActiveView("settings")}>
                 <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines, calendar, appearance, and backup</small></span><ChevronRight aria-hidden="true" size={16} />

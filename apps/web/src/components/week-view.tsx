@@ -117,6 +117,11 @@ type EventPreview = {
   left: number;
   top: number;
 };
+type LaidOutWeekEntry = {
+  entry: WeekEntry;
+  lane: number;
+  laneCount: number;
+};
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
@@ -238,14 +243,42 @@ function weekRangeLabel(days: Date[]): string {
   return `${days[0].toLocaleDateString("en", { month: "short", day: "numeric" })}–${days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}`;
 }
 
-function laneEntries(entries: WeekEntry[]): Array<{ entry: WeekEntry; lane: number }> {
-  const laneEnds: number[] = [];
-  return entries.map((entry) => {
+function laneEntries(entries: WeekEntry[]): LaidOutWeekEntry[] {
+  const sorted = [...entries].sort((left, right) => (
+    left.start.getTime() - right.start.getTime()
+    || left.end.getTime() - right.end.getTime()
+    || left.key.localeCompare(right.key)
+  ));
+  const groups: WeekEntry[][] = [];
+  let current: WeekEntry[] = [];
+  let currentEnd = Number.NEGATIVE_INFINITY;
+
+  for (const entry of sorted) {
     const start = entry.start.getTime();
-    let lane = laneEnds.findIndex((end) => end <= start);
-    if (lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = entry.end.getTime();
-    return { entry, lane };
+    const end = Math.max(start + 60_000, entry.end.getTime());
+    if (current.length === 0 || start < currentEnd) {
+      current.push(entry);
+      currentEnd = Math.max(currentEnd, end);
+      continue;
+    }
+    groups.push(current);
+    current = [entry];
+    currentEnd = end;
+  }
+  if (current.length > 0) groups.push(current);
+
+  return groups.flatMap((group) => {
+    const laneEnds: number[] = [];
+    const assigned = group.map((entry) => {
+      const start = entry.start.getTime();
+      const end = Math.max(start + 60_000, entry.end.getTime());
+      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
+      if (lane < 0) lane = laneEnds.length;
+      laneEnds[lane] = end;
+      return { entry, lane };
+    });
+    const laneCount = Math.max(1, laneEnds.length);
+    return assigned.map(({ entry, lane }) => ({ entry, lane, laneCount }));
   });
 }
 
@@ -268,6 +301,7 @@ export function WeekView({
   const [mode, setMode] = useState<WeekMode>(initialWeekMode);
   const [wholeDay, setWholeDay] = useState(initialWholeDay);
   const [now, setNow] = useState(() => new Date());
+  const [desktopCalendarLayout, setDesktopCalendarLayout] = useState(false);
   const [eventPreview, setEventPreview] = useState<EventPreview | null>(null);
   const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
   const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null);
@@ -330,6 +364,14 @@ export function WeekView({
   });
   const selectedEntries = entriesByDay[Math.min(selectedDayIndex, 6)] ?? [];
   const selectedDueTasks = data.tasks.filter((task) => !task.completed && task.due && isSameLocalDay(new Date(task.due), selectedDay));
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setDesktopCalendarLayout(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -742,7 +784,21 @@ export function WeekView({
   const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
 
   return (
-    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-week-direction={weekDirection ?? undefined}>
+    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-outlook-calendar="true" data-week-direction={weekDirection ?? undefined}>
+      <div className="lifeos-outlook-calendar-toolbar" role="toolbar" aria-label="Calendar commands">
+        <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(selectedDay)}>
+          <Plus aria-hidden="true" size={16} /> New event
+        </button>
+        <button className="lifeos-outlook-today" type="button" onClick={jumpToday}>Today</button>
+        <div className="lifeos-outlook-period-nav" role="group" aria-label="Change week">
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveWeek(-1)} aria-label="Previous week"><ChevronLeft aria-hidden="true" size={18} /></button>
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveWeek(1)} aria-label="Next week"><ChevronRight aria-hidden="true" size={18} /></button>
+        </div>
+        <strong className="lifeos-outlook-date-title">{weekTitle(days)}</strong>
+        <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
+        <button className="lifeos-outlook-view-label" type="button" onClick={() => changeCalendarRange(false)} aria-label="Week view">Week</button>
+      </div>
+
       <header className={`view-header week-header ${weekStyles.header}`}>
         <div className={weekStyles.headerCopy}>
           <p className="eyebrow">Calendar</p>
@@ -779,7 +835,7 @@ export function WeekView({
               const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
               return (
                 <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
-                  <span>{day.toLocaleDateString("en", { weekday: "narrow" })}</span>
+                  <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
                   <strong>{day.getDate()}</strong>
                   <i className={weekStyles.dayDots} aria-hidden="true">{hasFixed && <b data-type="fixed" />}{hasFlexible && <b data-type="flexible" />}</i>
                 </button>
@@ -787,7 +843,7 @@ export function WeekView({
             })}
           </div>
 
-          {entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end))) && (
+          {(desktopCalendarLayout || entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end)))) && (
             <div className={weekStyles.allDayRail}>
               <span className={weekStyles.allDayLabel}>all-day</span>
               <div className={weekStyles.allDayColumns}>
@@ -840,11 +896,17 @@ export function WeekView({
                     >
                       {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
                       {slotDraft?.dayKey === day.toDateString() && <div className={weekStyles.slotCreateDraft} style={{ top: slotDraft.top, height: slotDraft.height }} aria-live="polite"><strong>New event</strong><span>{formatTime(slotDraft.start, preferences.timeFormat)}–{formatTime(slotDraft.end, preferences.timeFormat)}</span></div>}
-                      {laneEntries(timedEntries).map(({ entry, lane }) => {
+                      {laneEntries(timedEntries).map(({ entry, lane, laneCount }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;
+                        const laneWidth = 100 / laneCount;
+                        const desktopPosition = desktopCalendarLayout && laneCount > 1
+                          ? { left: `calc(${lane * laneWidth}% + 3px)`, width: `calc(${laneWidth}% - 6px)` }
+                          : { left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%` };
                         const directManipulation = entry.kind === "event" && Boolean(onRescheduleEvent) && !entry.recurring;
+                        const showTime = !desktopCalendarLayout || laneCount <= 2 || layout.height >= 80;
+                        const showCategory = layout.height >= 54 && (!desktopCalendarLayout || laneCount === 1);
                         return (
                           <button
                             key={entry.key}
@@ -857,7 +919,8 @@ export function WeekView({
                             data-saving={entry.kind === "event" && savingEventId === entry.eventId || undefined}
                             data-clipped-start={layout.startsBeforeWindow}
                             data-clipped-end={layout.endsAfterWindow}
-                            style={{ top: layout.top, height: layout.height, left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%`, zIndex: 2 + lane }}
+                            style={{ top: layout.top, height: layout.height, ...desktopPosition, zIndex: 2 + lane }}
+                            title={`${entry.title} · ${formatTime(entry.start, preferences.timeFormat)}–${formatTime(entry.end, preferences.timeFormat)}`}
                             onPointerDown={(event) => entry.kind === "event" && beginEventGesture(event, entry, index, "move")}
                             onPointerMove={moveEventGesture}
                             onPointerUp={finishEventGesture}
@@ -865,8 +928,8 @@ export function WeekView({
                             onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
                           >
                             <strong>{entry.title}</strong>
-                            <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>
-                            {layout.height >= 54 && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
+                            {showTime && <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>}
+                            {showCategory && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
                             {directManipulation && (
                               <i
                                 className="week-native-resize-handle"

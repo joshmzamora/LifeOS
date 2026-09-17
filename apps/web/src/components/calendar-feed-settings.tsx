@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-reac
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { OutlookIcsImport } from "./outlook-ics-import";
 import styles from "./calendar-feed-settings.module.css";
 
 interface DisabledCalendarFeed {
@@ -118,55 +119,63 @@ export function CalendarFeedSettings() {
   }, [busy]);
 
   if (loading) {
-    return <div className={styles.card}><span className={styles.loading}>Loading calendar link…</span></div>;
+    return (
+      <>
+        <OutlookIcsImport />
+        <div className={styles.card}><span className={styles.loading}>Loading calendar link…</span></div>
+      </>
+    );
   }
 
   return (
-    <div className={styles.card}>
-      <div className={styles.heading}>
-        <div className={styles.icon} aria-hidden="true"><Link2 size={16} /></div>
-        <div>
-          <strong>Outlook calendar subscription</strong>
-          <p>
-            One private <code>.ics</code> link for the same events you see in LifeOS. Outlook can subscribe to it and receive calendar changes automatically.
-          </p>
+    <>
+      <OutlookIcsImport />
+      <div className={styles.card}>
+        <div className={styles.heading}>
+          <div className={styles.icon} aria-hidden="true"><Link2 size={16} /></div>
+          <div>
+            <strong>Outlook calendar subscription</strong>
+            <p>
+              One private <code>.ics</code> link for the same events you see in LifeOS. Outlook can subscribe to it and receive calendar changes automatically.
+            </p>
+          </div>
         </div>
+
+        {feed.enabled ? (
+          <>
+            <div className={styles.linkRow}>
+              <input aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
+              <button type="button" className={styles.primary} onClick={() => void copy()}>
+                {copied ? <Check aria-hidden="true" size={15} /> : <Copy aria-hidden="true" size={15} />}
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <a href={feedUrl} target="_blank" rel="noreferrer" aria-label="Open LifeOS ICS feed">
+                <ExternalLink aria-hidden="true" size={15} /> Open
+              </a>
+            </div>
+            <p className={styles.help}>
+              Outlook: <strong>Add calendar</strong> → <strong>Subscribe from web</strong> → paste the link. Keep it private; anyone with this URL can read the calendar feed.
+            </p>
+            <div className={styles.actions}>
+              <button type="button" onClick={() => void enable(true)} disabled={busy}>
+                <RefreshCw aria-hidden="true" size={14} /> {busy ? "Updating…" : "Regenerate link"}
+              </button>
+              <button type="button" className={styles.danger} onClick={() => void disable()} disabled={busy}>
+                <Trash2 aria-hidden="true" size={14} /> Disable link
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className={styles.enableRow}>
+            <p>Create a private subscription URL, then paste it into Outlook once.</p>
+            <button type="button" className={styles.primary} onClick={() => void enable(false)} disabled={busy}>
+              <Link2 aria-hidden="true" size={15} /> {busy ? "Creating…" : "Create .ics link"}
+            </button>
+          </div>
+        )}
+
+        {message && <p className={styles.message} role="status">{message}</p>}
       </div>
-
-      {feed.enabled ? (
-        <>
-          <div className={styles.linkRow}>
-            <input aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
-            <button type="button" className={styles.primary} onClick={() => void copy()}>
-              {copied ? <Check aria-hidden="true" size={15} /> : <Copy aria-hidden="true" size={15} />}
-              {copied ? "Copied" : "Copy link"}
-            </button>
-            <a href={feedUrl} target="_blank" rel="noreferrer" aria-label="Open LifeOS ICS feed">
-              <ExternalLink aria-hidden="true" size={15} /> Open
-            </a>
-          </div>
-          <p className={styles.help}>
-            Outlook: <strong>Add calendar</strong> → <strong>Subscribe from web</strong> → paste the link. Keep it private; anyone with this URL can read the calendar feed.
-          </p>
-          <div className={styles.actions}>
-            <button type="button" onClick={() => void enable(true)} disabled={busy}>
-              <RefreshCw aria-hidden="true" size={14} /> {busy ? "Updating…" : "Regenerate link"}
-            </button>
-            <button type="button" className={styles.danger} onClick={() => void disable()} disabled={busy}>
-              <Trash2 aria-hidden="true" size={14} /> Disable link
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className={styles.enableRow}>
-          <p>Create a private subscription URL, then paste it into Outlook once.</p>
-          <button type="button" className={styles.primary} onClick={() => void enable(false)} disabled={busy}>
-            <Link2 aria-hidden="true" size={15} /> {busy ? "Creating…" : "Create .ics link"}
-          </button>
-        </div>
-      )}
-
-      {message && <p className={styles.message} role="status">{message}</p>}
-    </div>
+    </>
   );
 }
