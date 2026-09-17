@@ -212,7 +212,7 @@
 }
 
 .section + .section {
-  margin-top: 3px;
+  margin-top: 18px;
 }
 
 .courseHeading {
@@ -278,7 +278,7 @@
 
 .nestedList {
   margin-left: 18px;
-  padding-left: 0;
+  padding: 10px 0 0;
   border: 0;
 }
 
@@ -300,6 +300,9 @@
 }
 
 .list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -472,12 +475,13 @@
 }
 
 .addRow button:disabled {
-  opacity: .1;
+  visibility: hidden;
+  opacity: 0;
   cursor: default;
 }
 
 .completed {
-  margin: 0;
+  display: none;
 }
 
 .completed summary {
@@ -650,7 +654,7 @@
   }
 
   :global([data-simple-todo-view="true"]) .section + .section {
-    margin-top: 2px;
+    margin-top: 18px;
   }
 
   :global([data-simple-todo-view="true"]) .courseHeading {
@@ -672,6 +676,7 @@
 
   :global([data-simple-todo-view="true"]) .nestedList {
     margin-left: 18px;
+    padding-top: 10px;
   }
 
   :global([data-simple-todo-view="true"]) .item,
@@ -696,6 +701,11 @@
     width: 30px;
     height: 34px;
     opacity: .45;
+  }
+
+  :global([data-simple-todo-view="true"]) .addRow button:disabled {
+    visibility: hidden;
+    opacity: 0;
   }
 
   :global([data-simple-todo-view="true"]) .addRow input,
