@@ -34,7 +34,24 @@
 
   .mobile-nav-wrap .primary-nav button,
   .mobile-nav-wrap .primary-nav a {
+    min-width: 44px;
     min-height: 44px;
+    touch-action: manipulation;
+    transition: transform 90ms ease, opacity 90ms ease;
+  }
+
+  .mobile-nav-wrap .primary-nav button:active,
+  .mobile-nav-wrap .primary-nav a:active {
+    transform: scale(.96);
+    opacity: .72;
+  }
+
+  /* Make icon-only actions finger-sized without making the visible icon bulky. */
+  button[aria-label]:not([role="tab"]),
+  a[aria-label] {
+    min-width: 40px;
+    min-height: 40px;
+    touch-action: manipulation;
   }
 
   [role="tablist"],
@@ -43,6 +60,7 @@
   .dhw-period-tabs,
   .dhw-diet-filters {
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -62,6 +80,12 @@
   .dhw-period-tabs > *,
   .dhw-diet-filters > * {
     scroll-snap-align: start;
+  }
+
+  /* Keep keyboard focus obvious even on the intentionally low-chrome mobile UI. */
+  :where(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
 
   /* Bottom sheets behave like phone sheets rather than clipped desktop dialogs. */
@@ -128,4 +152,6 @@
 
 @media (prefers-reduced-motion: reduce) and (max-width: 720px) {
   *, *::before, *::after { scroll-behavior: auto !important; }
+  .mobile-nav-wrap .primary-nav button,
+  .mobile-nav-wrap .primary-nav a { transition: none !important; }
 }
