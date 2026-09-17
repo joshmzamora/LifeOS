@@ -13,7 +13,6 @@ import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
 import "./mobile-first/index.css";
 import "./mobile-todo-breakpoint.css";
-import "./mobile-todo-density.css";
 import "./todo-minimal-mobile.css";
 import "./shared-presentation.css";
 import { AppearanceController } from "@/components/appearance-controller";
