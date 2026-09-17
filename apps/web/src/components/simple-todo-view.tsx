@@ -391,7 +391,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const saved = shared.status.startsWith("All changes saved");
 
   return (
-    <div className={`view ${styles.view}`} data-simple-todo-view="true">
+    <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
       <header className={styles.header}>
         <div><h1>To Do</h1><div className={styles.subtitle}>Josh’s list <span aria-hidden="true">·</span> {openCount} open</div></div>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>

@@ -559,22 +559,22 @@
   color: var(--ink);
 }
 
-:global(.tracker-app--compact) {
+.view :global(.tracker-app--compact) {
   min-height: 0;
   background: transparent;
 }
 
-:global(.tracker-app--compact .tracker-page) {
+.view :global(.tracker-app--compact .tracker-page) {
   width: 100%;
   padding: 0;
 }
 
-:global(.tracker-app--compact .tracker-heading h1) {
+.view :global(.tracker-app--compact .tracker-heading h1) {
   font-size: 18px;
 }
 
-:global(.tracker-app--compact .tracker-summary-grid),
-:global(.tracker-app--compact .tracker-week-strip) {
+.view :global(.tracker-app--compact .tracker-summary-grid),
+.view :global(.tracker-app--compact .tracker-week-strip) {
   display: none;
 }
 
@@ -727,6 +727,58 @@
 
   :global([data-simple-todo-view="true"]) .personalSection {
     padding: 2px 0;
+  }
+}
+
+
+@media (min-width: 901px) {
+  :global(body .workspace) .view {
+    width: min(1160px, 100%);
+    padding-bottom: 12px;
+  }
+
+  :global(.app-shell):has(.view[data-active-tab]) {
+    display: flow-root;
+  }
+
+  .view[data-active-tab="academic"] .academicDocument {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 42px;
+    padding-top: 1px;
+  }
+
+  .view[data-active-tab="academic"] .section {
+    min-width: 0;
+    padding: 12px 0 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .view[data-active-tab="academic"] .section + .section {
+    margin-top: 0;
+  }
+
+  .view[data-active-tab="academic"] .section:nth-of-type(-n + 2) {
+    border-top-color: transparent;
+  }
+
+  .view[data-active-tab="academic"] .section:nth-of-type(odd) {
+    padding-right: 20px;
+  }
+
+  .view[data-active-tab="academic"] .section:nth-of-type(even) {
+    padding-left: 20px;
+    border-left: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+
+  .view[data-active-tab="academic"] .nestedList {
+    padding-top: 5px;
+  }
+
+  .view[data-active-tab="academic"] .classComposer,
+  .view[data-active-tab="academic"] .addClassInline {
+    grid-column: 1 / -1;
   }
 }
 
