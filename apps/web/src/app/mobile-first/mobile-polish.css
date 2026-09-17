@@ -26,9 +26,15 @@
     padding-bottom: calc(var(--m-bottom) + env(safe-area-inset-bottom) + 24px);
   }
 
+  /* Keep the fixed navigation reachable without letting the home indicator crowd it. */
   .mobile-nav-wrap {
     padding-bottom: env(safe-area-inset-bottom);
     touch-action: manipulation;
+  }
+
+  .mobile-nav-wrap .primary-nav button,
+  .mobile-nav-wrap .primary-nav a {
+    min-height: 44px;
   }
 
   [role="tablist"],
@@ -58,6 +64,7 @@
     scroll-snap-align: start;
   }
 
+  /* Bottom sheets behave like phone sheets rather than clipped desktop dialogs. */
   .add-sheet,
   dialog.lifeos-modal-sheet,
   .tracker-dialog {
@@ -76,12 +83,46 @@
     scroll-margin-block: 72px calc(var(--m-bottom) + env(safe-area-inset-bottom) + 84px);
   }
 
+  /* Very narrow phones get a little more content width without losing a safe gutter. */
+  @media (max-width: 360px) {
+    body .workspace { padding-inline: 14px; }
+  }
+
   @supports (height: 100svh) {
     .add-sheet,
     dialog.lifeos-modal-sheet,
     .tracker-dialog {
       max-height: calc(100svh - max(12px, env(safe-area-inset-top)));
     }
+  }
+}
+
+/* Landscape phones are height-constrained: spend space on content, not chrome. */
+@media (max-width: 920px) and (orientation: landscape) and (max-height: 500px) {
+  body .workspace {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: calc(var(--m-bottom) + env(safe-area-inset-bottom) + 12px);
+  }
+
+  .view-header p,
+  .unified-section-header p,
+  [data-simple-todo-view="true"] > header:first-child p {
+    display: none;
+  }
+
+  .mobile-nav-wrap .primary-nav {
+    min-height: 48px;
+  }
+
+  .mobile-nav-wrap .primary-nav button,
+  .mobile-nav-wrap .primary-nav a {
+    min-height: 40px;
+  }
+
+  .add-sheet,
+  dialog.lifeos-modal-sheet,
+  .tracker-dialog {
+    max-height: calc(100dvh - max(6px, env(safe-area-inset-top)));
   }
 }
 
