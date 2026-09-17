@@ -12,6 +12,9 @@ import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
 import "./mobile-first/index.css";
+import "./mobile-todo-breakpoint.css";
+import "./mobile-todo-density.css";
+import "./todo-minimal-mobile.css";
 import "./shared-presentation.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
@@ -23,8 +26,10 @@ import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstra
 
 const APPEARANCE_INIT = `(() => {
   try {
+    const mobile = matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)").matches;
     const value = localStorage.getItem("lifeos.appearance.v1");
-    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
+    const saved = value === "light" || value === "dark" || value === "system" ? value : "system";
+    const appearance = mobile ? "system" : saved;
     const resolved = appearance === "system"
       ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : appearance;
