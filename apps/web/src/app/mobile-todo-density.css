@@ -37,3 +37,41 @@
     scroll-snap-align: start;
   }
 }
+
+/* On genuinely narrow phones, protect the task text from action chrome. */
+@media (max-width: 390px) {
+  [data-simple-todo-view="true"] [class*="headerActions"] button {
+    min-width: 36px;
+    padding-inline: 6px;
+  }
+
+  [data-simple-todo-view="true"] [class*="courseLabel"] strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-simple-todo-view="true"] [class*="nestedList"] {
+    margin-left: 5px;
+    padding-left: 6px;
+  }
+
+  [data-simple-todo-view="true"] [class*="item"],
+  [data-simple-todo-view="true"] [class*="addRow"] {
+    grid-template-columns: 22px minmax(0, 1fr) 28px;
+  }
+
+  [data-simple-todo-view="true"] [class*="itemText"] {
+    overflow-wrap: anywhere;
+  }
+
+  [data-simple-todo-view="true"] [class*="delete"],
+  [data-simple-todo-view="true"] [class*="addRow"] button {
+    width: 28px;
+  }
+
+  [data-simple-todo-view="true"] [class*="quickFilters"] {
+    margin-inline: -2px;
+    padding-inline: 2px;
+  }
+}
