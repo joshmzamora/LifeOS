@@ -14,25 +14,16 @@ import styles from "./simple-todo-view.module.css";
 
 type TodoTab = "academic" | "personal" | "roommates" | "daily";
 type TodoList = "personal" | `academic:${string}`;
-type QuickFilter = "all" | "today" | "overdue" | "week";
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
 type CourseSection = { id: string; code: string; title: string };
 
 const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
-const TODO_FILTER_STORAGE_KEY = "lifeos.simple-todo.filter.v1";
 const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
 const LIST_PREFIX = "LifeOS list: ";
 const LEGACY_PREFIX = "Legacy To Do ID: ";
 const DAY_MS = 24 * 60 * 60 * 1_000;
-
-const QUICK_FILTERS: Array<{ id: QuickFilter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "today", label: "Today" },
-  { id: "overdue", label: "Overdue" },
-  { id: "week", label: "This week" },
-];
 
 interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;
@@ -51,10 +42,6 @@ function normalizeTodoTab(value: string | null): TodoTab | null {
   return value === "academic" || value === "personal" || value === "roommates" || value === "daily"
     ? value
     : null;
-}
-
-function normalizeQuickFilter(value: string | null): QuickFilter | null {
-  return value === "all" || value === "today" || value === "overdue" || value === "week" ? value : null;
 }
 
 function listMarker(list: TodoList): string {
@@ -123,17 +110,6 @@ function dueLabel(task: Task): string | null {
   return displayDate(due);
 }
 
-function taskMatchesFilter(task: Task, filter: QuickFilter, now = Date.now()): boolean {
-  if (filter === "all") return true;
-  if (task.completed) return false;
-  const due = dueTime(task);
-  if (due === null) return false;
-  const today = startOfToday(now);
-  if (filter === "overdue") return due < today;
-  if (filter === "today") return due >= today && due < today + DAY_MS;
-  return due >= today && due < today + 7 * DAY_MS;
-}
-
 function sortTasks(items: Task[]): Task[] {
   const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
   return [...items].sort((left, right) => {
@@ -179,7 +155,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [tab, setTab] = useState<TodoTab>("academic");
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
   const [customCourses, setCustomCourses] = useState<CourseSection[]>([]);
@@ -201,12 +176,10 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const frame = requestAnimationFrame(() => {
       try {
         const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
-        const savedFilter = normalizeQuickFilter(window.localStorage.getItem(TODO_FILTER_STORAGE_KEY));
         if (savedTab) {
           setTab(savedTab);
           if (savedTab === "roommates") window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
         }
-        if (savedFilter) setQuickFilter(savedFilter);
         setCustomCourses(readCustomCourses());
       } catch {
         // Remembering view state is a convenience; To Do still works without local storage.
@@ -251,32 +224,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     .filter(session => session.status === "planned" || session.status === "in_progress")
     .map(session => session.taskId)), [workSessions]);
 
-  const currentTabTasks = useMemo(() => {
-    if (tab === "personal") return tasks.filter(task => belongsTo(task, "personal"));
-    if (tab === "academic") return tasks.filter(task => courses.some(course => belongsTo(task, `academic:${course.id}`)));
-    return [];
-  }, [courses, tab, tasks]);
-
-  const filterCounts = useMemo(() => Object.fromEntries(QUICK_FILTERS.map(({ id }) => [
-    id,
-    currentTabTasks.filter(task => !task.completed && taskMatchesFilter(task, id)).length,
-  ])) as Record<QuickFilter, number>, [currentTabTasks]);
-
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
     try {
       window.localStorage.setItem(TODO_TAB_STORAGE_KEY, nextTab);
     } catch {
       // Keep navigation responsive even if storage is unavailable.
-    }
-  }
-
-  function changeQuickFilter(nextFilter: QuickFilter) {
-    setQuickFilter(nextFilter);
-    try {
-      window.localStorage.setItem(TODO_FILTER_STORAGE_KEY, nextFilter);
-    } catch {
-      // Filtering remains usable when storage is unavailable.
     }
   }
 
@@ -382,13 +335,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   }
 
   function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string) {
-    const open = sortTasks(items.filter(item => !item.completed && taskMatchesFilter(item, quickFilter)));
-    const completed = quickFilter === "all" ? sortTasks(items.filter(item => item.completed)) : [];
+    const open = sortTasks(items.filter(item => !item.completed));
+    const completed = sortTasks(items.filter(item => item.completed));
     return (
       <>
         <ul className={styles.list}>
           {open.map(renderTask)}
-          {open.length === 0 && quickFilter !== "all" && <li className={`${styles.filterEmpty} lifeos-empty`}>Nothing here.</li>}
           <li className={styles.addRow}>
             <span className={styles.bullet} aria-hidden="true">•</span>
             <input
@@ -412,7 +364,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     );
   }
 
-  const showQuickFilters = tab === "academic" || tab === "personal";
   const openCount = tasks.filter(task => !task.completed).length;
   const saved = shared.status.startsWith("All changes saved");
 
@@ -427,23 +378,14 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         {(["academic", "personal", "roommates", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
       </div>
 
-      {showQuickFilters && (
+      {tab === "academic" && (
         <div className={styles.commandBar}>
-          <nav className={styles.quickFilters} aria-label="Filter tasks by due date">
-            {QUICK_FILTERS.map(filter => (
-              <button type="button" key={filter.id} aria-pressed={quickFilter === filter.id} data-active={quickFilter === filter.id} onClick={() => changeQuickFilter(filter.id)}>
-                {filter.label}{filter.id !== "all" && filterCounts[filter.id] > 0 ? <span>{filterCounts[filter.id]}</span> : null}
-              </button>
-            ))}
-          </nav>
-          {tab === "academic" && (
-            <div className={styles.docToolbar} role="toolbar" aria-label="Academic document tools">
-              <span className={styles.docToolbarLabel}>Doc</span>
-              <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
-              <button type="button" onClick={focusActiveBullet} aria-keyshortcuts="N" title="Add bullet (N)"><Plus size={14} /> Bullet <kbd className={styles.shortcut}>N</kbd></button>
-              <span className={styles.docToolbarHint}>Choose a class and type.</span>
-            </div>
-          )}
+          <div className={styles.docToolbar} role="toolbar" aria-label="Academic document tools">
+            <span className={styles.docToolbarLabel}>Doc</span>
+            <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
+            <button type="button" onClick={focusActiveBullet} aria-keyshortcuts="N" title="Add bullet (N)"><Plus size={14} /> Bullet <kbd className={styles.shortcut}>N</kbd></button>
+            <span className={styles.docToolbarHint}>Choose a class and type.</span>
+          </div>
         </div>
       )}
 

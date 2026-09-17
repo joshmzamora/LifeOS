@@ -88,58 +88,6 @@
   background: currentColor;
 }
 
-.quickFilters {
-  display: flex;
-  gap: 12px;
-  margin: 0;
-  padding: 4px 0 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.quickFilters::-webkit-scrollbar {
-  display: none;
-}
-
-.quickFilters button {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  min-height: 24px;
-  align-items: center;
-  gap: 3px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 9.5px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.quickFilters button[data-active="true"] {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.quickFilters button[data-active="true"]::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 1px;
-  left: 0;
-  height: 1px;
-  background: currentColor;
-}
-
-.quickFilters button span {
-  font-size: 8px;
-  font-variant-numeric: tabular-nums;
-  opacity: .65;
-}
 
 .docToolbar {
   position: sticky;
@@ -592,8 +540,7 @@
     opacity: .65;
   }
 
-  .delete:hover,
-  .quickFilters button:not([data-active="true"]):hover {
+  .delete:hover {
     color: var(--ink);
   }
 }
@@ -629,16 +576,6 @@
     min-height: 30px;
     padding: 0 1px 5px;
     font-size: 10px;
-  }
-
-  :global([data-simple-todo-view="true"]) .quickFilters {
-    gap: 11px;
-    padding: 3px 0 1px;
-  }
-
-  :global([data-simple-todo-view="true"]) .quickFilters button {
-    min-height: 24px;
-    font-size: 9px;
   }
 
   :global([data-simple-todo-view="true"]) .docToolbar {
@@ -780,23 +717,12 @@
   }
 
   .commandBar {
-    min-height: 40px;
+    min-height: 34px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 24px;
     border-bottom: 1px solid var(--line);
-  }
-
-  .quickFilters {
-    flex: 1;
-    gap: 16px;
-    padding: 0;
-  }
-
-  .quickFilters button {
-    min-height: 39px;
-    font-size: 10px;
   }
 
   .docToolbar {
