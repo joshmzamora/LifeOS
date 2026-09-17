@@ -32,6 +32,17 @@
   [data-simple-todo-view="true"] [class*="tabs"] button,
   [data-simple-todo-view="true"] [class*="quickFilters"] button,
   [data-simple-todo-view="true"] [class*="completed"] summary { user-select:none; -webkit-user-select:none; }
+
+  /* Make taps feel intentional without adding permanent card chrome. */
+  [data-simple-todo-view="true"] [class*="item"] { border-radius:6px; transition:background-color 90ms ease; }
+  [data-simple-todo-view="true"] [class*="item"]:active,
+  [data-simple-todo-view="true"] [class*="item"]:focus-within { background:color-mix(in srgb,var(--ink) 4%,transparent); }
+  [data-simple-todo-view="true"] [class*="courseHeading"]:active { background:color-mix(in srgb,var(--ink) 5%,transparent); }
+  [data-simple-todo-view="true"] [class*="quickFilters"] button:active,
+  [data-simple-todo-view="true"] [class*="tabs"] button:active { opacity:.68; }
+  @media (prefers-reduced-motion:reduce) {
+    [data-simple-todo-view="true"] [class*="item"] { transition:none; }
+  }
 }
 
 @media (max-width:480px) and (max-height:560px) {
