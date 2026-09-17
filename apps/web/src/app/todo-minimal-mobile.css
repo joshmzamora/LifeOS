@@ -14,7 +14,7 @@
   [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] { min-height:34px !important; margin-bottom:2px !important; border-bottom:1px solid var(--line) !important; }
   [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button { min-height:34px !important; padding-bottom:5px !important; font-size:10.5px !important; }
 
-  [data-simple-todo-view="true"] .lifeos-filters { gap:12px !important; margin:0 0 4px !important; padding:0 !important; overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; scroll-padding-inline:2px; -webkit-overflow-scrolling:touch; }
+  [data-simple-todo-view="true"] .lifeos-filters { gap:12px !important; margin:0 0 4px !important; padding:0 !important; overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; scroll-padding-inline:2px; -webkit-overflow-scrolling:touch; mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 18px),transparent 100%); }
   [data-simple-todo-view="true"] .lifeos-filters::-webkit-scrollbar { display:none; }
   [data-simple-todo-view="true"] .lifeos-filters button { min-height:28px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; font-size:10px !important; white-space:nowrap; scroll-snap-align:start; }
   [data-simple-todo-view="true"] .lifeos-filters button[data-active="true"] { color:var(--ink) !important; text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:4px; }
@@ -32,6 +32,7 @@
   [data-simple-todo-view="true"] [class*="nestedList"] { margin-left:7px !important; padding-left:8px !important; border-left:0 !important; }
 
   [data-simple-todo-view="true"] li[class*="item"], [data-simple-todo-view="true"] li[class*="addRow"] { min-height:36px !important; grid-template-columns:30px minmax(0,1fr) 28px !important; gap:1px !important; }
+  [data-simple-todo-view="true"] li[class*="item"] { border-radius:6px; }
   [data-simple-todo-view="true"] [class*="itemText"] { min-height:36px !important; display:flex; flex-direction:column; justify-content:center; padding-block:2px !important; font-size:13px !important; line-height:1.25 !important; }
   [data-simple-todo-view="true"] [class*="itemText"] small { display:none !important; }
   [data-simple-todo-view="true"] [data-due-state="today"] [class*="itemText"] small, [data-simple-todo-view="true"] [data-due-state="overdue"] [class*="itemText"] small { display:block !important; margin-top:0 !important; font-size:8.5px !important; }
@@ -53,6 +54,7 @@
   [data-simple-todo-view="true"] button, [data-simple-todo-view="true"] summary { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
   [data-simple-todo-view="true"] [class*="itemText"], [data-simple-todo-view="true"] [class*="courseHeading"] { -webkit-user-select:none; user-select:none; }
   [data-simple-todo-view="true"] input { -webkit-user-select:text; user-select:text; }
+  [data-simple-todo-view="true"] li[class*="item"]:active { background:color-mix(in srgb,var(--ink) 4%,transparent); }
   [data-simple-todo-view="true"] button:active { opacity:.62; }
 
   /* Keep focused composers clear of the keyboard and browser chrome. */
