@@ -11,17 +11,17 @@ import "./mobile-calendar-compare-exclusive.css";
 import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
 import "./quiet-lifeos.css";
-import "./mobile-first.css";
+import "./mobile-first/index.css";
 import "./mobile-todo-breakpoint.css";
 import "./mobile-todo-density.css";
 import "./todo-minimal-mobile.css";
+import "./shared-presentation.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
 import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
-import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 
 const APPEARANCE_INIT = `(() => {
@@ -38,7 +38,7 @@ const APPEARANCE_INIT = `(() => {
     root.dataset.lifeosTheme = resolved;
     root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#151917" : "#f4f1e8");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0f1311" : "#f5f7f4");
   } catch {}
 })();`;
 
@@ -61,7 +61,6 @@ export default function Home() {
       <LifeOSApp />
       <MobileCalendarNextUp />
       <MobileCalendarGestures />
-      <MobileProfilesSurface />
       <ServiceWorkerRegistrar />
     </>
   );
