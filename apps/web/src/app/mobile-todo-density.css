@@ -6,32 +6,31 @@
   [data-simple-todo-view="true"] [class*="completed"] { margin-top:0; }
   [data-simple-todo-view="true"] [class*="completed"] summary { min-height:36px; display:inline-flex; align-items:center; padding-inline:2px; touch-action:manipulation; }
   [data-simple-todo-view="true"] [class*="addRow"] input::placeholder { opacity:.68; }
-
-  /* Filter chips behave like a native horizontal rail without leaking page scroll. */
   [data-simple-todo-view="true"] [class*="quickFilters"] { scroll-snap-type:x proximity; overscroll-behavior-inline:contain; -webkit-overflow-scrolling:touch; touch-action:pan-x; }
   [data-simple-todo-view="true"] [class*="quickFilters"] button { scroll-snap-align:start; }
-
-  /* Keep destructive chrome out of the reading path until a row is engaged. */
   [data-simple-todo-view="true"] [class*="delete"] { opacity:0; pointer-events:none; }
   [data-simple-todo-view="true"] [class*="item"]:focus-within [class*="delete"],
   [data-simple-todo-view="true"] [class*="item"]:active [class*="delete"] { opacity:1; pointer-events:auto; }
-
-  /* Forgiving taps, compact visuals. */
   [data-simple-todo-view="true"] [class*="check"] { touch-action:manipulation; }
   [data-simple-todo-view="true"] [class*="itemText"],
   [data-simple-todo-view="true"] [class*="courseHeading"] { -webkit-tap-highlight-color:transparent; }
-
-  /* Keep the final course/task reachable above the fixed app tab bar and iOS home indicator. */
   [data-simple-todo-view="true"] [class*="academicDocument"],
   [data-simple-todo-view="true"] [class*="document"] { padding-bottom:max(76px,calc(58px + env(safe-area-inset-bottom))); }
-
-  /* Avoid browser scroll anchoring jumps while rows expand, complete, or disappear. */
   [data-simple-todo-view="true"] [class*="item"],
   [data-simple-todo-view="true"] [class*="addRow"],
   [data-simple-todo-view="true"] [class*="completed"] { overflow-anchor:none; }
+  [data-simple-todo-view="true"] [class*="addRow"]:focus-within,
+  [data-simple-todo-view="true"] [class*="classComposer"]:focus-within { scroll-margin-top:96px; scroll-margin-bottom:132px; }
 }
 
-/* On genuinely narrow phones, protect the task text from action chrome. */
+@media (max-width:480px) and (max-height:560px) {
+  [data-simple-todo-view="true"] [class*="header"] { margin-bottom:1px; }
+  [data-simple-todo-view="true"] [class*="quickFilters"] { margin-bottom:2px; }
+  [data-simple-todo-view="true"] [class*="docToolbar"] { position:static; }
+  [data-simple-todo-view="true"] [class*="academicDocument"],
+  [data-simple-todo-view="true"] [class*="document"] { padding-bottom:24px; }
+}
+
 @media (max-width:390px) {
   [data-simple-todo-view="true"] [class*="headerActions"] button { min-width:36px; padding-inline:6px; }
   [data-simple-todo-view="true"] [class*="courseLabel"] strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
