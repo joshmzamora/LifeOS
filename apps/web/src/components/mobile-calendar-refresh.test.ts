@@ -33,7 +33,9 @@ describe("mobile calendar refresh", () => {
   });
 
   it("prevents the legacy desktop compare modal from stacking over mobile compare", () => {
+    const desktop = read("./calendar-profile-compare.tsx");
     const css = read("../app/mobile-calendar-compare-exclusive.css");
+    expect(desktop).toContain('if (window.matchMedia("(max-width: 720px)").matches) return;');
     expect(css).toContain("@media (max-width: 720px)");
     expect(css).toContain('[class*="calendar-profile-compare_panel"][data-profile-count]');
     expect(css).toContain('[class*="calendar-profile-compare_backdrop"]');
