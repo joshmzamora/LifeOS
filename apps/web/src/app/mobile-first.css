@@ -401,18 +401,72 @@
 
   .mobile-calendar-next-up {
     width: 100%;
-    min-height: 50px;
+    min-height: 58px;
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    grid-template-areas: "icon title time" "icon label time";
+    grid-template-columns: 30px auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon label title"
+      "icon time time";
     align-items: center;
     gap: 2px 8px;
     margin: 0 0 8px;
-    padding: 7px 9px;
+    padding: 8px 10px;
+    overflow: hidden;
+    appearance: none;
+    -webkit-appearance: none;
     border: 1px solid var(--line);
     border-radius: 11px;
     background: var(--surface);
     color: var(--ink);
+    font: inherit;
+    text-align: left;
+    touch-action: manipulation;
+  }
+
+  .mobile-calendar-next-up-icon {
+    grid-area: icon;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    align-self: center;
+    border-radius: 9px;
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  .mobile-calendar-next-up-label {
+    grid-area: label;
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .mobile-calendar-next-up > strong {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 760;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .mobile-calendar-next-up-time {
+    grid-area: time;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 620;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
   }
 
   /* ---------------------------------------------------------------------- */
