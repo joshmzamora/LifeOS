@@ -81,6 +81,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .tabs,.filters,.filter-row,.calendar-legend,.week-board{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
   .tabs::-webkit-scrollbar,.filters::-webkit-scrollbar,.filter-row::-webkit-scrollbar,.calendar-legend::-webkit-scrollbar,.week-board::-webkit-scrollbar{display:none}
   .tabs>*,.filters>*,.filter-row>*,.calendar-legend>*{flex:0 0 auto;scroll-snap-align:start}
+  /* Let date pickers use the phone's full width while keeping the first/last day aligned to page content. */
+  .day-strip{max-width:none;margin-inline:calc(var(--mobile-edge) * -1);padding-inline:var(--mobile-edge);overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding-inline:var(--mobile-edge)}
+  .day-strip::-webkit-scrollbar{display:none}.day-strip>.day-chip{flex:0 0 auto;min-width:58px;min-height:58px;scroll-snap-align:start;scroll-snap-stop:normal}
+  /* Icon actions that are visually small still get a comfortable finger target. */
+  :is(.timeline-content,.task-section,.inbox-list) button[aria-label],button[aria-label^="Manage "]{min-width:44px;min-height:44px}
 }
 
 @media (max-width:390px){.workspace{padding-inline:12px}.mobile-nav-wrap{inset-inline:6px}.mobile-nav-wrap .nav-item{font-size:9px}.view-header h1{font-size:31px}.mobile-quick-add{right:12px}}
