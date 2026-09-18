@@ -3,6 +3,7 @@
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, UsersRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { expandEvents } from "@/lib/dates/calendar";
 import { ARAV_PROFILE } from "@/lib/personalization/arav-profile";
 import { JOSH_PROFILE } from "@/lib/personalization/josh-profile";
@@ -373,7 +374,7 @@ export function MobileCalendarProfileCompare() {
 
   if (!mobile || !open) return null;
 
-  return (
+  return createPortal(
     <section className={styles.panel} role="dialog" aria-modal="true" aria-label="Compare profile calendars on mobile">
       <header className={styles.header}>
         <div>
@@ -472,7 +473,8 @@ export function MobileCalendarProfileCompare() {
           </section>
         </>
       ) : null}
-    </section>
+    </section>,
+    document.body,
   );
 }
 
