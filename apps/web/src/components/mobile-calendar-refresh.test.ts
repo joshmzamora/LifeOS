@@ -16,6 +16,17 @@ describe("mobile calendar refresh", () => {
     expect(roommates).toContain("<MobileCalendarProfileCompare />");
   });
 
+  it("mounts the mobile comparison at the document root so it fills the phone viewport", () => {
+    const component = read("./mobile-calendar-profile-compare.tsx");
+    const css = read("./mobile-calendar-profile-compare.module.css");
+    expect(component).toContain('import { createPortal } from "react-dom";');
+    expect(component).toContain("return createPortal(");
+    expect(component).toContain("document.body");
+    expect(css).toContain("position: fixed");
+    expect(css).toContain("inset: 0");
+    expect(css).toContain("grid-template-rows: auto auto auto minmax(0, 1fr)");
+  });
+
   it("uses a side-by-side mobile comparison with shared free-time discovery", () => {
     const component = read("./mobile-calendar-profile-compare.tsx");
     const css = read("./mobile-calendar-profile-compare.module.css");
