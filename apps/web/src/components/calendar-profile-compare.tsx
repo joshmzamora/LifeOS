@@ -334,6 +334,7 @@ export function CalendarProfileCompare() {
 
   useEffect(() => {
     const openCompare = () => {
+      if (window.matchMedia("(max-width: 720px)").matches) return;
       const current = currentProfileId();
       setActiveProfile(current);
       setSelectedProfiles([current]);
