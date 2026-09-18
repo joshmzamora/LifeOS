@@ -15,7 +15,7 @@
 
   html[data-lifeos-unified-mobile-nav="true"] .workspace {
     padding-inline: var(--lifeos-mobile-gutter) !important;
-    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    scroll-padding-block: 12px calc(96px + env(safe-area-inset-bottom));
     overscroll-behavior-y: contain;
   }
 
@@ -23,10 +23,27 @@
   html[data-lifeos-unified-mobile-nav="true"] :is(input, textarea, select) {
     max-width: 100%;
     font-size: max(16px, 1em);
+    scroll-margin-block: 72px calc(112px + env(safe-area-inset-bottom));
   }
 
   html[data-lifeos-unified-mobile-nav="true"] :is(button, a, [role="button"], [role="tab"]) {
     touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Keyboard focus should never land underneath sticky/floating mobile chrome. */
+  html[data-lifeos-unified-mobile-nav="true"] :is(button, a, input, textarea, select, [role="button"], [role="tab"]):focus-visible {
+    scroll-margin-block: 72px calc(112px + env(safe-area-inset-bottom));
+  }
+
+  /* Long titles and user content should wrap instead of widening the viewport. */
+  html[data-lifeos-unified-mobile-nav="true"] :is(h1, h2, h3, p, li, strong, small) {
+    overflow-wrap: anywhere;
+  }
+
+  html[data-lifeos-unified-mobile-nav="true"] :is(h1, h2, h3) {
+    text-wrap: balance;
   }
 
   /* Horizontal control rails should feel intentional rather than like overflow. */
