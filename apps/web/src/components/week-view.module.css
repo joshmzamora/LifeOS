@@ -2014,13 +2014,54 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 67%;
+    left: 50%;
     z-index: 1;
     border-left: 1px dashed color-mix(in srgb, var(--green) 28%, var(--line));
     pointer-events: none;
   }
 
   .calendarShell[data-day-focus="true"] .classTaskStack {
-    max-width: 62%;
+    max-width: 46%;
   }
+}
+
+
+.upcomingSchedulePreview {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 9px;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 62%, var(--line-dark));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--green-soft) 68%, var(--surface));
+  color: var(--ink);
+  box-shadow: 0 5px 16px rgba(20, 42, 32, .08);
+  pointer-events: none;
+}
+
+.upcomingSchedulePreview > span {
+  color: var(--green);
+  font-size: 8px;
+  font-weight: 780;
+  letter-spacing: .06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.upcomingSchedulePreview strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 740;
+  line-height: 1.18;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcomingSchedulePreview small {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 620;
 }
