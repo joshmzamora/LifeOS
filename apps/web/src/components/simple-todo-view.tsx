@@ -3,7 +3,7 @@
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { ArrowUp, Check, Clock3, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, Check, Clock3, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -552,7 +552,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           <span>{task.title}</span>
           {metadata && <small>{metadata}</small>}
         </button>}
-        <button className={styles.delete} type="button" onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={14} /></button>
       </li>
     );
   }
