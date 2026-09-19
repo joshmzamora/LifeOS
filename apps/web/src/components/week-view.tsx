@@ -22,6 +22,10 @@ import { planningDayHours } from "@/lib/preferences/preferences";
 import weekStyles from "./week-view.module.css";
 import workloadStyles from "./week-workload.module.css";
 
+function isSleepTargetEvent(title: string): boolean {
+  return /^sleep\s*[·•-]\s*target$/i.test(title.trim());
+}
+
 function calendarCategory(category: string): string {
   if (/class|academic|lecture|school|course/i.test(category)) return "class";
   if (/work|job|study/i.test(category)) return "work";
@@ -356,13 +360,14 @@ export function WeekView({
   const suppressEventClick = useRef<string | null>(null);
   const weekDirectionTimer = useRef<number | undefined>(undefined);
   const weekEnd = addDays(days[6], 1);
-  const occurrences = expandEvents(data.events, days[0], weekEnd);
+  const calendarEvents = data.events.filter((event) => !isSleepTargetEvent(event.title));
+  const occurrences = expandEvents(calendarEvents, days[0], weekEnd);
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
   const sessions = data.workSessions.filter((session) =>
     session.status !== "cancelled" &&
     Date.parse(session.plannedStart) < weekEnd.getTime() &&
     Date.parse(session.plannedEnd) > days[0].getTime());
-  const workload = createWeekWorkloadSummary(data, anchorDate, preferences.weekStartsOn);
+  const workload = createWeekWorkloadSummary({ ...data, events: calendarEvents }, anchorDate, preferences.weekStartsOn);
   const dailyCapacityMinutes = planningDayHours(preferences) * 60;
   const visibleWindow = wholeDay
     ? FULL_DAY_WINDOW

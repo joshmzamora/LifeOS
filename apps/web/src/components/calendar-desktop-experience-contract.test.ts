@@ -98,3 +98,13 @@ describe("LifeOS change receipts", () => {
     expect(app).not.toContain("Undoing…");
   });
 });
+
+
+describe("Calendar generated targets", () => {
+  it("hides the repeated Sleep · target blocks from Calendar and workload", () => {
+    const week = read("./week-view.tsx");
+    expect(week).toContain("isSleepTargetEvent");
+    expect(week).toContain("!isSleepTargetEvent(event.title)");
+    expect(week).toContain("events: calendarEvents");
+  });
+});
