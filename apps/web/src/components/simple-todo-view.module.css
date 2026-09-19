@@ -1,5 +1,6 @@
-.view :global(*) {
-  scrollbar-color: rgba(255, 255, 255, .24) #000;
+.view {
+  min-height: 0;
+  scrollbar-color: rgba(255, 255, 255, .24) transparent;
 }
 
 :global(body .workspace) .view {
@@ -320,7 +321,7 @@
   display: grid;
   width: fit-content;
   max-width: 100%;
-  grid-template-columns: 24px auto 28px;
+  grid-template-columns: 24px auto;
   gap: 4px;
   align-items: center;
   min-height: 36px;
@@ -363,7 +364,7 @@
 
 .item:has(.inlineTitle) {
   width: min(520px, 100%);
-  grid-template-columns: 24px minmax(0, 1fr) 28px;
+  grid-template-columns: 24px minmax(0, 1fr);
 }
 
 .check {
@@ -470,25 +471,6 @@
   font: inherit;
   font-size: 15px;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent);
-}
-
-.delete {
-  display: grid;
-  width: 28px;
-  height: 30px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-  opacity: .28;
-  transition: opacity 100ms ease, background 100ms ease, color 100ms ease, transform 100ms ease;
-}
-
-.delete:active {
-  transform: scale(.9);
 }
 
 .addRow {
@@ -711,25 +693,35 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .delete {
-    opacity: 0;
-  }
-
-  .item:hover .delete,
-  .item:focus-within .delete {
-    opacity: .68;
-  }
-
-  .delete:hover {
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-    color: var(--ink);
-    opacity: 1;
-  }
 }
 
 @media (min-width: 901px) {
   :global(body .workspace):has(.view[data-active-tab]) {
     padding: 22px clamp(22px, 2.4vw, 42px) 30px;
+  }
+
+  .view {
+    max-height: calc(100dvh - 44px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .view::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .view::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .view::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    background-clip: padding-box;
   }
 
   :global(.app-shell):has(.view[data-active-tab]) {
@@ -848,11 +840,11 @@
 
   .item {
     min-height: 40px;
-    grid-template-columns: 30px auto 34px;
+    grid-template-columns: 30px auto;
   }
 
   .item:has(.inlineTitle) {
-    grid-template-columns: 30px minmax(0, 1fr) 34px;
+    grid-template-columns: 30px minmax(0, 1fr);
   }
 
   .check {
@@ -869,12 +861,6 @@
   .inlineTitle {
     min-height: 36px;
     font-size: 15px;
-  }
-
-  .delete {
-    width: 34px;
-    height: 38px;
-    opacity: .5;
   }
 
   .addRow {
@@ -916,7 +902,6 @@
   .item,
   .check,
   .check::before,
-  .delete,
   .addRow,
   .addRow button,
   .docToolbar button,
