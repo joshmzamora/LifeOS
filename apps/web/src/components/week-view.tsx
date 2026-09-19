@@ -386,6 +386,7 @@ export function WeekView({
   const [addingUpcomingId, setAddingUpcomingId] = useState<string | null>(null);
   const [upcomingError, setUpcomingError] = useState<string | null>(null);
   const [taskPanelOpen, setTaskPanelOpen] = useState(true);
+  const [focusedDayIndex, setFocusedDayIndex] = useState<number | null>(null);
   const [taskPanelFilter, setTaskPanelFilter] = useState<"selected" | "overdue" | "unscheduled">("selected");
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
@@ -663,6 +664,7 @@ export function WeekView({
   function changeCalendarRange(nextWholeDay: boolean) {
     setMode("calendar");
     setWholeDay(nextWholeDay);
+    if (!nextWholeDay) setFocusedDayIndex(null);
     setEventPreview(null);
     autoScrolledWeek.current = null;
     saveWeekMode("calendar");
@@ -684,11 +686,40 @@ export function WeekView({
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(6);
   }
 
+  function moveCalendarPeriod(offset: number) {
+    if (focusedDayIndex === null || !desktopCalendarLayout) {
+      moveWeek(offset);
+      return;
+    }
+
+    const nextIndex = focusedDayIndex + offset;
+    if (nextIndex >= 0 && nextIndex < 7) {
+      setFocusedDayIndex(nextIndex);
+      setSelectedDayIndex(nextIndex);
+      onSelectDate(days[nextIndex]);
+      setEventPreview(null);
+      setSlotDraft(null);
+      return;
+    }
+
+    const nextAnchor = addDays(anchorDate, offset > 0 ? 7 : -7);
+    const nextDays = getWeekDays(nextAnchor, preferences.weekStartsOn);
+    const wrappedIndex = offset > 0 ? 0 : 6;
+    setFocusedDayIndex(wrappedIndex);
+    setSelectedDayIndex(wrappedIndex);
+    onChangeAnchor(nextAnchor);
+    onSelectDate(nextDays[wrappedIndex]);
+    setEventPreview(null);
+    setSlotDraft(null);
+  }
+
   function jumpToday() {
     const next = new Date();
     const nextDays = getWeekDays(next, preferences.weekStartsOn);
     const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
-    setSelectedDayIndex(Math.max(0, index));
+    const nextIndex = Math.max(0, index);
+    setSelectedDayIndex(nextIndex);
+    if (focusedDayIndex !== null && desktopCalendarLayout) setFocusedDayIndex(nextIndex);
     setEventPreview(null);
     setSlotDraft(null);
     setWeekDirection(null);
@@ -701,6 +732,10 @@ export function WeekView({
     onSelectDate(days[index]);
     setEventPreview(null);
     setSlotDraft(null);
+    if (desktopCalendarLayout) {
+      setFocusedDayIndex((current) => current === index ? null : index);
+      autoScrolledWeek.current = null;
+    }
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
   }
 
@@ -1095,10 +1130,10 @@ export function WeekView({
         </button>
         <button className="lifeos-outlook-today" type="button" onClick={jumpToday}>Today</button>
         <div className="lifeos-outlook-period-nav" role="group" aria-label="Change week">
-          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveWeek(-1)} aria-label="Previous week"><ChevronLeft aria-hidden="true" size={18} /></button>
-          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveWeek(1)} aria-label="Next week"><ChevronRight aria-hidden="true" size={18} /></button>
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(-1)} aria-label={focusedDayIndex === null ? "Previous week" : "Previous day"}><ChevronLeft aria-hidden="true" size={18} /></button>
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(1)} aria-label={focusedDayIndex === null ? "Next week" : "Next day"}><ChevronRight aria-hidden="true" size={18} /></button>
         </div>
-        <strong className="lifeos-outlook-date-title">{weekTitle(days)}</strong>
+        <strong className="lifeos-outlook-date-title">{focusedDayIndex === null ? weekTitle(days) : selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</strong>
         <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
         <div className="lifeos-outlook-search" data-active={Boolean(calendarSearch) || undefined}>
           <Search aria-hidden="true" size={15} />
@@ -1124,7 +1159,7 @@ export function WeekView({
         <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
           <ListTodo aria-hidden="true" size={15} /> Tasks
         </button>
-        <button className="lifeos-outlook-view-label" type="button" onClick={() => changeCalendarRange(false)} aria-label="Week view">Week</button>
+        <button className="lifeos-outlook-view-label" data-active={focusedDayIndex === null || undefined} type="button" onClick={() => changeCalendarRange(false)} aria-label="Week view">{focusedDayIndex === null ? "Week" : "← Week"}</button>
       </div>
 
       <header className={`view-header week-header ${weekStyles.header}`}>
@@ -1164,8 +1199,13 @@ export function WeekView({
       )}
 
       {mode === "calendar" ? (
-        <div className={weekStyles.calendarWorkspace} data-task-panel={taskPanelOpen ? "open" : "closed"}>
-        <section className={weekStyles.calendarShell} aria-label="Week calendar" key={days[0].toISOString()}>
+        <div className={weekStyles.calendarWorkspace} data-task-panel={taskPanelOpen ? "open" : "closed"} data-day-focus={focusedDayIndex !== null || undefined}>
+        <section
+          className={weekStyles.calendarShell}
+          data-day-focus={focusedDayIndex !== null || undefined}
+          aria-label={focusedDayIndex === null ? "Week calendar" : selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }) + " calendar"}
+          key={days[0].toISOString()}
+        >
           <div className={weekStyles.dayStrip} onPointerDown={startWeekSwipe} onPointerUp={finishWeekSwipe} onPointerCancel={() => { swipeWeek.current = null; }}>
             <div className={weekStyles.dayStripSpacer} aria-hidden="true" />
             {days.map((day, index) => {
@@ -1175,7 +1215,20 @@ export function WeekView({
               const hasTasks = visibleDueTasksByDay[index].length > 0
                 || entries.some((entry) => entry.kind === "event" && (classTasksByEntry.get(entry.key)?.length ?? 0) > 0);
               return (
-                <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
+                <button
+                    type="button"
+                    className={weekStyles.dayTab}
+                    data-selected={index === selectedDayIndex}
+                    data-today={isSameLocalDay(day, now)}
+                    data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
+                    data-focused={focusedDayIndex === index || undefined}
+                    aria-pressed={index === selectedDayIndex}
+                    aria-label={focusedDayIndex === index
+                      ? day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }) + ". Click to return to week view."
+                      : "Open " + day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }) + " day view"}
+                    key={day.toISOString()}
+                    onClick={() => selectDay(index)}
+                  >
                   <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
                   <strong>{day.getDate()}</strong>
                   <i className={weekStyles.dayDots} aria-hidden="true">{hasFixed && <b data-type="fixed" />}{hasFlexible && <b data-type="flexible" />}{hasTasks && <b data-type="task" />}</i>
@@ -1201,7 +1254,7 @@ export function WeekView({
                   const visibleTasks = expanded ? dueTasks : dueTasks.slice(0, remainingSlots);
                   const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
                   return (
-                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
+                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
                       {showUpcoming && (upcomingByDay[index] ?? []).filter((event) => event.allDay).slice(0, 1).map((event) => (
                         <div key={`upcoming-all-day-${event.externalId}`} className={weekStyles.upcomingAllDayGhost} title={event.title}>
                           <button type="button" className={weekStyles.upcomingGhostMain} onClick={() => setSelectedUpcoming(event)}>
@@ -1266,6 +1319,8 @@ export function WeekView({
                       className={weekStyles.dayColumn}
                       data-selected={index === selectedDayIndex}
                       data-today={isSameLocalDay(day, now)}
+                      data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
+                      data-focused={focusedDayIndex === index || undefined}
                       key={day.toISOString()}
                       style={{ height: timelineHeight }}
                       onPointerDown={(event) => startSlotPress(event, day)}
@@ -1465,7 +1520,7 @@ export function WeekView({
             )}
           </section>
         </section>
-        {taskPanelOpen && (
+        {taskPanelOpen && focusedDayIndex === null && (
           <aside className={weekStyles.taskPanel} aria-label="Tasks synced with To Do">
             <header className={weekStyles.taskPanelHeader}>
               <div><span><ListTodo aria-hidden="true" size={15} /> Live with To Do</span><h2>Tasks</h2></div>
