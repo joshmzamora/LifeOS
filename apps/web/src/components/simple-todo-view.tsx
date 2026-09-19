@@ -374,7 +374,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           {open.map(renderTask)}
           {showComposer ? (
             <li className={styles.addRow}>
-              <span className={styles.bullet} aria-hidden="true">•</span>
+              <span className={styles.bullet} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
               <input
                 ref={node => { draftInputRefs.current[draftKey] = node; }}
                 value={draft}
@@ -393,7 +393,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                 }}
                 maxLength={500}
                 onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
-                placeholder="New task"
+                placeholder={list === "personal" ? "Add a personal task…" : `Add to ${label}…`}
                 aria-label={`Add task to ${label}`}
               />
               <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
@@ -458,8 +458,8 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                 const remaining = courseTasks.filter(task => !task.completed).length;
                 const active = activeCourseId === course.id;
                 return (
-                  <section className={styles.section} key={course.id} data-active={active}>
-                    <button className={styles.courseHeading} type="button" data-active={active} onClick={() => {
+                  <section className={styles.section} key={course.id} data-active={active} data-empty={remaining === 0}>
+                    <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => {
                       setPersonalComposerOpen(false);
                       setActiveCourseId(course.id);
                       window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
@@ -479,7 +479,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
               {addingClass ? (
                 <div className={styles.classComposer}>
-                  <span className={styles.classBullet} aria-hidden="true">•</span>
+                  <span className={styles.classBullet} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
                   <input
                     ref={classInputRef}
                     value={classDraft}
