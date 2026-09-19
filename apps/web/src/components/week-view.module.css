@@ -301,6 +301,25 @@
   opacity: .7;
 }
 
+.allDayMore {
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 720;
+  text-align: left;
+  cursor: pointer;
+}
+
+.allDayMore:hover {
+  background: color-mix(in srgb, var(--green) 7%, transparent);
+}
+
 .allDayTaskTitle {
   min-width: 0;
   overflow: hidden;
@@ -919,6 +938,10 @@
     align-items: start;
   }
 
+  .calendarWorkspace[data-task-panel="closed"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .taskPanel {
     min-width: 0;
     min-height: 620px;
@@ -972,13 +995,43 @@
     cursor: pointer;
   }
 
+  .taskPanelFilters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 10px 12px 0;
+  }
+
+  .taskPanelFilters button {
+    min-width: 0;
+    height: 30px;
+    padding: 0 7px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .taskPanelFilters button[data-active="true"] {
+    border-color: color-mix(in srgb, var(--green) 30%, var(--line));
+    background: color-mix(in srgb, var(--green) 8%, var(--surface));
+    color: var(--green);
+  }
+
   .taskPanelIntro {
     margin: 0;
-    padding: 12px 15px;
+    padding: 9px 15px 11px;
     border-bottom: 1px solid var(--line);
     color: var(--ink-soft);
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: 11px;
+    line-height: 1.4;
   }
 
   .taskPanelList {
