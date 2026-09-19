@@ -237,7 +237,7 @@
   }
 
   html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] i {
-    background: rgba(255,255,255,.88) !important;
+    background: rgba(10, 10, 10,.88) !important;
   }
 
   html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="coordinator-title"] {
@@ -889,14 +889,14 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="nowLine"] {
     height: 1px !important;
-    background: #ffffff !important;
+    background: var(--surface) !important;
     box-shadow: none !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="nowLine"] span {
     width: 6px !important;
     height: 6px !important;
-    background: #ffffff !important;
+    background: var(--surface) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Weekly workload"] button {
