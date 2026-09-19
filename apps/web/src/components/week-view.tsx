@@ -1554,7 +1554,7 @@ export function WeekView({
                 <span>Upcoming event</span>
                 <h2>{selectedUpcoming.title}</h2>
               </div>
-              <button type="button" aria-label="Close upcoming event" onClick={() => setSelectedUpcoming(null)} disabled={addingUpcoming}><X aria-hidden="true" size={16} /></button>
+              <button type="button" aria-label="Close upcoming event" onClick={() => setSelectedUpcoming(null)} disabled={Boolean(addingUpcomingId)}><X aria-hidden="true" size={16} /></button>
             </header>
             <div className={weekStyles.upcomingPreviewWhen}>
               <strong>{new Date(selectedUpcoming.start).toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}</strong>
