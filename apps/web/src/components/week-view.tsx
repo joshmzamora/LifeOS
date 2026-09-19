@@ -16,6 +16,7 @@ import {
   WEEK_HOUR_HEIGHT,
   weekVisibleWindow,
 } from "@/lib/planning/week-calendar-layout";
+import { layoutUpcomingTimedEvents } from "@/lib/planning/upcoming-calendar-layout";
 import { createWeekWorkloadSummary, type WeekMode } from "@/lib/planning/week-mode";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
@@ -538,6 +539,8 @@ export function WeekView({
       .sort((left, right) => left.start.localeCompare(right.start))
     : [];
   const upcomingByDay = days.map((day) => visibleUpcomingEvents.filter((event) => isSameLocalDay(new Date(event.start), day)));
+  const upcomingTimedLayoutByDay = upcomingByDay.map((eventsForDay) =>
+    layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), focusedDayIndex !== null ? 3 : 2));
   const previewClassTasks = eventPreview && isClassEvent(eventPreview.entry)
     ? openCalendarTasks.filter((task) => {
         const linkedClass = taskClassTitle(task);
@@ -1321,6 +1324,7 @@ export function WeekView({
                       data-today={isSameLocalDay(day, now)}
                       data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                       data-focused={focusedDayIndex === index || undefined}
+                      data-upcoming-split={focusedDayIndex === index && showUpcoming && (upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0 || undefined}
                       key={day.toISOString()}
                       style={{ height: timelineHeight }}
                       onPointerDown={(event) => startSlotPress(event, day)}
@@ -1335,23 +1339,29 @@ export function WeekView({
                     >
                       {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
                       {slotDraft?.dayKey === day.toDateString() && <div className={weekStyles.slotCreateDraft} style={{ top: slotDraft.top, height: slotDraft.height }} aria-live="polite"><strong>New event</strong><span>{formatTime(slotDraft.start, preferences.timeFormat)}–{formatTime(slotDraft.end, preferences.timeFormat)}</span></div>}
-                      {showUpcoming && (upcomingByDay[index] ?? []).filter((event) => !event.allDay).slice(0, 3).map((event, upcomingIndex) => {
+                      {showUpcoming && (upcomingTimedLayoutByDay[index]?.layouts ?? []).map(({ event, lane, laneCount }) => {
                         const start = new Date(event.start);
                         const end = new Date(event.end);
                         const layout = layoutTimedEntry(start, end, visibleWindow);
                         if (!layout) return null;
+                        const focused = focusedDayIndex === index;
+                        const realEventsPresent = timedEntries.length > 0;
+                        const regionLeft = focused ? 68 : realEventsPresent ? 54 : 5;
+                        const regionWidth = focused ? 30 : realEventsPresent ? 43 : 90;
+                        const laneWidth = regionWidth / Math.max(1, laneCount);
                         const tallEnoughForTime = layout.height >= 42;
                         return (
                           <div
                             key={`upcoming-${event.externalId}`}
                             className={weekStyles.upcomingGhostEvent}
                             data-tall={layout.height >= 58 || undefined}
+                            data-day-focus={focused || undefined}
                             style={{
                               top: layout.top,
                               height: Math.max(32, layout.height),
-                              left: `${5 + upcomingIndex * 1.5}%`,
-                              width: `${90 - upcomingIndex * 3}%`,
-                              zIndex: 1,
+                              left: `${regionLeft + lane * laneWidth}%`,
+                              width: `calc(${laneWidth}% - 4px)`,
+                              zIndex: 5 + lane,
                             }}
                             title={`${event.title} · ${formatTime(start, preferences.timeFormat)}–${formatTime(end, preferences.timeFormat)}`}
                             onPointerDown={(eventClick) => eventClick.stopPropagation()}
@@ -1384,14 +1394,54 @@ export function WeekView({
                           </div>
                         );
                       })}
+                      {showUpcoming && (upcomingTimedLayoutByDay[index]?.overflows ?? []).map((overflow) => {
+                        const start = new Date(overflow.start);
+                        const end = new Date(overflow.end);
+                        const layout = layoutTimedEntry(start, end, visibleWindow);
+                        if (!layout || overflow.hiddenEvents.length === 0) return null;
+                        const focused = focusedDayIndex === index;
+                        const realEventsPresent = timedEntries.length > 0;
+                        const regionLeft = focused ? 68 : realEventsPresent ? 54 : 5;
+                        const regionWidth = focused ? 30 : realEventsPresent ? 43 : 90;
+                        const laneWidth = regionWidth / Math.max(1, overflow.laneCount);
+                        return (
+                          <button
+                            key={`upcoming-overflow-${overflow.groupId}`}
+                            type="button"
+                            className={weekStyles.upcomingOverflowEvent}
+                            style={{
+                              top: layout.top,
+                              height: Math.max(32, layout.height),
+                              left: `${regionLeft + overflow.lane * laneWidth}%`,
+                              width: `calc(${laneWidth}% - 4px)`,
+                              zIndex: 10,
+                            }}
+                            onPointerDown={(eventClick) => eventClick.stopPropagation()}
+                            onDoubleClick={(eventClick) => eventClick.stopPropagation()}
+                            onClick={(eventClick) => {
+                              eventClick.stopPropagation();
+                              setSelectedUpcoming(overflow.hiddenEvents[0]);
+                            }}
+                            title={overflow.hiddenEvents.map((event) => event.title).join(", ")}
+                          >
+                            <strong>+{overflow.hiddenEvents.length}</strong>
+                            <span>more</span>
+                          </button>
+                        );
+                      })}
                       {laneEntries(timedEntries).map(({ entry, lane, laneCount }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;
                         const laneWidth = 100 / laneCount;
-                        const desktopPosition = desktopCalendarLayout && laneCount > 1
-                          ? { left: `calc(${lane * laneWidth}% + 3px)`, width: `calc(${laneWidth}% - 6px)` }
-                          : { left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%` };
+                        const hasFocusedUpcoming = focusedDayIndex === index && showUpcoming && (upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0;
+                        const desktopPosition = hasFocusedUpcoming
+                          ? laneCount > 1
+                            ? { left: `calc(${lane * (64 / laneCount)}% + 3px)`, width: `calc(${64 / laneCount}% - 6px)` }
+                            : { left: "4%", width: "62%" }
+                          : desktopCalendarLayout && laneCount > 1
+                            ? { left: `calc(${lane * laneWidth}% + 3px)`, width: `calc(${laneWidth}% - 6px)` }
+                            : { left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%` };
                         const directManipulation = entry.kind === "event" && Boolean(onRescheduleEvent) && !entry.recurring && !isClassEvent(entry);
                         const showTime = !desktopCalendarLayout || laneCount <= 2 || layout.height >= 80;
                         const showCategory = layout.height >= 54 && (!desktopCalendarLayout || laneCount === 1);
