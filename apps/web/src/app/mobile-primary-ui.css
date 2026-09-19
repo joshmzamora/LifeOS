@@ -73,7 +73,7 @@
     bottom: auto !important;
     border: 1px solid color-mix(in srgb, var(--green) 10%, transparent) !important;
     border-radius: 12px !important;
-    background: color-mix(in srgb, var(--green-soft) 72%, rgba(255, 255, 255, .34)) !important;
+    background: color-mix(in srgb, var(--green-soft) 72%, rgba(10, 10, 10, .34)) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72) !important;
   }
 
@@ -396,7 +396,7 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_timeRail"] {
     border-color: var(--lifeos-primary-divider) !important;
-    background: color-mix(in srgb, var(--paper-deep) 58%, white) !important;
+    background: color-mix(in srgb, var(--paper-deep) 58%, var(--paper)) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayColumn"] {
@@ -405,7 +405,7 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_nowLine"],
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_nowLine"] span {
-    background: #ffffff !important;
+    background: var(--surface) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_allDayRail"] {
