@@ -256,7 +256,7 @@ describe("Focused-day desktop sizing and fast entry", () => {
     const week = read("./week-view.tsx");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
 
-    expect(week).toContain("if (next !== null) setShowUpcoming(true)");
+    expect(week).toContain("if (expanding) setShowUpcoming(true)");
     expect(week).toContain("fetchClientViewSnapshot<UpcomingPreviewResponse>");
     expect(desktop).not.toContain('section[aria-label="Week calendar"]');
     expect(desktop).toContain('section[class*="calendarShell"]');
