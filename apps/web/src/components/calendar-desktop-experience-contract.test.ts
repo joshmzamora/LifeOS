@@ -249,3 +249,18 @@ describe("Focused-day Upcoming hover preview", () => {
     expect(css).toContain("pointer-events: none;");
   });
 });
+
+
+describe("Focused-day desktop sizing and fast entry", () => {
+  it("keeps canonical desktop sizing in focused day and opens the 50-50 Upcoming view in one click", () => {
+    const week = read("./week-view.tsx");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("if (next !== null) setShowUpcoming(true)");
+    expect(week).toContain("fetchClientViewSnapshot<UpcomingPreviewResponse>");
+    expect(desktop).not.toContain('section[aria-label="Week calendar"]');
+    expect(desktop).toContain('section[class*="calendarShell"]');
+    expect(desktop).toContain('section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"]');
+    expect(desktop).toContain('height: max(680px, calc(100dvh - 164px));');
+  });
+});
