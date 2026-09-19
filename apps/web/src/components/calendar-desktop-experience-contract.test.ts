@@ -215,3 +215,22 @@ describe("Focused-day overlap layout", () => {
     expect(css).toContain("left: 67%");
   });
 });
+
+
+describe("Simple Upcoming filters", () => {
+  it("uses a focused-day rail with four filters instead of stacking ghosts over the day calendar", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain('type UpcomingFilter = "recommended" | "career" | "engineering" | "all"');
+    expect(week).toContain("matchesUpcomingFilter");
+    expect(week).toContain("upcomingRailFilters");
+    expect(week).toContain('["recommended", "Recommended"]');
+    expect(week).toContain('["career", "Career"]');
+    expect(week).toContain('["engineering", "Engineering"]');
+    expect(week).toContain('["all", "All"]');
+    expect(week).toContain("focusedDayIndex !== index");
+    expect(css).toContain(".upcomingRail");
+    expect(css).toContain('grid-template-columns: minmax(0, 1fr) 300px;');
+  });
+});
