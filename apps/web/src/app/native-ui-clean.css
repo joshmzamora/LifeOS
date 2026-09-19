@@ -82,7 +82,7 @@ textarea {
     margin: 18px 4px 0;
     border: 0;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--green) 9%, rgba(255,255,255,.58));
+    background: color-mix(in srgb, var(--green) 9%, rgba(10, 10, 10,.58));
     color: var(--green);
     font-size: 12px;
     box-shadow: none;
@@ -171,14 +171,14 @@ textarea {
 }
 
 [data-todo-view="true"] section[aria-label="Task summary"] > button[data-active="true"] {
-  background: color-mix(in srgb, var(--green) 7%, white) !important;
+  background: color-mix(in srgb, var(--green) 7%, var(--paper)) !important;
 }
 
 [data-todo-view="true"] section[aria-label="Task summary"] > button > span:first-child {
   width: 32px !important;
   height: 32px !important;
   border-radius: 10px !important;
-  background: color-mix(in srgb, var(--green) 8%, white) !important;
+  background: color-mix(in srgb, var(--green) 8%, var(--paper)) !important;
 }
 
 [data-todo-view="true"] section[aria-label="Task summary"] strong {
