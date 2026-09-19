@@ -414,7 +414,7 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
     gap: 18px;
     margin-inline: 0;
     padding-inline: 0;
-    background: color-mix(in srgb, var(--paper) 94%, white);
+    background: color-mix(in srgb, var(--paper) 94%, var(--paper));
     box-shadow: none;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
