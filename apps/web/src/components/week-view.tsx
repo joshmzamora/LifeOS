@@ -653,10 +653,12 @@ export function WeekView({
   useEffect(() => {
     if (!desktopCalendarLayout || desktopInitialFocusApplied.current) return;
     desktopInitialFocusApplied.current = true;
+    setMode("calendar");
     setFocusedDayIndex(selectedDayIndex);
     setShowUpcoming(true);
     setTaskPanelOpen(false);
     setWholeDay(false);
+    saveWeekMode("calendar");
     autoScrolledWeek.current = null;
   }, [desktopCalendarLayout, selectedDayIndex]);
 
@@ -767,6 +769,16 @@ export function WeekView({
   }
 
   function toggleUpcomingOverlay() {
+    if (desktopCalendarLayout && focusedDayIndex === null) {
+      setMode("calendar");
+      setWholeDay(false);
+      setFocusedDayIndex(selectedDayIndex);
+      setTaskPanelOpen(false);
+      setShowUpcoming(true);
+      saveWeekMode("calendar");
+      autoScrolledWeek.current = null;
+      return;
+    }
     if (mode !== "calendar") changeCalendarRange(false);
     setShowUpcoming((visible) => !visible);
   }
@@ -814,7 +826,12 @@ export function WeekView({
     const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
     const nextIndex = Math.max(0, index);
     setSelectedDayIndex(nextIndex);
-    if (focusedDayIndex !== null && desktopCalendarLayout) setFocusedDayIndex(nextIndex);
+    if (desktopCalendarLayout) {
+      setFocusedDayIndex(nextIndex);
+      setShowUpcoming(true);
+      setTaskPanelOpen(false);
+      autoScrolledWeek.current = null;
+    }
     setEventPreview(null);
     setSlotDraft(null);
     setWeekDirection(null);
