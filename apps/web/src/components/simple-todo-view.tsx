@@ -157,8 +157,9 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const [tab, setTab] = useState<TodoTab>("academic");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
+  const [personalComposerOpen, setPersonalComposerOpen] = useState(false);
   const [customCourses, setCustomCourses] = useState<CourseSection[]>([]);
-  const [activeCourseId, setActiveCourseId] = useState<string | null>(JOSH_FALL_2026_COURSES[0]?.id ?? null);
+  const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [addingClass, setAddingClass] = useState(false);
   const [classDraft, setClassDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -259,7 +260,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
   }
 
-  function focusActiveBullet() {
+  function focusTaskComposer() {
+    if (tab === "personal") {
+      setPersonalComposerOpen(true);
+      window.requestAnimationFrame(() => draftInputRefs.current.personal?.focus());
+      return;
+    }
     const courseId = activeCourseId ?? courses[0]?.id;
     if (!courseId) {
       openClassComposer();
@@ -278,6 +284,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       if (tab !== "academic" && tab !== "personal") return;
       event.preventDefault();
       if (tab === "personal") {
+        setPersonalComposerOpen(true);
         window.requestAnimationFrame(() => draftInputRefs.current.personal?.focus());
         return;
       }
@@ -334,30 +341,39 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     );
   }
 
-  function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string) {
+  function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string, showComposer: boolean) {
     const open = sortTasks(items.filter(item => !item.completed));
     const completed = sortTasks(items.filter(item => item.completed));
     return (
       <>
         <ul className={styles.list}>
           {open.map(renderTask)}
-          <li className={styles.addRow}>
-            <span className={styles.bullet} aria-hidden="true">•</span>
-            <input
-              ref={node => { draftInputRefs.current[draftKey] = node; }}
-              value={draft}
-              onFocus={() => { if (list !== "personal") setActiveCourseId(draftKey); }}
-              onChange={event => {
-                if (list === "personal") setPersonalDraft(event.target.value);
-                else setDrafts(current => ({ ...current, [draftKey]: event.target.value }));
-              }}
-              maxLength={500}
-              onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
-              placeholder="Add bullet…"
-              aria-label={`Add task to ${label}`}
-            />
-            <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
-          </li>
+          {showComposer ? (
+            <li className={styles.addRow}>
+              <span className={styles.bullet} aria-hidden="true">•</span>
+              <input
+                ref={node => { draftInputRefs.current[draftKey] = node; }}
+                value={draft}
+                onFocus={() => {
+                  if (list === "personal") setPersonalComposerOpen(true);
+                  else setActiveCourseId(draftKey);
+                }}
+                onBlur={() => {
+                  if (draft.trim()) return;
+                  if (list === "personal") setPersonalComposerOpen(false);
+                  else setActiveCourseId(current => current === draftKey ? null : current);
+                }}
+                onChange={event => {
+                  if (list === "personal") setPersonalDraft(event.target.value);
+                  else setDrafts(current => ({ ...current, [draftKey]: event.target.value }));
+                }}
+                maxLength={500}
+                onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
+                aria-label={`Add task to ${label}`}
+              />
+              <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
+            </li>
+          ) : null}
         </ul>
         {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
       </>
@@ -378,13 +394,11 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         {(["academic", "personal", "roommates", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
       </div>
 
-      {tab === "academic" && (
+      {(tab === "academic" || tab === "personal") && (
         <div className={styles.commandBar}>
-          <div className={styles.docToolbar} role="toolbar" aria-label="Academic document tools">
-            <span className={styles.docToolbarLabel}>Doc</span>
-            <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
-            <button type="button" onClick={focusActiveBullet} aria-keyshortcuts="N" title="Add bullet (N)"><Plus size={14} /> Bullet <kbd className={styles.shortcut}>N</kbd></button>
-            <span className={styles.docToolbarHint}>Choose a class and type.</span>
+          <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
+            {tab === "academic" ? <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button> : null}
+            <button type="button" onClick={focusTaskComposer} aria-keyshortcuts="N"><Plus size={14} /> Task</button>
           </div>
         </div>
       )}
@@ -409,7 +423,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                   {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
                 </button>
                 <div className={styles.nestedList}>
-                  {renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code)}
+                  {renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code, active)}
                 </div>
               </section>
             );
@@ -433,13 +447,11 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
               <button type="button" disabled={!classDraft.trim()} onClick={addClass}>Add</button>
               <button type="button" onClick={() => setAddingClass(false)}>Cancel</button>
             </div>
-          ) : (
-            <button className={styles.addClassInline} type="button" onClick={openClassComposer}><Plus size={14} /> Add class</button>
-          )}
+          ) : null}
         </main>
       )}
 
-      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}
+      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal", personalComposerOpen)}</section></main>}
 
       {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
 
