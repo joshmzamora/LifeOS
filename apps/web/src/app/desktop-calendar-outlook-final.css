@@ -203,6 +203,11 @@
     background: var(--outlook-canvas);
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label[data-active="true"] {
+    background: color-mix(in srgb, var(--outlook-blue) 5%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+  }
+
   /* The mobile/native header and LifeOS-specific week controls remain in the
      component for smaller screens, but Outlook desktop has one command row. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > header,
