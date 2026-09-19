@@ -9,29 +9,11 @@
 @media (max-width: 720px) {
   html[data-lifeos-standalone="true"] {
     --lifeos-primary-gutter: 15px;
-
-    /* A cleaner neutral palette: less beige/gray, clearer hierarchy, richer green. */
-    --paper: #f6f7f3;
-    --paper-deep: #edf0eb;
-    --surface: #fefefb;
-    --ink: #17211d;
-    --ink-soft: #68716c;
-    --line: #e0e4de;
-    --line-dark: #cbd1cb;
-    --green: #174c40;
-    --green-soft: #e2eee9;
-    --fixed: #d97252;
-    --fixed-soft: #f8e7df;
-    --flexible: #5c7f91;
-    --flexible-soft: #e4edf1;
-    --optional: #88765e;
-    --optional-soft: #ece6dc;
-
-    --lifeos-primary-surface: rgba(254, 254, 251, .94);
-    --lifeos-primary-soft-fill: rgba(23, 76, 64, .065);
-    --lifeos-primary-neutral-fill: rgba(23, 33, 29, .052);
-    --lifeos-primary-divider: rgba(23, 33, 29, .095);
-    --lifeos-primary-shadow: 0 5px 18px rgba(23, 33, 29, .055);
+    --lifeos-primary-surface: color-mix(in srgb, var(--surface) 94%, transparent);
+    --lifeos-primary-soft-fill: rgba(255, 255, 255, .065);
+    --lifeos-primary-neutral-fill: rgba(255, 255, 255, .052);
+    --lifeos-primary-divider: rgba(255, 255, 255, .095);
+    --lifeos-primary-shadow: 0 5px 18px rgba(0, 0, 0, .28);
   }
 
   html[data-lifeos-standalone="true"],
@@ -77,10 +59,10 @@
     min-height: 50px !important;
     padding: 3px 4px !important;
     overflow: hidden !important;
-    border: 1px solid rgba(23, 33, 29, .085) !important;
+    border: 1px solid rgba(255, 255, 255, .085) !important;
     border-radius: 16px !important;
     background: color-mix(in srgb, var(--surface) 91%, transparent) !important;
-    box-shadow: 0 5px 18px rgba(23, 33, 29, .06) !important;
+    box-shadow: 0 5px 18px rgba(255, 255, 255, .06) !important;
     backdrop-filter: blur(22px) saturate(112%) !important;
     -webkit-backdrop-filter: blur(22px) saturate(112%) !important;
   }
@@ -177,10 +159,10 @@
   html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
     min-height: 56px !important;
     padding: 5px 6px 5px 12px !important;
-    border: 1px solid rgba(23, 33, 29, .11) !important;
+    border: 1px solid rgba(255, 255, 255, .11) !important;
     border-radius: 14px !important;
     background: var(--lifeos-primary-surface) !important;
-    box-shadow: 0 2px 8px rgba(23, 33, 29, .035) !important;
+    box-shadow: 0 2px 8px rgba(255, 255, 255, .035) !important;
   }
 
   html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div:focus-within {
@@ -356,7 +338,7 @@
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"] button:is([aria-pressed="true"], [data-active="true"]) {
     background: var(--surface) !important;
     color: var(--green) !important;
-    box-shadow: 0 1px 3px rgba(23, 33, 29, .055) !important;
+    box-shadow: 0 1px 3px rgba(255, 255, 255, .055) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"] button::after {
@@ -423,7 +405,7 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_nowLine"],
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_nowLine"] span {
-    background: #e95f4f !important;
+    background: #ffffff !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_allDayRail"] {
