@@ -398,6 +398,7 @@ export function WeekView({
     readClientViewSnapshot<UpcomingPreviewResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs)?.events ?? []);
   const [upcomingLoading, setUpcomingLoading] = useState(false);
   const [selectedUpcoming, setSelectedUpcoming] = useState<UtdEventCandidate | null>(null);
+  const [hoveredUpcomingId, setHoveredUpcomingId] = useState<string | null>(null);
   const [addingUpcomingId, setAddingUpcomingId] = useState<string | null>(null);
   const [upcomingError, setUpcomingError] = useState<string | null>(null);
   const [taskPanelOpen, setTaskPanelOpen] = useState(true);
@@ -1418,13 +1419,31 @@ export function WeekView({
                         if (!layout) return null;
                         const focused = focusedDayIndex === index;
                         const realEventsPresent = timedEntries.length > 0;
-                        const regionLeft = focused ? 68 : realEventsPresent ? 54 : 5;
-                        const regionWidth = focused ? 30 : realEventsPresent ? 43 : 90;
+                        const regionLeft = focused ? 52 : realEventsPresent ? 54 : 5;
+                        const regionWidth = focused ? 46 : realEventsPresent ? 43 : 90;
                         const laneWidth = regionWidth / Math.max(1, laneCount);
                         const tallEnoughForTime = layout.height >= 42;
+                        const previewing = focused && hoveredUpcomingId === event.externalId;
                         return (
-                          <div
-                            key={`upcoming-${event.externalId}`}
+                          <Fragment key={`upcoming-${event.externalId}`}>
+                            {previewing && (
+                              <div
+                                className={weekStyles.upcomingSchedulePreview}
+                                style={{
+                                  top: layout.top,
+                                  height: Math.max(32, layout.height),
+                                  left: "2%",
+                                  width: "46%",
+                                  zIndex: 22,
+                                }}
+                                aria-hidden="true"
+                              >
+                                <span>Preview</span>
+                                <strong>{event.title}</strong>
+                                <small>{formatTime(start, preferences.timeFormat)}–{formatTime(end, preferences.timeFormat)}</small>
+                              </div>
+                            )}
+                            <div
                             className={weekStyles.upcomingGhostEvent}
                             data-tall={layout.height >= 58 || undefined}
                             data-day-focus={focused || undefined}
@@ -1438,6 +1457,8 @@ export function WeekView({
                             title={`${event.title} · ${formatTime(start, preferences.timeFormat)}–${formatTime(end, preferences.timeFormat)}`}
                             onPointerDown={(eventClick) => eventClick.stopPropagation()}
                             onDoubleClick={(eventClick) => eventClick.stopPropagation()}
+                            onMouseEnter={() => focused && setHoveredUpcomingId(event.externalId)}
+                            onMouseLeave={() => focused && setHoveredUpcomingId((current) => current === event.externalId ? null : current)}
                           >
                             <button
                               type="button"
@@ -1464,6 +1485,7 @@ export function WeekView({
                               {addingUpcomingId === event.externalId ? "…" : <Plus aria-hidden="true" size={12} />}
                             </button>
                           </div>
+                          </Fragment>
                         );
                       })}
                       {showUpcoming && (upcomingTimedLayoutByDay[index]?.overflows ?? []).map((overflow) => {
@@ -1474,8 +1496,8 @@ export function WeekView({
                         if (!layout || !firstHidden) return null;
                         const focused = focusedDayIndex === index;
                         const realEventsPresent = timedEntries.length > 0;
-                        const regionLeft = focused ? 68 : realEventsPresent ? 54 : 5;
-                        const regionWidth = focused ? 30 : realEventsPresent ? 43 : 90;
+                        const regionLeft = focused ? 52 : realEventsPresent ? 54 : 5;
+                        const regionWidth = focused ? 46 : realEventsPresent ? 43 : 90;
                         const laneWidth = regionWidth / Math.max(1, overflow.laneCount);
                         return (
                           <button
@@ -1512,8 +1534,8 @@ export function WeekView({
                           && ((upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0 || (upcomingTimedLayoutByDay[index]?.overflows.length ?? 0) > 0);
                         const desktopPosition = hasFocusedUpcoming
                           ? laneCount > 1
-                            ? { left: `calc(${lane * (64 / laneCount)}% + 3px)`, width: `calc(${64 / laneCount}% - 6px)` }
-                            : { left: "4%", width: "62%" }
+                            ? { left: `calc(${lane * (48 / laneCount)}% + 2px)`, width: `calc(${48 / laneCount}% - 4px)` }
+                            : { left: "2%", width: "46%" }
                           : desktopCalendarLayout && laneCount > 1
                             ? { left: `calc(${lane * laneWidth}% + 3px)`, width: `calc(${laneWidth}% - 6px)` }
                             : { left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%` };
