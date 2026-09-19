@@ -65,6 +65,8 @@ describe("desktop Calendar experience", () => {
     expect(sheet).toContain("setDraftVersion((current) => current + 1)");
     expect(sheet).toContain('data-task-plan="true"');
     expect(css).toContain(".add-sheet[data-editor-kind][data-editor-stage=\"details\"]");
+    expect(css).toContain("width: min(760px, calc(100vw - 64px));");
+    expect(css).toContain("min-height: 38px;");
     expect(css).toContain('.add-sheet[data-editor-kind="task"] [data-task-plan="true"]');
     expect(css).toContain('.add-sheet[data-editor-kind="task"] .scheduling-type');
     expect(itemCss).toContain(".quickTaskSheet");
