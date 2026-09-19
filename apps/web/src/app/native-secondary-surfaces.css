@@ -2,7 +2,7 @@
 
 /* Notes: keep the strong Notes-style split view, but remove extra card/shadow noise. */
 html[data-lifeos-notes-view="true"] [class*="notes-surface_surface"] {
-  background: #f5f5f2;
+  background: var(--surface);
 }
 
 html[data-lifeos-notes-view="true"] [class*="notes-surface_topbar"] {
@@ -36,7 +36,7 @@ html[data-lifeos-notes-view="true"] [class*="notes-surface_noteList"] {
 
 html[data-lifeos-notes-view="true"] [class*="notes-surface_searchBox"] {
   border: 1px solid rgba(60, 60, 67, .06);
-  background: rgba(255, 255, 255, .7);
+  background: rgba(10, 10, 10, .7);
   box-shadow: none;
 }
 
@@ -51,7 +51,7 @@ html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button 
 }
 
 html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button[data-active="true"] {
-  background: rgba(255, 255, 255, .78);
+  background: rgba(10, 10, 10, .78);
   box-shadow: none;
 }
 
@@ -63,7 +63,7 @@ html[data-lifeos-notes-view="true"] [class*="notes-surface_linkOptions"] > butto
 
 html[data-lifeos-notes-view="true"] [class*="notes-surface_editor"],
 html[data-lifeos-notes-view="true"] [class*="notes-surface_editorHeader"] {
-  background-color: #f7f7f4;
+  background-color: var(--surface);
 }
 
 html[data-lifeos-notes-view="true"] [class*="notes-surface_editorHeader"] {
@@ -79,7 +79,7 @@ html[data-lifeos-notes-view="true"] [class*="notes-surface_pencilToolbar"] {
 html[data-lifeos-notes-view="true"] [class*="notes-surface_toolGroup"],
 html[data-lifeos-notes-view="true"] [class*="notes-surface_pageControls"] {
   border-color: rgba(60, 60, 67, .07);
-  background: rgba(255, 255, 255, .62);
+  background: rgba(10, 10, 10, .62);
   box-shadow: none;
 }
 
@@ -99,7 +99,7 @@ html[data-lifeos-notes-view="true"] [class*="notes-surface_voiceHero"],
 html[data-lifeos-notes-view="true"] [class*="notes-surface_transcriptCard"],
 html[data-lifeos-notes-view="true"] [class*="notes-surface_liveTranscript"] {
   border-color: rgba(60, 60, 67, .07);
-  background: rgba(255, 255, 255, .68);
+  background: rgba(10, 10, 10, .68);
   box-shadow: none;
 }
 
@@ -111,7 +111,7 @@ html[data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"] {
 
 /* Gym: make the workout logger read as grouped iOS lists, not a card dashboard. */
 html[data-lifeos-gym-view="true"] [class*="gym-surface_shell"] {
-  background: #f5f5f3;
+  background: var(--surface);
 }
 
 html[data-lifeos-gym-view="true"] [class*="gym-surface_topBar"],
@@ -152,7 +152,7 @@ html[data-lifeos-gym-view="true"] [class*="gym-surface_settingsList"],
 html[data-lifeos-gym-view="true"] [class*="gym-surface_prList"] {
   border-color: rgba(60, 60, 67, .07);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .78);
+  background: rgba(10, 10, 10, .78);
 }
 
 html[data-lifeos-gym-view="true"] [class*="gym-surface_nativeRow"],
@@ -171,7 +171,7 @@ html[data-lifeos-gym-view="true"] [class*="gym-surface_lastWorkout"] {
   min-height: 62px;
   border-color: rgba(60, 60, 67, .07);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .78);
+  background: rgba(10, 10, 10, .78);
 }
 
 html[data-lifeos-gym-view="true"] [class*="gym-surface_miniStats"],
@@ -188,7 +188,7 @@ html[data-lifeos-gym-view="true"] [class*="gym-surface_progressCards"] > div {
   min-height: 70px;
   border: 0;
   border-radius: 0;
-  background: rgba(255, 255, 255, .8);
+  background: rgba(10, 10, 10, .8);
 }
 
 html[data-lifeos-gym-view="true"] [class*="gym-surface_routineList"],
@@ -197,7 +197,7 @@ html[data-lifeos-gym-view="true"] [class*="gym-surface_historyList"] {
   overflow: hidden;
   border: 1px solid rgba(60, 60, 67, .07);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .8);
+  background: rgba(10, 10, 10, .8);
 }
 
 html[data-lifeos-gym-view="true"] [class*="gym-surface_routineCard"],
@@ -307,7 +307,7 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented
 }
 
 html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] button[data-active="true"] {
-  background: color-mix(in srgb, white 94%, var(--surface));
+  background: color-mix(in srgb, var(--paper) 94%, var(--surface));
   box-shadow: 0 1px 4px rgba(25, 32, 30, .08);
 }
 
@@ -458,7 +458,7 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sourceShe
   }
 
   html[data-lifeos-notes-view="true"] [class*="notes-surface_noteList"] {
-    background: #f5f5f2;
+    background: var(--surface);
   }
 
   html[data-lifeos-notes-view="true"] [class*="notes-surface_noteItems"] > button {
