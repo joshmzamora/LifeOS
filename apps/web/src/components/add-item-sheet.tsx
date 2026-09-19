@@ -359,7 +359,7 @@ export function AddItemSheet({
 
       return (
         <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && closeSheet()}>
-          <section className={`add-sheet ${styles.quickTaskSheet}`} role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
+          <section className={`add-sheet ${styles.quickTaskSheet}`} data-editor-kind="task" data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
             <div className={styles.quickTaskHandle} aria-hidden="true" />
             <header className={styles.quickTaskHeader}>
               <div>
