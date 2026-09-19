@@ -145,3 +145,21 @@ describe("Class child readability", () => {
     expect(css).toContain("font-weight: 740;");
   });
 });
+
+
+describe("Upcoming events calendar overlay", () => {
+  it("keeps the normal week calendar and overlays upcoming events instead of creating another mode", () => {
+    const week = read("./week-view.tsx");
+    const mode = read("../lib/planning/week-mode.ts");
+    const css = read("./week-view.module.css");
+
+    expect(mode).toContain('"calendar" | "workload"');
+    expect(mode).not.toContain('"upcoming"');
+    expect(week).not.toContain('changeMode("upcoming")');
+    expect(week).toContain("lifeos-outlook-upcoming-toggle");
+    expect(week).toContain("upcomingGhostEvent");
+    expect(week).toContain("UPCOMING_PREVIEW_CACHE");
+    expect(week).toContain("Add to Calendar");
+    expect(css).toContain(".upcomingGhostEvent");
+  });
+});
