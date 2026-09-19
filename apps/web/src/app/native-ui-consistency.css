@@ -4,16 +4,16 @@
 
 :root {
   --lifeos-ui-font: var(--lifeos-system-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
-  --lifeos-ui-bg: color-mix(in srgb, var(--paper) 96%, white);
-  --lifeos-ui-surface: color-mix(in srgb, var(--surface) 98%, white);
+  --lifeos-ui-bg: var(--paper);
+  --lifeos-ui-surface: var(--surface);
   --lifeos-ui-surface-soft: color-mix(in srgb, var(--surface) 76%, transparent);
   --lifeos-ui-fill: color-mix(in srgb, var(--ink) 5.5%, transparent);
   --lifeos-ui-fill-strong: color-mix(in srgb, var(--ink) 8%, transparent);
-  --lifeos-ui-accent: var(--green);
-  --lifeos-ui-accent-soft: color-mix(in srgb, var(--green) 8%, transparent);
+  --lifeos-ui-accent: var(--ink);
+  --lifeos-ui-accent-soft: rgba(255, 255, 255, .08);
   --lifeos-ui-divider: color-mix(in srgb, var(--line-dark) 34%, transparent);
   --lifeos-ui-muted: color-mix(in srgb, var(--ink-soft) 86%, transparent);
-  --lifeos-ui-danger: #b1433c;
+  --lifeos-ui-danger: #b3b3b3;
   --lifeos-space-1: 4px;
   --lifeos-space-2: 8px;
   --lifeos-space-3: 12px;
@@ -26,9 +26,9 @@
   --lifeos-ui-control: 38px;
   --lifeos-ui-row: 56px;
   --lifeos-ui-topbar: 54px;
-  --lifeos-ui-material: rgba(249, 249, 247, .94);
-  --lifeos-ui-shadow-popover: 0 10px 28px rgba(25, 32, 30, .11);
-  --lifeos-ui-shadow-sheet: 0 18px 48px rgba(25, 32, 30, .14);
+  --lifeos-ui-material: rgba(10, 10, 10, .94);
+  --lifeos-ui-shadow-popover: 0 10px 28px rgba(0, 0, 0, .34);
+  --lifeos-ui-shadow-sheet: 0 18px 48px rgba(0, 0, 0, .42);
 }
 
 html,
