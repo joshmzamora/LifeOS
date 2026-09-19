@@ -597,14 +597,35 @@ export function WeekView({
   });
 
   useEffect(() => {
-    if (!showUpcoming) return;
+    let active = true;
+    void fetchClientViewSnapshot<UpcomingPreviewResponse>(
+      UPCOMING_PREVIEW_CACHE.key,
+      UPCOMING_PREVIEW_CACHE.url,
+      UPCOMING_PREVIEW_CACHE,
+    )
+      .then((response) => {
+        if (active) setUpcomingEvents(response.events ?? []);
+      })
+      .catch(() => {
+        // Upcoming is prefetched quietly; surface an error only when the layer is visible.
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!showUpcoming) {
+      setUpcomingLoading(false);
+      setUpcomingError(null);
+      return;
+    }
+    if (upcomingEvents.length > 0) return;
     let active = true;
     setUpcomingLoading(true);
     setUpcomingError(null);
     void fetchClientViewSnapshot<UpcomingPreviewResponse>(
       UPCOMING_PREVIEW_CACHE.key,
       UPCOMING_PREVIEW_CACHE.url,
-      UPCOMING_PREVIEW_CACHE,
+      { ...UPCOMING_PREVIEW_CACHE, force: true },
     )
       .then((response) => {
         if (active) setUpcomingEvents(response.events ?? []);
@@ -616,7 +637,7 @@ export function WeekView({
         if (active) setUpcomingLoading(false);
       });
     return () => { active = false; };
-  }, [showUpcoming]);
+  }, [showUpcoming, upcomingEvents.length]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 900px)");
@@ -777,7 +798,11 @@ export function WeekView({
     setEventPreview(null);
     setSlotDraft(null);
     if (desktopCalendarLayout) {
-      setFocusedDayIndex((current) => current === index ? null : index);
+      setFocusedDayIndex((current) => {
+        const next = current === index ? null : index;
+        if (next !== null) setShowUpcoming(true);
+        return next;
+      });
       autoScrolledWeek.current = null;
     }
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
