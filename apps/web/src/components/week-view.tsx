@@ -140,7 +140,7 @@ type UpcomingPreviewResponse = {
   events?: UtdEventCandidate[];
 };
 
-type UpcomingFilter = "recommended" | "career" | "engineering" | "all";
+type UpcomingFilter = "all" | "career" | "engineering";
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
@@ -283,10 +283,7 @@ function sameCourse(taskClass: string, eventTitle: string): boolean {
 function matchesUpcomingFilter(event: UtdEventCandidate, filter: UpcomingFilter): boolean {
   if (filter === "all") return true;
   if (filter === "career") return event.sourceIds.includes("career-events");
-  if (filter === "engineering") {
-    return event.sourceIds.some((id) => id === "ecs-events" || id === "research-events" || id === "innovation-events");
-  }
-  return event.priority === "must_attend" || event.priority === "high_value";
+  return event.sourceIds.some((id) => id === "ecs-events" || id === "research-events" || id === "innovation-events");
 }
 
 function comparableCalendarTitle(value: string): string {
@@ -392,7 +389,7 @@ export function WeekView({
   const [classTaskError, setClassTaskError] = useState<string | null>(null);
   const [calendarSearch, setCalendarSearch] = useState("");
   const [showUpcoming, setShowUpcoming] = useState(false);
-  const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilter>("recommended");
+  const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilter>("all");
   const [upcomingFreeOnly, setUpcomingFreeOnly] = useState(false);
   const [upcomingEvents, setUpcomingEvents] = useState<UtdEventCandidate[]>(() =>
     readClientViewSnapshot<UpcomingPreviewResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs)?.events ?? []);
@@ -566,8 +563,8 @@ export function WeekView({
       ));
     });
   const upcomingByDay = days.map((day) => filteredUpcomingEvents.filter((event) => isSameLocalDay(new Date(event.start), day)));
-  const upcomingTimedLayoutByDay = upcomingByDay.map((eventsForDay, index) =>
-    layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), focusedDayIndex === index ? 3 : 2));
+  const upcomingTimedLayoutByDay = upcomingByDay.map((eventsForDay) =>
+    layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2));
   const focusedUpcomingEvents = focusedDayIndex === null ? [] : upcomingByDay[focusedDayIndex] ?? [];
   const focusedRanges = focusedDayIndex === null
     ? []
@@ -1267,10 +1264,9 @@ export function WeekView({
       {showUpcoming && (
         <div className={weekStyles.upcomingQuickFilters} aria-label="Upcoming filters">
           {([
-            ["recommended", "Recommended"],
+            ["all", "All"],
             ["career", "Career"],
             ["engineering", "Engineering"],
-            ["all", "All"],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -1442,8 +1438,8 @@ export function WeekView({
                         if (!layout) return null;
                         const focused = focusedDayIndex === index;
                         const realEventsPresent = timedEntries.length > 0;
-                        const regionLeft = focused ? 52 : realEventsPresent ? 54 : 5;
-                        const regionWidth = focused ? 46 : realEventsPresent ? 43 : 90;
+                        const regionLeft = focused ? 51 : realEventsPresent ? 54 : 5;
+                        const regionWidth = focused ? 48 : realEventsPresent ? 43 : 90;
                         const laneWidth = regionWidth / Math.max(1, laneCount);
                         const tallEnoughForTime = layout.height >= 42;
                         const previewing = focused && hoveredUpcomingId === event.externalId;
@@ -1455,8 +1451,8 @@ export function WeekView({
                                 style={{
                                   top: layout.top,
                                   height: Math.max(32, layout.height),
-                                  left: "2%",
-                                  width: "46%",
+                                  left: "1%",
+                                  width: "48%",
                                   zIndex: 22,
                                 }}
                                 aria-hidden="true"
@@ -1519,8 +1515,8 @@ export function WeekView({
                         if (!layout || !firstHidden) return null;
                         const focused = focusedDayIndex === index;
                         const realEventsPresent = timedEntries.length > 0;
-                        const regionLeft = focused ? 52 : realEventsPresent ? 54 : 5;
-                        const regionWidth = focused ? 46 : realEventsPresent ? 43 : 90;
+                        const regionLeft = focused ? 51 : realEventsPresent ? 54 : 5;
+                        const regionWidth = focused ? 48 : realEventsPresent ? 43 : 90;
                         const laneWidth = regionWidth / Math.max(1, overflow.laneCount);
                         return (
                           <button
@@ -1557,8 +1553,8 @@ export function WeekView({
                           && ((upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0 || (upcomingTimedLayoutByDay[index]?.overflows.length ?? 0) > 0);
                         const desktopPosition = hasFocusedUpcoming
                           ? laneCount > 1
-                            ? { left: `calc(${lane * (48 / laneCount)}% + 2px)`, width: `calc(${48 / laneCount}% - 4px)` }
-                            : { left: "2%", width: "46%" }
+                            ? { left: `calc(${lane * (48 / laneCount)}% + 1px)`, width: `calc(${48 / laneCount}% - 2px)` }
+                            : { left: "1%", width: "48%" }
                           : desktopCalendarLayout && laneCount > 1
                             ? { left: `calc(${lane * laneWidth}% + 3px)`, width: `calc(${laneWidth}% - 6px)` }
                             : { left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%` };
