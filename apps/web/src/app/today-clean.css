@@ -304,7 +304,7 @@
     padding: 4px;
     border-color: var(--today-divider);
     border-radius: 13px;
-    background: color-mix(in srgb, white 48%, transparent);
+    background: color-mix(in srgb, var(--surface) 48%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip {
@@ -315,7 +315,7 @@
     margin: 0 0 7px;
     padding: 15px 16px;
     border-radius: 13px;
-    background: color-mix(in srgb, white 50%, transparent);
+    background: color-mix(in srgb, var(--surface) 50%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] [data-lifeos-contextual-today-host] > section[aria-label="Contextual suggestions"] {
@@ -335,7 +335,7 @@
     margin: 7px 0 13px;
     padding: 14px 16px;
     border-radius: 13px;
-    background: color-mix(in srgb, white 46%, transparent);
+    background: color-mix(in srgb, var(--surface) 46%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:first-child {
@@ -367,7 +367,7 @@
     padding: 13px 14px 8px;
     border-color: var(--today-divider);
     border-radius: 13px;
-    background: color-mix(in srgb, white 48%, transparent);
+    background: color-mix(in srgb, var(--surface) 48%, transparent);
     box-shadow: none;
   }
 
