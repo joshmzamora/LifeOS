@@ -8,18 +8,26 @@
 
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] {
-    --paper: #f7f5ef;
-    --paper-deep: #eeece5;
-    --surface: #fffef9;
-    --ink: #14201b;
-    --ink-soft: #6b746f;
-    --line: #dfded7;
-    --line-dark: #cbc9c1;
-    --green: #10513f;
-    --green-soft: #e4efe9;
-    --lifeos-desktop-border: rgba(20, 32, 27, .105);
-    --lifeos-desktop-fill: rgba(20, 32, 27, .055);
-    --lifeos-desktop-shadow: 0 4px 14px rgba(20, 32, 27, .045);
+    --paper: #000;
+    --paper-deep: #050505;
+    --surface: #0a0a0a;
+    --surface-raised: #111;
+    --surface-muted: #080808;
+    --ink: #fff;
+    --ink-soft: #a3a3a3;
+    --line: #202020;
+    --line-dark: #343434;
+    --green: #fff;
+    --green-soft: #171717;
+    --fixed: #fff;
+    --fixed-soft: #161616;
+    --flexible: #d4d4d4;
+    --flexible-soft: #141414;
+    --optional: #a3a3a3;
+    --optional-soft: #101010;
+    --lifeos-desktop-border: rgba(255, 255, 255, .11);
+    --lifeos-desktop-fill: rgba(255, 255, 255, .055);
+    --lifeos-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .28);
     background: var(--paper);
     color: var(--ink);
   }
