@@ -568,6 +568,7 @@ export function WeekView({
   const upcomingTimedLayoutByDay = upcomingByDay.map((eventsForDay) =>
     layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2));
   const focusedUpcomingEvents = focusedDayIndex === null ? [] : upcomingByDay[focusedDayIndex] ?? [];
+  const upcomingVisibleCount = focusedDayIndex === null ? filteredUpcomingEvents.length : focusedUpcomingEvents.length;
   const focusedRanges = focusedDayIndex === null
     ? []
     : [
@@ -1268,7 +1269,7 @@ export function WeekView({
           {calendarSearch && <button type="button" onClick={() => setCalendarSearch("")} aria-label="Clear calendar search"><X aria-hidden="true" size={13} /></button>}
         </div>
         <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
-          <Sparkles aria-hidden="true" size={15} /> Upcoming{showUpcoming && filteredUpcomingEvents.length > 0 ? ` · ${filteredUpcomingEvents.length}` : ""}
+          <Sparkles aria-hidden="true" size={15} /> Upcoming{showUpcoming && upcomingVisibleCount > 0 ? ` · ${upcomingVisibleCount}` : ""}
         </button>
         {showUpcoming && focusedDayIndex !== null && (
           <div className="lifeos-outlook-upcoming-filters" role="group" aria-label="Upcoming filters">
@@ -1321,7 +1322,7 @@ export function WeekView({
           <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
         </div>
         <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
-          <Sparkles aria-hidden="true" size={14} /> Upcoming{showUpcoming && filteredUpcomingEvents.length > 0 ? ` · ${filteredUpcomingEvents.length}` : ""}
+          <Sparkles aria-hidden="true" size={14} /> Upcoming{showUpcoming && upcomingVisibleCount > 0 ? ` · ${upcomingVisibleCount}` : ""}
         </button>
       </div>
       {showUpcoming && (
