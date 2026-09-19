@@ -180,7 +180,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     deletedTasks.current.push(task);
     try {
       await mutate("delete", id, {});
-      setMessage(`Deleted “${task.title}” · Ctrl+Z to undo`);
+      setMessage(`Deleted “${task.title}”`);
     } catch (error) {
       const latest = deletedTasks.current.at(-1);
       if (latest?.id === id) deletedTasks.current.pop();
@@ -405,11 +405,20 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   }
 
   const openCount = tasks.filter(task => !task.completed).length;
+  const personalTasks = tasks.filter(task => belongsTo(task, "personal"));
+  const personalOpenCount = personalTasks.filter(task => !task.completed).length;
+  const academicOpenCount = tasks.filter(task => !task.completed && task.notes?.includes(`${LIST_PREFIX}academic:`)).length;
   const completedTasks = [...tasks]
     .filter(task => task.completed)
     .sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
   const undoAvailable = deletedTasks.current.length > 0;
   const saved = shared.status.startsWith("All changes saved");
+
+  useEffect(() => {
+    if (!message || undoAvailable) return;
+    const timer = window.setTimeout(() => setMessage(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [message, undoAvailable]);
 
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
@@ -436,12 +445,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       {tab === "tasks" && (
         <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
           <section className={styles.personalSection}>
-            <div className={styles.groupHeading}>Personal</div>
-            {renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal", personalComposerOpen)}
+            <div className={styles.groupHeading}><span>Personal</span>{personalOpenCount > 0 ? <small>{personalOpenCount}</small> : null}</div>
+            {renderList(personalTasks, "personal", personalDraft, "personal", "Personal", personalComposerOpen)}
           </section>
 
           <section className={styles.academicBlock}>
-            <div className={styles.groupHeading}>Academic</div>
+            <div className={styles.groupHeading}><span>Academic</span>{academicOpenCount > 0 ? <small>{academicOpenCount}</small> : null}</div>
             <div className={styles.academicDocument}>
               {courses.map(course => {
                 const list = `academic:${course.id}` as const;
@@ -455,7 +464,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                       setActiveCourseId(course.id);
                       window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
                     }}>
-                      <span className={styles.classBullet} aria-hidden="true">•</span>
                       <span className={styles.courseLabel}>
                         <strong>{course.code}</strong>
                         {course.title !== course.code ? <small>{course.title}</small> : null}
