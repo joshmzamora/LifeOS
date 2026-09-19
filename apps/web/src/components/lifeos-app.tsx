@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, RotateCcw, Settings, X } from "lucide-react";
+import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, Settings } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
@@ -82,8 +82,6 @@ export function LifeOSApp() {
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
-  const [lastChange, setLastChange] = useState<ApplyLifeChangeProposalResponse | null>(null);
-  const [undoing, setUndoing] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [notificationStatus, setNotificationStatus] = useState<string | null>(null);
   const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
@@ -220,7 +218,7 @@ export function LifeOSApp() {
       }
       changeActiveView("week");
       if (outcome.kind === "applied") {
-        setLastChange(outcome.result);
+        setNotificationStatus(null);
       } else if (outcome.kind === "review") {
         setNotificationProposal(outcome.proposal);
         setNotificationStatus(outcome.message);
@@ -352,28 +350,13 @@ export function LifeOSApp() {
     changeWeekAnchor(date);
   }
 
-  async function undoLastChange() {
-    if (!lastChange) return;
-    setUndoing(true);
-    setChangeError(null);
-    try {
-      await store.undoChangeSet(lastChange.changeSetId);
-      setLastChange(null);
-    } catch (error) {
-      setChangeError(error instanceof Error ? error.message : "LifeOS could not undo that change.");
-    } finally {
-      setUndoing(false);
-    }
-  }
-
   const applyTrackedMutation = useCallback(async (
     action: () => Promise<ApplyLifeChangeProposalResponse>,
     fallback: string,
   ): Promise<void> => {
     setChangeError(null);
     try {
-      const result = await action();
-      setLastChange(result);
+      await action();
     } catch (error) {
       const message = error instanceof Error ? error.message : fallback;
       setChangeError(message);
@@ -434,13 +417,12 @@ export function LifeOSApp() {
     }, "LifeOS couldn’t add that event to Calendar.");
   }
 
-  const createTodoTask = useCallback(async (input: Parameters<typeof proposeTaskStore>[0], completed = false, silent = false): Promise<void> => {
+  const createTodoTask = useCallback(async (input: Parameters<typeof proposeTaskStore>[0], completed = false, _silent = false): Promise<void> => {
     const proposal = await proposeTaskStore(input, "capture", selectedDate, preferences);
     if (proposal.status !== "ready_for_review") {
       throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that task.");
     }
-    const applied = await applyStoreProposal(proposal.id);
-    if (!silent) setLastChange(applied);
+    await applyStoreProposal(proposal.id);
     if (completed) {
       const snapshot = await refreshStore();
       const legacyMarker = input.notes?.split("\n").find((line) => line.startsWith("Legacy To Do ID: "));
@@ -460,8 +442,7 @@ export function LifeOSApp() {
     if (proposal.status !== "ready_for_review") {
       throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that class task.");
     }
-    const applied = await applyStoreProposal(proposal.id);
-    setLastChange({ ...applied, summary: `Added ${taskTitle} to To Do for ${classTitle}.` });
+    await applyStoreProposal(proposal.id);
     setChangeError(null);
   }, [applyStoreProposal, preferences, proposeTaskStore, selectedDate]);
 
@@ -472,8 +453,7 @@ export function LifeOSApp() {
     setNotificationProposalBusy(true);
     setChangeError(null);
     try {
-      const result = await store.applyLifeChangeProposal(notificationProposal.id);
-      setLastChange(result);
+      await store.applyLifeChangeProposal(notificationProposal.id);
       setNotificationProposal(null);
       setNotificationStatus(null);
     } catch (error) {
@@ -513,30 +493,11 @@ export function LifeOSApp() {
       </aside>
 
       <section className="workspace">
-        {lastChange && (
-          <div className="change-receipt" role="status">
-            <span>{lastChange.summary}</span>
-            <button type="button" onClick={() => void undoLastChange()} disabled={undoing}>
-              <RotateCcw aria-hidden="true" size={14} /> {undoing ? "Undoing…" : "Undo"}
-            </button>
-            <button type="button" className="change-receipt-close" onClick={() => setLastChange(null)} aria-label="Dismiss">
-              <X aria-hidden="true" size={15} />
-            </button>
-          </div>
-        )}
         {changeError && <div className="error-banner" role="alert">{changeError}</div>}
         {store.connection === "cached" && (
           <div className="connection-banner" role="status">
             <span>You’re offline. You can read your last saved plan; changes will resume when LifeOS reconnects.</span>
             <button type="button" onClick={() => void store.refresh()}><RefreshCw aria-hidden="true" size={14} /> Try again</button>
-          </div>
-        )}
-        {notificationStatus && !notificationProposal && (
-          <div className="change-receipt" role="status">
-            <span>{notificationStatus}</span>
-            <button type="button" className="change-receipt-close" onClick={() => setNotificationStatus(null)} aria-label="Dismiss notification result">
-              <X aria-hidden="true" size={15} />
-            </button>
           </div>
         )}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
@@ -625,7 +586,7 @@ export function LifeOSApp() {
         </button>
       )}
 
-      {planOpen && <PlanDaySheet date={selectedDate} preferences={preferences} tasks={store.data.tasks} propose={proposeReplanStore} apply={async (id) => { setLastChange(await applyStoreProposal(id)); }} onClose={() => setPlanOpen(false)} />}
+      {planOpen && <PlanDaySheet date={selectedDate} preferences={preferences} tasks={store.data.tasks} propose={proposeReplanStore} apply={async (id) => { await applyStoreProposal(id); }} onClose={() => setPlanOpen(false)} />}
       {sheetOpen && (
         <AddItemSheet
           open
@@ -640,8 +601,7 @@ export function LifeOSApp() {
             store.proposeTask(input, requestedOutcome, selectedDate, preferences)}
           onProposeTaskUpdate={store.proposeTaskUpdate}
           onApplyProposal={store.applyLifeChangeProposal}
-          onProposalApplied={(result) => {
-            setLastChange(result);
+          onProposalApplied={() => {
             setChangeError(null);
           }}
           onDeleteEvent={editingEvent ? () => applyTrackedMutation(() => store.deleteEvent(editingEvent.id), "LifeOS couldn’t delete that event.") : undefined}
@@ -656,8 +616,7 @@ export function LifeOSApp() {
           onClose={closeRoutineSheet}
           onPropose={(input) => store.proposeRoutine(input, editingRoutine?.id)}
           onApplyProposal={store.applyLifeChangeProposal}
-          onProposalApplied={(result) => {
-            setLastChange(result);
+          onProposalApplied={() => {
             setChangeError(null);
           }}
         />
