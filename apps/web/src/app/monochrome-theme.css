@@ -1,0 +1,152 @@
+/*
+ * Final LifeOS monochrome contract.
+ * Loaded last so feature-specific palettes cannot reintroduce color.
+ */
+
+:root,
+html[data-lifeos-theme="light"],
+html[data-lifeos-theme="dark"],
+html[data-lifeos-desktop-web="true"] {
+  --paper: #000;
+  --paper-deep: #050505;
+  --surface: #0a0a0a;
+  --surface-raised: #111;
+  --surface-muted: #080808;
+  --ink: #fff;
+  --ink-soft: #a3a3a3;
+  --line: #202020;
+  --line-dark: #343434;
+  --green: #777;
+  --green-soft: #171717;
+  --fixed: #d4d4d4;
+  --fixed-soft: #161616;
+  --flexible: #a3a3a3;
+  --flexible-soft: #141414;
+  --optional: #737373;
+  --optional-soft: #101010;
+  --lifeos-desktop-border: rgba(255, 255, 255, .11);
+  --lifeos-desktop-fill: rgba(255, 255, 255, .055);
+  --lifeos-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+  color-scheme: dark;
+}
+
+html,
+body,
+.app-shell,
+.workspace,
+.app-loading {
+  background-color: #000;
+  color: #fff;
+}
+
+::selection {
+  background: #fff;
+  color: #000;
+}
+
+input,
+textarea,
+select,
+button {
+  accent-color: #fff;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #737373;
+}
+
+/* Keep the primary chrome crisp and neutral. */
+.sidebar {
+  background: #050505;
+  border-color: #202020;
+}
+
+.nav-item[data-active="true"] {
+  background: #fff;
+  color: #000;
+}
+
+.mobile-nav-wrap .nav-item[data-active="true"] {
+  background: #fff;
+  color: #000;
+}
+
+.brand-mark,
+.mobile-quick-add,
+.add-button {
+  background: #fff;
+  color: #000;
+}
+
+.sidebar-add:hover,
+.desktop-web-tool-primary .desktop-web-tool-icon {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+/* Calendar categories remain distinguishable through tone, not hue. */
+[data-week-calendar="true"] {
+  --fixed: #e5e5e5;
+  --flexible: #a3a3a3;
+  --optional: #737373;
+}
+
+.lifeos-calendar-routine,
+[style*="--routine-color"] {
+  --routine-color: #a3a3a3 !important;
+}
+
+/* Remove the remaining UT Dallas brand colors from the app surface. */
+html[data-lifeos-utd-view="true"],
+[data-lifeos-utd-app-layer] {
+  --utd-orange: #fff;
+  --utd-green: #a3a3a3;
+  --accent: #fff;
+  --accent-soft: #171717;
+}
+
+nav[aria-label="UT Dallas campus sections"] > button[data-active="true"],
+nav[aria-label="Campus utilities"] > button[data-active="true"] {
+  border-bottom-color: #fff !important;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"])
+  > nav + section:first-of-type > :is(a, button) > div:first-child > span:first-child,
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"])
+  > section:nth-of-type(2) > div:last-child > a > span {
+  color: #fff !important;
+}
+
+/* Secondary tools should never fall back to colored primary actions. */
+html[data-lifeos-notes-view="true"] [class*="newButton"],
+html[data-lifeos-gym-view="true"] [class*="quickWorkout"],
+.tracker-add-button,
+.tracker-start-selected {
+  border-color: #fff !important;
+  background: #fff !important;
+  color: #000 !important;
+}
+
+html[data-lifeos-gym-view="true"] [class*="atGym"],
+html[data-lifeos-notes-view="true"] [class*="noteTypeIcon"] {
+  background: #171717 !important;
+  color: #fff !important;
+}
+
+/* System status uses brightness instead of semantic color. */
+.local-note span {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.1);
+}
+
+.local-note[data-connection="cached"] span {
+  background: #8a8a8a;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.07);
+}
+
+.local-note[data-connection="unavailable"] span {
+  background: #5c5c5c;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.05);
+}
