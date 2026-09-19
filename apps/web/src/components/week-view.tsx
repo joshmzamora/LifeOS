@@ -451,14 +451,16 @@ export function WeekView({
       }
       if (typing) return;
       const key = event.key.toLowerCase();
-      if (key === "t") jumpToday();
-      if (key === "n") addOnDate(selectedDay);
-      if (key === "[") moveWeek(-1);
-      if (key === "]") moveWeek(1);
+      if (key === "t") document.querySelector<HTMLButtonElement>(".lifeos-outlook-today")?.click();
+      if (key === "n") document.querySelector<HTMLButtonElement>(".lifeos-outlook-new-event")?.click();
+      if (key === "[" || key === "]") {
+        const navigation = document.querySelectorAll<HTMLButtonElement>(".lifeos-outlook-nav-button");
+        navigation.item(key === "[" ? 0 : 1)?.click();
+      }
     };
     window.addEventListener("keydown", handleKeyboard);
     return () => window.removeEventListener("keydown", handleKeyboard);
-  }, [desktopCalendarLayout, selectedDay]);
+  }, [desktopCalendarLayout]);
 
   useEffect(() => {
     if (!standaloneApp()) return;
