@@ -16,11 +16,12 @@ describe("To Do add behavior", () => {
     expect(page).not.toContain("todo-add-kind-picker-bridge");
     expect(app).toContain("<SimpleTodoView");
     expect(app).toContain("tasks={store.data.tasks}");
-    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal" | "roommates" | "completed" | "daily"');
+    expect(simpleTodo).toContain('type TodoTab = "tasks" | "roommates" | "completed" | "daily"');
     expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
     expect(simpleTodo).toContain("onCreateTask({");
     expect(simpleTodo).toContain("Legacy To Do ID:");
     expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");
+    expect(simpleTodo).toContain('item === "tasks" ? "Tasks"');
     expect(simpleTodo).toContain('item === "completed" ? "Completed"');
     expect(simpleTodo).toContain("completedTasks.map(renderTask)");
     expect(simpleTodo).toContain('window.addEventListener("keydown", handleUndoDelete, true)');
