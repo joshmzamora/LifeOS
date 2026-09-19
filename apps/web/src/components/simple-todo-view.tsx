@@ -111,20 +111,23 @@ function dueLabel(task: Task): string | null {
   return displayDate(due);
 }
 
+const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
+
+function compareTasks(left: Task, right: Task): number {
+  const leftDue = dueTime(left);
+  const rightDue = dueTime(right);
+  if (leftDue !== null || rightDue !== null) {
+    if (leftDue === null) return 1;
+    if (rightDue === null) return -1;
+    if (leftDue !== rightDue) return leftDue - rightDue;
+  }
+  const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
+  if (priorityDifference !== 0) return priorityDifference;
+  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
+}
+
 function sortTasks(items: Task[]): Task[] {
-  const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
-  return [...items].sort((left, right) => {
-    const leftDue = dueTime(left);
-    const rightDue = dueTime(right);
-    if (leftDue !== null || rightDue !== null) {
-      if (leftDue === null) return 1;
-      if (rightDue === null) return -1;
-      if (leftDue !== rightDue) return leftDue - rightDue;
-    }
-    const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
-    if (priorityDifference !== 0) return priorityDifference;
-    return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
-  });
+  return [...items].sort(compareTasks);
 }
 
 function readLegacyState(): LegacyState | null {
@@ -151,7 +154,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const id = legacyId ? "legacy:" + legacyId : crypto.randomUUID();
     await mutate(legacyId ? "import" : "create", id, { ...input, completed });
   }, [mutate]);
-  const onToggleTask = (id: string) => { const task = tasks.find(item => item.id === id); if (task) void mutate("update", id, { completed: !task.completed }).catch(error => setMessage(error.message)); };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [tab, setTab] = useState<TodoTab>("tasks");
@@ -204,7 +206,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       }
     }
 
-    personal.sort((left, right) => sortTasks([left, right])[0] === left ? -1 : 1);
+    personal.sort(compareTasks);
     for (const [courseId, courseTasks] of academic) academic.set(courseId, sortTasks(courseTasks));
     completed.sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
 
