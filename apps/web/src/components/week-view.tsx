@@ -798,11 +798,9 @@ export function WeekView({
     setEventPreview(null);
     setSlotDraft(null);
     if (desktopCalendarLayout) {
-      setFocusedDayIndex((current) => {
-        const next = current === index ? null : index;
-        if (next !== null) setShowUpcoming(true);
-        return next;
-      });
+      const expanding = focusedDayIndex !== index;
+      setFocusedDayIndex(expanding ? index : null);
+      if (expanding) setShowUpcoming(true);
       autoScrolledWeek.current = null;
     }
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(5);
