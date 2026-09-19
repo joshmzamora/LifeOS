@@ -138,12 +138,12 @@
 
   html[data-lifeos-theme="dark"][data-lifeos-notes-view="true"] [class*="notes-surface_linkPopover"] {
     border-color: var(--line-dark) !important;
-    background: #1b211e !important;
+    background: #111111 !important;
     box-shadow: 0 20px 54px rgba(0, 0, 0, .38) !important;
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-notes-view="true"] [class*="notes-surface_paperViewport"] {
-    background: #101412 !important;
+    background: #0d0d0d !important;
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-notes-view="true"] :is(
@@ -229,12 +229,12 @@
     [class*="gym-surface_search"] input
   ) {
     border-color: var(--line-dark) !important;
-    background: #202724 !important;
+    background: #202020 !important;
     color: var(--ink) !important;
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-gym-view="true"] [class*="gym-surface_setRow"] input:focus {
-    background: #252d29 !important;
+    background: #282828 !important;
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-gym-view="true"] [class*="gym-surface_bottomTabs"] {
@@ -262,8 +262,8 @@
   /* UTD already uses shared tokens heavily; fix the remaining light-only accents. */
   html[data-lifeos-theme="dark"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] {
     --utd-green: var(--green);
-    --utd-green-deep: #173a2f;
-    --utd-orange: #f0a15b;
+    --utd-green-deep: #2f2f2f;
+    --utd-orange: #bdbdbd;
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="segmented"] {
