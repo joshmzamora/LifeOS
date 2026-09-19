@@ -1,14 +1,5 @@
 /* Shared product presentation. Geometry for timed events stays in week-view. */
 :root {
-  --paper: #f3f4f1;
-  --paper-deep: #eaece7;
-  --surface: #ffffff;
-  --ink: #202923;
-  --ink-soft: #626c65;
-  --line: #e6e6e3;
-  --line-dark: #d7d7d3;
-  --green: #315f52;
-  --green-soft: #e8efec;
   --display: var(--sans);
   --shadow: none;
   --lifeos-sidebar-width: 196px;
@@ -17,18 +8,7 @@
   --lifeos-title-size: 30px;
   --lifeos-control-height: 36px;
   --lifeos-radius: 8px;
-  --lifeos-on-accent: #ffffff;
-}
-
-html[data-lifeos-theme="dark"] {
-  --lifeos-on-accent: #142b23;
-  --paper: #171d1a;
-  --paper-deep: #121713;
-  --surface: #1d2520;
-  --ink: #e9eee9;
-  --ink-soft: #a6b2a8;
-  --line: #303b33;
-  --line-dark: #455348;
+  --lifeos-on-accent: #000;
 }
 
 /* One rhythm across primary and secondary tools. Keep platform navigation and
