@@ -369,6 +369,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                 }}
                 maxLength={500}
                 onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
+                placeholder="New task"
                 aria-label={`Add task to ${label}`}
               />
               <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
@@ -451,7 +452,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         </main>
       )}
 
-      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal", personalComposerOpen)}</section></main>}
+      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal", personalComposerOpen)}</section></main>}
 
       {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
 
