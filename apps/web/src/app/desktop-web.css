@@ -378,7 +378,7 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] i {
-    background: rgba(255, 255, 255, .88);
+    background: rgba(10, 10, 10, .88);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] {
