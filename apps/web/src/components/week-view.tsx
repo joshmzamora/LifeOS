@@ -5,7 +5,7 @@ import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
@@ -249,6 +249,22 @@ function taskCalendarLabel(task: LifeOSSnapshot["tasks"][number], now: Date): st
   return due.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
 }
 
+function taskClassTitle(task: LifeOSSnapshot["tasks"][number]): string | null {
+  const match = task.notes?.match(/(?:^|\n)Class:\s*(.+?)(?:\n|$)/i);
+  return match?.[1]?.trim() || null;
+}
+
+function courseCode(value: string): string | null {
+  return value.trim().match(/^([A-Z]{2,6}\s+\d[A-Z0-9]{2,3})\b/i)?.[1]?.replace(/\s+/g, " ").toUpperCase() ?? null;
+}
+
+function sameCourse(taskClass: string, eventTitle: string): boolean {
+  if (taskClass.trim().toLowerCase() === eventTitle.trim().toLowerCase()) return true;
+  const taskCode = courseCode(taskClass);
+  const eventCode = courseCode(eventTitle);
+  return Boolean(taskCode && eventCode && taskCode === eventCode);
+}
+
 function weekTitle(days: Date[]): string {
   const first = days[0];
   const last = days[6];
@@ -399,8 +415,55 @@ export function WeekView({
     return [...events, ...work].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
   });
   const selectedEntries = entriesByDay[Math.min(selectedDayIndex, 6)] ?? [];
-  const selectedDueTasks = data.tasks.filter((task) => !task.completed && task.due && isSameLocalDay(new Date(task.due), selectedDay));
-  const dueTasksByDay = days.map((day) => data.tasks.filter((task) => !task.completed && task.due && isSameLocalDay(new Date(task.due), day)));
+  const classEntries = entriesByDay
+    .flat()
+    .filter((entry): entry is CalendarEventEntry => entry.kind === "event" && isClassEvent(entry));
+  const classTasksByEntry = new Map<string, LifeOSSnapshot["tasks"][number][]>();
+  const attachedClassTaskIds = new Set<string>();
+
+  for (const task of data.tasks) {
+    if (task.completed) continue;
+    const linkedClass = taskClassTitle(task);
+    if (!linkedClass) continue;
+    const candidates = classEntries.filter((entry) => sameCourse(linkedClass, entry.title));
+    if (candidates.length === 0) continue;
+    const due = task.due && Number.isFinite(Date.parse(task.due)) ? new Date(task.due) : candidates[0].start;
+    const dueDay = startOfLocalDay(due);
+    const chosen = [...candidates].sort((left, right) => {
+      const leftDay = startOfLocalDay(left.start);
+      const rightDay = startOfLocalDay(right.start);
+      const distance = Math.abs(leftDay - dueDay) - Math.abs(rightDay - dueDay);
+      if (distance !== 0) return distance;
+      const leftBefore = leftDay <= dueDay ? 0 : 1;
+      const rightBefore = rightDay <= dueDay ? 0 : 1;
+      if (leftBefore !== rightBefore) return leftBefore - rightBefore;
+      return left.start.getTime() - right.start.getTime();
+    })[0];
+    classTasksByEntry.set(chosen.key, [...(classTasksByEntry.get(chosen.key) ?? []), task]);
+    attachedClassTaskIds.add(task.id);
+  }
+
+  for (const tasksForClass of classTasksByEntry.values()) {
+    tasksForClass.sort((left, right) => {
+      const leftDue = left.due ? Date.parse(left.due) : Number.POSITIVE_INFINITY;
+      const rightDue = right.due ? Date.parse(right.due) : Number.POSITIVE_INFINITY;
+      if (leftDue !== rightDue) return leftDue - rightDue;
+      return left.title.localeCompare(right.title);
+    });
+  }
+
+  const selectedDueTasks = data.tasks.filter((task) => (
+    !task.completed
+    && !attachedClassTaskIds.has(task.id)
+    && task.due
+    && isSameLocalDay(new Date(task.due), selectedDay)
+  ));
+  const dueTasksByDay = days.map((day) => data.tasks.filter((task) => (
+    !task.completed
+    && !attachedClassTaskIds.has(task.id)
+    && task.due
+    && isSameLocalDay(new Date(task.due), day)
+  )));
   const plannedTaskIds = new Set(sessions.map((session) => session.taskId));
   const openCalendarTasks = data.tasks
     .filter((task) => !task.completed)
@@ -416,11 +479,18 @@ export function WeekView({
     ? entriesByDay.map((entries) => entries.filter((entry) => (
         entry.title.toLowerCase().includes(normalizedCalendarSearch)
         || (entry.kind === "event" && (entry.category ?? "").toLowerCase().includes(normalizedCalendarSearch))
+        || (entry.kind === "event" && isClassEvent(entry) && (classTasksByEntry.get(entry.key) ?? []).some((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
       )))
     : entriesByDay;
   const visibleDueTasksByDay = normalizedCalendarSearch
     ? dueTasksByDay.map((tasksForDay) => tasksForDay.filter((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
     : dueTasksByDay;
+  const previewClassTasks = eventPreview && isClassEvent(eventPreview.entry)
+    ? openCalendarTasks.filter((task) => {
+        const linkedClass = taskClassTitle(task);
+        return Boolean(linkedClass && sameCourse(linkedClass, eventPreview.entry.title));
+      })
+    : [];
   const taskPanelTasks = openCalendarTasks.filter((task) => {
     if (taskPanelFilter === "unscheduled") return !task.due;
     if (!task.due) return false;
@@ -1093,44 +1163,89 @@ export function WeekView({
                         const directManipulation = entry.kind === "event" && Boolean(onRescheduleEvent) && !entry.recurring && !isClassEvent(entry);
                         const showTime = !desktopCalendarLayout || laneCount <= 2 || layout.height >= 80;
                         const showCategory = layout.height >= 54 && (!desktopCalendarLayout || laneCount === 1);
+                        const classTasks = entry.kind === "event" && isClassEvent(entry) ? classTasksByEntry.get(entry.key) ?? [] : [];
+                        const visibleClassTasks = classTasks.slice(0, 3);
+                        const hiddenClassTasks = Math.max(0, classTasks.length - visibleClassTasks.length);
                         return (
-                          <button
-                            key={entry.key}
-                            type="button"
-                            className={`${weekStyles.timedEvent} ${entry.kind === "event" ? "week-native-event" : ""}`}
-                            data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
-                            data-calendar-task={entry.kind === "work" || undefined}
-                            data-type={entry.schedulingType}
-                            data-status={entry.kind === "work" ? entry.status : undefined}
-                            data-direct-manipulation={directManipulation || undefined}
-                            data-saving={entry.kind === "event" && savingEventId === entry.eventId || undefined}
-                            data-clipped-start={layout.startsBeforeWindow}
-                            data-clipped-end={layout.endsAfterWindow}
-                            style={{ top: layout.top, height: layout.height, ...desktopPosition, zIndex: 2 + lane }}
-                            title={`${entry.title} · ${formatTime(entry.start, preferences.timeFormat)}–${formatTime(entry.end, preferences.timeFormat)}`}
-                            onPointerDown={(event) => entry.kind === "event" && beginEventGesture(event, entry, index, "move")}
-                            onPointerMove={moveEventGesture}
-                            onPointerUp={finishEventGesture}
-                            onPointerCancel={cancelEventGesture}
-                            onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
-                          >
-                            <strong>{entry.title}</strong>
-                            {showTime && <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>}
-                            {showCategory && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
-                            {directManipulation && (
-                              <i
-                                className="week-native-resize-handle"
-                                aria-hidden="true"
-                                onPointerDown={(event) => {
-                                  event.stopPropagation();
-                                  beginEventGesture(event, entry, index, "resize");
+                          <Fragment key={entry.key}>
+                            <button
+                              type="button"
+                              className={`${weekStyles.timedEvent} ${entry.kind === "event" ? "week-native-event" : ""}`}
+                              data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
+                              data-calendar-task={entry.kind === "work" || undefined}
+                              data-type={entry.schedulingType}
+                              data-status={entry.kind === "work" ? entry.status : undefined}
+                              data-direct-manipulation={directManipulation || undefined}
+                              data-saving={entry.kind === "event" && savingEventId === entry.eventId || undefined}
+                              data-clipped-start={layout.startsBeforeWindow}
+                              data-clipped-end={layout.endsAfterWindow}
+                              data-has-class-tasks={classTasks.length > 0 || undefined}
+                              style={{ top: layout.top, height: layout.height, ...desktopPosition, zIndex: 2 + lane }}
+                              title={`${entry.title} · ${formatTime(entry.start, preferences.timeFormat)}–${formatTime(entry.end, preferences.timeFormat)}`}
+                              onPointerDown={(event) => entry.kind === "event" && beginEventGesture(event, entry, index, "move")}
+                              onPointerMove={moveEventGesture}
+                              onPointerUp={finishEventGesture}
+                              onPointerCancel={cancelEventGesture}
+                              onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+                            >
+                              <strong>{entry.title}</strong>
+                              {showTime && <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>}
+                              {showCategory && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
+                              {directManipulation && (
+                                <i
+                                  className="week-native-resize-handle"
+                                  aria-hidden="true"
+                                  onPointerDown={(event) => {
+                                    event.stopPropagation();
+                                    beginEventGesture(event, entry, index, "resize");
+                                  }}
+                                  onPointerMove={moveEventGesture}
+                                  onPointerUp={finishEventGesture}
+                                  onPointerCancel={cancelEventGesture}
+                                />
+                              )}
+                            </button>
+                            {entry.kind === "event" && classTasks.length > 0 && (
+                              <div
+                                className={weekStyles.classTaskStack}
+                                style={{
+                                  top: layout.top + Math.max(layout.height, 26) + 2,
+                                  ...desktopPosition,
+                                  zIndex: 8 + lane,
                                 }}
-                                onPointerMove={moveEventGesture}
-                                onPointerUp={finishEventGesture}
-                                onPointerCancel={cancelEventGesture}
-                              />
+                                data-class-task-count={classTasks.length}
+                                onPointerDown={(event) => event.stopPropagation()}
+                                onDoubleClick={(event) => event.stopPropagation()}
+                              >
+                                {visibleClassTasks.map((task) => (
+                                  <div className={weekStyles.classTaskChild} key={task.id} data-overdue={taskCalendarLabel(task, now) === "Overdue" || undefined}>
+                                    <button
+                                      type="button"
+                                      className={weekStyles.classTaskChildCheck}
+                                      disabled={!onToggleTask || savingTaskId === task.id}
+                                      onClick={() => void completeCalendarTask(task.id)}
+                                      aria-label={`Mark ${task.title} complete`}
+                                    >
+                                      {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={10} />}
+                                    </button>
+                                    <button type="button" className={weekStyles.classTaskChildBody} onClick={() => onEditTask?.(task.id)} title={task.title}>
+                                      <strong>{task.title}</strong>
+                                      <span>{taskCalendarLabel(task, now)}</span>
+                                    </button>
+                                  </div>
+                                ))}
+                                {hiddenClassTasks > 0 && (
+                                  <button
+                                    type="button"
+                                    className={weekStyles.classTaskMore}
+                                    onClick={(event) => previewEvent(entry, event.currentTarget)}
+                                  >
+                                    +{hiddenClassTasks} more
+                                  </button>
+                                )}
+                              </div>
                             )}
-                          </button>
+                          </Fragment>
                         );
                       })}
                     </div>
@@ -1285,7 +1400,7 @@ export function WeekView({
                 <div className={weekStyles.classTaskCaptureHead}>
                   <div>
                     <strong>Add to To Do</strong>
-                    <span>Defaults to this class day so it stays visible on Calendar.</span>
+                    <span>{previewClassTasks.length > 0 ? `${previewClassTasks.length} open item${previewClassTasks.length === 1 ? "" : "s"} for this class` : "New work will stay attached to this class on Calendar."}</span>
                   </div>
                 </div>
                 <form className={weekStyles.classTaskComposer} onSubmit={submitClassTask}>
@@ -1314,6 +1429,32 @@ export function WeekView({
                     <Plus aria-hidden="true" size={14} /> {classTaskSaving ? "Adding…" : "Add"}
                   </button>
                 </form>
+                {previewClassTasks.length > 0 && (
+                  <div className={weekStyles.classTaskOpenList}>
+                    {previewClassTasks.slice(0, 4).map((task) => (
+                      <div className={weekStyles.classTaskOpenRow} key={task.id}>
+                        <button
+                          type="button"
+                          className={weekStyles.classTaskChildCheck}
+                          disabled={!onToggleTask || savingTaskId === task.id}
+                          onClick={() => void completeCalendarTask(task.id)}
+                          aria-label={`Mark ${task.title} complete`}
+                        >
+                          {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={10} />}
+                        </button>
+                        <button type="button" onClick={() => onEditTask?.(task.id)}>
+                          <strong>{task.title}</strong>
+                          <span>{taskCalendarLabel(task, now)}</span>
+                        </button>
+                      </div>
+                    ))}
+                    {previewClassTasks.length > 4 && onOpenTasks && (
+                      <button type="button" className={weekStyles.classTaskOpenMore} onClick={onOpenTasks}>
+                        View all {previewClassTasks.length}
+                      </button>
+                    )}
+                  </div>
+                )}
               </section>
             ) : (
               <>
