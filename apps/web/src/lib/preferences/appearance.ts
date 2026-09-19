@@ -4,8 +4,8 @@ export const APPEARANCE_STORAGE_KEY = "lifeos.appearance.v1";
 export const APPEARANCE_CHANGE_EVENT = "lifeos:appearance-change";
 
 const THEME_COLORS = {
-  light: "#f5f7f4",
-  dark: "#0f1311",
+  light: "#000000",
+  dark: "#000000",
 } as const;
 
 export function normalizeAppearance(value: unknown): LifeOSAppearance {
@@ -36,7 +36,7 @@ export function applyAppearance(appearance: LifeOSAppearance): "light" | "dark" 
 
   root.dataset.lifeosAppearance = appearance;
   root.dataset.lifeosTheme = applied;
-  root.style.colorScheme = applied;
+  root.style.colorScheme = "dark";
 
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   themeMeta?.setAttribute("content", THEME_COLORS[applied]);
