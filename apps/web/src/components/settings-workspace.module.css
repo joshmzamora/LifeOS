@@ -1,0 +1,119 @@
+.view:global(.settings-view) {
+  width: min(100%, 1320px) !important;
+  max-width: 1320px !important;
+}
+
+.sectionNav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 2px 0 18px;
+  padding: 4px;
+  border: 1px solid var(--native-divider, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+.sectionNav a {
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 13px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sectionNav a:hover,
+.sectionNav a:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.sectionNav a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.sectionNav strong {
+  font-size: 12px;
+  font-weight: 680;
+}
+
+.sectionNav span {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settingsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(340px, 0.8fr);
+  gap: clamp(22px, 3vw, 40px);
+  align-items: start;
+}
+
+.settingsGrid > :global(.settings-section) {
+  min-width: 0;
+  margin-top: 0;
+  scroll-margin-top: 84px;
+}
+
+.calendarSection {
+  position: sticky;
+  top: 20px;
+}
+
+@media (max-width: 960px) {
+  .view:global(.settings-view) {
+    width: min(100%, 780px) !important;
+    max-width: 780px !important;
+  }
+
+  .sectionNav {
+    position: sticky;
+    z-index: 4;
+    top: 8px;
+    margin-bottom: 6px;
+    background: color-mix(in srgb, var(--paper, var(--surface)) 88%, transparent);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 7%, transparent);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  .settingsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .settingsGrid > :global(.settings-section) {
+    scroll-margin-top: 78px;
+  }
+
+  .calendarSection {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .sectionNav {
+    top: 6px;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+  }
+
+  .sectionNav a {
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 9px;
+  }
+
+  .sectionNav span {
+    display: none;
+  }
+}
