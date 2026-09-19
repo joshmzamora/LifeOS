@@ -57,7 +57,7 @@
 
   html[data-lifeos-standalone="true"] body .app-shell .workspace[data-lifeos-scrolled="true"] .view-header {
     border-bottom-color: color-mix(in srgb, var(--line-dark) 52%, transparent);
-    background: rgba(244, 241, 232, .96);
+    background: rgba(10, 10, 10, .96);
     box-shadow: 0 7px 20px rgba(25, 32, 30, .05);
     backdrop-filter: blur(18px) saturate(132%);
     -webkit-backdrop-filter: blur(18px) saturate(132%);
@@ -133,7 +133,7 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--phone-row-radius);
-    background: rgba(255,255,255,.35);
+    background: rgba(10, 10, 10,.35);
     box-shadow: none;
   }
 
