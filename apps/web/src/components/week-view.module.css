@@ -1573,3 +1573,219 @@
     font-size: 10px;
   }
 }
+
+
+/* Upcoming is an overlay on the existing calendar, never a separate view. */
+.viewOptions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.upcomingInlineToggle {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.upcomingInlineToggle[data-active="true"] {
+  border-color: color-mix(in srgb, var(--green) 40%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  color: var(--green);
+}
+
+.upcomingStatus {
+  margin: -2px 0 2px;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.upcomingAllDayGhost {
+  min-width: 0;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 44%, var(--line-dark));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--green) 4%, var(--surface));
+  color: var(--green);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.upcomingGhostEvent {
+  position: absolute;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  overflow: hidden;
+  padding: 4px 6px;
+  border: 1px dashed color-mix(in srgb, var(--green) 48%, var(--line-dark));
+  border-left: 3px dashed color-mix(in srgb, var(--green) 58%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 4%, var(--surface));
+  color: color-mix(in srgb, var(--ink) 88%, var(--green));
+  opacity: .78;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.upcomingGhostEvent:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+}
+
+.upcomingGhostEvent small {
+  color: var(--green);
+  font-size: 8px;
+  font-weight: 760;
+  letter-spacing: .04em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.upcomingGhostEvent strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 690;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcomingGhostEvent span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+.upcomingPreviewSheet {
+  width: min(440px, calc(100vw - 28px));
+}
+
+.upcomingPreview {
+  display: grid;
+  gap: 12px;
+}
+
+.upcomingPreview > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.upcomingPreview > header > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.upcomingPreview > header span {
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.upcomingPreview > header h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.18;
+}
+
+.upcomingPreview > header button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.upcomingPreviewWhen {
+  display: grid;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--surface-muted);
+}
+
+.upcomingPreviewWhen strong {
+  font-size: 11px;
+}
+
+.upcomingPreviewWhen span {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.upcomingPreview > p {
+  margin: 0;
+  color: #a84638;
+  font-size: 10px;
+}
+
+.upcomingPreviewAdd {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .upcomingInlineToggle {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .viewOptions {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .upcomingGhostEvent {
+    padding: 4px 5px;
+  }
+
+  .upcomingGhostEvent strong {
+    font-size: 10px;
+  }
+}
