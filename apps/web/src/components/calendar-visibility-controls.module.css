@@ -28,18 +28,28 @@
 
 :global([data-week-calendar="true"][data-calendar-filter="classes"] [data-category="work"]),
 :global([data-week-calendar="true"][data-calendar-filter="classes"] [data-category="personal"]),
-:global([data-week-calendar="true"][data-calendar-filter="classes"] [data-category="chores"]) {
+:global([data-week-calendar="true"][data-calendar-filter="classes"] [data-category="chores"]),
+:global([data-week-calendar="true"][data-calendar-filter="classes"] [data-calendar-task="true"]) {
   display: none !important;
 }
 
 :global([data-week-calendar="true"][data-calendar-filter="events"] [data-category="class"]),
-:global([data-week-calendar="true"][data-calendar-filter="events"] [data-category="work"]) {
+:global([data-week-calendar="true"][data-calendar-filter="events"] [data-category="work"]),
+:global([data-week-calendar="true"][data-calendar-filter="events"] [data-calendar-task="true"]) {
   display: none !important;
 }
 
 :global([data-week-calendar="true"][data-calendar-filter="work"] [data-category="class"]),
 :global([data-week-calendar="true"][data-calendar-filter="work"] [data-category="personal"]),
-:global([data-week-calendar="true"][data-calendar-filter="work"] [data-category="chores"]) {
+:global([data-week-calendar="true"][data-calendar-filter="work"] [data-category="chores"]),
+:global([data-week-calendar="true"][data-calendar-filter="work"] [data-category="task"]) {
+  display: none !important;
+}
+
+:global([data-week-calendar="true"][data-calendar-filter="tasks"] [data-category="class"]),
+:global([data-week-calendar="true"][data-calendar-filter="tasks"] [data-category="personal"]),
+:global([data-week-calendar="true"][data-calendar-filter="tasks"] [data-category="chores"]),
+:global([data-week-calendar="true"][data-calendar-filter="tasks"] [data-category="work"]:not([data-calendar-task="true"])) {
   display: none !important;
 }
 
@@ -60,5 +70,8 @@
 
   .controls button {
     flex: 0 0 auto;
+    min-height: 34px;
+    padding-inline: 11px;
+    font-size: 12px;
   }
 }

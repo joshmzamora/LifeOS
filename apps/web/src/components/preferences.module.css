@@ -47,6 +47,13 @@
   line-height: 1.5;
 }
 
+@media (min-width: 961px) {
+  .timeRange span,
+  .preferenceNote {
+    font-size: 12px;
+  }
+}
+
 @media (max-width: 620px) {
   .preferenceRow {
     grid-template-columns: 1fr;

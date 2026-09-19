@@ -532,8 +532,10 @@ export function LifeOSApp() {
             onChangeAnchor={changeWeekAnchor}
             onSelectDate={selectFromWeek}
             onAddOnDate={openCalendarAdd}
+            onAddTask={() => openAdd("task")}
             onEditEvent={openEditEvent}
             onEditTask={openEditTask}
+            onToggleTask={(id) => applyTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
             onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
             onRescheduleEvent={rescheduleWeekEvent}
             preferences={preferences}

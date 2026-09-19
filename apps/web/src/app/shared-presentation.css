@@ -243,3 +243,90 @@ body .workspace .unified-more-list > button { min-height: 72px; padding: 14px 0;
 body .workspace .unified-more-list > button strong { font-size: 17px; }
 body .workspace .unified-more-list > button small { font-size: 12px; line-height: 1.4; }
 body .workspace .add-sheet .form-actions > button { min-height: 48px; border-radius: 12px; }
+
+/* Desktop is a working canvas, not a centered phone column. */
+@media (min-width: 900px) {
+  html[data-lifeos-theme="light"] {
+    --ink-soft: #4b5851;
+    --line: #cbd4ce;
+    --line-dark: #aebbb3;
+    --surface-muted: #eaf0ec;
+  }
+
+  html[data-lifeos-theme="dark"] {
+    --ink-soft: #b5bfce;
+    --line: #343d4d;
+    --line-dark: #4b566a;
+    --surface-muted: #181e28;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace {
+    padding: 28px clamp(28px, 2.2vw, 48px) 72px;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace > :is(
+    .week-view,
+    [data-simple-todo-view="true"],
+    .unified-campus-view,
+    .unified-more-view,
+    .settings-view
+  ) {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace :is(input, textarea)::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .hours-schedule {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    align-items: start;
+    gap: 18px;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .hours-facility-rail > div {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    column-gap: 24px;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .hours-toolbar > button,
+  html[data-lifeos-standalone="false"] body .workspace .hours-links,
+  html[data-lifeos-standalone="false"] body .workspace .hours-status {
+    font-size: 12px;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .hours-area-group > header h2 {
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .unified-more-list {
+    width: 100%;
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .unified-more-list > button {
+    min-height: 92px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  html[data-lifeos-standalone="false"] body .workspace .unified-more-list > button:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+@media (min-width: 1680px) {
+  html[data-lifeos-standalone="false"] body .workspace .unified-more-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -498,8 +498,10 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
         <button type="button" disabled={busy === "add" || !draft.trim()} onClick={() => void addChore()}><Plus size={15} aria-hidden="true" /> Add</button>
       </div>
 
-      {renderSection("Personal", personalChores)}
-      {renderSection("Shared suite", sharedChores)}
+      <div className={styles.sectionGrid}>
+        {renderSection("Personal", personalChores)}
+        {renderSection("Shared suite", sharedChores)}
+      </div>
     </div>
   );
 }

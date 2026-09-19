@@ -63,7 +63,7 @@
     background: transparent;
     color: var(--outlook-text);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
@@ -110,7 +110,7 @@
     margin-left: 7px;
     overflow: hidden;
     color: var(--outlook-text);
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 650;
     line-height: 1;
     text-overflow: ellipsis;
@@ -136,7 +136,7 @@
   }
 
   /* Calendar frame ----------------------------------------------------- */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > section[aria-label="Week calendar"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] {
     --week-time-width: 52px;
     width: 100%;
     min-width: 0;
@@ -182,7 +182,7 @@
     grid-column: 1;
     grid-row: 1;
     color: var(--outlook-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
@@ -195,7 +195,7 @@
     grid-row: 1;
     border-radius: 50%;
     color: var(--outlook-text);
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
   }
 
@@ -227,7 +227,7 @@
     padding: 0 7px 0 0;
     border-right: 1px solid var(--outlook-grid-strong);
     color: var(--outlook-muted);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 500;
   }
 
@@ -240,7 +240,7 @@
     min-height: 24px;
     padding: 3px 6px;
     border-radius: 2px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
   }
 
@@ -272,8 +272,8 @@
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
     padding-right: 7px;
     color: var(--outlook-muted);
-    font-size: 9px;
-    font-weight: 400;
+    font-size: 11px;
+    font-weight: 520;
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"] {
@@ -321,7 +321,7 @@
     max-width: 100%;
     overflow: hidden;
     color: inherit;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 650;
     line-height: 1.15;
     white-space: normal;
@@ -332,7 +332,7 @@
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event > span {
     margin-top: 1px;
     color: color-mix(in srgb, currentColor 76%, transparent);
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 450;
     line-height: 1.1;
   }

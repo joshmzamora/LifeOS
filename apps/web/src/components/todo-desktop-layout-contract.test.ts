@@ -7,11 +7,13 @@ function read(relativeUrl: string): string {
 }
 
 describe("desktop To Do layout", () => {
-  it("caps the document width on ultra-wide screens", () => {
+  it("uses the desktop canvas and adds a third column on ultra-wide screens", () => {
     const css = read("./simple-todo-view.module.css");
 
-    expect(css).toContain("width: min(100%, 1320px);");
-    expect(css).toContain("max-width: 1320px;");
+    expect(css).toContain("width: 100%;");
+    expect(css).toContain("max-width: none;");
     expect(css).toContain("grid-template-columns: repeat(2, minmax(360px, 1fr));");
+    expect(css).toContain("@media (min-width: 1800px)");
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
   });
 });

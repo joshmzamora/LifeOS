@@ -15,8 +15,8 @@ describe("responsive settings layout", () => {
     expect(component).toContain('href="#routine-settings"');
     expect(component).toContain('href="#calendar-settings"');
     expect(component).toContain("layoutStyles.settingsGrid");
-    expect(css).toContain("max-width: 1320px !important;");
-    expect(css).toContain("grid-template-columns: minmax(0, 1.7fr) minmax(340px, 0.8fr);");
+    expect(css).toContain("max-width: none !important;");
+    expect(css).toContain("grid-template-columns: minmax(0, 2fr) minmax(400px, 0.9fr);");
     expect(css).toContain("position: sticky;");
   });
 
