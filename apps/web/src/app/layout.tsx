@@ -5,6 +5,7 @@ import { NativeAppChrome } from "@/components/native-app-chrome";
 import "./globals.css";
 import "./lifeos-ui.css";
 import "./mobile-dining-accessibility.css";
+import "./monochrome-theme.css";
 
 export const metadata: Metadata = {
   title: {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   applicationName: "LifeOS",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "LifeOS",
   },
   formatDetection: {
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f4f1e8",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
