@@ -50,7 +50,7 @@ describe("desktop Calendar experience", () => {
     expect(week).toContain('!entry.recurring && !isClassEvent(entry)');
     expect(week).toContain("Add to To Do");
     expect(week).toContain("Type an assignment, exam, or reminder…");
-    expect(week).toContain("Defaults to this class day so it stays visible on Calendar.");
+    expect(week).toContain("New work will stay attached to this class on Calendar.");
     expect(week).toContain("ref={classTaskInput}");
     expect(week).toContain("defaultValue={toDateInputValue(eventPreview.entry.start)}");
     expect(week).toContain('|| toDateInputValue(eventPreview.entry.start)');
@@ -106,5 +106,30 @@ describe("Calendar generated targets", () => {
     expect(week).toContain("isSleepTargetEvent");
     expect(week).toContain("!isSleepTargetEvent(event.title)");
     expect(week).toContain("events: calendarEvents");
+  });
+});
+
+
+describe("Class-linked calendar work", () => {
+  it("attaches class tasks under the nearest course meeting instead of the all-day rail", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain("taskClassTitle");
+    expect(week).toContain("sameCourse");
+    expect(week).toContain("classTasksByEntry");
+    expect(week).toContain("attachedClassTaskIds");
+    expect(week).toContain("!attachedClassTaskIds.has(task.id)");
+    expect(week).toContain("classTaskStack");
+    expect(week).toContain("classTasks.slice(0, 3)");
+    expect(css).toContain(".classTaskStack");
+    expect(css).toContain(".classTaskChild");
+  });
+
+  it("turns the class popup into a compact course work hub", () => {
+    const week = read("./week-view.tsx");
+    expect(week).toContain("previewClassTasks");
+    expect(week).toContain("open item");
+    expect(week).toContain("classTaskOpenList");
   });
 });
