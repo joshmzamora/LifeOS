@@ -4,7 +4,7 @@ import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, X } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, List, ListTodo, Pencil, Plus, Search, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import {
@@ -176,7 +176,9 @@ function saveStoredWeekAnchor(date: Date): void {
 function initialWeekMode(): WeekMode {
   if (typeof window === "undefined") return "calendar";
   try {
-    return window.localStorage.getItem(WEEK_MODE_STORAGE_KEY) === "workload" ? "workload" : "calendar";
+    const stored = window.localStorage.getItem(WEEK_MODE_STORAGE_KEY);
+    if (stored === "upcoming" || stored === "workload") return stored;
+    return "calendar";
   } catch {
     return "calendar";
   }
@@ -498,6 +500,15 @@ export function WeekView({
         return Boolean(linkedClass && sameCourse(linkedClass, eventPreview.entry.title));
       })
     : [];
+  const upcomingDayGroups = days.map((day, index) => {
+    const entries = (entriesByDay[index] ?? []).filter((entry) => {
+      if (!isSameLocalDay(day, now)) return true;
+      return entry.end.getTime() >= now.getTime();
+    });
+    const dueTasks = dueTasksByDay[index] ?? [];
+    return { day, entries, dueTasks };
+  }).filter((group) => group.entries.length > 0 || group.dueTasks.length > 0);
+
   const taskPanelTasks = openCalendarTasks.filter((task) => {
     if (taskPanelFilter === "unscheduled") return !task.due;
     if (!task.due) return false;
@@ -1059,6 +1070,7 @@ export function WeekView({
       <p className="calendar-key"><span data-category="class">Class</span><span data-category="work">Work</span><span data-category="task">Tasks</span><span data-category="personal">Personal</span><span data-category="chores">Chores</span><small>Open space is available time</small></p>
       <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
         <button type="button" data-active={mode === "calendar" && !wholeDay} onClick={() => changeCalendarRange(false)}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
+        <button type="button" data-active={mode === "upcoming"} onClick={() => changeMode("upcoming")}><List aria-hidden="true" size={15} /> Upcoming</button>
         <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
         <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
       </div>
@@ -1346,6 +1358,96 @@ export function WeekView({
           </aside>
         )}
         </div>
+      ) : mode === "upcoming" ? (
+        <section className={weekStyles.upcomingOutline} aria-label="Upcoming schedule">
+          <header className={weekStyles.upcomingOutlineHeader}>
+            <div>
+              <span>Simple view</span>
+              <h2>Upcoming</h2>
+            </div>
+            <p>Classes, events, and due work for this week.</p>
+          </header>
+
+          {upcomingDayGroups.length === 0 ? (
+            <div className={weekStyles.upcomingEmpty}>
+              <Check aria-hidden="true" size={18} />
+              <strong>Nothing else this week</strong>
+              <span>Your upcoming schedule is clear.</span>
+            </div>
+          ) : (
+            <div className={weekStyles.upcomingDays}>
+              {upcomingDayGroups.map(({ day, entries, dueTasks }) => {
+                const today = isSameLocalDay(day, now);
+                const tomorrow = isSameLocalDay(day, addDays(now, 1));
+                return (
+                  <section className={weekStyles.upcomingDay} key={day.toISOString()}>
+                    <header>
+                      <div>
+                        <strong>{today ? "Today" : tomorrow ? "Tomorrow" : day.toLocaleDateString("en", { weekday: "long" })}</strong>
+                        <span>{day.toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
+                      </div>
+                    </header>
+
+                    <div className={weekStyles.upcomingItems}>
+                      {entries.map((entry) => {
+                        const classTasks = entry.kind === "event" && isClassEvent(entry) ? classTasksByEntry.get(entry.key) ?? [] : [];
+                        return (
+                          <div className={weekStyles.upcomingItemGroup} key={entry.key}>
+                            <button
+                              type="button"
+                              className={weekStyles.upcomingItem}
+                              data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
+                              onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+                            >
+                              <span>{isAllDayLike(entry.start, entry.end) ? "All day" : formatTime(entry.start, preferences.timeFormat)}</span>
+                              <div>
+                                <strong>{entry.title}</strong>
+                                <small>
+                                  {entry.kind === "work"
+                                    ? "Planned work"
+                                    : isClassEvent(entry)
+                                      ? "Class"
+                                      : entry.category || "Event"}
+                                </small>
+                              </div>
+                            </button>
+
+                            {classTasks.length > 0 && (
+                              <div className={weekStyles.upcomingClassWork}>
+                                {classTasks.slice(0, 3).map((task) => (
+                                  <button type="button" key={task.id} onClick={() => onEditTask?.(task.id)}>
+                                    <span>↳</span>
+                                    <strong>{task.title}</strong>
+                                    {classTaskCalendarLabel(task, now) && <small>{classTaskCalendarLabel(task, now)}</small>}
+                                  </button>
+                                ))}
+                                {classTasks.length > 3 && (
+                                  <button type="button" className={weekStyles.upcomingMore} onClick={(event) => entry.kind === "event" && previewEvent(entry, event.currentTarget)}>
+                                    +{classTasks.length - 3} more
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {dueTasks.map((task) => (
+                        <button type="button" className={weekStyles.upcomingItem} data-category="task" key={task.id} onClick={() => onEditTask?.(task.id)}>
+                          <span>Due</span>
+                          <div>
+                            <strong>{task.title}</strong>
+                            <small>{task.estimatedMinutes ? `${task.estimatedMinutes} min` : "To Do"}</small>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </section>
       ) : (
         <section className={workloadStyles.workload} aria-label="Weekly workload">
           <div className={workloadStyles.summaryGrid}>
