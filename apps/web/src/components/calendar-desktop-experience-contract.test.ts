@@ -157,6 +157,8 @@ describe("Upcoming events calendar overlay", () => {
     expect(mode).not.toContain('"upcoming"');
     expect(week).not.toContain('changeMode("upcoming")');
     expect(week).toContain("lifeos-outlook-upcoming-toggle");
+    expect(week).toContain("toggleUpcomingOverlay");
+    expect(week).toContain("showUpcoming && upcomingByDay");
     expect(week).toContain("upcomingGhostEvent");
     expect(week).toContain("UPCOMING_PREVIEW_CACHE");
     expect(week).toContain("Add to Calendar");
