@@ -26,6 +26,10 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain("completedTasks.map(renderTask)");
     expect(simpleTodo).toContain('window.addEventListener("keydown", handleUndoDelete, true)');
     expect(simpleTodo).toContain('mutate("create", crypto.randomUUID(), task)');
+    expect(simpleTodo).toContain('event.key === "ArrowDown" || event.key === "ArrowRight"');
+    expect(simpleTodo).toContain('draggable={Boolean(list) && !task.completed');
+    expect(simpleTodo).toContain('data-completing={completingIds.has(task.id)}');
+    expect(simpleTodo).toContain('taskModel = useMemo');
   });
 
   it("shows only one More options disclosure in the standalone mobile task editor", () => {
