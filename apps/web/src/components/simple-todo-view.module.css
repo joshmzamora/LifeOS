@@ -1,7 +1,5 @@
 
 :global(body .workspace):has(.view[data-active-tab]) {
-  background: #000;
-  color: #fff;
 }
 
 :global(.app-shell):has(.view[data-active-tab]) {
@@ -13,13 +11,6 @@
 }
 
 :global(body .workspace) .view {
-  --ink: #fff;
-  --ink-soft: rgba(255, 255, 255, .62);
-  --line: rgba(255, 255, 255, .12);
-  --line-dark: rgba(255, 255, 255, .22);
-  --surface: #000;
-  --paper: #000;
-  --green: #fff;
   width: 100%;
   margin: 0;
   padding: 0 0 24px;
@@ -165,8 +156,8 @@
 }
 
 .docToolbar button:first-child {
-  border-color: color-mix(in srgb, var(--green) 20%, var(--line));
-  background: color-mix(in srgb, var(--green) 7%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 20%, var(--line));
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
 }
 
@@ -244,8 +235,8 @@
 }
 
 .section[data-active="true"] {
-  border-color: color-mix(in srgb, var(--green) 34%, var(--line-dark));
-  background: color-mix(in srgb, var(--green) 3%, var(--surface));
+  border-color: color-mix(in srgb, var(--ink) 34%, var(--line-dark));
+  background: color-mix(in srgb, var(--ink) 3%, var(--surface));
 }
 
 .section[data-empty="true"] {
@@ -424,8 +415,8 @@
 }
 
 .item[data-done="true"] .check::before {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .itemText {
@@ -481,14 +472,14 @@
   min-width: 0;
   min-height: 32px;
   padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--green) 44%, var(--line-dark));
+  border: 1px solid color-mix(in srgb, var(--ink) 44%, var(--line-dark));
   border-radius: 7px;
   outline: 0;
   background: color-mix(in srgb, var(--surface) 74%, transparent);
   color: var(--ink);
   font: inherit;
   font-size: 15px;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 8%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .delete {
@@ -526,9 +517,9 @@
 }
 
 .addRow:focus-within {
-  border-color: color-mix(in srgb, var(--green) 42%, var(--line-dark));
+  border-color: color-mix(in srgb, var(--ink) 42%, var(--line-dark));
   background: color-mix(in srgb, var(--surface) 74%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 7%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 .bullet,
@@ -582,12 +573,12 @@
 }
 
 .addRow button:not(:disabled) {
-  background: color-mix(in srgb, var(--green) 10%, transparent);
-  color: var(--green);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
 }
 
 .addRow button:not(:disabled):hover {
-  background: color-mix(in srgb, var(--green) 16%, transparent);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 .addRow button:active {

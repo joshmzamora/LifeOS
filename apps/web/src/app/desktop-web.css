@@ -8,23 +8,6 @@
 
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] {
-    --paper: #000;
-    --paper-deep: #050505;
-    --surface: #0a0a0a;
-    --surface-raised: #111;
-    --surface-muted: #080808;
-    --ink: #fff;
-    --ink-soft: #a3a3a3;
-    --line: #202020;
-    --line-dark: #343434;
-    --green: #777;
-    --green-soft: #171717;
-    --fixed: #d4d4d4;
-    --fixed-soft: #161616;
-    --flexible: #d4d4d4;
-    --flexible-soft: #141414;
-    --optional: #a3a3a3;
-    --optional-soft: #101010;
     --lifeos-desktop-border: rgba(255, 255, 255, .11);
     --lifeos-desktop-fill: rgba(255, 255, 255, .055);
     --lifeos-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .28);
@@ -65,8 +48,8 @@
     width: 36px;
     height: 36px;
     border-radius: 12px;
-    background: var(--green);
-    color: white;
+    background: #fff;
+    color: #000;
     box-shadow: none;
   }
 
@@ -105,8 +88,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
-    background: var(--green-soft);
-    color: var(--green);
+    background: #fff;
+    color: #000;
     box-shadow: none;
   }
 
@@ -166,12 +149,12 @@
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: var(--green-soft);
-    color: var(--green);
+    background: var(--surface-raised);
+    color: var(--ink);
   }
 
   html[data-lifeos-desktop-web="true"] .desktop-web-tool-primary .desktop-web-tool-icon {
-    background: var(--green);
+    background: var(--ink);
     color: white;
   }
 
@@ -271,7 +254,7 @@
   html[data-lifeos-desktop-web="true"] .eyebrow {
     display: block;
     margin: 0 0 5px;
-    color: var(--green);
+    color: var(--ink);
     font-size: 13px;
     font-weight: 700;
     letter-spacing: -.01em;
@@ -284,14 +267,14 @@
     border: 1px solid var(--lifeos-desktop-border);
     border-radius: 14px;
     background: var(--surface);
-    color: var(--green);
+    color: var(--ink);
     font-size: 12px;
     font-weight: 680;
     box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] .add-button:hover {
-    background: var(--green-soft);
+    background: var(--surface-raised);
   }
 
   html[data-lifeos-desktop-web="true"] .add-button:active {
@@ -360,7 +343,7 @@
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip:hover {
     transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--green) 22%, var(--line));
+    border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip span {
@@ -377,10 +360,10 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] {
-    border-color: var(--green);
-    background: var(--green);
+    border-color: var(--ink);
+    background: var(--ink);
     color: white;
-    box-shadow: 0 6px 15px rgba(16, 81, 63, .14);
+    box-shadow: 0 6px 15px rgba(66, 66, 66, .14);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] :is(span, strong) {
@@ -391,7 +374,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--green) 68%, transparent);
+    background: color-mix(in srgb, var(--ink) 68%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] i {
@@ -415,8 +398,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form > div:focus-within {
-    border-color: color-mix(in srgb, var(--green) 34%, var(--line));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 8%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 34%, var(--line));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea) {
@@ -444,7 +427,7 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form button:last-of-type {
-    background: var(--green);
+    background: var(--ink);
     color: white;
   }
 
@@ -465,7 +448,7 @@
     gap: 15px;
     margin: 0 0 16px;
     padding: 17px 18px;
-    border-left: 4px solid var(--green);
+    border-left: 4px solid var(--ink);
   }
 
   html[data-lifeos-desktop-web="true"] .focus-copy h2 {
@@ -534,7 +517,7 @@
     border: 1px solid var(--lifeos-desktop-border);
     border-radius: 15px;
     background: var(--surface);
-    color: var(--green);
+    color: var(--ink);
     box-shadow: var(--lifeos-desktop-shadow);
   }
 
@@ -585,8 +568,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button[data-active="true"] {
-    border-color: var(--green);
-    background: var(--green);
+    border-color: var(--ink);
+    background: var(--ink);
     color: white;
     font-weight: 700;
   }
@@ -623,7 +606,7 @@
     border: 1px solid var(--lifeos-desktop-border);
     border-radius: 14px;
     background: var(--surface);
-    color: var(--green);
+    color: var(--ink);
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-list="true"] {
@@ -687,8 +670,8 @@
     place-items: center;
     margin-bottom: 18px;
     border-radius: 22px;
-    background: var(--green-soft);
-    color: var(--green);
+    background: var(--surface-raised);
+    color: var(--ink);
     font-size: 31px;
     font-weight: 650;
   }
@@ -716,7 +699,7 @@
     margin: 0;
     padding: 0 22px;
     border-radius: 16px;
-    background: var(--green);
+    background: var(--ink);
     color: white;
     font-size: 14px;
     font-weight: 700;
@@ -753,12 +736,12 @@
     border: 1px solid var(--lifeos-desktop-border);
     border-radius: 14px;
     background: var(--surface);
-    color: var(--green);
+    color: var(--ink);
     box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] > header [class*="controls"] button:hover {
-    background: var(--green-soft);
+    background: var(--surface-raised);
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [aria-label="Week view mode"] {
@@ -786,8 +769,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"] {
-    background: var(--green-soft);
-    color: var(--green);
+    background: var(--surface-raised);
+    color: var(--ink);
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="calendarShell"] {
@@ -820,8 +803,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
-    border-color: var(--green);
-    background: var(--green);
+    border-color: var(--ink);
+    background: var(--ink);
     color: white;
   }
 
@@ -910,7 +893,7 @@
     display: grid;
     place-items: center;
     padding: 28px;
-    background: rgba(20, 32, 27, .18);
+    background: rgba(29, 29, 29, .18);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
   }
@@ -924,7 +907,7 @@
     border: 1px solid var(--lifeos-desktop-border);
     border-radius: 24px;
     background: var(--surface);
-    box-shadow: 0 20px 60px rgba(20, 32, 27, .16);
+    box-shadow: 0 20px 60px rgba(29, 29, 29, .16);
     animation: desktop-sheet-in 160ms cubic-bezier(.22, .72, .2, 1) both;
   }
 
@@ -992,8 +975,8 @@
   html[data-lifeos-desktop-web="true"] .add-sheet input:focus,
   html[data-lifeos-desktop-web="true"] .add-sheet select:focus,
   html[data-lifeos-desktop-web="true"] .add-sheet textarea:focus {
-    border-color: color-mix(in srgb, var(--green) 34%, var(--line));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 8%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 34%, var(--line));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   /* Full-screen feature surfaces retain desktop placement. */

@@ -70,9 +70,8 @@
 @import "./desktop-web-responsive.css";
 @import "./desktop-core-refinement.css";
 
-/* Appearance resolves after every platform layer so light/dark tokens win consistently. */
+/* Appearance behavior only; the palette itself lives in globals.css. */
 @import "./dark-theme.css";
-@import "./neutral-dark-palette.css";
 
 /* Secondary tools keep touch behavior, then resolve onto the shared LifeOS palette. */
 @import "./mobile-secondary-ui.css";

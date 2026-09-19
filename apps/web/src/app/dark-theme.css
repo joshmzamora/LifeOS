@@ -1,45 +1,5 @@
-html[data-lifeos-theme="light"] {
-  --paper: #000;
-  --paper-deep: #050505;
-  --surface: #0a0a0a;
-  --surface-raised: #111;
-  --surface-muted: #080808;
-  --ink: #fff;
-  --ink-soft: #a3a3a3;
-  --line: #202020;
-  --line-dark: #343434;
-  --green: #777;
-  --green-soft: #171717;
-  --fixed: #d4d4d4;
-  --fixed-soft: #161616;
-  --flexible: #d4d4d4;
-  --flexible-soft: #141414;
-  --optional: #a3a3a3;
-  --optional-soft: #101010;
-  --shadow: 0 26px 86px rgba(0, 0, 0, .52);
-  color-scheme: dark;
-  background: var(--paper);
-}
-
+html[data-lifeos-theme="light"],
 html[data-lifeos-theme="dark"] {
-  --paper: #000;
-  --paper-deep: #050505;
-  --surface: #0a0a0a;
-  --surface-raised: #111;
-  --surface-muted: #080808;
-  --ink: #fff;
-  --ink-soft: #a3a3a3;
-  --line: #202020;
-  --line-dark: #343434;
-  --green: #777;
-  --green-soft: #171717;
-  --fixed: #d4d4d4;
-  --fixed-soft: #161616;
-  --flexible: #d4d4d4;
-  --flexible-soft: #141414;
-  --optional: #a3a3a3;
-  --optional-soft: #101010;
-  --shadow: 0 26px 86px rgba(0, 0, 0, .52);
   color-scheme: dark;
   background: var(--paper);
 }
@@ -61,7 +21,7 @@ html[data-lifeos-theme="dark"] .brand-mark,
 html[data-lifeos-theme="dark"] .add-button,
 html[data-lifeos-theme="dark"] .sidebar-add:hover,
 html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
-  background: color-mix(in srgb, var(--green) 34%, var(--paper-deep));
+  background: color-mix(in srgb, var(--ink) 34%, var(--paper-deep));
   color: #000;
 }
 
@@ -174,7 +134,7 @@ html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar
 }
 
 html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
-  background-color: color-mix(in srgb, var(--green) 7%, transparent) !important;
+  background-color: color-mix(in srgb, var(--ink) 7%, transparent) !important;
 }
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar,
@@ -187,8 +147,8 @@ html[data-lifeos-theme="dark"] [data-week-calendar="true"] [role="group"][aria-l
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button[data-active="true"],
 html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button:hover {
-  background: color-mix(in srgb, var(--green-soft) 72%, var(--surface-raised)) !important;
-  color: var(--green) !important;
+  background: color-mix(in srgb, var(--surface-raised) 72%, var(--surface-raised)) !important;
+  color: var(--ink) !important;
 }
 
 html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="fixed"] {
@@ -230,8 +190,8 @@ html[data-lifeos-theme="dark"] .lifeos-calendar-routine[data-type="optional"] {
 }
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-slot-draft {
-  background: color-mix(in srgb, var(--green) 16%, var(--surface-raised)) !important;
-  color: color-mix(in srgb, var(--green) 72%, var(--ink)) !important;
+  background: color-mix(in srgb, var(--ink) 16%, var(--surface-raised)) !important;
+  color: color-mix(in srgb, var(--ink) 72%, var(--ink)) !important;
 }
 
 html[data-lifeos-theme="dark"] .nowLine,
@@ -240,7 +200,7 @@ html[data-lifeos-theme="dark"] [class*="nowLine"] {
 }
 
 html[data-lifeos-theme="dark"] ::selection {
-  background: color-mix(in srgb, var(--green) 30%, transparent);
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
   color: var(--ink);
 }
 
