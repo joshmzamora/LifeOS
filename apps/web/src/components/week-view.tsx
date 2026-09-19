@@ -540,7 +540,7 @@ export function WeekView({
     : [];
   const upcomingByDay = days.map((day) => visibleUpcomingEvents.filter((event) => isSameLocalDay(new Date(event.start), day)));
   const upcomingTimedLayoutByDay = upcomingByDay.map((eventsForDay) =>
-    layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), focusedDayIndex !== null ? 3 : 2));
+    layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2));
   const previewClassTasks = eventPreview && isClassEvent(eventPreview.entry)
     ? openCalendarTasks.filter((task) => {
         const linkedClass = taskClassTitle(task);
@@ -1398,7 +1398,8 @@ export function WeekView({
                         const start = new Date(overflow.start);
                         const end = new Date(overflow.end);
                         const layout = layoutTimedEntry(start, end, visibleWindow);
-                        if (!layout || overflow.hiddenEvents.length === 0) return null;
+                        const firstHidden = overflow.hiddenEvents[0];
+                        if (!layout || !firstHidden) return null;
                         const focused = focusedDayIndex === index;
                         const realEventsPresent = timedEntries.length > 0;
                         const regionLeft = focused ? 68 : realEventsPresent ? 54 : 5;
@@ -1420,7 +1421,7 @@ export function WeekView({
                             onDoubleClick={(eventClick) => eventClick.stopPropagation()}
                             onClick={(eventClick) => {
                               eventClick.stopPropagation();
-                              setSelectedUpcoming(overflow.hiddenEvents[0]);
+                              setSelectedUpcoming(firstHidden);
                             }}
                             title={overflow.hiddenEvents.map((event) => event.title).join(", ")}
                           >
