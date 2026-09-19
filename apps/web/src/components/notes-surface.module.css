@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #f2f1ec;
-  color: #19201e;
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--sans, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
 }
 
@@ -37,7 +37,7 @@
   border: 0;
   border-radius: 50%;
   background: rgba(118, 118, 128, .1);
-  color: #19201e;
+  color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -57,12 +57,12 @@
 }
 
 .topbarTitle small {
-  color: #747a76;
+  color: var(--ink-soft);
   font-size: 10px;
   font-weight: 650;
 }
 
-.topbarTitle small[data-state="offline"] { color: #a45b3e; }
+.topbarTitle small[data-state="offline"] { color: var(--ink-soft); }
 
 .topbarActions {
   display: flex;
@@ -79,8 +79,8 @@
   justify-content: center;
   gap: 6px;
   border-radius: 14px;
-  background: #173f38;
-  color: #fffdf7;
+  background: var(--ink);
+  color: var(--surface);
   font-size: 12px;
   font-weight: 740;
 }
@@ -124,7 +124,7 @@
 }
 
 .listHeader small {
-  color: #767c78;
+  color: var(--ink-soft);
   font-size: 10px;
 }
 
@@ -137,7 +137,7 @@
   padding: 0 11px;
   border-radius: 11px;
   background: rgba(255, 255, 255, .64);
-  color: #858a87;
+  color: var(--ink-soft);
 }
 
 .searchBox input {
@@ -147,7 +147,7 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #19201e;
+  color: var(--ink);
   font: inherit;
   font-size: 12px;
 }
@@ -177,7 +177,7 @@
   border: 0;
   border-radius: 13px;
   background: transparent;
-  color: #19201e;
+  color: var(--ink);
   text-align: left;
 }
 
@@ -193,7 +193,7 @@
   place-items: center;
   border-radius: 11px;
   background: rgba(23, 63, 56, .1);
-  color: #173f38;
+  color: var(--ink);
 }
 
 .noteItemCopy {
@@ -212,7 +212,7 @@
 
 .noteItemCopy small,
 .noteItemTime {
-  color: #7e8480;
+  color: var(--ink-soft);
   font-size: 9px;
 }
 
@@ -225,7 +225,7 @@
 
 .emptyList {
   padding: 24px 14px;
-  color: #7b817d;
+  color: var(--ink-soft);
   font-size: 11px;
   line-height: 1.5;
   text-align: center;
@@ -238,7 +238,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #f5f4ef;
+  background: var(--surface-raised);
 }
 
 .editorHeader {
@@ -271,7 +271,7 @@
   place-items: center;
   border-radius: 10px;
   background: rgba(23, 63, 56, .09);
-  color: #173f38;
+  color: var(--ink);
 }
 
 .editorIdentity > div {
@@ -290,7 +290,7 @@
 }
 
 .editorIdentity small {
-  color: #818682;
+  color: var(--ink-soft);
   font-size: 9px;
 }
 
@@ -308,7 +308,7 @@
 
 .editorActions > button[data-active="true"] {
   background: rgba(23, 63, 56, .12);
-  color: #173f38;
+  color: var(--ink);
 }
 
 .linkChips {
@@ -332,7 +332,7 @@
   padding: 5px 8px;
   border-radius: 999px;
   background: rgba(23, 63, 56, .08);
-  color: #315a52;
+  color: var(--ink-soft);
   font-size: 9px;
   font-weight: 680;
   white-space: nowrap;
@@ -384,7 +384,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: #19201e;
+  color: var(--ink);
   text-align: left;
 }
 
@@ -397,12 +397,12 @@
   place-items: center;
   border-radius: 9px;
   background: rgba(23, 63, 56, .08);
-  color: #173f38;
+  color: var(--ink);
 }
 
 .linkOptions > button > span:last-child { display: grid; gap: 1px; }
 .linkOptions strong { font-size: 11px; }
-.linkOptions small { color: #7d827f; font-size: 8px; text-transform: capitalize; }
+.linkOptions small { color: var(--ink-soft); font-size: 8px; text-transform: capitalize; }
 
 .handwritingArea {
   min-height: 0;
@@ -445,11 +445,11 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #5f6763;
+  color: var(--ink-soft);
 }
 
 .toolGroup button[data-active="true"] {
-  background: #173f38;
+  background: var(--ink);
   color: white;
 }
 
@@ -458,7 +458,7 @@
 
 .pageControls span {
   min-width: 48px;
-  color: #6e7571;
+  color: var(--ink-soft);
   font-size: 10px;
   font-weight: 690;
   text-align: center;
@@ -472,7 +472,7 @@
   padding: 22px 26px 34px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #e9e7e0;
+  background: var(--line);
 }
 
 .paper {
@@ -485,7 +485,7 @@
   border-radius: 3px;
   background:
     linear-gradient(90deg, transparent 61px, rgba(202, 99, 83, .18) 62px, transparent 63px),
-    repeating-linear-gradient(180deg, #fffefa 0, #fffefa 39px, rgba(74, 114, 143, .11) 40px);
+    repeating-linear-gradient(180deg, var(--surface) 0, var(--surface) 39px, rgba(74, 114, 143, .11) 40px);
   box-shadow: 0 9px 30px rgba(50, 49, 43, .1), 0 1px 3px rgba(50,49,43,.08);
 }
 
@@ -510,7 +510,7 @@
   border: 1px solid rgba(255,255,255,.7);
   border-radius: 11px;
   background: rgba(255,255,255,.84);
-  color: #69706c;
+  color: var(--ink-soft);
   font-size: 9px;
   box-shadow: 0 6px 18px rgba(25,32,30,.08);
 }
@@ -547,7 +547,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #b94d42;
+  background: #b3b3b3;
   color: white;
   box-shadow: 0 10px 30px rgba(142, 54, 48, .2), inset 0 0 0 7px rgba(255,255,255,.14);
 }
@@ -563,7 +563,7 @@
   letter-spacing: -.025em;
 }
 
-.voiceHero small { color: #777d79; font-size: 11px; }
+.voiceHero small { color: var(--ink-soft); font-size: 11px; }
 
 .audioPlayer {
   width: 100%;
@@ -582,7 +582,7 @@
 .liveTranscript > span {
   display: block;
   margin-bottom: 8px;
-  color: #737a76;
+  color: var(--ink-soft);
   font-size: 9px;
   font-weight: 760;
   letter-spacing: .1em;
@@ -592,7 +592,7 @@
 .transcriptCard p,
 .liveTranscript p {
   margin: 0;
-  color: #27302d;
+  color: var(--ink);
   font-size: 15px;
   line-height: 1.65;
   white-space: pre-wrap;
@@ -611,17 +611,17 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  color: #59605c;
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
-.recordingStatus strong { color: #19201e; font-variant-numeric: tabular-nums; }
+.recordingStatus strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .recordingDot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #b94d42;
+  background: #b3b3b3;
   box-shadow: 0 0 0 5px rgba(185,77,66,.1);
 }
 
@@ -633,7 +633,7 @@
   gap: 5px;
   padding: 18px;
   border-radius: 24px;
-  background: #173f38;
+  background: var(--ink);
   overflow: hidden;
 }
 
@@ -657,7 +657,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 15px;
-  background: #173f38;
+  background: var(--ink);
   color: white;
   font-size: 13px;
   font-weight: 740;
@@ -665,7 +665,7 @@
 
 .stopButton {
   min-width: 128px;
-  background: #b94d42;
+  background: #b3b3b3;
 }
 
 .voicePlayback {
@@ -681,7 +681,7 @@
   place-items: center;
   border-radius: 24px;
   background: rgba(23, 63, 56, .1);
-  color: #173f38;
+  color: var(--ink);
 }
 
 .voicePlayback > strong { font-size: 24px; }
@@ -696,12 +696,12 @@
   justify-content: center;
   gap: 10px;
   padding: 30px;
-  color: #173f38;
+  color: var(--ink);
   text-align: center;
 }
 
 .emptyEditor strong { margin-top: 6px; font-size: 20px; }
-.emptyEditor p { max-width: 360px; margin: 0; color: #747b77; font-size: 12px; line-height: 1.5; }
+.emptyEditor p { max-width: 360px; margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
 .emptyEditor button {
   min-height: 48px;
   display: inline-flex;
@@ -711,7 +711,7 @@
   padding: 0 16px;
   border: 0;
   border-radius: 14px;
-  background: #173f38;
+  background: var(--ink);
   color: white;
   font-weight: 720;
 }
@@ -757,7 +757,7 @@
   .body[data-list="false"] .noteList { display: none; }
   .body[data-list="true"] .editor { display: none; }
 
-  .noteList { background: #f2f1ec; }
+  .noteList { background: var(--paper); }
   .noteItems { padding-inline: 10px; }
   .noteItems > button { min-height: 70px; }
 
