@@ -1,7 +1,7 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { summarizeWeekLoad, type DayLoad } from "./week-load";
 
-export type WeekMode = "calendar" | "upcoming" | "workload";
+export type WeekMode = "calendar" | "workload";
 
 export interface WeekWorkloadSummary {
   days: DayLoad[];
