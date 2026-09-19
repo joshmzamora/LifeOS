@@ -280,3 +280,34 @@ describe("Focused-day Upcoming card size", () => {
     expect(css).toContain("font-size: 12px;");
   });
 });
+
+
+describe("Zero-click focused calendar flow", () => {
+  it("opens desktop Calendar directly into focused Upcoming mode with inline filters", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("desktopInitialFocusApplied");
+    expect(week).toContain("setFocusedDayIndex(selectedDayIndex)");
+    expect(week).toContain("setShowUpcoming(true)");
+    expect(week).toContain("setTaskPanelOpen(false)");
+    expect(week).toContain("lifeos-outlook-upcoming-filters");
+    expect(css).toContain(".upcomingQuickFilters");
+    expect(desktop).toContain(".lifeos-outlook-upcoming-filters");
+  });
+
+  it("uses the full Upcoming half for the visible card and scales hours to fill the screen", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("timelineViewportHeight");
+    expect(week).toContain("timelineViewportHeight / visibleHourCount");
+    expect(week).toContain("\"--week-hour-height\": hourHeight + \"px\"");
+    expect(week).toContain("const laneWidth = focused ? regionWidth");
+    expect(week).toContain("left: \"calc(99% - 92px)\"");
+    expect(css).toContain("var(--week-hour-height, 64px)");
+    expect(desktop).toContain("height: calc(100dvh - 154px);");
+  });
+});
