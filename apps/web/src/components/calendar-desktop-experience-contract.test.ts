@@ -34,7 +34,7 @@ describe("desktop Calendar experience", () => {
     const week = read("./week-view.tsx");
     const css = read("../app/desktop-calendar-outlook-final.css");
 
-    expect(week).toContain('placeholder="Search week"');
+    expect(week).toContain('placeholder={calendarScale === "month" ? "Search month" : "Search week"}');
     expect(week).toContain('if (event.key === "/" && !typing)');
     expect(week).toContain('".lifeos-outlook-new-event"');
     expect(css).toContain(".lifeos-outlook-search");
@@ -183,6 +183,26 @@ describe("Upcoming overlay readability", () => {
 });
 
 
+describe("Calendar month view", () => {
+  it("renders a six-week month grid with events, due tasks, navigation, search, and add actions", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain('type CalendarScale = "week" | "month"');
+    expect(week).toContain('calendarScale === "month"');
+    expect(week).toContain("monthDays = Array.from({ length: 42 }");
+    expect(week).toContain("monthOccurrences");
+    expect(week).toContain("visibleMonthDueTasksByDay");
+    expect(week).toContain('aria-label="Month view"');
+    expect(week).toContain('changeCalendarScale("week", day)');
+    expect(css).toContain(".monthView");
+    expect(css).toContain(".monthGrid");
+    expect(css).toContain("grid-template-columns: repeat(7, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-rows: repeat(6");
+  });
+});
+
+
 describe("Calendar day focus", () => {
   it("expands a clicked desktop day into the full calendar canvas and returns with Week", () => {
     const week = read("./week-view.tsx");
@@ -192,7 +212,7 @@ describe("Calendar day focus", () => {
     expect(week).toContain("moveCalendarPeriod");
     expect(week).toContain('data-day-focus={focusedDayIndex !== null || undefined}');
     expect(week).toContain('data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}');
-    expect(week).toContain('focusedDayIndex === null ? "Week" : "← Week"');
+    expect(week).toContain('calendarScale === "week" && focusedDayIndex !== null ? "← Week" : "Week"');
     expect(week).toContain("taskPanelOpen && focusedDayIndex === null");
     expect(css).toContain('.calendarShell[data-day-focus="true"] .dayColumns');
     expect(css).toContain('[data-focus-hidden="true"]');
