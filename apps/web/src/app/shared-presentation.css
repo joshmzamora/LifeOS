@@ -246,20 +246,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
 
 /* Desktop is a working canvas, not a centered phone column. */
 @media (min-width: 900px) {
-  html[data-lifeos-theme="light"] {
-    --ink-soft: #4b5851;
-    --line: #cbd4ce;
-    --line-dark: #aebbb3;
-    --surface-muted: #eaf0ec;
-  }
-
-  html[data-lifeos-theme="dark"] {
-    --ink-soft: #b5bfce;
-    --line: #343d4d;
-    --line-dark: #4b566a;
-    --surface-muted: #181e28;
-  }
-
   html[data-lifeos-standalone="false"] body .workspace {
     padding: 28px clamp(28px, 2.2vw, 48px) 72px;
   }
