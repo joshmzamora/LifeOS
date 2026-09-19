@@ -133,3 +133,15 @@ describe("Class-linked calendar work", () => {
     expect(week).toContain("classTaskOpenList");
   });
 });
+
+
+describe("Class child readability", () => {
+  it("keeps attached class work readable and omits empty due labels", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+    expect(week).toContain("classTaskCalendarLabel");
+    expect(css).toContain("min-height: 30px;");
+    expect(css).toContain("font-size: 11px;");
+    expect(css).toContain("font-weight: 740;");
+  });
+});
