@@ -536,6 +536,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         onDrop={event => {
           if (!list) return;
           event.preventDefault();
+          event.stopPropagation();
           const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
           if (draggedId && draggedId !== task.id) void moveTask(draggedId, list, task.id);
         }}
