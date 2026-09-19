@@ -449,6 +449,22 @@ export function LifeOSApp() {
     }
   }, [applyStoreProposal, preferences, proposeTaskStore, refreshStore, selectedDate, toggleTaskStore]);
 
+  const createClassTask = useCallback(async (classTitle: string, taskTitle: string, dueDate?: string): Promise<void> => {
+    const proposal = await proposeTaskStore({
+      title: taskTitle,
+      due: dueDate ? new Date(`${dueDate}T23:59:59.999`).toISOString() : undefined,
+      priority: "normal",
+      schedulingType: "flexible",
+      notes: `Class: ${classTitle}`,
+    }, "capture", selectedDate, preferences);
+    if (proposal.status !== "ready_for_review") {
+      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that class task.");
+    }
+    const applied = await applyStoreProposal(proposal.id);
+    setLastChange({ ...applied, summary: `Added ${taskTitle} to To Do for ${classTitle}.` });
+    setChangeError(null);
+  }, [applyStoreProposal, preferences, proposeTaskStore, selectedDate]);
+
   const planSelectedDay = useCallback(async (): Promise<void> => { setPlanOpen(true); }, []);
 
   async function applyNotificationProposal() {
@@ -533,6 +549,7 @@ export function LifeOSApp() {
             onSelectDate={selectFromWeek}
             onAddOnDate={openCalendarAdd}
             onAddTask={() => openAdd("task")}
+            onCreateClassTask={createClassTask}
             onOpenTasks={() => changeActiveView("todo")}
             onEditEvent={openEditEvent}
             onEditTask={openEditTask}
