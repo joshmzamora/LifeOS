@@ -198,3 +198,20 @@ describe("Calendar day focus", () => {
     expect(css).toContain('[data-focus-hidden="true"]');
   });
 });
+
+
+describe("Focused-day overlap layout", () => {
+  it("separates real schedule and overlapping upcoming suggestions into readable lanes", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain("layoutUpcomingTimedEvents");
+    expect(week).toContain("upcomingTimedLayoutByDay");
+    expect(week).toContain("hasFocusedUpcoming");
+    expect(week).toContain('data-upcoming-split=');
+    expect(week).toContain("upcomingOverflowEvent");
+    expect(css).toContain(".upcomingOverflowEvent");
+    expect(css).toContain('content: "Upcoming"');
+    expect(css).toContain("left: 67%");
+  });
+});
