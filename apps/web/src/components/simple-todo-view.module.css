@@ -1,11 +1,3 @@
-
-:global(body .workspace):has(.view[data-active-tab]) {
-}
-
-:global(.app-shell):has(.view[data-active-tab]) {
-  background: #000;
-}
-
 .view :global(*) {
   scrollbar-color: rgba(255, 255, 255, .24) #000;
 }
@@ -14,8 +6,6 @@
   width: 100%;
   margin: 0;
   padding: 0 0 24px;
-  background: #000;
-  color: #fff;
   font-family: Arial, "Helvetica Neue", sans-serif;
   font-size: 15px;
 }
