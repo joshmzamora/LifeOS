@@ -11,18 +11,9 @@
     --lifeos-mobile-gutter: 16px;
     --lifeos-mobile-touch: 48px;
     --lifeos-mobile-radius: 16px;
-    --paper: #f7f5ef;
-    --paper-deep: #eeece5;
-    --surface: #fffef9;
-    --ink: #14201b;
-    --ink-soft: #6b746f;
-    --line: #dfded7;
-    --line-dark: #cbc9c1;
-    --green: #10513f;
-    --green-soft: #e4efe9;
-    --lifeos-mobile-border: rgba(20, 32, 27, .105);
-    --lifeos-mobile-fill: rgba(20, 32, 27, .055);
-    --lifeos-mobile-shadow: 0 4px 14px rgba(20, 32, 27, .045);
+    --lifeos-mobile-border: rgba(255, 255, 255, .105);
+    --lifeos-mobile-fill: rgba(255, 255, 255, .055);
+    --lifeos-mobile-shadow: 0 4px 14px rgba(0, 0, 0, .28);
   }
 
   html[data-lifeos-standalone="true"],
@@ -65,8 +56,8 @@
     padding: 4px !important;
     border: 1px solid var(--lifeos-mobile-border) !important;
     border-radius: 19px !important;
-    background: rgba(255, 254, 249, .965) !important;
-    box-shadow: 0 5px 16px rgba(20, 32, 27, .065) !important;
+    background: rgba(10, 10, 10, .965) !important;
+    box-shadow: 0 5px 16px rgba(255, 255, 255, .065) !important;
     backdrop-filter: blur(10px) saturate(104%) !important;
     -webkit-backdrop-filter: blur(10px) saturate(104%) !important;
   }
@@ -732,7 +723,7 @@
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"] {
     background: var(--surface) !important;
     color: var(--ink) !important;
-    box-shadow: 0 1px 3px rgba(20, 32, 27, .055) !important;
+    box-shadow: 0 1px 3px rgba(255, 255, 255, .055) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
