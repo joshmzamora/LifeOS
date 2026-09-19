@@ -3,9 +3,9 @@
 }
 
 .app {
-  --utd-green: #154734;
-  --utd-green-deep: #0d3728;
-  --utd-orange: #e87500;
+  --utd-green: var(--ink);
+  --utd-green-deep: var(--ink);
+  --utd-orange: #ffffff;
   width: 100%;
   min-width: 0;
   padding-bottom: 28px;
@@ -208,7 +208,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2e8b57;
+  background: var(--ink-soft);
   box-shadow: 0 0 0 3px rgba(46,139,87,.09);
 }
 
