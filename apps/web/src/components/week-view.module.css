@@ -59,12 +59,12 @@
 }
 
 .controls button:hover {
-  background: color-mix(in srgb, var(--surface-raised, white) 72%, transparent);
+  background: color-mix(in srgb, var(--surface-raised, var(--paper)) 72%, transparent);
 }
 
 .controls button:active {
   transform: scale(.93);
-  background: color-mix(in srgb, var(--green) 9%, white);
+  background: color-mix(in srgb, var(--green) 9%, var(--paper));
 }
 
 .todayJump {
@@ -84,7 +84,7 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line-dark) 54%, transparent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  background: color-mix(in srgb, var(--surface) 94%, var(--paper));
   box-shadow: 0 14px 38px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.8);
 }
 
@@ -103,7 +103,7 @@
   position: relative;
   z-index: 8;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  background: color-mix(in srgb, var(--surface) 91%, rgba(255,255,255,.7));
+  background: color-mix(in srgb, var(--surface) 91%, rgba(10, 10, 10,.7));
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
@@ -202,7 +202,7 @@
   position: relative;
   z-index: 7;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
-  background: color-mix(in srgb, var(--surface) 96%, white);
+  background: color-mix(in srgb, var(--surface) 96%, var(--paper));
 }
 
 .allDayLabel {
@@ -360,7 +360,7 @@
   inset: 0 auto 0 0;
   z-index: 4;
   border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  background: color-mix(in srgb, var(--surface) 97%, white);
+  background: color-mix(in srgb, var(--surface) 97%, var(--paper));
 }
 
 .timeRail span {
@@ -527,7 +527,7 @@
   left: 0;
   right: 0;
   z-index: 20;
-  background: #ff3b30;
+  background: #ffffff;
   box-shadow: 0 0 0 .25px rgba(255,59,48,.16);
   pointer-events: none;
 }
@@ -539,7 +539,7 @@
   left: -4px;
   top: 50%;
   border-radius: 50%;
-  background: #ff3b30;
+  background: #ffffff;
   transform: translateY(-50%);
 }
 
@@ -631,7 +631,7 @@
   }
 
   :global(html[data-lifeos-standalone="true"]) .headerAdd {
-    background: color-mix(in srgb, var(--green) 11%, white) !important;
+    background: color-mix(in srgb, var(--green) 11%, var(--paper)) !important;
     color: var(--green) !important;
     box-shadow: none;
   }
@@ -671,7 +671,7 @@
   }
 
   :global(html[data-lifeos-standalone="true"]) .dayTab[data-selected="true"] {
-    background: rgba(255,255,255,.68);
+    background: rgba(10, 10, 10,.68);
     box-shadow: 0 2px 8px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.9);
   }
 
@@ -724,13 +724,13 @@
     overflow-x: hidden;
     border-top: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
-    background: color-mix(in srgb, var(--surface) 96%, white);
+    background: color-mix(in srgb, var(--surface) 96%, var(--paper));
     scroll-behavior: smooth;
   }
 
   :global(html[data-lifeos-standalone="true"]) .timeRail {
     width: var(--week-time-width);
-    background: color-mix(in srgb, var(--paper) 75%, white);
+    background: color-mix(in srgb, var(--paper) 75%, var(--paper));
   }
 
   :global(html[data-lifeos-standalone="true"]) .timeRail span {
@@ -803,7 +803,7 @@
     gap: 5px;
     border: 0;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--green) 10%, white);
+    background: color-mix(in srgb, var(--green) 10%, var(--paper));
     color: var(--green);
     font: inherit;
     font-size: 11px;
@@ -1058,7 +1058,7 @@
   }
 
   .taskPanelList li[data-overdue="true"] .taskPanelTask span {
-    color: #c34d3e;
+    color: #b3b3b3;
   }
 
   .taskPanelTask {
@@ -1325,7 +1325,7 @@
 .classTaskComposer > p {
   grid-column: 1 / -1;
   margin: 0;
-  color: #a84638;
+  color: #9a9a9a;
   font-size: 10px;
   line-height: 1.35;
 }
@@ -1412,7 +1412,7 @@
 }
 
 .classTaskChild[data-overdue="true"] {
-  border-left-color: #c34d3e;
+  border-left-color: #b3b3b3;
 }
 
 .classTaskChildCheck {
@@ -1807,7 +1807,7 @@
 
 .upcomingPreview > p {
   margin: 0;
-  color: #a84638;
+  color: #9a9a9a;
   font-size: 10px;
 }
 
