@@ -679,8 +679,8 @@
   }
 
   :global(body .workspace) .view {
-    width: 100%;
-    max-width: none;
+    width: min(100%, 1320px);
+    max-width: 1320px;
     min-height: calc(100svh - 50px);
     margin: 0;
     padding: 0;
