@@ -1226,7 +1226,7 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
     width: 220px !important;
     padding: 18px 12px !important;
     border-right: 1px solid var(--lifeos-ui-divider) !important;
-    background: color-mix(in srgb, var(--lifeos-ui-bg) 97%, white) !important;
+    background: color-mix(in srgb, var(--lifeos-ui-bg) 97%, var(--paper)) !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
