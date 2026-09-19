@@ -5,7 +5,7 @@ import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
@@ -380,6 +380,7 @@ export function WeekView({
   const [wholeDay, setWholeDay] = useState(initialWholeDay);
   const [now, setNow] = useState(() => new Date());
   const [desktopCalendarLayout, setDesktopCalendarLayout] = useState(false);
+  const [timelineViewportHeight, setTimelineViewportHeight] = useState(0);
   const [eventPreview, setEventPreview] = useState<EventPreview | null>(null);
   const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
   const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null);
@@ -410,6 +411,7 @@ export function WeekView({
   });
   const selectedDay = days[Math.min(selectedDayIndex, 6)] ?? days[0];
   const restoredAnchor = useRef(false);
+  const desktopInitialFocusApplied = useRef(false);
   const timelineScroll = useRef<HTMLDivElement | null>(null);
   const timelineRoot = useRef<HTMLDivElement | null>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
@@ -578,7 +580,11 @@ export function WeekView({
   const visibleWindow = !wholeDay && focusedDayIndex !== null
     ? smartFocusedDayWindow(focusedRanges, baseVisibleWindow)
     : baseVisibleWindow;
-  const timelineHeight = ((visibleWindow.endMinute - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT;
+  const visibleHourCount = Math.max(1, (visibleWindow.endMinute - visibleWindow.startMinute) / 60);
+  const hourHeight = desktopCalendarLayout && focusedDayIndex !== null && timelineViewportHeight > 0
+    ? Math.min(96, Math.max(WEEK_HOUR_HEIGHT, timelineViewportHeight / visibleHourCount))
+    : WEEK_HOUR_HEIGHT;
+  const timelineHeight = visibleHourCount * hourHeight;
   const previewClassTasks = eventPreview && isClassEvent(eventPreview.entry)
     ? openCalendarTasks.filter((task) => {
         const linkedClass = taskClassTitle(task);
@@ -645,6 +651,33 @@ export function WeekView({
   }, []);
 
   useEffect(() => {
+    if (!desktopCalendarLayout || desktopInitialFocusApplied.current) return;
+    desktopInitialFocusApplied.current = true;
+    setFocusedDayIndex(selectedDayIndex);
+    setShowUpcoming(true);
+    setTaskPanelOpen(false);
+    setWholeDay(false);
+    autoScrolledWeek.current = null;
+  }, [desktopCalendarLayout, selectedDayIndex]);
+
+  useEffect(() => {
+    if (!desktopCalendarLayout || focusedDayIndex === null) {
+      setTimelineViewportHeight(0);
+      return;
+    }
+    const measure = () => {
+      const height = timelineScroll.current?.clientHeight ?? 0;
+      setTimelineViewportHeight((current) => Math.abs(current - height) >= 1 ? height : current);
+    };
+    const frame = window.requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+    };
+  }, [desktopCalendarLayout, focusedDayIndex, showUpcoming, wholeDay]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
@@ -709,8 +742,8 @@ export function WeekView({
       const element = timelineScroll.current;
       if (!element) return;
       const todayIndex = days.findIndex((day) => isSameLocalDay(day, now));
-      const nowTop = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
-      const planningStart = Math.max(0, ((Math.max(visibleWindow.startMinute, 8 * 60) - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT - 54);
+      const nowTop = todayIndex >= 0 ? currentTimeTop(now, visibleWindow, hourHeight) : null;
+      const planningStart = Math.max(0, ((Math.max(visibleWindow.startMinute, 8 * 60) - visibleWindow.startMinute) / 60) * hourHeight - 54);
       element.scrollTop = Math.max(0, (nowTop ?? planningStart) - 120);
       autoScrolledWeek.current = weekKey;
     });
@@ -821,7 +854,7 @@ export function WeekView({
   function dateForSlot(day: Date, column: HTMLDivElement, clientY: number): Date {
     const rect = column.getBoundingClientRect();
     const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
-    const rawMinute = visibleWindow.startMinute + (y / WEEK_HOUR_HEIGHT) * 60;
+    const rawMinute = visibleWindow.startMinute + (y / hourHeight) * 60;
     const snappedMinute = Math.max(0, Math.min(24 * 60 - 15, Math.round(rawMinute / 15) * 15));
     const date = new Date(day);
     date.setHours(Math.floor(snappedMinute / 60), snappedMinute % 60, 0, 0);
@@ -847,8 +880,8 @@ export function WeekView({
       dayKey: gesture.day.toDateString(),
       start,
       end,
-      top: ((startMinute - visibleWindow.startMinute) / 60) * WEEK_HOUR_HEIGHT,
-      height: Math.max(18, (durationMinutes / 60) * WEEK_HOUR_HEIGHT),
+      top: ((startMinute - visibleWindow.startMinute) / 60) * hourHeight,
+      height: Math.max(18, (durationMinutes / 60) * hourHeight),
     };
   }
 
@@ -1016,7 +1049,7 @@ export function WeekView({
     const dayIndex = gesture.mode === "resize"
       ? gesture.originalDayIndex
       : targetDayIndex(clientX, gesture.originalDayIndex);
-    const minuteAtPointer = visibleWindow.startMinute + ((clientY - columnsRect.top) / WEEK_HOUR_HEIGHT) * 60;
+    const minuteAtPointer = visibleWindow.startMinute + ((clientY - columnsRect.top) / hourHeight) * 60;
     const range = gesture.mode === "resize"
       ? resizeCalendarRange(gesture.entry.start, minuteAtPointer, visibleWindow)
       : moveCalendarRange(
@@ -1026,7 +1059,7 @@ export function WeekView({
           minuteAtPointer - gesture.grabOffsetMinutes,
           visibleWindow,
         );
-    const layout = layoutTimedEntry(range.start, range.end, visibleWindow);
+    const layout = layoutTimedEntry(range.start, range.end, visibleWindow, hourHeight);
     if (!layout) return;
     const targetColumn = dayColumns.current?.children.item(dayIndex);
     const targetRect = targetColumn instanceof HTMLElement ? targetColumn.getBoundingClientRect() : null;
@@ -1184,7 +1217,7 @@ export function WeekView({
   }
 
   const todayIndex = days.findIndex((day) => isSameLocalDay(day, now));
-  const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow) : null;
+  const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow, hourHeight) : null;
 
   return (
     <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-outlook-calendar="true" data-week-direction={weekDirection ?? undefined}>
@@ -1220,9 +1253,22 @@ export function WeekView({
         <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
           <Sparkles aria-hidden="true" size={15} /> Upcoming{showUpcoming && filteredUpcomingEvents.length > 0 ? ` · ${filteredUpcomingEvents.length}` : ""}
         </button>
-        <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
-          <ListTodo aria-hidden="true" size={15} /> Tasks
-        </button>
+        {showUpcoming && focusedDayIndex !== null && (
+          <div className="lifeos-outlook-upcoming-filters" role="group" aria-label="Upcoming filters">
+            {([["all", "All"], ["career", "Career"], ["engineering", "Engineering"]] as const).map(([value, label]) => (
+              <button key={value} type="button" data-active={upcomingFilter === value || undefined} onClick={() => setUpcomingFilter(value)}>{label}</button>
+            ))}
+            <label data-active={upcomingFreeOnly || undefined}>
+              <input type="checkbox" checked={upcomingFreeOnly} onChange={(event) => setUpcomingFreeOnly(event.target.checked)} />
+              <span>Free</span>
+            </label>
+          </div>
+        )}
+        {focusedDayIndex === null && (
+          <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
+            <ListTodo aria-hidden="true" size={15} /> Tasks
+          </button>
+        )}
         {focusedDayIndex !== null && (
           <button className="lifeos-outlook-view-label" type="button" onClick={() => setWholeDay((value) => !value)} aria-label={wholeDay ? "Use smart day hours" : "Show full day"}>
             {wholeDay ? "Smart hours" : "Full day"}
@@ -1400,15 +1446,15 @@ export function WeekView({
           )}
 
           <div ref={timelineScroll} className={weekStyles.timelineScroll} onScroll={() => eventPreview && setEventPreview(null)}>
-            <div ref={timelineRoot} className={weekStyles.timeline} style={{ height: timelineHeight }}>
+            <div ref={timelineRoot} className={weekStyles.timeline} style={{ height: timelineHeight, "--week-hour-height": hourHeight + "px" } as CSSProperties}>
               <div className={weekStyles.timeRail} aria-hidden="true">
-                {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * WEEK_HOUR_HEIGHT }}>{hourLabel(hour, preferences)}</span>)}
+                {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * hourHeight }}>{hourLabel(hour, preferences)}</span>)}
                 {nowTopInRail !== null && <strong className={weekStyles.nowTimeLabel} style={{ top: nowTopInRail }}>{formatTime(now, preferences.timeFormat)}</strong>}
               </div>
               <div ref={dayColumns} className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
                   const timedEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
-                  const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow) : null;
+                  const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow, hourHeight) : null;
                   return (
                     <div
                       className={weekStyles.dayColumn}
@@ -1434,13 +1480,13 @@ export function WeekView({
                       {showUpcoming && (upcomingTimedLayoutByDay[index]?.layouts ?? []).map(({ event, lane, laneCount }) => {
                         const start = new Date(event.start);
                         const end = new Date(event.end);
-                        const layout = layoutTimedEntry(start, end, visibleWindow);
+                        const layout = layoutTimedEntry(start, end, visibleWindow, hourHeight);
                         if (!layout) return null;
                         const focused = focusedDayIndex === index;
                         const realEventsPresent = timedEntries.length > 0;
                         const regionLeft = focused ? 51 : realEventsPresent ? 54 : 5;
                         const regionWidth = focused ? 48 : realEventsPresent ? 43 : 90;
-                        const laneWidth = regionWidth / Math.max(1, laneCount);
+                        const laneWidth = focused ? regionWidth : regionWidth / Math.max(1, laneCount);
                         const tallEnoughForTime = layout.height >= 42;
                         const previewing = focused && hoveredUpcomingId === event.externalId;
                         return (
@@ -1469,8 +1515,8 @@ export function WeekView({
                             style={{
                               top: layout.top,
                               height: Math.max(32, layout.height),
-                              left: `${regionLeft + lane * laneWidth}%`,
-                              width: `calc(${laneWidth}% - 4px)`,
+                              left: focused ? `${regionLeft}%` : `${regionLeft + lane * laneWidth}%`,
+                              width: focused ? `${laneWidth}%` : `calc(${laneWidth}% - 4px)`,
                               zIndex: 5 + lane,
                             }}
                             title={`${event.title} · ${formatTime(start, preferences.timeFormat)}–${formatTime(end, preferences.timeFormat)}`}
@@ -1510,7 +1556,7 @@ export function WeekView({
                       {showUpcoming && (upcomingTimedLayoutByDay[index]?.overflows ?? []).map((overflow) => {
                         const start = new Date(overflow.start);
                         const end = new Date(overflow.end);
-                        const layout = layoutTimedEntry(start, end, visibleWindow);
+                        const layout = layoutTimedEntry(start, end, visibleWindow, hourHeight);
                         const firstHidden = overflow.hiddenEvents[0];
                         if (!layout || !firstHidden) return null;
                         const focused = focusedDayIndex === index;
@@ -1523,7 +1569,14 @@ export function WeekView({
                             key={`upcoming-overflow-${overflow.groupId}`}
                             type="button"
                             className={weekStyles.upcomingOverflowEvent}
-                            style={{
+                            data-day-focus={focused || undefined}
+                            style={focused ? {
+                              top: layout.top + 6,
+                              height: 26,
+                              left: "calc(99% - 92px)",
+                              width: "84px",
+                              zIndex: 12,
+                            } : {
                               top: layout.top,
                               height: Math.max(32, layout.height),
                               left: `${regionLeft + overflow.lane * laneWidth}%`,
@@ -1544,7 +1597,7 @@ export function WeekView({
                         );
                       })}
                       {laneEntries(timedEntries).map(({ entry, lane, laneCount }) => {
-                        const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
+                        const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow, hourHeight);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;
                         const laneWidth = 100 / laneCount;
