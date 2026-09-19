@@ -1250,39 +1250,62 @@
 }
 
 
-.classLockedNote {
-  margin: 10px 0 0;
-  padding: 10px 11px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--green) 7%, var(--surface));
-  color: var(--ink-soft);
+.classTaskCapture {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.classTaskCaptureHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.classTaskCaptureHead > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.classTaskCaptureHead strong {
+  color: var(--ink);
   font-size: 11px;
-  line-height: 1.45;
+  font-weight: 760;
+}
+
+.classTaskCaptureHead span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  line-height: 1.35;
 }
 
 .classTaskComposer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 128px;
-  gap: 8px;
-  margin-top: 10px;
+  grid-template-columns: minmax(0, 1fr) 126px 72px;
+  gap: 7px;
+  align-items: end;
 }
 
 .classTaskComposer label {
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: 3px;
 }
 
 .classTaskComposer label > span {
   color: var(--ink-soft);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 9px;
+  font-weight: 720;
 }
 
 .classTaskComposer input {
   width: 100%;
   min-width: 0;
-  height: 36px;
+  height: 34px;
   padding: 0 9px;
   border: 1px solid var(--line-dark);
   border-radius: 7px;
@@ -1307,19 +1330,19 @@
 }
 
 .classTaskComposer > button {
-  min-height: 36px;
-  grid-column: 1 / -1;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  padding: 0 10px;
   border: 0;
   border-radius: 7px;
   background: var(--green);
   color: white;
   font: inherit;
-  font-size: 12px;
-  font-weight: 720;
+  font-size: 11px;
+  font-weight: 760;
   cursor: pointer;
 }
 
@@ -1328,12 +1351,37 @@
   opacity: .65;
 }
 
+:global(.week-native-class-preview) {
+  width: min(520px, calc(100vw - 28px));
+}
+
+:global(.week-native-class-preview) :global(.week-native-event-preview-head) {
+  margin-bottom: 5px;
+}
+
+:global(.week-native-class-preview) :global(.week-native-event-preview-time) {
+  margin-block: 4px 6px;
+}
+
+:global(.week-native-class-preview) :global(.week-native-event-preview-notes) {
+  margin-block: 0 6px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--green) 4%, var(--surface));
+  font-size: 10px;
+  line-height: 1.35;
+}
+
 @media (max-width: 720px) {
   .classTaskComposer {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) 116px;
   }
 
-  .classTaskDue {
-    grid-column: 1;
+  .classTaskTitle {
+    grid-column: 1 / -1;
+  }
+
+  .classTaskComposer > button {
+    min-width: 68px;
   }
 }
