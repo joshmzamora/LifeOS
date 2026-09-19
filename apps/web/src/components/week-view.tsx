@@ -405,7 +405,7 @@ export function WeekView({
   const visibleEntriesByDay = normalizedCalendarSearch
     ? entriesByDay.map((entries) => entries.filter((entry) => (
         entry.title.toLowerCase().includes(normalizedCalendarSearch)
-        || (entry.kind === "event" && entry.category.toLowerCase().includes(normalizedCalendarSearch))
+        || (entry.kind === "event" && (entry.category ?? "").toLowerCase().includes(normalizedCalendarSearch))
       )))
     : entriesByDay;
   const visibleDueTasksByDay = normalizedCalendarSearch
