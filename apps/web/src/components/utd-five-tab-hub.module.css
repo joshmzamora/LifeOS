@@ -1,4 +1,4 @@
-.hub { width: min(100%, 1180px); margin: 0 auto; min-width: 0; }
+.hub { width: 100%; max-width: none; margin: 0; min-width: 0; }
 .header { margin-bottom: 16px; }
 .header > span { display: none; }
 .header h1 { margin: 0 0 4px; font-size: var(--lifeos-title-size, 28px); font-weight: 650; line-height: 1.15; letter-spacing: -.035em; }

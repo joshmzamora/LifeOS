@@ -1,5 +1,6 @@
 .board {
-  max-width: 920px;
+  width: 100%;
+  max-width: none;
 }
 
 .topline {
@@ -146,6 +147,11 @@
 
 .section + .section {
   margin-top: 24px;
+}
+
+.sectionGrid {
+  display: grid;
+  gap: 24px;
 }
 
 .sectionHeading {
@@ -442,6 +448,35 @@
 
   .delete {
     opacity: 1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .sectionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(28px, 3vw, 52px);
+  }
+
+  .sectionGrid .section + .section {
+    margin-top: 0;
+  }
+
+  .topline p {
+    max-width: 760px;
+    font-size: 14px;
+  }
+
+  .sectionHeading h3,
+  .titleButton {
+    font-size: 16px;
+  }
+
+  .sectionHeading span,
+  .empty,
+  .metaLine,
+  .dueLabel,
+  .editDetails {
+    font-size: 12px;
   }
 }
 

@@ -14,6 +14,7 @@ import "./quiet-lifeos.css";
 import "./mobile-first/index.css";
 import "./mobile-todo-breakpoint.css";
 import "./todo-minimal-mobile.css";
+import "./desktop-calendar-outlook-final.css";
 import "./shared-presentation.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";

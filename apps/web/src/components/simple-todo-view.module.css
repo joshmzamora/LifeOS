@@ -679,8 +679,8 @@
   }
 
   :global(body .workspace) .view {
-    width: min(100%, 1320px);
-    max-width: 1320px;
+    width: 100%;
+    max-width: none;
     min-height: calc(100svh - 50px);
     margin: 0;
     padding: 0;
@@ -702,7 +702,7 @@
 
   .syncStatus {
     min-height: 30px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .tabs {
@@ -713,7 +713,7 @@
   .tabs button {
     min-height: 34px;
     padding-bottom: 7px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .commandBar {
@@ -739,7 +739,7 @@
   .docToolbar button {
     min-height: 32px;
     padding: 0 2px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .shortcut {
@@ -816,6 +816,51 @@
   .view[data-active-tab="academic"] .addClassInline {
     min-height: 30px;
     margin-top: 7px;
+  }
+
+  .courseLabel strong {
+    font-size: 15px;
+  }
+
+  .courseLabel small,
+  .itemText small,
+  .completed summary,
+  .filterEmpty,
+  .message {
+    font-size: 11px;
+  }
+
+  .itemText,
+  .inlineTitle,
+  .addRow input,
+  .classComposer input {
+    font-size: 14px;
+  }
+
+  .addClassInline,
+  .classComposer button {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .view[data-active-tab="academic"] .academicDocument {
+    grid-template-columns: repeat(3, minmax(360px, 1fr));
+    column-gap: clamp(28px, 2.4vw, 52px);
+  }
+
+  .view[data-active-tab="academic"] .section:nth-of-type(-n + 3) {
+    border-top-color: transparent;
+  }
+
+  .view[data-active-tab="academic"] .section:nth-of-type(n) {
+    padding-inline: clamp(12px, 1.2vw, 24px);
+    border-left: 1px solid var(--line);
+  }
+
+  .view[data-active-tab="academic"] .section:nth-of-type(3n + 1) {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 

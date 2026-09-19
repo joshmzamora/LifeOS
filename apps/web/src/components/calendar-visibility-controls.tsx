@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./calendar-visibility-controls.module.css";
 
-type CalendarFilter = "all" | "classes" | "events" | "work";
+type CalendarFilter = "all" | "classes" | "events" | "work" | "tasks";
 
 const STORAGE_KEY = "lifeos.calendar-filter.v1";
 const ROOT_SELECTOR = '[data-week-calendar="true"]';
@@ -14,6 +14,7 @@ const FILTERS: Array<{ id: CalendarFilter; label: string }> = [
   { id: "classes", label: "Classes" },
   { id: "events", label: "Events" },
   { id: "work", label: "Work" },
+  { id: "tasks", label: "Tasks" },
 ];
 
 function initialFilter(): CalendarFilter {
@@ -28,16 +29,13 @@ function initialFilter(): CalendarFilter {
 
 export function CalendarVisibilityControls() {
   const [target, setTarget] = useState<HTMLElement | null>(null);
-  const [root, setRoot] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState<CalendarFilter>(initialFilter);
 
   useEffect(() => {
     let frame = 0;
     const resolve = () => {
       frame = 0;
-      const nextRoot = document.querySelector<HTMLElement>(ROOT_SELECTOR);
       const nextTarget = document.querySelector<HTMLElement>(TARGET_SELECTOR);
-      setRoot((current) => current === nextRoot ? current : nextRoot);
       setTarget((current) => current === nextTarget ? current : nextTarget);
     };
     const schedule = () => {
@@ -53,13 +51,14 @@ export function CalendarVisibilityControls() {
   }, []);
 
   useEffect(() => {
-    if (!root) return;
-    root.dataset.calendarFilter = filter;
+    const calendarRoot = document.querySelector<HTMLElement>(ROOT_SELECTOR);
+    if (!calendarRoot) return;
+    calendarRoot.dataset.calendarFilter = filter;
     try { window.localStorage.setItem(STORAGE_KEY, filter); } catch {}
     return () => {
-      if (root.dataset.calendarFilter === filter) delete root.dataset.calendarFilter;
+      if (calendarRoot.dataset.calendarFilter === filter) delete calendarRoot.dataset.calendarFilter;
     };
-  }, [filter, root]);
+  }, [filter, target]);
 
   if (!target) return null;
 

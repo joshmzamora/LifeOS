@@ -1,6 +1,6 @@
 .view:global(.settings-view) {
-  width: min(100%, 1320px) !important;
-  max-width: 1320px !important;
+  width: 100% !important;
+  max-width: none !important;
 }
 
 .sectionNav {
@@ -52,7 +52,7 @@
 
 .settingsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(340px, 0.8fr);
+  grid-template-columns: minmax(0, 2fr) minmax(400px, 0.9fr);
   gap: clamp(22px, 3vw, 40px);
   align-items: start;
 }
@@ -66,6 +66,26 @@
 .calendarSection {
   position: sticky;
   top: 20px;
+}
+
+@media (min-width: 961px) {
+  .sectionNav strong {
+    font-size: 13px;
+  }
+
+  .sectionNav span {
+    font-size: 12px;
+  }
+
+  .settingsGrid :global(.settings-section > h2) {
+    font-size: 13px;
+  }
+
+  .settingsGrid :global(.settings-section > p),
+  .settingsGrid :global(.settings-section [class*="sectionIntro"]) {
+    font-size: 12px;
+    line-height: 1.5;
+  }
 }
 
 @media (max-width: 960px) {

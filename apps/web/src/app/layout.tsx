@@ -49,6 +49,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
             document.documentElement.dataset.lifeosMobileBrowser = String((appleMobile || androidOrTablet) && !standalone);
             document.documentElement.dataset.lifeosStandalone = String(standalone);
+            const desktop = matchMedia("(min-width: 900px)");
+            const syncDesktop = () => {
+              if (desktop.matches && !standalone) document.documentElement.dataset.lifeosDesktopWeb = "true";
+              else delete document.documentElement.dataset.lifeosDesktopWeb;
+            };
+            syncDesktop();
+            desktop.addEventListener("change", syncDesktop);
           })();`}
         </Script>
         <Script id="lifeos-native-sheet-gestures" strategy="afterInteractive">

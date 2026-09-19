@@ -287,3 +287,10 @@
     padding: 18px 18px max(18px, env(safe-area-inset-bottom));
   }
 }
+
+@media (min-width: 900px) {
+  .view {
+    width: 100%;
+    max-width: none;
+  }
+}
