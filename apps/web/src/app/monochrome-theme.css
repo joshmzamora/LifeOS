@@ -150,3 +150,30 @@ html[data-lifeos-notes-view="true"] [class*="noteTypeIcon"] {
   background: #5c5c5c;
   box-shadow: 0 0 0 3px rgba(255,255,255,.05);
 }
+
+
+/* Win over platform-specific navigation layers loaded earlier. */
+html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"],
+html[data-lifeos-theme="dark"] .mobile-nav-wrap .nav-item[data-active="true"],
+html[data-lifeos-theme="light"] .mobile-nav-wrap .nav-item[data-active="true"] {
+  background: #fff !important;
+  color: #000 !important;
+}
+
+html[data-lifeos-desktop-web="true"] .brand-lockup .brand-mark,
+html[data-lifeos-theme="dark"] .brand-mark,
+html[data-lifeos-theme="light"] .brand-mark {
+  background: #fff !important;
+  color: #000 !important;
+}
+
+html[data-lifeos-desktop-web="true"] .desktop-web-tool-icon,
+html[data-lifeos-desktop-web="true"] .unified-more-list > button > svg:first-child {
+  background: #171717 !important;
+  color: #fff !important;
+}
+
+html[data-lifeos-desktop-web="true"] .desktop-web-tool-primary .desktop-web-tool-icon {
+  background: #fff !important;
+  color: #000 !important;
+}
