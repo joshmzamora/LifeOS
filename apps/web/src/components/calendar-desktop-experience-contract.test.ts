@@ -223,6 +223,7 @@ describe("Focused-day Upcoming density", () => {
 
     expect(week).toContain('type UpcomingFilter = "recommended" | "career" | "engineering" | "all"');
     expect(week).toContain("upcomingFreeOnly");
+    expect(week).toContain('event.priority === "must_attend" || event.priority === "high_value"');
     expect(week).toContain("Free time only");
     expect(week).toContain("smartFocusedDayWindow");
     expect(week).toContain('wholeDay ? "Smart hours" : "Full day"');
