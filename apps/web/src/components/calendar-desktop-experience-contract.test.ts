@@ -56,6 +56,21 @@ describe("desktop Calendar experience", () => {
     expect(css).toContain(".classTaskComposer");
   });
 
+  it("keeps Event and Task creation on the same desktop composer without stale form state", () => {
+    const sheet = read("./add-item-sheet.tsx");
+    const css = read("../app/desktop-calendar-experience.css");
+    const itemCss = read("./item-management.module.css");
+
+    expect(sheet).toContain("setDraft(readFormDraft(itemDraftStorageKey(nextKind)))");
+    expect(sheet).toContain("setDraftVersion((current) => current + 1)");
+    expect(sheet).toContain('data-task-plan="true"');
+    expect(css).toContain(".add-sheet[data-editor-kind][data-editor-stage=\"details\"]");
+    expect(css).toContain('.add-sheet[data-editor-kind="task"] [data-task-plan="true"]');
+    expect(css).toContain('.add-sheet[data-editor-kind="task"] .scheduling-type');
+    expect(itemCss).toContain(".quickTaskSheet");
+    expect(itemCss).toContain("grid-template-columns: 1fr 1fr");
+  });
+
   it("renders a desktop-native event composer with explicit actions", () => {
     const sheet = read("./add-item-sheet.tsx");
     const css = read("../app/desktop-calendar-experience.css");
@@ -64,7 +79,7 @@ describe("desktop Calendar experience", () => {
     expect(sheet).toContain('placeholder={kind === "event" ? "Event title" : "Task title"}');
     expect(sheet).toContain('kind === "event" ? "Review event" : "Review task"');
     expect(sheet).toContain('kind === "event" ? "Save event" : "Save task"');
-    expect(css).toContain('data-editor-kind="event"][data-editor-stage="details"]');
+    expect(css).toContain(".add-sheet[data-editor-kind][data-editor-stage=\"details\"]");
     expect(css).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);");
   });
 });
