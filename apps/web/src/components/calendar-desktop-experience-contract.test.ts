@@ -50,7 +50,7 @@ describe("desktop Calendar experience", () => {
     expect(week).toContain('!entry.recurring && !isClassEvent(entry)');
     expect(week).toContain("Add to To Do");
     expect(week).toContain("Type an assignment, exam, or reminder…");
-    expect(week).toContain("Defaults to this class day so it stays visible on Calendar.");
+    expect(week).toContain("New work will stay attached to this class on Calendar.");
     expect(week).toContain("ref={classTaskInput}");
     expect(week).toContain("defaultValue={toDateInputValue(eventPreview.entry.start)}");
     expect(week).toContain('|| toDateInputValue(eventPreview.entry.start)');
