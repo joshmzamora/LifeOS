@@ -85,7 +85,7 @@
 
 .four-part-nav button:hover {
   border-color: var(--line);
-  background: rgba(255, 255, 255, 0.36);
+  background: rgba(10, 10, 10, 0.36);
   color: var(--ink);
 }
 
@@ -131,7 +131,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(10, 10, 10, 0.3);
 }
 
 .four-part-live-card div {
@@ -155,12 +155,12 @@
   height: 8px;
   margin-top: 2px;
   border-radius: 50%;
-  background: #8a8f8c;
+  background: #8e8e8e;
   box-shadow: 0 0 0 3px rgba(89, 97, 93, 0.1);
 }
 
 .four-part-live-dot[data-open="true"] {
-  background: #4c8b68;
+  background: #7b7b7b;
   box-shadow: 0 0 0 3px rgba(76, 139, 104, 0.14);
 }
 
@@ -252,7 +252,7 @@
   gap: 9px;
   margin-bottom: 22px;
   padding: 12px 14px;
-  border: 1px solid #c99c85;
+  border: 1px solid #a4a4a4;
   border-radius: 8px;
   background: var(--fixed-soft);
   font-size: 12px;
@@ -291,10 +291,10 @@
   gap: 32px;
   align-items: end;
   padding: clamp(26px, 3vw, 38px);
-  border: 1px solid #1b4c42;
+  border: 1px solid #414141;
   border-radius: 18px 18px 18px 4px;
-  background: #173f38;
-  color: #f7f3e9;
+  background: #363636;
+  color: #f3f3f3;
   overflow: hidden;
 }
 
@@ -306,7 +306,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #a9c9bd;
+  color: #c1c1c1;
 }
 
 .rcw-hero h2 {
@@ -321,7 +321,7 @@
 .rcw-hero-copy > p {
   max-width: 590px;
   margin: 0;
-  color: #cbd9d2;
+  color: #d6d6d6;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -348,15 +348,15 @@
 }
 
 .rcw-hero-actions button {
-  border: 1px solid #f7f3e9;
-  background: #f7f3e9;
-  color: #173f38;
+  border: 1px solid #f3f3f3;
+  background: var(--surface);
+  color: #363636;
   cursor: pointer;
 }
 
 .rcw-hero-actions a {
   border: 1px solid rgba(255, 255, 255, 0.28);
-  color: #f7f3e9;
+  color: #f3f3f3;
 }
 
 .rcw-status-card {
@@ -369,7 +369,7 @@
 }
 
 .rcw-status-card > span {
-  color: #e1a66d;
+  color: #aeaeae;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -377,7 +377,7 @@
 }
 
 .rcw-status-card[data-open="true"] > span {
-  color: #9fd1b4;
+  color: #c4c4c4;
 }
 
 .rcw-status-card strong {
@@ -387,7 +387,7 @@
 }
 
 .rcw-status-card small {
-  color: #a9bbb4;
+  color: #b7b7b7;
   font-size: 10px;
 }
 
@@ -396,7 +396,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 7px;
-  color: #f7f3e9;
+  color: #f3f3f3;
   font-size: 11px;
 }
 
@@ -621,7 +621,7 @@
 }
 
 .rcw-session-steps button[data-complete="true"] {
-  border-color: #99b6aa;
+  border-color: #afafaf;
   background: var(--green-soft);
 }
 
@@ -711,7 +711,7 @@
 }
 
 .hours-day-strip small {
-  color: #cce0d8;
+  color: #dbdbdb;
   font-weight: 750;
   text-transform: uppercase;
 }
@@ -832,20 +832,20 @@
 }
 
 .hours-status[data-status="open"] {
-  border-color: #8eb09f;
+  border-color: #a8a8a8;
   background: var(--green-soft);
   color: var(--green);
 }
 
 .hours-status[data-status="closed"],
 .hours-status[data-status="closed-now"] {
-  border-color: #d7ad9c;
+  border-color: #b5b5b5;
   background: var(--fixed-soft);
-  color: #8a4936;
+  color: #555555;
 }
 
 .hours-status[data-status="scheduled"] {
-  border-color: #b9b7aa;
+  border-color: #b6b6b6;
   background: var(--paper-deep);
 }
 
