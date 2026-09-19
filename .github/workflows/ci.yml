@@ -1,10 +1,40 @@
 name: CI
 
-# Hosted-runner minutes are intentionally opt-in. Normal feature branches, PRs,
-# and merges do not start GitHub Actions. Run this workflow manually when a
-# hosted production validation is worth the monthly Actions usage.
+# Fast To Do validation runs automatically only when the To Do surface or its
+# shared task plumbing changes. The heavier full production validation remains
+# manual so normal work does not burn unnecessary hosted-runner minutes.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/ci.yml"
+      - "apps/web/src/components/simple-todo-view.tsx"
+      - "apps/web/src/components/simple-todo-view.module.css"
+      - "apps/web/src/components/todo-add-behavior-contract.test.ts"
+      - "apps/web/src/components/chore-board.tsx"
+      - "apps/web/src/components/chore-board.module.css"
+      - "apps/web/src/lib/hooks/use-shared-todos.ts"
+      - "apps/web/src/lib/storage/shared-todos.ts"
+      - "apps/web/src/worker/lifeos-user-with-shared-todos.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "apps/web/package.json"
+  pull_request:
+    paths:
+      - ".github/workflows/ci.yml"
+      - "apps/web/src/components/simple-todo-view.tsx"
+      - "apps/web/src/components/simple-todo-view.module.css"
+      - "apps/web/src/components/todo-add-behavior-contract.test.ts"
+      - "apps/web/src/components/chore-board.tsx"
+      - "apps/web/src/components/chore-board.module.css"
+      - "apps/web/src/lib/hooks/use-shared-todos.ts"
+      - "apps/web/src/lib/storage/shared-todos.ts"
+      - "apps/web/src/worker/lifeos-user-with-shared-todos.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "apps/web/package.json"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +44,31 @@ permissions:
   contents: read
 
 jobs:
+  todo-checks:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test To Do contracts
+        run: npm test --workspace @lifeos/web -- todo-add-behavior-contract.test.ts
+
   validate:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
