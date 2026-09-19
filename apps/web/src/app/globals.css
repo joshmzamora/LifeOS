@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .app-loading p { margin:0;font-size:13px;letter-spacing:.04em; }
 .brand-mark { width:34px;height:34px;display:grid;place-items:center;border-radius:10px 10px 10px 2px;background:#fff;color:#000;font-family:var(--display);font-size:23px;line-height:1; }
 .app-shell { min-height:100svh; }
+.mobile-nav-wrap{display:none}
 .sidebar { position:fixed;inset:0 auto 0 0;z-index:10;width:236px;display:flex;flex-direction:column;padding:28px 22px 24px;border-right:1px solid var(--line);background:#050505; }
 .brand-lockup { display:flex;align-items:center;gap:11px;padding:0 8px 34px; }
 .brand-lockup strong { font-family:var(--display);font-size:25px;font-weight:600;letter-spacing:-.03em; }
