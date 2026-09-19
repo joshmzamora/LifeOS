@@ -3,36 +3,36 @@
  * Keep the interface charcoal-first and reserve green for meaningful accent states.
  */
 html[data-lifeos-theme="dark"] {
-  --paper: #0b0d12;
-  --paper-deep: #0e1118;
-  --surface: #141821;
-  --surface-raised: #1a1f2a;
-  --surface-muted: #10141c;
-  --ink: #f4f6f8;
-  --ink-soft: #9ba6b7;
-  --line: #252b38;
-  --line-dark: #353e50;
-  --green: #91a7ff;
-  --green-soft: #202946;
-  --fixed: #ff8e72;
-  --fixed-soft: #402823;
-  --flexible: #70c8dd;
-  --flexible-soft: #1d3540;
-  --optional: #c6a9e8;
-  --optional-soft: #342b41;
+  --paper: #000;
+  --paper-deep: #050505;
+  --surface: #0a0a0a;
+  --surface-raised: #111;
+  --surface-muted: #080808;
+  --ink: #fff;
+  --ink-soft: #a3a3a3;
+  --line: #202020;
+  --line-dark: #343434;
+  --green: #fff;
+  --green-soft: #171717;
+  --fixed: #fff;
+  --fixed-soft: #161616;
+  --flexible: #d4d4d4;
+  --flexible-soft: #141414;
+  --optional: #a3a3a3;
+  --optional-soft: #101010;
   --shadow: 0 26px 86px rgba(0, 0, 0, .52);
 }
 
 /* Selected navigation should read as a quiet accent, not a large teal block. */
 html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
-  background: #202946;
-  color: #c4ceff;
+  background: #fff;
+  color: #000;
 }
 
 html[data-lifeos-theme="dark"] .nav-item:hover,
 html[data-lifeos-theme="dark"] .sidebar-add,
 html[data-lifeos-theme="dark"] .day-chip:hover {
-  background: #1a1f2a;
+  background: #111;
 }
 
 /* Keep passive copy neutral; green is reserved for active/interactive states. */
@@ -42,7 +42,7 @@ html[data-lifeos-theme="dark"] :is(
   [data-todo-view="true"] input::placeholder,
   [data-todo-view="true"] textarea::placeholder
 ) {
-  color: #707b8d;
+  color: #737373;
 }
 
 html[data-lifeos-theme="dark"] :is(
@@ -50,5 +50,5 @@ html[data-lifeos-theme="dark"] :is(
   [data-todo-view="true"] input:hover::placeholder,
   [data-todo-view="true"] textarea:hover::placeholder
 ) {
-  color: #9ba6b7;
+  color: #a3a3a3;
 }
