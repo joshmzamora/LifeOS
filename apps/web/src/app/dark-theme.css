@@ -1,4 +1,3 @@
-html[data-lifeos-theme="light"],
 html[data-lifeos-theme] {
   color-scheme: dark;
   background: var(--paper);
