@@ -898,3 +898,116 @@
     min-height: 86px;
   }
 }
+
+
+/* Desktop task review uses a compact modal instead of the phone-sized
+   confirmation surface. */
+@media (min-width: 900px) {
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskSheet {
+    width: min(640px, calc(100vw - 72px));
+    max-height: calc(100dvh - 48px);
+    padding: 22px 24px 20px;
+    overflow: auto;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHandle {
+    display: none;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHeader {
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHeader h2 {
+    font-size: 25px;
+    line-height: 1.05;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHeader p {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskClose {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskBody {
+    gap: 14px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview {
+    min-height: 92px;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 13px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreviewIcon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreviewIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview small {
+    font-size: 10px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview strong {
+    font-size: 16px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview p,
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskQuestion > p {
+    font-size: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskQuestion h3 {
+    font-size: 16px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid {
+    gap: 8px;
+    margin-top: 5px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid button {
+    min-height: 72px;
+    gap: 5px;
+    padding: 9px 6px;
+    border-radius: 11px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid button span {
+    font-size: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskActions {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPrimary,
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskSecondary {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+}

@@ -52,7 +52,7 @@
   }
 
   /* A proper desktop composer instead of a tall phone sheet. */
-  html[data-lifeos-desktop-web="true"] .sheet-backdrop:has(.add-sheet[data-editor-kind="event"]) {
+  html[data-lifeos-desktop-web="true"] .sheet-backdrop:has(.add-sheet[data-editor-kind]) {
     position: fixed;
     inset: 0;
     z-index: 100;
@@ -60,7 +60,7 @@
     overflow: hidden;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"][data-editor-stage="details"] {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind][data-editor-stage="details"] {
     width: min(820px, calc(100vw - 72px));
     max-height: calc(100dvh - 48px);
     padding: 22px 24px 20px;
@@ -68,7 +68,7 @@
     border-radius: 18px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .sheet-header {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header {
     position: static;
     min-height: 50px;
     display: flex;
@@ -82,28 +82,28 @@
     -webkit-backdrop-filter: none;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .sheet-header h2 {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header h2 {
     font-size: 25px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .sheet-header > button {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header > button {
     width: 36px;
     height: 36px;
     border-radius: 9px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .kind-switch {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .kind-switch {
     width: 238px;
     margin: 0 0 14px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .item-form {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .field-title {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title {
     grid-column: 1 / -1;
     min-height: 58px;
     display: grid;
@@ -113,34 +113,34 @@
     border-radius: 12px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .field-title > span {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title > span {
     display: block;
     color: var(--ink-soft);
     font-size: 12px;
     font-weight: 700;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .field-title input {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title input {
     min-height: 54px;
     padding: 4px 0;
     font-size: 22px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-row-three {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row-three {
     grid-column: 1 / -1;
     grid-template-columns: 1.35fr 1fr 1fr;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-row-three > .field:first-child {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row-three > .field:first-child {
     grid-column: auto;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-row:not(.form-row-three) {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row:not(.form-row-three) {
     grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] :is(.form-row, .form-row-three) > .field {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) > .field {
     min-height: 60px;
     grid-template-columns: 1fr;
     align-content: center;
@@ -150,17 +150,17 @@
     border-bottom: 0;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] :is(.form-row, .form-row-three) > .field:last-child {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) > .field:last-child {
     border-right: 0;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] :is(.form-row, .form-row-three) .field > span {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) .field > span {
     color: var(--ink-soft);
     font-size: 10px;
     font-weight: 720;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] :is(.form-row, .form-row-three) :is(input, select) {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) :is(input, select) {
     width: 100%;
     min-height: 30px;
     padding: 0;
@@ -170,7 +170,7 @@
     text-align-last: left;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .scheduling-type {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type {
     grid-column: 1;
     min-width: 0;
     display: grid;
@@ -178,13 +178,13 @@
     border-radius: 12px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .scheduling-type legend {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type legend {
     grid-column: 1 / -1;
     padding-top: 8px;
     font-size: 11px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .scheduling-type label > span {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type label > span {
     min-height: 65px;
     display: flex;
     flex-direction: column;
@@ -195,15 +195,15 @@
     text-align: center;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .scheduling-type strong {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type strong {
     font-size: 12px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .scheduling-type small {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type small {
     font-size: 10px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .item-form > .field:not(.field-title) {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form > .field:not(.field-title) {
     grid-column: 2;
     min-height: 96px;
     display: block;
@@ -211,37 +211,61 @@
     border-radius: 12px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .item-form > .field:not(.field-title) textarea {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form > .field:not(.field-title) textarea {
     width: 100%;
     min-height: 58px;
     resize: none;
     text-align: left;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-actions,
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] [role="alert"] {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions,
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] [role="alert"] {
     grid-column: 1 / -1;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-actions {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions {
     justify-content: flex-end;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-actions {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions {
     margin-top: 1px;
     padding-top: 10px;
     border-top: 1px solid var(--editor-divider);
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"] .form-actions button {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions button {
     min-height: 42px;
     min-width: 108px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="event"][data-editor-stage="review"] {
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind][data-editor-stage="review"] {
     width: min(620px, calc(100vw - 72px));
     max-height: calc(100dvh - 48px);
     overflow: auto;
     border-radius: 18px;
   }
+
+  /* Task creation stays on the same desktop composer as Event. */
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] [data-task-plan="true"] {
+    min-height: 96px;
+    grid-column: 1;
+    margin: 0;
+    align-content: center;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .scheduling-type {
+    grid-column: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .item-form > .field:not(.field-title) {
+    grid-column: 1 / -1;
+    min-height: 86px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .item-form > .field:not(.field-title) textarea {
+    min-height: 48px;
+  }
+
 }
