@@ -217,7 +217,7 @@
 }
 .settings-view [class*="backupPanel"] strong { font-size: 13px; font-weight: 650; }
 .settings-view [class*="backupActions"] button { min-height: 36px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink-soft) 8%, transparent); }
-.settings-view [class*="backupActions"] button:first-child { background: var(--green); color: white; }
+.settings-view [class*="backupActions"] button:first-child { background: var(--green); color: var(--paper); }
 .settings-view [class*="backupActions"] button:hover { transform: none; }
 
 .settings-view .architecture-notes {
@@ -255,12 +255,12 @@
 .settings-view [class*="briefingCard"] { min-height: 92px; border: 0; border-radius: 0; background: var(--native-group); box-shadow: none; }
 .settings-view [class*="modeCard"]:hover { transform: none; }
 .settings-view [class*="modeCard"][data-active="true"],
-.settings-view [class*="briefingCard"][data-enabled="true"] { background: color-mix(in srgb, var(--green-soft) 52%, white); }
+.settings-view [class*="briefingCard"][data-enabled="true"] { background: color-mix(in srgb, var(--green-soft) 52%, var(--paper)); }
 .settings-view [class*="connectionPanel"],
 .settings-view [class*="watchPanel"] { border-color: var(--native-divider); border-radius: 15px; background: var(--native-group); box-shadow: none; }
 .settings-view [class*="fields"] input,
 .settings-view [class*="fields"] select,
-.settings-view [class*="timeInput"] { border-color: var(--native-divider); border-radius: 10px; background: color-mix(in srgb, white 86%, var(--surface)); }
+.settings-view [class*="timeInput"] { border-color: var(--native-divider); border-radius: 10px; background: color-mix(in srgb, var(--paper) 86%, var(--surface)); }
 .settings-view [class*="actions"] button { border-radius: 10px; }
 
 @media (max-width: 720px) {
