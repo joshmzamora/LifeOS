@@ -218,7 +218,7 @@
   }
 
   /* Calendar frame ----------------------------------------------------- */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] {
     --week-time-width: 52px;
     width: 100%;
     min-width: 0;
@@ -229,17 +229,17 @@
     box-shadow: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayStrip"] {
     min-height: 56px;
     border-bottom: 1px solid var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayStripSpacer"] {
     border-right: 1px solid var(--outlook-grid-strong);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"] {
     min-height: 56px;
     grid-template-columns: auto auto;
     grid-template-rows: 30px 5px;
@@ -255,16 +255,16 @@
     color: var(--outlook-text);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:hover {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"]:hover {
     background: var(--outlook-hover);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"]:not([data-today="true"]) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-selected="true"]:not([data-today="true"]) {
     background: color-mix(in srgb, var(--outlook-blue) 5%, var(--outlook-canvas));
     box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--outlook-blue) 45%, transparent);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"] > span {
     grid-column: 1;
     grid-row: 1;
     color: var(--outlook-muted);
@@ -274,7 +274,7 @@
     text-transform: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"] > strong {
     width: 28px;
     height: 28px;
     grid-column: 2;
@@ -285,30 +285,30 @@
     font-weight: 600;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"] > span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-today="true"] > span {
     color: var(--outlook-today);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"] > strong {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-today="true"] > strong {
     background: var(--outlook-today);
     color: white;
     box-shadow: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayDots"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayDots"] {
     grid-column: 1 / 3;
     grid-row: 2;
     opacity: .7;
   }
 
   /* Outlook keeps an all-day lane even when it is empty. */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayRail"] {
     min-height: 34px;
     border-bottom: 1px solid var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayLabel"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayLabel"] {
     align-items: center;
     padding: 0 7px 0 0;
     border-right: 1px solid var(--outlook-grid-strong);
@@ -317,12 +317,12 @@
     font-weight: 500;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumn"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayColumn"] {
     padding: 3px 4px;
     border-right: 1px solid var(--outlook-grid);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayEvent"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayEvent"] {
     min-height: 24px;
     padding: 3px 6px;
     border-radius: 2px;
@@ -331,38 +331,38 @@
   }
 
   /* Hour grid ---------------------------------------------------------- */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"] {
     height: clamp(620px, calc(100dvh - 176px), 1040px);
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--outlook-grid-strong) transparent;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"]::-webkit-scrollbar {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"]::-webkit-scrollbar {
     width: 10px;
     height: 10px;
     display: block;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"]::-webkit-scrollbar-thumb {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"]::-webkit-scrollbar-thumb {
     border: 2px solid var(--outlook-canvas);
     border-radius: 8px;
     background: var(--outlook-grid-strong);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timeRail"] {
     border-right: 1px solid var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timeRail"] > span {
     padding-right: 7px;
     color: var(--outlook-muted);
     font-size: 11px;
     font-weight: 520;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"] {
     border-right: 1px solid var(--outlook-grid);
     background-color: var(--outlook-canvas);
     background-image:
@@ -379,7 +379,7 @@
       );
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"][data-today="true"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"][data-today="true"] {
     background-color: color-mix(in srgb, var(--outlook-today) 3.5%, var(--outlook-canvas));
   }
 
@@ -474,5 +474,23 @@
 @media (max-width: 899px) {
   [data-outlook-calendar="true"] .lifeos-outlook-calendar-toolbar {
     display: none;
+  }
+}
+
+
+@media (min-width: 900px) {
+  /* Focused day is the primary working surface: let it fill the viewport instead
+     of falling back to the smaller CSS-module 66vh timeline. */
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"] {
+    height: max(680px, calc(100dvh - 164px));
+    max-height: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="dayStrip"] {
+    min-height: 64px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="dayTab"] {
+    min-height: 64px;
   }
 }
