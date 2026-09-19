@@ -420,7 +420,7 @@ export function WeekView({
   });
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
+    const media = window.matchMedia("(min-width: 900px)");
     const sync = () => setDesktopCalendarLayout(media.matches);
     sync();
     media.addEventListener("change", sync);
