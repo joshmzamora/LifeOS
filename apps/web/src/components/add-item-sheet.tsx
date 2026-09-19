@@ -158,9 +158,12 @@ export function AddItemSheet({
 
   function selectKind(nextKind: "event" | "task") {
     if (nextKind === kind) return;
-    setKind(nextKind);
     setProposal(null);
     setFormError(null);
+    setDeleteConfirmationOpen(false);
+    setDraft(readFormDraft(itemDraftStorageKey(nextKind)));
+    setDraftVersion((current) => current + 1);
+    setKind(nextKind);
     writeEditorRecoveryState({ type: "item", kind: nextKind });
   }
 
@@ -660,7 +663,7 @@ export function AddItemSheet({
             )}
 
             {!editing && kind === "task" && (
-              <label className={styles.planOption}>
+              <label className={styles.planOption} data-task-plan="true">
                 <input type="checkbox" name="planNow" defaultChecked={draftHas(draft, "planNow", true)} />
                 <span>
                   <strong>Find time for this task</strong>
