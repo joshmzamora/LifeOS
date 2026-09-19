@@ -6,7 +6,7 @@ import { displayDate } from "@/lib/dates/display-date";
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
+import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
@@ -346,6 +346,7 @@ export function WeekView({
   const timelineScroll = useRef<HTMLDivElement | null>(null);
   const timelineRoot = useRef<HTMLDivElement | null>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
+  const classTaskInput = useRef<HTMLInputElement | null>(null);
   const dayColumns = useRef<HTMLDivElement | null>(null);
   const autoScrolledWeek = useRef<string | null>(null);
   const swipeWeek = useRef<SwipeWeekGesture | null>(null);
@@ -441,6 +442,15 @@ export function WeekView({
     if (eventGesture.current?.timer) window.clearTimeout(eventGesture.current.timer);
     if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!eventPreview || !isClassEvent(eventPreview.entry)) return;
+    const frame = window.requestAnimationFrame(() => {
+      classTaskInput.current?.focus({ preventScroll: true });
+      classTaskInput.current?.select();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [eventPreview]);
 
   useEffect(() => {
     if (!desktopCalendarLayout) return;
@@ -878,7 +888,7 @@ export function WeekView({
     if (!eventPreview || !isClassEvent(eventPreview.entry) || !onCreateClassTask || classTaskSaving) return;
     const form = new FormData(event.currentTarget);
     const taskTitle = String(form.get("classTaskTitle") ?? "").trim();
-    const dueDate = String(form.get("classTaskDue") ?? "").trim() || undefined;
+    const dueDate = String(form.get("classTaskDue") ?? "").trim() || toDateInputValue(eventPreview.entry.start);
     if (!taskTitle) {
       setClassTaskError("Enter the assignment or thing you need to do.");
       return;
@@ -1240,7 +1250,12 @@ export function WeekView({
       )}
 
       {eventPreview && (
-        <ModalSheet className="week-native-event-preview" label={`${eventPreview.entry.title} event details`} onClose={() => setEventPreview(null)} busy={classTaskSaving}>
+        <ModalSheet
+          className={`week-native-event-preview ${isClassEvent(eventPreview.entry) ? "week-native-class-preview" : ""}`}
+          label={`${eventPreview.entry.title} event details`}
+          onClose={() => setEventPreview(null)}
+          busy={classTaskSaving}
+        >
             <div className="week-native-event-preview-head">
               <span data-type={eventPreview.entry.schedulingType} />
               <div>
@@ -1254,34 +1269,47 @@ export function WeekView({
               <span>{formatTime(eventPreview.entry.start, preferences.timeFormat)}–{formatTime(eventPreview.entry.end, preferences.timeFormat)}</span>
             </p>
             {eventPreview.entry.notes && <p className="week-native-event-preview-notes">{eventPreview.entry.notes}</p>}
-            <div className="week-native-event-preview-meta">
-              <span>{eventPreview.entry.schedulingType}</span>
-              {eventPreview.entry.recurring && <span>Repeats weekly</span>}
-            </div>
+            {!isClassEvent(eventPreview.entry) && (
+              <div className="week-native-event-preview-meta">
+                <span>{eventPreview.entry.schedulingType}</span>
+                {eventPreview.entry.recurring && <span>Repeats weekly</span>}
+              </div>
+            )}
             {isClassEvent(eventPreview.entry) ? (
-              <>
-                <p className={weekStyles.classLockedNote}>This class stays fixed on your calendar for the semester. Add assignments, exams, study items, or anything else you need to do for it here.</p>
+              <section className={weekStyles.classTaskCapture}>
+                <div className={weekStyles.classTaskCaptureHead}>
+                  <div>
+                    <strong>Add to To Do</strong>
+                    <span>Defaults to this class day so it stays visible on Calendar.</span>
+                  </div>
+                </div>
                 <form className={weekStyles.classTaskComposer} onSubmit={submitClassTask}>
-                  <label>
-                    <span>To Do</span>
+                  <label className={weekStyles.classTaskTitle}>
+                    <span>Task</span>
                     <input
+                      ref={classTaskInput}
                       name="classTaskTitle"
                       autoFocus
                       autoComplete="off"
-                      placeholder="Assignment, exam, study task…"
+                      placeholder="Type an assignment, exam, or reminder…"
                       disabled={classTaskSaving}
                     />
                   </label>
                   <label className={weekStyles.classTaskDue}>
                     <span>Due</span>
-                    <input type="date" name="classTaskDue" disabled={classTaskSaving} />
+                    <input
+                      type="date"
+                      name="classTaskDue"
+                      defaultValue={toDateInputValue(eventPreview.entry.start)}
+                      disabled={classTaskSaving}
+                    />
                   </label>
                   {classTaskError && <p role="alert">{classTaskError}</p>}
                   <button type="submit" disabled={!onCreateClassTask || classTaskSaving}>
-                    <Plus aria-hidden="true" size={14} /> {classTaskSaving ? "Adding…" : "Add to To Do"}
+                    <Plus aria-hidden="true" size={14} /> {classTaskSaving ? "Adding…" : "Add"}
                   </button>
                 </form>
-              </>
+              </section>
             ) : (
               <>
                 {!eventPreview.entry.recurring && onRescheduleEvent && <p className="week-native-event-preview-hint">Drag the event to move it. Drag its bottom edge to resize.</p>}

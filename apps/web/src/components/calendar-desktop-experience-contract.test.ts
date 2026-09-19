@@ -49,8 +49,11 @@ describe("desktop Calendar experience", () => {
     expect(week).toContain('calendarCategory(entry.category) === "class"');
     expect(week).toContain('!entry.recurring && !isClassEvent(entry)');
     expect(week).toContain("Add to To Do");
-    expect(week).toContain("Assignment, exam, study task…");
-    expect(week).toContain("This class stays fixed on your calendar for the semester.");
+    expect(week).toContain("Type an assignment, exam, or reminder…");
+    expect(week).toContain("Defaults to this class day so it stays visible on Calendar.");
+    expect(week).toContain("ref={classTaskInput}");
+    expect(week).toContain("defaultValue={toDateInputValue(eventPreview.entry.start)}");
+    expect(week).toContain('|| toDateInputValue(eventPreview.entry.start)');
     expect(app).toContain("onCreateClassTask={createClassTask}");
     expect(app).toContain('notes: `Class: ${classTitle}`');
     expect(css).toContain(".classTaskComposer");
