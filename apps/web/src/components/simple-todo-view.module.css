@@ -235,11 +235,33 @@
   padding-top: 0;
 }
 
+.tasksDocument {
+  display: block;
+  padding: 10px 0 20px;
+}
+
+.groupHeading {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
 .personalSection {
   width: min(680px, 100%);
-  padding: 10px 0 0;
+  padding: 0 0 20px;
   border: 0;
   background: transparent;
+}
+
+.academicBlock {
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+
+.academicBlock > .groupHeading {
+  margin-top: 14px;
 }
 
 .list {
@@ -747,7 +769,16 @@
   }
 
   :global([data-simple-todo-view="true"]) .personalSection {
-    padding: 2px 0;
+    padding: 4px 0 18px;
+  }
+
+  :global([data-simple-todo-view="true"]) .groupHeading {
+    margin-bottom: 7px;
+    font-size: 17px;
+  }
+
+  :global([data-simple-todo-view="true"]) .academicBlock > .groupHeading {
+    margin-top: 12px;
   }
 }
 
@@ -836,7 +867,7 @@
     font: 600 8px/1 Arial, sans-serif;
   }
 
-  .view[data-active-tab="academic"] .academicDocument {
+  .view[data-active-tab="tasks"] .academicDocument {
     display: grid;
     grid-template-columns: repeat(2, minmax(360px, 1fr));
     align-items: start;
@@ -844,67 +875,63 @@
     padding: 4px 0 0;
   }
 
-  .view[data-active-tab="academic"] .section {
+  .view[data-active-tab="tasks"] .section {
     min-width: 0;
     padding: 11px 0 8px;
     border-top: 1px solid var(--line);
   }
 
-  .view[data-active-tab="academic"] .section + .section {
+  .view[data-active-tab="tasks"] .section + .section {
     margin-top: 0;
   }
 
-  .view[data-active-tab="academic"] .section:nth-of-type(-n + 2) {
+  .view[data-active-tab="tasks"] .section:nth-of-type(-n + 2) {
     border-top-color: transparent;
   }
 
-  .view[data-active-tab="academic"] .section:nth-of-type(odd) {
+  .view[data-active-tab="tasks"] .section:nth-of-type(odd) {
     padding-right: clamp(8px, 1.5vw, 24px);
   }
 
-  .view[data-active-tab="academic"] .section:nth-of-type(even) {
+  .view[data-active-tab="tasks"] .section:nth-of-type(even) {
     padding-left: clamp(22px, 2.5vw, 44px);
     border-left: 1px solid var(--line);
   }
 
-  .view[data-active-tab="academic"] .courseHeading {
+  .view[data-active-tab="tasks"] .courseHeading {
     min-height: 30px;
     border-radius: 6px;
     transition: color 100ms ease, background 100ms ease;
   }
 
-  .view[data-active-tab="academic"] .courseHeading:hover,
-  .view[data-active-tab="academic"] .courseHeading:focus-visible,
-  .view[data-active-tab="academic"] .courseHeading[data-active="true"] {
+  .view[data-active-tab="tasks"] .courseHeading:hover,
+  .view[data-active-tab="tasks"] .courseHeading:focus-visible,
+  .view[data-active-tab="tasks"] .courseHeading[data-active="true"] {
     background: transparent;
     color: var(--ink);
   }
 
-  .view[data-active-tab="academic"] .nestedList {
+  .view[data-active-tab="tasks"] .nestedList {
     padding-top: 3px;
   }
 
-  .view[data-active-tab="academic"] .item,
-  .view[data-active-tab="academic"] .addRow {
+  .view[data-active-tab="tasks"] .item,
+  .view[data-active-tab="tasks"] .addRow {
     min-height: 32px;
   }
 
-  .view[data-active-tab="personal"] .document {
-    max-width: 720px;
-  }
-
-  .view[data-active-tab="personal"] .itemText {
-    max-width: 560px;
-  }
-
-  .view[data-active-tab="academic"] .classComposer,
-  .view[data-active-tab="academic"] .addClassInline {
+  .view[data-active-tab="tasks"] .classComposer,
+  .view[data-active-tab="tasks"] .addClassInline {
     grid-column: 1 / -1;
   }
 
-  .view[data-active-tab="academic"] .addClassInline {
+  .view[data-active-tab="tasks"] .addClassInline {
     min-height: 30px;
     margin-top: 7px;
+  }
+
+  .groupHeading {
+    font-size: 19px;
   }
 
   .courseLabel strong {
@@ -933,21 +960,21 @@
 }
 
 @media (min-width: 1800px) {
-  .view[data-active-tab="academic"] .academicDocument {
+  .view[data-active-tab="tasks"] .academicDocument {
     grid-template-columns: repeat(3, minmax(360px, 1fr));
     column-gap: clamp(28px, 2.4vw, 52px);
   }
 
-  .view[data-active-tab="academic"] .section:nth-of-type(-n + 3) {
+  .view[data-active-tab="tasks"] .section:nth-of-type(-n + 3) {
     border-top-color: transparent;
   }
 
-  .view[data-active-tab="academic"] .section:nth-of-type(n) {
+  .view[data-active-tab="tasks"] .section:nth-of-type(n) {
     padding-inline: clamp(12px, 1.2vw, 24px);
     border-left: 1px solid var(--line);
   }
 
-  .view[data-active-tab="academic"] .section:nth-of-type(3n + 1) {
+  .view[data-active-tab="tasks"] .section:nth-of-type(3n + 1) {
     padding-left: 0;
     border-left: 0;
   }
