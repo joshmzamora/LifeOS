@@ -88,3 +88,13 @@ describe("desktop Calendar experience", () => {
     expect(css).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);");
   });
 });
+
+
+describe("LifeOS change receipts", () => {
+  it("does not render success/undo notification receipts", () => {
+    const app = read("./lifeos-app.tsx");
+    expect(app).not.toContain('className="change-receipt"');
+    expect(app).not.toContain("undoLastChange");
+    expect(app).not.toContain("Undoing…");
+  });
+});
