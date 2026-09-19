@@ -286,9 +286,7 @@ function matchesUpcomingFilter(event: UtdEventCandidate, filter: UpcomingFilter)
   if (filter === "engineering") {
     return event.sourceIds.some((id) => id === "ecs-events" || id === "research-events" || id === "innovation-events");
   }
-  return event.priority === "must_attend"
-    || event.priority === "high_value"
-    || event.sourceIds.some((id) => id === "career-events" || id === "ecs-events" || id === "honors-events" || id === "research-events" || id === "innovation-events");
+  return event.priority === "must_attend" || event.priority === "high_value";
 }
 
 function comparableCalendarTitle(value: string): string {
