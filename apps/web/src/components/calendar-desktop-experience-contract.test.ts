@@ -263,7 +263,7 @@ describe("Focused-day desktop sizing and fast entry", () => {
     expect(desktop).not.toContain('section[aria-label="Week calendar"]');
     expect(desktop).toContain('section[class*="calendarShell"]');
     expect(desktop).toContain('section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"]');
-    expect(desktop).toContain('height: max(680px, calc(100dvh - 164px));');
+    expect(desktop).toContain('height: calc(100dvh - 154px);');
   });
 });
 
