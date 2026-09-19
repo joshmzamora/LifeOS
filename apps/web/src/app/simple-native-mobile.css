@@ -2,7 +2,7 @@
   html[data-lifeos-standalone="true"],
   html[data-lifeos-standalone="true"] body {
     min-height: 100%;
-    background: #f2f2f7;
+    background: var(--paper);
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -13,7 +13,7 @@
 
   html[data-lifeos-standalone="true"] .app-shell {
     min-height: 100dvh;
-    background: #f2f2f7;
+    background: var(--paper);
   }
 
   html[data-lifeos-standalone="true"] .sidebar {
@@ -26,7 +26,7 @@
     overflow-x: hidden;
     overflow-y: auto;
     padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 112px);
-    background: #f2f2f7;
+    background: var(--paper);
     overscroll-behavior-y: contain;
     scroll-padding-top: calc(env(safe-area-inset-top) + 12px);
     -webkit-overflow-scrolling: touch;
@@ -66,7 +66,7 @@
     padding: 0 12px;
     border: 0;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .82);
+    background: var(--surface-raised);
     box-shadow: 0 1px 0 rgba(0,0,0,.05);
     color: var(--green);
     font-size: 12px;
@@ -89,7 +89,7 @@
     border-radius: 50% !important;
     background: var(--green) !important;
     color: white !important;
-    box-shadow: 0 7px 20px rgba(25, 67, 57, .26) !important;
+    box-shadow: 0 7px 20px rgba(0, 0, 0, .32) !important;
     -webkit-tap-highlight-color: transparent;
   }
 
