@@ -151,7 +151,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     await mutate(legacyId ? "import" : "create", id, { ...input, completed });
   }, [mutate]);
   const onToggleTask = (id: string) => { const task = tasks.find(item => item.id === id); if (task) void mutate("update", id, { completed: !task.completed }).catch(error => setMessage(error.message)); };
-  const onDeleteTask = async (id: string) => { try { await mutate("delete", id, {}); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not delete task."); } };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [tab, setTab] = useState<TodoTab>("academic");
@@ -164,6 +163,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const [classDraft, setClassDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const deletedTasks = useRef<Task[]>([]);
   const migrated = useRef(new Set<string>());
   const draftInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const classInputRef = useRef<HTMLInputElement | null>(null);
@@ -172,6 +172,32 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     ...JOSH_FALL_2026_COURSES.map(course => ({ id: course.id, code: course.code, title: course.title })),
     ...customCourses,
   ], [customCourses]);
+
+  const onDeleteTask = useCallback(async (id: string) => {
+    const task = tasks.find(item => item.id === id);
+    if (!task) return;
+    deletedTasks.current.push(task);
+    try {
+      await mutate("delete", id, {});
+      setMessage(`Deleted “${task.title}” · Ctrl+Z to undo`);
+    } catch (error) {
+      const latest = deletedTasks.current.at(-1);
+      if (latest?.id === id) deletedTasks.current.pop();
+      setMessage(error instanceof Error ? error.message : "Could not delete task.");
+    }
+  }, [mutate, tasks]);
+
+  const undoLastDelete = useCallback(async () => {
+    const task = deletedTasks.current.pop();
+    if (!task) return;
+    try {
+      await mutate("restore", task.id, task);
+      setMessage(`Restored “${task.title}”`);
+    } catch (error) {
+      deletedTasks.current.push(task);
+      setMessage(error instanceof Error ? error.message : "Could not restore task.");
+    }
+  }, [mutate]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -274,6 +300,20 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     setActiveCourseId(courseId);
     window.requestAnimationFrame(() => draftInputRefs.current[courseId]?.focus());
   }
+
+  useEffect(() => {
+    function handleUndoDelete(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
+      if (deletedTasks.current.length === 0) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
+      event.preventDefault();
+      void undoLastDelete();
+    }
+
+    window.addEventListener("keydown", handleUndoDelete);
+    return () => window.removeEventListener("keydown", handleUndoDelete);
+  }, [undoLastDelete]);
 
   useEffect(() => {
     function handleQuickAdd(event: KeyboardEvent) {
