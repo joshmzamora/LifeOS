@@ -186,10 +186,9 @@
 
 .personalSection {
   width: min(650px, 100%);
-  padding: 13px 14px 14px;
-  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 28%, transparent);
+  padding: 8px 2px 14px;
+  border: 0;
+  background: transparent;
 }
 
 .academicBlock {
@@ -210,20 +209,29 @@
 .section {
   min-width: 0;
   padding: 10px 11px 11px;
-  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 16%, transparent);
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  border: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
+  border-radius: 11px;
+  background: transparent;
+  transition: border-color 110ms ease, background 110ms ease, opacity 110ms ease;
 }
 
 .section:hover {
   border-color: var(--line-dark);
-  background: color-mix(in srgb, var(--surface) 36%, transparent);
+  background: color-mix(in srgb, var(--surface) 22%, transparent);
 }
 
 .section[data-active="true"] {
-  border-color: color-mix(in srgb, var(--green) 36%, var(--line-dark));
-  background: color-mix(in srgb, var(--green) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 34%, var(--line-dark));
+  background: color-mix(in srgb, var(--green) 3%, var(--surface));
+}
+
+.section[data-empty="true"] {
+  opacity: .68;
+}
+
+.section[data-empty="true"]:hover,
+.section[data-empty="true"][data-active="true"] {
+  opacity: 1;
 }
 
 .courseHeading {
@@ -316,12 +324,37 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  transition: background 100ms ease, transform 100ms ease;
+  transition: background 90ms ease, opacity 140ms ease, transform 140ms ease;
 }
 
 .item:hover,
 .item:focus-within {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.item[draggable="true"] {
+  cursor: grab;
+}
+
+.item[data-dragging="true"] {
+  opacity: .42;
+  transform: scale(.985);
+}
+
+.item[data-completing="true"] {
+  pointer-events: none;
+  animation: task-complete 170ms ease forwards;
+}
+
+@keyframes task-complete {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
 }
 
 .item:has(.inlineTitle) {
@@ -351,7 +384,7 @@
   border: 1.25px solid var(--ink-soft);
   border-radius: 50%;
   background: transparent;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  transition: border-color 100ms ease, background 100ms ease, transform 100ms ease;
 }
 
 .item:hover .check::before {
@@ -458,10 +491,10 @@
   min-height: 39px;
   margin-top: 4px;
   padding: 3px 5px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--surface) 45%, transparent);
-  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+  background: color-mix(in srgb, var(--surface) 24%, transparent);
+  transition: border-color 100ms ease, background 100ms ease, box-shadow 100ms ease;
 }
 
 .addRow:focus-within {
@@ -773,7 +806,7 @@
 
   .personalSection {
     width: 100%;
-    padding: 11px 10px 12px;
+    padding: 8px 0 12px;
   }
 
   .academicBlock {
@@ -880,5 +913,6 @@
   .docToolbar button,
   .classComposer button {
     transition: none;
+    animation: none;
   }
 }
