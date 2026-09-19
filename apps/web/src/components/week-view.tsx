@@ -828,14 +828,14 @@ export function WeekView({
     saveWholeDay(nextWholeDay);
   }
 
-  function changeCalendarScale(nextScale: CalendarScale) {
+  function changeCalendarScale(nextScale: CalendarScale, targetDate?: Date) {
     setMode("calendar");
     setCalendarScale(nextScale);
     setEventPreview(null);
     setSlotDraft(null);
     autoScrolledWeek.current = null;
 
-    const target = selectedDate ?? selectedDay ?? anchorDate;
+    const target = targetDate ?? selectedDate ?? selectedDay ?? anchorDate;
     onChangeAnchor(target);
 
     if (nextScale === "month") {
@@ -1397,18 +1397,18 @@ export function WeekView({
       <header className={`view-header week-header ${weekStyles.header}`}>
         <div className={weekStyles.headerCopy}>
           <p className="eyebrow">Calendar</p>
-          <h1 aria-label={weekTitle(days)}>
-            <span className="week-title-full" aria-hidden="true">{weekTitle(days)}</span>
+          <h1 aria-label={calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : weekTitle(days)}>
+            <span className="week-title-full" aria-hidden="true">{calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : weekTitle(days)}</span>
             <span className="week-title-compact" aria-hidden="true">
-              {selectedDay.toLocaleDateString("en", { month: "long", year: "numeric" })}
+              {(calendarScale === "month" ? monthStart : selectedDay).toLocaleDateString("en", { month: "long", year: "numeric" })}
             </span>
           </h1>
-          <span className={weekStyles.range}>{weekRangeLabel(days)}</span>
+          <span className={weekStyles.range}>{calendarScale === "month" ? "Month view" : weekRangeLabel(days)}</span>
         </div>
         <div className={`week-controls ${weekStyles.controls}`}>
-          <button type="button" onClick={() => moveWeek(-1)} aria-label="Previous week"><ChevronLeft aria-hidden="true" size={20} /></button>
+          <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(-1) : moveWeek(-1)} aria-label={calendarScale === "month" ? "Previous month" : "Previous week"}><ChevronLeft aria-hidden="true" size={20} /></button>
           <button className={`today-jump ${weekStyles.todayJump}`} type="button" onClick={jumpToday}>Today</button>
-          <button type="button" onClick={() => moveWeek(1)} aria-label="Next week"><ChevronRight aria-hidden="true" size={20} /></button>
+          <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(1) : moveWeek(1)} aria-label={calendarScale === "month" ? "Next month" : "Next week"}><ChevronRight aria-hidden="true" size={20} /></button>
           <button className={weekStyles.headerAdd} type="button" onClick={() => addOnDate(selectedDay)} aria-label={`Add on ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
         </div>
       </header>
@@ -1528,8 +1528,7 @@ export function WeekView({
                           className={weekStyles.monthMore}
                           onClick={() => {
                             onSelectDate(day);
-                            onChangeAnchor(day);
-                            changeCalendarScale("week");
+                            changeCalendarScale("week", day);
                           }}
                         >
                           +{hiddenCount} more
