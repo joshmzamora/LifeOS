@@ -1935,220 +1935,92 @@
   line-height: 1;
 }
 
-.upcomingRail {
-  min-width: 0;
-  align-self: start;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-}
 
-.upcomingRailHeader {
-  min-height: 48px;
+
+.upcomingQuickFilters {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--line);
-}
-
-.upcomingRailHeader > div {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.upcomingRailHeader span {
-  display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 760;
-}
-
-.upcomingRailHeader strong {
-  min-width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--green) 9%, var(--surface));
-  color: var(--green);
-  font-size: 10px;
-}
-
-.upcomingRailHeader > button {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-
-.upcomingRailHeader > button:hover {
-  background: var(--surface-muted);
-}
-
-.upcomingRailFilters {
-  display: flex;
-  gap: 5px;
-  padding: 8px 9px;
+  min-height: 34px;
+  padding: 4px 0;
   overflow-x: auto;
-  border-bottom: 1px solid var(--line);
   scrollbar-width: none;
 }
 
-.upcomingRailFilters::-webkit-scrollbar {
+.upcomingQuickFilters::-webkit-scrollbar {
   display: none;
 }
 
-.upcomingRailFilters button {
+.upcomingQuickFilters > button {
   flex: 0 0 auto;
-  min-height: 28px;
-  padding: 0 8px;
+  min-height: 27px;
+  padding: 0 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink-soft);
   font: inherit;
   font-size: 9px;
-  font-weight: 690;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.upcomingRailFilters button[data-active="true"] {
+.upcomingQuickFilters > button[data-active="true"] {
   border-color: color-mix(in srgb, var(--green) 38%, var(--line));
   background: color-mix(in srgb, var(--green) 8%, var(--surface));
   color: var(--green);
 }
 
-.upcomingRailList {
-  display: grid;
-}
-
-.upcomingRailItem {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
-}
-
-.upcomingRailItem:last-child {
-  border-bottom: 0;
-}
-
-.upcomingRailItemMain {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 2px 8px;
-  padding: 9px 7px 9px 9px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.upcomingRailItemMain:hover {
-  background: color-mix(in srgb, var(--green) 4%, var(--surface));
-}
-
-.upcomingRailItemMain > span {
-  grid-row: 1 / 3;
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 720;
-  line-height: 1.2;
-}
-
-.upcomingRailItemMain strong {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 10.5px;
-  font-weight: 720;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.upcomingRailItemMain small {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-size: 8.5px;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.upcomingRailAdd {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: transparent;
-  color: var(--green);
-  cursor: pointer;
-}
-
-.upcomingRailAdd:hover {
-  background: color-mix(in srgb, var(--green) 9%, var(--surface));
-}
-
-.upcomingRailAdd:disabled {
-  cursor: wait;
-  opacity: .5;
-}
-
-.upcomingRailEmpty {
-  min-height: 150px;
-  display: grid;
-  place-items: center;
-  align-content: center;
+.upcomingQuickFilters label {
+  flex: 0 0 auto;
+  min-height: 27px;
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
-  padding: 18px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--ink-soft);
-  text-align: center;
-}
-
-.upcomingRailEmpty strong {
-  color: var(--ink);
-  font-size: 11px;
-}
-
-.upcomingRailEmpty span {
   font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.upcomingRailMore {
+.upcomingQuickFilters input {
+  width: 13px;
+  height: 13px;
   margin: 0;
-  padding: 8px 10px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-size: 9px;
-  text-align: center;
+  accent-color: var(--green);
 }
 
 @media (min-width: 900px) {
-  .calendarWorkspace[data-day-focus="true"][data-upcoming-rail="true"] {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 12px;
+  .calendarShell[data-day-focus="true"] .dayColumn[data-upcoming-split="true"]::after {
+    content: "Upcoming";
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    z-index: 2;
+    color: color-mix(in srgb, var(--green) 72%, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 760;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayColumn[data-upcoming-split="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 67%;
+    z-index: 1;
+    border-left: 1px dashed color-mix(in srgb, var(--green) 28%, var(--line));
+    pointer-events: none;
   }
 
   .calendarShell[data-day-focus="true"] .classTaskStack {
-    max-width: 100%;
+    max-width: 62%;
   }
 }
