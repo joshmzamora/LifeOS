@@ -4,7 +4,7 @@ import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, X } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
@@ -37,6 +37,7 @@ interface WeekViewProps {
   onSelectDate(date: Date): void;
   onAddOnDate?(date: Date, durationMinutes?: number): void;
   onAddTask?(): void;
+  onOpenTasks?(): void;
   onEditEvent(id: string): void;
   onEditTask?(id: string): void;
   onToggleTask?(id: string): Promise<void>;
@@ -310,6 +311,7 @@ export function WeekView({
   onSelectDate,
   onAddOnDate,
   onAddTask,
+  onOpenTasks,
   onEditEvent,
   onEditTask,
   onToggleTask,
@@ -1047,7 +1049,7 @@ export function WeekView({
             <div className={weekStyles.taskPanelEmpty}><Check aria-hidden="true" size={18} /><strong>Nothing open</strong><span>New tasks will stay in sync here and in To Do.</span></div>
           ) : (
             <ul className={weekStyles.taskPanelList}>
-              {openCalendarTasks.map((task) => {
+              {openCalendarTasks.slice(0, 6).map((task) => {
                 const dueLabel = taskCalendarLabel(task, now);
                 const overdue = dueLabel === "Overdue";
                 return (
@@ -1063,6 +1065,12 @@ export function WeekView({
                 );
               })}
             </ul>
+          )}
+          {openCalendarTasks.length > 0 && onOpenTasks && (
+            <button type="button" className={weekStyles.taskPanelFooter} onClick={onOpenTasks}>
+              <span>{openCalendarTasks.length > 6 ? `View all ${openCalendarTasks.length} tasks` : "Open To Do"}</span>
+              <ArrowRight aria-hidden="true" size={15} />
+            </button>
           )}
         </aside>
         </div>

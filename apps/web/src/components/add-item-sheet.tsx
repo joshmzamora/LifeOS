@@ -457,7 +457,7 @@ export function AddItemSheet({
 
     return (
       <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && closeSheet()}>
-        <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title">
+        <section className="add-sheet" data-editor-kind={kind} data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title">
           <header className="sheet-header">
             <div>
               <p className="eyebrow">Review</p>
@@ -532,7 +532,7 @@ export function AddItemSheet({
               <button type="button" className="button-secondary" onClick={closeSheet} disabled={busy}>Cancel</button>
               {proposal.status === "ready_for_review" && (
                 <button type="button" className="button-primary" onClick={() => void handleApplyProposal()} disabled={busy}>
-                  {applying ? "Applying…" : "Apply changes"}
+                  {applying ? "Saving…" : kind === "event" ? "Save event" : "Save task"}
                 </button>
               )}
             </div>
@@ -545,7 +545,7 @@ export function AddItemSheet({
   return (
     <>
       <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && !deleteConfirmationOpen && closeSheet()}>
-        <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
+        <section className="add-sheet" data-editor-kind={kind} data-editor-stage="details" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
           <header className="sheet-header">
             <div>
               <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>
@@ -572,6 +572,9 @@ export function AddItemSheet({
           <form
             className="item-form"
             onSubmit={handleSubmit}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") event.currentTarget.requestSubmit();
+            }}
             onChange={(event) => persistDraft(event.currentTarget)}
             noValidate
             key={`${kind}-${editing?.id ?? "new"}-${draftVersion}`}
@@ -583,7 +586,7 @@ export function AddItemSheet({
                 autoFocus
                 required
                 defaultValue={draftString(draft, "title", editing?.title ?? "")}
-                placeholder={kind === "event" ? "Organic chemistry" : "Finish problem set"}
+                placeholder={kind === "event" ? "Event title" : "Task title"}
               />
             </label>
 
@@ -711,7 +714,7 @@ export function AddItemSheet({
               <span className={styles.spacer} />
               <button className="button-secondary" type="button" onClick={closeSheet} disabled={busy}>Cancel</button>
               <button className="button-primary" type="submit" disabled={busy}>
-                {submitting ? "Checking…" : editing ? "Review update" : "Review"}
+                {submitting ? "Checking…" : editing ? "Review update" : kind === "event" ? "Review event" : "Review task"}
               </button>
             </div>
           </form>

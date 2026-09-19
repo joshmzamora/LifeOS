@@ -473,7 +473,7 @@ export function LifeOSApp() {
   const editingTask = editingItem?.kind === "task" ? editingItem.item : null;
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-active-view={activeView}>
       <MobileInstallGate />
       <aside className="sidebar">
         <div className="brand-lockup">
@@ -533,6 +533,7 @@ export function LifeOSApp() {
             onSelectDate={selectFromWeek}
             onAddOnDate={openCalendarAdd}
             onAddTask={() => openAdd("task")}
+            onOpenTasks={() => changeActiveView("todo")}
             onEditEvent={openEditEvent}
             onEditTask={openEditTask}
             onToggleTask={(id) => applyTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
