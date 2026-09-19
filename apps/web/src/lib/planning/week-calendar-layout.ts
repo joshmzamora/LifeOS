@@ -126,3 +126,41 @@ export function currentTimeTop(
   if (minute < window.startMinute || minute > window.endMinute) return null;
   return ((minute - window.startMinute) / 60) * hourHeight;
 }
+
+
+export function smartFocusedDayWindow(
+  ranges: Array<{ start: Date; end: Date }>,
+  fallback: WeekVisibleWindow,
+  paddingMinutes = 60,
+  minimumSpanMinutes = 9 * 60,
+): WeekVisibleWindow {
+  const valid = ranges
+    .filter(({ start, end }) => Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()))
+    .map(({ start, end }) => ({
+      start: localMinuteOfDay(start),
+      end: end.toDateString() === start.toDateString() ? localMinuteOfDay(end) : 24 * 60,
+    }))
+    .filter((range) => range.end > range.start);
+
+  if (valid.length === 0) return fallback;
+
+  const rawStart = Math.min(...valid.map((range) => range.start));
+  const rawEnd = Math.max(...valid.map((range) => range.end));
+  let startMinute = Math.max(0, Math.floor((rawStart - paddingMinutes) / 60) * 60);
+  let endMinute = Math.min(24 * 60, Math.ceil((rawEnd + paddingMinutes) / 60) * 60);
+
+  const minimumSpan = Math.max(6 * 60, minimumSpanMinutes);
+  if (endMinute - startMinute < minimumSpan) {
+    endMinute = Math.min(24 * 60, startMinute + minimumSpan);
+    if (endMinute - startMinute < minimumSpan) {
+      startMinute = Math.max(0, endMinute - minimumSpan);
+    }
+  }
+
+  const hours = Array.from(
+    { length: Math.max(1, Math.ceil((endMinute - startMinute) / 60)) },
+    (_, index) => startMinute / 60 + index,
+  );
+
+  return { startMinute, endMinute, hours };
+}
