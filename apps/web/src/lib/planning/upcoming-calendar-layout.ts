@@ -77,7 +77,7 @@ function preferredVisibleLanes(assigned: AssignedEvent[], visibleCount: number):
 /**
  * Packs only genuinely-overlapping event groups together. A crowded noon block
  * must not make an unrelated 4 PM event narrow. When a collision group exceeds
- * maxStack, the final visual lane is reserved for a compact "+N more" control.
+ * the adaptive stack limit, the final visual lane is reserved for a compact "+N more" control.
  * Priority determines which source lanes remain visible so a Must Attend or
  * High Value event is not hidden merely because it received a later lane.
  */
