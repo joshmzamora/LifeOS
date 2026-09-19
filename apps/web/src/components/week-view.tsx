@@ -4,7 +4,7 @@ import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, X } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import {
@@ -17,6 +17,8 @@ import {
   weekVisibleWindow,
 } from "@/lib/planning/week-calendar-layout";
 import { createWeekWorkloadSummary, type WeekMode } from "@/lib/planning/week-mode";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
 import weekStyles from "./week-view.module.css";
@@ -42,6 +44,7 @@ interface WeekViewProps {
   onAddOnDate?(date: Date, durationMinutes?: number): void;
   onAddTask?(): void;
   onCreateClassTask?(classTitle: string, taskTitle: string, dueDate?: string): Promise<void>;
+  onAddUpcomingEvent?(event: UtdEventCandidate): Promise<void>;
   onOpenTasks?(): void;
   onEditEvent(id: string): void;
   onEditTask?(id: string): void;
@@ -129,6 +132,10 @@ type LaidOutWeekEntry = {
   entry: WeekEntry;
   lane: number;
   laneCount: number;
+};
+
+type UpcomingPreviewResponse = {
+  events?: UtdEventCandidate[];
 };
 
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
@@ -269,6 +276,20 @@ function sameCourse(taskClass: string, eventTitle: string): boolean {
   return Boolean(taskCode && eventCode && taskCode === eventCode);
 }
 
+function comparableCalendarTitle(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function upcomingAlreadyAdded(candidate: UtdEventCandidate, events: LifeOSSnapshot["events"]): boolean {
+  const marker = `UTD event ID: ${candidate.externalId}`;
+  const title = comparableCalendarTitle(candidate.title);
+  const start = Date.parse(candidate.start);
+  return events.some((event) => (
+    event.notes?.includes(marker)
+    || (comparableCalendarTitle(event.title) === title && Math.abs(Date.parse(event.start) - start) < 60_000)
+  ));
+}
+
 function weekTitle(days: Date[]): string {
   const first = days[0];
   const last = days[6];
@@ -337,6 +358,7 @@ export function WeekView({
   onAddOnDate,
   onAddTask,
   onCreateClassTask,
+  onAddUpcomingEvent,
   onOpenTasks,
   onEditEvent,
   onEditTask,
@@ -356,6 +378,13 @@ export function WeekView({
   const [classTaskSaving, setClassTaskSaving] = useState(false);
   const [classTaskError, setClassTaskError] = useState<string | null>(null);
   const [calendarSearch, setCalendarSearch] = useState("");
+  const [showUpcoming, setShowUpcoming] = useState(false);
+  const [upcomingEvents, setUpcomingEvents] = useState<UtdEventCandidate[]>(() =>
+    readClientViewSnapshot<UpcomingPreviewResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs)?.events ?? []);
+  const [upcomingLoading, setUpcomingLoading] = useState(false);
+  const [selectedUpcoming, setSelectedUpcoming] = useState<UtdEventCandidate | null>(null);
+  const [addingUpcoming, setAddingUpcoming] = useState(false);
+  const [upcomingError, setUpcomingError] = useState<string | null>(null);
   const [taskPanelOpen, setTaskPanelOpen] = useState(true);
   const [taskPanelFilter, setTaskPanelFilter] = useState<"selected" | "overdue" | "unscheduled">("selected");
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
@@ -492,6 +521,21 @@ export function WeekView({
   const visibleDueTasksByDay = normalizedCalendarSearch
     ? dueTasksByDay.map((tasksForDay) => tasksForDay.filter((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
     : dueTasksByDay;
+  const visibleUpcomingEvents = showUpcoming
+    ? upcomingEvents
+      .filter((event) => !upcomingAlreadyAdded(event, data.events))
+      .filter((event) => {
+        const start = Date.parse(event.start);
+        const end = Date.parse(event.end);
+        return Number.isFinite(start) && Number.isFinite(end)
+          && end > days[0].getTime()
+          && start < weekEnd.getTime()
+          && end >= now.getTime()
+          && (!normalizedCalendarSearch || event.title.toLowerCase().includes(normalizedCalendarSearch));
+      })
+      .sort((left, right) => left.start.localeCompare(right.start))
+    : [];
+  const upcomingByDay = days.map((day) => visibleUpcomingEvents.filter((event) => isSameLocalDay(new Date(event.start), day)));
   const previewClassTasks = eventPreview && isClassEvent(eventPreview.entry)
     ? openCalendarTasks.filter((task) => {
         const linkedClass = taskClassTitle(task);
@@ -505,6 +549,28 @@ export function WeekView({
     if (taskPanelFilter === "overdue") return startOfLocalDay(due) < startOfLocalDay(now);
     return isSameLocalDay(due, selectedDay);
   });
+
+  useEffect(() => {
+    if (!showUpcoming) return;
+    let active = true;
+    setUpcomingLoading(true);
+    setUpcomingError(null);
+    void fetchClientViewSnapshot<UpcomingPreviewResponse>(
+      UPCOMING_PREVIEW_CACHE.key,
+      UPCOMING_PREVIEW_CACHE.url,
+      UPCOMING_PREVIEW_CACHE,
+    )
+      .then((response) => {
+        if (active) setUpcomingEvents(response.events ?? []);
+      })
+      .catch(() => {
+        if (active) setUpcomingError("Upcoming events could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setUpcomingLoading(false);
+      });
+    return () => { active = false; };
+  }, [showUpcoming]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 900px)");
@@ -987,6 +1053,20 @@ export function WeekView({
     }
   }
 
+  async function addUpcomingCandidate() {
+    if (!selectedUpcoming || !onAddUpcomingEvent || addingUpcoming) return;
+    setAddingUpcoming(true);
+    setUpcomingError(null);
+    try {
+      await onAddUpcomingEvent(selectedUpcoming);
+      setSelectedUpcoming(null);
+    } catch (error) {
+      setUpcomingError(error instanceof Error ? error.message : "That event could not be added.");
+    } finally {
+      setAddingUpcoming(false);
+    }
+  }
+
   async function completeCalendarTask(id: string) {
     if (!onToggleTask || savingTaskId) return;
     setSavingTaskId(id);
@@ -1031,6 +1111,9 @@ export function WeekView({
           />
           {calendarSearch && <button type="button" onClick={() => setCalendarSearch("")} aria-label="Clear calendar search"><X aria-hidden="true" size={13} /></button>}
         </div>
+        <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={() => { setMode("calendar"); setShowUpcoming((visible) => !visible); }} aria-pressed={showUpcoming}>
+          <Sparkles aria-hidden="true" size={15} /> Upcoming
+        </button>
         <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
           <ListTodo aria-hidden="true" size={15} /> Tasks
         </button>
@@ -1057,11 +1140,21 @@ export function WeekView({
       </header>
 
       <p className="calendar-key"><span data-category="class">Class</span><span data-category="work">Work</span><span data-category="task">Tasks</span><span data-category="personal">Personal</span><span data-category="chores">Chores</span><small>Open space is available time</small></p>
-      <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
-        <button type="button" data-active={mode === "calendar" && !wholeDay} onClick={() => changeCalendarRange(false)}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
-        <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
-        <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
+      <div className={weekStyles.viewOptions}>
+        <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
+          <button type="button" data-active={mode === "calendar" && !wholeDay} onClick={() => changeCalendarRange(false)}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
+          <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
+          <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
+        </div>
+        <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={() => { setMode("calendar"); setShowUpcoming((visible) => !visible); }} aria-pressed={showUpcoming}>
+          <Sparkles aria-hidden="true" size={14} /> Upcoming
+        </button>
       </div>
+      {showUpcoming && (upcomingLoading || upcomingError) && (
+        <p className={weekStyles.upcomingStatus} role={upcomingError ? "alert" : "status"}>
+          {upcomingError ?? "Loading upcoming events…"}
+        </p>
+      )}
 
       {mode === "calendar" ? (
         <div className={weekStyles.calendarWorkspace} data-task-panel={taskPanelOpen ? "open" : "closed"}>
@@ -1099,6 +1192,17 @@ export function WeekView({
                   const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
                   return (
                     <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
+                      {showUpcoming && (upcomingByDay[index] ?? []).filter((event) => event.allDay).slice(0, 1).map((event) => (
+                        <button
+                          key={`upcoming-all-day-${event.externalId}`}
+                          type="button"
+                          className={weekStyles.upcomingAllDayGhost}
+                          onClick={() => setSelectedUpcoming(event)}
+                          title={event.title}
+                        >
+                          <Sparkles aria-hidden="true" size={10} /> {event.title}
+                        </button>
+                      ))}
                       {visibleEvents.map((entry) => (
                         <button
                           key={entry.key}
@@ -1160,6 +1264,35 @@ export function WeekView({
                     >
                       {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
                       {slotDraft?.dayKey === day.toDateString() && <div className={weekStyles.slotCreateDraft} style={{ top: slotDraft.top, height: slotDraft.height }} aria-live="polite"><strong>New event</strong><span>{formatTime(slotDraft.start, preferences.timeFormat)}–{formatTime(slotDraft.end, preferences.timeFormat)}</span></div>}
+                      {showUpcoming && (upcomingByDay[index] ?? []).filter((event) => !event.allDay).slice(0, 3).map((event, upcomingIndex) => {
+                        const start = new Date(event.start);
+                        const end = new Date(event.end);
+                        const layout = layoutTimedEntry(start, end, visibleWindow);
+                        if (!layout) return null;
+                        return (
+                          <button
+                            key={`upcoming-${event.externalId}`}
+                            type="button"
+                            className={weekStyles.upcomingGhostEvent}
+                            style={{
+                              top: layout.top,
+                              height: Math.max(28, layout.height),
+                              left: `${5 + upcomingIndex * 1.5}%`,
+                              width: `${90 - upcomingIndex * 3}%`,
+                              zIndex: 1,
+                            }}
+                            title={`${event.title} · ${formatTime(start, preferences.timeFormat)}–${formatTime(end, preferences.timeFormat)}`}
+                            onClick={(eventClick) => {
+                              eventClick.stopPropagation();
+                              setSelectedUpcoming(event);
+                            }}
+                          >
+                            <small>Upcoming</small>
+                            <strong>{event.title}</strong>
+                            {layout.height >= 44 && <span>{formatTime(start, preferences.timeFormat)}</span>}
+                          </button>
+                        );
+                      })}
                       {laneEntries(timedEntries).map(({ entry, lane, laneCount }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow);
                         if (!layout) return null;
@@ -1375,6 +1508,29 @@ export function WeekView({
           </div>
           <p className={workloadStyles.note}>Workload is a planning signal, not a score. Fixed commitments, planned work, and nearby deadlines raise pressure so LifeOS can move flexible work before a day becomes unrealistic.</p>
         </section>
+      )}
+
+      {selectedUpcoming && (
+        <ModalSheet className={weekStyles.upcomingPreviewSheet} label={selectedUpcoming.title} onClose={() => setSelectedUpcoming(null)} busy={addingUpcoming}>
+          <div className={weekStyles.upcomingPreview}>
+            <header>
+              <div>
+                <span>Upcoming event</span>
+                <h2>{selectedUpcoming.title}</h2>
+              </div>
+              <button type="button" aria-label="Close upcoming event" onClick={() => setSelectedUpcoming(null)} disabled={addingUpcoming}><X aria-hidden="true" size={16} /></button>
+            </header>
+            <div className={weekStyles.upcomingPreviewWhen}>
+              <strong>{new Date(selectedUpcoming.start).toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}</strong>
+              <span>{selectedUpcoming.allDay ? "All day" : `${formatTime(new Date(selectedUpcoming.start), preferences.timeFormat)}–${formatTime(new Date(selectedUpcoming.end), preferences.timeFormat)}`}</span>
+              {selectedUpcoming.location && <span>{selectedUpcoming.location}</span>}
+            </div>
+            {upcomingError && <p role="alert">{upcomingError}</p>}
+            <button type="button" className={weekStyles.upcomingPreviewAdd} onClick={() => void addUpcomingCandidate()} disabled={!onAddUpcomingEvent || addingUpcoming}>
+              <Plus aria-hidden="true" size={14} /> {addingUpcoming ? "Adding…" : "Add to Calendar"}
+            </button>
+          </div>
+        </ModalSheet>
       )}
 
       {eventPreview && (
