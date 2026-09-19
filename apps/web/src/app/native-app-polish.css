@@ -143,7 +143,7 @@
      per-row filtering. */
   html[data-lifeos-standalone="true"] .task-list li,
   html[data-lifeos-standalone="true"] .inbox-list li {
-    background: rgba(255, 255, 255, .62);
+    background: rgba(10, 10, 10, .62);
     box-shadow:
       0 4px 14px rgba(30, 30, 30, .04),
       inset 0 1px 0 rgba(255, 255, 255, .82);
