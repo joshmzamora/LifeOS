@@ -82,6 +82,8 @@ type WeekEntry =
       taskId: string;
     };
 
+type CalendarScale = "week" | "month";
+
 type SwipeWeekGesture = { pointerId: number; startX: number; startY: number };
 type SlotGesture = {
   pointerId: number;
@@ -377,6 +379,7 @@ export function WeekView({
   preferences,
 }: WeekViewProps) {
   const [mode, setMode] = useState<WeekMode>(initialWeekMode);
+  const [calendarScale, setCalendarScale] = useState<CalendarScale>("week");
   const [wholeDay, setWholeDay] = useState(initialWholeDay);
   const [now, setNow] = useState(() => new Date());
   const [desktopCalendarLayout, setDesktopCalendarLayout] = useState(false);
@@ -426,12 +429,58 @@ export function WeekView({
   const weekDirectionTimer = useRef<number | undefined>(undefined);
   const weekEnd = addDays(days[6], 1);
   const calendarEvents = data.events.filter((event) => !isSleepTargetEvent(event.title));
+  const monthStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+  const monthGridStart = getWeekDays(monthStart, preferences.weekStartsOn)[0];
+  const monthDays = Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index));
+  const monthGridEnd = addDays(monthGridStart, 42);
+  const monthOccurrences = expandEvents(calendarEvents, monthGridStart, monthGridEnd);
   const occurrences = expandEvents(calendarEvents, days[0], weekEnd);
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
   const sessions = data.workSessions.filter((session) =>
     session.status !== "cancelled" &&
     Date.parse(session.plannedStart) < weekEnd.getTime() &&
     Date.parse(session.plannedEnd) > days[0].getTime());
+  const monthSessions = data.workSessions.filter((session) =>
+    session.status !== "cancelled" &&
+    Date.parse(session.plannedStart) < monthGridEnd.getTime() &&
+    Date.parse(session.plannedEnd) > monthGridStart.getTime());
+  const monthEntriesByDay = monthDays.map((day) => {
+    const events = monthOccurrences
+      .filter((item) => isSameLocalDay(item.start, day))
+      .map((item): WeekEntry => ({
+        kind: "event",
+        key: item.occurrenceId,
+        title: item.title,
+        start: item.start,
+        end: item.end,
+        schedulingType: item.schedulingType,
+        eventId: item.eventId,
+        category: item.category,
+        notes: item.notes,
+        recurring: Boolean(item.recurrence),
+      }));
+    const work = monthSessions
+      .filter((session) => isSameLocalDay(new Date(session.plannedStart), day))
+      .map((session): WeekEntry => ({
+        kind: "work",
+        key: session.id,
+        title: tasks.get(session.taskId)?.title ?? "Task work session",
+        start: new Date(session.plannedStart),
+        end: new Date(session.plannedEnd),
+        schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
+        status: session.status,
+        taskId: session.taskId,
+      }));
+    return [...events, ...work].sort((left, right) =>
+      left.start.getTime() - right.start.getTime()
+      || left.end.getTime() - right.end.getTime()
+      || left.key.localeCompare(right.key));
+  });
+  const monthDueTasksByDay = monthDays.map((day) => data.tasks.filter((task) => (
+    !task.completed
+    && task.due
+    && isSameLocalDay(new Date(task.due), day)
+  )));
   const workload = createWeekWorkloadSummary({ ...data, events: calendarEvents }, anchorDate, preferences.weekStartsOn);
   const dailyCapacityMinutes = planningDayHours(preferences) * 60;
   const baseVisibleWindow = wholeDay
@@ -526,6 +575,15 @@ export function WeekView({
       return left.title.localeCompare(right.title);
     });
   const normalizedCalendarSearch = calendarSearch.trim().toLowerCase();
+  const visibleMonthEntriesByDay = normalizedCalendarSearch
+    ? monthEntriesByDay.map((entries) => entries.filter((entry) => (
+        entry.title.toLowerCase().includes(normalizedCalendarSearch)
+        || (entry.kind === "event" && (entry.category ?? "").toLowerCase().includes(normalizedCalendarSearch))
+      )))
+    : monthEntriesByDay;
+  const visibleMonthDueTasksByDay = normalizedCalendarSearch
+    ? monthDueTasksByDay.map((tasksForDay) => tasksForDay.filter((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
+    : monthDueTasksByDay;
   const visibleEntriesByDay = normalizedCalendarSearch
     ? entriesByDay.map((entries) => entries.filter((entry) => (
         entry.title.toLowerCase().includes(normalizedCalendarSearch)
@@ -761,12 +819,37 @@ export function WeekView({
 
   function changeCalendarRange(nextWholeDay: boolean) {
     setMode("calendar");
+    setCalendarScale("week");
     setWholeDay(nextWholeDay);
     if (!nextWholeDay) setFocusedDayIndex(null);
     setEventPreview(null);
     autoScrolledWeek.current = null;
     saveWeekMode("calendar");
     saveWholeDay(nextWholeDay);
+  }
+
+  function changeCalendarScale(nextScale: CalendarScale) {
+    setMode("calendar");
+    setCalendarScale(nextScale);
+    setEventPreview(null);
+    setSlotDraft(null);
+    autoScrolledWeek.current = null;
+
+    const target = selectedDate ?? selectedDay ?? anchorDate;
+    onChangeAnchor(target);
+
+    if (nextScale === "month") {
+      setFocusedDayIndex(null);
+      setTaskPanelOpen(false);
+      setShowUpcoming(false);
+      return;
+    }
+
+    const nextDays = getWeekDays(target, preferences.weekStartsOn);
+    const nextIndex = Math.max(0, nextDays.findIndex((day) => isSameLocalDay(day, target)));
+    setSelectedDayIndex(nextIndex);
+    setWholeDay(false);
+    saveWholeDay(false);
   }
 
   function toggleUpcomingOverlay() {
@@ -795,6 +878,15 @@ export function WeekView({
   }
 
   function moveCalendarPeriod(offset: number) {
+    if (calendarScale === "month") {
+      const target = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + offset, 1);
+      onChangeAnchor(target);
+      onSelectDate(target);
+      setEventPreview(null);
+      setSlotDraft(null);
+      return;
+    }
+
     if (focusedDayIndex === null || !desktopCalendarLayout) {
       moveWeek(offset);
       return;
@@ -827,11 +919,13 @@ export function WeekView({
     const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
     const nextIndex = Math.max(0, index);
     setSelectedDayIndex(nextIndex);
-    if (desktopCalendarLayout) {
+    if (desktopCalendarLayout && calendarScale === "week") {
       setFocusedDayIndex(nextIndex);
       setShowUpcoming(true);
       setTaskPanelOpen(false);
       autoScrolledWeek.current = null;
+    } else if (calendarScale === "month") {
+      setFocusedDayIndex(null);
     }
     setEventPreview(null);
     setSlotDraft(null);
@@ -1244,11 +1338,15 @@ export function WeekView({
           <Plus aria-hidden="true" size={16} /> New event
         </button>
         <button className="lifeos-outlook-today" type="button" onClick={jumpToday}>Today</button>
-        <div className="lifeos-outlook-period-nav" role="group" aria-label="Change week">
-          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(-1)} aria-label={focusedDayIndex === null ? "Previous week" : "Previous day"}><ChevronLeft aria-hidden="true" size={18} /></button>
-          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(1)} aria-label={focusedDayIndex === null ? "Next week" : "Next day"}><ChevronRight aria-hidden="true" size={18} /></button>
+        <div className="lifeos-outlook-period-nav" role="group" aria-label={calendarScale === "month" ? "Change month" : "Change week"}>
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(-1)} aria-label={calendarScale === "month" ? "Previous month" : focusedDayIndex === null ? "Previous week" : "Previous day"}><ChevronLeft aria-hidden="true" size={18} /></button>
+          <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(1)} aria-label={calendarScale === "month" ? "Next month" : focusedDayIndex === null ? "Next week" : "Next day"}><ChevronRight aria-hidden="true" size={18} /></button>
         </div>
-        <strong className="lifeos-outlook-date-title">{focusedDayIndex === null ? weekTitle(days) : selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</strong>
+        <strong className="lifeos-outlook-date-title">{calendarScale === "month"
+          ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" })
+          : focusedDayIndex === null
+            ? weekTitle(days)
+            : selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</strong>
         <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
         <div className="lifeos-outlook-search" data-active={Boolean(calendarSearch) || undefined}>
           <Search aria-hidden="true" size={15} />
@@ -1263,15 +1361,15 @@ export function WeekView({
                 event.currentTarget.blur();
               }
             }}
-            placeholder="Search week"
-            aria-label="Search this week"
+            placeholder={calendarScale === "month" ? "Search month" : "Search week"}
+            aria-label={calendarScale === "month" ? "Search this month" : "Search this week"}
           />
           {calendarSearch && <button type="button" onClick={() => setCalendarSearch("")} aria-label="Clear calendar search"><X aria-hidden="true" size={13} /></button>}
         </div>
-        <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
+        {calendarScale === "week" && <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
           <Sparkles aria-hidden="true" size={15} /> Upcoming{showUpcoming && upcomingVisibleCount > 0 ? ` · ${upcomingVisibleCount}` : ""}
-        </button>
-        {showUpcoming && focusedDayIndex !== null && (
+        </button>}
+        {calendarScale === "week" && showUpcoming && focusedDayIndex !== null && (
           <div className="lifeos-outlook-upcoming-filters" role="group" aria-label="Upcoming filters">
             {([["all", "All"], ["career", "Career"], ["engineering", "Engineering"]] as const).map(([value, label]) => (
               <button key={value} type="button" data-active={upcomingFilter === value || undefined} onClick={() => setUpcomingFilter(value)}>{label}</button>
@@ -1282,17 +1380,18 @@ export function WeekView({
             </label>
           </div>
         )}
-        {focusedDayIndex === null && (
+        {calendarScale === "week" && focusedDayIndex === null && (
           <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
             <ListTodo aria-hidden="true" size={15} /> Tasks
           </button>
         )}
-        {focusedDayIndex !== null && (
+        {calendarScale === "week" && focusedDayIndex !== null && (
           <button className="lifeos-outlook-view-label" type="button" onClick={() => setWholeDay((value) => !value)} aria-label={wholeDay ? "Use smart day hours" : "Show full day"}>
             {wholeDay ? "Smart hours" : "Full day"}
           </button>
         )}
-        <button className="lifeos-outlook-view-label" data-active={focusedDayIndex === null || undefined} type="button" onClick={() => changeCalendarRange(false)} aria-label="Week view">{focusedDayIndex === null ? "Week" : "← Week"}</button>
+        <button className="lifeos-outlook-view-label" data-active={calendarScale === "week" && focusedDayIndex === null || undefined} type="button" onClick={() => changeCalendarScale("week")} aria-label="Week view">{calendarScale === "week" && focusedDayIndex !== null ? "← Week" : "Week"}</button>
+        <button className="lifeos-outlook-view-label" data-active={calendarScale === "month" || undefined} type="button" onClick={() => changeCalendarScale("month")} aria-label="Month view">Month</button>
       </div>
 
       <header className={`view-header week-header ${weekStyles.header}`}>
@@ -1317,15 +1416,16 @@ export function WeekView({
       <p className="calendar-key"><span data-category="class">Class</span><span data-category="work">Work</span><span data-category="task">Tasks</span><span data-category="personal">Personal</span><span data-category="chores">Chores</span><small>Open space is available time</small></p>
       <div className={weekStyles.viewOptions}>
         <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
-          <button type="button" data-active={mode === "calendar" && !wholeDay} onClick={() => changeCalendarRange(false)}><CalendarDays aria-hidden="true" size={15} /> Calendar</button>
-          <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
+          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && !wholeDay} onClick={() => changeCalendarScale("week")}><CalendarDays aria-hidden="true" size={15} /> Week</button>
+          <button type="button" data-active={mode === "calendar" && calendarScale === "month"} onClick={() => changeCalendarScale("month")}><CalendarDays aria-hidden="true" size={15} /> Month</button>
+          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
           <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
         </div>
-        <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
+        {calendarScale === "week" && <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
           <Sparkles aria-hidden="true" size={14} /> Upcoming{showUpcoming && upcomingVisibleCount > 0 ? ` · ${upcomingVisibleCount}` : ""}
-        </button>
+        </button>}
       </div>
-      {showUpcoming && (
+      {calendarScale === "week" && showUpcoming && (
         <div className={weekStyles.upcomingQuickFilters} aria-label="Upcoming filters">
           {([
             ["all", "All"],
@@ -1347,13 +1447,102 @@ export function WeekView({
           </label>
         </div>
       )}
-      {showUpcoming && (upcomingLoading || upcomingError) && (
+      {calendarScale === "week" && showUpcoming && (upcomingLoading || upcomingError) && (
         <p className={weekStyles.upcomingStatus} role={upcomingError ? "alert" : "status"}>
           {upcomingError ?? "Loading upcoming events…"}
         </p>
       )}
 
       {mode === "calendar" ? (
+        calendarScale === "month" ? (
+          <section className={weekStyles.monthView} aria-label={`${monthStart.toLocaleDateString("en", { month: "long", year: "numeric" })} month calendar`}>
+            <div className={weekStyles.monthWeekdays} aria-hidden="true">
+              {monthDays.slice(0, 7).map((day) => <span key={day.toISOString()}>{day.toLocaleDateString("en", { weekday: "short" })}</span>)}
+            </div>
+            <div className={weekStyles.monthGrid}>
+              {monthDays.map((day, index) => {
+                const entries = visibleMonthEntriesByDay[index] ?? [];
+                const dueTasks = visibleMonthDueTasksByDay[index] ?? [];
+                const items = [
+                  ...entries.map((entry) => ({ kind: "entry" as const, entry, start: entry.start })),
+                  ...dueTasks.map((task) => ({ kind: "task" as const, task, start: new Date(task.due!) })),
+                ].sort((left, right) => left.start.getTime() - right.start.getTime());
+                const visibleItems = items.slice(0, 4);
+                const hiddenCount = Math.max(0, items.length - visibleItems.length);
+                const outsideMonth = day.getMonth() !== monthStart.getMonth();
+                const selected = isSameLocalDay(day, selectedDate ?? selectedDay);
+                return (
+                  <div
+                    className={weekStyles.monthDay}
+                    data-outside-month={outsideMonth || undefined}
+                    data-today={isSameLocalDay(day, now) || undefined}
+                    data-selected={selected || undefined}
+                    key={day.toISOString()}
+                    onDoubleClick={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      addOnDate(day);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={weekStyles.monthDayNumber}
+                      aria-label={`Select ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
+                      onClick={() => {
+                        onSelectDate(day);
+                        if (day.getMonth() !== monthStart.getMonth()) onChangeAnchor(day);
+                      }}
+                    >
+                      <span>{day.getDate()}</span>
+                    </button>
+                    <div className={weekStyles.monthItems}>
+                      {visibleItems.map((item) => item.kind === "entry" ? (
+                        <button
+                          key={`month-entry-${item.entry.key}`}
+                          type="button"
+                          className={weekStyles.monthItem}
+                          data-category={item.entry.kind === "work" ? "work" : calendarCategory(item.entry.category)}
+                          onClick={(event) => item.entry.kind === "event"
+                            ? previewEvent(item.entry, event.currentTarget)
+                            : onEditTask?.(item.entry.taskId)}
+                          title={item.entry.title}
+                        >
+                          <span>{isAllDayLike(item.entry.start, item.entry.end) ? "" : formatTime(item.entry.start, preferences.timeFormat)}</span>
+                          <strong>{item.entry.title}</strong>
+                        </button>
+                      ) : (
+                        <button
+                          key={`month-task-${item.task.id}`}
+                          type="button"
+                          className={weekStyles.monthItem}
+                          data-category="task"
+                          onClick={() => onEditTask?.(item.task.id)}
+                          title={item.task.title}
+                        >
+                          <span>Due</span>
+                          <strong>{item.task.title}</strong>
+                        </button>
+                      ))}
+                      {hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          className={weekStyles.monthMore}
+                          onClick={() => {
+                            onSelectDate(day);
+                            onChangeAnchor(day);
+                            changeCalendarScale("week");
+                          }}
+                        >
+                          +{hiddenCount} more
+                        </button>
+                      )}
+                    </div>
+                    <button type="button" className={weekStyles.monthAdd} onClick={() => addOnDate(day)} aria-label={`Add event on ${day.toLocaleDateString("en", { month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={13} /></button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
         <div
           className={weekStyles.calendarWorkspace}
           data-task-panel={taskPanelOpen ? "open" : "closed"}
@@ -1807,6 +1996,7 @@ export function WeekView({
           </aside>
         )}
         </div>
+        )
       ) : (
         <section className={workloadStyles.workload} aria-label="Weekly workload">
           <div className={workloadStyles.summaryGrid}>
