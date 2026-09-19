@@ -203,7 +203,8 @@
      component for smaller screens, but Outlook desktop has one command row. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > header,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > .calendar-key,
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [class*="viewOptions"] {
     display: none;
   }
 
