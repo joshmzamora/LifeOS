@@ -49,9 +49,9 @@
   gap: 10px;
   margin-bottom: 12px;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, #a8443c 24%, var(--line));
+  border: 1px solid color-mix(in srgb, #a3a3a3 24%, var(--line));
   border-radius: 9px;
-  background: color-mix(in srgb, #a8443c 5%, var(--surface));
+  background: color-mix(in srgb, #a3a3a3 5%, var(--surface));
   font-size: 14px;
 }
 
@@ -196,11 +196,11 @@
 }
 
 .chore[data-overdue="true"] {
-  background: linear-gradient(90deg, color-mix(in srgb, #a8443c 5%, transparent), transparent 58%);
+  background: linear-gradient(90deg, color-mix(in srgb, #a3a3a3 5%, transparent), transparent 58%);
 }
 
 .chore[data-overdue="true"] .dueLabel {
-  color: #a8443c;
+  color: #a3a3a3;
   font-weight: 700;
 }
 
