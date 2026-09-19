@@ -126,7 +126,7 @@ export function layoutUpcomingTimedEvents(
 
     const laneCount = Math.max(1, laneEnds.length);
     const groupId = `group-${groupIndex}-${group[0]?.externalId ?? "event"}`;
-    if (laneCount <= stack) {
+    if (laneCount < stack) {
       for (const item of assigned) layouts.push({ ...item, laneCount, groupId });
       return;
     }
