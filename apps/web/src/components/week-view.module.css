@@ -2134,3 +2134,24 @@
     font-size: 9px;
   }
 }
+
+
+@media (min-width: 900px) {
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] {
+    position: relative;
+    display: block;
+    min-height: 32px;
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .upcomingAllDayGhost {
+    width: 48%;
+    margin-left: 51%;
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .allDayEvent,
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .allDayTask,
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .allDayMore {
+    width: 48%;
+    margin-right: 51%;
+  }
+}
