@@ -73,7 +73,7 @@
   padding: 0 11px;
   border: 1px solid color-mix(in srgb, var(--green) 19%, var(--line));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 88%, rgba(255,255,255,.8));
+  background: color-mix(in srgb, var(--surface) 88%, rgba(10, 10, 10,.8));
   color: var(--green);
   box-shadow: 0 7px 22px rgba(49, 49, 49, .12), inset 0 1px 0 rgba(255,255,255,.88);
   font: inherit;
@@ -94,7 +94,7 @@
 }
 
 .week-native-now-jump:active {
-  background: color-mix(in srgb, var(--green) 11%, white);
+  background: color-mix(in srgb, var(--green) 11%, var(--paper));
   transform: scale(.94);
 }
 
