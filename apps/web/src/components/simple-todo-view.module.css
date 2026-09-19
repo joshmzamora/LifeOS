@@ -985,3 +985,196 @@
     transition: none;
   }
 }
+
+
+/* Consolidated Tasks view */
+.tasksDocument {
+  width: min(1180px, 100%);
+  padding: 14px 0 28px;
+}
+
+.groupHeading {
+  display: flex;
+  width: fit-content;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+
+.groupHeading small {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.personalSection {
+  width: min(620px, 100%);
+  padding: 0 0 24px;
+}
+
+.academicBlock {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.academicBlock > .groupHeading {
+  margin-top: 0;
+  margin-bottom: 6px;
+}
+
+.commandBar {
+  border-bottom: 0;
+}
+
+.docToolbar {
+  gap: 4px;
+  border-bottom: 0;
+}
+
+.docToolbar button {
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.docToolbar button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.view[data-active-tab="tasks"] .academicDocument {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: clamp(34px, 4vw, 56px);
+  row-gap: 0;
+  padding: 0;
+}
+
+.view[data-active-tab="tasks"] .section,
+.view[data-active-tab="tasks"] .section:nth-of-type(n) {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 11px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
+  border-left: 0;
+}
+
+.view[data-active-tab="tasks"] .courseHeading {
+  min-height: 32px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  border-radius: 6px;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.view[data-active-tab="tasks"] .courseHeading:hover,
+.view[data-active-tab="tasks"] .courseHeading:focus-visible,
+.view[data-active-tab="tasks"] .courseHeading[data-active="true"] {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+}
+
+.courseLabel {
+  gap: 6px;
+}
+
+.courseLabel strong {
+  font-size: 16px;
+}
+
+.courseLabel small {
+  font-size: 11px;
+}
+
+.sectionCount {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.view[data-active-tab="tasks"] .nestedList {
+  margin-left: 8px;
+  padding-top: 2px;
+}
+
+.view[data-active-tab="tasks"] .item {
+  min-height: 34px;
+}
+
+.message {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 80;
+  max-width: min(420px, calc(100vw - 32px));
+  gap: 12px;
+  margin: 0;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid var(--line-dark);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px color-mix(in srgb, #000 18%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.message button {
+  min-height: 28px;
+  padding: 0 9px;
+  border-color: var(--line-dark);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+@media (max-width: 760px) {
+  .tasksDocument {
+    width: 100%;
+    padding-top: 10px;
+  }
+
+  .groupHeading {
+    font-size: 17px;
+  }
+
+  .personalSection {
+    width: 100%;
+    padding-bottom: 18px;
+  }
+
+  .view[data-active-tab="tasks"] .academicDocument {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+  }
+
+  .view[data-active-tab="tasks"] .section,
+  .view[data-active-tab="tasks"] .section:nth-of-type(n) {
+    padding: 9px 0 10px;
+  }
+
+  .message {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}
