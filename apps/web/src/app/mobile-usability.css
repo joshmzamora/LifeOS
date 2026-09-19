@@ -889,14 +889,14 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="nowLine"] {
     height: 1px !important;
-    background: #e55d52 !important;
+    background: #ffffff !important;
     box-shadow: none !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="nowLine"] span {
     width: 6px !important;
     height: 6px !important;
-    background: #e55d52 !important;
+    background: #ffffff !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [aria-label="Weekly workload"] button {
