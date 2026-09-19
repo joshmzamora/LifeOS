@@ -107,7 +107,7 @@
 .bigIcon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(10, 10, 10,.14); }
 .quickWorkout > span:nth-child(2), .rowCopy, .lastWorkout > span:first-child { min-width: 0; display: grid; gap: 2px; }
 .quickWorkout strong { font-size: 16px; font-weight: 760; }
-.quickWorkout small { color: rgba(255,255,255,.72); font-size: 12px; }
+.quickWorkout small { color: rgba(12,12,12,.72); font-size: 12px; }
 
 .nativeSection { min-width: 0; display: grid; gap: 8px; }
 .sectionTitle { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
@@ -324,13 +324,13 @@
 .workoutNotes { width: 100%; max-width: 680px; display: grid; gap: 6px; margin: 13px auto 0; }
 .workoutNotes > span { padding-left: 3px; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 700; }
 
-.restDock { position: fixed; left: 10px; right: 10px; bottom: max(8px,env(safe-area-inset-bottom)); z-index: 30; min-height: 62px; display: grid; grid-template-columns: minmax(92px,1fr) 54px 54px 54px; align-items: center; gap: 4px; padding: 5px; border: 1px solid color-mix(in srgb,var(--green) 15%, var(--paper)); border-radius: 22px; background: rgba(246,251,248,.92); box-shadow: 0 12px 34px rgba(20,24,22,.16), inset 0 1px 0 rgba(10, 10, 10,.92); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+.restDock { position: fixed; left: 10px; right: 10px; bottom: max(8px,env(safe-area-inset-bottom)); z-index: 30; min-height: 62px; display: grid; grid-template-columns: minmax(92px,1fr) 54px 54px 54px; align-items: center; gap: 4px; padding: 5px; border: 1px solid color-mix(in srgb,var(--green) 15%, var(--paper)); border-radius: 22px; background: rgba(10,10,10,.94); box-shadow: 0 12px 34px rgba(20,24,22,.16), inset 0 1px 0 rgba(10, 10, 10,.92); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
 .restDock[data-done="true"] { background: color-mix(in srgb,var(--green) 10%, var(--paper)); }
 .restDock > div { min-width: 0; display: flex; align-items: center; gap: 7px; padding-left: 10px; color: var(--green); }
 .restDock strong { font-size: 19px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .restDock button { min-height: 48px; border: 0; border-radius: 15px; background: rgba(10, 10, 10,.72); color: var(--green); font-size: 12px; font-weight: 720; }
 
-.prToast { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; z-index: 80; width: min(calc(100vw - 28px),360px); min-height: 58px; display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; gap: 9px; transform: translateX(-50%); padding: 8px 12px; border: 1px solid rgba(10, 10, 10,.85); border-radius: 10px; background: rgba(255,252,232,.94); color: var(--ink-soft); box-shadow: 0 12px 30px rgba(60,44,10,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: prIn 220ms cubic-bezier(.2,.85,.25,1); }
+.prToast { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; z-index: 80; width: min(calc(100vw - 28px),360px); min-height: 58px; display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; gap: 9px; transform: translateX(-50%); padding: 8px 12px; border: 1px solid rgba(10, 10, 10,.85); border-radius: 10px; background: rgba(10,10,10,.96); color: var(--ink-soft); box-shadow: 0 12px 30px rgba(60,44,10,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: prIn 220ms cubic-bezier(.2,.85,.25,1); }
 .prToast > svg { width: 34px; height: 34px; padding: 8px; border-radius: 11px; background: var(--surface-raised); }
 .prToast > span { min-width: 0; display: grid; gap: 1px; }
 .prToast strong { font-size: 12px; }
