@@ -369,14 +369,15 @@
       repeating-linear-gradient(
         to bottom,
         transparent 0,
-        transparent 31px,
-        color-mix(in srgb, var(--outlook-grid) 28%, transparent) 31px,
-        color-mix(in srgb, var(--outlook-grid) 28%, transparent) 32px,
-        transparent 32px,
-        transparent 63px,
-        var(--outlook-grid) 63px,
-        var(--outlook-grid) 64px
+        transparent calc(var(--week-hour-height, 64px) / 2 - 1px),
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) calc(var(--week-hour-height, 64px) / 2 - 1px),
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) calc(var(--week-hour-height, 64px) / 2),
+        transparent calc(var(--week-hour-height, 64px) / 2),
+        transparent calc(var(--week-hour-height, 64px) - 1px),
+        var(--outlook-grid) calc(var(--week-hour-height, 64px) - 1px),
+        var(--outlook-grid) var(--week-hour-height, 64px)
       );
+    background-size: 100% var(--week-hour-height, 64px);
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"][data-today="true"] {
@@ -482,7 +483,8 @@
   /* Focused day is the primary working surface: let it fill the viewport instead
      of falling back to the smaller CSS-module 66vh timeline. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"] {
-    height: max(680px, calc(100dvh - 164px));
+    height: calc(100dvh - 154px);
+    min-height: 680px;
     max-height: none;
   }
 
@@ -492,5 +494,53 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="dayTab"] {
     min-height: 64px;
+  }
+}
+
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    border: 1px solid var(--outlook-grid-strong);
+    border-radius: 5px;
+    background: var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > button,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > label {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--outlook-muted);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 620;
+    cursor: pointer;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > button[data-active="true"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > label[data-active="true"] {
+    background: color-mix(in srgb, var(--outlook-blue) 8%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    width: clamp(150px, 12vw, 210px);
   }
 }
