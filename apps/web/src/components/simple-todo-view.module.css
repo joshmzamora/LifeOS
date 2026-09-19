@@ -230,6 +230,10 @@
   border: 0;
 }
 
+.nestedList:has(> .list:empty) {
+  padding-top: 0;
+}
+
 .personalSection {
   padding: 3px 0;
   border: 0;
@@ -717,11 +721,11 @@
   }
 
   .commandBar {
-    min-height: 34px;
+    min-height: 30px;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 24px;
+    gap: 14px;
     border-bottom: 1px solid var(--line);
   }
 
@@ -737,9 +741,9 @@
   }
 
   .docToolbar button {
-    min-height: 32px;
-    padding: 0 2px;
-    font-size: 12px;
+    min-height: 28px;
+    padding: 0 1px;
+    font-size: 11px;
   }
 
   .shortcut {
@@ -795,7 +799,7 @@
   .view[data-active-tab="academic"] .courseHeading:hover,
   .view[data-active-tab="academic"] .courseHeading:focus-visible,
   .view[data-active-tab="academic"] .courseHeading[data-active="true"] {
-    background: color-mix(in srgb, var(--green) 7%, transparent);
+    background: transparent;
     color: var(--ink);
   }
 
