@@ -378,8 +378,18 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     setMessage(null);
     try {
       await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
-      if (list === "personal") setPersonalDraft("");
-      else setDrafts(current => ({ ...current, [draftKey]: "" }));
+
+      if (list === "personal") {
+        setPersonalDraft("");
+        setPersonalComposerOpen(true);
+      } else {
+        setDrafts(current => ({ ...current, [draftKey]: "" }));
+        setActiveCourseId(draftKey);
+      }
+
+      window.requestAnimationFrame(() => {
+        draftInputRefs.current[draftKey]?.focus();
+      });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That task could not be added.");
     } finally {
