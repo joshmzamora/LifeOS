@@ -19,7 +19,7 @@
 }
 
 [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"] {
-  background: color-mix(in srgb, var(--surface) 96%, white);
+  background: color-mix(in srgb, var(--surface) 96%, var(--paper));
   color: var(--ink);
   box-shadow: 0 1px 4px rgba(30, 30, 30, .1), inset 0 1px 0 rgba(255,255,255,.88);
 }
@@ -128,7 +128,7 @@
   border: 1px solid color-mix(in srgb, var(--green) 48%, white);
   border-left: 3px solid var(--green);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--green) 15%, rgba(255,255,255,.96));
+  background: color-mix(in srgb, var(--green) 15%, rgba(10, 10, 10,.96));
   color: color-mix(in srgb, var(--green) 78%, var(--ink));
   box-shadow: 0 12px 30px rgba(49, 49, 49, .18), inset 0 1px 0 rgba(255,255,255,.82);
   pointer-events: none;
@@ -167,7 +167,7 @@
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--line-dark) 58%, rgba(255,255,255,.86));
   border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 89%, rgba(255,255,255,.82));
+  background: color-mix(in srgb, var(--surface) 89%, rgba(10, 10, 10,.82));
   box-shadow: 0 24px 70px rgba(27, 27, 27, .18), inset 0 1px 0 rgba(255,255,255,.9);
   color: var(--ink);
   backdrop-filter: blur(28px) saturate(165%);
@@ -301,7 +301,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--green) 11%, white);
+  background: color-mix(in srgb, var(--green) 11%, var(--paper));
   color: var(--green);
   font: inherit;
   font-size: 10.5px;
@@ -351,7 +351,7 @@
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] .week-controls .today-jump:active {
-    background: color-mix(in srgb, var(--green) 10%, white) !important;
+    background: color-mix(in srgb, var(--green) 10%, var(--paper)) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] > div:first-child button[aria-pressed="true"] {
