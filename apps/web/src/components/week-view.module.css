@@ -1902,3 +1902,74 @@
     font-size: 12px;
   }
 }
+
+
+/* Collision layout: in focused day view, real schedule stays left and Upcoming suggestions use a dedicated right rail. */
+.upcomingOverflowEvent {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 42%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  color: var(--green);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.upcomingOverflowEvent strong {
+  font-size: 12px;
+  font-weight: 780;
+  line-height: 1;
+}
+
+.upcomingOverflowEvent span {
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+@media (min-width: 900px) {
+  .calendarShell[data-day-focus="true"] .dayColumn[data-upcoming-split="true"]::after {
+    content: "Upcoming";
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    z-index: 2;
+    color: color-mix(in srgb, var(--green) 72%, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 760;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayColumn[data-upcoming-split="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 67%;
+    z-index: 1;
+    border-left: 1px dashed color-mix(in srgb, var(--green) 28%, var(--line));
+    pointer-events: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent {
+    box-shadow: 0 1px 3px rgba(25, 32, 30, .05);
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent[data-day-focus="true"] .upcomingGhostMain strong {
+    font-size: 11px;
+  }
+
+  .calendarShell[data-day-focus="true"] .classTaskStack {
+    max-width: 62%;
+  }
+}
