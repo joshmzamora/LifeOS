@@ -511,6 +511,7 @@ export function LifeOSApp() {
             onAddOnDate={openCalendarAdd}
             onAddTask={() => openAdd("task")}
             onCreateClassTask={createClassTask}
+            onAddUpcomingEvent={addUpcomingEvent}
             onOpenTasks={() => changeActiveView("todo")}
             onEditEvent={openEditEvent}
             onEditTask={openEditTask}
