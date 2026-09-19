@@ -36,7 +36,7 @@ describe("desktop Calendar experience", () => {
 
     expect(week).toContain('placeholder="Search week"');
     expect(week).toContain('if (event.key === "/" && !typing)');
-    expect(week).toContain('if (key === "n") addOnDate(selectedDay)');
+    expect(week).toContain('".lifeos-outlook-new-event"');
     expect(css).toContain(".lifeos-outlook-search");
     expect(css).toContain('button.week-native-event[data-category="class"]');
   });
