@@ -10,13 +10,15 @@ describe("desktop Calendar experience", () => {
     const week = read("./week-view.tsx");
     const css = read("../app/desktop-calendar-experience.css");
 
-    expect(week).toContain("openCalendarTasks.slice(0, 6)");
+    expect(week).toContain("taskPanelTasks.slice(0, 6)");
     expect(week).toContain("View all ${openCalendarTasks.length} tasks");
     expect(css).toContain('.app-shell[data-active-view="week"] .workspace');
     expect(css).toContain("overflow: hidden;");
     expect(css).toContain('[class*="timelineScroll"]');
     expect(css).toContain("flex: 1 1 auto;");
-    it("keeps dense all-day tasks compact and makes the task rail contextual", () => {
+  });
+
+  it("keeps dense all-day tasks compact and makes the task rail contextual", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
 
@@ -38,7 +40,6 @@ describe("desktop Calendar experience", () => {
     expect(css).toContain(".lifeos-outlook-search");
     expect(css).toContain('button.week-native-event[data-category="class"]');
   });
-});
 
   it("renders a desktop-native event composer with explicit actions", () => {
     const sheet = read("./add-item-sheet.tsx");
