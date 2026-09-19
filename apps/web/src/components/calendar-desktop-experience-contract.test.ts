@@ -200,37 +200,33 @@ describe("Calendar day focus", () => {
 });
 
 
-describe("Focused-day overlap layout", () => {
-  it("separates real schedule and overlapping upcoming suggestions into readable lanes", () => {
+describe("Focused-day Upcoming density", () => {
+  it("keeps floating suggestions but limits dense groups and preserves real schedule width", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
+    const layout = read("../lib/planning/upcoming-calendar-layout.ts");
 
     expect(week).toContain("layoutUpcomingTimedEvents");
-    expect(week).toContain("upcomingTimedLayoutByDay");
+    expect(week).toContain("focusedDayIndex === index ? 3 : 2");
     expect(week).toContain("hasFocusedUpcoming");
     expect(week).toContain('data-upcoming-split=');
     expect(week).toContain("upcomingOverflowEvent");
-    expect(css).toContain(".upcomingOverflowEvent");
+    expect(layout).toContain("if (laneCount < stack)");
     expect(css).toContain('content: "Upcoming"');
     expect(css).toContain("left: 67%");
   });
-});
 
-
-describe("Simple Upcoming filters", () => {
-  it("uses a focused-day rail with four filters instead of stacking ghosts over the day calendar", () => {
+  it("adds simple filters, a free-time-only toggle, and smart focused-day hours", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
+    const calendarLayout = read("../lib/planning/week-calendar-layout.ts");
 
     expect(week).toContain('type UpcomingFilter = "recommended" | "career" | "engineering" | "all"');
-    expect(week).toContain("matchesUpcomingFilter");
-    expect(week).toContain("upcomingRailFilters");
-    expect(week).toContain('["recommended", "Recommended"]');
-    expect(week).toContain('["career", "Career"]');
-    expect(week).toContain('["engineering", "Engineering"]');
-    expect(week).toContain('["all", "All"]');
-    expect(week).toContain("focusedDayIndex !== index");
-    expect(css).toContain(".upcomingRail");
-    expect(css).toContain('grid-template-columns: minmax(0, 1fr) 300px;');
+    expect(week).toContain("upcomingFreeOnly");
+    expect(week).toContain("Free time only");
+    expect(week).toContain("smartFocusedDayWindow");
+    expect(week).toContain('wholeDay ? "Smart hours" : "Full day"');
+    expect(css).toContain(".upcomingQuickFilters");
+    expect(calendarLayout).toContain("smartFocusedDayWindow");
   });
 });
