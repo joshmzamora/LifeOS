@@ -21,7 +21,7 @@
 [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"] {
   background: color-mix(in srgb, var(--surface) 96%, white);
   color: var(--ink);
-  box-shadow: 0 1px 4px rgba(25,32,30,.1), inset 0 1px 0 rgba(255,255,255,.88);
+  box-shadow: 0 1px 4px rgba(30, 30, 30, .1), inset 0 1px 0 rgba(255,255,255,.88);
 }
 
 [data-week-calendar="true"] [aria-label="Week view mode"] button:active {
@@ -35,7 +35,7 @@
   padding: 1px 3px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
-  color: #ff3b30;
+  color: #646464;
   font-size: 8px;
   font-weight: 720;
   font-variant-numeric: tabular-nums;
@@ -130,14 +130,14 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--green) 15%, rgba(255,255,255,.96));
   color: color-mix(in srgb, var(--green) 78%, var(--ink));
-  box-shadow: 0 12px 30px rgba(24,57,50,.18), inset 0 1px 0 rgba(255,255,255,.82);
+  box-shadow: 0 12px 30px rgba(49, 49, 49, .18), inset 0 1px 0 rgba(255,255,255,.82);
   pointer-events: none;
   transform: scale(1.015);
 }
 
 .week-native-drag-ghost[data-mode="resize"] {
   border-bottom-color: var(--green);
-  box-shadow: 0 9px 24px rgba(24,57,50,.14), inset 0 -3px 0 color-mix(in srgb, var(--green) 46%, transparent);
+  box-shadow: 0 9px 24px rgba(49, 49, 49, .14), inset 0 -3px 0 color-mix(in srgb, var(--green) 46%, transparent);
 }
 
 .week-native-drag-ghost strong,
@@ -168,7 +168,7 @@
   border: 1px solid color-mix(in srgb, var(--line-dark) 58%, rgba(255,255,255,.86));
   border-radius: 18px;
   background: color-mix(in srgb, var(--surface) 89%, rgba(255,255,255,.82));
-  box-shadow: 0 24px 70px rgba(20,29,27,.18), inset 0 1px 0 rgba(255,255,255,.9);
+  box-shadow: 0 24px 70px rgba(27, 27, 27, .18), inset 0 1px 0 rgba(255,255,255,.9);
   color: var(--ink);
   backdrop-filter: blur(28px) saturate(165%);
   -webkit-backdrop-filter: blur(28px) saturate(165%);
@@ -376,7 +376,7 @@
 
   html[data-lifeos-standalone="true"] .week-native-drag-ghost {
     border-radius: 9px;
-    box-shadow: 0 13px 34px rgba(24,57,50,.2), inset 0 1px 0 rgba(255,255,255,.86);
+    box-shadow: 0 13px 34px rgba(49, 49, 49, .2), inset 0 1px 0 rgba(255,255,255,.86);
   }
 }
 
@@ -392,7 +392,7 @@
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] {
     border-radius: 22px;
-    box-shadow: 0 18px 44px rgba(25,32,30,.065), inset 0 1px 0 rgba(255,255,255,.82);
+    box-shadow: 0 18px 44px rgba(30, 30, 30, .065), inset 0 1px 0 rgba(255,255,255,.82);
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] section[aria-label="Week calendar"] button {
