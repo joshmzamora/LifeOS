@@ -2,9 +2,9 @@ html[data-lifeos-theme="dark"] .tracker-brand-mark,
 html[data-lifeos-theme="dark"] .tracker-add-button,
 html[data-lifeos-theme="dark"] .done-control[data-checked="true"],
 html[data-lifeos-theme="dark"] .tracker-dialog-actions .primary {
-  border-color: #2f6b59;
-  background: #2f6b59;
-  color: #f4faf6;
+  border-color: #5d5d5d;
+  background: #5d5d5d;
+  color: #f8f8f8;
 }
 
 html[data-lifeos-theme="dark"] .tracker-topbar {
@@ -16,7 +16,7 @@ html[data-lifeos-theme="dark"] .tracker-filters button[data-active="true"],
 html[data-lifeos-theme="dark"] .tracker-filters button:hover,
 html[data-lifeos-theme="dark"] .stepper-control button:hover,
 html[data-lifeos-theme="dark"] .tracker-remove:hover {
-  background: #202724;
+  background: #252525;
   color: var(--ink);
 }
 
@@ -38,7 +38,7 @@ html[data-lifeos-theme="dark"] .tracker-dialog {
 
 html[data-lifeos-theme="dark"] .tracker-dialog input,
 html[data-lifeos-theme="dark"] .tracker-dialog select {
-  background: #202724;
+  background: #252525;
   color: var(--ink);
 }
 
