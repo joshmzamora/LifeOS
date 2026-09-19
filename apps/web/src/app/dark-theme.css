@@ -1,44 +1,44 @@
 html[data-lifeos-theme="light"] {
-  --paper: #f5f7f4;
-  --paper-deep: #edf1ed;
-  --surface: #ffffff;
-  --surface-raised: #fafcf9;
-  --surface-muted: #f1f4f1;
-  --ink: #18211d;
-  --ink-soft: #65716b;
-  --line: #dce3de;
-  --line-dark: #c5cec8;
-  --green: #215c4b;
-  --green-soft: #e3f0e9;
-  --fixed: #bf6549;
-  --fixed-soft: #f6e5df;
-  --flexible: #44778e;
-  --flexible-soft: #e4eef3;
-  --optional: #7d6b54;
-  --optional-soft: #eee9e2;
-  --shadow: 0 24px 72px rgba(21, 35, 29, .12);
-  color-scheme: light;
+  --paper: #000;
+  --paper-deep: #050505;
+  --surface: #0a0a0a;
+  --surface-raised: #111;
+  --surface-muted: #080808;
+  --ink: #fff;
+  --ink-soft: #a3a3a3;
+  --line: #202020;
+  --line-dark: #343434;
+  --green: #fff;
+  --green-soft: #171717;
+  --fixed: #fff;
+  --fixed-soft: #161616;
+  --flexible: #d4d4d4;
+  --flexible-soft: #141414;
+  --optional: #a3a3a3;
+  --optional-soft: #101010;
+  --shadow: 0 26px 86px rgba(0, 0, 0, .52);
+  color-scheme: dark;
   background: var(--paper);
 }
 
 html[data-lifeos-theme="dark"] {
-  --paper: #0b0d12;
-  --paper-deep: #0e1118;
-  --surface: #141821;
-  --surface-raised: #1a1f2a;
-  --surface-muted: #10141c;
-  --ink: #f4f6f8;
-  --ink-soft: #9ba6b7;
-  --line: #252b38;
-  --line-dark: #353e50;
-  --green: #91a7ff;
-  --green-soft: #202946;
-  --fixed: #ff8e72;
-  --fixed-soft: #402823;
-  --flexible: #70c8dd;
-  --flexible-soft: #1d3540;
-  --optional: #c6a9e8;
-  --optional-soft: #342b41;
+  --paper: #000;
+  --paper-deep: #050505;
+  --surface: #0a0a0a;
+  --surface-raised: #111;
+  --surface-muted: #080808;
+  --ink: #fff;
+  --ink-soft: #a3a3a3;
+  --line: #202020;
+  --line-dark: #343434;
+  --green: #fff;
+  --green-soft: #171717;
+  --fixed: #fff;
+  --fixed-soft: #161616;
+  --flexible: #d4d4d4;
+  --flexible-soft: #141414;
+  --optional: #a3a3a3;
+  --optional-soft: #101010;
   --shadow: 0 26px 86px rgba(0, 0, 0, .52);
   color-scheme: dark;
   background: var(--paper);
@@ -62,7 +62,7 @@ html[data-lifeos-theme="dark"] .add-button,
 html[data-lifeos-theme="dark"] .sidebar-add:hover,
 html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
   background: color-mix(in srgb, var(--green) 34%, var(--paper-deep));
-  color: #f6fbf8;
+  color: #000;
 }
 
 html[data-lifeos-theme="dark"] .nav-item:hover,
