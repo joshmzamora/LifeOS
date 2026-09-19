@@ -41,6 +41,21 @@ describe("desktop Calendar experience", () => {
     expect(css).toContain('button.week-native-event[data-category="class"]');
   });
 
+  it("locks class meetings and turns class clicks into quick To Do capture", () => {
+    const week = read("./week-view.tsx");
+    const app = read("./lifeos-app.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain('calendarCategory(entry.category) === "class"');
+    expect(week).toContain('!entry.recurring && !isClassEvent(entry)');
+    expect(week).toContain("Add to To Do");
+    expect(week).toContain("Assignment, exam, study task…");
+    expect(week).toContain("This class stays fixed on your calendar for the semester.");
+    expect(app).toContain("onCreateClassTask={createClassTask}");
+    expect(app).toContain('notes: `Class: ${classTitle}`');
+    expect(css).toContain(".classTaskComposer");
+  });
+
   it("renders a desktop-native event composer with explicit actions", () => {
     const sheet = read("./add-item-sheet.tsx");
     const css = read("../app/desktop-calendar-experience.css");
