@@ -213,7 +213,7 @@ describe("Focused-day Upcoming density", () => {
     expect(week).toContain("upcomingOverflowEvent");
     expect(layout).toContain("if (laneCount < stack)");
     expect(css).toContain('content: "Upcoming"');
-    expect(css).toContain("left: 67%");
+    expect(css).toContain("left: 50%");
   });
 
   it("adds simple filters, a free-time-only toggle, and smart focused-day hours", () => {
@@ -229,5 +229,23 @@ describe("Focused-day Upcoming density", () => {
     expect(week).toContain('wholeDay ? "Smart hours" : "Full day"');
     expect(css).toContain(".upcomingQuickFilters");
     expect(calendarLayout).toContain("smartFocusedDayWindow");
+  });
+});
+
+
+describe("Focused-day Upcoming hover preview", () => {
+  it("uses a balanced schedule/upcoming split and previews a hovered suggestion in the schedule half", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain("hoveredUpcomingId");
+    expect(week).toContain("upcomingSchedulePreview");
+    expect(week).toContain('regionLeft = focused ? 52');
+    expect(week).toContain('regionWidth = focused ? 46');
+    expect(week).toContain('left: "2%", width: "46%"');
+    expect(week).toContain("onMouseEnter={() => focused && setHoveredUpcomingId(event.externalId)}");
+    expect(css).toContain("left: 50%");
+    expect(css).toContain(".upcomingSchedulePreview");
+    expect(css).toContain("pointer-events: none;");
   });
 });
