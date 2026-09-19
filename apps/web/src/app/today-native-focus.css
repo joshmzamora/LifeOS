@@ -168,7 +168,7 @@
   overflow: hidden;
   border: 1px solid var(--today-divider);
   border-radius: 14px;
-  background: var(--lifeos-ui-surface, color-mix(in srgb, var(--surface) 94%, white));
+  background: var(--lifeos-ui-surface, color-mix(in srgb, var(--surface) 94%, var(--paper)));
   box-shadow: none;
 }
 
