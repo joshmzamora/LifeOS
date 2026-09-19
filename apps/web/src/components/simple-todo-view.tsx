@@ -22,6 +22,7 @@ const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
 const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
 const LIST_PREFIX = "LifeOS list: ";
+const ORDER_PREFIX = "LifeOS order: ";
 const LEGACY_PREFIX = "Legacy To Do ID: ";
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -52,6 +53,28 @@ function listMarker(list: TodoList): string {
 function belongsTo(task: Task, list: TodoList): boolean {
   if (task.notes?.includes(listMarker(list))) return true;
   return list === "personal" && !task.notes?.includes(LIST_PREFIX);
+}
+
+function taskList(task: Task): TodoList | null {
+  const line = task.notes?.split("\n").find(value => value.startsWith(LIST_PREFIX));
+  if (!line) return "personal";
+  const value = line.slice(LIST_PREFIX.length).trim();
+  if (value === "personal") return "personal";
+  return value.startsWith("academic:") ? value as `academic:${string}` : null;
+}
+
+function taskOrder(task: Task): number | null {
+  const line = task.notes?.split("\n").find(value => value.startsWith(ORDER_PREFIX));
+  if (!line) return null;
+  const value = Number(line.slice(ORDER_PREFIX.length).trim());
+  return Number.isFinite(value) ? value : null;
+}
+
+function placedNotes(task: Task, list: TodoList, order: number): string {
+  const rest = (task.notes ?? "")
+    .split("\n")
+    .filter(line => line && !line.startsWith(LIST_PREFIX) && !line.startsWith(ORDER_PREFIX));
+  return [listMarker(list), `${ORDER_PREFIX}${order}`, ...rest].join("\n");
 }
 
 function readCustomCourses(): CourseSection[] {
@@ -114,6 +137,14 @@ function dueLabel(task: Task): string | null {
 const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
 
 function compareTasks(left: Task, right: Task): number {
+  const leftOrder = taskOrder(left);
+  const rightOrder = taskOrder(right);
+  if (leftOrder !== null || rightOrder !== null) {
+    if (leftOrder === null) return 1;
+    if (rightOrder === null) return -1;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+  }
+
   const leftDue = dueTime(left);
   const rightDue = dueTime(right);
   if (leftDue !== null || rightDue !== null) {
@@ -166,6 +197,8 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const [classDraft, setClassDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const deletedTasks = useRef<Task[]>([]);
   const migrated = useRef(new Set<string>());
   const draftInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -215,7 +248,29 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
   const onToggleTask = useCallback((id: string) => {
     const task = tasksById.get(id);
-    if (task) void mutate("update", id, { completed: !task.completed }).catch(error => setMessage(error.message));
+    if (!task) return;
+
+    if (task.completed) {
+      void mutate("update", id, { completed: false }).catch(error => setMessage(error.message));
+      return;
+    }
+
+    setCompletingIds(current => {
+      if (current.has(id)) return current;
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
+
+    window.setTimeout(() => {
+      void mutate("update", id, { completed: true })
+        .catch(error => setMessage(error.message))
+        .finally(() => setCompletingIds(current => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        }));
+    }, 170);
   }, [mutate, tasksById]);
 
   const onDeleteTask = useCallback(async (id: string) => {
@@ -297,6 +352,61 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     .filter(session => session.status === "planned" || session.status === "in_progress")
     .map(session => session.taskId)), [workSessions]);
 
+  const composerKeys = useMemo(() => ["personal", ...courses.map(course => course.id)], [courses]);
+
+  function focusComposer(key: string) {
+    if (key === "personal") {
+      setActiveCourseId(null);
+      setPersonalComposerOpen(true);
+    } else {
+      setPersonalComposerOpen(false);
+      setActiveCourseId(key);
+    }
+    window.requestAnimationFrame(() => draftInputRefs.current[key]?.focus());
+  }
+
+  function moveComposer(currentKey: string, direction: -1 | 1) {
+    const currentIndex = composerKeys.indexOf(currentKey);
+    if (currentIndex < 0) return;
+    const nextIndex = (currentIndex + direction + composerKeys.length) % composerKeys.length;
+    focusComposer(composerKeys[nextIndex]);
+  }
+
+  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string) {
+    const dragged = tasksById.get(draggedId);
+    const sourceList = dragged ? taskList(dragged) : null;
+    if (!dragged || !sourceList || dragged.completed) return;
+
+    const sourceItems = sourceList === "personal"
+      ? taskModel.personal
+      : taskModel.academic.get(sourceList.slice("academic:".length)) ?? [];
+    const targetItems = targetList === "personal"
+      ? taskModel.personal
+      : taskModel.academic.get(targetList.slice("academic:".length)) ?? [];
+
+    const nextSource = sourceItems.filter(task => task.id !== draggedId);
+    const nextTarget = sourceList === targetList
+      ? [...nextSource]
+      : targetItems.filter(task => task.id !== draggedId);
+    const insertAt = beforeId ? nextTarget.findIndex(task => task.id === beforeId) : nextTarget.length;
+    nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
+
+    const updates = new Map<string, { task: Task; list: TodoList; order: number }>();
+    if (sourceList !== targetList) {
+      nextSource.forEach((task, index) => updates.set(task.id, { task, list: sourceList, order: (index + 1) * 1000 }));
+    }
+    nextTarget.forEach((task, index) => updates.set(task.id, { task, list: targetList, order: (index + 1) * 1000 }));
+
+    try {
+      await Promise.all([...updates.values()].map(({ task, list, order }) =>
+        mutate("update", task.id, { notes: placedNotes(task, list, order) })));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not move task.");
+    } finally {
+      setDraggingId(null);
+    }
+  }
+
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
     try {
@@ -333,9 +443,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   }
 
   function focusTaskComposer() {
-    setActiveCourseId(null);
-    setPersonalComposerOpen(true);
-    window.requestAnimationFrame(() => draftInputRefs.current.personal?.focus());
+    focusComposer("personal");
   }
 
   useEffect(() => {
@@ -397,13 +505,41 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     }
   }
 
-  function renderTask(task: Task) {
+  function renderTask(task: Task, list?: TodoList) {
     const due = dueLabel(task);
     const planned = plannedTaskIds.has(task.id);
     const dueState = taskDueState(task);
     const metadata = [due, task.priority === "high" ? "High" : null, task.estimatedMinutes ? `${task.estimatedMinutes}m` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
     return (
-      <li className={styles.item} key={task.id} data-done={task.completed} data-editing={editingId === task.id} data-due-state={dueState} data-priority={task.priority}>
+      <li
+        className={styles.item}
+        key={task.id}
+        data-done={task.completed}
+        data-completing={completingIds.has(task.id)}
+        data-dragging={draggingId === task.id}
+        data-editing={editingId === task.id}
+        data-due-state={dueState}
+        data-priority={task.priority}
+        draggable={Boolean(list) && !task.completed && editingId !== task.id}
+        onDragStart={event => {
+          if (!list) return;
+          setDraggingId(task.id);
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", task.id);
+        }}
+        onDragEnd={() => setDraggingId(null)}
+        onDragOver={event => {
+          if (!list || !draggingId || draggingId === task.id) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+        }}
+        onDrop={event => {
+          if (!list) return;
+          event.preventDefault();
+          const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+          if (draggedId && draggedId !== task.id) void moveTask(draggedId, list, task.id);
+        }}
+      >
         <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
           {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
         </button>
@@ -424,7 +560,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     return (
       <>
         <ul className={styles.list}>
-          {items.map(renderTask)}
+          {items.map(task => renderTask(task, list))}
           {showComposer ? (
             <li className={styles.addRow}>
               <span className={styles.bullet} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
@@ -445,7 +581,22 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                   else setDrafts(current => ({ ...current, [draftKey]: event.target.value }));
                 }}
                 maxLength={500}
-                onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void addTask(draft, list, draftKey);
+                    return;
+                  }
+                  if (!draft.trim() && (event.key === "ArrowDown" || event.key === "ArrowRight")) {
+                    event.preventDefault();
+                    moveComposer(draftKey, 1);
+                    return;
+                  }
+                  if (!draft.trim() && (event.key === "ArrowUp" || event.key === "ArrowLeft")) {
+                    event.preventDefault();
+                    moveComposer(draftKey, -1);
+                  }
+                }}
                 placeholder={list === "personal" ? "Add a personal task…" : `Add to ${label}…`}
                 aria-label={`Add task to ${label}`}
               />
@@ -495,7 +646,15 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
       {tab === "tasks" && (
         <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
-          <section className={styles.personalSection}>
+          <section
+            className={styles.personalSection}
+            onDragOver={event => { if (draggingId) event.preventDefault(); }}
+            onDrop={event => {
+              event.preventDefault();
+              const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+              if (draggedId) void moveTask(draggedId, "personal");
+            }}
+          >
             <div className={styles.groupHeading}><span>Personal</span>{personalOpenCount > 0 ? <small>{personalOpenCount}</small> : null}</div>
             {renderList(personalTasks, "personal", personalDraft, "personal", "Personal", personalComposerOpen)}
           </section>
@@ -509,7 +668,18 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                 const remaining = courseTasks.length;
                 const active = activeCourseId === course.id;
                 return (
-                  <section className={styles.section} key={course.id} data-active={active} data-empty={remaining === 0}>
+                  <section
+                    className={styles.section}
+                    key={course.id}
+                    data-active={active}
+                    data-empty={remaining === 0}
+                    onDragOver={event => { if (draggingId) event.preventDefault(); }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+                      if (draggedId) void moveTask(draggedId, list);
+                    }}
+                  >
                     <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => {
                       setPersonalComposerOpen(false);
                       setActiveCourseId(course.id);
@@ -557,7 +727,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       {tab === "completed" && (
         <main className={`${styles.document} ${styles.completedDocument}`} role="tabpanel">
           {completedTasks.length > 0
-            ? <ul className={styles.list}>{completedTasks.map(renderTask)}</ul>
+            ? <ul className={styles.list}>{completedTasks.map(task => renderTask(task))}</ul>
             : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
         </main>
       )}
