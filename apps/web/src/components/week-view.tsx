@@ -793,7 +793,7 @@ export function WeekView({
     dayIndex: number,
     mode: "move" | "resize",
   ) {
-    if (!onRescheduleEvent || entry.recurring || savingEventId === entry.eventId) return;
+    if (!onRescheduleEvent || entry.recurring || isClassEvent(entry) || savingEventId === entry.eventId) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (eventGesture.current?.timer) window.clearTimeout(eventGesture.current.timer);
     const durationMinutes = Math.max(15, (entry.end.getTime() - entry.start.getTime()) / 60_000);
@@ -869,7 +869,8 @@ export function WeekView({
   }
 
   function isClassEvent(entry: CalendarEventEntry): boolean {
-    return calendarCategory(entry.category) === "class";
+    return calendarCategory(entry.category) === "class"
+      || /^[A-Z]{2,6}\s+\d[A-Z0-9]{2,3}\b/.test(entry.title.trim());
   }
 
   async function submitClassTask(event: FormEvent<HTMLFormElement>) {
@@ -1239,14 +1240,14 @@ export function WeekView({
       )}
 
       {eventPreview && (
-        <ModalSheet className="week-native-event-preview" label={`${eventPreview.entry.title} event details`} onClose={() => setEventPreview(null)}>
+        <ModalSheet className="week-native-event-preview" label={`${eventPreview.entry.title} event details`} onClose={() => setEventPreview(null)} busy={classTaskSaving}>
             <div className="week-native-event-preview-head">
               <span data-type={eventPreview.entry.schedulingType} />
               <div>
                 <small>{eventPreview.entry.category || "Event"}</small>
                 <strong>{eventPreview.entry.title}</strong>
               </div>
-              <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview"><X aria-hidden="true" size={15} /></button>
+              <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview" disabled={classTaskSaving}><X aria-hidden="true" size={15} /></button>
             </div>
             <p className="week-native-event-preview-time">
               {displayDate(eventPreview.entry.start)}
