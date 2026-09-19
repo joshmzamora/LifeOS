@@ -24,7 +24,7 @@
   padding: 7px 9px;
   border: 1px solid var(--line-dark);
   border-radius: 7px;
-  background: #fffef9;
+  background: var(--surface);
   font-size: 12px;
 }
 
@@ -75,7 +75,7 @@
     padding: 0 14px;
     border: 1px solid rgba(255, 255, 255, 0.62);
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.46);
+    background: rgba(10, 10, 10, 0.46);
     box-shadow:
       0 7px 24px rgba(25, 32, 30, 0.05),
       inset 0 1px 0 rgba(255, 255, 255, 0.78);
@@ -102,7 +102,7 @@
     min-height: 44px;
     border-color: color-mix(in srgb, var(--line-dark) 72%, transparent);
     border-radius: 11px;
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(10, 10, 10, 0.72);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
     font-size: 16px;
   }
