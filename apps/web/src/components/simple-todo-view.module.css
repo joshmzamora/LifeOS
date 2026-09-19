@@ -1,7 +1,30 @@
+
+:global(body .workspace):has(.view[data-active-tab]) {
+  background: #000;
+  color: #fff;
+}
+
+:global(.app-shell):has(.view[data-active-tab]) {
+  background: #000;
+}
+
+.view :global(*) {
+  scrollbar-color: rgba(255, 255, 255, .24) #000;
+}
+
 :global(body .workspace) .view {
+  --ink: #fff;
+  --ink-soft: rgba(255, 255, 255, .62);
+  --line: rgba(255, 255, 255, .12);
+  --line-dark: rgba(255, 255, 255, .22);
+  --surface: #000;
+  --paper: #000;
+  --green: #fff;
   width: 100%;
   margin: 0;
   padding: 0 0 24px;
+  background: #000;
+  color: #fff;
   font-family: Arial, "Helvetica Neue", sans-serif;
   font-size: 15px;
 }
@@ -47,11 +70,11 @@
   height: 6px;
   flex: 0 0 6px;
   border-radius: 50%;
-  background: #b78034;
+  background: rgba(255, 255, 255, .38);
 }
 
 .syncStatus[data-saved="true"] .statusDot {
-  background: var(--green);
+  background: #fff;
 }
 
 .tabs {
@@ -435,11 +458,16 @@
 }
 
 .item[data-due-state="overdue"] .itemText small {
-  color: #a8443c;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 .item[data-due-state="today"] .itemText small {
-  color: var(--green);
+  color: #fff;
+  font-weight: 700;
 }
 
 .item[data-done="true"] .itemText > span {
