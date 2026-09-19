@@ -181,3 +181,20 @@ describe("Upcoming overlay readability", () => {
     expect(css).toContain("-webkit-line-clamp: 2;");
   });
 });
+
+
+describe("Calendar day focus", () => {
+  it("expands a clicked desktop day into the full calendar canvas and returns with Week", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain("focusedDayIndex");
+    expect(week).toContain("moveCalendarPeriod");
+    expect(week).toContain('data-day-focus={focusedDayIndex !== null || undefined}');
+    expect(week).toContain('data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}');
+    expect(week).toContain('focusedDayIndex === null ? "Week" : "← Week"');
+    expect(week).toContain("taskPanelOpen && focusedDayIndex === null");
+    expect(css).toContain('.calendarShell[data-day-focus="true"] .dayColumns');
+    expect(css).toContain('[data-focus-hidden="true"]');
+  });
+});

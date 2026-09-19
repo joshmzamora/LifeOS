@@ -1846,3 +1846,59 @@
     font-size: 10px;
   }
 }
+
+
+/* Desktop day focus: clicking a weekday expands that day into the full calendar canvas. */
+@media (min-width: 900px) {
+  .calendarWorkspace[data-day-focus="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendarShell[data-day-focus="true"] .dayStrip {
+    grid-template-columns: var(--week-time-width) minmax(0, 1fr);
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumns,
+  .calendarShell[data-day-focus="true"] .dayColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendarShell[data-day-focus="true"] [data-focus-hidden="true"] {
+    display: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayTab[data-focused="true"] {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: 8px;
+    padding-left: 18px;
+    border-right: 0;
+    text-align: left;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayTab[data-focused="true"] > span {
+    font-size: 13px;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayTab[data-focused="true"] > strong {
+    font-size: 18px;
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"],
+  .calendarShell[data-day-focus="true"] .dayColumn[data-focused="true"] {
+    border-right: 0;
+  }
+
+  .calendarShell[data-day-focus="true"] .timedEvent strong {
+    font-size: 13px;
+  }
+
+  .calendarShell[data-day-focus="true"] .timedEvent > span,
+  .calendarShell[data-day-focus="true"] .timedEvent small {
+    font-size: 11px;
+  }
+
+  .calendarShell[data-day-focus="true"] .classTaskChildBody strong {
+    font-size: 12px;
+  }
+}
