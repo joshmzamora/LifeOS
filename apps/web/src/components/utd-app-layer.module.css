@@ -3,8 +3,8 @@
 }
 
 .app {
-  --utd-green: var(--ink);
-  --utd-green-deep: var(--ink);
+  --utd-green: #0a0a0a;
+  --utd-green-deep: #000000;
   --utd-orange: #ffffff;
   width: 100%;
   min-width: 0;
@@ -25,7 +25,7 @@
   border-radius: 20px;
   background: linear-gradient(135deg, var(--utd-green-deep), var(--utd-green));
   color: white;
-  box-shadow: 0 13px 34px rgba(15, 48, 36, .13), inset 0 1px 0 rgba(255,255,255,.12);
+  box-shadow: 0 13px 34px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255,255,255,.12);
 }
 
 .brandRow,
@@ -51,7 +51,7 @@
   flex: 0 0 auto;
   border-radius: 14px 14px 14px 5px;
   background: var(--utd-orange);
-  color: white;
+  color: #000;
   font-size: 13px;
   font-weight: 850;
   letter-spacing: -.05em;
