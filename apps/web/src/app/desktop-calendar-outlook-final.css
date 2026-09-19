@@ -51,6 +51,7 @@
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-new-event,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-today,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-nav-button,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
     height: 32px;
@@ -91,6 +92,7 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-today:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-nav-button:hover,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label:hover {
     background: var(--outlook-hover);
@@ -173,9 +175,16 @@
     background: var(--outlook-hover);
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle {
     border-color: var(--outlook-grid-strong);
     background: var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle[data-active="true"] {
+    border-color: color-mix(in srgb, var(--outlook-blue) 45%, var(--outlook-grid-strong));
+    background: color-mix(in srgb, var(--outlook-blue) 6%, var(--outlook-canvas));
+    color: var(--outlook-blue);
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle[data-active="true"] {
@@ -194,7 +203,8 @@
      component for smaller screens, but Outlook desktop has one command row. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > header,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > .calendar-key,
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [class*="viewOptions"] {
     display: none;
   }
 

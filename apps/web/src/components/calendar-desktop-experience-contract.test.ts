@@ -147,17 +147,21 @@ describe("Class child readability", () => {
 });
 
 
-describe("Simple Upcoming outline", () => {
-  it("adds a low-noise upcoming schedule mode", () => {
+describe("Upcoming events calendar overlay", () => {
+  it("keeps the normal week calendar and overlays upcoming events instead of creating another mode", () => {
     const week = read("./week-view.tsx");
     const mode = read("../lib/planning/week-mode.ts");
     const css = read("./week-view.module.css");
 
-    expect(mode).toContain('"calendar" | "upcoming" | "workload"');
-    expect(week).toContain('changeMode("upcoming")');
-    expect(week).toContain('aria-label="Upcoming schedule"');
-    expect(week).toContain("upcomingDayGroups");
-    expect(css).toContain(".upcomingOutline");
-    expect(css).toContain(".upcomingClassWork");
+    expect(mode).toContain('"calendar" | "workload"');
+    expect(mode).not.toContain('"upcoming"');
+    expect(week).not.toContain('changeMode("upcoming")');
+    expect(week).toContain("lifeos-outlook-upcoming-toggle");
+    expect(week).toContain("toggleUpcomingOverlay");
+    expect(week).toContain("showUpcoming && upcomingByDay");
+    expect(week).toContain("upcomingGhostEvent");
+    expect(week).toContain("UPCOMING_PREVIEW_CACHE");
+    expect(week).toContain("Add to Calendar");
+    expect(css).toContain(".upcomingGhostEvent");
   });
 });
