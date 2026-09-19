@@ -12,7 +12,7 @@ import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
-type TodoTab = "academic" | "personal" | "roommates" | "daily";
+type TodoTab = "academic" | "personal" | "roommates" | "completed" | "daily";
 type TodoList = "personal" | `academic:${string}`;
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
@@ -39,7 +39,7 @@ interface SimpleTodoViewProps {
 
 function normalizeTodoTab(value: string | null): TodoTab | null {
   if (value === "chores") return "roommates";
-  return value === "academic" || value === "personal" || value === "roommates" || value === "daily"
+  return value === "academic" || value === "personal" || value === "roommates" || value === "completed" || value === "daily"
     ? value
     : null;
 }
@@ -191,7 +191,8 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const task = deletedTasks.current.pop();
     if (!task) return;
     try {
-      await mutate("restore", task.id, task);
+      // Re-create with a fresh id so undo never depends on a deleted id being reusable server-side.
+      await mutate("create", crypto.randomUUID(), task);
       setMessage(`Restored “${task.title}”`);
     } catch (error) {
       deletedTasks.current.push(task);
@@ -303,16 +304,18 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
-      if (deletedTasks.current.length === 0) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
+      const isUndo = (event.ctrlKey || event.metaKey)
+        && !event.altKey
+        && !event.shiftKey
+        && (event.key.toLowerCase() === "z" || event.code === "KeyZ");
+      if (!isUndo || deletedTasks.current.length === 0) return;
       event.preventDefault();
+      event.stopPropagation();
       void undoLastDelete();
     }
 
-    window.addEventListener("keydown", handleUndoDelete);
-    return () => window.removeEventListener("keydown", handleUndoDelete);
+    window.addEventListener("keydown", handleUndoDelete, true);
+    return () => window.removeEventListener("keydown", handleUndoDelete, true);
   }, [undoLastDelete]);
 
   useEffect(() => {
@@ -383,7 +386,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
   function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string, showComposer: boolean) {
     const open = sortTasks(items.filter(item => !item.completed));
-    const completed = sortTasks(items.filter(item => item.completed));
     return (
       <>
         <ul className={styles.list}>
@@ -416,12 +418,15 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
             </li>
           ) : null}
         </ul>
-        {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
       </>
     );
   }
 
   const openCount = tasks.filter(task => !task.completed).length;
+  const completedTasks = [...tasks]
+    .filter(task => task.completed)
+    .sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
+  const undoAvailable = deletedTasks.current.length > 0;
   const saved = shared.status.startsWith("All changes saved");
 
   return (
@@ -432,7 +437,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["academic", "personal", "roommates", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
+        {(["academic", "personal", "roommates", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : item === "completed" ? "Completed" : "Daily"}</button>)}
       </div>
 
       {(tab === "academic" || tab === "personal") && (
@@ -444,7 +449,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         </div>
       )}
 
-      {message && <p className={styles.message} role="status">{message}</p>}
+      {message && <div className={styles.message} role="status"><span>{message}</span>{undoAvailable ? <button type="button" onClick={() => void undoLastDelete()}>Undo</button> : null}</div>}
 
       {tab === "academic" && (
         <main className={`${styles.document} ${styles.academicDocument}`} role="tabpanel">
@@ -495,6 +500,14 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal", personalComposerOpen)}</section></main>}
 
       {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
+
+      {tab === "completed" && (
+        <main className={`${styles.document} ${styles.completedDocument}`} role="tabpanel">
+          {completedTasks.length > 0
+            ? <ul className={styles.list}>{completedTasks.map(renderTask)}</ul>
+            : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
+        </main>
+      )}
 
       {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}
     </div>
