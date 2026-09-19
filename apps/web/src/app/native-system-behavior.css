@@ -120,7 +120,7 @@
   html[data-lifeos-standalone="true"] .lifeos-task-action-cancel {
     margin-top: 8px;
     border-top: 1px solid rgba(55,65,61,.09);
-    background: rgba(255,255,255,.38);
+    background: rgba(10, 10, 10,.38);
     color: var(--ink);
     font-weight: 720;
   }
