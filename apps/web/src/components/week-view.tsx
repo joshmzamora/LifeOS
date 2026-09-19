@@ -668,6 +668,11 @@ export function WeekView({
     saveWholeDay(nextWholeDay);
   }
 
+  function toggleUpcomingOverlay() {
+    if (mode !== "calendar") changeCalendarRange(false);
+    setShowUpcoming((visible) => !visible);
+  }
+
   function moveWeek(offset: number) {
     setEventPreview(null);
     setSlotDraft(null);
@@ -1111,7 +1116,7 @@ export function WeekView({
           />
           {calendarSearch && <button type="button" onClick={() => setCalendarSearch("")} aria-label="Clear calendar search"><X aria-hidden="true" size={13} /></button>}
         </div>
-        <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={() => { setMode("calendar"); setShowUpcoming((visible) => !visible); }} aria-pressed={showUpcoming}>
+        <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
           <Sparkles aria-hidden="true" size={15} /> Upcoming
         </button>
         <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
@@ -1146,7 +1151,7 @@ export function WeekView({
           <button type="button" data-active={mode === "calendar" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
           <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
         </div>
-        <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={() => { setMode("calendar"); setShowUpcoming((visible) => !visible); }} aria-pressed={showUpcoming}>
+        <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
           <Sparkles aria-hidden="true" size={14} /> Upcoming
         </button>
       </div>
@@ -1177,7 +1182,10 @@ export function WeekView({
             })}
           </div>
 
-          {(desktopCalendarLayout || entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end))) || dueTasksByDay.some((tasksForDay) => tasksForDay.length > 0)) && (
+          {(desktopCalendarLayout
+            || entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end)))
+            || dueTasksByDay.some((tasksForDay) => tasksForDay.length > 0)
+            || (showUpcoming && upcomingByDay.some((events) => events.some((event) => event.allDay)))) && (
             <div className={weekStyles.allDayRail}>
               <span className={weekStyles.allDayLabel}>all-day</span>
               <div className={weekStyles.allDayColumns}>
@@ -1282,6 +1290,8 @@ export function WeekView({
                               zIndex: 1,
                             }}
                             title={`${event.title} · ${formatTime(start, preferences.timeFormat)}–${formatTime(end, preferences.timeFormat)}`}
+                            onPointerDown={(eventClick) => eventClick.stopPropagation()}
+                            onDoubleClick={(eventClick) => eventClick.stopPropagation()}
                             onClick={(eventClick) => {
                               eventClick.stopPropagation();
                               setSelectedUpcoming(event);
