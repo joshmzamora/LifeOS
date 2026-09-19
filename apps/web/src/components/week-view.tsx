@@ -1334,7 +1334,7 @@ export function WeekView({
   return (
     <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-outlook-calendar="true" data-week-direction={weekDirection ?? undefined}>
       <div className="lifeos-outlook-calendar-toolbar" role="toolbar" aria-label="Calendar commands">
-        <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(selectedDay)}>
+        <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)}>
           <Plus aria-hidden="true" size={16} /> New event
         </button>
         <button className="lifeos-outlook-today" type="button" onClick={jumpToday}>Today</button>
@@ -1409,7 +1409,7 @@ export function WeekView({
           <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(-1) : moveWeek(-1)} aria-label={calendarScale === "month" ? "Previous month" : "Previous week"}><ChevronLeft aria-hidden="true" size={20} /></button>
           <button className={`today-jump ${weekStyles.todayJump}`} type="button" onClick={jumpToday}>Today</button>
           <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(1) : moveWeek(1)} aria-label={calendarScale === "month" ? "Next month" : "Next week"}><ChevronRight aria-hidden="true" size={20} /></button>
-          <button className={weekStyles.headerAdd} type="button" onClick={() => addOnDate(selectedDay)} aria-label={`Add on ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
+          <button className={weekStyles.headerAdd} type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)} aria-label={`Add on ${(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
         </div>
       </header>
 
