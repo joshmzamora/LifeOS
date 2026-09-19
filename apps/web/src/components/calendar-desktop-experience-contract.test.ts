@@ -207,7 +207,7 @@ describe("Focused-day Upcoming density", () => {
     const layout = read("../lib/planning/upcoming-calendar-layout.ts");
 
     expect(week).toContain("layoutUpcomingTimedEvents");
-    expect(week).toContain("focusedDayIndex === index ? 3 : 2");
+    expect(week).toContain("layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2)")
     expect(week).toContain("hasFocusedUpcoming");
     expect(week).toContain('data-upcoming-split=');
     expect(week).toContain("upcomingOverflowEvent");
@@ -221,9 +221,11 @@ describe("Focused-day Upcoming density", () => {
     const css = read("./week-view.module.css");
     const calendarLayout = read("../lib/planning/week-calendar-layout.ts");
 
-    expect(week).toContain('type UpcomingFilter = "recommended" | "career" | "engineering" | "all"');
+    expect(week).toContain('type UpcomingFilter = "all" | "career" | "engineering"');
+    expect(week).toContain('useState<UpcomingFilter>("all")');
+    expect(week).toContain('["all", "All"]');
+    expect(week).not.toContain('["recommended", "Recommended"]');
     expect(week).toContain("upcomingFreeOnly");
-    expect(week).toContain('event.priority === "must_attend" || event.priority === "high_value"');
     expect(week).toContain("Free time only");
     expect(week).toContain("smartFocusedDayWindow");
     expect(week).toContain('wholeDay ? "Smart hours" : "Full day"');
@@ -240,9 +242,9 @@ describe("Focused-day Upcoming hover preview", () => {
 
     expect(week).toContain("hoveredUpcomingId");
     expect(week).toContain("upcomingSchedulePreview");
-    expect(week).toContain('regionLeft = focused ? 52');
-    expect(week).toContain('regionWidth = focused ? 46');
-    expect(week).toContain('left: "2%", width: "46%"');
+    expect(week).toContain('regionLeft = focused ? 51');
+    expect(week).toContain('regionWidth = focused ? 48');
+    expect(week).toContain('left: "1%", width: "48%"');
     expect(week).toContain("onMouseEnter={() => focused && setHoveredUpcomingId(event.externalId)}");
     expect(css).toContain("left: 50%");
     expect(css).toContain(".upcomingSchedulePreview");
@@ -262,5 +264,19 @@ describe("Focused-day desktop sizing and fast entry", () => {
     expect(desktop).toContain('section[class*="calendarShell"]');
     expect(desktop).toContain('section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"]');
     expect(desktop).toContain('height: max(680px, calc(100dvh - 164px));');
+  });
+});
+
+
+describe("Focused-day Upcoming card size", () => {
+  it("defaults to All and avoids tiny three-column suggestion cards", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain('useState<UpcomingFilter>("all")');
+    expect(week).toContain("layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2)");
+    expect(week).not.toContain('["recommended", "Recommended"]');
+    expect(css).toContain(".calendarShell[data-day-focus=\"true\"] .upcomingGhostEvent .upcomingGhostMain strong");
+    expect(css).toContain("font-size: 12px;");
   });
 });
