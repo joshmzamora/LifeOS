@@ -145,3 +145,19 @@ describe("Class child readability", () => {
     expect(css).toContain("font-weight: 740;");
   });
 });
+
+
+describe("Simple Upcoming outline", () => {
+  it("adds a low-noise upcoming schedule mode", () => {
+    const week = read("./week-view.tsx");
+    const mode = read("../lib/planning/week-mode.ts");
+    const css = read("./week-view.module.css");
+
+    expect(mode).toContain('"calendar" | "upcoming" | "workload"');
+    expect(week).toContain('changeMode("upcoming")');
+    expect(week).toContain('aria-label="Upcoming schedule"');
+    expect(week).toContain("upcomingDayGroups");
+    expect(css).toContain(".upcomingOutline");
+    expect(css).toContain(".upcomingClassWork");
+  });
+});
