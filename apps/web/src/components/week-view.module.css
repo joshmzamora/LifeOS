@@ -395,10 +395,11 @@
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 63px,
-    color-mix(in srgb, var(--line) 67%, transparent) 63px,
-    color-mix(in srgb, var(--line) 67%, transparent) 64px
+    transparent calc(var(--week-hour-height, 64px) - 1px),
+    color-mix(in srgb, var(--line) 67%, transparent) calc(var(--week-hour-height, 64px) - 1px),
+    color-mix(in srgb, var(--line) 67%, transparent) var(--week-hour-height, 64px)
   );
+  background-size: 100% var(--week-hour-height, 64px);
 }
 
 .dayColumn:last-child {
@@ -2099,4 +2100,37 @@
   color: var(--ink-soft);
   font-size: 9px;
   font-weight: 620;
+}
+
+
+@media (min-width: 900px) {
+  .upcomingQuickFilters {
+    display: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent {
+    border-radius: 7px;
+    box-shadow: 0 2px 7px rgba(25, 32, 30, .05);
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent[data-day-focus="true"] {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 8px;
+    border-style: solid;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--green) 11%, var(--surface));
+    box-shadow: 0 2px 7px rgba(25, 32, 30, .06);
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent[data-day-focus="true"] strong {
+    font-size: 11px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent[data-day-focus="true"] span {
+    font-size: 9px;
+  }
 }
