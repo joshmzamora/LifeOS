@@ -429,6 +429,9 @@ export function WeekView({
     if (candidates.length === 0) continue;
     const due = task.due && Number.isFinite(Date.parse(task.due)) ? new Date(task.due) : candidates[0].start;
     const dueDay = startOfLocalDay(due);
+    const weekStartDay = startOfLocalDay(days[0]);
+    const weekEndDay = startOfLocalDay(days[6]);
+    if (task.due && (dueDay < weekStartDay || dueDay > weekEndDay)) continue;
     const chosen = [...candidates].sort((left, right) => {
       const leftDay = startOfLocalDay(left.start);
       const rightDay = startOfLocalDay(right.start);
@@ -1065,7 +1068,8 @@ export function WeekView({
               const entries = visibleEntriesByDay[index] ?? [];
               const hasFixed = entries.some((entry) => entry.schedulingType === "fixed");
               const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
-              const hasTasks = visibleDueTasksByDay[index].length > 0;
+              const hasTasks = visibleDueTasksByDay[index].length > 0
+                || entries.some((entry) => entry.kind === "event" && (classTasksByEntry.get(entry.key)?.length ?? 0) > 0);
               return (
                 <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
                   <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
