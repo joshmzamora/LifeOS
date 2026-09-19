@@ -366,18 +366,19 @@
     border-right: 1px solid var(--outlook-grid);
     background-color: var(--outlook-canvas);
     background-image:
-      repeating-linear-gradient(
+      linear-gradient(
         to bottom,
         transparent 0,
-        transparent calc(var(--week-hour-height, 64px) / 2 - 1px),
-        color-mix(in srgb, var(--outlook-grid) 28%, transparent) calc(var(--week-hour-height, 64px) / 2 - 1px),
-        color-mix(in srgb, var(--outlook-grid) 28%, transparent) calc(var(--week-hour-height, 64px) / 2),
-        transparent calc(var(--week-hour-height, 64px) / 2),
-        transparent calc(var(--week-hour-height, 64px) - 1px),
-        var(--outlook-grid) calc(var(--week-hour-height, 64px) - 1px),
-        var(--outlook-grid) var(--week-hour-height, 64px)
+        transparent calc(50% - 1px),
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) calc(50% - 1px),
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) 50%,
+        transparent 50%,
+        transparent calc(100% - 1px),
+        var(--outlook-grid) calc(100% - 1px),
+        var(--outlook-grid) 100%
       );
     background-size: 100% var(--week-hour-height, 64px);
+    background-repeat: repeat-y;
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"][data-today="true"] {
