@@ -174,8 +174,50 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     ...customCourses,
   ], [customCourses]);
 
+  const tasksById = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
+
+  const taskModel = useMemo(() => {
+    const personal: Task[] = [];
+    const academic = new Map<string, Task[]>();
+    const completed: Task[] = [];
+    let openCount = 0;
+    let personalOpenCount = 0;
+    let academicOpenCount = 0;
+
+    for (const task of tasks) {
+      if (task.completed) {
+        completed.push(task);
+        continue;
+      }
+
+      openCount += 1;
+      const academicMarker = task.notes?.split("\n").find(line => line.startsWith(`${LIST_PREFIX}academic:`));
+      if (academicMarker) {
+        const courseId = academicMarker.slice(`${LIST_PREFIX}academic:`.length).trim();
+        const list = academic.get(courseId) ?? [];
+        list.push(task);
+        academic.set(courseId, list);
+        academicOpenCount += 1;
+      } else if (!task.notes?.includes(LIST_PREFIX) || task.notes?.includes(listMarker("personal"))) {
+        personal.push(task);
+        personalOpenCount += 1;
+      }
+    }
+
+    personal.sort((left, right) => sortTasks([left, right])[0] === left ? -1 : 1);
+    for (const [courseId, courseTasks] of academic) academic.set(courseId, sortTasks(courseTasks));
+    completed.sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
+
+    return { personal, academic, completed, openCount, personalOpenCount, academicOpenCount };
+  }, [tasks]);
+
+  const onToggleTask = useCallback((id: string) => {
+    const task = tasksById.get(id);
+    if (task) void mutate("update", id, { completed: !task.completed }).catch(error => setMessage(error.message));
+  }, [mutate, tasksById]);
+
   const onDeleteTask = useCallback(async (id: string) => {
-    const task = tasks.find(item => item.id === id);
+    const task = tasksById.get(id);
     if (!task) return;
     deletedTasks.current.push(task);
     try {
@@ -186,7 +228,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       if (latest?.id === id) deletedTasks.current.pop();
       setMessage(error instanceof Error ? error.message : "Could not delete task.");
     }
-  }, [mutate, tasks]);
+  }, [mutate, tasksById]);
 
   const undoLastDelete = useCallback(async () => {
     const task = deletedTasks.current.pop();
@@ -325,7 +367,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
     window.addEventListener("keydown", handleQuickAdd);
     return () => window.removeEventListener("keydown", handleQuickAdd);
-  }, [activeCourseId, courses, tab]);
+  }, [tab]);
 
   async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
@@ -349,7 +391,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const dueState = taskDueState(task);
     const metadata = [due, task.priority === "high" ? "High" : null, task.estimatedMinutes ? `${task.estimatedMinutes}m` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
     return (
-      <li className={styles.item} key={task.id} data-done={task.completed} data-due-state={dueState} data-priority={task.priority}>
+      <li className={styles.item} key={task.id} data-done={task.completed} data-editing={editingId === task.id} data-due-state={dueState} data-priority={task.priority}>
         <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
           {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
         </button>
@@ -367,11 +409,10 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   }
 
   function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string, showComposer: boolean) {
-    const open = sortTasks(items.filter(item => !item.completed));
     return (
       <>
         <ul className={styles.list}>
-          {open.map(renderTask)}
+          {items.map(renderTask)}
           {showComposer ? (
             <li className={styles.addRow}>
               <span className={styles.bullet} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
@@ -404,13 +445,11 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     );
   }
 
-  const openCount = tasks.filter(task => !task.completed).length;
-  const personalTasks = tasks.filter(task => belongsTo(task, "personal"));
-  const personalOpenCount = personalTasks.filter(task => !task.completed).length;
-  const academicOpenCount = tasks.filter(task => !task.completed && task.notes?.includes(`${LIST_PREFIX}academic:`)).length;
-  const completedTasks = [...tasks]
-    .filter(task => task.completed)
-    .sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
+  const openCount = taskModel.openCount;
+  const personalTasks = taskModel.personal;
+  const personalOpenCount = taskModel.personalOpenCount;
+  const academicOpenCount = taskModel.academicOpenCount;
+  const completedTasks = taskModel.completed;
   const undoAvailable = deletedTasks.current.length > 0;
   const saved = shared.status.startsWith("All changes saved");
 
@@ -454,8 +493,8 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
             <div className={styles.academicDocument}>
               {courses.map(course => {
                 const list = `academic:${course.id}` as const;
-                const courseTasks = tasks.filter(task => belongsTo(task, list));
-                const remaining = courseTasks.filter(task => !task.completed).length;
+                const courseTasks = taskModel.academic.get(course.id) ?? [];
+                const remaining = courseTasks.length;
                 const active = activeCourseId === course.id;
                 return (
                   <section className={styles.section} key={course.id} data-active={active} data-empty={remaining === 0}>
