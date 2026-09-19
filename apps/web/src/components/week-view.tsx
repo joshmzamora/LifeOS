@@ -4,7 +4,7 @@ import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, X } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
@@ -327,6 +327,10 @@ export function WeekView({
   const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null);
   const [savingEventId, setSavingEventId] = useState<string | null>(null);
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
+  const [calendarSearch, setCalendarSearch] = useState("");
+  const [taskPanelOpen, setTaskPanelOpen] = useState(true);
+  const [taskPanelFilter, setTaskPanelFilter] = useState<"selected" | "overdue" | "unscheduled">("selected");
+  const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
   const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
@@ -337,6 +341,7 @@ export function WeekView({
   const restoredAnchor = useRef(false);
   const timelineScroll = useRef<HTMLDivElement | null>(null);
   const timelineRoot = useRef<HTMLDivElement | null>(null);
+  const searchInput = useRef<HTMLInputElement | null>(null);
   const dayColumns = useRef<HTMLDivElement | null>(null);
   const autoScrolledWeek = useRef<string | null>(null);
   const swipeWeek = useRef<SwipeWeekGesture | null>(null);
@@ -396,9 +401,26 @@ export function WeekView({
       if (left.priority !== right.priority) return left.priority === "high" ? -1 : right.priority === "high" ? 1 : 0;
       return left.title.localeCompare(right.title);
     });
+  const normalizedCalendarSearch = calendarSearch.trim().toLowerCase();
+  const visibleEntriesByDay = normalizedCalendarSearch
+    ? entriesByDay.map((entries) => entries.filter((entry) => (
+        entry.title.toLowerCase().includes(normalizedCalendarSearch)
+        || (entry.kind === "event" && (entry.category ?? "").toLowerCase().includes(normalizedCalendarSearch))
+      )))
+    : entriesByDay;
+  const visibleDueTasksByDay = normalizedCalendarSearch
+    ? dueTasksByDay.map((tasksForDay) => tasksForDay.filter((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
+    : dueTasksByDay;
+  const taskPanelTasks = openCalendarTasks.filter((task) => {
+    if (taskPanelFilter === "unscheduled") return !task.due;
+    if (!task.due) return false;
+    const due = new Date(task.due);
+    if (taskPanelFilter === "overdue") return startOfLocalDay(due) < startOfLocalDay(now);
+    return isSameLocalDay(due, selectedDay);
+  });
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
+    const media = window.matchMedia("(min-width: 900px)");
     const sync = () => setDesktopCalendarLayout(media.matches);
     sync();
     media.addEventListener("change", sync);
@@ -415,6 +437,30 @@ export function WeekView({
     if (eventGesture.current?.timer) window.clearTimeout(eventGesture.current.timer);
     if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!desktopCalendarLayout) return;
+    const handleKeyboard = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const typing = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
+      if (event.key === "/" && !typing) {
+        event.preventDefault();
+        searchInput.current?.focus();
+        return;
+      }
+      if (typing) return;
+      const key = event.key.toLowerCase();
+      if (key === "t") document.querySelector<HTMLButtonElement>(".lifeos-outlook-today")?.click();
+      if (key === "n") document.querySelector<HTMLButtonElement>(".lifeos-outlook-new-event")?.click();
+      if (key === "[" || key === "]") {
+        const navigation = document.querySelectorAll<HTMLButtonElement>(".lifeos-outlook-nav-button");
+        navigation.item(key === "[" ? 0 : 1)?.click();
+      }
+    };
+    window.addEventListener("keydown", handleKeyboard);
+    return () => window.removeEventListener("keydown", handleKeyboard);
+  }, [desktopCalendarLayout]);
 
   useEffect(() => {
     if (!standaloneApp()) return;
@@ -838,6 +884,27 @@ export function WeekView({
         </div>
         <strong className="lifeos-outlook-date-title">{weekTitle(days)}</strong>
         <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
+        <div className="lifeos-outlook-search" data-active={Boolean(calendarSearch) || undefined}>
+          <Search aria-hidden="true" size={15} />
+          <input
+            ref={searchInput}
+            type="search"
+            value={calendarSearch}
+            onChange={(event) => setCalendarSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setCalendarSearch("");
+                event.currentTarget.blur();
+              }
+            }}
+            placeholder="Search week"
+            aria-label="Search this week"
+          />
+          {calendarSearch && <button type="button" onClick={() => setCalendarSearch("")} aria-label="Clear calendar search"><X aria-hidden="true" size={13} /></button>}
+        </div>
+        <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => !open)} aria-pressed={taskPanelOpen}>
+          <ListTodo aria-hidden="true" size={15} /> Tasks
+        </button>
         <button className="lifeos-outlook-view-label" type="button" onClick={() => changeCalendarRange(false)} aria-label="Week view">Week</button>
       </div>
 
@@ -868,15 +935,15 @@ export function WeekView({
       </div>
 
       {mode === "calendar" ? (
-        <div className={weekStyles.calendarWorkspace}>
+        <div className={weekStyles.calendarWorkspace} data-task-panel={taskPanelOpen ? "open" : "closed"}>
         <section className={weekStyles.calendarShell} aria-label="Week calendar" key={days[0].toISOString()}>
           <div className={weekStyles.dayStrip} onPointerDown={startWeekSwipe} onPointerUp={finishWeekSwipe} onPointerCancel={() => { swipeWeek.current = null; }}>
             <div className={weekStyles.dayStripSpacer} aria-hidden="true" />
             {days.map((day, index) => {
-              const entries = entriesByDay[index] ?? [];
+              const entries = visibleEntriesByDay[index] ?? [];
               const hasFixed = entries.some((entry) => entry.schedulingType === "fixed");
               const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
-              const hasTasks = dueTasksByDay[index].length > 0;
+              const hasTasks = visibleDueTasksByDay[index].length > 0;
               return (
                 <button type="button" className={weekStyles.dayTab} data-selected={index === selectedDayIndex} data-today={isSameLocalDay(day, now)} aria-pressed={index === selectedDayIndex} key={day.toISOString()} onClick={() => selectDay(index)}>
                   <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
@@ -891,30 +958,45 @@ export function WeekView({
             <div className={weekStyles.allDayRail}>
               <span className={weekStyles.allDayLabel}>all-day</span>
               <div className={weekStyles.allDayColumns}>
-                {days.map((day, index) => (
-                  <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
-                    {(entriesByDay[index] ?? []).filter((entry) => isAllDayLike(entry.start, entry.end)).map((entry) => (
-                      <button
-                        key={entry.key}
-                        type="button"
-                        className={weekStyles.allDayEvent}
-                        data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
-                        data-type={entry.schedulingType}
-                        onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
-                      >
-                        {entry.title}
-                      </button>
-                    ))}
-                    {dueTasksByDay[index].map((task) => (
-                      <div className={weekStyles.allDayTask} data-calendar-task="true" data-category="task" key={`due-${task.id}`}>
-                        <button type="button" className={weekStyles.taskCheck} disabled={!onToggleTask || savingTaskId === task.id} onClick={() => void completeCalendarTask(task.id)} aria-label={`Mark ${task.title} complete`}>
-                          {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={12} />}
+                {days.map((day, index) => {
+                  const dayKey = day.toDateString();
+                  const expanded = expandedAllDayDay === dayKey;
+                  const allDayEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => isAllDayLike(entry.start, entry.end));
+                  const dueTasks = visibleDueTasksByDay[index] ?? [];
+                  const visibleEvents = expanded ? allDayEntries : allDayEntries.slice(0, 3);
+                  const remainingSlots = Math.max(0, 3 - visibleEvents.length);
+                  const visibleTasks = expanded ? dueTasks : dueTasks.slice(0, remainingSlots);
+                  const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
+                  return (
+                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} key={day.toISOString()}>
+                      {visibleEvents.map((entry) => (
+                        <button
+                          key={entry.key}
+                          type="button"
+                          className={weekStyles.allDayEvent}
+                          data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
+                          data-type={entry.schedulingType}
+                          onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+                        >
+                          {entry.title}
                         </button>
-                        <button type="button" className={weekStyles.allDayTaskTitle} onClick={() => onEditTask?.(task.id)} title={task.title}>{task.title}</button>
-                      </div>
-                    ))}
-                  </div>
-                ))}
+                      ))}
+                      {visibleTasks.map((task) => (
+                        <div className={weekStyles.allDayTask} data-calendar-task="true" data-category="task" key={`due-${task.id}`}>
+                          <button type="button" className={weekStyles.taskCheck} disabled={!onToggleTask || savingTaskId === task.id} onClick={() => void completeCalendarTask(task.id)} aria-label={`Mark ${task.title} complete`}>
+                            {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={12} />}
+                          </button>
+                          <button type="button" className={weekStyles.allDayTaskTitle} onClick={() => onEditTask?.(task.id)} title={task.title}>{task.title}</button>
+                        </div>
+                      ))}
+                      {(hiddenCount > 0 || expanded) && (
+                        <button type="button" className={weekStyles.allDayMore} onClick={() => setExpandedAllDayDay(expanded ? null : dayKey)}>
+                          {expanded ? "Show less" : `+${hiddenCount} more`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -927,7 +1009,7 @@ export function WeekView({
               </div>
               <div ref={dayColumns} className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
-                  const timedEntries = (entriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
+                  const timedEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
                   const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow) : null;
                   return (
                     <div
@@ -1039,40 +1121,55 @@ export function WeekView({
             )}
           </section>
         </section>
-        <aside className={weekStyles.taskPanel} aria-label="Tasks synced with To Do">
-          <header className={weekStyles.taskPanelHeader}>
-            <div><span><ListTodo aria-hidden="true" size={15} /> Live with To Do</span><h2>Tasks</h2></div>
-            {onAddTask && <button type="button" onClick={onAddTask}><Plus aria-hidden="true" size={15} /> Task</button>}
-          </header>
-          <p className={weekStyles.taskPanelIntro}>Due dates appear in the all-day row. Planned work appears in the time grid.</p>
-          {openCalendarTasks.length === 0 ? (
-            <div className={weekStyles.taskPanelEmpty}><Check aria-hidden="true" size={18} /><strong>Nothing open</strong><span>New tasks will stay in sync here and in To Do.</span></div>
-          ) : (
-            <ul className={weekStyles.taskPanelList}>
-              {openCalendarTasks.slice(0, 6).map((task) => {
-                const dueLabel = taskCalendarLabel(task, now);
-                const overdue = dueLabel === "Overdue";
-                return (
-                  <li key={task.id} data-overdue={overdue || undefined} data-calendar-task="true">
-                    <button type="button" className={weekStyles.taskCheck} disabled={!onToggleTask || savingTaskId === task.id} onClick={() => void completeCalendarTask(task.id)} aria-label={`Mark ${task.title} complete`}>
-                      {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={13} />}
-                    </button>
-                    <button type="button" className={weekStyles.taskPanelTask} onClick={() => onEditTask?.(task.id)}>
-                      <strong>{task.title}</strong>
-                      <span>{dueLabel}{plannedTaskIds.has(task.id) ? " · Planned" : task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {openCalendarTasks.length > 0 && onOpenTasks && (
-            <button type="button" className={weekStyles.taskPanelFooter} onClick={onOpenTasks}>
-              <span>{openCalendarTasks.length > 6 ? `View all ${openCalendarTasks.length} tasks` : "Open To Do"}</span>
-              <ArrowRight aria-hidden="true" size={15} />
-            </button>
-          )}
-        </aside>
+        {taskPanelOpen && (
+          <aside className={weekStyles.taskPanel} aria-label="Tasks synced with To Do">
+            <header className={weekStyles.taskPanelHeader}>
+              <div><span><ListTodo aria-hidden="true" size={15} /> Live with To Do</span><h2>Tasks</h2></div>
+              {onAddTask && <button type="button" onClick={onAddTask}><Plus aria-hidden="true" size={15} /> Task</button>}
+            </header>
+            <div className={weekStyles.taskPanelFilters} role="tablist" aria-label="Task context">
+              <button type="button" role="tab" aria-selected={taskPanelFilter === "selected"} data-active={taskPanelFilter === "selected" || undefined} onClick={() => setTaskPanelFilter("selected")}>
+                {selectedDay.toLocaleDateString("en", { weekday: "short", day: "numeric" })}
+              </button>
+              <button type="button" role="tab" aria-selected={taskPanelFilter === "overdue"} data-active={taskPanelFilter === "overdue" || undefined} onClick={() => setTaskPanelFilter("overdue")}>Overdue</button>
+              <button type="button" role="tab" aria-selected={taskPanelFilter === "unscheduled"} data-active={taskPanelFilter === "unscheduled" || undefined} onClick={() => setTaskPanelFilter("unscheduled")}>Unscheduled</button>
+            </div>
+            <p className={weekStyles.taskPanelIntro}>
+              {taskPanelFilter === "selected"
+                ? `Tasks due ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}.`
+                : taskPanelFilter === "overdue"
+                  ? "Past-due tasks that still need attention."
+                  : "Open tasks without a due date yet."}
+            </p>
+            {taskPanelTasks.length === 0 ? (
+              <div className={weekStyles.taskPanelEmpty}><Check aria-hidden="true" size={18} /><strong>Nothing here</strong><span>Switch task context or open To Do for the full list.</span></div>
+            ) : (
+              <ul className={weekStyles.taskPanelList}>
+                {taskPanelTasks.slice(0, 6).map((task) => {
+                  const dueLabel = taskCalendarLabel(task, now);
+                  const overdue = dueLabel === "Overdue";
+                  return (
+                    <li key={task.id} data-overdue={overdue || undefined} data-calendar-task="true">
+                      <button type="button" className={weekStyles.taskCheck} disabled={!onToggleTask || savingTaskId === task.id} onClick={() => void completeCalendarTask(task.id)} aria-label={`Mark ${task.title} complete`}>
+                        {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={13} />}
+                      </button>
+                      <button type="button" className={weekStyles.taskPanelTask} onClick={() => onEditTask?.(task.id)}>
+                        <strong>{task.title}</strong>
+                        <span>{dueLabel}{plannedTaskIds.has(task.id) ? " · Planned" : task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {openCalendarTasks.length > 0 && onOpenTasks && (
+              <button type="button" className={weekStyles.taskPanelFooter} onClick={onOpenTasks}>
+                <span>{openCalendarTasks.length > 6 ? `View all ${openCalendarTasks.length} tasks` : "Open To Do"}</span>
+                <ArrowRight aria-hidden="true" size={15} />
+              </button>
+            )}
+          </aside>
+        )}
         </div>
       ) : (
         <section className={workloadStyles.workload} aria-label="Weekly workload">

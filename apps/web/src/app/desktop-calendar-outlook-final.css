@@ -51,6 +51,7 @@
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-new-event,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-today,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-nav-button,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
     height: 32px;
     display: inline-flex;
@@ -90,6 +91,7 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-today:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-nav-button:hover,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label:hover {
     background: var(--outlook-hover);
   }
@@ -119,6 +121,67 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-toolbar-spacer {
     flex: 1;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    width: clamp(180px, 16vw, 250px);
+    height: 32px;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 26px;
+    align-items: center;
+    padding: 0 2px 0 6px;
+    border: 1px solid var(--outlook-grid-strong);
+    border-radius: 4px;
+    background: var(--outlook-canvas);
+    color: var(--outlook-muted);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search:focus-within {
+    border-color: var(--outlook-blue);
+    box-shadow: inset 0 0 0 1px var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search input {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--outlook-text);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search input::placeholder {
+    color: var(--outlook-muted);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search button {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--outlook-muted);
+    cursor: pointer;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search button:hover {
+    background: var(--outlook-hover);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle {
+    border-color: var(--outlook-grid-strong);
+    background: var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle[data-active="true"] {
+    border-color: color-mix(in srgb, var(--outlook-blue) 55%, var(--outlook-grid-strong));
+    background: color-mix(in srgb, var(--outlook-blue) 8%, var(--outlook-canvas));
+    color: var(--outlook-blue);
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
@@ -173,9 +236,13 @@
     color: var(--outlook-text);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:hover,
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:hover {
     background: var(--outlook-hover);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"]:not([data-today="true"]) {
+    background: color-mix(in srgb, var(--outlook-blue) 5%, var(--outlook-canvas));
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--outlook-blue) 45%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
@@ -284,8 +351,8 @@
         to bottom,
         transparent 0,
         transparent 31px,
-        color-mix(in srgb, var(--outlook-grid) 65%, transparent) 31px,
-        color-mix(in srgb, var(--outlook-grid) 65%, transparent) 32px,
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) 31px,
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) 32px,
         transparent 32px,
         transparent 63px,
         var(--outlook-grid) 63px,
@@ -307,9 +374,29 @@
     color: var(--outlook-text);
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="class"] {
+    --calendar-color: var(--outlook-blue);
+    background: color-mix(in srgb, var(--outlook-blue) 11%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="work"] {
+    --calendar-color: #13795b;
+    background: color-mix(in srgb, #13795b 10%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="personal"] {
+    --calendar-color: #b26a00;
+    background: color-mix(in srgb, #b26a00 9%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="chores"] {
+    --calendar-color: #7a5af8;
+    background: color-mix(in srgb, #7a5af8 9%, var(--outlook-canvas));
+  }
+
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event:hover {
     filter: brightness(.985) saturate(1.04);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calendar-color) 25%, transparent);
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event:hover {
