@@ -1612,60 +1612,65 @@
 
 .upcomingAllDayGhost {
   min-width: 0;
-  min-height: 24px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
+  min-height: 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25px;
+  align-items: stretch;
   overflow: hidden;
-  border: 1px dashed color-mix(in srgb, var(--green) 44%, var(--line-dark));
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--green) 4%, var(--surface));
-  color: var(--green);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 650;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--green) 38%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 3%, var(--surface));
+  color: var(--ink);
 }
 
 .upcomingGhostEvent {
   position: absolute;
   min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27px;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 42%, var(--line-dark));
+  border-left: 3px solid color-mix(in srgb, var(--green) 58%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 3%, var(--surface));
+  color: var(--ink);
+  opacity: .88;
+  box-shadow: 0 1px 2px rgba(25, 32, 30, .035);
+}
+
+.upcomingGhostEvent:hover,
+.upcomingAllDayGhost:hover {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--green) 58%, var(--line-dark));
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+}
+
+.upcomingGhostMain {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
-  overflow: hidden;
+  justify-content: flex-start;
+  gap: 2px;
   padding: 4px 6px;
-  border: 1px dashed color-mix(in srgb, var(--green) 48%, var(--line-dark));
-  border-left: 3px dashed color-mix(in srgb, var(--green) 58%, var(--line-dark));
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--green) 4%, var(--surface));
-  color: color-mix(in srgb, var(--ink) 88%, var(--green));
-  opacity: .78;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.upcomingGhostEvent:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+.upcomingAllDayGhost .upcomingGhostMain {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px;
 }
 
-.upcomingGhostEvent small {
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 760;
-  letter-spacing: .04em;
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-
-.upcomingGhostEvent strong {
+.upcomingAllDayGhost .upcomingGhostMain strong {
   max-width: 100%;
   overflow: hidden;
   font-size: 10px;
@@ -1675,10 +1680,62 @@
   white-space: nowrap;
 }
 
-.upcomingGhostEvent span {
+.upcomingGhostKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--green);
+  font-size: 8.5px;
+  font-weight: 760;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.upcomingGhostEvent .upcomingGhostMain strong {
+  width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 720;
+  line-height: 1.18;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcomingGhostEvent[data-tall="true"] .upcomingGhostMain strong {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.upcomingGhostEvent .upcomingGhostMain small {
   color: var(--ink-soft);
-  font-size: 9px;
-  line-height: 1.1;
+  font-size: 8.5px;
+  font-weight: 560;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.upcomingGhostAdd {
+  width: 100%;
+  min-width: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--green) 18%, var(--line));
+  background: color-mix(in srgb, var(--green) 4%, transparent);
+  color: var(--green);
+  cursor: pointer;
+}
+
+.upcomingGhostAdd:hover {
+  background: color-mix(in srgb, var(--green) 13%, var(--surface));
+}
+
+.upcomingGhostAdd:disabled {
+  cursor: wait;
+  opacity: .55;
 }
 
 .upcomingPreviewSheet {

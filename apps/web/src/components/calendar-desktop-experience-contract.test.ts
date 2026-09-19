@@ -165,3 +165,19 @@ describe("Upcoming events calendar overlay", () => {
     expect(css).toContain(".upcomingGhostEvent");
   });
 });
+
+
+describe("Upcoming overlay readability", () => {
+  it("uses readable suggestion blocks with one-click add instead of repeated Upcoming labels", () => {
+    const week = read("./week-view.tsx");
+    const css = read("./week-view.module.css");
+
+    expect(week).toContain("upcomingGhostKicker");
+    expect(week).toContain("upcomingGhostAdd");
+    expect(week).toContain("addUpcomingCandidate(event)");
+    expect(week).toContain('event.priority !== "skip"');
+    expect(css).toContain(".upcomingGhostMain");
+    expect(css).toContain("font-size: 10.5px;");
+    expect(css).toContain("-webkit-line-clamp: 2;");
+  });
+});

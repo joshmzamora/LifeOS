@@ -181,6 +181,10 @@
     background: var(--outlook-canvas);
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle {
+    min-width: 96px;
+  }
+
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle[data-active="true"] {
     border-color: color-mix(in srgb, var(--outlook-blue) 45%, var(--outlook-grid-strong));
     background: color-mix(in srgb, var(--outlook-blue) 6%, var(--outlook-canvas));
