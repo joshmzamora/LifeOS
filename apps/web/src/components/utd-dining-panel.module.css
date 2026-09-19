@@ -9,7 +9,7 @@
 .kicker {
   display: block;
   margin-bottom: 3px;
-  color: #e87500;
+  color: #ffffff;
   font-size: 9px;
   font-weight: 790;
   letter-spacing: .1em;
@@ -210,9 +210,9 @@
 .menuBrowser {
   overflow: hidden;
   margin-top: 13px;
-  border: 1px solid color-mix(in srgb, #154734 20%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, var(--line));
   border-radius: 15px;
-  background: color-mix(in srgb, #154734 3%, rgba(255,255,255,.52));
+  background: color-mix(in srgb, var(--ink) 3%, rgba(255,255,255,.52));
 }
 
 .menuHeader {
@@ -232,7 +232,7 @@
 
 .menuHeader span {
   margin-bottom: 2px;
-  color: #e87500;
+  color: #ffffff;
   font-size: 8px;
   font-weight: 770;
   letter-spacing: .08em;
@@ -284,8 +284,8 @@
 }
 
 .periodTabs button[data-active="true"] {
-  border-color: #154734;
-  background: #154734;
+  border-color: var(--ink);
+  background: var(--ink);
   color: white;
 }
 
@@ -349,7 +349,7 @@
 .menuCategories article small {
   display: block;
   margin-top: 3px;
-  color: #154734;
+  color: var(--ink);
   font-size: 7px;
 }
 
