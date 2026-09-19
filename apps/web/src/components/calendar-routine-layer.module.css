@@ -3,7 +3,7 @@
 }
 
 :global(.lifeos-calendar-routine) {
-  --routine-color: #3769b0;
+  --routine-color: #636363;
   min-width: 0;
   position: absolute;
   left: 4%;
@@ -18,8 +18,8 @@
   border: 1px solid color-mix(in srgb, var(--routine-color) 22%, transparent);
   border-left: 3px solid var(--routine-color);
   border-radius: 5px;
-  background: color-mix(in srgb, var(--routine-color) 10%, white);
-  color: color-mix(in srgb, var(--routine-color) 80%, #18211e);
+  background: color-mix(in srgb, var(--routine-color) 10%, var(--paper));
+  color: color-mix(in srgb, var(--routine-color) 80%, #1f1f1f);
   box-shadow: 0 1px 2px rgba(25, 32, 30, .05);
   font: inherit;
   text-align: left;
@@ -28,12 +28,12 @@
   transition: box-shadow 100ms ease, filter 100ms ease, transform 100ms ease, opacity 100ms ease;
 }
 
-:global(.lifeos-calendar-routine[data-group="academic"]) { --routine-color: #3267a8; }
-:global(.lifeos-calendar-routine[data-group="career"]) { --routine-color: #7652a9; }
-:global(.lifeos-calendar-routine[data-group="wellness"]) { --routine-color: #2e7a60; }
-:global(.lifeos-calendar-routine[data-group="meal"]) { --routine-color: #a56b22; }
-:global(.lifeos-calendar-routine[data-group="social"]) { --routine-color: #247e86; }
-:global(.lifeos-calendar-routine[data-group="life"]) { --routine-color: #5e6f78; }
+:global(.lifeos-calendar-routine[data-group="academic"]) { --routine-color: #606060; }
+:global(.lifeos-calendar-routine[data-group="career"]) { --routine-color: #606060; }
+:global(.lifeos-calendar-routine[data-group="wellness"]) { --routine-color: #686868; }
+:global(.lifeos-calendar-routine[data-group="meal"]) { --routine-color: #727272; }
+:global(.lifeos-calendar-routine[data-group="social"]) { --routine-color: #6b6b6b; }
+:global(.lifeos-calendar-routine[data-group="life"]) { --routine-color: #6c6c6c; }
 
 :global(.lifeos-calendar-routine[data-type="optional"]) {
   border-style: dashed;
@@ -48,7 +48,7 @@
 }
 
 :global(.lifeos-calendar-routine[data-exact="true"]) {
-  background: color-mix(in srgb, var(--routine-color) 15%, white);
+  background: color-mix(in srgb, var(--routine-color) 15%, var(--paper));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--routine-color) 9%, transparent);
 }
 
@@ -146,16 +146,16 @@
   height: 7px;
   display: block;
   border-radius: 2px;
-  background: #c8603b;
+  background: #737373;
   content: "";
 }
 
 :global(.lifeos-calendar-legend > span[data-kind="routine"]::before) {
-  background: #3769b0;
+  background: #636363;
 }
 
 :global(.lifeos-calendar-legend > span[data-kind="optional"]::before) {
-  border: 1px dashed #7652a9;
+  border: 1px dashed #606060;
   background: transparent;
 }
 
