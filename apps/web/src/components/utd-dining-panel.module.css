@@ -53,7 +53,7 @@
   padding: 0 10px;
   border: 1px solid var(--line-dark);
   border-radius: 10px;
-  background: rgba(255,255,255,.46);
+  background: rgba(10, 10, 10,.46);
   color: var(--ink);
   font: inherit;
   font-size: 9px;
@@ -80,7 +80,7 @@
   padding: 13px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: rgba(255,255,255,.34);
+  background: rgba(10, 10, 10,.34);
 }
 
 .notice strong {
@@ -212,7 +212,7 @@
   margin-top: 13px;
   border: 1px solid color-mix(in srgb, var(--ink) 20%, var(--line));
   border-radius: 15px;
-  background: color-mix(in srgb, var(--ink) 3%, rgba(255,255,255,.52));
+  background: color-mix(in srgb, var(--ink) 3%, rgba(10, 10, 10,.52));
 }
 
 .menuHeader {
@@ -253,7 +253,7 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(255,255,255,.5);
+  background: rgba(10, 10, 10,.5);
   color: var(--ink-soft);
   cursor: pointer;
 }
@@ -308,7 +308,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: rgba(255,255,255,.44);
+  background: rgba(10, 10, 10,.44);
 }
 
 .menuCategories article {
