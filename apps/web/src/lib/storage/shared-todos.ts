@@ -6,7 +6,7 @@ export type TodoOperation = {
   id: string;
   queuedAt?: number;
   taskId: string;
-  kind: "create" | "import" | "update" | "delete";
+  kind: "create" | "import" | "update" | "delete" | "restore";
   patch: Partial<Task>;
 };
 
@@ -15,14 +15,14 @@ export function parseTodoOperation(value: unknown): TodoOperation | null {
   const op = value as TodoOperation;
   if (typeof op.id !== "string" || !/^[\w:-]{1,160}$/.test(op.id)
     || typeof op.taskId !== "string" || !/^[\w:-]{1,160}$/.test(op.taskId)
-    || !["create", "import", "update", "delete"].includes(op.kind)
+    || !["create", "import", "update", "delete", "restore"].includes(op.kind)
     || !op.patch || typeof op.patch !== "object") return null;
   const patch: Partial<Task> = {};
   if (op.patch.title !== undefined) {
     if (typeof op.patch.title !== "string" || !op.patch.title.trim() || op.patch.title.length > 500) return null;
     patch.title = op.patch.title.trim();
   }
-  if ((op.kind === "create" || op.kind === "import") && !patch.title) return null;
+  if ((op.kind === "create" || op.kind === "import" || op.kind === "restore") && !patch.title) return null;
   if (op.patch.completed !== undefined) {
     if (typeof op.patch.completed !== "boolean") return null;
     patch.completed = op.patch.completed;
@@ -54,7 +54,7 @@ export function parseTodoOperation(value: unknown): TodoOperation | null {
 export function projectTodo(tasks: Task[], op: TodoOperation, now: string): Task[] {
   const existing = tasks.find(task => task.id === op.taskId);
   if (op.kind === "delete") return tasks.filter(task => task.id !== op.taskId);
-  if ((op.kind === "create" || op.kind === "import") && existing) return tasks;
+  if ((op.kind === "create" || op.kind === "import" || op.kind === "restore") && existing) return tasks;
   if (op.kind === "update" && !existing) return tasks;
   const task: Task = {
     id: op.taskId, title: "", completed: false, priority: "normal", schedulingType: "flexible",
