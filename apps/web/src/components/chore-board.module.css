@@ -414,6 +414,30 @@
 
   .chore {
     min-height: 54px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+  }
+
+  .check {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .check::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 1.4px solid var(--ink-soft);
+    border-radius: 50%;
+  }
+
+  .check svg {
+    position: relative;
   }
 
   .delete {

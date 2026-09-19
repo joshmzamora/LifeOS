@@ -7,6 +7,7 @@ import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import preferenceStyles from "./preferences.module.css";
 import styles from "./routine-management.module.css";
+import layoutStyles from "./settings-workspace.module.css";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
@@ -47,14 +48,26 @@ export function SettingsView({
 
   return (
     <>
-      <div className="view settings-view">
+      <div className={`view settings-view ${layoutStyles.view}`}>
         <header className="view-header">
           <div>
             <h1>Settings</h1>
           </div>
         </header>
 
-        <section className="settings-section" aria-labelledby="routine-settings">
+        <nav className={layoutStyles.sectionNav} aria-label="Settings sections">
+          <a href="#routine-settings">
+            <strong>Routines</strong>
+            <span>{orderedRoutines.length} saved</span>
+          </a>
+          <a href="#calendar-settings">
+            <strong>Calendar</strong>
+            <span>Planning + feeds</span>
+          </a>
+        </nav>
+
+        <div className={layoutStyles.settingsGrid}>
+          <section className="settings-section" aria-labelledby="routine-settings">
           <div className={styles.settingsSectionHeading}>
             <div>
               <h2 id="routine-settings">Routines</h2>
@@ -110,9 +123,9 @@ export function SettingsView({
               ))}
             </ul>
           )}
-        </section>
+          </section>
 
-        <section className="settings-section" aria-labelledby="calendar-settings">
+          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
           <h2 id="calendar-settings">Calendar</h2>
           <div className={preferenceStyles.preferenceList}>
             <label className={preferenceStyles.preferenceRow}>
@@ -162,7 +175,8 @@ export function SettingsView({
             These preferences sync with this workspace and immediately affect calendar and day planning.
           </p>
           <CalendarFeedSettings />
-        </section>
+          </section>
+        </div>
       </div>
 
       <ConfirmActionSheet
