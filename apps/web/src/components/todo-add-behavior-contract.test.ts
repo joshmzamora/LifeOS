@@ -16,12 +16,15 @@ describe("To Do add behavior", () => {
     expect(page).not.toContain("todo-add-kind-picker-bridge");
     expect(app).toContain("<SimpleTodoView");
     expect(app).toContain("tasks={store.data.tasks}");
-    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal" | "daily"');
+    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal" | "roommates" | "completed" | "daily"');
     expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
     expect(simpleTodo).toContain("onCreateTask({");
     expect(simpleTodo).toContain("Legacy To Do ID:");
     expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");
-    expect(simpleTodo).toContain("Completed <span>{completed.length}</span>");
+    expect(simpleTodo).toContain('item === "completed" ? "Completed"');
+    expect(simpleTodo).toContain("completedTasks.map(renderTask)");
+    expect(simpleTodo).toContain('window.addEventListener("keydown", handleUndoDelete, true)');
+    expect(simpleTodo).toContain('mutate("create", crypto.randomUUID(), task)');
   });
 
   it("shows only one More options disclosure in the standalone mobile task editor", () => {
