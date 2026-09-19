@@ -249,6 +249,10 @@ function taskCalendarLabel(task: LifeOSSnapshot["tasks"][number], now: Date): st
   return due.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
 }
 
+function classTaskCalendarLabel(task: LifeOSSnapshot["tasks"][number], now: Date): string {
+  return task.due ? taskCalendarLabel(task, now) : "";
+}
+
 function taskClassTitle(task: LifeOSSnapshot["tasks"][number]): string | null {
   const match = task.notes?.match(/(?:^|\n)Class:\s*(.+?)(?:\n|$)/i);
   return match?.[1]?.trim() || null;
@@ -1234,7 +1238,7 @@ export function WeekView({
                                     </button>
                                     <button type="button" className={weekStyles.classTaskChildBody} onClick={() => onEditTask?.(task.id)} title={task.title}>
                                       <strong>{task.title}</strong>
-                                      <span>{taskCalendarLabel(task, now)}</span>
+                                      {classTaskCalendarLabel(task, now) && <span>{classTaskCalendarLabel(task, now)}</span>}
                                     </button>
                                   </div>
                                 ))}
@@ -1448,7 +1452,7 @@ export function WeekView({
                         </button>
                         <button type="button" onClick={() => onEditTask?.(task.id)}>
                           <strong>{task.title}</strong>
-                          <span>{taskCalendarLabel(task, now)}</span>
+                          {classTaskCalendarLabel(task, now) && <span>{classTaskCalendarLabel(task, now)}</span>}
                         </button>
                       </div>
                     ))}
