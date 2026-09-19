@@ -2021,7 +2021,42 @@
   }
 
   .calendarShell[data-day-focus="true"] .classTaskStack {
-    max-width: 46%;
+    max-width: 48%;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    min-width: 0;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostMain {
+    gap: 3px;
+    padding: 6px 8px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostKicker {
+    font-size: 9.5px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent .upcomingGhostMain strong {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent .upcomingGhostMain small {
+    font-size: 9.5px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostAdd {
+    min-width: 34px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent strong {
+    font-size: 14px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent span {
+    font-size: 9px;
   }
 }
 
