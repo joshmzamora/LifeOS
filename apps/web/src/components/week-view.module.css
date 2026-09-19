@@ -1248,3 +1248,92 @@
     font-size: 13px;
   }
 }
+
+
+.classLockedNote {
+  margin: 10px 0 0;
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.classTaskComposer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.classTaskComposer label {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.classTaskComposer label > span {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.classTaskComposer input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.classTaskComposer input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 12%, transparent);
+}
+
+.classTaskComposer > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #a84638;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.classTaskComposer > button {
+  min-height: 36px;
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.classTaskComposer > button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+@media (max-width: 720px) {
+  .classTaskComposer {
+    grid-template-columns: 1fr;
+  }
+
+  .classTaskDue {
+    grid-column: 1;
+  }
+}
