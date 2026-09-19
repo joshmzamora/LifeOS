@@ -35,11 +35,11 @@
   html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap .primary-nav {
     border-radius: 27px;
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(245, 246, 241, .47)),
-      rgba(244, 246, 241, .68);
+      linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(245, 245, 245, .47)),
+      rgba(245, 245, 245, .68);
     box-shadow:
-      0 10px 28px rgba(25, 32, 30, .13),
-      0 1px 2px rgba(25, 32, 30, .05),
+      0 10px 28px rgba(30, 30, 30, .13),
+      0 1px 2px rgba(30, 30, 30, .05),
       inset 0 1px 0 rgba(255, 255, 255, .92),
       inset 0 0 0 1px rgba(255, 255, 255, .5);
     backdrop-filter: blur(20px) saturate(160%);
@@ -58,11 +58,11 @@
 
   html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap .primary-nav[data-glass-active="true"] {
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, .68), rgba(242, 245, 239, .51)),
-      rgba(244, 246, 241, .72);
+      linear-gradient(180deg, rgba(255, 255, 255, .68), rgba(244, 244, 244, .51)),
+      rgba(245, 245, 245, .72);
     box-shadow:
-      0 12px 32px rgba(25, 32, 30, .145),
-      0 1px 3px rgba(25, 32, 30, .055),
+      0 12px 32px rgba(30, 30, 30, .145),
+      0 1px 3px rgba(30, 30, 30, .055),
       inset 0 1px 0 rgba(255, 255, 255, .96),
       inset 0 0 0 1px rgba(255, 255, 255, .56);
   }
@@ -119,8 +119,8 @@
   html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header {
     border-bottom-color: color-mix(in srgb, var(--line-dark) 58%, transparent);
     background:
-      linear-gradient(180deg, rgba(244, 241, 232, .985), rgba(244, 241, 232, .94));
-    box-shadow: 0 8px 22px rgba(25, 32, 30, .055);
+      linear-gradient(180deg, rgba(241, 241, 241, .985), rgba(241, 241, 241, .94));
+    box-shadow: 0 8px 22px rgba(30, 30, 30, .055);
   }
 
   html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header h1 {
@@ -135,7 +135,7 @@
 
   html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header .add-button {
     transform: translate3d(0, 2px, 0) scale(.92);
-    box-shadow: 0 4px 12px rgba(23, 63, 56, .14), inset 0 1px 0 rgba(255, 255, 255, .2);
+    box-shadow: 0 4px 12px rgba(54, 54, 54, .14), inset 0 1px 0 rgba(255, 255, 255, .2);
   }
 
   /* Individual blurred list cells are expensive during inertial scrolling and
@@ -145,7 +145,7 @@
   html[data-lifeos-standalone="true"] .inbox-list li {
     background: rgba(255, 255, 255, .62);
     box-shadow:
-      0 4px 14px rgba(25, 32, 30, .04),
+      0 4px 14px rgba(30, 30, 30, .04),
       inset 0 1px 0 rgba(255, 255, 255, .82);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -176,7 +176,7 @@
   html[data-lifeos-standalone="true"] .mobile-quick-add {
     border-color: rgba(255, 255, 255, .34);
     box-shadow:
-      0 10px 24px rgba(23, 63, 56, .22),
+      0 10px 24px rgba(54, 54, 54, .22),
       inset 0 1px 0 rgba(255, 255, 255, .22);
     transition:
       transform 150ms cubic-bezier(.2,.9,.2,1.1),
@@ -247,7 +247,7 @@
 
   html[data-lifeos-standalone="true"] .mobile-quick-add:active {
     transform: scale(.91);
-    box-shadow: 0 5px 14px rgba(23, 63, 56, .19);
+    box-shadow: 0 5px 14px rgba(54, 54, 54, .19);
   }
 }
 
