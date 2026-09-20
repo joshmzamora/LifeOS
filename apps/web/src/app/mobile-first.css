@@ -582,9 +582,9 @@
     width: 100%;
     min-height: 52px;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-columns: 28px auto minmax(0, 1fr);
     grid-template-areas:
-      "icon title label"
+      "icon label title"
       "icon time time";
     align-items: center;
     gap: 2px 8px;
