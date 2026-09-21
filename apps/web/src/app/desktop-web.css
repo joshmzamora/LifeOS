@@ -32,7 +32,7 @@
     width: 248px;
     padding: 18px 14px 16px;
     border-right: 1px solid var(--lifeos-desktop-border);
-    background: #050505;
+    background: var(--paper-deep);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -48,8 +48,8 @@
     width: 36px;
     height: 36px;
     border-radius: 12px;
-    background: #fff;
-    color: #000;
+    background: var(--ink);
+    color: var(--paper);
     box-shadow: none;
   }
 
@@ -88,8 +88,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
-    background: #fff;
-    color: #000;
+    background: var(--ink);
+    color: var(--paper);
     box-shadow: none;
   }
 
@@ -155,7 +155,7 @@
 
   html[data-lifeos-desktop-web="true"] .desktop-web-tool-primary .desktop-web-tool-icon {
     background: var(--ink);
-    color: white;
+    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] .desktop-web-tool-copy {
@@ -362,12 +362,12 @@
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] {
     border-color: var(--ink);
     background: var(--ink);
-    color: white;
+    color: var(--paper);
     box-shadow: 0 6px 15px rgba(66, 66, 66, .14);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] :is(span, strong) {
-    color: white;
+    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip i {
@@ -378,7 +378,7 @@
   }
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] i {
-    background: rgba(10, 10, 10, .88);
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="coordinator-title"] {
@@ -428,7 +428,7 @@
 
   html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form button:last-of-type {
     background: var(--ink);
-    color: white;
+    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] .focus-strip,
@@ -570,7 +570,7 @@
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button[data-active="true"] {
     border-color: var(--ink);
     background: var(--ink);
-    color: white;
+    color: var(--paper);
     font-weight: 700;
   }
 
@@ -700,7 +700,7 @@
     padding: 0 22px;
     border-radius: 16px;
     background: var(--ink);
-    color: white;
+    color: var(--paper);
     font-size: 14px;
     font-weight: 700;
   }
@@ -805,11 +805,11 @@
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
     border-color: var(--ink);
     background: var(--ink);
-    color: white;
+    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] * {
-    color: white;
+    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timelineScroll"] {
