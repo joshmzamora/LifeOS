@@ -17,6 +17,10 @@ html[data-lifeos-theme="light"] {
   --optional: #6f6f6b;
   --optional-soft: #f1f1ee;
   --shadow: 0 24px 80px rgba(0, 0, 0, .12);
+  --lifeos-desktop-border: rgba(17, 17, 17, .10);
+  --lifeos-desktop-fill: rgba(17, 17, 17, .035);
+  --lifeos-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+  --lifeos-on-accent: #ffffff;
   color-scheme: light;
   background: var(--paper);
 }
@@ -31,15 +35,15 @@ html[data-lifeos-theme="light"] .app-loading {
 
 html[data-lifeos-theme="light"] .sidebar {
   border-right-color: var(--line);
-  background: #f1f1ee;
+  background: var(--paper-deep);
 }
 
 html[data-lifeos-theme="light"] .brand-mark,
 html[data-lifeos-theme="light"] .add-button,
 html[data-lifeos-theme="light"] .sidebar-add:hover,
 html[data-lifeos-theme="light"] .nav-item[data-active="true"] {
-  background: #111;
-  color: #fff;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 html[data-lifeos-theme="light"] .nav-item:hover,
@@ -83,6 +87,10 @@ html[data-lifeos-theme="light"] ::selection {
 }
 
 html[data-lifeos-theme="dark"] {
+  --lifeos-desktop-border: rgba(255, 255, 255, .11);
+  --lifeos-desktop-fill: rgba(255, 255, 255, .055);
+  --lifeos-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+  --lifeos-on-accent: #000000;
   color-scheme: dark;
   background: var(--paper);
 }
@@ -97,15 +105,15 @@ html[data-lifeos-theme="dark"] .app-loading {
 
 html[data-lifeos-theme="dark"] .sidebar {
   border-right-color: var(--line);
-  background: #050505;
+  background: var(--paper-deep);
 }
 
 html[data-lifeos-theme="dark"] .brand-mark,
 html[data-lifeos-theme="dark"] .add-button,
 html[data-lifeos-theme="dark"] .sidebar-add:hover,
 html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
-  background: #fff;
-  color: #000;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 html[data-lifeos-theme="dark"] .nav-item:hover,
@@ -298,4 +306,62 @@ html[data-lifeos-theme="dark"] ::selection {
   html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar {
     background: color-mix(in srgb, var(--paper) 88%, transparent) !important;
   }
+}
+
+
+/* Shared chrome should feel native to either palette instead of carrying dark-only paint. */
+html[data-lifeos-theme="light"] .sidebar-theme-toggle,
+html[data-lifeos-theme="dark"] .sidebar-theme-toggle {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  color: var(--ink-soft);
+}
+
+html[data-lifeos-theme="light"] .sidebar-theme-toggle:hover,
+html[data-lifeos-theme="dark"] .sidebar-theme-toggle:hover {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] .local-note span {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+html[data-lifeos-theme="dark"] .local-note span {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+html[data-lifeos-theme="light"] .four-part-shell,
+html[data-lifeos-theme="light"] .utd-hours-panel,
+html[data-lifeos-theme="light"] .dhw-panel,
+html[data-lifeos-theme="dark"] .four-part-shell,
+html[data-lifeos-theme="dark"] .utd-hours-panel,
+html[data-lifeos-theme="dark"] .dhw-panel {
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] :is(.hours-controls > label, .dhw-menu-tools > label),
+html[data-lifeos-theme="dark"] :is(.hours-controls > label, .dhw-menu-tools > label) {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+html[data-lifeos-theme="light"] :is(.hours-area-group, .dhw-menu-grid > section),
+html[data-lifeos-theme="dark"] :is(.hours-area-group, .dhw-menu-grid > section) {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+}
+
+html[data-lifeos-theme="light"] .dhw-item-list article,
+html[data-lifeos-theme="dark"] .dhw-item-list article {
+  border-bottom-color: var(--line);
+}
+
+html[data-lifeos-theme="light"] .dhw-period-tabs,
+html[data-lifeos-theme="dark"] .dhw-period-tabs {
+  border-color: var(--line);
+  background: var(--surface);
 }
