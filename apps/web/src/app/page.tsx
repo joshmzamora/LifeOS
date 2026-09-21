@@ -27,19 +27,17 @@ import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstra
 
 const APPEARANCE_INIT = `(() => {
   try {
-    const mobile = matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)").matches;
     const value = localStorage.getItem("lifeos.appearance.v1");
-    const saved = value === "light" || value === "dark" || value === "system" ? value : "system";
-    const appearance = mobile ? "system" : saved;
+    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
     const resolved = appearance === "system"
       ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : appearance;
     const root = document.documentElement;
     root.dataset.lifeosAppearance = appearance;
     root.dataset.lifeosTheme = resolved;
-    root.style.colorScheme = "dark";
+    root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", "#000000");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#000000" : "#f7f7f5");
   } catch {}
 })();`;
 
