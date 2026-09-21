@@ -1792,13 +1792,13 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .dhw-period-tabs button[data-active="true"] {
-  background: #ffffff;
-  color: var(--lifeos-on-accent);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .dhw-period-tabs button[data-active="true"] > span {
-  background: rgba(255, 255, 255, .16);
-  color: var(--lifeos-on-accent);
+  background: color-mix(in srgb, var(--paper) 18%, transparent);
+  color: var(--paper);
 }
 
 .dhw-menu-tools {
