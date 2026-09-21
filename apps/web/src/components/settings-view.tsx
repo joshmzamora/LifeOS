@@ -8,6 +8,7 @@ import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import preferenceStyles from "./preferences.module.css";
 import styles from "./routine-management.module.css";
 import layoutStyles from "./settings-workspace.module.css";
+import { AppearancePreference } from "./appearance-preference";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
@@ -56,6 +57,10 @@ export function SettingsView({
         </header>
 
         <nav className={layoutStyles.sectionNav} aria-label="Settings sections">
+          <a href="#appearance-settings">
+            <strong>Appearance</strong>
+            <span>Light + dark</span>
+          </a>
           <a href="#routine-settings">
             <strong>Routines</strong>
             <span>{orderedRoutines.length} saved</span>
@@ -125,7 +130,13 @@ export function SettingsView({
           )}
           </section>
 
-          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
+          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-label="Appearance and calendar settings">
+          <h2 id="appearance-settings">Appearance</h2>
+          <p className={preferenceStyles.preferenceNote}>
+            Choose light, dark, or follow your device. This applies across LifeOS immediately.
+          </p>
+          <AppearancePreference />
+          <div className={layoutStyles.subsectionDivider} />
           <h2 id="calendar-settings">Calendar</h2>
           <div className={preferenceStyles.preferenceList}>
             <label className={preferenceStyles.preferenceRow}>
