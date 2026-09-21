@@ -1,6 +1,34 @@
 @import "./lifeos-ui-legacy.css";
 @import "./mobile-minimal-content.css";
 
+
+/*
+ * UTD is embedded inside the main LifeOS workspace. Keep the workspace as the
+ * only vertical scroll owner and make the embedded UTD shells expand with
+ * their content instead of becoming accidental scroll/clipping boundaries.
+ */
+.app-shell[data-active-view="utd"] .unified-campus-view,
+.app-shell[data-active-view="utd"] .four-part-shell[data-embedded="true"],
+.app-shell[data-active-view="utd"] .four-part-shell[data-embedded="true"] .four-part-main,
+.app-shell[data-active-view="utd"] .four-part-shell[data-embedded="true"] .four-part-content {
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+@media (max-width: 720px) {
+  .app-shell[data-active-view="utd"] .workspace {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-shell[data-active-view="utd"] .unified-campus-view {
+    touch-action: pan-y;
+  }
+}
+
 /* Upcoming lives inside UTD. Roommates now owns chores and calendar comparison. */
 .unified-more-list > button:first-child {
   display: none;
