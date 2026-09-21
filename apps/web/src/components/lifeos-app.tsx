@@ -5,6 +5,7 @@ import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
 import { CalendarClock, ChevronRight, ListChecks, Plus, RefreshCw, Settings } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
+import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { Navigation, type AppView } from "@/components/navigation";
@@ -480,6 +481,7 @@ export function LifeOSApp() {
         <button className="sidebar-add" type="button" onClick={() => openAdd()}>
           <Plus aria-hidden="true" size={18} /> New item
         </button>
+        <AppearanceQuickToggle />
         <p className="local-note" data-connection={store.connection}>
           <span />
           {store.loading
