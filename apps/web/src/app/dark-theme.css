@@ -1,119 +1,203 @@
-html[data-lifeos-theme] {
-  color-scheme: dark;
+html[data-lifeos-theme="light"] {
+  --paper: #f7f7f5;
+  --paper-deep: #efefec;
+  --surface: #ffffff;
+  --surface-raised: #f3f3f0;
+  --surface-muted: #f0f0ed;
+  --ink: #111111;
+  --ink-soft: #666663;
+  --line: #deded8;
+  --line-dark: #c8c8c1;
+  --green: #222222;
+  --green-soft: #e9e9e5;
+  --fixed: #303030;
+  --fixed-soft: #ececea;
+  --flexible: #444444;
+  --flexible-soft: #eeeeeb;
+  --optional: #6f6f6b;
+  --optional-soft: #f1f1ee;
+  --shadow: 0 24px 80px rgba(0, 0, 0, .12);
+  color-scheme: light;
   background: var(--paper);
 }
 
-html[data-lifeos-theme] body,
-html[data-lifeos-theme] .app-shell,
-html[data-lifeos-theme] .workspace,
-html[data-lifeos-theme] .app-loading {
+html[data-lifeos-theme="light"] body,
+html[data-lifeos-theme="light"] .app-shell,
+html[data-lifeos-theme="light"] .workspace,
+html[data-lifeos-theme="light"] .app-loading {
   background: var(--paper);
   color: var(--ink);
 }
 
-html[data-lifeos-theme] .sidebar {
+html[data-lifeos-theme="light"] .sidebar {
+  border-right-color: var(--line);
+  background: #f1f1ee;
+}
+
+html[data-lifeos-theme="light"] .brand-mark,
+html[data-lifeos-theme="light"] .add-button,
+html[data-lifeos-theme="light"] .sidebar-add:hover,
+html[data-lifeos-theme="light"] .nav-item[data-active="true"] {
+  background: #111;
+  color: #fff;
+}
+
+html[data-lifeos-theme="light"] .nav-item:hover,
+html[data-lifeos-theme="light"] .sidebar-add,
+html[data-lifeos-theme="light"] .day-chip:hover {
+  background: rgba(0, 0, 0, .045);
+}
+
+html[data-lifeos-theme="light"] input,
+html[data-lifeos-theme="light"] select,
+html[data-lifeos-theme="light"] textarea {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] .mobile-nav-wrap {
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .1);
+}
+
+html[data-lifeos-theme="light"] .mobile-quick-add {
+  border-color: rgba(0, 0, 0, .08);
+  background: #111;
+  color: #fff;
+}
+
+html[data-lifeos-theme="light"] :is(button, input, select, textarea):focus-visible {
+  outline-color: rgba(0, 0, 0, .58);
+}
+
+html[data-lifeos-theme="light"] ::selection {
+  background: rgba(0, 0, 0, .16);
+  color: #111;
+}
+
+html[data-lifeos-theme="dark"] {
+  color-scheme: dark;
+  background: var(--paper);
+}
+
+html[data-lifeos-theme="dark"] body,
+html[data-lifeos-theme="dark"] .app-shell,
+html[data-lifeos-theme="dark"] .workspace,
+html[data-lifeos-theme="dark"] .app-loading {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="dark"] .sidebar {
   border-right-color: var(--line);
   background: #050505;
 }
 
-html[data-lifeos-theme] .brand-mark,
-html[data-lifeos-theme] .add-button,
-html[data-lifeos-theme] .sidebar-add:hover,
-html[data-lifeos-theme] .nav-item[data-active="true"] {
+html[data-lifeos-theme="dark"] .brand-mark,
+html[data-lifeos-theme="dark"] .add-button,
+html[data-lifeos-theme="dark"] .sidebar-add:hover,
+html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
   background: #fff;
   color: #000;
 }
 
-html[data-lifeos-theme] .nav-item:hover,
-html[data-lifeos-theme] .sidebar-add,
-html[data-lifeos-theme] .day-chip:hover {
+html[data-lifeos-theme="dark"] .nav-item:hover,
+html[data-lifeos-theme="dark"] .sidebar-add,
+html[data-lifeos-theme="dark"] .day-chip:hover {
   background: var(--surface-raised);
 }
 
-html[data-lifeos-theme] .day-chip[data-selected="true"],
-html[data-lifeos-theme] .focus-strip,
-html[data-lifeos-theme] .section-heading,
-html[data-lifeos-theme] .settings-section,
-html[data-lifeos-theme] .timeline-item,
-html[data-lifeos-theme] .task-row {
+html[data-lifeos-theme="dark"] .day-chip[data-selected="true"],
+html[data-lifeos-theme="dark"] .focus-strip,
+html[data-lifeos-theme="dark"] .section-heading,
+html[data-lifeos-theme="dark"] .settings-section,
+html[data-lifeos-theme="dark"] .timeline-item,
+html[data-lifeos-theme="dark"] .task-row {
   border-color: var(--line);
 }
 
-html[data-lifeos-theme] input,
-html[data-lifeos-theme] select,
-html[data-lifeos-theme] textarea {
+html[data-lifeos-theme="dark"] input,
+html[data-lifeos-theme="dark"] select,
+html[data-lifeos-theme="dark"] textarea {
   border-color: var(--line-dark);
   background: var(--surface-raised);
   color: var(--ink);
 }
 
-html[data-lifeos-theme] input::placeholder,
-html[data-lifeos-theme] textarea::placeholder {
+html[data-lifeos-theme="dark"] input::placeholder,
+html[data-lifeos-theme="dark"] textarea::placeholder {
   color: color-mix(in srgb, var(--ink-soft) 72%, transparent);
 }
 
-html[data-lifeos-theme] option {
+html[data-lifeos-theme="dark"] option {
   background: var(--surface-raised);
   color: var(--ink);
 }
 
-html[data-lifeos-theme] [class*="preferenceRow"] select,
-html[data-lifeos-theme] [class*="preferenceRow"] input,
-html[data-lifeos-theme] [class*="backupPanel"] {
+html[data-lifeos-theme="dark"] [class*="preferenceRow"] select,
+html[data-lifeos-theme="dark"] [class*="preferenceRow"] input,
+html[data-lifeos-theme="dark"] [class*="backupPanel"] {
   border-color: var(--line-dark) !important;
   background: var(--surface-raised) !important;
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme] [class*="backupActions"] button:not(:first-child) {
+html[data-lifeos-theme="dark"] [class*="backupActions"] button:not(:first-child) {
   border-color: var(--line-dark) !important;
   background: var(--surface-raised) !important;
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme] .architecture-notes > div,
-html[data-lifeos-theme] [class*="routineList"] > li,
-html[data-lifeos-theme] [class*="routineEmpty"],
-html[data-lifeos-theme] [class*="coordinator" i] {
+html[data-lifeos-theme="dark"] .architecture-notes > div,
+html[data-lifeos-theme="dark"] [class*="routineList"] > li,
+html[data-lifeos-theme="dark"] [class*="routineEmpty"],
+html[data-lifeos-theme="dark"] [class*="coordinator" i] {
   border-color: var(--line) !important;
   background-color: var(--surface-raised) !important;
 }
 
-html[data-lifeos-theme] .sheet-backdrop {
+html[data-lifeos-theme="dark"] .sheet-backdrop {
   background: rgba(0, 0, 0, .7) !important;
 }
 
-html[data-lifeos-theme] .add-sheet,
-html[data-lifeos-theme] [role="dialog"] {
+html[data-lifeos-theme="dark"] .add-sheet,
+html[data-lifeos-theme="dark"] [role="dialog"] {
   border-color: var(--line-dark) !important;
   background: var(--surface) !important;
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme] .desktop-web-tools,
-html[data-lifeos-theme] .desktop-web-tool {
+html[data-lifeos-theme="dark"] .desktop-web-tools,
+html[data-lifeos-theme="dark"] .desktop-web-tool {
   border-color: var(--line) !important;
 }
 
-html[data-lifeos-theme] .desktop-web-tool:not(.desktop-web-tool-primary) {
+html[data-lifeos-theme="dark"] .desktop-web-tool:not(.desktop-web-tool-primary) {
   background: var(--surface-raised) !important;
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] {
   border-color: var(--line-dark) !important;
   background: var(--surface) !important;
   box-shadow: 0 7px 26px rgba(0, 0, 0, .24) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"],
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"],
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"],
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"],
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
   border-color: var(--line) !important;
   background: var(--surface-raised) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."] {
   border-right-color: var(--line) !important;
   background-image:
     repeating-linear-gradient(
@@ -132,53 +216,53 @@ html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"
     ) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
   background-color: color-mix(in srgb, var(--ink) 7%, transparent) !important;
 }
 
-html[data-lifeos-theme] .lifeos-outlook-calendar-toolbar,
-html[data-lifeos-theme] .lifeos-outlook-view-switch,
-html[data-lifeos-theme] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
+html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar,
+html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch,
+html[data-lifeos-theme="dark"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
   border-color: var(--line) !important;
   background: var(--surface-raised) !important;
   box-shadow: none !important;
 }
 
-html[data-lifeos-theme] .lifeos-outlook-view-switch button[data-active="true"],
-html[data-lifeos-theme] .lifeos-outlook-view-switch button:hover {
+html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button[data-active="true"],
+html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button:hover {
   background: color-mix(in srgb, var(--surface-raised) 72%, var(--surface-raised)) !important;
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="fixed"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="fixed"] {
   border-left-color: var(--fixed) !important;
   background: color-mix(in srgb, var(--fixed) 18%, var(--surface-raised)) !important;
   color: color-mix(in srgb, var(--fixed) 72%, var(--ink)) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="flexible"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="flexible"] {
   border-left-color: var(--flexible) !important;
   background: color-mix(in srgb, var(--flexible) 16%, var(--surface-raised)) !important;
   color: color-mix(in srgb, var(--flexible) 72%, var(--ink)) !important;
 }
 
-html[data-lifeos-theme] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="optional"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="optional"] {
   border-left-color: var(--optional) !important;
   background: color-mix(in srgb, var(--optional) 15%, var(--surface-raised)) !important;
   color: color-mix(in srgb, var(--optional) 72%, var(--ink)) !important;
 }
 
-html[data-lifeos-theme] .lifeos-calendar-routine {
+html[data-lifeos-theme="dark"] .lifeos-calendar-routine {
   background: color-mix(in srgb, var(--routine-color) 19%, var(--surface-raised)) !important;
   color: color-mix(in srgb, var(--routine-color) 52%, var(--ink)) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, .22) !important;
 }
 
-html[data-lifeos-theme] .lifeos-calendar-routine[data-exact="true"] {
+html[data-lifeos-theme="dark"] .lifeos-calendar-routine[data-exact="true"] {
   background: color-mix(in srgb, var(--routine-color) 27%, var(--surface-raised)) !important;
 }
 
-html[data-lifeos-theme] .lifeos-calendar-routine[data-type="optional"] {
+html[data-lifeos-theme="dark"] .lifeos-calendar-routine[data-type="optional"] {
   background: repeating-linear-gradient(
     -45deg,
     color-mix(in srgb, var(--routine-color) 18%, var(--surface-raised)) 0,
@@ -188,30 +272,30 @@ html[data-lifeos-theme] .lifeos-calendar-routine[data-type="optional"] {
   ) !important;
 }
 
-html[data-lifeos-theme] .lifeos-outlook-slot-draft {
+html[data-lifeos-theme="dark"] .lifeos-outlook-slot-draft {
   background: color-mix(in srgb, var(--ink) 16%, var(--surface-raised)) !important;
   color: color-mix(in srgb, var(--ink) 72%, var(--ink)) !important;
 }
 
-html[data-lifeos-theme] .nowLine,
-html[data-lifeos-theme] [class*="nowLine"] {
+html[data-lifeos-theme="dark"] .nowLine,
+html[data-lifeos-theme="dark"] [class*="nowLine"] {
   filter: brightness(1.12);
 }
 
-html[data-lifeos-theme] ::selection {
+html[data-lifeos-theme="dark"] ::selection {
   background: color-mix(in srgb, var(--ink) 30%, transparent);
   color: var(--ink);
 }
 
 @media (max-width: 720px) {
-  html[data-lifeos-theme] [class*="preferenceList"],
-  html[data-lifeos-theme] [class*="backupPanel"] {
+  html[data-lifeos-theme="dark"] [class*="preferenceList"],
+  html[data-lifeos-theme="dark"] [class*="backupPanel"] {
     border-color: var(--line) !important;
     background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent), 0 7px 24px rgba(0, 0, 0, .2) !important;
   }
 
-  html[data-lifeos-theme] .lifeos-outlook-calendar-toolbar {
+  html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar {
     background: color-mix(in srgb, var(--paper) 88%, transparent) !important;
   }
 }
