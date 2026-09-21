@@ -36,8 +36,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
-    background: #fff;
-    color: #000;
+    background: var(--ink);
+    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item svg {
@@ -129,7 +129,7 @@
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] {
     background: var(--green);
-    color: white;
+    color: var(--paper);
     box-shadow: none;
   }
 
@@ -246,7 +246,7 @@
     border: 0;
     border-radius: 14px;
     background: var(--green);
-    color: white;
+    color: var(--paper);
     box-shadow: none;
   }
 
