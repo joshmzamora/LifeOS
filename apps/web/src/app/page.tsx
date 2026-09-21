@@ -1,4 +1,3 @@
-import "./dark-theme.css";
 import "./trackers.css";
 import "./trackers-dark.css";
 import "./trackers-outlook.css";
@@ -17,6 +16,7 @@ import "./todo-minimal-mobile.css";
 import "./desktop-calendar-outlook-final.css";
 import "./shared-presentation.css";
 import "./desktop-calendar-experience.css";
+import "./dark-theme.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
