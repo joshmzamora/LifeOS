@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
-import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
 
@@ -141,7 +141,7 @@ function UtdFiveTabHub() {
     setActiveTab(tab);
   }
 
-  function handleTabKeys(event: React.KeyboardEvent<HTMLElement>) {
+  function handleTabKeys(event: ReactKeyboardEvent<HTMLElement>) {
     const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
     if (!keys.includes(event.key)) return;
     event.preventDefault();
@@ -157,9 +157,10 @@ function UtdFiveTabHub() {
     const next = UTD_TABS[nextIndex]?.id;
     if (!next) return;
 
+    const tabList = event.currentTarget;
     chooseTab(next);
     window.requestAnimationFrame(() => {
-      event.currentTarget.querySelector<HTMLButtonElement>(`[data-utd-tab="${next}"]`)?.focus();
+      tabList.querySelector<HTMLButtonElement>(`[data-utd-tab="${next}"]`)?.focus();
     });
   }
 
