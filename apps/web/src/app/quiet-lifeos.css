@@ -1620,7 +1620,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .dhw-diet-filters button[data-active="true"] {
   border-color: var(--green);
   background: var(--green);
-  color: #fff;
+  color: var(--lifeos-on-accent);
 }
 
 .hours-filter-tabs button:disabled {
@@ -1793,12 +1793,12 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 .dhw-period-tabs button[data-active="true"] {
   background: #ffffff;
-  color: #fff;
+  color: var(--lifeos-on-accent);
 }
 
 .dhw-period-tabs button[data-active="true"] > span {
   background: rgba(255, 255, 255, .16);
-  color: #fff;
+  color: var(--lifeos-on-accent);
 }
 
 .dhw-menu-tools {
@@ -1814,7 +1814,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .dhw-serving-summary > span {
-  color: #b3b3b3;
+  color: var(--ink-soft);
   font-size: 12px;
   font-weight: 760;
   letter-spacing: .08em;
@@ -1855,7 +1855,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #b3b3b3;
+  color: var(--ink-soft);
   cursor: pointer;
   font: inherit;
   font-weight: 700;
@@ -1876,7 +1876,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .dhw-category-heading {
   padding: 11px 13px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, #ffffff 10%, var(--paper));
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }
 
 .dhw-category-heading h3 {
@@ -1889,8 +1889,8 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   min-width: 22px;
   padding: 3px 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, #ffffff 16%, var(--paper-deep));
-  color: color-mix(in srgb, #ffffff 66%, var(--ink));
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface-raised));
+  color: var(--ink-soft);
   text-align: center;
 }
 
@@ -1907,9 +1907,9 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .dhw-item-list em {
-  border-color: color-mix(in srgb, #ffffff 24%, var(--line));
-  background: color-mix(in srgb, #ffffff 8%, var(--paper));
-  color: color-mix(in srgb, #ffffff 62%, var(--ink));
+  border-color: color-mix(in srgb, var(--ink) 18%, var(--line));
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  color: var(--ink-soft);
 }
 
 .four-part-empty > button {
