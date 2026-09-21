@@ -270,7 +270,9 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
     if (onSelectPart) { onSelectPart(part); return; }
     setActivePart(part);
     window.history.replaceState({ ...window.history.state }, "", `#${part}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const scrollSurface = document.querySelector<HTMLElement>(".workspace");
+    if (scrollSurface) scrollSurface.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const active = availableParts.find((part) => part.id === activePart) ?? availableParts[0];
