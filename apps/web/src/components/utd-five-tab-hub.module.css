@@ -10,9 +10,11 @@
 .card[data-active="true"], .card:hover { background: var(--green-soft); color: var(--green); }
 .card:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .content {
+  width: calc(100% - 10px);
   min-width: 0;
   min-height: 0;
   height: calc(100dvh - 190px);
+  margin-right: 10px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -20,28 +22,34 @@
   touch-action: pan-y;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink-soft) 58%, transparent) transparent;
-  padding: 0 7px 24px 0;
+  scrollbar-color: color-mix(in srgb, var(--ink-soft) 72%, transparent) color-mix(in srgb, var(--surface-raised) 54%, transparent);
+  padding: 0 10px 24px 0;
 }
 
 .content::-webkit-scrollbar {
-  width: 8px;
+  width: 11px;
+}
+
+.content::-webkit-scrollbar-button {
+  display: none;
 }
 
 .content::-webkit-scrollbar-track {
-  background: transparent;
+  margin-block: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-raised) 54%, transparent);
 }
 
 .content::-webkit-scrollbar-thumb {
-  min-height: 44px;
-  border: 2px solid transparent;
+  min-height: 54px;
+  border: 3px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink-soft) 52%, transparent);
+  background: color-mix(in srgb, var(--ink-soft) 72%, transparent);
   background-clip: padding-box;
 }
 
-.content:hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ink) 62%, transparent);
+.content::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
   background-clip: padding-box;
 }
 
@@ -49,13 +57,24 @@
   .content {
     height: calc(100dvh - 205px - env(safe-area-inset-bottom));
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    width: calc(100% - 5px);
+    margin-right: 5px;
     scrollbar-gutter: auto;
     scrollbar-width: thin;
-    padding-right: 3px;
+    padding-right: 5px;
   }
 
   .content::-webkit-scrollbar {
-    width: 5px;
+    width: 7px;
+  }
+
+  .content::-webkit-scrollbar-track {
+    margin-block: 2px;
+  }
+
+  .content::-webkit-scrollbar-thumb {
+    min-height: 44px;
+    border-width: 2px;
   }
 }
 .contentHeading, .pickPrompt { display: none; }
