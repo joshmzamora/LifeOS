@@ -69,7 +69,11 @@ function UtdFiveTabHub() {
 
     const restore = () => {
       let saved = "hours";
-      try { saved = sessionStorage.getItem("lifeos.utd-tab.v1") ?? saved; } catch {}
+      try {
+        saved = localStorage.getItem("lifeos.utd-tab.v1")
+          ?? sessionStorage.getItem("lifeos.utd-tab.v1")
+          ?? saved;
+      } catch {}
       const hash = location.hash.slice(1);
       setActiveTab(isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours");
     };
@@ -85,7 +89,10 @@ function UtdFiveTabHub() {
   }, []);
 
   useLayoutEffect(() => {
-    try { sessionStorage.setItem("lifeos.utd-tab.v1", activeTab); } catch {}
+    try {
+      localStorage.setItem("lifeos.utd-tab.v1", activeTab);
+      sessionStorage.setItem("lifeos.utd-tab.v1", activeTab);
+    } catch {}
 
     const restoreScroll = () => {
       const content = contentRef.current;
@@ -134,6 +141,28 @@ function UtdFiveTabHub() {
     setActiveTab(tab);
   }
 
+  function handleTabKeys(event: React.KeyboardEvent<HTMLElement>) {
+    const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+
+    const current = UTD_TABS.findIndex((tab) => tab.id === activeTab);
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? UTD_TABS.length - 1
+        : event.key === "ArrowLeft"
+          ? (current - 1 + UTD_TABS.length) % UTD_TABS.length
+          : (current + 1) % UTD_TABS.length;
+    const next = UTD_TABS[nextIndex]?.id;
+    if (!next) return;
+
+    chooseTab(next);
+    window.requestAnimationFrame(() => {
+      event.currentTarget.querySelector<HTMLButtonElement>(`[data-utd-tab="${next}"]`)?.focus();
+    });
+  }
+
   return (
     <div className={styles.hub}>
       <header className={styles.header}>
@@ -142,7 +171,7 @@ function UtdFiveTabHub() {
         <p>Campus, at a glance.</p>
       </header>
 
-      <nav className={styles.grid} aria-label="UTD sections">
+      <nav className={styles.grid} aria-label="UTD sections" role="tablist" onKeyDown={handleTabKeys}>
         {UTD_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -152,7 +181,10 @@ function UtdFiveTabHub() {
               type="button"
               className={styles.card}
               data-active={active || undefined}
-              aria-current={active ? "page" : undefined}
+              data-utd-tab={tab.id}
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => chooseTab(tab.id)}
             >
               <Icon size={18} strokeWidth={1.9} aria-hidden />
