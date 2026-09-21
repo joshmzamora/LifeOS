@@ -32,7 +32,7 @@ nav[aria-label="UT Dallas campus sections"] > button {
 }
 
 nav[aria-label="UT Dallas campus sections"] > button[data-active="true"] {
-  border-bottom-color: #fff;
+  border-bottom-color: var(--ink);
   background: transparent;
   box-shadow: none;
   color: var(--ink);
@@ -99,7 +99,7 @@ nav[aria-label="Campus utilities"] > button {
 }
 
 nav[aria-label="Campus utilities"] > button[data-active="true"] {
-  border-bottom-color: #fff;
+  border-bottom-color: var(--ink);
   background: transparent;
   box-shadow: none;
   color: var(--ink);
@@ -146,7 +146,7 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
   place-items: center;
   border-radius: 0;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
 }
 
 [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > div:first-child > span + span {
@@ -210,7 +210,7 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
   padding: 0;
   border-radius: 0;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font-size: 9px;
   font-weight: 760;
 }
@@ -283,7 +283,7 @@ nav[aria-label="Campus utilities"] > button[data-active="true"] {
   padding: 0;
   border-radius: 0;
   background: transparent;
-  color: #fff;
+  color: var(--ink);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .03em;
