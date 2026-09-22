@@ -158,7 +158,8 @@
 }
 
 .tasksDocument {
-  width: min(1180px, 100%);
+  width: 100%;
+  max-width: none;
   padding: 12px 0 30px;
 }
 
@@ -754,8 +755,14 @@
 
 @media (min-width: 1180px) {
   .academicDocument {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(360px, 1fr));
     gap: 12px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .academicDocument {
+    grid-template-columns: repeat(3, minmax(360px, 1fr));
   }
 }
 
