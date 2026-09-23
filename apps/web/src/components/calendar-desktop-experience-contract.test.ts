@@ -364,3 +364,16 @@ describe("Desktop calendar theme contract", () => {
     expect(weekCss).toContain("background: var(--ink);");
   });
 });
+
+
+describe("Desktop calendar mode ownership", () => {
+  it("keeps calendar navigation inside WeekView instead of a DOM-click shim", () => {
+    const template = read("../app/template.tsx");
+    const week = read("./week-view.tsx");
+
+    expect(template).not.toContain("DesktopCalendarDayWindow");
+    expect(template).not.toContain("desktop-calendar-day-window");
+    expect(week).toContain('onClick={() => changeCalendarScale("week")}');
+    expect(week).toContain('onClick={jumpToday}');
+  });
+});
