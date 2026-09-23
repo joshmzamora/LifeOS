@@ -32,6 +32,7 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain('className={styles.deleteTask}');
     expect(simpleTodo).toContain('aria-label={`Delete ${task.title}`}');
     expect(simpleTodo).toContain('className={styles.headingAdd}');
+    expect(simpleTodo).toContain('className={styles.addClassInline}');
     expect(simpleTodo).toContain('function removeCustomClass');
     expect(simpleTodo).toContain('event.key === "Escape"');
     expect(simpleTodo).toContain('focusComposer(activeCourseId ?? "personal")');
