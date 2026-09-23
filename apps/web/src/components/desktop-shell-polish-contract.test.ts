@@ -63,7 +63,7 @@ describe("desktop LifeOS shell polish", () => {
 
   it("loads shared presentation before platform owners and resolves theme last", () => {
     const page = read("../app/page.tsx");
-    const legacy = read("../app/lifeos-ui-legacy.css");
+    const legacy = read("../app/lifeos-ui.css");
     const shared = read("../app/shared-presentation.css");
 
     const sharedIndex = page.indexOf('import "./shared-presentation.css";');
