@@ -1,0 +1,53 @@
+# LifeOS agent workflow
+
+This file is the persistent working contract for Codex and other coding agents in this repository. The goal is high-quality changes with minimal repeated context, tool calls, and implementation churn.
+
+## Default operating mode
+
+- Prefer one coherent investigation and implementation pass over many micro-iterations.
+- Keep scope tied to the user's requested outcome. Do not opportunistically refactor unrelated surfaces.
+- Treat "keep fixing bugs" or similar broad follow-ups as one bounded regression pass over the surfaces affected by the current change.
+- Preserve quality: efficiency comes from batching and better diagnosis, not from skipping necessary reasoning or validation.
+
+## Before editing
+
+- Read only the files needed to understand the requested surface and its direct dependencies.
+- For behavioral bugs, reproduce or trace the failing path before changing code. Follow the event/state/data flow until there is a concrete root-cause hypothesis.
+- For visual/CSS work, identify the canonical owner of the affected styles and inspect relevant import/cascade order before editing.
+- Do not create a new override/refinement stylesheet when an existing canonical owner can express the change.
+- If a deployed/PWA issue is reported after a fix, verify that the browser is actually serving the expected revision before making another code change. Check service-worker/cache/version mismatch as a delivery problem, not automatically as an application bug.
+
+## Implementation
+
+- Batch logically related edits in the working tree. Do not commit intermediate attempts, partial fixes, wiring steps, or cache-refresh-only stages unless they are independently valuable changes.
+- Aim for 1-3 logical commits per user goal. A single UI improvement should not become a chain of tiny "polish", "wire", "load", or "refresh" commits.
+- Prefer fixing the canonical implementation over adding another compatibility shim or CSS layer.
+- Remove obsolete ownership/override code when the new fix makes it unnecessary, but avoid broad cleanup unrelated to the task.
+- For a bug, fix the root cause before polishing symptoms around it.
+- Do not repeatedly reread or re-search files already understood unless new evidence invalidates the current diagnosis.
+
+## Validation
+
+- Turn the request into a small acceptance matrix before implementation: relevant views/surfaces, themes, breakpoints, and critical interactions.
+- Run focused tests/checks for the affected area while developing. Run broader checks once at the end when the size or risk of the change warrants them.
+- For UI work, perform one integrated browser verification pass after the batched implementation rather than a browser roundtrip after every declaration.
+- If the first implementation appears not to work in a deployed build, verify revision/cache/service-worker state before editing the implementation again.
+- Add or update regression tests for the root cause and important contracts, not for every intermediate implementation step.
+
+## PWA and cache discipline
+
+- Treat service-worker/cache invalidation separately from feature logic.
+- Do not bump cache/version identifiers repeatedly during one task. Make the implementation stable first, then perform the required final cache/version update once.
+- When debugging production-only behavior, distinguish "wrong code served" from "current code is wrong" before patching.
+
+## Completion
+
+Before finishing a task:
+
+1. Review the final diff as one coherent change.
+2. Confirm the acceptance matrix is satisfied.
+3. Confirm there are no accidental unrelated edits.
+4. Commit the completed logical change(s), not the agent's investigation history.
+5. Report remaining uncertainty only when it is real and actionable.
+
+When a task is genuinely tiny, keep this process tiny too. Do not create process overhead for a one-line, low-risk fix.
