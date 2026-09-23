@@ -75,7 +75,9 @@ function UtdFiveTabHub() {
           ?? saved;
       } catch {}
       const hash = location.hash.slice(1);
-      setActiveTab(isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours");
+      const nextTab = isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours";
+      setActiveTab(nextTab);
+      setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };
 
     restore();
@@ -110,9 +112,6 @@ function UtdFiveTabHub() {
     };
   }, [activeTab]);
 
-  useEffect(() => {
-    setVisited((current) => current.has(activeTab) ? current : new Set([...current, activeTab]));
-  }, [activeTab]);
 
   const activeLabel = useMemo(
     () => UTD_TABS.find((tab) => tab.id === activeTab)?.label,
@@ -139,6 +138,7 @@ function UtdFiveTabHub() {
     rememberCurrentScroll(activeTab);
     window.history.pushState({ ...window.history.state }, "", `#${tab}`);
     setActiveTab(tab);
+    setVisited((current) => current.has(tab) ? current : new Set([...current, tab]));
   }
 
   function handleTabKeys(event: ReactKeyboardEvent<HTMLElement>) {

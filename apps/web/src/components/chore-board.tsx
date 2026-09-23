@@ -230,14 +230,17 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   }), [activeProfileId, chores]);
 
   useEffect(() => {
-    try {
-      setActiveProfileId((resolvePersonalProfile(window.localStorage)?.id as ChoreAssignee | undefined) ?? "josh");
-      setAlertsEnabled(window.localStorage.getItem(CHORE_ALERTS_STORAGE_KEY) !== "0");
-      setView(normalizeChoreView(window.localStorage.getItem(CHORE_VIEW_STORAGE_KEY)) ?? "mine");
-      setPermission(readNotificationPermission());
-    } catch {
-      setActiveProfileId("josh");
-    }
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        setActiveProfileId((resolvePersonalProfile(window.localStorage)?.id as ChoreAssignee | undefined) ?? "josh");
+        setAlertsEnabled(window.localStorage.getItem(CHORE_ALERTS_STORAGE_KEY) !== "0");
+        setView(normalizeChoreView(window.localStorage.getItem(CHORE_VIEW_STORAGE_KEY)) ?? "mine");
+        setPermission(readNotificationPermission());
+      } catch {
+        setActiveProfileId("josh");
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -374,8 +377,9 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     setBusy(task.id);
     setMessage(null);
     try {
-      const anchor = task.due ? new Date(task.due) : new Date();
-      const from = Number.isFinite(anchor.getTime()) && anchor.getTime() > Date.now() ? anchor : new Date();
+      const current = new Date();
+      const anchor = task.due ? new Date(task.due) : current;
+      const from = Number.isFinite(anchor.getTime()) && anchor.getTime() > current.getTime() ? anchor : current;
       await onCreateTask(taskInput(task, meta, nextDue(meta.frequency, from)), false, true);
       onToggleTask(task.id);
     } catch (error) {

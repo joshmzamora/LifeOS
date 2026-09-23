@@ -50,11 +50,6 @@ function listMarker(list: TodoList): string {
   return `${LIST_PREFIX}${list}`;
 }
 
-function belongsTo(task: Task, list: TodoList): boolean {
-  if (task.notes?.includes(listMarker(list))) return true;
-  return list === "personal" && !task.notes?.includes(LIST_PREFIX);
-}
-
 function taskList(task: Task): TodoList | null {
   const line = task.notes?.split("\n").find(value => value.startsWith(LIST_PREFIX));
   if (!line) return "personal";
@@ -671,7 +666,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const personalOpenCount = taskModel.personalOpenCount;
   const academicOpenCount = taskModel.academicOpenCount;
   const completedTasks = taskModel.completed;
-  const undoAvailable = undoDeleteVisible && deletedTasks.current.length > 0;
+  const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
 
   useEffect(() => {

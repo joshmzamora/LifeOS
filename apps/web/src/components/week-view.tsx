@@ -69,6 +69,11 @@ type CalendarEventEntry = {
   recurring: boolean;
 };
 
+function isClassEvent(entry: CalendarEventEntry): boolean {
+  return calendarCategory(entry.category) === "class"
+    || /^[A-Z]{2,6}\s+\d[A-Z0-9]{2,3}\b/.test(entry.title.trim());
+}
+
 type WeekEntry =
   | CalendarEventEntry
   | {
@@ -675,15 +680,21 @@ export function WeekView({
   }, []);
 
   useEffect(() => {
-    if (!showUpcoming) {
-      setUpcomingLoading(false);
-      setUpcomingError(null);
-      return;
-    }
-    if (upcomingEvents.length > 0) return;
     let active = true;
-    setUpcomingLoading(true);
-    setUpcomingError(null);
+    if (!showUpcoming) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setUpcomingLoading(false);
+        setUpcomingError(null);
+      });
+      return () => { active = false; };
+    }
+    if (upcomingEvents.length > 0) return () => { active = false; };
+    queueMicrotask(() => {
+      if (!active) return;
+      setUpcomingLoading(true);
+      setUpcomingError(null);
+    });
     void fetchClientViewSnapshot<UpcomingPreviewResponse>(
       UPCOMING_PREVIEW_CACHE.key,
       UPCOMING_PREVIEW_CACHE.url,
@@ -704,7 +715,7 @@ export function WeekView({
   useEffect(() => {
     const media = window.matchMedia("(min-width: 900px)");
     const sync = () => setDesktopCalendarLayout(media.matches);
-    sync();
+    queueMicrotask(sync);
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
@@ -722,10 +733,7 @@ export function WeekView({
   }, [desktopCalendarLayout, selectedDayIndex]);
 
   useEffect(() => {
-    if (!desktopCalendarLayout || focusedDayIndex === null) {
-      setTimelineViewportHeight(0);
-      return;
-    }
+    if (!desktopCalendarLayout || focusedDayIndex === null) return;
     const measure = () => {
       const height = timelineScroll.current?.clientHeight ?? 0;
       setTimelineViewportHeight((current) => Math.abs(current - height) >= 1 ? height : current);
@@ -809,7 +817,7 @@ export function WeekView({
       autoScrolledWeek.current = weekKey;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [days, mode, now, visibleWindow, wholeDay]);
+  }, [days, hourHeight, mode, now, visibleWindow, wholeDay]);
 
   function changeMode(next: WeekMode) {
     setMode(next);
@@ -1280,11 +1288,6 @@ export function WeekView({
     if (gesture.timer) window.clearTimeout(gesture.timer);
     eventGesture.current = null;
     setDraft(null);
-  }
-
-  function isClassEvent(entry: CalendarEventEntry): boolean {
-    return calendarCategory(entry.category) === "class"
-      || /^[A-Z]{2,6}\s+\d[A-Z0-9]{2,3}\b/.test(entry.title.trim());
   }
 
   async function submitClassTask(event: FormEvent<HTMLFormElement>) {

@@ -84,7 +84,7 @@ export function LifeOSApp() {
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
-  const [notificationStatus, setNotificationStatus] = useState<string | null>(null);
+  const [, setNotificationStatus] = useState<string | null>(null);
   const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
   const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
   const handledNotificationActions = useRef(new Set<string>());
@@ -419,6 +419,7 @@ export function LifeOSApp() {
   }
 
   const createTodoTask = useCallback(async (input: Parameters<typeof proposeTaskStore>[0], completed = false, _silent = false): Promise<void> => {
+    void _silent;
     const proposal = await proposeTaskStore(input, "capture", selectedDate, preferences);
     if (proposal.status !== "ready_for_review") {
       throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that task.");

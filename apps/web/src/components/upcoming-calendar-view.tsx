@@ -14,7 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
@@ -300,13 +300,17 @@ export function UpcomingCalendarView({
   const weekEnd = addDays(days[6], 1).getTime();
 
   useEffect(() => {
-    setDisplayMode(restoreDisplayMode());
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setDisplayMode(restoreDisplayMode());
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
     const sync = () => setDesktopCalendarLayout(media.matches);
-    sync();
+    queueMicrotask(sync);
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
@@ -354,37 +358,51 @@ export function UpcomingCalendarView({
   }
 
   useEffect(() => {
-    void load(false);
+    const timer = window.setTimeout(() => void load(false), 0);
+    return () => window.clearTimeout(timer);
     // Caches handle repeat visits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const weekEvents = useMemo(() => mergeDiscoveryEvents(response?.events ?? [], aiEvents)
+  const weekEvents = mergeDiscoveryEvents(response?.events ?? [], aiEvents)
     .filter((event) => {
       const start = Date.parse(event.start);
       const end = Date.parse(event.end);
       return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
     })
-    .sort((left, right) => left.start.localeCompare(right.start)), [aiEvents, response?.events, weekEnd, weekStart]);
+    .sort((left, right) => left.start.localeCompare(right.start));
 
-  const addedEventIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const event of weekEvents) if (eventIsInCalendar(event, calendarEvents)) ids.add(event.externalId);
-    return ids;
-  }, [calendarEvents, weekEvents]);
+  const addedEventIds = new Set<string>();
+  for (const event of weekEvents) {
+    if (eventIsInCalendar(event, calendarEvents)) addedEventIds.add(event.externalId);
+  }
 
   useEffect(() => {
-    const candidates = weekEvents.filter((event) => !addedEventIds.has(event.externalId));
+    const currentWeekEvents = mergeDiscoveryEvents(response?.events ?? [], aiEvents)
+      .filter((event) => {
+        const start = Date.parse(event.start);
+        const end = Date.parse(event.end);
+        return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
+      })
+      .sort((left, right) => left.start.localeCompare(right.start));
+    const candidates = currentWeekEvents.filter((event) => !eventIsInCalendar(event, calendarEvents));
+    let active = true;
+
     if (candidates.length === 0) {
-      setAvailabilityById({});
-      setWeekAvailabilityLoading(false);
-      setWeekAvailabilityResolved(true);
-      return;
+      queueMicrotask(() => {
+        if (!active) return;
+        setAvailabilityById({});
+        setWeekAvailabilityLoading(false);
+        setWeekAvailabilityResolved(true);
+      });
+      return () => { active = false; };
     }
 
-    let active = true;
-    setWeekAvailabilityLoading(true);
-    setWeekAvailabilityResolved(false);
+    queueMicrotask(() => {
+      if (!active) return;
+      setWeekAvailabilityLoading(true);
+      setWeekAvailabilityResolved(false);
+    });
     const chunks: UtdEventCandidate[][] = [];
     for (let index = 0; index < candidates.length; index += 100) chunks.push(candidates.slice(index, index + 100));
 
@@ -422,24 +440,36 @@ export function UpcomingCalendarView({
       });
 
     return () => { active = false; };
-  }, [addedEventIds, weekEvents]);
+  }, [aiEvents, calendarEvents, response, weekEnd, weekStart]);
 
   useEffect(() => {
-    if (!selected || addedEventIds.has(selected.externalId)) {
-      setAvailability(null);
-      setAvailabilityLoading(false);
-      return;
-    }
-    const known = availabilityById[selected.externalId];
-    if (known) {
-      setAvailability(known);
-      setAvailabilityLoading(false);
-      return;
+    const selectedAdded = selected ? eventIsInCalendar(selected, calendarEvents) : false;
+    let active = true;
+
+    if (!selected || selectedAdded) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setAvailability(null);
+        setAvailabilityLoading(false);
+      });
+      return () => { active = false; };
     }
 
-    let active = true;
-    setAvailability(null);
-    setAvailabilityLoading(true);
+    const known = availabilityById[selected.externalId];
+    if (known) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setAvailability(known);
+        setAvailabilityLoading(false);
+      });
+      return () => { active = false; };
+    }
+
+    queueMicrotask(() => {
+      if (!active) return;
+      setAvailability(null);
+      setAvailabilityLoading(true);
+    });
     void fetch("/api/calendar/availability", {
       method: "POST",
       headers: {
@@ -456,16 +486,14 @@ export function UpcomingCalendarView({
       .catch(() => { if (active) setAvailability(null); })
       .finally(() => { if (active) setAvailabilityLoading(false); });
     return () => { active = false; };
-  }, [addedEventIds, availabilityById, selected]);
+  }, [availabilityById, calendarEvents, selected]);
 
-  const filtered = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return weekEvents
-      .filter((event) => filterMatches(event, filter))
-      .filter((event) => !hideAdded || !addedEventIds.has(event.externalId))
-      .filter((event) => !freeOnly || !weekAvailabilityResolved || availabilityById[event.externalId]?.free === true)
-      .filter((event) => !normalizedQuery || `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${event.priorityReason ?? ""}`.toLowerCase().includes(normalizedQuery));
-  }, [addedEventIds, availabilityById, filter, freeOnly, hideAdded, query, weekAvailabilityResolved, weekEvents]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filtered = weekEvents
+    .filter((event) => filterMatches(event, filter))
+    .filter((event) => !hideAdded || !addedEventIds.has(event.externalId))
+    .filter((event) => !freeOnly || !weekAvailabilityResolved || availabilityById[event.externalId]?.free === true)
+    .filter((event) => !normalizedQuery || `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${event.priorityReason ?? ""}`.toLowerCase().includes(normalizedQuery));
 
   const allDayByDay = days.map((day) => filtered.filter((event) => event.allDay && isSameLocalDay(new Date(event.start), day)));
   const timedByDay = days.map((day) => filtered.filter((event) => !event.allDay && isSameLocalDay(new Date(event.start), day)));
@@ -475,15 +503,15 @@ export function UpcomingCalendarView({
   const dayHeight = (END_HOUR - START_HOUR) * hourHeight;
   const weekLayouts = timedByDay.map((events) => layoutUpcomingTimedEvents(events, desktopCalendarLayout ? 2 : 3));
 
-  const recommendations = useMemo(() => filtered
+  const recommendations = filtered
     .filter((event) => event.priority !== "skip" && (priorityWeight(event) >= 4 || interestWeight(event) > 0))
     .sort((left, right) => (
       recommendationScore(right, availabilityById[right.externalId]) - recommendationScore(left, availabilityById[left.externalId])
       || left.start.localeCompare(right.start)
     ))
-    .slice(0, 5), [availabilityById, filtered]);
+    .slice(0, 5);
 
-  const recommendationIds = useMemo(() => new Set(recommendations.map((event) => event.externalId)), [recommendations]);
+  const recommendationIds = new Set(recommendations.map((event) => event.externalId));
   const nextEvents = filtered.filter((event) => !recommendationIds.has(event.externalId)).slice(0, 10);
   const freeCount = filtered.filter((event) => availabilityById[event.externalId]?.free).length;
   const conflictCount = filtered.filter((event) => availabilityById[event.externalId] && !availabilityById[event.externalId]?.free).length;

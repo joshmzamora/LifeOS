@@ -70,7 +70,8 @@ export function CalendarFeedSettings() {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    const frame = window.requestAnimationFrame(() => void refresh());
+    return () => window.cancelAnimationFrame(frame);
   }, [refresh]);
 
   const enable = useCallback(async (regenerate = false) => {
