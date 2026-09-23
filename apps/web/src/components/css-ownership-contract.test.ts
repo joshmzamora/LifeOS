@@ -36,6 +36,34 @@ describe("LifeOS CSS ownership", () => {
     expect(mobileEntry).not.toContain("mobile-polish.css");
   });
 
+  it("keeps page-level feature CSS consolidated by feature", () => {
+    const page = read("../app/page.tsx");
+
+    for (const owner of [
+      "trackers.css",
+      "gym-presentation.css",
+      "calendar-profile-compare.css",
+      "todo-mobile.css",
+    ]) {
+      expect(page).toContain(`import "./${owner}";`);
+    }
+
+    for (const obsolete of [
+      "trackers-dark.css",
+      "trackers-outlook.css",
+      "gym-location-auto-find-disabled.css",
+      "mobile-gym-accessibility.css",
+      "calendar-profile-compare-fullscreen.css",
+      "calendar-profile-compare-time-align.css",
+      "mobile-calendar-compare-accessibility.css",
+      "mobile-calendar-compare-exclusive.css",
+      "mobile-todo-breakpoint.css",
+      "todo-minimal-mobile.css",
+    ]) {
+      expect(page).not.toContain(obsolete);
+    }
+  });
+
   it("keeps desktop and theme ownership out of superseded split layers", () => {
     const page = read("../app/page.tsx");
 

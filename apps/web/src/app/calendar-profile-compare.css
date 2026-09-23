@@ -1,0 +1,84 @@
+/* Canonical Calendar profile comparison presentation. */
+
+/* Fullscreen is opt-in. The default comparison stays a popup so the calendar
+   remains visible behind it. */
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="1"] {
+  grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+}
+
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="2"],
+section[role="dialog"][aria-label="Compare profile calendars"][data-profile-count="3"] {
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+}
+
+section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+@supports not (height: 100dvh) {
+  section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
+    height: 100vh !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] section[role="dialog"][aria-label="Compare profile calendars"][data-fullscreen="true"] {
+    width: 100vw !important;
+    height: 100dvh !important;
+    inset: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+}
+
+/* Align the comparison time rail with the schedule canvas below the profile headers. */
+section[role="dialog"][aria-label="Compare profile calendars"] aside[aria-hidden="true"] {
+  box-sizing: content-box;
+  padding-bottom: 64px;
+}
+
+section[role="dialog"][aria-label="Compare profile calendars"] aside[aria-hidden="true"] > span {
+  transform: translateY(58px) !important;
+}
+
+@media (max-width: 720px) {
+  section[role="dialog"][aria-label="Compare profile calendars"] aside[aria-hidden="true"] {
+    padding-bottom: 58px;
+  }
+
+  section[role="dialog"][aria-label="Compare profile calendars"] aside[aria-hidden="true"] > span {
+    transform: translateY(52px) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_action"] button,
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_fullscreenButton"],
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_dateControls"] button,
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_peopleButton"],
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_filter"],
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_profilePickerHeader"] > button,
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_profilePickerFooter"] button,
+  html[data-lifeos-standalone="true"] [class*="calendar-profile-compare_selectionHint"] {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The desktop compare component stays mounted to provide the shared launcher,
+     but its modal must never stack on top of the dedicated mobile comparison. */
+  html [class*="calendar-profile-compare_panel"][data-profile-count],
+  html [class*="calendar-profile-compare_backdrop"] {
+    display: none !important;
+  }
+}

@@ -20,7 +20,7 @@ describe("iPhone LifeOS polish", () => {
   });
 
   it("keeps primary To Do rows thumb-sized", () => {
-    const css = read("../app/todo-minimal-mobile.css");
+    const css = read("../app/todo-mobile.css");
 
     expect(css).toContain("min-height: 44px !important;");
     expect(css).toContain("grid-template-columns: 34px minmax(0, 1fr) 34px !important;");

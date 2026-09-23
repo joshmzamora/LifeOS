@@ -11,9 +11,9 @@ describe("Gym location auto-find disabled", () => {
     const page = read("../app/page.tsx");
     const shell = read("./lifeos-four-part-shell.tsx");
     const guard = read("./gym-surface-without-location-auto-find.tsx");
-    const css = read("../app/gym-location-auto-find-disabled.css");
+    const css = read("../app/gym-presentation.css");
 
-    expect(page).toContain('import "./gym-location-auto-find-disabled.css";');
+    expect(page).toContain('import "./gym-presentation.css";');
     expect(shell).toContain("<GymSurfaceWithoutLocationAutoFind />");
     expect(shell).not.toContain("<GymSurface />");
     expect(guard).toContain('const GYM_STORAGE_KEY = "lifeos.gym.v1";');

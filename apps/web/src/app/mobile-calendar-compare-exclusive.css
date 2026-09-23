@@ -1,8 +1,0 @@
-@media (max-width: 720px) {
-  /* The desktop compare component stays mounted to provide the shared launcher,
-     but its modal must never stack on top of the dedicated mobile comparison. */
-  html [class*="calendar-profile-compare_panel"][data-profile-count],
-  html [class*="calendar-profile-compare_backdrop"] {
-    display: none !important;
-  }
-}

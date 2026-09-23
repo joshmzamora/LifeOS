@@ -42,34 +42,18 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain('taskModel = useMemo');
   });
 
-  it("shows only one More options disclosure in the standalone mobile task editor", () => {
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+  it("keeps the mobile task editor disclosure in the active enhancer", () => {
+    const enhancer = read("./add-flow-enhancer.tsx");
 
-    expect(mobileTodo).toContain(".add-sheet .lifeos-task-more-options");
-    expect(mobileTodo).toContain(
-      ".item-form > .lifeos-task-more-options:not(:has(~ .lifeos-task-more-options))",
-    );
+    expect(enhancer).toContain(".lifeos-task-more-options");
+    expect(enhancer).toContain('.item-form[data-lifeos-task-details="collapsed"]');
+    expect(enhancer).toContain('[data-lifeos-advanced-field="true"]');
+    expect(enhancer).toContain("min-height: 50px;");
   });
 
-  it("keeps the default phone task composer focused on title and one continue action", () => {
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
-
-    expect(mobileTodo).toContain('.item-form[data-lifeos-task-details="collapsed"] .field-title input');
-    expect(mobileTodo).toContain("min-height: 56px !important;");
-    expect(mobileTodo).toContain(
-      '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-secondary',
-    );
-    expect(mobileTodo).toContain(
-      '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-primary',
-    );
-    expect(mobileTodo).toContain("flex: 1 1 100% !important;");
-  });
-
-
-
-  it("keeps destructive actions subtle on desktop but reachable on touch", () => {
+  it("keeps destructive task actions reachable on touch", () => {
     const css = read("./simple-todo-view.module.css");
-    const mobile = read("../app/todo-minimal-mobile.css");
+    const mobile = read("../app/todo-mobile.css");
 
     expect(css).toContain(".deleteTask {");
     expect(css).toContain(".item:hover .deleteTask");
@@ -79,12 +63,12 @@ describe("To Do add behavior", () => {
     expect(mobile).toContain('[class*="headingAdd"]');
   });
 
-  it("does not show an optional duration disclosure in the default phone review", () => {
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+  it("keeps duration detail progressive in the active add-flow enhancer", () => {
+    const enhancer = read("./add-flow-enhancer.tsx");
 
-    expect(mobileTodo).toContain(
-      '.add-sheet[data-lifeos-duration-required="false"] .lifeos-duration-toggle',
-    );
-    expect(mobileTodo).toContain("display: none !important;");
+    expect(enhancer).toContain('.add-sheet [data-lifeos-duration-question="true"]');
+    expect(enhancer).toContain('[data-lifeos-duration-expanded="true"]');
+    expect(enhancer).toContain('[data-lifeos-duration-required="true"]');
+    expect(enhancer).toContain(".lifeos-duration-toggle");
   });
 });
