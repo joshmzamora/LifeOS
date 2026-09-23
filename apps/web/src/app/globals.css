@@ -41,15 +41,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .primary-nav { display:grid;gap:4px; }
 .nav-item { min-height:44px;display:flex;align-items:center;gap:12px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:14px;text-align:left;transition:background 150ms ease,color 150ms ease; }
 .nav-item:hover { background:rgba(255,255,255,.06);color:var(--ink); }
-.nav-item[data-active="true"] { background:#fff;color:#000; }
+.nav-item[data-active="true"] { background:var(--surface-raised);color:var(--ink); }
 .sidebar-add { min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;border:1px solid var(--line-dark);border-radius:9px;background:transparent;cursor:pointer;font-size:13px;font-weight:650; }
-.sidebar-add:hover { border-color:#fff;color:#fff; }
+.sidebar-add:hover { border-color:var(--ink);color:var(--ink); }
 .sidebar-theme-toggle { min-height:38px;display:flex;align-items:center;gap:9px;margin:auto 4px 0;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:12px;font-weight:600;text-align:left;transition:background 120ms ease,border-color 120ms ease,color 120ms ease,transform 100ms ease; }
 .sidebar-theme-toggle:hover { border-color:var(--line-dark);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink); }
 .sidebar-theme-toggle:active { transform:scale(.985); }
 .sidebar-theme-toggle svg { flex:0 0 auto; }
 .local-note { display:flex;align-items:center;gap:8px;margin:10px 8px 0;color:var(--ink-soft);font-size:11px; }
-.local-note span { width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.1); }
+.local-note span { width:7px;height:7px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent); }
 .local-note[data-connection="cached"] span { background:#8a8a8a;box-shadow:0 0 0 3px rgba(255,255,255,.07); }
 .local-note[data-connection="unavailable"] span { background:#666;box-shadow:0 0 0 3px rgba(255,255,255,.05); }
 .workspace { min-height:100svh;margin-left:236px;padding:44px clamp(32px,5vw,72px) 72px; }
