@@ -36,8 +36,9 @@
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--surface-raised);
+    color: var(--ink);
+    box-shadow: inset 2px 0 0 var(--ink);
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item svg {
