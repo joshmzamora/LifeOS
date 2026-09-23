@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .brand-lockup strong { font-family:var(--display);font-size:25px;font-weight:600;letter-spacing:-.03em; }
 .primary-nav { display:grid;gap:4px; }
 .nav-item { min-height:44px;display:flex;align-items:center;gap:12px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:14px;text-align:left;transition:background 150ms ease,color 150ms ease; }
-.nav-item:hover { background:rgba(255,255,255,.06);color:var(--ink); }
+.nav-item:hover { background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink); }
 .nav-item[data-active="true"] { background:var(--surface-raised);color:var(--ink); }
 .sidebar-add { min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;border:1px solid var(--line-dark);border-radius:9px;background:transparent;cursor:pointer;font-size:13px;font-weight:650; }
 .sidebar-add:hover { border-color:var(--ink);color:var(--ink); }
@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .view-header{min-height:58px;align-items:center;gap:12px}.view-header>div{min-width:0}.view-header h1{font-size:34px;overflow-wrap:anywhere}.eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .add-button{width:46px;min-width:46px;min-height:46px;padding:0;justify-content:center}.add-button span{display:none}
   .mobile-nav-wrap{position:fixed;inset:auto 8px max(8px,env(safe-area-inset-bottom)) 8px;z-index:25;display:block;padding:5px;border:1px solid rgba(193, 193, 193,.72);border-radius:18px;background:rgba(250, 250, 250,.92);box-shadow:0 8px 30px rgba(30, 30, 30,.14);backdrop-filter:saturate(150%) blur(20px);-webkit-backdrop-filter:saturate(150%) blur(20px)}
-  .mobile-nav-wrap .primary-nav{grid-template-columns:repeat(4,1fr);gap:2px}
+  .mobile-nav-wrap .primary-nav{grid-template-columns:repeat(5,1fr);gap:2px}
   .mobile-nav-wrap .nav-item{min-width:0;min-height:52px;flex-direction:column;justify-content:center;gap:2px;padding:0 2px;border-radius:13px;font-size:10px;font-weight:650;line-height:1.15;transition:transform 100ms ease,background 150ms ease,color 150ms ease}
   .mobile-nav-wrap .nav-item:active{transform:scale(.94)}
   .mobile-nav-wrap .nav-item[data-active="true"]{background:var(--green-soft);color:var(--green)}
