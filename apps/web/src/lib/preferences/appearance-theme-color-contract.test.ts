@@ -7,14 +7,26 @@ function read(relativeUrl: string): string {
 }
 
 describe("appearance theme color contract", () => {
-  it("keeps the dark browser chrome color aligned with the dark paper color", () => {
+  it("keeps browser chrome aligned with the current light and dark paper colors", () => {
     const appearance = read("./appearance.ts");
     const page = read("../../app/page.tsx");
+    const layout = read("../../app/layout.tsx");
     const darkTheme = read("../../app/dark-theme.css");
 
-    expect(darkTheme).toContain("--paper: #f7f7f5;");
-    expect(page).toContain('resolved === "dark" ? "#000000" : "#f7f7f5"');
-    expect(appearance).toContain('dark: "#000000"');
-    expect(appearance).toContain('light: "#f7f7f5"');
+    expect(darkTheme).toContain("--paper: #f4f4f1;");
+    expect(darkTheme).toContain("--paper: #0b0b0d;");
+    expect(page).toContain('resolved === "dark" ? "#0b0b0d" : "#f4f4f1"');
+    expect(appearance).toContain('dark: "#0b0b0d"');
+    expect(appearance).toContain('light: "#f4f4f1"');
+    expect(layout).toContain('<meta name="theme-color" content="#0b0b0d" />');
+    expect(layout).not.toContain('themeColor: "#000000"');
+  });
+
+  it("does not let the theme layer own primary navigation state", () => {
+    const darkTheme = read("../../app/dark-theme.css");
+
+    const sharedThemeSection = darkTheme.slice(0, darkTheme.indexOf("/* Desktop appearance polish"));
+    expect(sharedThemeSection).not.toContain('.nav-item[data-active="true"]');
+    expect(darkTheme).toContain('.sidebar .nav-item[data-active="true"]');
   });
 });
