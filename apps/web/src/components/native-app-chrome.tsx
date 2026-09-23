@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { LIFEOS_CORE_NAVIGATE_EVENT, type AppView } from "@/components/navigation";
 import {
   EDGE_BACK_START_PX,
   gestureIntent,
@@ -13,10 +14,10 @@ const COMPACT_ENTER_PX = 18;
 const COMPACT_EXIT_PX = 8;
 const KEYBOARD_ENTER_PX = 96;
 const KEYBOARD_EXIT_PX = 54;
-const VIEW_IDS = ["today", "todo", "week", "inbox", "settings"] as const;
+const VIEW_IDS: readonly AppView[] = ["week", "upcoming", "todo", "gym", "utd", "more", "settings"];
 const VIEW_HISTORY_LIMIT = 12;
 
-type NativeView = (typeof VIEW_IDS)[number];
+type NativeView = AppView;
 type CoalescedPointerEvent = PointerEvent & {
   getCoalescedEvents?: () => PointerEvent[];
 };
@@ -108,11 +109,11 @@ const RUNTIME_NATIVE_STYLES = `
     z-index: 47;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(255,255,255,.68);
+    border: 1px solid var(--line);
     border-radius: 50%;
-    background: rgba(248,248,244,.78);
-    color: var(--green);
-    box-shadow: 0 8px 22px rgba(25,32,30,.14), inset 0 1px 0 rgba(255,255,255,.9);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--ink);
+    box-shadow: 0 8px 22px color-mix(in srgb, #000 14%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
     backdrop-filter: blur(16px) saturate(150%);
     -webkit-backdrop-filter: blur(16px) saturate(150%);
     opacity: 0;
@@ -130,15 +131,15 @@ const RUNTIME_NATIVE_STYLES = `
     transform: translateX(2px) rotate(45deg);
   }
 
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li) {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li) {
     position: relative;
     overflow: hidden;
     isolation: isolate;
     touch-action: pan-y;
   }
 
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)::before,
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::after {
     position: absolute;
     top: 50%;
     z-index: 3;
@@ -157,31 +158,31 @@ const RUNTIME_NATIVE_STYLES = `
     transition: opacity 80ms ease-out, transform 100ms cubic-bezier(.2,.9,.2,1.08);
   }
 
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)::before {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::before {
     content: attr(data-lifeos-swipe-leading-label);
     left: 8px;
-    background: var(--green);
-    color: white;
-    box-shadow: 0 5px 14px rgba(23,63,56,.2), inset 0 1px 0 rgba(255,255,255,.24);
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 5px 14px color-mix(in srgb, #000 18%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 12%, transparent);
   }
 
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::after {
     content: attr(data-lifeos-swipe-trailing-label);
     right: 8px;
-    border: 1px solid rgba(255,255,255,.7);
-    background: rgba(246,247,242,.9);
-    color: var(--green);
-    box-shadow: 0 5px 14px rgba(25,32,30,.12), inset 0 1px 0 rgba(255,255,255,.9);
+    border: 1px solid var(--line-dark);
+    background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+    color: var(--ink);
+    box-shadow: 0 5px 14px color-mix(in srgb, #000 12%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)[data-lifeos-swipe-direction="leading"]::before,
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)[data-lifeos-swipe-direction="trailing"]::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-direction="leading"]::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-direction="trailing"]::after {
     opacity: 1;
     transform: translate3d(0,-50%,0) scale(1);
   }
 
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)[data-lifeos-swipe-committing="true"]::before,
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)[data-lifeos-swipe-committing="true"]::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-committing="true"]::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-committing="true"]::after {
     transform: translate3d(0,-50%,0) scale(1.06);
   }
 }
@@ -191,8 +192,8 @@ const RUNTIME_NATIVE_STYLES = `
   html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add,
   html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .workspace > .change-receipt,
   html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator,
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)::before,
-  html[data-lifeos-standalone="true"] :where(.task-list > li, .inbox-list > li)::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::after {
     transition: none !important;
   }
 }
@@ -410,22 +411,14 @@ export function NativeAppChrome() {
     };
 
     const performBack = () => {
-      if (!nav) return;
       const target = viewHistory.pop();
       if (!target) {
         syncCanGoBack();
         return;
       }
-      const index = VIEW_IDS.indexOf(target);
-      const button = nav.querySelector<HTMLButtonElement>(`button[data-index="${index}"]`);
-      if (!button) {
-        viewHistory.push(target);
-        syncCanGoBack();
-        return;
-      }
       backTarget = target;
       syncCanGoBack();
-      button.click();
+      window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: target }));
     };
 
     const finishTaskSwipe = (gesture: TaskSwipeGesture, commit: "toggle" | "edit" | null) => {
@@ -443,9 +436,9 @@ export function NativeAppChrome() {
       const actionDelay = commit && !reducedMotion ? 72 : 0;
       window.setTimeout(() => {
         if (commit === "toggle") {
-          gesture.row.querySelector<HTMLButtonElement>(".task-check")?.click();
+          gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-toggle="true"], .task-check')?.click();
         } else if (commit === "edit") {
-          gesture.row.querySelector<HTMLButtonElement>('button[aria-label^="Edit "]')?.click();
+          gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-edit="true"], button[aria-label^="Edit "]')?.click();
         }
       }, actionDelay);
 
@@ -492,9 +485,11 @@ export function NativeAppChrome() {
         return;
       }
 
-      if (event.clientX <= EDGE_BACK_START_PX + 8 || interactiveTarget(target)) return;
-      const row = target.closest<HTMLElement>(".task-list > li, .inbox-list > li");
+      if (event.clientX <= EDGE_BACK_START_PX + 8) return;
+      const row = target.closest<HTMLElement>('[data-lifeos-task-row="true"], .task-list > li, .inbox-list > li');
       if (!row) return;
+      if (target.closest('input, textarea, select, [contenteditable="true"], [data-lifeos-task-toggle="true"], [data-lifeos-task-delete="true"]')) return;
+      if (interactiveTarget(target) && !target.closest('[data-lifeos-task-edit="true"]')) return;
       const content = Array.from(row.children).filter((element): element is HTMLElement => element instanceof HTMLElement);
       if (content.length === 0) return;
       taskSwipeGesture = {
@@ -566,7 +561,7 @@ export function NativeAppChrome() {
         if (intent !== "horizontal") return;
         gesture.locked = true;
         gesture.row.dataset.lifeosSwipeActive = "true";
-        gesture.row.dataset.lifeosSwipeLeadingLabel = gesture.row.dataset.completed === "true" ? "Reopen" : "Complete";
+        gesture.row.dataset.lifeosSwipeLeadingLabel = gesture.row.dataset.lifeosTaskCompleted === "true" ? "Reopen" : "Complete";
         gesture.row.dataset.lifeosSwipeTrailingLabel = "Edit";
         gesture.content.forEach((element) => {
           element.style.willChange = "transform";
