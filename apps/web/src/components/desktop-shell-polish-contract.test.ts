@@ -36,4 +36,16 @@ describe("desktop LifeOS shell polish", () => {
     expect(desktopCss).toContain("border-radius: 16px 0 0 16px;");
   });
 
+  it("keeps desktop light and dark palettes intentionally distinct", () => {
+    const themeCss = read("../app/dark-theme.css");
+
+    expect(themeCss).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]');
+    expect(themeCss).toContain("--paper: #f5f5f2;");
+    expect(themeCss).toContain("--lifeos-desktop-border: rgba(23, 23, 22, .115);");
+    expect(themeCss).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"]');
+    expect(themeCss).toContain("--paper: #0a0a0b;");
+    expect(themeCss).toContain("--surface: #111113;");
+    expect(themeCss).toContain("--lifeos-focus-ring: rgba(244, 244, 245, .14);");
+  });
+
 });
