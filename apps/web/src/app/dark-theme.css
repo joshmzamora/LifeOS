@@ -72,9 +72,9 @@ html[data-lifeos-theme="light"] .mobile-nav-wrap {
 }
 
 html[data-lifeos-theme="light"] .mobile-quick-add {
-  border-color: rgba(0, 0, 0, .08);
-  background: #111;
-  color: #fff;
+  border-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 html[data-lifeos-theme="light"] :is(button, input, select, textarea):focus-visible {
