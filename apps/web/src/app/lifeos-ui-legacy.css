@@ -61,17 +61,9 @@
 @import "./mobile-usability.css";
 
 /*
- * Desktop must resolve last. Several feature/native layers above contain
- * broad selectors that also match desktop markup; importing the PC layers
- * here ensures the desktop hierarchy wins instead of being partially
- * overwritten and collapsing back into a tiny phone-like column.
+ * Desktop geometry and appearance are intentionally resolved once at page
+ * level, after shared presentation. Do not import desktop or theme owners here.
  */
-@import "./desktop-web.css";
-@import "./desktop-web-responsive.css";
-@import "./desktop-core-refinement.css";
-
-/* Appearance behavior only; the palette itself lives in globals.css. */
-@import "./dark-theme.css";
 
 /* Secondary tools keep touch behavior, then resolve onto the shared LifeOS palette. */
 @import "./mobile-secondary-ui.css";
