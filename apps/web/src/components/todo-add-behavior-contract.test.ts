@@ -34,6 +34,10 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain('className={styles.headingAdd}');
     expect(simpleTodo).toContain('function removeCustomClass');
     expect(simpleTodo).toContain('event.key === "Escape"');
+    expect(simpleTodo).toContain('focusComposer(activeCourseId ?? "personal")');
+    expect(simpleTodo).toContain('const targetKey = activeCourseId ?? "personal"');
+    expect(simpleTodo).toContain('const [undoDeleteVisible, setUndoDeleteVisible] = useState(false)');
+    expect(simpleTodo).toContain('undoDeleteVisible && deletedTasks.current.length > 0');
     expect(simpleTodo).toContain('taskModel = useMemo');
   });
 
