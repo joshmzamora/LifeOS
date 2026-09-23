@@ -7,9 +7,10 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile undo receipt visibility", () => {
-  it("does not hide generic undoable change receipts on phones", () => {
-    const css = read("../app/mobile-todo-accessibility.css");
+  it("does not render the retired generic undo receipt UI", () => {
+    const app = read("./lifeos-app.tsx");
 
-    expect(css).not.toContain('.workspace > .change-receipt:has(> button:not(.change-receipt-close))');
+    expect(app).not.toContain('className="change-receipt"');
+    expect(app).not.toContain("undoLastChange");
   });
 });
