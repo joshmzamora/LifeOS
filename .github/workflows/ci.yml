@@ -4,6 +4,8 @@ name: CI
 # and merges do not start GitHub Actions. Run this workflow manually when a
 # hosted production validation is worth the monthly Actions usage.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
