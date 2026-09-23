@@ -357,6 +357,7 @@ describe("Desktop calendar theme contract", () => {
     expect(desktop).toContain("--outlook-canvas: var(--surface);");
     expect(desktop).toContain("--outlook-text: var(--ink);");
     expect(desktop).toContain("--outlook-grid: var(--line);");
+    expect(desktop).toContain("flex-wrap: wrap;");
     expect(desktop).not.toContain("--outlook-canvas: #000000;");
     expect(weekCss).toContain("background: var(--surface-raised);");
     expect(weekCss).toContain("background: var(--surface);");
