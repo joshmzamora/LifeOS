@@ -55,16 +55,16 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
-    --outlook-blue: #ffffff;
-    --outlook-blue-hover: #d9d9d9;
-    --outlook-canvas: #000000;
-    --outlook-chrome: #050505;
-    --outlook-hover: #111111;
-    --outlook-grid: #222222;
-    --outlook-grid-strong: #333333;
-    --outlook-text: #ffffff;
-    --outlook-muted: #a3a3a3;
-    --outlook-today: #ffffff;
+    --outlook-blue: var(--ink);
+    --outlook-blue-hover: color-mix(in srgb, var(--ink) 82%, var(--surface));
+    --outlook-canvas: var(--surface);
+    --outlook-chrome: var(--paper-deep);
+    --outlook-hover: var(--surface-raised);
+    --outlook-grid: var(--line);
+    --outlook-grid-strong: var(--line-dark);
+    --outlook-text: var(--ink);
+    --outlook-muted: var(--ink-soft);
+    --outlook-today: var(--ink);
     width: 100%;
     max-width: none;
     gap: 0;
@@ -438,18 +438,18 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="work"] {
-    --calendar-color: #d9d9d9;
-    background: color-mix(in srgb, #d9d9d9 10%, var(--outlook-canvas));
+    --calendar-color: var(--fixed);
+    background: color-mix(in srgb, var(--fixed) 10%, var(--outlook-canvas));
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="personal"] {
-    --calendar-color: #b8b8b8;
-    background: color-mix(in srgb, #b8b8b8 9%, var(--outlook-canvas));
+    --calendar-color: var(--flexible);
+    background: color-mix(in srgb, var(--flexible) 9%, var(--outlook-canvas));
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="chores"] {
-    --calendar-color: #8f8f8f;
-    background: color-mix(in srgb, #8f8f8f 9%, var(--outlook-canvas));
+    --calendar-color: var(--optional);
+    background: color-mix(in srgb, var(--optional) 9%, var(--outlook-canvas));
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event:hover {
@@ -493,14 +493,14 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowLine"] {
     height: 1px;
-    background: #ffffff;
+    background: var(--outlook-today);
     box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowLine"] span {
     width: 7px;
     height: 7px;
-    background: #ffffff;
+    background: var(--outlook-today);
   }
 
   /* Outlook's desktop calendar does not append a selected-day card under the
