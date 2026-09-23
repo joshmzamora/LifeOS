@@ -7,7 +7,7 @@ function read(relativeUrl: string): string {
 }
 
 function mobileCss(): string {
-  return `${read("../app/mobile-first.css")}\n${read("../app/mobile-first/refinement.css")}`;
+  return read("../app/mobile-first.css");
 }
 
 describe("LifeOS mobile-first UI", () => {
@@ -21,7 +21,8 @@ describe("LifeOS mobile-first UI", () => {
     expect(page).not.toContain("mobile-calendar-polish.css");
     expect(page).not.toContain("mobile-calendar-day.css");
     expect(entrypoint).toContain('@import "../mobile-first.css"');
-    expect(entrypoint).toContain('@import "./refinement.css"');
+    expect(entrypoint).not.toContain("refinement.css");
+    expect(entrypoint).not.toContain("mobile-polish.css");
   });
 
   it("defines a safe-area-aware mobile shell and persistent navigation boundary", () => {

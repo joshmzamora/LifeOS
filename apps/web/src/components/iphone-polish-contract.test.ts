@@ -8,7 +8,7 @@ function read(relativeUrl: string): string {
 
 describe("iPhone LifeOS polish", () => {
   it("keeps the standalone phone shell safe-area aware and readable", () => {
-    const css = read("../app/mobile-first/mobile-polish.css");
+    const css = read("../app/mobile-first.css");
 
     expect(css).toContain("/* iPhone polish: denser native chrome, calmer sheets, stronger readability. */");
     expect(css).toContain("@media (max-width: 480px)");
