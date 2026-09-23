@@ -7,6 +7,53 @@
  */
 
 @media (min-width: 900px) {
+  /* Desktop calendar owns the available workspace. Keep all desktop calendar
+     geometry here so component CSS only supplies the cross-platform baseline. */
+  html[data-lifeos-desktop-web="true"],
+  html[data-lifeos-desktop-web="true"] body,
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="week"] {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="week"] .workspace {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px clamp(24px, 2.4vw, 44px) 16px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="week"] [data-week-calendar="true"] {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    flex: 1 1 auto;
+    gap: 0;
+    margin: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="calendarWorkspace"] {
+    min-height: 0;
+    flex: 1 1 auto;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] aside[aria-label="Tasks synced with To Do"] {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
     --outlook-blue: #ffffff;
     --outlook-blue-hover: #d9d9d9;
@@ -62,7 +109,7 @@
     min-width: 108px;
     border-color: var(--outlook-blue);
     background: var(--outlook-blue);
-    color: white;
+    color: var(--outlook-canvas);
     font-weight: 650;
   }
 
@@ -278,7 +325,7 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-today="true"] > strong {
     background: var(--outlook-today);
-    color: white;
+    color: var(--outlook-canvas);
     box-shadow: none;
   }
 
@@ -319,8 +366,11 @@
 
   /* Hour grid ---------------------------------------------------------- */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"] {
-    height: clamp(620px, calc(100dvh - 176px), 1040px);
+    min-height: 0;
+    height: auto;
+    flex: 1 1 auto;
     overflow: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--outlook-grid-strong) transparent;
   }
@@ -471,9 +521,10 @@
   /* Focused day is the primary working surface: let it fill the viewport instead
      of falling back to the smaller CSS-module 66vh timeline. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"] {
-    height: calc(100dvh - 154px);
-    min-height: 680px;
+    min-height: 0;
+    height: auto;
     max-height: none;
+    flex: 1 1 auto;
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="dayStrip"] {
