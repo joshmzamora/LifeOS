@@ -38,12 +38,9 @@ html body .workspace .unified-more-view > .unified-section-header {
 }
 html body .workspace .unified-more-list { display: grid; grid-template-columns: 1fr; gap: 0; max-width: 900px; }
 html body .app-shell .nav-item { font-family: var(--sans); font-weight: 600; box-shadow: none; }
-html[data-lifeos-theme] body .app-shell .nav-item[data-active="true"] {
-  color: var(--green) !important;
-  background: var(--green-soft);
-}
-html body .app-shell .nav-item::before { display: none !important; }
 html body .app-shell .nav-item svg { width: 21px; height: 21px; }
+/* Navigation state belongs to the platform owner: desktop-web.css on desktop
+   and navigation-simple.module.css/mobile-first on phones. */
 /* The same compact tablet tabs on all screens; only available width changes. */
 html body .workspace .unified-campus-view nav[aria-label="UTD sections"] {
   display: flex;
