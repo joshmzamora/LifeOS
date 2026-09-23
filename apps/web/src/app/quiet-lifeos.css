@@ -358,7 +358,7 @@ body,
 }
 
 html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
-  background: color-mix(in srgb, white 9%, transparent);
+  background: var(--surface-raised);
   color: var(--ink);
 }
 
