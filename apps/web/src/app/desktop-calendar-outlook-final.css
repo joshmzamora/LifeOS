@@ -823,3 +823,52 @@
 
 
 }
+
+
+@media (min-width: 900px) and (max-width: 1280px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-calendar-toolbar {
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-date-title {
+    flex: 1 1 160px;
+    max-width: 240px;
+    font-size: 17px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-toolbar-spacer {
+    display: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    flex: 1 1 170px;
+    width: auto;
+    min-width: 150px;
+    max-width: 220px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
+    min-width: 62px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1060px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    display: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-new-event {
+    min-width: 96px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle {
+    min-width: 38px;
+    width: 38px;
+    padding-inline: 0;
+    gap: 0;
+    font-size: 0;
+  }
+}
