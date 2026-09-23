@@ -150,8 +150,8 @@
 
   html[data-lifeos-desktop-web="true"] .today-view .day-chip[data-selected="true"] {
     border-color: transparent;
-    background: var(--green);
-    color: white;
+    background: var(--ink);
+    color: var(--paper);
     box-shadow: none;
   }
 
