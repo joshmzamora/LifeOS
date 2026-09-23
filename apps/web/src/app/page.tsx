@@ -27,22 +27,6 @@ import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
 
-const APPEARANCE_INIT = `(() => {
-  try {
-    const value = localStorage.getItem("lifeos.appearance.v1");
-    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
-    const resolved = appearance === "system"
-      ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-      : appearance;
-    const root = document.documentElement;
-    root.dataset.lifeosAppearance = appearance;
-    root.dataset.lifeosTheme = resolved;
-    root.style.colorScheme = resolved;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0d" : "#f4f4f1");
-  } catch {}
-})();`;
-
 const ROOMMATES_MIGRATION = `(() => {
   try {
     const key = "lifeos.simple-todo.active-tab.v1";
@@ -54,7 +38,6 @@ const ROOMMATES_MIGRATION = `(() => {
 export default function Home() {
   return (
     <>
-      <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <script id="lifeos-roommates-migration" dangerouslySetInnerHTML={{ __html: ROOMMATES_MIGRATION }} />
       <AppearanceController />
       <PersonalProfileBootstrap />
