@@ -45,7 +45,6 @@ html[data-lifeos-theme="light"] .sidebar-add:hover {
   color: var(--paper);
 }
 
-html[data-lifeos-theme="light"] .nav-item:hover,
 html[data-lifeos-theme="light"] .sidebar-add,
 html[data-lifeos-theme="light"] .day-chip:hover {
   background: var(--surface-raised);
@@ -114,7 +113,6 @@ html[data-lifeos-theme="dark"] .sidebar-add:hover {
   color: var(--paper);
 }
 
-html[data-lifeos-theme="dark"] .nav-item:hover,
 html[data-lifeos-theme="dark"] .sidebar-add,
 html[data-lifeos-theme="dark"] .day-chip:hover {
   background: var(--surface-raised);
