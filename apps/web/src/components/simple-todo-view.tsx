@@ -490,7 +490,8 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       if (tab !== "tasks") return;
       event.preventDefault();
       const targetKey = activeCourseId ?? "personal";
-      focusComposer(targetKey);
+      if (targetKey === "personal") setPersonalComposerOpen(true);
+      window.requestAnimationFrame(() => draftInputRefs.current[targetKey]?.focus());
     }
 
     window.addEventListener("keydown", handleQuickAdd);
