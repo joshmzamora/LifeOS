@@ -7,11 +7,10 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile routine accessibility", () => {
-  it("keeps routine actions and weekday selectors at the mobile touch-target floor", () => {
-    const css = read("../app/mobile-routine-accessibility.css");
+  it("keeps the standalone routine add action touch-safe in the component owner", () => {
+    const css = read("./routine-management.module.css");
 
-    expect(css).toContain('[class*="routine-management_routineActions"] button');
-    expect(css).toContain('[class*="routine-management_days"] span');
-    expect(css).toContain("min-height: 44px !important;");
+    expect(css).toContain(':global(html[data-lifeos-standalone="true"])');
+    expect(css).toContain("min-height: 44px;");
   });
 });
