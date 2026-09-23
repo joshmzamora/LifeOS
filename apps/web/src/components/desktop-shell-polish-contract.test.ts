@@ -26,26 +26,38 @@ describe("desktop LifeOS shell polish", () => {
     expect(utdCss).toContain("@media (max-width: 600px)");
   });
 
-  it("lets each desktop sidebar row own the full remaining click area", () => {
+  it("keeps desktop sidebar rows full-width without the old edge-to-edge active slab", () => {
     const desktopCss = read("../app/desktop-web.css");
+    const navigationCss = read("./navigation-simple.module.css");
 
-    expect(desktopCss).toContain("width: calc(100% + 14px);");
-    expect(desktopCss).toContain("margin-right: -14px;");
     expect(desktopCss).toContain("width: 100%;");
-    expect(desktopCss).toContain("min-height: 50px;");
-    expect(desktopCss).toContain("border-radius: 16px 0 0 16px;");
+    expect(desktopCss).toContain("margin-right: 0;");
+    expect(desktopCss).toContain("min-height: 46px;");
+    expect(desktopCss).toContain("border-radius: 10px;");
+    expect(desktopCss).toContain("box-shadow: inset 2px 0 0 var(--ink);");
+    expect(navigationCss).not.toContain("var(--green-soft) 72%, white");
   });
 
   it("keeps desktop light and dark palettes intentionally distinct", () => {
     const themeCss = read("../app/dark-theme.css");
 
     expect(themeCss).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]');
-    expect(themeCss).toContain("--paper: #f5f5f2;");
-    expect(themeCss).toContain("--lifeos-desktop-border: rgba(23, 23, 22, .115);");
+    expect(themeCss).toContain("--paper: #f4f4f1;");
+    expect(themeCss).toContain("--lifeos-desktop-border: rgba(23, 23, 22, .13);");
     expect(themeCss).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"]');
-    expect(themeCss).toContain("--paper: #0a0a0b;");
-    expect(themeCss).toContain("--surface: #111113;");
-    expect(themeCss).toContain("--lifeos-focus-ring: rgba(244, 244, 245, .14);");
+    expect(themeCss).toContain("--paper: #0b0b0d;");
+    expect(themeCss).toContain("--surface: #131316;");
+    expect(themeCss).toContain("--lifeos-focus-ring: rgba(243, 243, 244, .16);");
+  });
+
+  it("keeps To Do surfaces and status indicators theme-safe", () => {
+    const todoCss = read("./simple-todo-view.module.css");
+
+    expect(todoCss).toContain("background: var(--surface);");
+    expect(todoCss).toContain("border: 1px solid var(--line);");
+    expect(todoCss).toContain("background: var(--surface-raised);");
+    expect(todoCss).toContain("background: var(--ink);");
+    expect(todoCss).not.toContain("background: rgba(255, 255, 255, .38);");
   });
 
 });
