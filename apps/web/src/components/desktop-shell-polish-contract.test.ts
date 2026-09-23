@@ -60,4 +60,37 @@ describe("desktop LifeOS shell polish", () => {
     expect(todoCss).not.toContain("background: rgba(255, 255, 255, .38);");
   });
 
+
+  it("loads shared presentation before platform owners and resolves theme last", () => {
+    const page = read("../app/page.tsx");
+    const legacy = read("../app/lifeos-ui-legacy.css");
+    const shared = read("../app/shared-presentation.css");
+
+    const sharedIndex = page.indexOf('import "./shared-presentation.css";');
+    const mobileIndex = page.indexOf('import "./mobile-first/index.css";');
+    const desktopIndex = page.indexOf('import "./desktop-web.css";');
+    const themeIndex = page.indexOf('import "./dark-theme.css";');
+
+    expect(sharedIndex).toBeGreaterThanOrEqual(0);
+    expect(sharedIndex).toBeLessThan(mobileIndex);
+    expect(mobileIndex).toBeLessThan(desktopIndex);
+    expect(desktopIndex).toBeLessThan(themeIndex);
+    expect(legacy).not.toContain('@import "./desktop-web.css";');
+    expect(legacy).not.toContain('@import "./dark-theme.css";');
+    expect(shared).not.toContain('.nav-item::before { display: none !important; }');
+    expect(shared).not.toContain('.nav-item[data-active="true"]');
+  });
+
+  it("avoids hard-coded black and white selected states in shared navigation surfaces", () => {
+    const unified = read("../app/unified-lifeos.css");
+    const native = read("../app/native-ui-clean.css");
+    const core = read("../app/desktop-core-refinement.css");
+
+    expect(unified).not.toContain('background: #fff;');
+    expect(unified).not.toContain('color: #000;');
+    expect(native).not.toContain('background: #fff;\n    color: #000;');
+    expect(core).toContain('background: var(--surface-raised);');
+    expect(core).toContain('box-shadow: inset 2px 0 0 var(--ink);');
+  });
+
 });
