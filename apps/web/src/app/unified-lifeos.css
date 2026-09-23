@@ -75,9 +75,9 @@
 
 .unified-more-tabs button[data-active="true"],
 .four-part-embedded-tabs button[data-active="true"] {
-  background: #fff;
-  color: #000;
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--green) 20%, transparent);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .unified-more-view > .view,
@@ -202,9 +202,9 @@
 }
 
 .tracker-template-grid button[data-selected="true"] .tracker-template-check {
-  border-color: var(--green);
-  background: #fff;
-  color: #000;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .tracker-setup-actions {
@@ -231,9 +231,9 @@
 }
 
 .tracker-start-selected {
-  border-color: var(--green) !important;
-  background: var(--green);
-  color: white;
+  border-color: var(--ink) !important;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .tracker-start-selected:disabled {
@@ -288,8 +288,8 @@
   }
 
   html[data-lifeos-theme="dark"] .mobile-nav-wrap .nav-item[data-active="true"] {
-    background: #fff;
-    color: #000;
+    background: transparent;
+    color: var(--ink);
   }
 
   .unified-section-header {
