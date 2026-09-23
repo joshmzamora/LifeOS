@@ -8,7 +8,7 @@ function read(relativeUrl: string): string {
 describe("desktop Calendar experience", () => {
   it("uses one calendar scroll surface and a bounded To Do preview", () => {
     const week = read("./week-view.tsx");
-    const css = read("../app/desktop-calendar-experience.css");
+    const css = read("../app/desktop-calendar-outlook-final.css");
 
     expect(week).toContain("taskPanelTasks.slice(0, 6)");
     expect(week).toContain("View all ${openCalendarTasks.length} tasks");
@@ -61,7 +61,7 @@ describe("desktop Calendar experience", () => {
 
   it("keeps Event and Task creation on the same desktop composer without stale form state", () => {
     const sheet = read("./add-item-sheet.tsx");
-    const css = read("../app/desktop-calendar-experience.css");
+    const css = read("../app/desktop-calendar-outlook-final.css");
     const itemCss = read("./item-management.module.css");
 
     expect(sheet).toContain("setDraft(readFormDraft(itemDraftStorageKey(nextKind)))");
@@ -78,7 +78,7 @@ describe("desktop Calendar experience", () => {
 
   it("renders a desktop-native event composer with explicit actions", () => {
     const sheet = read("./add-item-sheet.tsx");
-    const css = read("../app/desktop-calendar-experience.css");
+    const css = read("../app/desktop-calendar-outlook-final.css");
 
     expect(sheet).toContain('data-editor-kind={kind} data-editor-stage="details"');
     expect(sheet).toContain('placeholder={kind === "event" ? "Event title" : "Task title"}');
@@ -283,7 +283,8 @@ describe("Focused-day desktop sizing and fast entry", () => {
     expect(desktop).not.toContain('section[aria-label="Week calendar"]');
     expect(desktop).toContain('section[class*="calendarShell"]');
     expect(desktop).toContain('section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"]');
-    expect(desktop).toContain('height: calc(100dvh - 154px);');
+    expect(desktop).toContain('height: auto;');
+    expect(desktop).toContain('flex: 1 1 auto;');
   });
 });
 
