@@ -26,6 +26,21 @@ This file is the persistent working contract for Codex and other coding agents i
 - For a bug, fix the root cause before polishing symptoms around it.
 - Do not repeatedly reread or re-search files already understood unless new evidence invalidates the current diagnosis.
 
+## CSS ownership
+
+For UI work, start with the canonical owner below. Do not search or create alternate root-level polish layers unless the owner cannot express the requirement.
+
+- `globals.css`: reset, base tokens, and primitive shell defaults.
+- `shared-presentation.css`: cross-surface presentation shared by desktop and mobile.
+- `mobile-first.css`: canonical phone shell, responsive layout, navigation, density, and cross-surface phone polish.
+- `mobile-compat-*.css`: frozen compatibility baseline preserving historical behavior. Do not add new styling here. If a rule needs active development, migrate that rule to its component module or `mobile-first.css` and remove it from the compatibility bundle.
+- Component `*.module.css`: canonical feature styling for To Do, Calendar internals, UTD, Settings, Notes, Gym, and other feature-specific surfaces.
+- `desktop-web.css`: canonical general desktop shell and desktop presentation.
+- `desktop-calendar-outlook-final.css`: canonical desktop Calendar geometry and Outlook-style presentation.
+- `dark-theme.css`: theme tokens and genuinely theme-specific paint. Do not use it to take ownership of navigation, layout, or interaction behavior.
+
+Do not reintroduce `desktop-web-responsive.css`, `desktop-core-refinement.css`, `quiet-lifeos.css`, `lifeos-ui-legacy.css`, or nested mobile refinement/polish entrypoints. Adding a new root-level CSS file requires a clear ownership reason and an update to the CSS ownership contract test.
+
 ## Validation
 
 - Turn the request into a small acceptance matrix before implementation: relevant views/surfaces, themes, breakpoints, and critical interactions.
