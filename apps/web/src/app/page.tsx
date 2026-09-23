@@ -15,8 +15,6 @@ import "./mobile-first/index.css";
 import "./mobile-todo-breakpoint.css";
 import "./todo-minimal-mobile.css";
 import "./desktop-web.css";
-import "./desktop-web-responsive.css";
-import "./desktop-core-refinement.css";
 import "./desktop-calendar-outlook-final.css";
 import "./dark-theme.css";
 import { AppearanceController } from "@/components/appearance-controller";
