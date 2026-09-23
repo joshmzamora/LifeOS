@@ -462,7 +462,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   }
 
   function focusTaskComposer() {
-    focusComposer("personal");
+    focusComposer(activeCourseId ?? "personal");
   }
 
   useEffect(() => {
@@ -489,14 +489,13 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       if (target instanceof HTMLElement && target.closest("input, textarea, select, button, [contenteditable='true']")) return;
       if (tab !== "tasks") return;
       event.preventDefault();
-      setActiveCourseId(null);
-      setPersonalComposerOpen(true);
-      window.requestAnimationFrame(() => draftInputRefs.current.personal?.focus());
+      const targetKey = activeCourseId ?? "personal";
+      focusComposer(targetKey);
     }
 
     window.addEventListener("keydown", handleQuickAdd);
     return () => window.removeEventListener("keydown", handleQuickAdd);
-  }, [tab]);
+  }, [activeCourseId, tab]);
 
   async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
@@ -571,15 +570,17 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           <span>{task.title}</span>
           {metadata && <small>{metadata}</small>}
         </button>}
-        <button
-          className={styles.deleteTask}
-          type="button"
-          aria-label={`Delete ${task.title}`}
-          title="Delete task"
-          onClick={() => void onDeleteTask(task.id)}
-        >
-          <Trash2 aria-hidden="true" size={14} strokeWidth={1.8} />
-        </button>
+        {editingId !== task.id ? (
+          <button
+            className={styles.deleteTask}
+            type="button"
+            aria-label={`Delete ${task.title}`}
+            title="Delete task"
+            onClick={() => void onDeleteTask(task.id)}
+          >
+            <Trash2 aria-hidden="true" size={14} strokeWidth={1.8} />
+          </button>
+        ) : <span className={styles.rowActionSpacer} aria-hidden="true" />}
       </li>
     );
   }
