@@ -34,12 +34,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#0b0b0d" />
+      </head>
       <body>
         <Script id="lifeos-mobile-app-mode" strategy="beforeInteractive">
           {`(() => {
