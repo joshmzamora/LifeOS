@@ -2375,7 +2375,7 @@
 }
 
 .monthAdd:hover {
-  background: #171717;
+  background: var(--surface-raised);
   color: var(--ink);
 }
 
