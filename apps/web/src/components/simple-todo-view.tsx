@@ -786,7 +786,11 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                   <button type="button" disabled={!classDraft.trim()} onClick={addClass}>Add</button>
                   <button type="button" onClick={() => setAddingClass(false)}>Cancel</button>
                 </div>
-              ) : null}
+              ) : (
+                <button className={styles.addClassInline} type="button" onClick={openClassComposer}>
+                  <Plus aria-hidden="true" size={13} /> Add class
+                </button>
+              )}
             </div>
           </section>
         </main>
