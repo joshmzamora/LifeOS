@@ -40,8 +40,7 @@ html[data-lifeos-theme="light"] .sidebar {
 
 html[data-lifeos-theme="light"] .brand-mark,
 html[data-lifeos-theme="light"] .add-button,
-html[data-lifeos-theme="light"] .sidebar-add:hover,
-html[data-lifeos-theme="light"] .nav-item[data-active="true"] {
+html[data-lifeos-theme="light"] .sidebar-add:hover {
   background: var(--ink);
   color: var(--paper);
 }
@@ -110,8 +109,7 @@ html[data-lifeos-theme="dark"] .sidebar {
 
 html[data-lifeos-theme="dark"] .brand-mark,
 html[data-lifeos-theme="dark"] .add-button,
-html[data-lifeos-theme="dark"] .sidebar-add:hover,
-html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
+html[data-lifeos-theme="dark"] .sidebar-add:hover {
   background: var(--ink);
   color: var(--paper);
 }
