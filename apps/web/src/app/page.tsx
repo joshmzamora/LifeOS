@@ -36,7 +36,7 @@ const APPEARANCE_INIT = `(() => {
     root.dataset.lifeosTheme = resolved;
     root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a0a0b" : "#f5f5f2");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0d" : "#f4f4f1");
   } catch {}
 })();`;
 
