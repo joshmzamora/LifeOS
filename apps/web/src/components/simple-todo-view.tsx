@@ -197,6 +197,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const [classDraft, setClassDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const deletedTasks = useRef<Task[]>([]);
@@ -251,7 +252,10 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     if (!task) return;
 
     if (task.completed) {
-      void mutate("update", id, { completed: false }).catch(error => setMessage(error.message));
+      void mutate("update", id, { completed: false }).catch(error => {
+        setUndoDeleteVisible(false);
+        setMessage(error.message);
+      });
       return;
     }
 
@@ -264,7 +268,10 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
 
     window.setTimeout(() => {
       void mutate("update", id, { completed: true })
-        .catch(error => setMessage(error.message))
+        .catch(error => {
+          setUndoDeleteVisible(false);
+          setMessage(error.message);
+        })
         .finally(() => setCompletingIds(current => {
           const next = new Set(current);
           next.delete(id);
@@ -279,10 +286,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     deletedTasks.current.push(task);
     try {
       await mutate("delete", id, {});
+      setUndoDeleteVisible(true);
       setMessage(`Deleted “${task.title}”`);
     } catch (error) {
       const latest = deletedTasks.current.at(-1);
       if (latest?.id === id) deletedTasks.current.pop();
+      setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "Could not delete task.");
     }
   }, [mutate, tasksById]);
@@ -293,9 +302,11 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     try {
       // Re-create with a fresh id so undo never depends on a deleted id being reusable server-side.
       await mutate("create", crypto.randomUUID(), task);
+      setUndoDeleteVisible(false);
       setMessage(`Restored “${task.title}”`);
     } catch (error) {
       deletedTasks.current.push(task);
+      setUndoDeleteVisible(true);
       setMessage(error instanceof Error ? error.message : "Could not restore task.");
     }
   }, [mutate]);
@@ -401,6 +412,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       await Promise.all([...updates.values()].map(({ task, list, order }) =>
         mutate("update", task.id, { notes: placedNotes(task, list, order) })));
     } catch (error) {
+      setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "Could not move task.");
     } finally {
       setDraggingId(null);
@@ -445,6 +457,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   function removeCustomClass(course: CourseSection, openTasks: number) {
     if (!course.id.startsWith("custom-")) return;
     if (openTasks > 0) {
+      setUndoDeleteVisible(false);
       setMessage(`Move or finish ${openTasks} task${openTasks === 1 ? "" : "s"} in ${course.code} first.`);
       return;
     }
@@ -458,6 +471,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       delete nextDrafts[course.id];
       return nextDrafts;
     });
+    setUndoDeleteVisible(false);
     setMessage(`Removed ${course.code}.`);
   }
 
@@ -502,6 +516,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const title = text.trim();
     if (!title || busy === draftKey) return;
     setBusy(draftKey);
+    setUndoDeleteVisible(false);
     setMessage(null);
     try {
       await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
@@ -518,6 +533,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         draftInputRefs.current[draftKey]?.focus();
       });
     } catch (error) {
+      setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "That task could not be added.");
     } finally {
       setBusy(null);
@@ -565,7 +581,10 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         </button>
         {editingId === task.id ? <input className={styles.inlineTitle} autoFocus value={editingTitle} maxLength={500} aria-label="Edit task title" onChange={event => setEditingTitle(event.target.value)} onBlur={() => {
           if (editingTitle.trim() && editingTitle.trim() !== task.title) {
-            void mutate("update", task.id, { title: editingTitle }).then(() => setEditingId(null)).catch(error => setMessage(error.message));
+            void mutate("update", task.id, { title: editingTitle }).then(() => setEditingId(null)).catch(error => {
+              setUndoDeleteVisible(false);
+              setMessage(error.message);
+            });
           } else setEditingId(null);
         }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
           <span>{task.title}</span>
@@ -649,12 +668,15 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const personalOpenCount = taskModel.personalOpenCount;
   const academicOpenCount = taskModel.academicOpenCount;
   const completedTasks = taskModel.completed;
-  const undoAvailable = deletedTasks.current.length > 0;
+  const undoAvailable = undoDeleteVisible && deletedTasks.current.length > 0;
   const saved = shared.status.startsWith("All changes saved");
 
   useEffect(() => {
-    if (!message || undoAvailable) return;
-    const timer = window.setTimeout(() => setMessage(null), 2400);
+    if (!message) return;
+    const timer = window.setTimeout(() => {
+      setMessage(null);
+      setUndoDeleteVisible(false);
+    }, undoAvailable ? 6000 : 2400);
     return () => window.clearTimeout(timer);
   }, [message, undoAvailable]);
 
