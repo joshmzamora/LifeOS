@@ -15,7 +15,10 @@ describe("appearance theme color contract", () => {
 
     expect(darkTheme).toContain("--paper: #f4f4f1;");
     expect(darkTheme).toContain("--paper: #0b0b0d;");
-    expect(page).toContain('resolved === "dark" ? "#0b0b0d" : "#f4f4f1"');
+    expect(layout).toContain('resolved === "dark" ? "#0b0b0d" : "#f4f4f1"');
+    expect(layout).toContain('id="lifeos-appearance-init"');
+    expect(layout).toContain('strategy="beforeInteractive"');
+    expect(page).not.toContain("APPEARANCE_INIT");
     expect(appearance).toContain('dark: "#0b0b0d"');
     expect(appearance).toContain('light: "#f4f4f1"');
     expect(layout).toContain('<meta name="theme-color" content="#0b0b0d" />');
