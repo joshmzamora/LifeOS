@@ -11,6 +11,7 @@ describe("unified LifeOS product shell", () => {
     const page = read("../app/page.tsx");
     const navigation = read("./navigation.tsx");
     const app = read("./lifeos-app.tsx");
+    const unifiedMobileNavigation = read("./unified-mobile-navigation.tsx");
 
     expect(page).toContain("<LifeOSApp />");
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
@@ -29,7 +30,7 @@ describe("unified LifeOS product shell", () => {
     expect(app).not.toContain('activeView === "track"');
     expect(app).toContain('activeView === "more"');
     expect(app).toContain('changeActiveView("todo")');
-    expect(app).toContain('lifeos:open-profiles');
+    expect(unifiedMobileNavigation).toContain('lifeos:open-profiles');
     expect(app).toContain('changeActiveView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
