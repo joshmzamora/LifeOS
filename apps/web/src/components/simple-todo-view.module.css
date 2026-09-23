@@ -240,6 +240,14 @@
   opacity: 1;
 }
 
+.courseHeadingRow {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px auto;
+  align-items: center;
+  gap: 2px;
+}
+
 .courseHeading {
   width: 100%;
   min-height: 32px;
@@ -288,6 +296,47 @@
   white-space: nowrap;
 }
 
+.headingAdd,
+.removeSection {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  opacity: .38;
+  cursor: pointer;
+  transition: opacity 90ms ease, background 90ms ease, color 90ms ease, transform 90ms ease;
+}
+
+.headingAdd:hover,
+.headingAdd:focus-visible,
+.removeSection:hover,
+.removeSection:focus-visible {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+  opacity: 1;
+}
+
+.headingAdd:active,
+.removeSection:active {
+  transform: scale(.9);
+}
+
+.groupHeading .headingAdd {
+  margin-left: -2px;
+}
+
+.section:hover .headingAdd,
+.section:focus-within .headingAdd,
+.section:hover .removeSection,
+.section:focus-within .removeSection {
+  opacity: .72;
+}
+
 .sectionCount {
   display: inline-flex;
   min-width: 21px;
@@ -322,7 +371,7 @@
   display: grid;
   width: fit-content;
   max-width: 100%;
-  grid-template-columns: 24px auto;
+  grid-template-columns: 24px minmax(0, auto) 28px;
   gap: 4px;
   align-items: center;
   min-height: 36px;
@@ -364,8 +413,8 @@
 }
 
 .item:has(.inlineTitle) {
-  width: min(520px, 100%);
-  grid-template-columns: 24px minmax(0, 1fr);
+  width: min(560px, 100%);
+  grid-template-columns: 24px minmax(0, 1fr) 28px;
 }
 
 .check {
@@ -409,6 +458,39 @@
 .item[data-done="true"] .check::before {
   border-color: var(--ink);
   background: var(--ink);
+}
+
+.deleteTask {
+  width: 28px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  opacity: 0;
+  cursor: pointer;
+  transform: scale(.92);
+  transition: opacity 90ms ease, background 90ms ease, color 90ms ease, transform 90ms ease;
+}
+
+.item:hover .deleteTask,
+.item:focus-within .deleteTask {
+  opacity: .48;
+  transform: scale(1);
+}
+
+.deleteTask:hover,
+.deleteTask:focus-visible {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  opacity: 1 !important;
+}
+
+.deleteTask:active {
+  transform: scale(.86) !important;
 }
 
 .itemText {
