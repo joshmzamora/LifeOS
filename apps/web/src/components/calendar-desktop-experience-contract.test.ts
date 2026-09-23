@@ -329,7 +329,8 @@ describe("Zero-click focused calendar flow", () => {
     expect(week).toContain("const laneWidth = focused ? regionWidth");
     expect(week).toContain("left: \"calc(99% - 92px)\"");
     expect(css).toContain("var(--week-hour-height, 64px)");
-    expect(desktop).toContain("height: calc(100dvh - 154px);");
+    expect(desktop).toContain("height: auto;");
+    expect(desktop).toContain("flex: 1 1 auto;");
   });
 });
 
