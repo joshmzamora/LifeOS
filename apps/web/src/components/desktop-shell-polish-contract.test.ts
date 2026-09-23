@@ -79,6 +79,9 @@ describe("desktop LifeOS shell polish", () => {
     expect(legacy).not.toContain('@import "./dark-theme.css";');
     expect(shared).not.toContain('.nav-item::before { display: none !important; }');
     expect(shared).not.toContain('.nav-item[data-active="true"]');
+    const theme = read("../app/dark-theme.css");
+    const sharedThemeSection = theme.slice(0, theme.indexOf("/* Desktop appearance polish"));
+    expect(sharedThemeSection).not.toContain('.nav-item[data-active="true"]');
   });
 
   it("avoids hard-coded black and white selected states in shared navigation surfaces", () => {
