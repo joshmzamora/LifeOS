@@ -848,7 +848,11 @@ export function WeekView({
     const nextDays = getWeekDays(target, preferences.weekStartsOn);
     const nextIndex = Math.max(0, nextDays.findIndex((day) => isSameLocalDay(day, target)));
     setSelectedDayIndex(nextIndex);
+    setFocusedDayIndex(null);
+    setShowUpcoming(false);
+    setTaskPanelOpen(false);
     setWholeDay(false);
+    saveWeekMode("calendar");
     saveWholeDay(false);
   }
 
@@ -918,15 +922,17 @@ export function WeekView({
     const nextDays = getWeekDays(next, preferences.weekStartsOn);
     const index = nextDays.findIndex((day) => isSameLocalDay(day, next));
     const nextIndex = Math.max(0, index);
+
+    setMode("calendar");
+    setCalendarScale("week");
     setSelectedDayIndex(nextIndex);
-    if (desktopCalendarLayout && calendarScale === "week") {
-      setFocusedDayIndex(nextIndex);
-      setShowUpcoming(true);
-      setTaskPanelOpen(false);
-      autoScrolledWeek.current = null;
-    } else if (calendarScale === "month") {
-      setFocusedDayIndex(null);
-    }
+    setFocusedDayIndex(desktopCalendarLayout ? nextIndex : null);
+    setShowUpcoming(desktopCalendarLayout);
+    setTaskPanelOpen(false);
+    setWholeDay(false);
+    saveWeekMode("calendar");
+    saveWholeDay(false);
+    autoScrolledWeek.current = null;
     setEventPreview(null);
     setSlotDraft(null);
     setWeekDirection(null);
