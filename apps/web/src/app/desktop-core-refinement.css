@@ -252,7 +252,7 @@
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-add="true"]:hover {
-    background: color-mix(in srgb, var(--green) 90%, black);
+    background: color-mix(in srgb, var(--ink) 88%, var(--paper));
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
