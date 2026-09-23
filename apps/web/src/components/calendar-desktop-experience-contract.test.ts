@@ -338,13 +338,14 @@ describe("Zero-click focused calendar flow", () => {
 describe("Desktop calendar navigation state", () => {
   it("lets Today leave month mode and lets Week leave focused-day mode", () => {
     const week = read("./week-view.tsx");
+    const today = week.slice(week.indexOf("function jumpToday()"), week.indexOf("function selectDay("));
+    const scale = week.slice(week.indexOf("function changeCalendarScale"), week.indexOf("function toggleUpcomingOverlay"));
 
-    expect(week).toContain('function jumpToday()');
-    expect(week).toContain('setCalendarScale("week")');
-    expect(week).toContain('setFocusedDayIndex(desktopCalendarLayout ? nextIndex : null)');
-    expect(week).toContain('function changeCalendarScale(nextScale: CalendarScale');
-    expect(week).toContain('setFocusedDayIndex(null)');
-    expect(week).toContain('setShowUpcoming(false)');
+    expect(today).toContain('setCalendarScale("week")');
+    expect(today).toContain('setFocusedDayIndex(desktopCalendarLayout ? nextIndex : null)');
+    expect(today).toContain('setShowUpcoming(false)');
+    expect(scale).toContain('setFocusedDayIndex(null)');
+    expect(scale).toContain('setShowUpcoming(false)');
   });
 });
 
