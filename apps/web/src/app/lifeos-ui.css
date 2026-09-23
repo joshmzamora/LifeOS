@@ -3,71 +3,16 @@
  * new feature styling should live in component modules or the explicit
  * desktop/mobile platform owners. */
 
-/* Runtime/platform foundation. */
-@import "./native-mobile.css";
-@import "./neural-voice.css";
-@import "./ios26-glass.css";
-@import "./ios26-interactions.css";
-@import "./ios26-gestures.css";
-@import "./liquid-nav-reference.css";
-@import "./native-app-polish.css";
+/* Frozen compatibility baseline. These bundles preserve the historical cascade
+ * byte-for-byte in its original order. Do not add new feature styling here. */
+@import "./mobile-compat-platform.css";
+@import "./mobile-compat-shell.css";
+@import "./mobile-compat-features.css";
+@import "./mobile-compat-native-features.css";
+@import "./mobile-compat-pwa.css";
+@import "./mobile-compat-overlays.css";
 
-/* Device shells and primary layout. */
-@import "./native-tablet.css";
-@import "./utd-hub-shell.css";
-@import "./mobile-polish.css";
-@import "./phone-final.css";
-@import "./simple-native-mobile.css";
-@import "./simple-native-composer.css";
-@import "./mobile-sheet-polish.css";
-@import "./quiet-mobile-add.css";
-
-/* Feature surfaces. */
-@import "./today-clean.css";
-@import "./today-hierarchy.css";
-@import "./iphone-coordinator-fixes.css";
-@import "./todo-native-shell.css";
-@import "./native-tactile.css";
-@import "./native-system-behavior.css";
-@import "./week-apple-native.css";
-@import "./week-native-direct.css";
-
-/* Native visual refinement. */
-@import "./native-ui-clean.css";
-@import "./native-navigation-clean.css";
-@import "./today-native-focus.css";
-@import "./add-item-native.css";
-@import "./inbox-settings-native.css";
-@import "./native-secondary-surfaces.css";
-
-/* Shared visual contract. */
-@import "./native-ui-consistency.css";
-
-/* Standalone PWA resolution. */
-@import "./pwa-simple.css";
-
-/* Final primary-screen density pass for iPhone Today / To Do / Week. */
-@import "./mobile-primary-ui.css";
-
-/* Final thumb-first interaction and spacing contract. */
-@import "./mobile-usability.css";
-
-/*
- * Desktop geometry and appearance are intentionally resolved once at page
- * level, after shared presentation. Do not import desktop or theme owners here.
- */
-
-/* Secondary tools keep touch behavior, then resolve onto the shared LifeOS palette. */
-@import "./mobile-secondary-ui.css";
-@import "./secondary-surface-theme.css";
-
-/* Add flows, confirmation sheets, and task actions resolve as one mobile overlay system. */
-@import "./mobile-overlay-ui.css";
-
-/* Audit consolidation resolves remaining shared mobile conflicts without owning Calendar. */
-@import "./mobile-ui-audit.css";
-
-/* Phone Calendar is loaded once at page level after shared mobile fixes. */
+/* Desktop geometry/appearance is resolved at page level after shared presentation. */
 
 /* -------------------------------------------------------------------------- */
 /* Shared global UI rules.                                                     */
