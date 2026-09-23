@@ -25,4 +25,15 @@ describe("desktop LifeOS shell polish", () => {
     expect(utdCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
     expect(utdCss).toContain("@media (max-width: 600px)");
   });
+
+  it("lets each desktop sidebar row own the full remaining click area", () => {
+    const desktopCss = read("../app/desktop-web.css");
+
+    expect(desktopCss).toContain("width: calc(100% + 14px);");
+    expect(desktopCss).toContain("margin-right: -14px;");
+    expect(desktopCss).toContain("width: 100%;");
+    expect(desktopCss).toContain("min-height: 50px;");
+    expect(desktopCss).toContain("border-radius: 16px 0 0 16px;");
+  });
+
 });
