@@ -184,14 +184,22 @@
   [data-simple-todo-view="true"] button[aria-label^="Delete "] {
     width: 28px !important;
     height: 38px !important;
-    opacity: 0 !important;
-    pointer-events: none;
+    opacity: .34 !important;
+    pointer-events: auto !important;
   }
 
   [data-simple-todo-view="true"] li:focus-within > button[aria-label^="Delete "],
   [data-simple-todo-view="true"] li:hover > button[aria-label^="Delete "] {
-    opacity: .45 !important;
-    pointer-events: auto;
+    opacity: .72 !important;
+  }
+
+  [data-simple-todo-view="true"] [class*="headingAdd"],
+  [data-simple-todo-view="true"] [class*="removeSection"] {
+    min-width: 30px !important;
+    width: 30px !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    opacity: .5 !important;
   }
 
   [data-simple-todo-view="true"] [class*="addRow"] input {
