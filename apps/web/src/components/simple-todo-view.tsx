@@ -550,6 +550,8 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         className={styles.item}
         key={task.id}
         data-done={task.completed}
+        data-lifeos-task-row="true"
+        data-lifeos-task-completed={task.completed}
         data-completing={completingIds.has(task.id)}
         data-dragging={draggingId === task.id}
         data-editing={editingId === task.id}
@@ -576,7 +578,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           if (draggedId && draggedId !== task.id) void moveTask(draggedId, list, task.id);
         }}
       >
-        <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
+        <button className={styles.check} data-lifeos-task-toggle="true" type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
           {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
         </button>
         {editingId === task.id ? <input className={styles.inlineTitle} autoFocus value={editingTitle} maxLength={500} aria-label="Edit task title" onChange={event => setEditingTitle(event.target.value)} onBlur={() => {
@@ -586,13 +588,14 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
               setMessage(error.message);
             });
           } else setEditingId(null);
-        }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
+        }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} data-lifeos-task-edit="true" type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
           <span>{task.title}</span>
           {metadata && <small>{metadata}</small>}
         </button>}
         {editingId !== task.id ? (
           <button
             className={styles.deleteTask}
+            data-lifeos-task-delete="true"
             type="button"
             aria-label={`Delete ${task.title}`}
             title="Delete task"
