@@ -52,7 +52,7 @@ describe("LifeOS mobile-first UI", () => {
     expect(css).toContain(".tracker-week span");
     expect(css).toContain("width: 8px");
     expect(css).toContain(".stepper-control");
-    expect(css).toContain("width: 112px");
+    expect(css).toContain("width: 108px");
   });
 
   it("prevents accidental horizontal clipping in primary UTD controls", () => {

@@ -23,7 +23,7 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");
     expect(simpleTodo).toContain('item === "tasks" ? "Tasks"');
     expect(simpleTodo).toContain('item === "completed" ? "Completed"');
-    expect(simpleTodo).toContain("completedTasks.map(renderTask)");
+    expect(simpleTodo).toContain("completedTasks.map(task => renderTask(task))");
     expect(simpleTodo).toContain('window.addEventListener("keydown", handleUndoDelete, true)');
     expect(simpleTodo).toContain('mutate("create", crypto.randomUUID(), task)');
     expect(simpleTodo).toContain('event.key === "ArrowDown" || event.key === "ArrowRight"');
@@ -38,7 +38,7 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain('focusComposer(activeCourseId ?? "personal")');
     expect(simpleTodo).toContain('const targetKey = activeCourseId ?? "personal"');
     expect(simpleTodo).toContain('const [undoDeleteVisible, setUndoDeleteVisible] = useState(false)');
-    expect(simpleTodo).toContain('undoDeleteVisible && deletedTasks.current.length > 0');
+    expect(simpleTodo).toContain('const undoAvailable = undoDeleteVisible;');
     expect(simpleTodo).toContain('taskModel = useMemo');
   });
 

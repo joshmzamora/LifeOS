@@ -7,15 +7,15 @@ function read(relativeUrl: string): string {
 }
 
 describe("Gym location auto-find disabled", () => {
-  it("routes Gym through the temporary auto-find guard", () => {
+  it("keeps UTD Gym routed through the temporary auto-find guard", () => {
     const page = read("../app/page.tsx");
     const shell = read("./lifeos-four-part-shell.tsx");
+    const legacy = read("./lifeos-four-part-shell-legacy.tsx");
     const guard = read("./gym-surface-without-location-auto-find.tsx");
     const css = read("../app/gym-presentation.css");
-
     expect(page).toContain('import "./gym-presentation.css";');
-    expect(shell).toContain("<GymSurfaceWithoutLocationAutoFind />");
-    expect(shell).not.toContain("<GymSurface />");
+    expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
+    expect(legacy).toContain("<GymSurfaceWithoutLocationAutoFind");
     expect(guard).toContain('const GYM_STORAGE_KEY = "lifeos.gym.v1";');
     expect(guard).toContain("autoOpen: false");
     expect(css).toContain("button:has(svg.lucide-map-pin)");

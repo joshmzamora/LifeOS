@@ -10,7 +10,7 @@ describe("Today recreation hours", () => {
   it("mounts live Activity Center and Rec Center West hours in the four-part shell", () => {
     const page = read("../app/page.tsx");
     const app = read("./lifeos-app.tsx");
-    const surface = read("./lifeos-four-part-shell.tsx");
+    const surface = read("./lifeos-four-part-shell-legacy.tsx");
     const cache = read("../lib/integrations/utd/client-view-cache.ts");
 
     expect(page).toContain("<LifeOSApp />");
