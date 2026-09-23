@@ -29,6 +29,11 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain('event.key === "ArrowDown" || event.key === "ArrowRight"');
     expect(simpleTodo).toContain('draggable={Boolean(list) && !task.completed');
     expect(simpleTodo).toContain('data-completing={completingIds.has(task.id)}');
+    expect(simpleTodo).toContain('className={styles.deleteTask}');
+    expect(simpleTodo).toContain('aria-label={`Delete ${task.title}`}');
+    expect(simpleTodo).toContain('className={styles.headingAdd}');
+    expect(simpleTodo).toContain('function removeCustomClass');
+    expect(simpleTodo).toContain('event.key === "Escape"');
     expect(simpleTodo).toContain('taskModel = useMemo');
   });
 
@@ -53,6 +58,20 @@ describe("To Do add behavior", () => {
       '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-primary',
     );
     expect(mobileTodo).toContain("flex: 1 1 100% !important;");
+  });
+
+
+
+  it("keeps destructive actions subtle on desktop but reachable on touch", () => {
+    const css = read("./simple-todo-view.module.css");
+    const mobile = read("../app/todo-minimal-mobile.css");
+
+    expect(css).toContain(".deleteTask {");
+    expect(css).toContain(".item:hover .deleteTask");
+    expect(css).toContain(".headingAdd,");
+    expect(mobile).toContain('button[aria-label^="Delete "]');
+    expect(mobile).toContain("pointer-events: auto !important;");
+    expect(mobile).toContain('[class*="headingAdd"]');
   });
 
   it("does not show an optional duration disclosure in the default phone review", () => {
