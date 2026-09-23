@@ -927,7 +927,7 @@ export function WeekView({
     setCalendarScale("week");
     setSelectedDayIndex(nextIndex);
     setFocusedDayIndex(desktopCalendarLayout ? nextIndex : null);
-    setShowUpcoming(desktopCalendarLayout);
+    setShowUpcoming(false);
     setTaskPanelOpen(false);
     setWholeDay(false);
     saveWeekMode("calendar");
