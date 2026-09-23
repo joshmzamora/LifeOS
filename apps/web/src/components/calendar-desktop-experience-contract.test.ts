@@ -332,3 +332,32 @@ describe("Zero-click focused calendar flow", () => {
     expect(desktop).toContain("height: calc(100dvh - 154px);");
   });
 });
+
+
+describe("Desktop calendar navigation state", () => {
+  it("lets Today leave month mode and lets Week leave focused-day mode", () => {
+    const week = read("./week-view.tsx");
+
+    expect(week).toContain('function jumpToday()');
+    expect(week).toContain('setCalendarScale("week")');
+    expect(week).toContain('setFocusedDayIndex(desktopCalendarLayout ? nextIndex : null)');
+    expect(week).toContain('function changeCalendarScale(nextScale: CalendarScale');
+    expect(week).toContain('setFocusedDayIndex(null)');
+    expect(week).toContain('setShowUpcoming(false)');
+  });
+});
+
+describe("Desktop calendar theme contract", () => {
+  it("derives desktop Calendar colors from LifeOS theme tokens", () => {
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const weekCss = read("./week-view.module.css");
+
+    expect(desktop).toContain("--outlook-canvas: var(--surface);");
+    expect(desktop).toContain("--outlook-text: var(--ink);");
+    expect(desktop).toContain("--outlook-grid: var(--line);");
+    expect(desktop).not.toContain("--outlook-canvas: #000000;");
+    expect(weekCss).toContain("background: var(--surface-raised);");
+    expect(weekCss).toContain("background: var(--surface);");
+    expect(weekCss).toContain("background: var(--ink);");
+  });
+});
