@@ -3,7 +3,7 @@
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { ArrowUp, Check, Clock3, Plus } from "lucide-react";
+import { ArrowUp, Check, Clock3, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -442,6 +442,25 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
   }
 
+  function removeCustomClass(course: CourseSection, openTasks: number) {
+    if (!course.id.startsWith("custom-")) return;
+    if (openTasks > 0) {
+      setMessage(`Move or finish ${openTasks} task${openTasks === 1 ? "" : "s"} in ${course.code} first.`);
+      return;
+    }
+
+    const next = customCourses.filter(item => item.id !== course.id);
+    setCustomCourses(next);
+    saveCustomCourses(next);
+    setActiveCourseId(current => current === course.id ? null : current);
+    setDrafts(current => {
+      const nextDrafts = { ...current };
+      delete nextDrafts[course.id];
+      return nextDrafts;
+    });
+    setMessage(`Removed ${course.code}.`);
+  }
+
   function focusTaskComposer() {
     focusComposer("personal");
   }
@@ -552,6 +571,15 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           <span>{task.title}</span>
           {metadata && <small>{metadata}</small>}
         </button>}
+        <button
+          className={styles.deleteTask}
+          type="button"
+          aria-label={`Delete ${task.title}`}
+          title="Delete task"
+          onClick={() => void onDeleteTask(task.id)}
+        >
+          <Trash2 aria-hidden="true" size={14} strokeWidth={1.8} />
+        </button>
       </li>
     );
   }
@@ -595,6 +623,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                   if (!draft.trim() && (event.key === "ArrowUp" || event.key === "ArrowLeft")) {
                     event.preventDefault();
                     moveComposer(draftKey, -1);
+                    return;
+                  }
+                  if (!draft.trim() && event.key === "Escape") {
+                    event.preventDefault();
+                    if (list === "personal") setPersonalComposerOpen(false);
+                    else setActiveCourseId(current => current === draftKey ? null : current);
                   }
                 }}
                 placeholder={list === "personal" ? "Add a personal task…" : `Add to ${label}…`}
@@ -655,7 +689,13 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
               if (draggedId) void moveTask(draggedId, "personal");
             }}
           >
-            <div className={styles.groupHeading}><span>Personal</span>{personalOpenCount > 0 ? <small>{personalOpenCount}</small> : null}</div>
+            <div className={styles.groupHeading}>
+              <span>Personal</span>
+              {personalOpenCount > 0 ? <small>{personalOpenCount}</small> : null}
+              <button className={styles.headingAdd} type="button" onClick={() => focusComposer("personal")} aria-label="Add personal task" title="Add task">
+                <Plus aria-hidden="true" size={14} />
+              </button>
+            </div>
             {renderList(personalTasks, "personal", personalDraft, "personal", "Personal", personalComposerOpen)}
           </section>
 
@@ -680,17 +720,23 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                       if (draggedId) void moveTask(draggedId, list);
                     }}
                   >
-                    <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => {
-                      setPersonalComposerOpen(false);
-                      setActiveCourseId(course.id);
-                      window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
-                    }}>
-                      <span className={styles.courseLabel}>
-                        <strong>{course.code}</strong>
-                        {course.title !== course.code ? <small>{course.title}</small> : null}
-                      </span>
-                      {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
-                    </button>
+                    <div className={styles.courseHeadingRow}>
+                      <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => focusComposer(course.id)}>
+                        <span className={styles.courseLabel}>
+                          <strong>{course.code}</strong>
+                          {course.title !== course.code ? <small>{course.title}</small> : null}
+                        </span>
+                        {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
+                      </button>
+                      <button className={styles.headingAdd} type="button" onClick={() => focusComposer(course.id)} aria-label={`Add task to ${course.code}`} title="Add task">
+                        <Plus aria-hidden="true" size={14} />
+                      </button>
+                      {course.id.startsWith("custom-") ? (
+                        <button className={styles.removeSection} type="button" onClick={() => removeCustomClass(course, remaining)} aria-label={`Remove ${course.code}`} title={remaining > 0 ? "Finish or move tasks before removing this class" : "Remove class"}>
+                          <X aria-hidden="true" size={13} />
+                        </button>
+                      ) : null}
+                    </div>
                     <div className={styles.nestedList}>
                       {renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code, active)}
                     </div>
