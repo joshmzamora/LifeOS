@@ -460,6 +460,11 @@
   background: var(--ink);
 }
 
+.rowActionSpacer {
+  width: 28px;
+  height: 30px;
+}
+
 .deleteTask {
   width: 28px;
   height: 30px;
