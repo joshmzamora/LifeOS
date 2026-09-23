@@ -12,8 +12,9 @@ describe("appearance theme color contract", () => {
     const page = read("../../app/page.tsx");
     const darkTheme = read("../../app/dark-theme.css");
 
-    expect(darkTheme).toContain("--paper: #151917;");
-    expect(page).toContain('resolved === "dark" ? "#151917" : "#f4f1e8"');
-    expect(appearance).toContain('applied === "dark" ? "#151917" : "#f4f1e8"');
+    expect(darkTheme).toContain("--paper: #f7f7f5;");
+    expect(page).toContain('resolved === "dark" ? "#000000" : "#f7f7f5"');
+    expect(appearance).toContain('dark: "#000000"');
+    expect(appearance).toContain('light: "#f7f7f5"');
   });
 });
