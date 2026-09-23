@@ -8,7 +8,7 @@ function read(relativeUrl: string): string {
 
 describe("mobile To Do accessibility", () => {
   it("keeps filter buttons above the 44px touch-target floor in the active mobile owner", () => {
-    const css = read("../app/mobile-usability.css");
+    const css = read("../app/mobile-compat-pwa.css");
     const start = css.indexOf('[data-todo-view="true"] [class*="filters"] button {');
 
     expect(start).toBeGreaterThan(-1);

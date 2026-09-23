@@ -44,7 +44,7 @@ describe("mobile presentation contract", () => {
   });
 
   it("keeps mobile add-sheet actions touch-safe", () => {
-    const css = read("../app/add-item-native.css");
+    const css = read("../app/mobile-compat-native-features.css");
     const cancelButton = css.indexOf(
       'html[data-lifeos-standalone="true"] .add-sheet .sheet-header > button {',
     );

@@ -86,7 +86,7 @@ describe("desktop LifeOS shell polish", () => {
 
   it("avoids hard-coded black and white selected states in shared navigation surfaces", () => {
     const unified = read("../app/unified-lifeos.css");
-    const native = read("../app/native-ui-clean.css");
+    const native = read("../app/mobile-compat-native-features.css");
     const core = read("../app/desktop-web.css");
 
     expect(unified).not.toContain('background: #fff;');

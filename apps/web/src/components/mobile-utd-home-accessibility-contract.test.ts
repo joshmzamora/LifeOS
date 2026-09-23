@@ -8,7 +8,7 @@ function read(relativeUrl: string): string {
 
 describe("mobile UTD accessibility", () => {
   it("keeps UTD phone controls touch-safe in the active secondary-surface owner", () => {
-    const css = read("../app/mobile-secondary-ui.css");
+    const css = read("../app/mobile-compat-pwa.css");
     const utd = css.indexOf("/* UTD");
 
     expect(utd).toBeGreaterThan(-1);
