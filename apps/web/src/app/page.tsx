@@ -9,7 +9,6 @@ import "./mobile-calendar-compare-accessibility.css";
 import "./mobile-calendar-compare-exclusive.css";
 import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
-import "./quiet-lifeos.css";
 import "./shared-presentation.css";
 import "./mobile-first/index.css";
 import "./mobile-todo-breakpoint.css";
