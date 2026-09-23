@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
-import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
 
