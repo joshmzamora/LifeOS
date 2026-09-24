@@ -683,8 +683,8 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           <div><h1>{compact ? "Daily check-in" : "Track"}</h1><p>{dateLabel} · {completedDaily} of {dailyTrackers.length} daily items complete</p></div>
           <div className="tracker-heading-meta">
             {!compact && overdueCount > 0 && <span className="tracker-overdue-count"><strong>{overdueCount}</strong> overdue</span>}
-            <button className="tracker-reset" type="button" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /> Reset today</button>
-            {embedded && <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
+            <button className="tracker-reset" type="button" aria-label="Reset today" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /><span>Reset today</span></button>
+            {embedded && <button className="tracker-add-button" type="button" aria-label="Add tracker" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
           </div>
         </section>
 

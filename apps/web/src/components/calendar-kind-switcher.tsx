@@ -34,14 +34,19 @@ export function CalendarKindSwitcher() {
 
   return createPortal(
     <div className={styles.switcher} role="tablist" aria-label="Calendar type">
-      <button type="button" role="tab" aria-selected="true">My Calendar</button>
+      <button type="button" role="tab" aria-selected="true" aria-label="My Calendar">
+        <span className={styles.desktopLabel}>My Calendar</span>
+        <span className={styles.phoneLabel} aria-hidden="true">Mine</span>
+      </button>
       <button
         type="button"
         role="tab"
         aria-selected="false"
+        aria-label="Upcoming Calendar"
         onClick={() => window.dispatchEvent(new CustomEvent(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "upcoming" }))}
       >
-        Upcoming Calendar
+        <span className={styles.desktopLabel}>Upcoming Calendar</span>
+        <span className={styles.phoneLabel} aria-hidden="true">Upcoming</span>
       </button>
     </div>,
     target,
