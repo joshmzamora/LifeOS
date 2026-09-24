@@ -171,7 +171,7 @@ function customCourseId(name: string): string {
   return `custom-${slug}-${Date.now().toString(36)}`;
 }
 
-export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoViewProps) {
+export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useCallback(async (input: NewTaskInput, completed = false) => {
