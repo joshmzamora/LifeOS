@@ -30,7 +30,7 @@
   [data-simple-todo-view="true"] [class*="nestedList"] { margin-left: 8px; padding-left: 10px; }
   [data-simple-todo-view="true"] [class*="item"], [data-simple-todo-view="true"] [class*="addRow"] { min-height: 38px; grid-template-columns: 26px minmax(0, 1fr) 34px; gap: 2px; }
   [data-simple-todo-view="true"] [class*="itemText"] { min-height: 36px; font-size: 13px; }
-  [data-simple-todo-view="true"] [class*="check"] { min-width: 26px; min-height: 36px; }
+  [data-simple-todo-view="true"] button[data-lifeos-task-toggle="true"] { min-width: 26px; min-height: 36px; }
   [data-simple-todo-view="true"] [class*="delete"], [data-simple-todo-view="true"] [class*="addRow"] button { width: 34px; height: 36px; opacity: 1; }
   [data-simple-todo-view="true"] [class*="addRow"] input, [data-simple-todo-view="true"] [class*="classComposer"] input { min-height: 36px; font-size: 16px; }
   [data-simple-todo-view="true"] [class*="completed"] { margin-top: 1px; }
@@ -212,13 +212,13 @@
     font-size: 8.5px !important;
   }
 
-  [data-simple-todo-view="true"] [class*="check"] {
+  [data-simple-todo-view="true"] button[data-lifeos-task-toggle="true"] {
     width: 34px !important;
     height: 44px !important;
     touch-action: manipulation;
   }
 
-  [data-simple-todo-view="true"] [class*="check"]::before {
+  [data-simple-todo-view="true"] button[data-lifeos-task-toggle="true"]::before {
     width: 7px !important;
     height: 7px !important;
     border: 0 !important;
@@ -226,11 +226,11 @@
     background: color-mix(in srgb, var(--ink-soft) 72%, transparent) !important;
   }
 
-  [data-simple-todo-view="true"] [data-done="true"] [class*="check"]::before {
+  [data-simple-todo-view="true"] [data-done="true"] button[data-lifeos-task-toggle="true"]::before {
     background: var(--green) !important;
   }
 
-  [data-simple-todo-view="true"] [class*="check"] svg {
+  [data-simple-todo-view="true"] button[data-lifeos-task-toggle="true"] svg {
     display: none !important;
   }
 
