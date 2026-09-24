@@ -57,16 +57,14 @@ describe("desktop LifeOS shell polish", () => {
     expect(todoCss).not.toContain("background: rgba(255, 255, 255, .38);");
   });
 
-  it("keeps Today on an explicit schedule-and-task canvas instead of cascade order hacks", () => {
-    const today = read("./today-view.tsx");
-    const todayCss = read("./today-view.module.css");
-    expect(today).toContain("todayStyles.dayCanvas");
-    expect(today).toContain("todayStyles.scheduleColumn");
-    expect(today).toContain("todayStyles.taskRail");
-    expect(today).toContain('aria-label="Tasks for this day"');
-    expect(todayCss).toContain("grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);");
-    expect(todayCss).toContain("position: sticky;");
-    expect(todayCss).toContain("@media (max-width: 899px)");
+  it("keeps Calendar primary and UTD directly accessible without a Today destination", () => {
+    const navigation = read("./navigation.tsx");
+    const app = read("./lifeos-app.tsx");
+    expect(navigation).not.toContain('{ id: "today"');
+    expect(navigation).toContain('{ id: "week", label: "Calendar"');
+    expect(navigation).toContain('{ id: "utd", label: "UTD"');
+    expect(app).not.toContain("<TodayView");
+    expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
   });
 
   it("loads shared presentation before platform owners and resolves theme last", () => {

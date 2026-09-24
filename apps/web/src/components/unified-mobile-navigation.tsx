@@ -2,7 +2,6 @@
 
 import {
   CalendarDays,
-  Sun,
   LayoutGrid,
   ListChecks,
   NotebookPen,
@@ -21,15 +20,15 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = AppView | "notes" | "profiles";
-type TabId = "today" | "calendar" | "todo" | "roommates" | "apps";
+type TabId = "calendar" | "todo" | "roommates" | "utd" | "apps";
 
 const MOBILE_CALENDAR_VIEW_KEY = "lifeos.calendar.outlook-view.mobile.v1";
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
-  { id: "today", label: "Today", icon: Sun },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "roommates", label: "Roommates", icon: UsersRound },
+  { id: "utd", label: "UTD", icon: School },
   { id: "apps", label: "More", icon: LayoutGrid },
 ];
 
@@ -41,15 +40,15 @@ function readActiveView(): UnifiedView {
   if (root.dataset.lifeosUtdView === "true") return "utd";
   const core = root.dataset.lifeosActiveView;
   if (core === "track" || core === "inbox") return "todo";
-  if (core === "today" || core === "upcoming" || core === "todo" || core === "week" || core === "roommates" || core === "utd" || core === "settings" || core === "more") return core;
-  return "today";
+  if (core === "upcoming" || core === "todo" || core === "week" || core === "roommates" || core === "utd" || core === "settings" || core === "more") return core;
+  return "week";
 }
 
 function tabForView(view: UnifiedView): TabId {
-  if (view === "today") return "today";
   if (view === "week") return "calendar";
   if (view === "todo") return "todo";
   if (view === "roommates") return "roommates";
+  if (view === "utd") return "utd";
   return "apps";
 }
 
@@ -81,7 +80,7 @@ function activateView(view: UnifiedView): void {
 
 export function UnifiedMobileNavigation() {
   const [joshProfileActive, setJoshProfileActive] = useState(false);
-  const [activeView, setActiveView] = useState<UnifiedView>("today");
+  const [activeView, setActiveView] = useState<UnifiedView>("week");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const activeTab = drawerOpen ? "apps" : tabForView(activeView);
@@ -230,10 +229,6 @@ export function UnifiedMobileNavigation() {
             </header>
 
             <nav className={styles.drawerItems} aria-label="LifeOS destinations">
-              <button type="button" data-active={activeView === "utd"} onClick={() => openDestination("utd")}>
-                <School aria-hidden="true" size={21} />
-                <span>UTD</span>
-              </button>
               <button type="button" data-active={activeView === "upcoming"} onClick={() => openDestination("upcoming")}>
                 <CalendarDays aria-hidden="true" size={21} />
                 <span>Upcoming events</span>
@@ -275,10 +270,10 @@ export function UnifiedMobileNavigation() {
                   return;
                 }
                 setDrawerOpen(false);
-                if (item.id === "today") activateView("today");
                 if (item.id === "calendar") activateView("week");
                 if (item.id === "todo") activateView("todo");
                 if (item.id === "roommates") activateView("roommates");
+                if (item.id === "utd") activateView("utd");
               }}
             >
               <Icon aria-hidden="true" size={25} strokeWidth={active ? 2.15 : 1.8} />

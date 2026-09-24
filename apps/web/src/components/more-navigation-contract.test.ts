@@ -7,16 +7,17 @@ function read(relativeUrl: string): string {
 }
 
 describe("More navigation contract", () => {
-  it("keeps Today and To Do primary with UTD and other destinations in More", () => {
+  it("keeps Calendar, To Do, and UTD primary with secondary destinations in More", () => {
     const navigation = read("./unified-mobile-navigation.tsx");
     const desktop = read("./navigation-simple.module.css");
 
     expect(navigation).toContain("<span>Profiles</span>");
     expect(navigation).toContain("<span>Notes</span>");
     expect(navigation).toContain("<span>Settings</span>");
-    expect(navigation).toContain('{ id: "today", label: "Today"');
+    expect(navigation).not.toContain('{ id: "today", label: "Today"');
+    expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
-    expect(navigation).toContain('openDestination("utd")');
+    expect(navigation).toContain('if (item.id === "utd") activateView("utd")');
     expect(desktop).toContain('.item[data-view="more"]');
     expect(desktop).toContain("margin-top: 0;");
   });

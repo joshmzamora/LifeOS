@@ -5,10 +5,11 @@ import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppVie
 
 const KEY = "lifeos.active-view.v1";
 export function resolveView(value: unknown): AppView {
+  if (value === "today") return "week";
   if (value === "campus") return "utd";
   if (value === "gym") return "roommates";
   if (value === "track" || value === "inbox") return "todo";
-  return ["today", "week", "upcoming", "todo", "roommates", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "today";
+  return ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
 }
 function stored(key: string): string | null {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -22,9 +23,9 @@ function saveScroll(view: AppView) {
 
 /** One history owner for both navigation bars; URLs also work without storage. */
 export function useAppNavigation() {
-  const [activeView, setActiveView] = useState<AppView>("today");
+  const [activeView, setActiveView] = useState<AppView>("week");
   const [ready, setReady] = useState(false);
-  const current = useRef<AppView>("today");
+  const current = useRef<AppView>("week");
   const navigate = useCallback((requested: AppView) => {
     const view = resolveView(requested);
     if (view === current.current) return;

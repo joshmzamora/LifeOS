@@ -1,10 +1,9 @@
 "use client";
 
-import { ListChecks, CalendarDays, LayoutGrid, Sun, UsersRound } from "lucide-react";
+import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
 import styles from "./navigation-simple.module.css";
 
 export type AppView =
-  | "today"
   | "week"
   | "upcoming"
   | "todo"
@@ -17,14 +16,14 @@ export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = [
-  { id: "today", label: "Today", icon: Sun },
   { id: "week", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
   { id: "roommates", label: "Roommates", icon: UsersRound },
+  { id: "utd", label: "UTD", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const SECONDARY_VIEWS: AppView[] = ["upcoming", "utd", "settings"];
+const SECONDARY_VIEWS: AppView[] = ["upcoming", "settings"];
 interface NavigationProps { activeView: AppView; onChange(view: AppView): void; }
 export function Navigation({ activeView, onChange }: NavigationProps) {
   return (

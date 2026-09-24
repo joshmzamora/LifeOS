@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { CalendarClock, ChevronRight, Plus, RefreshCw, School, Settings } from "lucide-react";
+import { CalendarClock, ChevronRight, Plus, RefreshCw, Settings } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
@@ -14,7 +14,6 @@ import { PlanDaySheet } from "@/components/plan-day-sheet";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
-import { TodayView } from "@/components/today-view";
 import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
@@ -218,7 +217,7 @@ export function LifeOSApp() {
         changeSelectedDate(sessionDate);
         changeWeekAnchor(sessionDate);
       }
-      changeActiveView("today");
+      changeActiveView("week");
       if (outcome.kind === "applied") {
         setNotificationStatus(null);
       } else if (outcome.kind === "review") {
@@ -233,7 +232,7 @@ export function LifeOSApp() {
       handledNotificationActions.current.delete(signature);
       await refreshStore();
       setChangeError(error instanceof Error ? error.message : "LifeOS could not handle that notification action.");
-      changeActiveView("today");
+      changeActiveView("week");
     }
   }, [applyStoreProposal, changeActiveView, changeSelectedDate, changeWeekAnchor, preferences, proposeStoreCommand, refreshStore]);
 
@@ -505,30 +504,6 @@ export function LifeOSApp() {
           </div>
         )}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
-        {navigationReady && (activeView === "today" || visited.has("today")) && (<Activity mode={activeView === "today" ? "visible" : "hidden"}>
-          <TodayView
-            data={store.data}
-            selectedDate={selectedDate}
-            onSelectDate={changeSelectedDate}
-            onAdd={() => openAdd("event", { start: selectedDate })}
-            onAddTask={() => openAdd("task")}
-            onAddRoutine={openNewRoutine}
-            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
-            onEditEvent={openEditEvent}
-            onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
-            onEditTask={openEditTask}
-            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.").catch(() => undefined)}
-            onStartSession={(id) => runTrackedMutation(() => store.startWorkSession(id), "LifeOS couldn’t start that work session.")}
-            onCompleteSession={(id) => runTrackedMutation(() => store.completeWorkSession(id), "LifeOS couldn’t complete that work session.")}
-            onSkipSession={(id) => runTrackedMutation(() => store.skipWorkSession(id), "LifeOS couldn’t skip that work session.")}
-            onProposeDeferSession={store.proposeDeferWorkSession}
-            onProposeReplan={store.proposeReplan}
-            onApplyProposal={store.applyLifeChangeProposal}
-            onProposeCommand={store.proposeCommand}
-            onProposalApplied={() => setChangeError(null)}
-            preferences={preferences}
-          />
-        </Activity>)}
         {navigationReady && (activeView === "week" || visited.has("week")) && (<Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
             data={store.data}
@@ -577,9 +552,8 @@ export function LifeOSApp() {
         </Activity>)}
         {navigationReady && (activeView === "more" || visited.has("more")) && (<Activity mode={activeView === "more" ? "visible" : "hidden"}>
           <div className="view unified-more-view">
-            <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>Campus, events, and preferences.</p></header>
+            <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>Events and preferences.</p></header>
             <nav className="unified-more-list" aria-label="More sections">
-              <button type="button" onClick={() => changeActiveView("utd")}><School aria-hidden="true" size={18} /><span><strong>UTD</strong><small>Campus hours, recreation, and dining</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("settings")}>
                 <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines, calendar, appearance, and backup</small></span><ChevronRight aria-hidden="true" size={16} />
@@ -608,7 +582,7 @@ export function LifeOSApp() {
       </div>
 
       {activeView !== "settings" && activeView !== "utd" && activeView !== "roommates" && activeView !== "more" && (
-        <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd(activeView === "todo" ? "task" : "event", activeView === "today" ? { start: selectedDate } : null)}>
+        <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd(activeView === "todo" ? "task" : "event")}>
           <Plus aria-hidden="true" size={23} strokeWidth={2} />
         </button>
       )}
