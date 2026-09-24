@@ -373,9 +373,9 @@
 
 .item {
   display: grid;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
-  grid-template-columns: 24px minmax(0, auto) 28px;
+  grid-template-columns: 24px minmax(0, 1fr) 28px;
   gap: 4px;
   align-items: center;
   min-height: 36px;
@@ -503,9 +503,9 @@
 }
 
 .itemText {
-  width: auto;
+  width: 100%;
   min-width: 0;
-  max-width: min(560px, 68vw);
+  max-width: none;
   min-height: 30px;
   padding: 3px 0;
   border: 0;
@@ -968,7 +968,7 @@
 
   .item {
     min-height: 40px;
-    grid-template-columns: 30px auto;
+    grid-template-columns: 30px minmax(0, 1fr);
   }
 
   .item:has(.inlineTitle) {
