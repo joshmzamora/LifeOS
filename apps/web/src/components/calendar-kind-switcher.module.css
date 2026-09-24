@@ -25,12 +25,21 @@
   color: var(--surface);
 }
 
+.phoneLabel {
+  display: none;
+}
+
 @media (max-width: 720px) {
   .switcher {
     margin-bottom: 5px;
   }
 
   .switcher button {
-    min-height: 34px;
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 11px;
   }
+
+  .desktopLabel { display: none; }
+  .phoneLabel { display: inline; }
 }

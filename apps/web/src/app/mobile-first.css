@@ -2265,6 +2265,187 @@
   }
 }
 
+@media (max-width: 720px) {
+  /* Browser and installed iPhone modes share the same viewport-bound editor. */
+  .app-shell > .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+  }
+
+  .app-shell:has(> .sheet-backdrop) .mobile-nav-wrap,
+  .app-shell:has(> .sheet-backdrop) .mobile-quick-add {
+    display: none;
+  }
+
+  .app-shell > .sheet-backdrop > .add-sheet {
+    width: 100%;
+    height: auto;
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)));
+    margin: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .today-view > .day-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    margin-inline: 0;
+    padding: 4px;
+    overflow: visible;
+  }
+
+  .today-view > .day-strip > .day-chip {
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px 0;
+  }
+
+  /* Every roommate filter remains visible without a hidden horizontal rail. */
+  body .workspace [data-roommates-view="true"] nav[aria-label="Filter chores by roommate"] {
+    flex-wrap: wrap;
+    gap: 4px;
+    overflow: visible;
+    padding: 0;
+    touch-action: pan-y;
+  }
+
+  body .workspace [data-roommates-view="true"] nav[aria-label="Filter chores by roommate"] button {
+    min-height: 42px;
+    padding-inline: 11px;
+    font-size: 12px;
+  }
+
+  /* Empty academic groups stay one compact, tappable row each. */
+  [data-simple-todo-view="true"] [class*="academicDocument"] {
+    gap: 6px;
+  }
+
+  [data-simple-todo-view="true"] [class*="academicDocument"] > [class*="section"] {
+    padding: 4px 9px;
+  }
+
+  body .workspace [data-simple-todo-view="true"] [class*="section"] + [class*="section"] {
+    margin-top: 0 !important;
+  }
+
+  body .workspace [data-simple-todo-view="true"] [class*="courseHeadingRow"],
+  body .workspace [data-simple-todo-view="true"] [class*="courseHeading"] {
+    min-height: 44px !important;
+  }
+
+  [data-simple-todo-view="true"] .tracker-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+  }
+
+  [data-simple-todo-view="true"] .tracker-heading-meta {
+    display: flex;
+    width: auto;
+    gap: 4px;
+    margin: 0;
+  }
+
+  [data-simple-todo-view="true"] .tracker-heading-meta button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  [data-simple-todo-view="true"] .tracker-heading-meta button span {
+    display: none;
+  }
+
+  [data-simple-todo-view="true"] .tracker-heading-meta .tracker-add-button {
+    border: 1px solid var(--line);
+    background: var(--surface-raised);
+    color: var(--ink-soft);
+    box-shadow: none;
+  }
+
+  .add-sheet .scheduling-type {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+  }
+
+  .add-sheet .scheduling-type legend {
+    grid-column: 1 / -1;
+  }
+
+  .add-sheet .scheduling-type label {
+    position: relative;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .add-sheet .scheduling-type label > input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .add-sheet .scheduling-type label:has(input:focus-visible) > span {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+  }
+
+  .add-sheet .scheduling-type label > span {
+    display: flex;
+    min-height: 60px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 3px;
+    text-align: center;
+  }
+
+  .add-sheet .scheduling-type strong {
+    font-size: 12px;
+  }
+
+  .add-sheet .scheduling-type i {
+    display: block;
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border: 1px solid var(--ink-soft);
+    border-radius: 50%;
+  }
+
+  .add-sheet .scheduling-type input:checked + span i {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+
+  .add-sheet .scheduling-type small {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+}
+
 @media (max-width: 390px) {
   :root { --m-gutter: 14px; }
 
