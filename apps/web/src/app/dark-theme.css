@@ -191,6 +191,11 @@ html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button:hover {
   color: var(--green) !important;
 }
 
+html[data-lifeos-theme="dark"] [role="tablist"][aria-label="Calendar type"] button[aria-selected="true"] {
+  background: var(--green-soft) !important;
+  color: var(--green) !important;
+}
+
 html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="fixed"] {
   border-left-color: var(--fixed) !important;
   background: color-mix(in srgb, var(--fixed) 18%, var(--surface-raised)) !important;

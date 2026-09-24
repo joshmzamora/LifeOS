@@ -80,7 +80,7 @@ function contextualIcon(suggestion: ContextualSuggestion, size: number) {
 
 function openRecommendedGymRoutine(routineName: string) {
   window.history.replaceState(null, "", "#gym");
-  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "gym" }));
+  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "utd" }));
   let attempts = 0;
   const tryStart = () => {
     if (document.querySelector('section[aria-label="Active workout"]')) return;
@@ -103,7 +103,7 @@ function openRecommendedGymRoutine(routineName: string) {
 
 function openCampusGym() {
   window.history.replaceState(null, "", "#gym");
-  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "gym" }));
+  window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: "utd" }));
 }
 
 function runContextualSuggestion(suggestion: ContextualSuggestion) {

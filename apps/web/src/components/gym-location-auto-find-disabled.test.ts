@@ -9,7 +9,7 @@ function read(relativeUrl: string): string {
 describe("Gym location auto-find disabled", () => {
   it("routes Gym through the temporary auto-find guard", () => {
     const page = read("../app/page.tsx");
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
     const guard = read("./gym-surface-without-location-auto-find.tsx");
     const css = read("../app/gym-location-auto-find-disabled.css");
 

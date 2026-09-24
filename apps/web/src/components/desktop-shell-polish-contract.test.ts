@@ -18,11 +18,13 @@ describe("desktop LifeOS shell polish", () => {
     expect(globalCss).toContain("margin-top: 0 !important;");
   });
 
-  it("uses a five-column UTD chooser on desktop without changing the phone breakpoint", () => {
+  it("uses one compact, three-destination UTD chooser", () => {
     const utdCss = read("./utd-five-tab-hub.module.css");
+    const shell = read("./lifeos-four-part-shell.tsx");
 
-    expect(utdCss).toContain("@media (min-width: 900px)");
-    expect(utdCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
-    expect(utdCss).toContain("@media (max-width: 600px)");
+    expect(utdCss).toContain("display: flex;");
+    expect(utdCss).toContain("overflow-x: auto;");
+    expect(shell.match(/id: "(?:gym|hours|dining)", label:/g)).toHaveLength(3);
+    expect(shell).not.toContain('id: "tracker"');
   });
 });

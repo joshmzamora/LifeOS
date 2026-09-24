@@ -5,7 +5,7 @@ export const APPEARANCE_CHANGE_EVENT = "lifeos:appearance-change";
 
 const THEME_COLORS = {
   light: "#f5f7f4",
-  dark: "#0f1311",
+  dark: "#0b0d12",
 } as const;
 
 export function normalizeAppearance(value: unknown): LifeOSAppearance {

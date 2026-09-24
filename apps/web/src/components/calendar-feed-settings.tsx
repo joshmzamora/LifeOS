@@ -58,20 +58,27 @@ export function CalendarFeedSettings() {
     return `${window.location.origin}/calendar/${feed.token}.ics`;
   }, [feed]);
 
-  const refresh = useCallback(async () => {
-    try {
-      setFeed(await calendarFeedRequest("GET"));
-      setMessage(null);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Calendar link could not be loaded.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+
+    void calendarFeedRequest("GET")
+      .then((nextFeed) => {
+        if (!active) return;
+        setFeed(nextFeed);
+        setMessage(null);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setMessage(error instanceof Error ? error.message : "Calendar link could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const enable = useCallback(async (regenerate = false) => {
     if (busy) return;

@@ -49,6 +49,44 @@ function nextHalfHour(date: Date): Date {
   return result;
 }
 
+function sameLocalDate(left: Date, right: Date): boolean {
+  return left.getFullYear() === right.getFullYear()
+    && left.getMonth() === right.getMonth()
+    && left.getDate() === right.getDate();
+}
+
+export function defaultEventTimes(
+  initialDate: Date | undefined,
+  initialEndDate: Date | undefined,
+  now = new Date(),
+): { start: Date; end: Date } {
+  if (initialDate && initialEndDate) {
+    return { start: new Date(initialDate), end: new Date(initialEndDate) };
+  }
+
+  if (!initialDate) {
+    const start = nextHalfHour(now);
+    return { start, end: new Date(start.getTime() + 60 * 60 * 1_000) };
+  }
+
+  const selectedDay = new Date(initialDate);
+  selectedDay.setHours(0, 0, 0, 0);
+  if (!sameLocalDate(selectedDay, now)) {
+    const start = new Date(selectedDay);
+    start.setHours(9, 0, 0, 0);
+    return { start, end: new Date(start.getTime() + 60 * 60 * 1_000) };
+  }
+
+  const basis = new Date(selectedDay);
+  basis.setHours(now.getHours(), now.getMinutes(), 0, 0);
+  let start = nextHalfHour(basis);
+  if (!sameLocalDate(start, selectedDay)) {
+    start = new Date(selectedDay);
+    start.setHours(23, 30, 0, 0);
+  }
+  return { start, end: new Date(start.getTime() + 60 * 60 * 1_000) };
+}
+
 function timeInputValue(date: Date): string {
   return `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
 }
@@ -108,11 +146,7 @@ export function AddItemSheet({
         end: timeInputValue(end),
       };
     }
-    const now = new Date();
-    const basis = initialDate ? new Date(initialDate) : new Date(now);
-    if (initialDate && !initialEndDate) basis.setHours(now.getHours(), now.getMinutes(), 0, 0);
-    const start = initialEndDate ? basis : nextHalfHour(basis);
-    const end = initialEndDate ? new Date(initialEndDate) : new Date(start.getTime() + 60 * 60 * 1000);
+    const { start, end } = defaultEventTimes(initialDate, initialEndDate);
     return { date: toDateInputValue(start), start: timeInputValue(start), end: timeInputValue(end) };
   }, [editingEvent, initialDate, initialEndDate]);
 

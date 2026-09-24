@@ -47,17 +47,17 @@ describe("LifeOS mobile-first UI", () => {
 
   it("reflows Tracker rows instead of preserving the desktop table geometry", () => {
     const css = mobileCss();
-    expect(css).toContain("grid-template-areas:\n      \"copy control\"\n      \"week week\"");
+    expect(css).toMatch(/grid-template-areas:\s*"copy control"\s*"week week";/);
     expect(css).toContain(".tracker-week span");
     expect(css).toContain("width: 8px");
     expect(css).toContain(".stepper-control");
-    expect(css).toContain("width: 112px");
+    expect(css).toMatch(/width:\s*112px/);
   });
 
   it("prevents accidental horizontal clipping in primary UTD controls", () => {
     const css = mobileCss();
     expect(css).toContain('nav[aria-label="UTD sections"]');
-    expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
     expect(css).toContain('nav[aria-label="UTD quick access"]');
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     expect(css).toContain(".dhw-period-tabs");
@@ -79,4 +79,3 @@ describe("LifeOS mobile-first UI", () => {
     expect(css).toContain(".hours-schedule,\n  .unified-campus-view .four-part-loading");
   });
 });
-

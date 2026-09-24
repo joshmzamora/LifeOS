@@ -10,12 +10,13 @@ describe("LifeOS four-part shell", () => {
   it("splits Gym from the UTD Hours and Dining destination", () => {
     const page = read("../app/page.tsx");
     const app = read("./lifeos-app.tsx");
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const hub = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
 
     expect(page).toContain("<LifeOSApp />");
     expect(app).toContain('<LifeOSFourPartShell embedded section="gym" />');
     expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
-    expect(shell).toContain('id: "tracker", label: "Tracker"');
+    expect(hub).not.toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('id: "gym", label: "RCW Gym"');
     expect(shell).toContain('id: "hours", label: "UTD Hours"');
     expect(shell).toContain('id: "dining", label: "DHW Menu"');
@@ -24,7 +25,7 @@ describe("LifeOS four-part shell", () => {
   });
 
   it("uses live UTD endpoints and keeps a verified Dining Hall West menu fallback", () => {
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
     const cache = read("../lib/integrations/utd/client-view-cache.ts");
 
     expect(shell).toContain("CAMPUS_STATUS_CACHE");
@@ -39,7 +40,7 @@ describe("LifeOS four-part shell", () => {
   });
 
   it("shows the official weekly dining schedule with selectable days and split hours", () => {
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
 
     expect(shell).toContain("dining?.schedule");
     expect(shell).toContain("hours-day-strip");
@@ -48,7 +49,7 @@ describe("LifeOS four-part shell", () => {
   });
 
   it("uses a real upper-lower split and opens the full workout logger", () => {
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
     const gym = read("./gym-surface.tsx");
 
     expect(shell).toContain('"upper-a"');
@@ -65,7 +66,7 @@ describe("LifeOS four-part shell", () => {
   });
 
   it("makes hours an open-now decision surface with direct dining access", () => {
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
 
     expect(shell).toContain('["open", "Open now"]');
     expect(shell).toContain("hours-facility-rail");
@@ -74,7 +75,7 @@ describe("LifeOS four-part shell", () => {
   });
 
   it("supports meal counts, menu search, and dietary filters", () => {
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
 
     expect(shell).toContain("Search Dining Hall West menu");
     expect(shell).toContain("DINING_FILTERS");
@@ -85,7 +86,7 @@ describe("LifeOS four-part shell", () => {
   it("keeps the five simplified destinations available in the phone navigation", () => {
     const css = read("./navigation-simple.module.css");
 
-    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
     expect(css).not.toContain('.item[data-view="track"]');
   });
 });

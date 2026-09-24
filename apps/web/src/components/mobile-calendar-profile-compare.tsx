@@ -265,7 +265,14 @@ export function MobileCalendarProfileCompare() {
 
   useEffect(() => {
     const query = window.matchMedia(MOBILE_QUERY);
-    const sync = () => setMobile(query.matches);
+    const sync = () => {
+      const isMobile = query.matches;
+      setMobile(isMobile);
+      if (isMobile) return;
+      setOpen(false);
+      setPickerOpen(false);
+      closeDesktopCompareMirror();
+    };
     sync();
     query.addEventListener?.("change", sync);
     return () => query.removeEventListener?.("change", sync);
@@ -294,13 +301,6 @@ export function MobileCalendarProfileCompare() {
       document.body.style.overflow = previous;
     };
   }, [open]);
-
-  useEffect(() => {
-    if (mobile || !open) return;
-    setOpen(false);
-    setPickerOpen(false);
-    closeDesktopCompareMirror();
-  }, [mobile, open]);
 
   const requestedProfilesKey = (selectedProfiles.length ? selectedProfiles : [activeProfile]).join(",");
   const requestKey = `${date.getTime()}:${requestedProfilesKey}:${activeProfile}`;

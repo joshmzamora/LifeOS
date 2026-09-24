@@ -14,7 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
@@ -72,6 +72,9 @@ const END_HOUR = 23;
 const MOBILE_HOUR_HEIGHT = 50;
 const DESKTOP_HOUR_HEIGHT = 64;
 const DISPLAY_MODE_STORAGE_KEY = "lifeos.upcoming-display.v3";
+const DISPLAY_MODE_CHANGE_EVENT = "lifeos:upcoming-display-change";
+
+let displayModeFallback: DisplayMode = "for-you";
 
 const PRIORITY_LABELS: Record<UpcomingEventPriority, string> = {
   must_attend: "Must attend",
@@ -81,21 +84,65 @@ const PRIORITY_LABELS: Record<UpcomingEventPriority, string> = {
 };
 
 function restoreDisplayMode(): DisplayMode {
+  if (typeof window === "undefined") return "for-you";
   try {
     const saved = window.localStorage.getItem(DISPLAY_MODE_STORAGE_KEY);
-    if (saved === "for-you" || saved === "week" || saved === "agenda") return saved;
+    if (saved === "for-you" || saved === "week" || saved === "agenda") {
+      displayModeFallback = saved;
+      return saved;
+    }
   } catch {
     // Preference is optional.
   }
-  return "for-you";
+  return displayModeFallback;
 }
 
 function saveDisplayMode(mode: DisplayMode): void {
+  displayModeFallback = mode;
   try {
     window.localStorage.setItem(DISPLAY_MODE_STORAGE_KEY, mode);
   } catch {
     // Preference is optional.
   }
+  window.dispatchEvent(new Event(DISPLAY_MODE_CHANGE_EVENT));
+}
+
+function subscribeDisplayMode(onStoreChange: () => void): () => void {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(DISPLAY_MODE_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(DISPLAY_MODE_CHANGE_EVENT, onStoreChange);
+  };
+}
+
+async function loadAiEvents(): Promise<UtdEventCandidate[]> {
+  const result = await fetch("/api/upcoming/events", {
+    headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
+    cache: "no-store",
+  });
+  if (!result.ok) return [];
+  const payload = await result.json() as UpcomingResponse;
+  return Array.isArray(payload.events) ? payload.events : [];
+}
+
+async function fetchUpcomingEvents(
+  force: boolean,
+  onPreview: (preview: UpcomingResponse) => void,
+): Promise<{ full: UpcomingResponse; aiEvents: UtdEventCandidate[] }> {
+  const aiPromise = loadAiEvents().catch(() => []);
+  const preview = await fetchClientViewSnapshot<UpcomingResponse>(
+    UPCOMING_PREVIEW_CACHE.key,
+    UPCOMING_PREVIEW_CACHE.url,
+    { ...UPCOMING_PREVIEW_CACHE, force },
+  );
+  onPreview(preview);
+  const full = await fetchClientViewSnapshot<UpcomingResponse>(
+    UPCOMING_FULL_CACHE.key,
+    UPCOMING_FULL_CACHE.url,
+    { ...UPCOMING_FULL_CACHE, force },
+  );
+  return { full, aiEvents: await aiPromise };
 }
 
 function comparableTitle(value: string): string {
@@ -275,7 +322,7 @@ export function UpcomingCalendarView({
     ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs);
   const [response, setResponse] = useState<UpcomingResponse | null>(cached);
   const [aiEvents, setAiEvents] = useState<UtdEventCandidate[]>([]);
-  const [displayMode, setDisplayMode] = useState<DisplayMode>("for-you");
+  const displayMode = useSyncExternalStore(subscribeDisplayMode, restoreDisplayMode, () => "for-you");
   const [filter, setFilter] = useState<FilterId>("all");
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -285,23 +332,22 @@ export function UpcomingCalendarView({
   const [selected, setSelected] = useState<UtdEventCandidate | null>(null);
   const [overflowEvents, setOverflowEvents] = useState<UtdEventCandidate[] | null>(null);
   const [daySheetIndex, setDaySheetIndex] = useState<number | null>(null);
-  const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
-  const [availabilityById, setAvailabilityById] = useState<Record<string, CalendarAvailability>>({});
-  const [availabilityLoading, setAvailabilityLoading] = useState(false);
-  const [weekAvailabilityLoading, setWeekAvailabilityLoading] = useState(false);
-  const [weekAvailabilityResolved, setWeekAvailabilityResolved] = useState(false);
+  const [weekAvailabilityState, setWeekAvailabilityState] = useState<{
+    key: string;
+    status: "resolved" | "failed";
+    values: Record<string, CalendarAvailability>;
+  }>({ key: "", status: "failed", values: {} });
+  const [selectedAvailabilityState, setSelectedAvailabilityState] = useState<{
+    key: string;
+    value: CalendarAvailability | null;
+  }>({ key: "", value: null });
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const days = getWeekDays(anchorDate, weekStartsOn);
-  const weekStart = days[0].getTime();
-  const weekEnd = addDays(days[6], 1).getTime();
-
-  useEffect(() => {
-    setDisplayMode(restoreDisplayMode());
-  }, []);
+  const anchorTimestamp = anchorDate.getTime();
+  const days = useMemo(() => getWeekDays(new Date(anchorTimestamp), weekStartsOn), [anchorTimestamp, weekStartsOn]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
@@ -312,60 +358,54 @@ export function UpcomingCalendarView({
   }, []);
 
   function changeDisplayMode(mode: DisplayMode): void {
-    setDisplayMode(mode);
     saveDisplayMode(mode);
   }
 
-  async function loadAiEvents(): Promise<UtdEventCandidate[]> {
-    const result = await fetch("/api/upcoming/events", {
-      headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
-      cache: "no-store",
-    });
-    if (!result.ok) return [];
-    const payload = await result.json() as UpcomingResponse;
-    return Array.isArray(payload.events) ? payload.events : [];
-  }
-
-  async function load(force = false) {
-    if (force) setRefreshing(true);
-    else setLoading(true);
+  async function refreshUpcoming() {
+    setRefreshing(true);
     setMessage(null);
     try {
-      const aiPromise = loadAiEvents();
-      const preview = await fetchClientViewSnapshot<UpcomingResponse>(
-        UPCOMING_PREVIEW_CACHE.key,
-        UPCOMING_PREVIEW_CACHE.url,
-        { ...UPCOMING_PREVIEW_CACHE, force },
-      );
-      setResponse(preview);
-      const full = await fetchClientViewSnapshot<UpcomingResponse>(
-        UPCOMING_FULL_CACHE.key,
-        UPCOMING_FULL_CACHE.url,
-        { ...UPCOMING_FULL_CACHE, force },
-      );
+      const { full, aiEvents: nextAiEvents } = await fetchUpcomingEvents(true, setResponse);
       setResponse(full);
-      setAiEvents(await aiPromise);
+      setAiEvents(nextAiEvents);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }
 
   useEffect(() => {
-    void load(false);
-    // Caches handle repeat visits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true;
+    void fetchUpcomingEvents(false, (preview) => {
+      if (active) setResponse(preview);
+    })
+      .then(({ full, aiEvents: nextAiEvents }) => {
+        if (!active) return;
+        setResponse(full);
+        setAiEvents(nextAiEvents);
+      })
+      .catch((error: unknown) => {
+        if (active) setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
-  const weekEvents = useMemo(() => mergeDiscoveryEvents(response?.events ?? [], aiEvents)
-    .filter((event) => {
-      const start = Date.parse(event.start);
-      const end = Date.parse(event.end);
-      return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
-    })
-    .sort((left, right) => left.start.localeCompare(right.start)), [aiEvents, response?.events, weekEnd, weekStart]);
+  const weekEvents = useMemo(() => {
+    const weekDays = getWeekDays(new Date(anchorTimestamp), weekStartsOn);
+    const weekStart = weekDays[0].getTime();
+    const weekEnd = addDays(weekDays[6], 1).getTime();
+    return mergeDiscoveryEvents(response?.events ?? [], aiEvents)
+      .filter((event) => {
+        const start = Date.parse(event.start);
+        const end = Date.parse(event.end);
+        return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
+      })
+      .sort((left, right) => left.start.localeCompare(right.start));
+  }, [aiEvents, anchorTimestamp, response?.events, weekStartsOn]);
 
   const addedEventIds = useMemo(() => {
     const ids = new Set<string>();
@@ -373,20 +413,30 @@ export function UpcomingCalendarView({
     return ids;
   }, [calendarEvents, weekEvents]);
 
+  const availabilityCandidates = useMemo(
+    () => weekEvents.filter((event) => !addedEventIds.has(event.externalId)),
+    [addedEventIds, weekEvents],
+  );
+  const weekAvailabilityKey = availabilityCandidates
+    .map((event) => `${event.externalId}:${event.start}:${event.end}`)
+    .join("|");
+  const weekAvailabilityIsCurrent = weekAvailabilityState.key === weekAvailabilityKey;
+  const availabilityById = useMemo(
+    () => (weekAvailabilityIsCurrent ? weekAvailabilityState.values : {}),
+    [weekAvailabilityIsCurrent, weekAvailabilityState.values],
+  );
+  const weekAvailabilityLoading = availabilityCandidates.length > 0 && !weekAvailabilityIsCurrent;
+  const weekAvailabilityResolved = availabilityCandidates.length === 0
+    || (weekAvailabilityIsCurrent && weekAvailabilityState.status === "resolved");
+
   useEffect(() => {
-    const candidates = weekEvents.filter((event) => !addedEventIds.has(event.externalId));
-    if (candidates.length === 0) {
-      setAvailabilityById({});
-      setWeekAvailabilityLoading(false);
-      setWeekAvailabilityResolved(true);
-      return;
-    }
+    if (availabilityCandidates.length === 0) return;
 
     let active = true;
-    setWeekAvailabilityLoading(true);
-    setWeekAvailabilityResolved(false);
     const chunks: UtdEventCandidate[][] = [];
-    for (let index = 0; index < candidates.length; index += 100) chunks.push(candidates.slice(index, index + 100));
+    for (let index = 0; index < availabilityCandidates.length; index += 100) {
+      chunks.push(availabilityCandidates.slice(index, index + 100));
+    }
 
     void Promise.all(chunks.map(async (chunk) => {
       const result = await fetch("/api/calendar/availability", {
@@ -409,37 +459,30 @@ export function UpcomingCalendarView({
             next[id] = availabilityResult;
           }
         }
-        setAvailabilityById(next);
-        setWeekAvailabilityResolved(true);
+        setWeekAvailabilityState({ key: weekAvailabilityKey, status: "resolved", values: next });
       })
       .catch(() => {
         if (!active) return;
-        setAvailabilityById({});
-        setWeekAvailabilityResolved(false);
-      })
-      .finally(() => {
-        if (active) setWeekAvailabilityLoading(false);
+        setWeekAvailabilityState({ key: weekAvailabilityKey, status: "failed", values: {} });
       });
 
     return () => { active = false; };
-  }, [addedEventIds, weekEvents]);
+  }, [availabilityCandidates, weekAvailabilityKey]);
+
+  const selectedIsAdded = selected ? addedEventIds.has(selected.externalId) : false;
+  const knownSelectedAvailability = selected ? availabilityById[selected.externalId] : undefined;
+  const selectedAvailabilityKey = selected && !selectedIsAdded && !knownSelectedAvailability
+    ? `${selected.externalId}:${selected.start}:${selected.end}`
+    : "";
+  const selectedAvailabilityIsCurrent = selectedAvailabilityState.key === selectedAvailabilityKey;
+  const availability = knownSelectedAvailability
+    ?? (selectedAvailabilityIsCurrent ? selectedAvailabilityState.value : null);
+  const availabilityLoading = selectedAvailabilityKey.length > 0 && !selectedAvailabilityIsCurrent;
 
   useEffect(() => {
-    if (!selected || addedEventIds.has(selected.externalId)) {
-      setAvailability(null);
-      setAvailabilityLoading(false);
-      return;
-    }
-    const known = availabilityById[selected.externalId];
-    if (known) {
-      setAvailability(known);
-      setAvailabilityLoading(false);
-      return;
-    }
+    if (!selected || !selectedAvailabilityKey) return;
 
     let active = true;
-    setAvailability(null);
-    setAvailabilityLoading(true);
     void fetch("/api/calendar/availability", {
       method: "POST",
       headers: {
@@ -452,11 +495,14 @@ export function UpcomingCalendarView({
         if (!result.ok) throw new Error("Availability unavailable");
         return result.json() as Promise<CalendarAvailability>;
       })
-      .then((next) => { if (active) setAvailability(next); })
-      .catch(() => { if (active) setAvailability(null); })
-      .finally(() => { if (active) setAvailabilityLoading(false); });
+      .then((next) => {
+        if (active) setSelectedAvailabilityState({ key: selectedAvailabilityKey, value: next });
+      })
+      .catch(() => {
+        if (active) setSelectedAvailabilityState({ key: selectedAvailabilityKey, value: null });
+      });
     return () => { active = false; };
-  }, [addedEventIds, availabilityById, selected]);
+  }, [selected, selectedAvailabilityKey]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -539,7 +585,7 @@ export function UpcomingCalendarView({
         </div>
 
         <div className={styles.topActions}>
-          <button type="button" className={styles.refreshButton} onClick={() => void load(true)} disabled={refreshing}>
+          <button type="button" className={styles.refreshButton} onClick={() => void refreshUpcoming()} disabled={refreshing}>
             <RefreshCw size={15} className={refreshing ? styles.spin : undefined} />
             <span>Refresh</span>
           </button>

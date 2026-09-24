@@ -12,8 +12,9 @@ describe("Roommates top-level navigation", () => {
     const shell = read("./lifeos-four-part-shell.tsx");
     const routing = read("../lib/hooks/use-app-navigation.ts");
 
-    expect(navigation).toContain('{ id: "gym", label: "Roommates", icon: UsersRound }');
-    expect(routing).toContain('["week", "todo", "gym", "utd", "more", "settings"]');
+    expect(navigation).toContain('{ id: "roommates", label: "Roommates", icon: UsersRound }');
+    expect(routing).toContain('if (value === "gym") return "roommates";');
+    expect(routing).toContain('"roommates", "utd", "more", "settings"');
     expect(shell).toContain('if (props.section === "gym") return <RoommatesView />;');
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
   });
@@ -28,6 +29,6 @@ describe("Roommates top-level navigation", () => {
     expect(roommates).toContain("lifeos:open-calendar-profile-compare");
     expect(globalCss).toContain('[data-calendar-profile-compare-action="true"]');
     expect(globalCss).toContain('aria-label="To do sections"');
-    expect(navCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
+    expect(navCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
   });
 });
