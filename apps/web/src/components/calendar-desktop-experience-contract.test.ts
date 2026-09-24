@@ -147,8 +147,8 @@ describe("Class child readability", () => {
 });
 
 
-describe("Upcoming events calendar overlay", () => {
-  it("keeps the normal week calendar and overlays upcoming events instead of creating another mode", () => {
+describe("Calendar discovery drawer", () => {
+  it("keeps optional event discovery outside the personal schedule grid", () => {
     const week = read("./week-view.tsx");
     const mode = read("../lib/planning/week-mode.ts");
     const css = read("./week-view.module.css");
@@ -158,27 +158,26 @@ describe("Upcoming events calendar overlay", () => {
     expect(week).not.toContain('changeMode("upcoming")');
     expect(week).toContain("lifeos-outlook-upcoming-toggle");
     expect(week).toContain("toggleUpcomingOverlay");
-    expect(week).toContain("showUpcoming && upcomingByDay");
-    expect(week).toContain("upcomingGhostEvent");
+    expect(week).toContain("const renderUpcomingInGrid = false");
+    expect(week).toContain('aria-label="Discover events"');
+    expect(week).toContain("Nothing enters your calendar until you add it.");
+    expect(week).toContain("discoveryEvents.slice(0, 12)");
     expect(week).toContain("UPCOMING_PREVIEW_CACHE");
-    expect(week).toContain("Add to Calendar");
-    expect(css).toContain(".upcomingGhostEvent");
+    expect(week).toContain("addUpcomingCandidate(event)");
+    expect(css).toContain(".discoveryPanel");
+    expect(css).toContain('.calendarWorkspace[data-discovery-panel="open"]');
   });
-});
 
-
-describe("Upcoming overlay readability", () => {
-  it("uses readable suggestion blocks with one-click add instead of repeated Upcoming labels", () => {
+  it("provides compact filters and an explicit add action", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
 
-    expect(week).toContain("upcomingGhostKicker");
-    expect(week).toContain("upcomingGhostAdd");
-    expect(week).toContain("addUpcomingCandidate(event)");
-    expect(week).toContain('event.priority !== "skip"');
-    expect(css).toContain(".upcomingGhostMain");
-    expect(css).toContain("font-size: 10.5px;");
-    expect(css).toContain("-webkit-line-clamp: 2;");
+    expect(week).toContain('aria-label="Discover filters"');
+    expect(week).toContain('[["all", "All"], ["career", "Career"], ["engineering", "Engineering"]]');
+    expect(week).toContain("Free time");
+    expect(week).toContain('aria-label={`Add ${event.title} to Calendar`}');
+    expect(css).toContain(".discoveryFilters");
+    expect(css).toContain(".discoveryAdd");
   });
 });
 
@@ -220,114 +219,33 @@ describe("Calendar day focus", () => {
 });
 
 
-describe("Focused-day Upcoming density", () => {
-  it("keeps floating suggestions but limits dense groups and preserves real schedule width", () => {
+describe("Calendar-first desktop flow", () => {
+  it("opens the complete personal week with its task rail and keeps discovery opt-in", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
-    const layout = read("../lib/planning/upcoming-calendar-layout.ts");
-
-    expect(week).toContain("layoutUpcomingTimedEvents");
-    expect(week).toContain("layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2)")
-    expect(week).toContain("hasFocusedUpcoming");
-    expect(week).toContain('data-upcoming-split=');
-    expect(week).toContain("upcomingOverflowEvent");
-    expect(layout).toContain("if (laneCount < stack)");
-    expect(css).toContain('content: "Upcoming"');
-    expect(css).toContain("left: 50%");
-  });
-
-  it("adds simple filters, a free-time-only toggle, and smart focused-day hours", () => {
-    const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
-    const calendarLayout = read("../lib/planning/week-calendar-layout.ts");
-
-    expect(week).toContain('type UpcomingFilter = "all" | "career" | "engineering"');
-    expect(week).toContain('useState<UpcomingFilter>("all")');
-    expect(week).toContain('["all", "All"]');
-    expect(week).not.toContain('["recommended", "Recommended"]');
-    expect(week).toContain("upcomingFreeOnly");
-    expect(week).toContain("Free time only");
-    expect(week).toContain("smartFocusedDayWindow");
-    expect(week).toContain('wholeDay ? "Smart hours" : "Full day"');
-    expect(css).toContain(".upcomingQuickFilters");
-    expect(calendarLayout).toContain("smartFocusedDayWindow");
-  });
-});
-
-
-describe("Focused-day Upcoming hover preview", () => {
-  it("uses a balanced schedule/upcoming split and previews a hovered suggestion in the schedule half", () => {
-    const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
-
-    expect(week).toContain("hoveredUpcomingId");
-    expect(week).toContain("upcomingSchedulePreview");
-    expect(week).toContain('regionLeft = focused ? 51');
-    expect(week).toContain('regionWidth = focused ? 48');
-    expect(week).toContain('left: "1%", width: "48%"');
-    expect(week).toContain("onMouseEnter={() => focused && setHoveredUpcomingId(event.externalId)}");
-    expect(css).toContain("left: 50%");
-    expect(css).toContain(".upcomingSchedulePreview");
-    expect(css).toContain("pointer-events: none;");
-  });
-});
-
-
-describe("Focused-day desktop sizing and fast entry", () => {
-  it("keeps canonical desktop sizing in focused day and opens the 50-50 Upcoming view in one click", () => {
-    const week = read("./week-view.tsx");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
-
-    expect(week).toContain("if (expanding) setShowUpcoming(true)");
-    expect(week).toContain("fetchClientViewSnapshot<UpcomingPreviewResponse>");
-    expect(desktop).not.toContain('section[aria-label="Week calendar"]');
-    expect(desktop).toContain('section[class*="calendarShell"]');
-    expect(desktop).toContain('section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"]');
-    expect(desktop).toContain('height: auto;');
-    expect(desktop).toContain('flex: 1 1 auto;');
-  });
-});
-
-
-describe("Focused-day Upcoming card size", () => {
-  it("defaults to All and avoids tiny three-column suggestion cards", () => {
-    const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
-
-    expect(week).toContain('useState<UpcomingFilter>("all")');
-    expect(week).toContain("layoutUpcomingTimedEvents(eventsForDay.filter((event) => !event.allDay), 2)");
-    expect(week).not.toContain('["recommended", "Recommended"]');
-    expect(css).toContain(".calendarShell[data-day-focus=\"true\"] .upcomingGhostEvent .upcomingGhostMain strong");
-    expect(css).toContain("font-size: 12px;");
-  });
-});
-
-
-describe("Zero-click focused calendar flow", () => {
-  it("opens desktop Calendar directly into focused Upcoming mode with inline filters", () => {
-    const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const initialState = week.slice(
+      week.indexOf("if (!desktopCalendarLayout || desktopInitialFocusApplied.current) return;"),
+      week.indexOf("}, [desktopCalendarLayout, selectedDayIndex]);"),
+    );
+    const selectDay = week.slice(week.indexOf("function selectDay("), week.indexOf("function launchAdd("));
 
     expect(week).toContain("desktopInitialFocusApplied");
-    expect(week).toContain("setFocusedDayIndex(selectedDayIndex)");
-    expect(week).toContain("setShowUpcoming(true)");
-    expect(week).toContain("setTaskPanelOpen(false)");
-    expect(week).toContain("lifeos-outlook-upcoming-filters");
-    expect(css).toContain(".upcomingQuickFilters");
-    expect(desktop).toContain(".lifeos-outlook-upcoming-filters");
+    expect(initialState).toContain("setFocusedDayIndex(null)");
+    expect(initialState).toContain("setShowUpcoming(false)");
+    expect(initialState).toContain("setTaskPanelOpen(true)");
+    expect(selectDay).not.toContain("setShowUpcoming(true)");
   });
 
-  it("uses the full Upcoming half for the visible card and scales hours to fill the screen", () => {
+  it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const calendarLayout = read("../lib/planning/week-calendar-layout.ts");
 
+    expect(week).toContain("smartFocusedDayWindow");
+    expect(calendarLayout).toContain("smartFocusedDayWindow");
     expect(week).toContain("timelineViewportHeight");
     expect(week).toContain("timelineViewportHeight / visibleHourCount");
     expect(week).toContain("\"--week-hour-height\": hourHeight + \"px\"");
-    expect(week).toContain("const laneWidth = focused ? regionWidth");
-    expect(week).toContain("left: \"calc(99% - 92px)\"");
     expect(css).toContain("var(--week-hour-height, 64px)");
     expect(desktop).toContain("height: auto;");
     expect(desktop).toContain("flex: 1 1 auto;");
