@@ -10,8 +10,7 @@ describe("current mobile interaction contract", () => {
   it("tracks the current LifeOS navigation model for native back gestures", () => {
     const chrome = read("./native-app-chrome.tsx");
 
-    expect(chrome).toContain('["week", "upcoming", "todo", "gym", "utd", "more", "settings"]');
-    expect(chrome).not.toContain('["today", "todo", "week", "inbox", "settings"]');
+    expect(chrome).toContain('["today", "week", "upcoming", "todo", "roommates", "utd", "more", "settings"]');
     expect(chrome).toContain("LIFEOS_CORE_NAVIGATE_EVENT");
     expect(chrome).toContain("new CustomEvent<AppView>");
     expect(chrome).not.toContain("VIEW_IDS.indexOf(target)");

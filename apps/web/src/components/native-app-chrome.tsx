@@ -14,7 +14,7 @@ const COMPACT_ENTER_PX = 18;
 const COMPACT_EXIT_PX = 8;
 const KEYBOARD_ENTER_PX = 96;
 const KEYBOARD_EXIT_PX = 54;
-const VIEW_IDS: readonly AppView[] = ["week", "upcoming", "todo", "gym", "utd", "more", "settings"];
+const VIEW_IDS: readonly AppView[] = ["today", "week", "upcoming", "todo", "roommates", "utd", "more", "settings"];
 const VIEW_HISTORY_LIMIT = 12;
 
 type NativeView = AppView;

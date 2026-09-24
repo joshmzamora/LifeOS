@@ -16,11 +16,11 @@ describe("LifeOS four-part shell", () => {
     expect(page).toContain("<LifeOSApp />");
     expect(app).toContain('<LifeOSFourPartShell embedded section="gym" />');
     expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
-    expect(shell).toContain('id: "tracker", label: "Tracker"');
+    expect(shell).not.toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('id: "gym", label: "Gym"');
     expect(shell).toContain('id: "hours", label: "Hours"');
     expect(shell).toContain('id: "dining", label: "Dining"');
-    expect(shell.match(/id: "(?:tracker|gym|hours|dining)", label:/g)).toHaveLength(4);
+    expect(shell.match(/id: "(?:gym|hours|dining)", label:/g)).toHaveLength(3);
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab}');
     expect(legacy).toContain('const UTD_PARTS = PARTS.filter((part) => part.id === "hours" || part.id === "dining")');

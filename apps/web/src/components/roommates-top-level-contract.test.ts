@@ -7,12 +7,12 @@ function read(relativeUrl: string): string {
 }
 
 describe("Roommates top-level navigation", () => {
-  it("uses the Gym route for Roommates while leaving UTD Gym on the legacy UTD surface", () => {
+  it("uses a Roommates route while leaving UTD Gym on the campus surface", () => {
     const navigation = read("./navigation.tsx");
     const shell = read("./lifeos-four-part-shell.tsx");
     const routing = read("../lib/hooks/use-app-navigation.ts");
-    expect(navigation).toContain('{ id: "gym", label: "Roommates", icon: UsersRound }');
-    expect(routing).toContain('"week", "upcoming", "todo", "gym", "utd", "more", "settings"');
+    expect(navigation).toContain('{ id: "roommates", label: "Roommates", icon: UsersRound }');
+    expect(routing).toContain('if (value === "gym") return "roommates"');
     expect(shell).toContain('if (props.section === "gym") return <RoommatesView />;');
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
   });

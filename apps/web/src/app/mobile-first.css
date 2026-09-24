@@ -980,7 +980,7 @@
   .unified-campus-view nav[aria-label="UTD sections"] {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
     margin-bottom: 12px;
     padding: 3px;

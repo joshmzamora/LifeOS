@@ -2,8 +2,7 @@
 
 import {
   CalendarDays,
-  CalendarClock,
-  Dumbbell,
+  Sun,
   LayoutGrid,
   ListChecks,
   NotebookPen,
@@ -22,15 +21,15 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./unified-mobile-navigation.module.css";
 
 type UnifiedView = AppView | "notes" | "profiles";
-type TabId = "calendar" | "upcoming" | "gym" | "utd" | "apps";
+type TabId = "today" | "calendar" | "todo" | "roommates" | "apps";
 
 const MOBILE_CALENDAR_VIEW_KEY = "lifeos.calendar.outlook-view.mobile.v1";
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof CalendarDays }> = [
+  { id: "today", label: "Today", icon: Sun },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
-  { id: "upcoming", label: "Upcoming", icon: CalendarClock },
-  { id: "gym", label: "Gym", icon: Dumbbell },
-  { id: "utd", label: "UTD", icon: School },
+  { id: "todo", label: "To Do", icon: ListChecks },
+  { id: "roommates", label: "Roommates", icon: UsersRound },
   { id: "apps", label: "More", icon: LayoutGrid },
 ];
 
@@ -38,19 +37,19 @@ function readActiveView(): UnifiedView {
   const root = document.documentElement;
   if (root.dataset.lifeosProfilesView === "true") return "profiles";
   if (root.dataset.lifeosNotesView === "true") return "notes";
-  if (root.dataset.lifeosGymView === "true") return "gym";
+  if (root.dataset.lifeosGymView === "true") return "roommates";
   if (root.dataset.lifeosUtdView === "true") return "utd";
   const core = root.dataset.lifeosActiveView;
   if (core === "track" || core === "inbox") return "todo";
-  if (core === "upcoming" || core === "todo" || core === "week" || core === "gym" || core === "utd" || core === "settings" || core === "more") return core;
-  return "week";
+  if (core === "today" || core === "upcoming" || core === "todo" || core === "week" || core === "roommates" || core === "utd" || core === "settings" || core === "more") return core;
+  return "today";
 }
 
 function tabForView(view: UnifiedView): TabId {
+  if (view === "today") return "today";
   if (view === "week") return "calendar";
-  if (view === "upcoming") return "upcoming";
-  if (view === "gym") return "gym";
-  if (view === "utd") return "utd";
+  if (view === "todo") return "todo";
+  if (view === "roommates") return "roommates";
   return "apps";
 }
 
@@ -82,7 +81,7 @@ function activateView(view: UnifiedView): void {
 
 export function UnifiedMobileNavigation() {
   const [joshProfileActive, setJoshProfileActive] = useState(false);
-  const [activeView, setActiveView] = useState<UnifiedView>("week");
+  const [activeView, setActiveView] = useState<UnifiedView>("today");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const activeTab = drawerOpen ? "apps" : tabForView(activeView);
@@ -231,9 +230,13 @@ export function UnifiedMobileNavigation() {
             </header>
 
             <nav className={styles.drawerItems} aria-label="LifeOS destinations">
-              <button type="button" data-active={activeView === "todo"} onClick={() => openDestination("todo")}>
-                <ListChecks aria-hidden="true" size={21} />
-                <span>To Do</span>
+              <button type="button" data-active={activeView === "utd"} onClick={() => openDestination("utd")}>
+                <School aria-hidden="true" size={21} />
+                <span>UTD</span>
+              </button>
+              <button type="button" data-active={activeView === "upcoming"} onClick={() => openDestination("upcoming")}>
+                <CalendarDays aria-hidden="true" size={21} />
+                <span>Upcoming events</span>
               </button>
               <button type="button" data-active={activeView === "profiles"} onClick={() => openDestination("profiles")}>
                 <UsersRound aria-hidden="true" size={21} />
@@ -272,10 +275,10 @@ export function UnifiedMobileNavigation() {
                   return;
                 }
                 setDrawerOpen(false);
+                if (item.id === "today") activateView("today");
                 if (item.id === "calendar") activateView("week");
-                if (item.id === "upcoming") activateView("upcoming");
-                if (item.id === "gym") activateView("gym");
-                if (item.id === "utd") activateView("utd");
+                if (item.id === "todo") activateView("todo");
+                if (item.id === "roommates") activateView("roommates");
               }}
             >
               <Icon aria-hidden="true" size={25} strokeWidth={active ? 2.15 : 1.8} />

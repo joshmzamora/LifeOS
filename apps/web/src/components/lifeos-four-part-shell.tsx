@@ -1,18 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Clock3, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
+import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
 import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
 
-const TrackerDashboardV2 = dynamic(() => import("@/components/tracker-dashboard-v2").then((module) => module.TrackerDashboardV2));
 const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
 const LegacyLifeOSFourPartShell = dynamic(() => import("./lifeos-four-part-shell-legacy").then((module) => module.LifeOSFourPartShell));
 
 export type LifeOSPart = LegacyLifeOSPart;
 
-type UtdTab = "tracker" | "gym" | "hours" | "dining";
+type UtdTab = "gym" | "hours" | "dining";
 
 interface LifeOSFourPartShellProps {
   embedded?: boolean;
@@ -26,7 +25,6 @@ const UTD_TABS: Array<{
   detail: string;
   icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
 }> = [
-  { id: "tracker", label: "Tracker", detail: "Daily rhythm", icon: ListChecks },
   { id: "gym", label: "Gym", detail: "RCW workouts", icon: Dumbbell },
   { id: "hours", label: "Hours", detail: "What is open", icon: Clock3 },
   { id: "dining", label: "Dining", detail: "DHW menu", icon: UtensilsCrossed },
@@ -48,7 +46,6 @@ function UtdFiveTabHub() {
   const [activeTab, setActiveTab] = useState<UtdTab>("hours");
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
-    tracker: 0,
     gym: 0,
     hours: 0,
     dining: 0,
@@ -204,15 +201,14 @@ function UtdFiveTabHub() {
         {!activeTab && (
           <div className={styles.pickPrompt}>
             <strong>Choose a UTD section</strong>
-            <span>Tap one of the four boxes above.</span>
+            <span>Choose one of the campus sections above.</span>
           </div>
         )}
         {activeTab && <div className={styles.contentHeading}>{activeLabel}</div>}
-        {(activeTab === "tracker" || visited.has("tracker")) && <Activity mode={activeTab === "tracker" ? "visible" : "hidden"}><TrackerDashboardV2 embedded showStudyPanel={false} /></Activity>}
         {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className={styles.legacyPanel}><LegacyLifeOSFourPartShell embedded section="gym" /></div></Activity>}
         {(["hours", "dining"] as const).map(tab => (activeTab === tab || visited.has(tab)) && (
           <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className={styles.legacyPanel}>
-            <LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab} onSelectPart={(part) => chooseTab(part)} />
+            <LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab} onSelectPart={(part) => { if (isUtdTab(part)) chooseTab(part); }} />
           </div></Activity>
         ))}
       </div>
