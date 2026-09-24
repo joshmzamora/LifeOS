@@ -17,10 +17,8 @@ describe("iPhone layout contract", () => {
     expect(css).toContain("overflow-y: auto;");
   });
 
-  it("exposes all seven Today dates and all roommate filters", () => {
+  it("exposes all roommate filters", () => {
     const css = read("../app/mobile-first.css");
-    expect(css).toContain(".today-view > .day-strip {");
-    expect(css).toContain("grid-template-columns: repeat(7, minmax(0, 1fr));");
     expect(css).toContain('nav[aria-label="Filter chores by roommate"]');
     expect(css).toContain("flex-wrap: wrap;");
   });

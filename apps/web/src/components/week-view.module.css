@@ -96,6 +96,10 @@
   display: none;
 }
 
+.discoveryPanel {
+  display: none;
+}
+
 .dayStrip {
   display: grid;
   grid-template-columns: var(--week-time-width) repeat(7, minmax(0, 1fr));
@@ -943,6 +947,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .calendarWorkspace[data-discovery-panel="open"] {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 360px);
+  }
+
   .taskPanel {
     min-width: 0;
     min-height: 620px;
@@ -953,6 +961,213 @@
     border: 1px solid var(--line-dark);
     border-radius: 12px;
     background: var(--surface);
+  }
+
+  .discoveryPanel {
+    min-width: 0;
+    min-height: 620px;
+    height: clamp(620px, calc(100dvh - 176px), 1040px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line-dark);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 18px 50px color-mix(in srgb, #000 8%, transparent);
+  }
+
+  .discoveryHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 12px;
+    padding: 18px 16px 15px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .discoveryHeader > div {
+    min-width: 0;
+  }
+
+  .discoveryHeader span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-soft);
+    font-size: 9px;
+    font-weight: 780;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .discoveryHeader h2 {
+    margin: 4px 0 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: 28px;
+    font-weight: 560;
+    letter-spacing: -.04em;
+  }
+
+  .discoveryHeader p {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+
+  .discoveryHeader > button {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .discoveryFilters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .discoveryFilters > button,
+  .discoveryFilters > label {
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 9px;
+    font-weight: 720;
+    cursor: pointer;
+  }
+
+  .discoveryFilters > :is(button, label)[data-active="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .discoveryFilters input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: currentColor;
+  }
+
+  .discoveryList {
+    min-height: 0;
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 4px 14px 14px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .discoveryList li {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .discoveryEvent {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+    padding: 13px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .discoveryEvent > span {
+    color: var(--ink-soft);
+    font-size: 9px;
+    font-weight: 740;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  .discoveryEvent strong {
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 680;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .discoveryEvent small {
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 9.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .discoveryAdd {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line-dark);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .discoveryAdd:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .discoveryStatus,
+  .discoveryEmpty {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 11px;
+  }
+
+  .discoveryStatus {
+    padding: 16px;
+  }
+
+  .discoveryEmpty {
+    min-height: 220px;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 7px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .discoveryEmpty strong {
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  .discoveryEmpty span {
+    max-width: 230px;
+    line-height: 1.45;
   }
 
   .taskPanelHeader {
@@ -1162,6 +1377,164 @@
 
   .agendaList strong {
     font-size: 14px;
+  }
+}
+
+@media (max-width: 899px) {
+  .discoveryPanel {
+    display: block;
+    margin-top: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .discoveryHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 10px;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .discoveryHeader span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-soft);
+    font-size: 9px;
+    font-weight: 780;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .discoveryHeader h2 {
+    margin: 3px 0 0;
+    font-size: 23px;
+    letter-spacing: -.035em;
+  }
+
+  .discoveryHeader p {
+    margin: 5px 0 0;
+    color: var(--ink-soft);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .discoveryHeader > button,
+  .discoveryAdd {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .discoveryFilters {
+    display: flex;
+    gap: 5px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+
+  .discoveryFilters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .discoveryFilters > button,
+  .discoveryFilters > label {
+    min-height: 34px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .discoveryFilters > :is(button, label)[data-active="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .discoveryFilters input {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+  }
+
+  .discoveryList {
+    margin: 0;
+    padding: 0 14px 10px;
+    list-style: none;
+  }
+
+  .discoveryList li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .discoveryEvent {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+    padding: 13px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+  }
+
+  .discoveryEvent > span,
+  .discoveryEvent small {
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .discoveryEvent strong {
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .discoveryStatus,
+  .discoveryEmpty {
+    margin: 0;
+    padding: 18px;
+    color: var(--ink-soft);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .discoveryEmpty {
+    display: grid;
+    place-items: center;
+    gap: 6px;
+  }
+
+  .discoveryEmpty strong {
+    color: var(--ink);
   }
 }
 

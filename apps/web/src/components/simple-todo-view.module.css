@@ -7,7 +7,7 @@
   width: 100%;
   margin: 0;
   padding: 0 0 24px;
-  font-family: Arial, "Helvetica Neue", sans-serif;
+  font-family: inherit;
   font-size: 15px;
 }
 
@@ -17,20 +17,35 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin: 0;
+  margin: 0 0 16px;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 
 .header h1 {
   margin: 0;
   color: var(--ink);
-  font-size: 28px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: 40px;
   line-height: 1;
-  font-weight: 700;
-  letter-spacing: -.035em;
+  font-weight: 560;
+  letter-spacing: -.045em;
 }
 
 .subtitle {
-  display: none;
+  display: block;
+  margin-top: 7px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 620;
 }
 
 .syncStatus {
@@ -63,20 +78,23 @@
   display: flex;
   min-height: 38px;
   align-items: end;
-  gap: 24px;
-  margin: 0;
+  gap: 4px;
+  margin: 0 0 2px;
+  padding: 4px;
   border-bottom: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
 .tabs button {
   position: relative;
   min-height: 38px;
-  padding: 0 0 8px;
+  padding: 0 13px;
   border: 0;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 550;
   cursor: pointer;
   transition: color 100ms ease;
@@ -87,19 +105,14 @@
 }
 
 .tabs button[data-active="true"] {
+  border-radius: 7px;
+  background: var(--surface-raised);
   color: var(--ink);
   font-weight: 700;
 }
 
 .tabs button[data-active="true"]::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  border-radius: 999px 999px 0 0;
-  background: currentColor;
+  content: none;
 }
 
 .commandBar {
@@ -160,6 +173,10 @@
 .tasksDocument {
   width: 100%;
   max-width: none;
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 4vw, 64px);
   padding: 12px 0 30px;
 }
 
@@ -192,14 +209,15 @@
 }
 
 .personalSection {
-  width: min(650px, 100%);
+  width: 100%;
   padding: 8px 2px 14px;
   border: 0;
   background: transparent;
 }
 
 .academicBlock {
-  margin-top: 24px;
+  min-width: 0;
+  margin-top: 8px;
 }
 
 .academicBlock > .groupHeading {
@@ -209,28 +227,29 @@
 .academicDocument {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: 0;
   padding: 0;
 }
 
 .section {
   min-width: 0;
-  padding: 11px 12px 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 2.5%, transparent);
+  padding: 10px 2px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   transition: border-color 110ms ease, background 110ms ease, box-shadow 110ms ease, opacity 110ms ease;
 }
 
 .section:hover {
   border-color: var(--line-dark);
-  background: var(--surface-raised);
-  box-shadow: 0 5px 16px color-mix(in srgb, #000 7%, transparent);
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  box-shadow: none;
 }
 
 .section[data-active="true"] {
-  border-color: color-mix(in srgb, var(--ink) 24%, var(--line-dark));
+  border-color: var(--ink-soft);
   background: color-mix(in srgb, var(--ink) 4%, var(--surface));
 }
 
@@ -876,14 +895,13 @@
 
 @media (min-width: 1180px) {
   .academicDocument {
-    grid-template-columns: repeat(2, minmax(360px, 1fr));
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (min-width: 1800px) {
   .academicDocument {
-    grid-template-columns: repeat(3, minmax(360px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -930,6 +948,7 @@
 
   .tasksDocument {
     width: 100%;
+    grid-template-columns: minmax(0, 1fr);
     padding-top: 10px;
   }
 

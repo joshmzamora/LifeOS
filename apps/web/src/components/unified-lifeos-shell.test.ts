@@ -15,15 +15,15 @@ describe("unified LifeOS product shell", () => {
 
     expect(page).toContain("<LifeOSApp />");
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
-    expect(navigation).toContain('{ id: "today", label: "Today"');
+    expect(navigation).not.toContain('{ id: "today", label: "Today"');
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
     expect(app).toContain("Upcoming events");
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).toContain('{ id: "roommates", label: "Roommates"');
-    expect(navigation).not.toContain('{ id: "utd", label: "UTD"');
+    expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo"');
-    expect(app).toContain('<TodayView');
+    expect(app).not.toContain('<TodayView');
     expect(app).toContain('activeView === "upcoming"');
     expect(app).toContain("<UpcomingView");
     expect(app).toContain('activeView === "roommates"');
@@ -33,9 +33,9 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('changeActiveView("todo")');
     expect(unifiedMobileNavigation).toContain('lifeos:open-profiles');
     expect(app).toContain('changeActiveView("settings")');
-    expect(app).toContain('activeView === "today"');
+    expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('"upcoming", "utd", "settings"');
+    expect(navigation).toContain('"upcoming", "settings"');
   });
 
   it("keeps tracking checklist-first without scores or levels", () => {
