@@ -30,4 +30,10 @@ describe("iPhone layout contract", () => {
     expect(tracker).toContain('aria-label="Reset today"');
     expect(tracker).toContain('aria-label="Add tracker"');
   });
+
+  it("does not let To Do task-check styles enlarge tracker setup indicators", () => {
+    const css = read("../app/todo-mobile.css");
+    expect(css).toContain('button[data-lifeos-task-toggle="true"]');
+    expect(css).not.toContain('[class*="check"]');
+  });
 });
