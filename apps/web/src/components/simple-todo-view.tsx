@@ -735,11 +735,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
                     key={course.id}
                     data-active={active}
                     data-empty={remaining === 0}
-                    onClick={event => {
-                      const target = event.target as HTMLElement;
-                      if (target.closest("button, input, textarea, select, a, [contenteditable='true'], [data-lifeos-task-row='true']")) return;
-                      focusComposer(course.id);
-                    }}
                     onDragOver={event => { if (draggingId) event.preventDefault(); }}
                     onDrop={event => {
                       event.preventDefault();
