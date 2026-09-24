@@ -8,7 +8,7 @@ function read(relativeUrl: string): string {
 
 describe("mobile calendar comparison accessibility", () => {
   it("keeps comparison actions at the mobile touch-target floor", () => {
-    const css = read("../app/mobile-calendar-compare-accessibility.css");
+    const css = read("../app/calendar-profile-compare.css");
 
     expect(css).toContain('[class*="calendar-profile-compare_action"] button');
     expect(css).toContain('[class*="calendar-profile-compare_dateControls"] button');

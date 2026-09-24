@@ -16,43 +16,59 @@ describe("To Do add behavior", () => {
     expect(page).not.toContain("todo-add-kind-picker-bridge");
     expect(app).toContain("<SimpleTodoView");
     expect(app).toContain("tasks={store.data.tasks}");
-    expect(simpleTodo).toContain('type TodoTab = "academic" | "personal" | "roommates" | "daily"');
+    expect(simpleTodo).toContain('type TodoTab = "tasks" | "roommates" | "completed" | "daily"');
     expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
     expect(simpleTodo).toContain("onCreateTask({");
     expect(simpleTodo).toContain("Legacy To Do ID:");
     expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");
-    expect(simpleTodo).toContain("Completed <span>{completed.length}</span>");
+    expect(simpleTodo).toContain('item === "tasks" ? "Tasks"');
+    expect(simpleTodo).toContain('item === "completed" ? "Completed"');
+    expect(simpleTodo).toContain("completedTasks.map(task => renderTask(task))");
+    expect(simpleTodo).toContain('window.addEventListener("keydown", handleUndoDelete, true)');
+    expect(simpleTodo).toContain('mutate("create", crypto.randomUUID(), task)');
+    expect(simpleTodo).toContain('event.key === "ArrowDown" || event.key === "ArrowRight"');
+    expect(simpleTodo).toContain('draggable={Boolean(list) && !task.completed');
+    expect(simpleTodo).toContain('data-completing={completingIds.has(task.id)}');
+    expect(simpleTodo).toContain('className={styles.deleteTask}');
+    expect(simpleTodo).toContain('aria-label={`Delete ${task.title}`}');
+    expect(simpleTodo).toContain('className={styles.headingAdd}');
+    expect(simpleTodo).toContain('className={styles.addClassInline}');
+    expect(simpleTodo).toContain('function removeCustomClass');
+    expect(simpleTodo).toContain('event.key === "Escape"');
+    expect(simpleTodo).toContain('focusComposer(activeCourseId ?? "personal")');
+    expect(simpleTodo).toContain('const targetKey = activeCourseId ?? "personal"');
+    expect(simpleTodo).toContain('const [undoDeleteVisible, setUndoDeleteVisible] = useState(false)');
+    expect(simpleTodo).toContain('const undoAvailable = undoDeleteVisible;');
+    expect(simpleTodo).toContain('taskModel = useMemo');
   });
 
-  it("shows only one More options disclosure in the standalone mobile task editor", () => {
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+  it("keeps the mobile task editor disclosure in the active enhancer", () => {
+    const enhancer = read("./add-flow-enhancer.tsx");
 
-    expect(mobileTodo).toContain(".add-sheet .lifeos-task-more-options");
-    expect(mobileTodo).toContain(
-      ".item-form > .lifeos-task-more-options:not(:has(~ .lifeos-task-more-options))",
-    );
+    expect(enhancer).toContain(".lifeos-task-more-options");
+    expect(enhancer).toContain('.item-form[data-lifeos-task-details="collapsed"]');
+    expect(enhancer).toContain('[data-lifeos-advanced-field="true"]');
+    expect(enhancer).toContain("min-height: 50px;");
   });
 
-  it("keeps the default phone task composer focused on title and one continue action", () => {
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+  it("keeps destructive task actions reachable on touch", () => {
+    const css = read("./simple-todo-view.module.css");
+    const mobile = read("../app/todo-mobile.css");
 
-    expect(mobileTodo).toContain('.item-form[data-lifeos-task-details="collapsed"] .field-title input');
-    expect(mobileTodo).toContain("min-height: 56px !important;");
-    expect(mobileTodo).toContain(
-      '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-secondary',
-    );
-    expect(mobileTodo).toContain(
-      '.item-form[data-lifeos-task-details="collapsed"] .form-actions > .button-primary',
-    );
-    expect(mobileTodo).toContain("flex: 1 1 100% !important;");
+    expect(css).toContain(".deleteTask {");
+    expect(css).toContain(".item:hover .deleteTask");
+    expect(css).toContain(".headingAdd,");
+    expect(mobile).toContain('button[aria-label^="Delete "]');
+    expect(mobile).toContain("pointer-events: auto !important;");
+    expect(mobile).toContain('[class*="headingAdd"]');
   });
 
-  it("does not show an optional duration disclosure in the default phone review", () => {
-    const mobileTodo = read("../app/mobile-todo-accessibility.css");
+  it("keeps duration detail progressive in the active add-flow enhancer", () => {
+    const enhancer = read("./add-flow-enhancer.tsx");
 
-    expect(mobileTodo).toContain(
-      '.add-sheet[data-lifeos-duration-required="false"] .lifeos-duration-toggle',
-    );
-    expect(mobileTodo).toContain("display: none !important;");
+    expect(enhancer).toContain('.add-sheet [data-lifeos-duration-question="true"]');
+    expect(enhancer).toContain('[data-lifeos-duration-expanded="true"]');
+    expect(enhancer).toContain('[data-lifeos-duration-required="true"]');
+    expect(enhancer).toContain(".lifeos-duration-toggle");
   });
 });

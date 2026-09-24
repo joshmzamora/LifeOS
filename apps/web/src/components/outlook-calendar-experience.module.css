@@ -222,9 +222,9 @@
 }
 
 :global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="fixed"]) {
-  border-left-color: #c85f3b !important;
-  background: color-mix(in srgb, #c85f3b 11%, white) !important;
-  color: #9b452a !important;
+  border-left-color: #ffffff !important;
+  background: color-mix(in srgb, #ffffff 11%, white) !important;
+  color: #b3b3b3 !important;
 }
 
 :global([data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="flexible"]) {

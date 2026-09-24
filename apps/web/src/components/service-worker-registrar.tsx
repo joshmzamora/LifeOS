@@ -70,14 +70,28 @@ export function installServiceWorkerReconciliation({
 
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      return installServiceWorkerReconciliation({
-        serviceWorker: navigator.serviceWorker,
-        documentTarget: document,
-        windowTarget: window,
-        reconcile: reconcileBrowserPushSubscription,
-      });
-    }
+    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloadingForUpdate = false;
+    const reloadOnWorkerUpdate = () => {
+      if (!hadController || reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      window.location.reload();
+    };
+
+    navigator.serviceWorker.addEventListener("controllerchange", reloadOnWorkerUpdate);
+    const cleanup = installServiceWorkerReconciliation({
+      serviceWorker: navigator.serviceWorker,
+      documentTarget: document,
+      windowTarget: window,
+      reconcile: reconcileBrowserPushSubscription,
+    });
+
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", reloadOnWorkerUpdate);
+      cleanup();
+    };
   }, []);
 
   return null;

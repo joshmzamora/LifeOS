@@ -1,22 +1,14 @@
-import "./dark-theme.css";
 import "./trackers.css";
-import "./trackers-dark.css";
-import "./trackers-outlook.css";
-import "./gym-location-auto-find-disabled.css";
-import "./mobile-gym-accessibility.css";
-import "./calendar-profile-compare-fullscreen.css";
-import "./calendar-profile-compare-time-align.css";
-import "./mobile-calendar-compare-accessibility.css";
-import "./mobile-calendar-compare-exclusive.css";
+import "./gym-presentation.css";
+import "./calendar-profile-compare.css";
 import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
-import "./quiet-lifeos.css";
-import "./mobile-first/index.css";
-import "./mobile-todo-breakpoint.css";
-import "./todo-minimal-mobile.css";
-import "./desktop-calendar-outlook-final.css";
 import "./shared-presentation.css";
-import "./desktop-calendar-experience.css";
+import "./mobile-first/index.css";
+import "./todo-mobile.css";
+import "./desktop-web.css";
+import "./desktop-calendar-outlook-final.css";
+import "./dark-theme.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
@@ -24,24 +16,6 @@ import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
-
-const APPEARANCE_INIT = `(() => {
-  try {
-    const mobile = matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)").matches;
-    const value = localStorage.getItem("lifeos.appearance.v1");
-    const saved = value === "light" || value === "dark" || value === "system" ? value : "system";
-    const appearance = mobile ? "system" : saved;
-    const resolved = appearance === "system"
-      ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-      : appearance;
-    const root = document.documentElement;
-    root.dataset.lifeosAppearance = appearance;
-    root.dataset.lifeosTheme = resolved;
-    root.style.colorScheme = resolved;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0d12" : "#f5f7f4");
-  } catch {}
-})();`;
 
 const ROOMMATES_MIGRATION = `(() => {
   try {
@@ -54,7 +28,6 @@ const ROOMMATES_MIGRATION = `(() => {
 export default function Home() {
   return (
     <>
-      <script id="lifeos-appearance-init" dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT }} />
       <script id="lifeos-roommates-migration" dangerouslySetInnerHTML={{ __html: ROOMMATES_MIGRATION }} />
       <AppearanceController />
       <PersonalProfileBootstrap />

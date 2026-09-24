@@ -13,7 +13,7 @@
 
 .topline h2 {
   margin: 0 0 4px;
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 650;
 }
 
@@ -21,7 +21,7 @@
   max-width: 560px;
   margin: 0;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -38,7 +38,7 @@
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -49,10 +49,10 @@
   gap: 10px;
   margin-bottom: 12px;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, #a8443c 24%, var(--line));
+  border: 1px solid color-mix(in srgb, #a3a3a3 24%, var(--line));
   border-radius: 9px;
-  background: color-mix(in srgb, #a8443c 5%, var(--surface));
-  font-size: 12px;
+  background: color-mix(in srgb, #a3a3a3 5%, var(--surface));
+  font-size: 14px;
 }
 
 .dueBanner strong {
@@ -70,7 +70,7 @@
 .message {
   margin: 0 0 12px;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .viewFilters {
@@ -96,7 +96,7 @@
   color: var(--ink-soft);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 650;
 }
 
@@ -134,7 +134,7 @@
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .composer input:focus,
@@ -166,14 +166,14 @@
 
 .sectionHeading h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 650;
 }
 
 .sectionHeading span,
 .empty {
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .empty {
@@ -196,11 +196,11 @@
 }
 
 .chore[data-overdue="true"] {
-  background: linear-gradient(90deg, color-mix(in srgb, #a8443c 5%, transparent), transparent 58%);
+  background: linear-gradient(90deg, color-mix(in srgb, #a3a3a3 5%, transparent), transparent 58%);
 }
 
 .chore[data-overdue="true"] .dueLabel {
-  color: #a8443c;
+  color: #a3a3a3;
   font-weight: 700;
 }
 
@@ -240,7 +240,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
@@ -267,7 +267,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--green) 9%, var(--surface));
   color: var(--green);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -279,7 +279,7 @@
 .metaLine,
 .dueLabel {
   color: var(--ink-soft);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .editDetails {
@@ -291,7 +291,7 @@
   color: var(--green);
   cursor: pointer;
   font: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -315,14 +315,14 @@
   align-items: center;
   gap: 5px;
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rowControls select {
   width: auto;
   height: 29px;
   padding: 0 7px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .delete {
@@ -359,7 +359,7 @@
   padding: 4px 0;
   color: var(--ink-soft);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -463,12 +463,12 @@
 
   .topline p {
     max-width: 760px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .sectionHeading h3,
   .titleButton {
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .sectionHeading span,
@@ -476,7 +476,7 @@
   .metaLine,
   .dueLabel,
   .editDetails {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 

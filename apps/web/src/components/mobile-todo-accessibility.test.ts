@@ -7,11 +7,11 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile To Do accessibility", () => {
-  it("keeps filter buttons at least 44px tall", () => {
-    const css = read("../app/mobile-todo-accessibility.css");
+  it("keeps filter buttons above the 44px touch-target floor in the active mobile owner", () => {
+    const css = read("../app/mobile-compat-pwa.css");
+    const start = css.indexOf('[data-todo-view="true"] [class*="filters"] button {');
 
-    expect(css).toContain('[data-todo-view="true"] [class*="filters"] button');
-    expect(css).toContain("min-height: 44px !important;");
-    expect(css).not.toContain("min-height: 40px");
+    expect(start).toBeGreaterThan(-1);
+    expect(css.slice(start, start + 420)).toContain("min-height: 46px !important;");
   });
 });

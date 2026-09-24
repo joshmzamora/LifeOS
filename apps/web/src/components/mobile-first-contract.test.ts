@@ -7,7 +7,7 @@ function read(relativeUrl: string): string {
 }
 
 function mobileCss(): string {
-  return `${read("../app/mobile-first.css")}\n${read("../app/mobile-first/refinement.css")}`;
+  return read("../app/mobile-first.css");
 }
 
 describe("LifeOS mobile-first UI", () => {
@@ -21,7 +21,8 @@ describe("LifeOS mobile-first UI", () => {
     expect(page).not.toContain("mobile-calendar-polish.css");
     expect(page).not.toContain("mobile-calendar-day.css");
     expect(entrypoint).toContain('@import "../mobile-first.css"');
-    expect(entrypoint).toContain('@import "./refinement.css"');
+    expect(entrypoint).not.toContain("refinement.css");
+    expect(entrypoint).not.toContain("mobile-polish.css");
   });
 
   it("defines a safe-area-aware mobile shell and persistent navigation boundary", () => {
@@ -47,11 +48,11 @@ describe("LifeOS mobile-first UI", () => {
 
   it("reflows Tracker rows instead of preserving the desktop table geometry", () => {
     const css = mobileCss();
-    expect(css).toMatch(/grid-template-areas:\s*"copy control"\s*"week week";/);
+    expect(css).toContain("grid-template-areas:\n      \"copy control\"\n      \"week week\"");
     expect(css).toContain(".tracker-week span");
     expect(css).toContain("width: 8px");
     expect(css).toContain(".stepper-control");
-    expect(css).toMatch(/width:\s*112px/);
+    expect(css).toContain("width: 108px");
   });
 
   it("prevents accidental horizontal clipping in primary UTD controls", () => {

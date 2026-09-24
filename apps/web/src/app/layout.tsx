@@ -6,6 +6,22 @@ import "./globals.css";
 import "./lifeos-ui.css";
 import "./mobile-dining-accessibility.css";
 
+const APPEARANCE_INIT = `(() => {
+  try {
+    const value = localStorage.getItem("lifeos.appearance.v1");
+    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
+    const resolved = appearance === "system"
+      ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+      : appearance;
+    const root = document.documentElement;
+    root.dataset.lifeosAppearance = appearance;
+    root.dataset.lifeosTheme = resolved;
+    root.style.colorScheme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0d" : "#f4f4f1");
+  } catch {}
+})();`;
+
 export const metadata: Metadata = {
   title: {
     default: "LifeOS",
@@ -15,7 +31,7 @@ export const metadata: Metadata = {
   applicationName: "LifeOS",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "LifeOS",
   },
   formatDetection: {
@@ -34,12 +50,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f4f1e8",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#0b0b0d" />
+        <Script id="lifeos-appearance-init" strategy="beforeInteractive">
+          {APPEARANCE_INIT}
+        </Script>
+      </head>
       <body>
         <Script id="lifeos-mobile-app-mode" strategy="beforeInteractive">
           {`(() => {

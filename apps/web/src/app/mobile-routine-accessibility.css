@@ -1,6 +1,0 @@
-@media (max-width: 720px) {
-  [class*="routine-management_routineActions"] button,
-  [class*="routine-management_days"] span {
-    min-height: 44px !important;
-  }
-}

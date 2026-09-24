@@ -7,21 +7,17 @@ function read(relativeUrl: string): string {
 }
 
 describe("More navigation contract", () => {
-  it("keeps daily destinations primary and campus utilities in More", () => {
+  it("keeps Today and To Do primary with UTD and other destinations in More", () => {
     const navigation = read("./unified-mobile-navigation.tsx");
-    const desktopMore = read("../app/apps-navigation-responsive.css");
+    const desktop = read("./navigation-simple.module.css");
 
-    expect(navigation).toContain('<span>Profiles</span>');
-    expect(navigation).toContain('<span>Notes</span>');
-    expect(navigation).toContain('<span>Settings</span>');
+    expect(navigation).toContain("<span>Profiles</span>");
+    expect(navigation).toContain("<span>Notes</span>");
+    expect(navigation).toContain("<span>Settings</span>");
     expect(navigation).toContain('{ id: "today", label: "Today"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
-    expect(navigation).toContain('{ id: "roommates", label: "Roommates"');
-    expect(navigation).toContain('<span>UTD</span>');
-    expect(navigation).toContain('<span>Upcoming events</span>');
-
-    expect(desktopMore).toContain('nav[aria-label="LifeOS destinations"] > button {');
-    expect(desktopMore).not.toContain("button:nth-of-type(-n + 3)");
-    expect(desktopMore).not.toContain("button:nth-of-type(n + 4)");
+    expect(navigation).toContain('openDestination("utd")');
+    expect(desktop).toContain('.item[data-view="more"]');
+    expect(desktop).toContain("margin-top: 0;");
   });
 });

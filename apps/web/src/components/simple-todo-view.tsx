@@ -3,7 +3,7 @@
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { ArrowUp, Check, Clock3, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, Check, Clock3, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -12,7 +12,7 @@ import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
-type TodoTab = "academic" | "personal" | "roommates" | "daily";
+type TodoTab = "tasks" | "roommates" | "completed" | "daily";
 type TodoList = "personal" | `academic:${string}`;
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
@@ -22,6 +22,7 @@ const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
 const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
 const LIST_PREFIX = "LifeOS list: ";
+const ORDER_PREFIX = "LifeOS order: ";
 const LEGACY_PREFIX = "Legacy To Do ID: ";
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -39,7 +40,8 @@ interface SimpleTodoViewProps {
 
 function normalizeTodoTab(value: string | null): TodoTab | null {
   if (value === "chores") return "roommates";
-  return value === "academic" || value === "personal" || value === "roommates" || value === "daily"
+  if (value === "academic" || value === "personal") return "tasks";
+  return value === "tasks" || value === "roommates" || value === "completed" || value === "daily"
     ? value
     : null;
 }
@@ -48,9 +50,26 @@ function listMarker(list: TodoList): string {
   return `${LIST_PREFIX}${list}`;
 }
 
-function belongsTo(task: Task, list: TodoList): boolean {
-  if (task.notes?.includes(listMarker(list))) return true;
-  return list === "personal" && !task.notes?.includes(LIST_PREFIX);
+function taskList(task: Task): TodoList | null {
+  const line = task.notes?.split("\n").find(value => value.startsWith(LIST_PREFIX));
+  if (!line) return "personal";
+  const value = line.slice(LIST_PREFIX.length).trim();
+  if (value === "personal") return "personal";
+  return value.startsWith("academic:") ? value as `academic:${string}` : null;
+}
+
+function taskOrder(task: Task): number | null {
+  const line = task.notes?.split("\n").find(value => value.startsWith(ORDER_PREFIX));
+  if (!line) return null;
+  const value = Number(line.slice(ORDER_PREFIX.length).trim());
+  return Number.isFinite(value) ? value : null;
+}
+
+function placedNotes(task: Task, list: TodoList, order: number): string {
+  const rest = (task.notes ?? "")
+    .split("\n")
+    .filter(line => line && !line.startsWith(LIST_PREFIX) && !line.startsWith(ORDER_PREFIX));
+  return [listMarker(list), `${ORDER_PREFIX}${order}`, ...rest].join("\n");
 }
 
 function readCustomCourses(): CourseSection[] {
@@ -110,20 +129,31 @@ function dueLabel(task: Task): string | null {
   return displayDate(due);
 }
 
+const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
+
+function compareTasks(left: Task, right: Task): number {
+  const leftOrder = taskOrder(left);
+  const rightOrder = taskOrder(right);
+  if (leftOrder !== null || rightOrder !== null) {
+    if (leftOrder === null) return 1;
+    if (rightOrder === null) return -1;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+  }
+
+  const leftDue = dueTime(left);
+  const rightDue = dueTime(right);
+  if (leftDue !== null || rightDue !== null) {
+    if (leftDue === null) return 1;
+    if (rightDue === null) return -1;
+    if (leftDue !== rightDue) return leftDue - rightDue;
+  }
+  const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
+  if (priorityDifference !== 0) return priorityDifference;
+  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
+}
+
 function sortTasks(items: Task[]): Task[] {
-  const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
-  return [...items].sort((left, right) => {
-    const leftDue = dueTime(left);
-    const rightDue = dueTime(right);
-    if (leftDue !== null || rightDue !== null) {
-      if (leftDue === null) return 1;
-      if (rightDue === null) return -1;
-      if (leftDue !== rightDue) return leftDue - rightDue;
-    }
-    const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
-    if (priorityDifference !== 0) return priorityDifference;
-    return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
-  });
+  return [...items].sort(compareTasks);
 }
 
 function readLegacyState(): LegacyState | null {
@@ -150,19 +180,22 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     const id = legacyId ? "legacy:" + legacyId : crypto.randomUUID();
     await mutate(legacyId ? "import" : "create", id, { ...input, completed });
   }, [mutate]);
-  const onToggleTask = (id: string) => { const task = tasks.find(item => item.id === id); if (task) void mutate("update", id, { completed: !task.completed }).catch(error => setMessage(error.message)); };
-  const onDeleteTask = async (id: string) => { try { await mutate("delete", id, {}); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not delete task."); } };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
-  const [tab, setTab] = useState<TodoTab>("academic");
+  const [tab, setTab] = useState<TodoTab>("tasks");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
+  const [personalComposerOpen, setPersonalComposerOpen] = useState(false);
   const [customCourses, setCustomCourses] = useState<CourseSection[]>([]);
-  const [activeCourseId, setActiveCourseId] = useState<string | null>(JOSH_FALL_2026_COURSES[0]?.id ?? null);
+  const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [addingClass, setAddingClass] = useState(false);
   const [classDraft, setClassDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const deletedTasks = useRef<Task[]>([]);
   const migrated = useRef(new Set<string>());
   const draftInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const classInputRef = useRef<HTMLInputElement | null>(null);
@@ -171,6 +204,107 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     ...JOSH_FALL_2026_COURSES.map(course => ({ id: course.id, code: course.code, title: course.title })),
     ...customCourses,
   ], [customCourses]);
+
+  const tasksById = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
+
+  const taskModel = useMemo(() => {
+    const personal: Task[] = [];
+    const academic = new Map<string, Task[]>();
+    const completed: Task[] = [];
+    let openCount = 0;
+    let personalOpenCount = 0;
+    let academicOpenCount = 0;
+
+    for (const task of tasks) {
+      if (task.completed) {
+        completed.push(task);
+        continue;
+      }
+
+      openCount += 1;
+      const academicMarker = task.notes?.split("\n").find(line => line.startsWith(`${LIST_PREFIX}academic:`));
+      if (academicMarker) {
+        const courseId = academicMarker.slice(`${LIST_PREFIX}academic:`.length).trim();
+        const list = academic.get(courseId) ?? [];
+        list.push(task);
+        academic.set(courseId, list);
+        academicOpenCount += 1;
+      } else if (!task.notes?.includes(LIST_PREFIX) || task.notes?.includes(listMarker("personal"))) {
+        personal.push(task);
+        personalOpenCount += 1;
+      }
+    }
+
+    personal.sort(compareTasks);
+    for (const [courseId, courseTasks] of academic) academic.set(courseId, sortTasks(courseTasks));
+    completed.sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
+
+    return { personal, academic, completed, openCount, personalOpenCount, academicOpenCount };
+  }, [tasks]);
+
+  const onToggleTask = useCallback((id: string) => {
+    const task = tasksById.get(id);
+    if (!task) return;
+
+    if (task.completed) {
+      void mutate("update", id, { completed: false }).catch(error => {
+        setUndoDeleteVisible(false);
+        setMessage(error.message);
+      });
+      return;
+    }
+
+    setCompletingIds(current => {
+      if (current.has(id)) return current;
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
+
+    window.setTimeout(() => {
+      void mutate("update", id, { completed: true })
+        .catch(error => {
+          setUndoDeleteVisible(false);
+          setMessage(error.message);
+        })
+        .finally(() => setCompletingIds(current => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        }));
+    }, 170);
+  }, [mutate, tasksById]);
+
+  const onDeleteTask = useCallback(async (id: string) => {
+    const task = tasksById.get(id);
+    if (!task) return;
+    deletedTasks.current.push(task);
+    try {
+      await mutate("delete", id, {});
+      setUndoDeleteVisible(true);
+      setMessage(`Deleted “${task.title}”`);
+    } catch (error) {
+      const latest = deletedTasks.current.at(-1);
+      if (latest?.id === id) deletedTasks.current.pop();
+      setUndoDeleteVisible(false);
+      setMessage(error instanceof Error ? error.message : "Could not delete task.");
+    }
+  }, [mutate, tasksById]);
+
+  const undoLastDelete = useCallback(async () => {
+    const task = deletedTasks.current.pop();
+    if (!task) return;
+    try {
+      // Re-create with a fresh id so undo never depends on a deleted id being reusable server-side.
+      await mutate("create", crypto.randomUUID(), task);
+      setUndoDeleteVisible(false);
+      setMessage(`Restored “${task.title}”`);
+    } catch (error) {
+      deletedTasks.current.push(task);
+      setUndoDeleteVisible(true);
+      setMessage(error instanceof Error ? error.message : "Could not restore task.");
+    }
+  }, [mutate]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -224,6 +358,62 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     .filter(session => session.status === "planned" || session.status === "in_progress")
     .map(session => session.taskId)), [workSessions]);
 
+  const composerKeys = useMemo(() => ["personal", ...courses.map(course => course.id)], [courses]);
+
+  function focusComposer(key: string) {
+    if (key === "personal") {
+      setActiveCourseId(null);
+      setPersonalComposerOpen(true);
+    } else {
+      setPersonalComposerOpen(false);
+      setActiveCourseId(key);
+    }
+    window.requestAnimationFrame(() => draftInputRefs.current[key]?.focus());
+  }
+
+  function moveComposer(currentKey: string, direction: -1 | 1) {
+    const currentIndex = composerKeys.indexOf(currentKey);
+    if (currentIndex < 0) return;
+    const nextIndex = (currentIndex + direction + composerKeys.length) % composerKeys.length;
+    focusComposer(composerKeys[nextIndex]);
+  }
+
+  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string) {
+    const dragged = tasksById.get(draggedId);
+    const sourceList = dragged ? taskList(dragged) : null;
+    if (!dragged || !sourceList || dragged.completed) return;
+
+    const sourceItems = sourceList === "personal"
+      ? taskModel.personal
+      : taskModel.academic.get(sourceList.slice("academic:".length)) ?? [];
+    const targetItems = targetList === "personal"
+      ? taskModel.personal
+      : taskModel.academic.get(targetList.slice("academic:".length)) ?? [];
+
+    const nextSource = sourceItems.filter(task => task.id !== draggedId);
+    const nextTarget = sourceList === targetList
+      ? [...nextSource]
+      : targetItems.filter(task => task.id !== draggedId);
+    const insertAt = beforeId ? nextTarget.findIndex(task => task.id === beforeId) : nextTarget.length;
+    nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
+
+    const updates = new Map<string, { task: Task; list: TodoList; order: number }>();
+    if (sourceList !== targetList) {
+      nextSource.forEach((task, index) => updates.set(task.id, { task, list: sourceList, order: (index + 1) * 1000 }));
+    }
+    nextTarget.forEach((task, index) => updates.set(task.id, { task, list: targetList, order: (index + 1) * 1000 }));
+
+    try {
+      await Promise.all([...updates.values()].map(({ task, list, order }) =>
+        mutate("update", task.id, { notes: placedNotes(task, list, order) })));
+    } catch (error) {
+      setUndoDeleteVisible(false);
+      setMessage(error instanceof Error ? error.message : "Could not move task.");
+    } finally {
+      setDraggingId(null);
+    }
+  }
+
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
     try {
@@ -259,15 +449,46 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
   }
 
-  function focusActiveBullet() {
-    const courseId = activeCourseId ?? courses[0]?.id;
-    if (!courseId) {
-      openClassComposer();
+  function removeCustomClass(course: CourseSection, openTasks: number) {
+    if (!course.id.startsWith("custom-")) return;
+    if (openTasks > 0) {
+      setUndoDeleteVisible(false);
+      setMessage(`Move or finish ${openTasks} task${openTasks === 1 ? "" : "s"} in ${course.code} first.`);
       return;
     }
-    setActiveCourseId(courseId);
-    window.requestAnimationFrame(() => draftInputRefs.current[courseId]?.focus());
+
+    const next = customCourses.filter(item => item.id !== course.id);
+    setCustomCourses(next);
+    saveCustomCourses(next);
+    setActiveCourseId(current => current === course.id ? null : current);
+    setDrafts(current => {
+      const nextDrafts = { ...current };
+      delete nextDrafts[course.id];
+      return nextDrafts;
+    });
+    setUndoDeleteVisible(false);
+    setMessage(`Removed ${course.code}.`);
   }
+
+  function focusTaskComposer() {
+    focusComposer(activeCourseId ?? "personal");
+  }
+
+  useEffect(() => {
+    function handleUndoDelete(event: KeyboardEvent) {
+      const isUndo = (event.ctrlKey || event.metaKey)
+        && !event.altKey
+        && !event.shiftKey
+        && (event.key.toLowerCase() === "z" || event.code === "KeyZ");
+      if (!isUndo || deletedTasks.current.length === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void undoLastDelete();
+    }
+
+    window.addEventListener("keydown", handleUndoDelete, true);
+    return () => window.removeEventListener("keydown", handleUndoDelete, true);
+  }, [undoLastDelete]);
 
   useEffect(() => {
     function handleQuickAdd(event: KeyboardEvent) {
@@ -275,97 +496,187 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       if (event.key !== "n" && event.key !== "N") return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest("input, textarea, select, button, [contenteditable='true']")) return;
-      if (tab !== "academic" && tab !== "personal") return;
+      if (tab !== "tasks") return;
       event.preventDefault();
-      if (tab === "personal") {
-        window.requestAnimationFrame(() => draftInputRefs.current.personal?.focus());
-        return;
-      }
-      const courseId = activeCourseId ?? courses[0]?.id;
-      if (!courseId) {
-        setClassDraft("");
-        setAddingClass(true);
-        return;
-      }
-      setActiveCourseId(courseId);
-      window.requestAnimationFrame(() => draftInputRefs.current[courseId]?.focus());
+      const targetKey = activeCourseId ?? "personal";
+      if (targetKey === "personal") setPersonalComposerOpen(true);
+      window.requestAnimationFrame(() => draftInputRefs.current[targetKey]?.focus());
     }
 
     window.addEventListener("keydown", handleQuickAdd);
     return () => window.removeEventListener("keydown", handleQuickAdd);
-  }, [activeCourseId, courses, tab]);
+  }, [activeCourseId, tab]);
 
   async function addTask(text: string, list: TodoList, draftKey: string) {
     const title = text.trim();
     if (!title || busy === draftKey) return;
     setBusy(draftKey);
+    setUndoDeleteVisible(false);
     setMessage(null);
     try {
       await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
-      if (list === "personal") setPersonalDraft("");
-      else setDrafts(current => ({ ...current, [draftKey]: "" }));
+
+      if (list === "personal") {
+        setPersonalDraft("");
+        setPersonalComposerOpen(true);
+      } else {
+        setDrafts(current => ({ ...current, [draftKey]: "" }));
+        setActiveCourseId(draftKey);
+      }
+
+      window.requestAnimationFrame(() => {
+        draftInputRefs.current[draftKey]?.focus();
+      });
     } catch (error) {
+      setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "That task could not be added.");
     } finally {
       setBusy(null);
     }
   }
 
-  function renderTask(task: Task) {
+  function renderTask(task: Task, list?: TodoList) {
     const due = dueLabel(task);
     const planned = plannedTaskIds.has(task.id);
     const dueState = taskDueState(task);
     const metadata = [due, task.priority === "high" ? "High" : null, task.estimatedMinutes ? `${task.estimatedMinutes}m` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
     return (
-      <li className={styles.item} key={task.id} data-done={task.completed} data-due-state={dueState} data-priority={task.priority}>
-        <button className={styles.check} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
+      <li
+        className={styles.item}
+        key={task.id}
+        data-done={task.completed}
+        data-lifeos-task-row="true"
+        data-lifeos-task-completed={task.completed}
+        data-completing={completingIds.has(task.id)}
+        data-dragging={draggingId === task.id}
+        data-editing={editingId === task.id}
+        data-due-state={dueState}
+        data-priority={task.priority}
+        draggable={Boolean(list) && !task.completed && editingId !== task.id}
+        onDragStart={event => {
+          if (!list) return;
+          setDraggingId(task.id);
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", task.id);
+        }}
+        onDragEnd={() => setDraggingId(null)}
+        onDragOver={event => {
+          if (!list || !draggingId || draggingId === task.id) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+        }}
+        onDrop={event => {
+          if (!list) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+          if (draggedId && draggedId !== task.id) void moveTask(draggedId, list, task.id);
+        }}
+      >
+        <button className={styles.check} data-lifeos-task-toggle="true" type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
           {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
         </button>
         {editingId === task.id ? <input className={styles.inlineTitle} autoFocus value={editingTitle} maxLength={500} aria-label="Edit task title" onChange={event => setEditingTitle(event.target.value)} onBlur={() => {
           if (editingTitle.trim() && editingTitle.trim() !== task.title) {
-            void mutate("update", task.id, { title: editingTitle }).then(() => setEditingId(null)).catch(error => setMessage(error.message));
+            void mutate("update", task.id, { title: editingTitle }).then(() => setEditingId(null)).catch(error => {
+              setUndoDeleteVisible(false);
+              setMessage(error.message);
+            });
           } else setEditingId(null);
-        }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
+        }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} data-lifeos-task-edit="true" type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
           <span>{task.title}</span>
           {metadata && <small>{metadata}</small>}
         </button>}
-        <button className={styles.delete} type="button" onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={14} /></button>
+        {editingId !== task.id ? (
+          <button
+            className={styles.deleteTask}
+            data-lifeos-task-delete="true"
+            type="button"
+            aria-label={`Delete ${task.title}`}
+            title="Delete task"
+            onClick={() => void onDeleteTask(task.id)}
+          >
+            <Trash2 aria-hidden="true" size={14} strokeWidth={1.8} />
+          </button>
+        ) : <span className={styles.rowActionSpacer} aria-hidden="true" />}
       </li>
     );
   }
 
-  function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string) {
-    const open = sortTasks(items.filter(item => !item.completed));
-    const completed = sortTasks(items.filter(item => item.completed));
+  function renderList(items: Task[], list: TodoList, draft: string, draftKey: string, label: string, showComposer: boolean) {
     return (
       <>
         <ul className={styles.list}>
-          {open.map(renderTask)}
-          <li className={styles.addRow}>
-            <span className={styles.bullet} aria-hidden="true">•</span>
-            <input
-              ref={node => { draftInputRefs.current[draftKey] = node; }}
-              value={draft}
-              onFocus={() => { if (list !== "personal") setActiveCourseId(draftKey); }}
-              onChange={event => {
-                if (list === "personal") setPersonalDraft(event.target.value);
-                else setDrafts(current => ({ ...current, [draftKey]: event.target.value }));
-              }}
-              maxLength={500}
-              onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void addTask(draft, list, draftKey); } }}
-              placeholder="Add bullet…"
-              aria-label={`Add task to ${label}`}
-            />
-            <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
-          </li>
+          {items.map(task => renderTask(task, list))}
+          {showComposer ? (
+            <li className={styles.addRow}>
+              <span className={styles.bullet} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
+              <input
+                ref={node => { draftInputRefs.current[draftKey] = node; }}
+                value={draft}
+                onFocus={() => {
+                  if (list === "personal") setPersonalComposerOpen(true);
+                  else setActiveCourseId(draftKey);
+                }}
+                onBlur={() => {
+                  if (draft.trim()) return;
+                  if (list === "personal") setPersonalComposerOpen(false);
+                  else setActiveCourseId(current => current === draftKey ? null : current);
+                }}
+                onChange={event => {
+                  if (list === "personal") setPersonalDraft(event.target.value);
+                  else setDrafts(current => ({ ...current, [draftKey]: event.target.value }));
+                }}
+                maxLength={500}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void addTask(draft, list, draftKey);
+                    return;
+                  }
+                  if (!draft.trim() && (event.key === "ArrowDown" || event.key === "ArrowRight")) {
+                    event.preventDefault();
+                    moveComposer(draftKey, 1);
+                    return;
+                  }
+                  if (!draft.trim() && (event.key === "ArrowUp" || event.key === "ArrowLeft")) {
+                    event.preventDefault();
+                    moveComposer(draftKey, -1);
+                    return;
+                  }
+                  if (!draft.trim() && event.key === "Escape") {
+                    event.preventDefault();
+                    if (list === "personal") setPersonalComposerOpen(false);
+                    else setActiveCourseId(current => current === draftKey ? null : current);
+                  }
+                }}
+                placeholder={list === "personal" ? "Add a personal task…" : `Add to ${label}…`}
+                aria-label={`Add task to ${label}`}
+              />
+              <button type="button" disabled={!draft.trim() || busy === draftKey} onClick={() => void addTask(draft, list, draftKey)} aria-label={`Add task to ${label}`}><ArrowUp aria-hidden="true" size={15} /></button>
+            </li>
+          ) : null}
         </ul>
-        {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderTask)}</ul></details>}
       </>
     );
   }
 
-  const openCount = tasks.filter(task => !task.completed).length;
+  const openCount = taskModel.openCount;
+  const personalTasks = taskModel.personal;
+  const personalOpenCount = taskModel.personalOpenCount;
+  const academicOpenCount = taskModel.academicOpenCount;
+  const completedTasks = taskModel.completed;
+  const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => {
+      setMessage(null);
+      setUndoDeleteVisible(false);
+    }, undoAvailable ? 6000 : 2400);
+    return () => window.clearTimeout(timer);
+  }, [message, undoAvailable]);
 
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
@@ -375,73 +686,123 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["academic", "personal", "roommates", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "academic" ? "Academic" : item === "personal" ? "Personal" : item === "roommates" ? "Roommates" : "Daily"}</button>)}
+        {(["tasks", "roommates", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "roommates" ? "Roommates" : item === "completed" ? "Completed" : "Daily"}</button>)}
       </div>
 
-      {tab === "academic" && (
+      {tab === "tasks" && (
         <div className={styles.commandBar}>
-          <div className={styles.docToolbar} role="toolbar" aria-label="Academic document tools">
-            <span className={styles.docToolbarLabel}>Doc</span>
+          <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
+            <button type="button" onClick={focusTaskComposer} aria-keyshortcuts="N"><Plus size={14} /> Task</button>
             <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
-            <button type="button" onClick={focusActiveBullet} aria-keyshortcuts="N" title="Add bullet (N)"><Plus size={14} /> Bullet <kbd className={styles.shortcut}>N</kbd></button>
-            <span className={styles.docToolbarHint}>Choose a class and type.</span>
           </div>
         </div>
       )}
 
-      {message && <p className={styles.message} role="status">{message}</p>}
+      {message && <div className={styles.message} role="status"><span>{message}</span>{undoAvailable ? <button type="button" onClick={() => void undoLastDelete()}>Undo</button> : null}</div>}
 
-      {tab === "academic" && (
-        <main className={`${styles.document} ${styles.academicDocument}`} role="tabpanel">
-          {courses.map(course => {
-            const list = `academic:${course.id}` as const;
-            const courseTasks = tasks.filter(task => belongsTo(task, list));
-            const remaining = courseTasks.filter(task => !task.completed).length;
-            const active = activeCourseId === course.id;
-            return (
-              <section className={styles.section} key={course.id} data-active={active}>
-                <button className={styles.courseHeading} type="button" data-active={active} onClick={() => { setActiveCourseId(course.id); window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus()); }}>
-                  <span className={styles.classBullet} aria-hidden="true">•</span>
-                  <span className={styles.courseLabel}>
-                    <strong>{course.code}</strong>
-                    {course.title !== course.code ? <small>{course.title}</small> : null}
-                  </span>
-                  {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
-                </button>
-                <div className={styles.nestedList}>
-                  {renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code)}
-                </div>
-              </section>
-            );
-          })}
-
-          {addingClass ? (
-            <div className={styles.classComposer}>
-              <span className={styles.classBullet} aria-hidden="true">•</span>
-              <input
-                ref={classInputRef}
-                value={classDraft}
-                maxLength={120}
-                onChange={event => setClassDraft(event.target.value)}
-                onKeyDown={event => {
-                  if (event.key === "Enter" && !event.nativeEvent.isComposing) addClass();
-                  if (event.key === "Escape") setAddingClass(false);
-                }}
-                placeholder="Class name"
-                aria-label="New class name"
-              />
-              <button type="button" disabled={!classDraft.trim()} onClick={addClass}>Add</button>
-              <button type="button" onClick={() => setAddingClass(false)}>Cancel</button>
+      {tab === "tasks" && (
+        <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
+          <section
+            className={styles.personalSection}
+            onDragOver={event => { if (draggingId) event.preventDefault(); }}
+            onDrop={event => {
+              event.preventDefault();
+              const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+              if (draggedId) void moveTask(draggedId, "personal");
+            }}
+          >
+            <div className={styles.groupHeading}>
+              <span>Personal</span>
+              {personalOpenCount > 0 ? <small>{personalOpenCount}</small> : null}
+              <button className={styles.headingAdd} type="button" onClick={() => focusComposer("personal")} aria-label="Add personal task" title="Add task">
+                <Plus aria-hidden="true" size={14} />
+              </button>
             </div>
-          ) : (
-            <button className={styles.addClassInline} type="button" onClick={openClassComposer}><Plus size={14} /> Add class</button>
-          )}
+            {renderList(personalTasks, "personal", personalDraft, "personal", "Personal", personalComposerOpen)}
+          </section>
+
+          <section className={styles.academicBlock}>
+            <div className={styles.groupHeading}><span>Academic</span>{academicOpenCount > 0 ? <small>{academicOpenCount}</small> : null}</div>
+            <div className={styles.academicDocument}>
+              {courses.map(course => {
+                const list = `academic:${course.id}` as const;
+                const courseTasks = taskModel.academic.get(course.id) ?? [];
+                const remaining = courseTasks.length;
+                const active = activeCourseId === course.id;
+                return (
+                  <section
+                    className={styles.section}
+                    key={course.id}
+                    data-active={active}
+                    data-empty={remaining === 0}
+                    onDragOver={event => { if (draggingId) event.preventDefault(); }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+                      if (draggedId) void moveTask(draggedId, list);
+                    }}
+                  >
+                    <div className={styles.courseHeadingRow}>
+                      <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => focusComposer(course.id)}>
+                        <span className={styles.courseLabel}>
+                          <strong>{course.code}</strong>
+                          {course.title !== course.code ? <small>{course.title}</small> : null}
+                        </span>
+                        {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
+                      </button>
+                      <button className={styles.headingAdd} type="button" onClick={() => focusComposer(course.id)} aria-label={`Add task to ${course.code}`} title="Add task">
+                        <Plus aria-hidden="true" size={14} />
+                      </button>
+                      {course.id.startsWith("custom-") ? (
+                        <button className={styles.removeSection} type="button" onClick={() => removeCustomClass(course, remaining)} aria-label={`Remove ${course.code}`} title={remaining > 0 ? "Finish or move tasks before removing this class" : "Remove class"}>
+                          <X aria-hidden="true" size={13} />
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className={styles.nestedList}>
+                      {renderList(courseTasks, list, drafts[course.id] ?? "", course.id, course.code, active)}
+                    </div>
+                  </section>
+                );
+              })}
+
+              {addingClass ? (
+                <div className={styles.classComposer}>
+                  <span className={styles.classBullet} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
+                  <input
+                    ref={classInputRef}
+                    value={classDraft}
+                    maxLength={120}
+                    onChange={event => setClassDraft(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing) addClass();
+                      if (event.key === "Escape") setAddingClass(false);
+                    }}
+                    placeholder="Class name"
+                    aria-label="New class name"
+                  />
+                  <button type="button" disabled={!classDraft.trim()} onClick={addClass}>Add</button>
+                  <button type="button" onClick={() => setAddingClass(false)}>Cancel</button>
+                </div>
+              ) : (
+                <button className={styles.addClassInline} type="button" onClick={openClassComposer}>
+                  <Plus aria-hidden="true" size={13} /> Add class
+                </button>
+              )}
+            </div>
+          </section>
         </main>
       )}
 
-      {tab === "personal" && <main className={styles.document} role="tabpanel"><section className={styles.personalSection}><div className={styles.personalHeading}><h2>Personal</h2></div>{renderList(tasks.filter(task => belongsTo(task, "personal")), "personal", personalDraft, "personal", "Personal")}</section></main>}
-
       {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
+
+      {tab === "completed" && (
+        <main className={`${styles.document} ${styles.completedDocument}`} role="tabpanel">
+          {completedTasks.length > 0
+            ? <ul className={styles.list}>{completedTasks.map(task => renderTask(task))}</ul>
+            : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
+        </main>
+      )}
 
       {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}
     </div>

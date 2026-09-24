@@ -4,8 +4,8 @@ export const APPEARANCE_STORAGE_KEY = "lifeos.appearance.v1";
 export const APPEARANCE_CHANGE_EVENT = "lifeos:appearance-change";
 
 const THEME_COLORS = {
-  light: "#f5f7f4",
-  dark: "#0b0d12",
+  light: "#f4f4f1",
+  dark: "#0b0b0d",
 } as const;
 
 export function normalizeAppearance(value: unknown): LifeOSAppearance {

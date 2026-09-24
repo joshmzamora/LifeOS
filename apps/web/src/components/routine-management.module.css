@@ -82,7 +82,7 @@
 }
 
 .routineStatus[data-active="true"] {
-  border-color: #a9c2b2;
+  border-color: #bcbcbc;
   background: var(--green-soft);
   color: var(--green);
 }
@@ -115,7 +115,7 @@
 
 .routineActions .danger:hover {
   border-color: var(--fixed);
-  color: #8d432c;
+  color: #515151;
 }
 
 .activeToggle {
@@ -281,17 +281,17 @@
 .avoidDays input:checked + span {
   border-color: color-mix(in srgb, var(--fixed) 56%, var(--line));
   background: color-mix(in srgb, var(--fixed-soft) 88%, var(--surface));
-  color: #7d422f;
+  color: #4d4d4d;
   box-shadow: none;
 }
 
 .formError {
   margin: 0;
   padding: 9px 11px;
-  border: 1px solid #d4a28e;
+  border: 1px solid #ababab;
   border-radius: 9px;
   background: var(--fixed-soft);
-  color: #773e2b;
+  color: #494949;
   font-size: 11px;
 }
 
@@ -313,7 +313,7 @@
 }
 
 .proposalSafety {
-  border-color: #a9c2b2;
+  border-color: #bcbcbc;
   background: var(--green-soft);
   color: var(--green);
   font-size: 11px;
@@ -422,7 +422,7 @@
     padding: 14px;
     border: 1px solid rgba(255, 255, 255, 0.62);
     border-radius: 17px;
-    background: rgba(255, 255, 255, 0.46);
+    background: rgba(10, 10, 10, 0.46);
     box-shadow:
       0 6px 20px rgba(25, 32, 30, 0.045),
       inset 0 1px 0 rgba(255, 255, 255, 0.78);
@@ -441,7 +441,7 @@
     padding: 14px;
     border: 1px solid rgba(255, 255, 255, 0.62);
     border-radius: 17px;
-    background: rgba(255, 255, 255, 0.46);
+    background: rgba(10, 10, 10, 0.46);
     box-shadow:
       0 6px 20px rgba(25, 32, 30, 0.045),
       inset 0 1px 0 rgba(255, 255, 255, 0.78);
@@ -452,7 +452,7 @@
 
   :global(html[data-lifeos-standalone="true"]) .routineList > li:active {
     transform: scale(.988);
-    background: rgba(255, 255, 255, 0.58);
+    background: rgba(10, 10, 10, 0.58);
   }
 
   :global(html[data-lifeos-standalone="true"]) .routineList > li[data-active="false"] {
@@ -465,7 +465,7 @@
 
   :global(html[data-lifeos-standalone="true"]) .routineStatus {
     padding: 3px 7px;
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(10, 10, 10, 0.4);
   }
 
   :global(html[data-lifeos-standalone="true"]) .routineActions {
@@ -482,20 +482,20 @@
     padding-inline: 7px;
     border-color: color-mix(in srgb, var(--line-dark) 74%, transparent);
     border-radius: 11px;
-    background: rgba(255, 255, 255, 0.36);
+    background: rgba(10, 10, 10, 0.36);
     font-size: 9.5px;
     transition: transform 120ms ease, background 120ms ease;
   }
 
   :global(html[data-lifeos-standalone="true"]) .routineActions button:active {
     transform: scale(.96);
-    background: rgba(255, 255, 255, 0.68);
+    background: rgba(10, 10, 10, 0.68);
   }
 
   :global(html[data-lifeos-standalone="true"]) .routineActions .danger {
     border-color: color-mix(in srgb, var(--fixed) 25%, var(--line));
     background: color-mix(in srgb, var(--fixed-soft) 34%, transparent);
-    color: #84452f;
+    color: #515151;
   }
 }
 

@@ -604,7 +604,7 @@ describe("notification coordination and schedule drift", () => {
       .toBe(Date.parse("2026-03-08T08:30:00.000Z"));
   });
 
-  it("reconciles briefing dates when the device travels across a local-day boundary", () => {
+  it("does not resurrect retired briefings when the device crosses a local-day boundary", () => {
     const instant = "2026-08-10T02:00:00.000Z";
     const empty = snapshot([], { tasks: [] });
     const chicago = reconcileNotificationState(empty, state({
@@ -623,9 +623,8 @@ describe("notification coordination and schedule drift", () => {
       }),
     }, instant);
 
-    expect(tokyo.deliveries.filter((item) => item.status === "pending").every((item) =>
-      item.localDate === "2026-08-10" || item.localDate === "2026-08-11")).toBe(true);
-    expect(tokyo.deliveries.some((item) => item.status === "cancelled" && item.localDate === "2026-08-09")).toBe(true);
+    expect(tokyo.deliveries.some((item) =>
+      item.kind === "morning_briefing" || item.kind === "evening_briefing")).toBe(false);
   });
 
   it("expires a late morning briefing at its freshness cutoff rather than local midnight", () => {

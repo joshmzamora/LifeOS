@@ -192,9 +192,12 @@ export function AddItemSheet({
 
   function selectKind(nextKind: "event" | "task") {
     if (nextKind === kind) return;
-    setKind(nextKind);
     setProposal(null);
     setFormError(null);
+    setDeleteConfirmationOpen(false);
+    setDraft(readFormDraft(itemDraftStorageKey(nextKind)));
+    setDraftVersion((current) => current + 1);
+    setKind(nextKind);
     writeEditorRecoveryState({ type: "item", kind: nextKind });
   }
 
@@ -390,7 +393,7 @@ export function AddItemSheet({
 
       return (
         <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && closeSheet()}>
-          <section className={`add-sheet ${styles.quickTaskSheet}`} role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
+          <section className={`add-sheet ${styles.quickTaskSheet}`} data-editor-kind="task" data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
             <div className={styles.quickTaskHandle} aria-hidden="true" />
             <header className={styles.quickTaskHeader}>
               <div>
@@ -694,7 +697,7 @@ export function AddItemSheet({
             )}
 
             {!editing && kind === "task" && (
-              <label className={styles.planOption}>
+              <label className={styles.planOption} data-task-plan="true">
                 <input type="checkbox" name="planNow" defaultChecked={draftHas(draft, "planNow", true)} />
                 <span>
                   <strong>Find time for this task</strong>

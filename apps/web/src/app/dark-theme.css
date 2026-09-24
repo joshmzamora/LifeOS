@@ -1,45 +1,94 @@
 html[data-lifeos-theme="light"] {
-  --paper: #f5f7f4;
-  --paper-deep: #edf1ed;
+  --paper: #f7f7f5;
+  --paper-deep: #ffffff;
   --surface: #ffffff;
-  --surface-raised: #fafcf9;
-  --surface-muted: #f1f4f1;
-  --ink: #18211d;
-  --ink-soft: #65716b;
-  --line: #dce3de;
-  --line-dark: #c5cec8;
-  --green: #215c4b;
-  --green-soft: #e3f0e9;
-  --fixed: #bf6549;
-  --fixed-soft: #f6e5df;
-  --flexible: #44778e;
-  --flexible-soft: #e4eef3;
-  --optional: #7d6b54;
-  --optional-soft: #eee9e2;
-  --shadow: 0 24px 72px rgba(21, 35, 29, .12);
+  --surface-raised: #f4f4f1;
+  --surface-muted: #efefeb;
+  --ink: #151515;
+  --ink-soft: #696964;
+  --line: #e5e5df;
+  --line-dark: #cecec7;
+  --green: #1f1f1f;
+  --green-soft: #edede8;
+  --fixed: #2a2a2a;
+  --fixed-soft: #eeeeea;
+  --flexible: #4b4b48;
+  --flexible-soft: #f0f0ec;
+  --optional: #777772;
+  --optional-soft: #f3f3ef;
+  --shadow: 0 18px 54px rgba(0, 0, 0, .09);
+  --lifeos-desktop-border: rgba(21, 21, 21, .09);
+  --lifeos-desktop-fill: rgba(21, 21, 21, .026);
+  --lifeos-desktop-shadow: 0 3px 12px rgba(0, 0, 0, .055);
+  --lifeos-on-accent: #ffffff;
   color-scheme: light;
   background: var(--paper);
 }
 
+html[data-lifeos-theme="light"] body,
+html[data-lifeos-theme="light"] .app-shell,
+html[data-lifeos-theme="light"] .workspace,
+html[data-lifeos-theme="light"] .app-loading {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] .sidebar {
+  border-right-color: var(--line);
+  background: var(--paper-deep);
+}
+
+html[data-lifeos-theme="light"] .brand-mark,
+html[data-lifeos-theme="light"] .add-button,
+html[data-lifeos-theme="light"] .sidebar-add:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+html[data-lifeos-theme="light"] .sidebar-add,
+html[data-lifeos-theme="light"] .day-chip:hover {
+  background: var(--surface-raised);
+}
+
+html[data-lifeos-theme="light"] input,
+html[data-lifeos-theme="light"] select,
+html[data-lifeos-theme="light"] textarea {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] .mobile-nav-wrap {
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .1);
+}
+
+html[data-lifeos-theme="light"] .mobile-quick-add {
+  border-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+html[data-lifeos-theme="light"] :is(button, input, select, textarea):focus-visible {
+  outline-color: rgba(0, 0, 0, .58);
+}
+
+html[data-lifeos-theme="light"] ::selection {
+  background: rgba(0, 0, 0, .16);
+  color: #111;
+}
+
 html[data-lifeos-theme="dark"] {
-  --paper: #0b0d12;
-  --paper-deep: #0e1118;
-  --surface: #141821;
-  --surface-raised: #1a1f2a;
-  --surface-muted: #10141c;
-  --ink: #f4f6f8;
-  --ink-soft: #9ba6b7;
-  --line: #252b38;
-  --line-dark: #353e50;
-  --green: #91a7ff;
-  --green-soft: #202946;
-  --fixed: #ff8e72;
-  --fixed-soft: #402823;
-  --flexible: #70c8dd;
-  --flexible-soft: #1d3540;
-  --optional: #c6a9e8;
-  --optional-soft: #342b41;
-  --shadow: 0 26px 86px rgba(0, 0, 0, .52);
+  --lifeos-desktop-border: rgba(255, 255, 255, .11);
+  --lifeos-desktop-fill: rgba(255, 255, 255, .055);
+  --lifeos-desktop-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+  --lifeos-on-accent: #000000;
   color-scheme: dark;
   background: var(--paper);
 }
@@ -59,13 +108,11 @@ html[data-lifeos-theme="dark"] .sidebar {
 
 html[data-lifeos-theme="dark"] .brand-mark,
 html[data-lifeos-theme="dark"] .add-button,
-html[data-lifeos-theme="dark"] .sidebar-add:hover,
-html[data-lifeos-theme="dark"] .nav-item[data-active="true"] {
-  background: color-mix(in srgb, var(--green) 34%, var(--paper-deep));
-  color: #f6fbf8;
+html[data-lifeos-theme="dark"] .sidebar-add:hover {
+  background: var(--ink);
+  color: var(--paper);
 }
 
-html[data-lifeos-theme="dark"] .nav-item:hover,
 html[data-lifeos-theme="dark"] .sidebar-add,
 html[data-lifeos-theme="dark"] .day-chip:hover {
   background: var(--surface-raised);
@@ -174,7 +221,7 @@ html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar
 }
 
 html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
-  background-color: color-mix(in srgb, var(--green) 7%, transparent) !important;
+  background-color: color-mix(in srgb, var(--ink) 7%, transparent) !important;
 }
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar,
@@ -187,13 +234,13 @@ html[data-lifeos-theme="dark"] [data-week-calendar="true"] [role="group"][aria-l
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button[data-active="true"],
 html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button:hover {
-  background: color-mix(in srgb, var(--green-soft) 72%, var(--surface-raised)) !important;
-  color: var(--green) !important;
+  background: color-mix(in srgb, var(--surface-raised) 72%, var(--surface-raised)) !important;
+  color: var(--ink) !important;
 }
 
 html[data-lifeos-theme="dark"] [role="tablist"][aria-label="Calendar type"] button[aria-selected="true"] {
-  background: var(--green-soft) !important;
-  color: var(--green) !important;
+  background: var(--surface-raised) !important;
+  color: var(--ink) !important;
 }
 
 html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event[data-type="fixed"] {
@@ -235,8 +282,8 @@ html[data-lifeos-theme="dark"] .lifeos-calendar-routine[data-type="optional"] {
 }
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-slot-draft {
-  background: color-mix(in srgb, var(--green) 16%, var(--surface-raised)) !important;
-  color: color-mix(in srgb, var(--green) 72%, var(--ink)) !important;
+  background: color-mix(in srgb, var(--ink) 16%, var(--surface-raised)) !important;
+  color: color-mix(in srgb, var(--ink) 72%, var(--ink)) !important;
 }
 
 html[data-lifeos-theme="dark"] .nowLine,
@@ -245,7 +292,7 @@ html[data-lifeos-theme="dark"] [class*="nowLine"] {
 }
 
 html[data-lifeos-theme="dark"] ::selection {
-  background: color-mix(in srgb, var(--green) 30%, transparent);
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
   color: var(--ink);
 }
 
@@ -259,5 +306,322 @@ html[data-lifeos-theme="dark"] ::selection {
 
   html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar {
     background: color-mix(in srgb, var(--paper) 88%, transparent) !important;
+  }
+}
+
+
+/* Shared chrome should feel native to either palette instead of carrying dark-only paint. */
+html[data-lifeos-theme="light"] .sidebar-theme-toggle,
+html[data-lifeos-theme="dark"] .sidebar-theme-toggle {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  color: var(--ink-soft);
+}
+
+html[data-lifeos-theme="light"] .sidebar-theme-toggle:hover,
+html[data-lifeos-theme="dark"] .sidebar-theme-toggle:hover {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] .local-note span {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+html[data-lifeos-theme="dark"] .local-note span {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+html[data-lifeos-theme="light"] .four-part-shell,
+html[data-lifeos-theme="light"] .utd-hours-panel,
+html[data-lifeos-theme="light"] .dhw-panel,
+html[data-lifeos-theme="dark"] .four-part-shell,
+html[data-lifeos-theme="dark"] .utd-hours-panel,
+html[data-lifeos-theme="dark"] .dhw-panel {
+  color: var(--ink);
+}
+
+html[data-lifeos-theme="light"] :is(.hours-controls > label, .dhw-menu-tools > label),
+html[data-lifeos-theme="dark"] :is(.hours-controls > label, .dhw-menu-tools > label) {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+html[data-lifeos-theme="light"] :is(.hours-area-group, .dhw-menu-grid > section),
+html[data-lifeos-theme="dark"] :is(.hours-area-group, .dhw-menu-grid > section) {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+}
+
+html[data-lifeos-theme="light"] .dhw-item-list article,
+html[data-lifeos-theme="dark"] .dhw-item-list article {
+  border-bottom-color: var(--line);
+}
+
+html[data-lifeos-theme="light"] .dhw-period-tabs,
+html[data-lifeos-theme="dark"] .dhw-period-tabs {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+/* Desktop appearance polish: balanced light + dark hierarchy. */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"] {
+    --paper: #f4f4f1;
+    --paper-deep: #fafaf8;
+    --surface: #ffffff;
+    --surface-raised: #efefeb;
+    --surface-muted: #e9e9e4;
+    --ink: #171716;
+    --ink-soft: #5f5e59;
+    --line: #dcdcd5;
+    --line-dark: #c5c5bd;
+    --green: #171716;
+    --green-soft: #e9e9e4;
+    --fixed: #242423;
+    --fixed-soft: #ebebe6;
+    --flexible: #4a4946;
+    --flexible-soft: #efefea;
+    --optional: #74726c;
+    --optional-soft: #f2f2ed;
+    --shadow: 0 16px 42px rgba(24, 24, 20, .08);
+    --lifeos-desktop-border: rgba(23, 23, 22, .13);
+    --lifeos-desktop-fill: rgba(23, 23, 22, .05);
+    --lifeos-desktop-shadow: 0 6px 18px rgba(24, 24, 20, .045);
+    --lifeos-card-shadow: 0 1px 2px rgba(24, 24, 20, .026), 0 6px 18px rgba(24, 24, 20, .035);
+    --lifeos-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, .94);
+    --lifeos-focus-ring: rgba(23, 23, 22, .17);
+    color-scheme: light;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] {
+    --paper: #0b0b0d;
+    --paper-deep: #0e0f11;
+    --surface: #131316;
+    --surface-raised: #1a1b1e;
+    --surface-muted: #101113;
+    --ink: #f3f3f4;
+    --ink-soft: #a7a7ae;
+    --line: #2b2c30;
+    --line-dark: #3d3e44;
+    --green: #f3f3f4;
+    --green-soft: #1c1d20;
+    --fixed: #e4e4e7;
+    --fixed-soft: #1c1d20;
+    --flexible: #c8c8ce;
+    --flexible-soft: #1a1b1e;
+    --optional: #a1a1a8;
+    --optional-soft: #16171a;
+    --shadow: 0 18px 50px rgba(0, 0, 0, .36);
+    --lifeos-desktop-border: rgba(255, 255, 255, .12);
+    --lifeos-desktop-fill: rgba(255, 255, 255, .065);
+    --lifeos-desktop-shadow: 0 7px 20px rgba(0, 0, 0, .22);
+    --lifeos-card-shadow: 0 1px 0 rgba(255, 255, 255, .028), 0 8px 20px rgba(0, 0, 0, .17);
+    --lifeos-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, .04);
+    --lifeos-focus-ring: rgba(243, 243, 244, .16);
+    color-scheme: dark;
+  }
+
+  html[data-lifeos-desktop-web="true"] body,
+  html[data-lifeos-desktop-web="true"] .app-shell,
+  html[data-lifeos-desktop-web="true"] .workspace {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar {
+    border-right-color: var(--lifeos-desktop-border) !important;
+    background: var(--paper-deep) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .brand-lockup .brand-mark {
+    background: var(--ink) !important;
+    color: var(--paper) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item {
+    color: var(--ink-soft);
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item:hover {
+    background: var(--lifeos-desktop-fill) !important;
+    color: var(--ink) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
+    background: var(--surface-raised) !important;
+    color: var(--ink) !important;
+    box-shadow: inset 2px 0 0 var(--ink) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] svg {
+    color: currentColor;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle,
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool,
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool kbd {
+    border-color: var(--lifeos-desktop-border) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle {
+    order: 4;
+    width: calc(100% - 8px);
+    margin: auto 4px 8px;
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .local-note {
+    order: 5;
+    margin: 0 8px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle:hover,
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool:hover {
+    background: var(--lifeos-desktop-fill) !important;
+    color: var(--ink);
+  }
+
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool-icon,
+  html[data-lifeos-desktop-web="true"] .desktop-web-tool kbd {
+    background: var(--surface-raised);
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .focus-strip,
+    .timeline-section,
+    .task-section,
+    .daily-briefing-card,
+    .plan-preview,
+    .committed-plan,
+    .inbox-list,
+    .settings-section,
+    .unified-more-list > button,
+    [data-todo-list="true"],
+    [data-week-calendar="true"] [class*="calendarShell"]
+  ) {
+    border-color: var(--lifeos-desktop-border) !important;
+    background: var(--surface) !important;
+    box-shadow: var(--lifeos-card-shadow) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .today-view .day-chip,
+    .add-button,
+    [data-todo-add="true"],
+    [data-todo-search="true"],
+    [data-todo-sort="true"],
+    [data-todo-view="true"] [class*="filters"] button,
+    [data-week-calendar="true"] > header [class*="controls"] button,
+    [data-week-calendar="true"] [aria-label="Week view mode"]
+  ) {
+    border-color: var(--lifeos-desktop-border) !important;
+    box-shadow: var(--lifeos-inset-highlight) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .add-button,
+    [data-todo-add="true"],
+    [data-todo-search="true"],
+    [data-todo-sort="true"],
+    [data-todo-view="true"] [class*="filters"] button,
+    [data-week-calendar="true"] > header [class*="controls"] button,
+    [data-week-calendar="true"] [aria-label="Week view mode"]
+  ) {
+    background: var(--surface) !important;
+    color: var(--ink);
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .add-button,
+    [data-todo-add="true"],
+    [data-todo-sort="true"],
+    [data-todo-view="true"] [class*="filters"] button,
+    [data-week-calendar="true"] > header [class*="controls"] button
+  ):hover {
+    background: var(--surface-raised) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button[data-active="true"],
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
+    border-color: var(--ink) !important;
+    background: var(--ink) !important;
+    color: var(--paper) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] * {
+    color: var(--paper) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] {
+    border-bottom-color: var(--lifeos-desktop-border) !important;
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-todo-task="true"]:hover,
+  html[data-lifeos-desktop-web="true"] .inbox-list li:hover,
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button:hover {
+    background: var(--surface-raised) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayStrip"],
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timeRail"],
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="mobileDayFooter"] {
+    border-color: var(--lifeos-desktop-border) !important;
+    background: var(--surface-raised) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayColumn"] {
+    border-color: var(--lifeos-desktop-border) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
+  [data-week-calendar="true"][data-outlook-calendar="true"]
+  div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
+    background-color: rgba(23, 23, 22, .035) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"]
+  [data-week-calendar="true"][data-outlook-calendar="true"]
+  div[aria-label$="touch and hold, empty time to add an event."][data-today="true"] {
+    background-color: rgba(255, 255, 255, .035) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form > div,
+  html[data-lifeos-desktop-web="true"] .add-sheet input,
+  html[data-lifeos-desktop-web="true"] .add-sheet select,
+  html[data-lifeos-desktop-web="true"] .add-sheet textarea {
+    border-color: var(--lifeos-desktop-border) !important;
+    background: var(--surface-raised) !important;
+    color: var(--ink) !important;
+    box-shadow: var(--lifeos-inset-highlight);
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet {
+    border-color: var(--lifeos-desktop-border) !important;
+    background: var(--surface) !important;
+    box-shadow: var(--shadow) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"] .sheet-backdrop {
+    background: rgba(20, 20, 18, .20) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sheet-backdrop {
+    background: rgba(0, 0, 0, .66) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(button, input, select, textarea, a):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ink) 68%, transparent) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--lifeos-focus-ring);
+  }
+
+  html[data-lifeos-desktop-web="true"] {
+    scrollbar-color: var(--line-dark) transparent;
   }
 }

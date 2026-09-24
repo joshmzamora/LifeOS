@@ -59,12 +59,12 @@
 }
 
 .controls button:hover {
-  background: color-mix(in srgb, var(--surface-raised, white) 72%, transparent);
+  background: color-mix(in srgb, var(--surface-raised, var(--paper)) 72%, transparent);
 }
 
 .controls button:active {
   transform: scale(.93);
-  background: color-mix(in srgb, var(--green) 9%, white);
+  background: color-mix(in srgb, var(--green) 9%, var(--paper));
 }
 
 .todayJump {
@@ -74,7 +74,7 @@
 .headerAdd {
   margin-left: 2px;
   background: var(--green) !important;
-  color: white !important;
+  color: var(--lifeos-on-accent, white) !important;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--green) 22%, transparent);
 }
 
@@ -84,7 +84,7 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line-dark) 54%, transparent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--surface) 94%, white);
+  background: color-mix(in srgb, var(--surface) 94%, var(--paper));
   box-shadow: 0 14px 38px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.8);
 }
 
@@ -103,7 +103,7 @@
   position: relative;
   z-index: 8;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  background: color-mix(in srgb, var(--surface) 91%, rgba(255,255,255,.7));
+  background: color-mix(in srgb, var(--surface) 91%, rgba(10, 10, 10,.7));
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
@@ -202,7 +202,7 @@
   position: relative;
   z-index: 7;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
-  background: color-mix(in srgb, var(--surface) 96%, white);
+  background: color-mix(in srgb, var(--surface) 96%, var(--paper));
 }
 
 .allDayLabel {
@@ -289,7 +289,7 @@
 .taskCheck:hover,
 .taskCheck:focus-visible {
   background: var(--green);
-  color: white;
+  color: var(--lifeos-on-accent, white);
 }
 
 .taskCheck:active {
@@ -299,6 +299,25 @@
 .taskCheck:disabled {
   cursor: wait;
   opacity: .7;
+}
+
+.allDayMore {
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 720;
+  text-align: left;
+  cursor: pointer;
+}
+
+.allDayMore:hover {
+  background: color-mix(in srgb, var(--green) 7%, transparent);
 }
 
 .allDayTaskTitle {
@@ -341,7 +360,7 @@
   inset: 0 auto 0 0;
   z-index: 4;
   border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  background: color-mix(in srgb, var(--surface) 97%, white);
+  background: color-mix(in srgb, var(--surface) 97%, var(--paper));
 }
 
 .timeRail span {
@@ -376,10 +395,11 @@
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 63px,
-    color-mix(in srgb, var(--line) 67%, transparent) 63px,
-    color-mix(in srgb, var(--line) 67%, transparent) 64px
+    transparent calc(var(--week-hour-height, 64px) - 1px),
+    color-mix(in srgb, var(--line) 67%, transparent) calc(var(--week-hour-height, 64px) - 1px),
+    color-mix(in srgb, var(--line) 67%, transparent) var(--week-hour-height, 64px)
   );
+  background-size: 100% var(--week-hour-height, 64px);
 }
 
 .dayColumn:last-child {
@@ -507,8 +527,8 @@
   left: 0;
   right: 0;
   z-index: 20;
-  background: #ff3b30;
-  box-shadow: 0 0 0 .25px rgba(255,59,48,.16);
+  background: var(--ink);
+  box-shadow: 0 0 0 .25px color-mix(in srgb, var(--ink) 14%, transparent);
   pointer-events: none;
 }
 
@@ -519,7 +539,7 @@
   left: -4px;
   top: 50%;
   border-radius: 50%;
-  background: #ff3b30;
+  background: var(--ink);
   transform: translateY(-50%);
 }
 
@@ -611,7 +631,7 @@
   }
 
   :global(html[data-lifeos-standalone="true"]) .headerAdd {
-    background: color-mix(in srgb, var(--green) 11%, white) !important;
+    background: color-mix(in srgb, var(--green) 11%, var(--paper)) !important;
     color: var(--green) !important;
     box-shadow: none;
   }
@@ -651,7 +671,7 @@
   }
 
   :global(html[data-lifeos-standalone="true"]) .dayTab[data-selected="true"] {
-    background: rgba(255,255,255,.68);
+    background: rgba(10, 10, 10,.68);
     box-shadow: 0 2px 8px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.9);
   }
 
@@ -704,13 +724,13 @@
     overflow-x: hidden;
     border-top: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
-    background: color-mix(in srgb, var(--surface) 96%, white);
+    background: color-mix(in srgb, var(--surface) 96%, var(--paper));
     scroll-behavior: smooth;
   }
 
   :global(html[data-lifeos-standalone="true"]) .timeRail {
     width: var(--week-time-width);
-    background: color-mix(in srgb, var(--paper) 75%, white);
+    background: color-mix(in srgb, var(--paper) 75%, var(--paper));
   }
 
   :global(html[data-lifeos-standalone="true"]) .timeRail span {
@@ -783,7 +803,7 @@
     gap: 5px;
     border: 0;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--green) 10%, white);
+    background: color-mix(in srgb, var(--green) 10%, var(--paper));
     color: var(--green);
     font: inherit;
     font-size: 11px;
@@ -919,6 +939,10 @@
     align-items: start;
   }
 
+  .calendarWorkspace[data-task-panel="closed"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .taskPanel {
     min-width: 0;
     min-height: 620px;
@@ -972,13 +996,43 @@
     cursor: pointer;
   }
 
+  .taskPanelFilters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 10px 12px 0;
+  }
+
+  .taskPanelFilters button {
+    min-width: 0;
+    height: 30px;
+    padding: 0 7px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .taskPanelFilters button[data-active="true"] {
+    border-color: color-mix(in srgb, var(--green) 30%, var(--line));
+    background: color-mix(in srgb, var(--green) 8%, var(--surface));
+    color: var(--green);
+  }
+
   .taskPanelIntro {
     margin: 0;
-    padding: 12px 15px;
+    padding: 9px 15px 11px;
     border-bottom: 1px solid var(--line);
     color: var(--ink-soft);
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: 11px;
+    line-height: 1.4;
   }
 
   .taskPanelList {
@@ -1004,7 +1058,7 @@
   }
 
   .taskPanelList li[data-overdue="true"] .taskPanelTask span {
-    color: #c34d3e;
+    color: #b3b3b3;
   }
 
   .taskPanelTask {
@@ -1193,5 +1247,1206 @@
 
   .allDayTaskTitle {
     font-size: 13px;
+  }
+}
+
+
+.classTaskCapture {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.classTaskCaptureHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.classTaskCaptureHead > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.classTaskCaptureHead strong {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.classTaskCaptureHead span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.classTaskComposer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 126px 72px;
+  gap: 7px;
+  align-items: end;
+}
+
+.classTaskComposer label {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.classTaskComposer label > span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 720;
+}
+
+.classTaskComposer input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.classTaskComposer input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 12%, transparent);
+}
+
+.classTaskComposer > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #9a9a9a;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.classTaskComposer > button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--green);
+  color: var(--lifeos-on-accent, white);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.classTaskComposer > button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+:global(.week-native-class-preview) {
+  width: min(520px, calc(100vw - 28px));
+}
+
+:global(.week-native-class-preview) :global(.week-native-event-preview-head) {
+  margin-bottom: 5px;
+}
+
+:global(.week-native-class-preview) :global(.week-native-event-preview-time) {
+  margin-block: 4px 6px;
+}
+
+:global(.week-native-class-preview) :global(.week-native-event-preview-notes) {
+  margin-block: 0 6px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--green) 4%, var(--surface));
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .classTaskComposer {
+    grid-template-columns: minmax(0, 1fr) 116px;
+  }
+
+  .classTaskTitle {
+    grid-column: 1 / -1;
+  }
+
+  .classTaskComposer > button {
+    min-width: 68px;
+  }
+}
+
+
+/* Class-linked work belongs to the course, not the all-day rail. */
+.classTaskStack {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  pointer-events: auto;
+}
+
+.classTaskChild {
+  min-width: 0;
+  min-height: 30px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px 4px 5px;
+  border: 1px solid color-mix(in srgb, var(--green) 26%, var(--line-dark));
+  border-left: 3px solid color-mix(in srgb, var(--green) 78%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  box-shadow: 0 1px 2px rgba(25, 32, 30, .055);
+}
+
+.classTaskChild[data-overdue="true"] {
+  border-left-color: #b3b3b3;
+}
+
+.classTaskChildCheck {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line-dark));
+  border-radius: 50%;
+  background: var(--surface);
+  color: transparent;
+  cursor: pointer;
+}
+
+.classTaskChildCheck:hover {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.classTaskChildCheck:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.classTaskChildBody {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.classTaskChildBody strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 740;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.classTaskChildBody span {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--ink-soft) 88%, var(--ink));
+  font-size: 9.5px;
+  font-weight: 620;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.classTaskMore {
+  min-height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--green) 5%, var(--surface));
+  color: var(--green);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 740;
+  text-align: left;
+  cursor: pointer;
+}
+
+.classTaskOpenList {
+  display: grid;
+  gap: 3px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
+
+.classTaskOpenRow {
+  min-width: 0;
+  min-height: 30px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 3px 1px;
+}
+
+.classTaskOpenRow > button:last-child {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.classTaskOpenRow strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.classTaskOpenRow span {
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.classTaskOpenMore {
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--green) 6%, var(--surface));
+  color: var(--green);
+  font: inherit;
+  font-size: 9px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .classTaskStack {
+    gap: 3px;
+  }
+
+  .classTaskChild {
+    min-height: 34px;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 7px;
+    padding: 5px 8px 5px 6px;
+    border-radius: 7px;
+  }
+
+  .classTaskChildCheck {
+    width: 20px;
+    height: 20px;
+  }
+
+  .classTaskChildBody strong {
+    font-size: 12px;
+  }
+
+  .classTaskChildBody span {
+    font-size: 10px;
+  }
+}
+
+
+/* Upcoming is an overlay on the existing calendar, never a separate view. */
+.viewOptions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.upcomingInlineToggle {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.upcomingInlineToggle[data-active="true"] {
+  border-color: color-mix(in srgb, var(--green) 40%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  color: var(--green);
+}
+
+.upcomingStatus {
+  margin: -2px 0 2px;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.upcomingAllDayGhost {
+  min-width: 0;
+  min-height: 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25px;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 38%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 3%, var(--surface));
+  color: var(--ink);
+}
+
+.upcomingGhostEvent {
+  position: absolute;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27px;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 42%, var(--line-dark));
+  border-left: 3px solid color-mix(in srgb, var(--green) 58%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 3%, var(--surface));
+  color: var(--ink);
+  opacity: .88;
+  box-shadow: 0 1px 2px rgba(25, 32, 30, .035);
+}
+
+.upcomingGhostEvent:hover,
+.upcomingAllDayGhost:hover {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--green) 58%, var(--line-dark));
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+}
+
+.upcomingGhostMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.upcomingAllDayGhost .upcomingGhostMain {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px;
+}
+
+.upcomingAllDayGhost .upcomingGhostMain strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 690;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcomingGhostKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--green);
+  font-size: 8.5px;
+  font-weight: 760;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.upcomingGhostEvent .upcomingGhostMain strong {
+  width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 720;
+  line-height: 1.18;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcomingGhostEvent[data-tall="true"] .upcomingGhostMain strong {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.upcomingGhostEvent .upcomingGhostMain small {
+  color: var(--ink-soft);
+  font-size: 8.5px;
+  font-weight: 560;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.upcomingGhostAdd {
+  width: 100%;
+  min-width: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--green) 18%, var(--line));
+  background: color-mix(in srgb, var(--green) 4%, transparent);
+  color: var(--green);
+  cursor: pointer;
+}
+
+.upcomingGhostAdd:hover {
+  background: color-mix(in srgb, var(--green) 13%, var(--surface));
+}
+
+.upcomingGhostAdd:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+.upcomingPreviewSheet {
+  width: min(440px, calc(100vw - 28px));
+}
+
+.upcomingPreview {
+  display: grid;
+  gap: 12px;
+}
+
+.upcomingPreview > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.upcomingPreview > header > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.upcomingPreview > header span {
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.upcomingPreview > header h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.18;
+}
+
+.upcomingPreview > header button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.upcomingPreviewWhen {
+  display: grid;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--surface-muted);
+}
+
+.upcomingPreviewWhen strong {
+  font-size: 11px;
+}
+
+.upcomingPreviewWhen span {
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.upcomingPreview > p {
+  margin: 0;
+  color: #9a9a9a;
+  font-size: 10px;
+}
+
+.upcomingPreviewAdd {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: var(--lifeos-on-accent, white);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .upcomingInlineToggle {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .viewOptions {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .upcomingGhostEvent {
+    padding: 4px 5px;
+  }
+
+  .upcomingGhostEvent strong {
+    font-size: 10px;
+  }
+}
+
+
+/* Desktop day focus: clicking a weekday expands that day into the full calendar canvas. */
+@media (min-width: 900px) {
+  .calendarWorkspace[data-day-focus="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendarShell[data-day-focus="true"] .dayStrip {
+    grid-template-columns: var(--week-time-width) minmax(0, 1fr);
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumns,
+  .calendarShell[data-day-focus="true"] .dayColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendarShell[data-day-focus="true"] [data-focus-hidden="true"] {
+    display: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayTab[data-focused="true"] {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: 8px;
+    padding-left: 18px;
+    border-right: 0;
+    text-align: left;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayTab[data-focused="true"] > span {
+    font-size: 13px;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayTab[data-focused="true"] > strong {
+    font-size: 18px;
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"],
+  .calendarShell[data-day-focus="true"] .dayColumn[data-focused="true"] {
+    border-right: 0;
+  }
+
+  .calendarShell[data-day-focus="true"] .timedEvent strong {
+    font-size: 13px;
+  }
+
+  .calendarShell[data-day-focus="true"] .timedEvent > span,
+  .calendarShell[data-day-focus="true"] .timedEvent small {
+    font-size: 11px;
+  }
+
+  .calendarShell[data-day-focus="true"] .classTaskChildBody strong {
+    font-size: 12px;
+  }
+}
+
+
+/* Upcoming stays lightweight in week view; focused day uses one simple side rail. */
+.upcomingOverflowEvent {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 42%, var(--line-dark));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  color: var(--green);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.upcomingOverflowEvent strong {
+  font-size: 12px;
+  font-weight: 780;
+  line-height: 1;
+}
+
+.upcomingOverflowEvent span {
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+
+
+.upcomingQuickFilters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.upcomingQuickFilters::-webkit-scrollbar {
+  display: none;
+}
+
+.upcomingQuickFilters > button {
+  flex: 0 0 auto;
+  min-height: 27px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upcomingQuickFilters > button[data-active="true"] {
+  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  color: var(--green);
+}
+
+.upcomingQuickFilters label {
+  flex: 0 0 auto;
+  min-height: 27px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upcomingQuickFilters input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+@media (min-width: 900px) {
+  .calendarShell[data-day-focus="true"] .dayColumn[data-upcoming-split="true"]::after {
+    content: "Upcoming";
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    z-index: 2;
+    color: color-mix(in srgb, var(--green) 72%, var(--ink-soft));
+    font-size: 9px;
+    font-weight: 760;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .dayColumn[data-upcoming-split="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    z-index: 1;
+    border-left: 1px dashed color-mix(in srgb, var(--green) 28%, var(--line));
+    pointer-events: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .classTaskStack {
+    max-width: 48%;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    min-width: 0;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostMain {
+    gap: 3px;
+    padding: 6px 8px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostKicker {
+    font-size: 9.5px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent .upcomingGhostMain strong {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent .upcomingGhostMain small {
+    font-size: 9.5px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostAdd {
+    min-width: 34px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent strong {
+    font-size: 14px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent span {
+    font-size: 9px;
+  }
+}
+
+
+.upcomingSchedulePreview {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 9px;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--green) 62%, var(--line-dark));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--green-soft) 68%, var(--surface));
+  color: var(--ink);
+  box-shadow: 0 5px 16px rgba(20, 42, 32, .08);
+  pointer-events: none;
+}
+
+.upcomingSchedulePreview > span {
+  color: var(--green);
+  font-size: 8px;
+  font-weight: 780;
+  letter-spacing: .06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.upcomingSchedulePreview strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 740;
+  line-height: 1.18;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcomingSchedulePreview small {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 620;
+}
+
+
+@media (min-width: 900px) {
+  .upcomingQuickFilters {
+    display: none;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingGhostEvent {
+    border-radius: 7px;
+    box-shadow: 0 2px 7px rgba(25, 32, 30, .05);
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent[data-day-focus="true"] {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 8px;
+    border-style: solid;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--green) 11%, var(--surface));
+    box-shadow: 0 2px 7px rgba(25, 32, 30, .06);
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent[data-day-focus="true"] strong {
+    font-size: 11px;
+  }
+
+  .calendarShell[data-day-focus="true"] .upcomingOverflowEvent[data-day-focus="true"] span {
+    font-size: 9px;
+  }
+}
+
+
+@media (min-width: 900px) {
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] {
+    position: relative;
+    display: block;
+    min-height: 32px;
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .upcomingAllDayGhost {
+    width: 48%;
+    margin-left: 51%;
+  }
+
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .allDayEvent,
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .allDayTask,
+  .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] > .allDayMore {
+    width: 48%;
+    margin-right: 51%;
+  }
+}
+
+
+/* Month calendar ------------------------------------------------------ */
+
+.monthView {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.monthWeekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.monthWeekdays span {
+  min-width: 0;
+  padding: 8px 10px;
+  border-right: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.monthWeekdays span:last-child {
+  border-right: 0;
+}
+
+.monthGrid {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(92px, 1fr));
+  overflow: hidden;
+}
+
+.monthDay {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 6px 6px;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.monthDay:nth-child(7n) {
+  border-right: 0;
+}
+
+.monthDay:nth-last-child(-n + 7) {
+  border-bottom: 0;
+}
+
+.monthDay[data-outside-month="true"] {
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+}
+
+.monthDay[data-selected="true"] {
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+}
+
+.monthDay[data-today="true"] .monthDayNumber span {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.monthDayNumber {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.monthDayNumber:hover {
+  background: var(--surface-raised);
+}
+
+.monthDayNumber span {
+  min-width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.monthItems {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+
+.monthItem {
+  min-width: 0;
+  min-height: 22px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  overflow: hidden;
+  border: 0;
+  border-left: 2px solid var(--calendar-color, var(--optional));
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.monthItem[data-category="class"] {
+  --calendar-color: var(--ink);
+}
+
+.monthItem[data-category="work"] {
+  --calendar-color: var(--fixed);
+}
+
+.monthItem[data-category="task"] {
+  --calendar-color: var(--flexible);
+}
+
+.monthItem[data-category="personal"] {
+  --calendar-color: var(--flexible);
+}
+
+.monthItem[data-category="chores"] {
+  --calendar-color: var(--optional);
+}
+
+.monthItem:hover {
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+}
+
+.monthItem > span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.monthItem > strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 620;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monthMore {
+  min-height: 20px;
+  justify-self: start;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 9px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.monthMore:hover {
+  color: var(--ink);
+}
+
+.monthAdd {
+  width: 24px;
+  height: 24px;
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 100ms ease, background 100ms ease, color 100ms ease;
+}
+
+.monthDay:hover .monthAdd,
+.monthAdd:focus-visible {
+  opacity: 1;
+}
+
+.monthAdd:hover {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .monthView {
+    overflow: visible;
+    border-radius: 8px;
+  }
+
+  .monthWeekdays {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .monthWeekdays span {
+    padding: 7px 2px;
+    text-align: center;
+    font-size: 9px;
+  }
+
+  .monthGrid {
+    grid-template-rows: repeat(6, minmax(82px, auto));
+    overflow: visible;
+  }
+
+  .monthDay {
+    min-height: 82px;
+    padding: 5px 3px;
+  }
+
+  .monthDayNumber {
+    width: 26px;
+    height: 26px;
+  }
+
+  .monthItem {
+    min-height: 18px;
+    display: block;
+    padding: 2px 3px;
+  }
+
+  .monthItem > span {
+    display: none;
+  }
+
+  .monthItem > strong {
+    display: block;
+    font-size: 8.5px;
+  }
+
+  .monthAdd {
+    display: none;
+  }
+
+  .monthMore {
+    padding-inline: 2px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .monthGrid {
+    grid-template-rows: repeat(6, minmax(74px, auto));
+  }
+
+  .monthDay {
+    min-height: 74px;
+  }
+
+  .monthItem:nth-child(n + 3) {
+    display: none;
   }
 }

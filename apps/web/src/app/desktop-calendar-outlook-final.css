@@ -7,34 +7,68 @@
  */
 
 @media (min-width: 900px) {
+  /* Desktop calendar owns the available workspace. Keep all desktop calendar
+     geometry here so component CSS only supplies the cross-platform baseline. */
+  html[data-lifeos-desktop-web="true"],
+  html[data-lifeos-desktop-web="true"] body,
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="week"] {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="week"] .workspace {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px clamp(24px, 2.4vw, 44px) 16px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="week"] [data-week-calendar="true"] {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    flex: 1 1 auto;
+    gap: 0;
+    margin: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="calendarWorkspace"] {
+    min-height: 0;
+    flex: 1 1 auto;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] aside[aria-label="Tasks synced with To Do"] {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
-    --outlook-blue: #0f6cbd;
-    --outlook-blue-hover: #115ea3;
-    --outlook-canvas: #ffffff;
-    --outlook-chrome: #faf9f8;
-    --outlook-hover: #f3f2f1;
-    --outlook-grid: #edebe9;
-    --outlook-grid-strong: #d2d0ce;
-    --outlook-text: #323130;
-    --outlook-muted: #605e5c;
-    --outlook-today: #0f6cbd;
+    --outlook-blue: var(--ink);
+    --outlook-blue-hover: color-mix(in srgb, var(--ink) 82%, var(--surface));
+    --outlook-canvas: var(--surface);
+    --outlook-chrome: var(--paper-deep);
+    --outlook-hover: var(--surface-raised);
+    --outlook-grid: var(--line);
+    --outlook-grid-strong: var(--line-dark);
+    --outlook-text: var(--ink);
+    --outlook-muted: var(--ink-soft);
+    --outlook-today: var(--ink);
     width: 100%;
     max-width: none;
     gap: 0;
     color: var(--outlook-text);
-  }
-
-  html[data-lifeos-theme="dark"][data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {
-    --outlook-blue: #479ef5;
-    --outlook-blue-hover: #62abf5;
-    --outlook-canvas: #1f1f1f;
-    --outlook-chrome: #242424;
-    --outlook-hover: #2d2d2d;
-    --outlook-grid: #323232;
-    --outlook-grid-strong: #454545;
-    --outlook-text: #f5f5f5;
-    --outlook-muted: #c8c8c8;
-    --outlook-today: #479ef5;
   }
 
   /* Outlook command row ------------------------------------------------ */
@@ -51,6 +85,8 @@
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-new-event,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-today,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-nav-button,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
     height: 32px;
     display: inline-flex;
@@ -73,7 +109,7 @@
     min-width: 108px;
     border-color: var(--outlook-blue);
     background: var(--outlook-blue);
-    color: white;
+    color: var(--outlook-canvas);
     font-weight: 650;
   }
 
@@ -90,6 +126,8 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-today:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-nav-button:hover,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle:hover,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle:hover,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label:hover {
     background: var(--outlook-hover);
   }
@@ -121,22 +159,100 @@
     flex: 1;
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    width: clamp(180px, 16vw, 250px);
+    height: 32px;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 26px;
+    align-items: center;
+    padding: 0 2px 0 6px;
+    border: 1px solid var(--outlook-grid-strong);
+    border-radius: 4px;
+    background: var(--outlook-canvas);
+    color: var(--outlook-muted);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search:focus-within {
+    border-color: var(--outlook-blue);
+    box-shadow: inset 0 0 0 1px var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search input {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--outlook-text);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search input::placeholder {
+    color: var(--outlook-muted);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search button {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--outlook-muted);
+    cursor: pointer;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search button:hover {
+    background: var(--outlook-hover);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle {
+    border-color: var(--outlook-grid-strong);
+    background: var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle {
+    min-width: 96px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle[data-active="true"] {
+    border-color: color-mix(in srgb, var(--outlook-blue) 45%, var(--outlook-grid-strong));
+    background: color-mix(in srgb, var(--outlook-blue) 6%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle[data-active="true"] {
+    border-color: color-mix(in srgb, var(--outlook-blue) 55%, var(--outlook-grid-strong));
+    background: color-mix(in srgb, var(--outlook-blue) 8%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+  }
+
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
     min-width: 72px;
     border-color: var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label[data-active="true"] {
+    background: color-mix(in srgb, var(--outlook-blue) 5%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+  }
+
   /* The mobile/native header and LifeOS-specific week controls remain in the
      component for smaller screens, but Outlook desktop has one command row. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > header,
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > .calendar-key,
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [role="group"][aria-label="Week view mode"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] > [class*="viewOptions"] {
     display: none;
   }
 
   /* Calendar frame ----------------------------------------------------- */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] {
     --week-time-width: 52px;
     width: 100%;
     min-width: 0;
@@ -147,17 +263,17 @@
     box-shadow: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStrip"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayStrip"] {
     min-height: 56px;
     border-bottom: 1px solid var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayStripSpacer"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayStripSpacer"] {
     border-right: 1px solid var(--outlook-grid-strong);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"] {
     min-height: 56px;
     grid-template-columns: auto auto;
     grid-template-rows: 30px 5px;
@@ -173,12 +289,16 @@
     color: var(--outlook-text);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"]:hover,
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-selected="true"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"]:hover {
     background: var(--outlook-hover);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-selected="true"]:not([data-today="true"]) {
+    background: color-mix(in srgb, var(--outlook-blue) 5%, var(--outlook-canvas));
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--outlook-blue) 45%, transparent);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"] > span {
     grid-column: 1;
     grid-row: 1;
     color: var(--outlook-muted);
@@ -188,7 +308,7 @@
     text-transform: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"] > strong {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"] > strong {
     width: 28px;
     height: 28px;
     grid-column: 2;
@@ -199,30 +319,30 @@
     font-weight: 600;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"] > span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-today="true"] > span {
     color: var(--outlook-today);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayTab"][data-today="true"] > strong {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-today="true"] > strong {
     background: var(--outlook-today);
-    color: white;
+    color: var(--outlook-canvas);
     box-shadow: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayDots"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayDots"] {
     grid-column: 1 / 3;
     grid-row: 2;
     opacity: .7;
   }
 
   /* Outlook keeps an all-day lane even when it is empty. */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayRail"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayRail"] {
     min-height: 34px;
     border-bottom: 1px solid var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayLabel"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayLabel"] {
     align-items: center;
     padding: 0 7px 0 0;
     border-right: 1px solid var(--outlook-grid-strong);
@@ -231,12 +351,12 @@
     font-weight: 500;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayColumn"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayColumn"] {
     padding: 3px 4px;
     border-right: 1px solid var(--outlook-grid);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="allDayEvent"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayEvent"] {
     min-height: 24px;
     padding: 3px 6px;
     border-radius: 2px;
@@ -245,55 +365,60 @@
   }
 
   /* Hour grid ---------------------------------------------------------- */
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"] {
-    height: clamp(620px, calc(100dvh - 176px), 1040px);
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"] {
+    min-height: 0;
+    height: auto;
+    flex: 1 1 auto;
     overflow: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--outlook-grid-strong) transparent;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"]::-webkit-scrollbar {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"]::-webkit-scrollbar {
     width: 10px;
     height: 10px;
     display: block;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timelineScroll"]::-webkit-scrollbar-thumb {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timelineScroll"]::-webkit-scrollbar-thumb {
     border: 2px solid var(--outlook-canvas);
     border-radius: 8px;
     background: var(--outlook-grid-strong);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timeRail"] {
     border-right: 1px solid var(--outlook-grid-strong);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="timeRail"] > span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="timeRail"] > span {
     padding-right: 7px;
     color: var(--outlook-muted);
     font-size: 11px;
     font-weight: 520;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"] {
     border-right: 1px solid var(--outlook-grid);
     background-color: var(--outlook-canvas);
     background-image:
-      repeating-linear-gradient(
+      linear-gradient(
         to bottom,
         transparent 0,
-        transparent 31px,
-        color-mix(in srgb, var(--outlook-grid) 65%, transparent) 31px,
-        color-mix(in srgb, var(--outlook-grid) 65%, transparent) 32px,
-        transparent 32px,
-        transparent 63px,
-        var(--outlook-grid) 63px,
-        var(--outlook-grid) 64px
+        transparent calc(50% - 1px),
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) calc(50% - 1px),
+        color-mix(in srgb, var(--outlook-grid) 28%, transparent) 50%,
+        transparent 50%,
+        transparent calc(100% - 1px),
+        var(--outlook-grid) calc(100% - 1px),
+        var(--outlook-grid) 100%
       );
+    background-size: 100% var(--week-hour-height, 64px);
+    background-repeat: repeat-y;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[aria-label="Week calendar"] [class*="dayColumn"][data-today="true"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"][data-today="true"] {
     background-color: color-mix(in srgb, var(--outlook-today) 3.5%, var(--outlook-canvas));
   }
 
@@ -307,9 +432,29 @@
     color: var(--outlook-text);
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="class"] {
+    --calendar-color: var(--outlook-blue);
+    background: color-mix(in srgb, var(--outlook-blue) 11%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="work"] {
+    --calendar-color: var(--fixed);
+    background: color-mix(in srgb, var(--fixed) 10%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="personal"] {
+    --calendar-color: var(--flexible);
+    background: color-mix(in srgb, var(--flexible) 9%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event[data-category="chores"] {
+    --calendar-color: var(--optional);
+    background: color-mix(in srgb, var(--optional) 9%, var(--outlook-canvas));
+  }
+
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event:hover {
     filter: brightness(.985) saturate(1.04);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calendar-color) 25%, transparent);
   }
 
   html[data-lifeos-theme="dark"][data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event:hover {
@@ -348,14 +493,14 @@
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowLine"] {
     height: 1px;
-    background: #d13438;
+    background: var(--outlook-today);
     box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowLine"] span {
     width: 7px;
     height: 7px;
-    background: #d13438;
+    background: var(--outlook-today);
   }
 
   /* Outlook's desktop calendar does not append a selected-day card under the
@@ -368,5 +513,362 @@
 @media (max-width: 899px) {
   [data-outlook-calendar="true"] .lifeos-outlook-calendar-toolbar {
     display: none;
+  }
+}
+
+
+@media (min-width: 900px) {
+  /* Focused day is the primary working surface: let it fill the viewport instead
+     of falling back to the smaller CSS-module 66vh timeline. */
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="timelineScroll"] {
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    flex: 1 1 auto;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="dayStrip"] {
+    min-height: 64px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"][data-day-focus="true"] [class*="dayTab"] {
+    min-height: 64px;
+  }
+}
+
+
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    border: 1px solid var(--outlook-grid-strong);
+    border-radius: 5px;
+    background: var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > button,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > label {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--outlook-muted);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 620;
+    cursor: pointer;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > button[data-active="true"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > label[data-active="true"] {
+    background: color-mix(in srgb, var(--outlook-blue) 8%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    width: clamp(150px, 12vw, 210px);
+  }
+}
+
+
+/* Desktop item composer ------------------------------------------------- */
+@media (min-width: 900px) {
+/* A proper desktop composer instead of a tall phone sheet. */
+  html[data-lifeos-desktop-web="true"] .sheet-backdrop:has(.add-sheet[data-editor-kind]) {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind][data-editor-stage="details"] {
+    width: min(760px, calc(100vw - 64px));
+    max-height: calc(100dvh - 40px);
+    padding: 16px 20px 16px;
+    overflow: hidden;
+    border-radius: 16px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header {
+    position: static;
+    min-height: 42px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 0 0 8px;
+    padding: 0 0 8px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header h2 {
+    font-size: 22px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header > button {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .kind-switch {
+    width: 214px;
+    margin: 0 0 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title {
+    grid-column: 1 / -1;
+    min-height: 50px;
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title > span {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title input {
+    min-height: 46px;
+    padding: 2px 0;
+    font-size: 20px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row-three {
+    grid-column: 1 / -1;
+    grid-template-columns: 1.35fr 1fr 1fr;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row-three > .field:first-child {
+    grid-column: auto;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row:not(.form-row-three) {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) > .field {
+    min-height: 52px;
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 1px;
+    padding: 5px 11px;
+    border-right: 1px solid var(--editor-divider);
+    border-bottom: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) > .field:last-child {
+    border-right: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) .field > span {
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 720;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) :is(input, select) {
+    width: 100%;
+    min-height: 27px;
+    padding: 0;
+    color: var(--ink);
+    font-size: 13px;
+    text-align: left;
+    text-align-last: left;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type {
+    grid-column: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type legend {
+    grid-column: 1 / -1;
+    padding-top: 5px;
+    font-size: 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type label > span {
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type strong {
+    font-size: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type small {
+    font-size: 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form > .field:not(.field-title) {
+    grid-column: 2;
+    min-height: 78px;
+    display: block;
+    padding: 8px 11px;
+    border-radius: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form > .field:not(.field-title) textarea {
+    width: 100%;
+    min-height: 44px;
+    resize: none;
+    text-align: left;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions,
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] [role="alert"] {
+    grid-column: 1 / -1;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions {
+    justify-content: flex-end;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions {
+    margin-top: 1px;
+    padding-top: 8px;
+    border-top: 1px solid var(--editor-divider);
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions button {
+    min-height: 38px;
+    min-width: 100px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind][data-editor-stage="review"] {
+    width: min(620px, calc(100vw - 72px));
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    border-radius: 18px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .eyebrow {
+    margin-bottom: 3px;
+    font-size: 9px;
+    letter-spacing: .1em;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .kind-switch button {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 11px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] [data-task-plan="true"] small {
+    font-size: 9px;
+    line-height: 1.3;
+  }
+
+  /* Task creation stays on the same desktop composer as Event. */
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] [data-task-plan="true"] {
+    min-height: 78px;
+    grid-column: 1;
+    margin: 0;
+    align-content: center;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .scheduling-type {
+    grid-column: 2;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .item-form > .field:not(.field-title) {
+    grid-column: 1 / -1;
+    min-height: 70px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .item-form > .field:not(.field-title) textarea {
+    min-height: 38px;
+  }
+
+
+}
+
+
+@media (min-width: 900px) and (max-width: 1280px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-calendar-toolbar {
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-date-title {
+    flex: 1 1 160px;
+    max-width: 240px;
+    font-size: 17px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-toolbar-spacer {
+    display: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    flex: 1 1 170px;
+    width: auto;
+    min-width: 150px;
+    max-width: 220px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
+    min-width: 62px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1060px) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
+    display: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-new-event {
+    min-width: 96px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-toggle,
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-task-toggle {
+    min-width: 38px;
+    width: 38px;
+    padding-inline: 0;
+    gap: 0;
+    font-size: 0;
   }
 }

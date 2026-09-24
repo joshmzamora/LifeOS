@@ -9,7 +9,7 @@
 }
 
 .briefing[data-attention="true"] {
-  border-top-color: #d4bd96;
+  border-top-color: #bfbfbf;
 }
 
 .mobileToggle {
@@ -51,7 +51,7 @@
 }
 
 [data-attention="true"] .planState {
-  color: #79511f;
+  color: #565656;
 }
 
 .metrics {
@@ -97,7 +97,7 @@
 
 .outlook [data-warning="true"],
 .outlook [data-warning="true"] svg {
-  color: #79511f;
+  color: #565656;
 }
 
 .outlook strong {
@@ -179,7 +179,7 @@
   }
 
   .briefing[data-attention="true"] .mobileToggle strong {
-    color: #79511f;
+    color: #565656;
   }
 
   .mobileToggle svg {

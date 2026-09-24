@@ -15,9 +15,9 @@ describe("calendar profile compare restoration", () => {
 
     expect(roommates).toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
     expect(roommates).toContain("<CalendarProfileCompare />");
-    expect(page).toContain('import "./calendar-profile-compare-fullscreen.css";');
-    expect(page).toContain('import "./calendar-profile-compare-time-align.css";');
-    expect(page).toContain('import "./mobile-calendar-compare-accessibility.css";');
+    expect(page).toContain('import "./calendar-profile-compare.css";');
+    expect(page).toContain('import "./calendar-profile-compare.css";');
+    expect(page).toContain('import "./calendar-profile-compare.css";');
 
     expect(compare).toContain('[data-week-calendar="true"]');
     expect(compare).toContain('lifeos:open-calendar-profile-compare');

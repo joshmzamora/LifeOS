@@ -15,15 +15,22 @@ export function shouldAutoApplyCoordinatorProposal(
     change.entityType === "event" && change.before === null && change.after !== null);
 }
 
+function intentWallClock(value: string): { date: string; time: string } | null {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  const [, year, month, day, hour, minute] = match;
+  const wallClock = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute)));
+  if (!Number.isFinite(wallClock.getTime())) return null;
+  return {
+    date: wallClock.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }),
+    time: wallClock.toLocaleTimeString("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" }),
+  };
+}
+
 export function coordinatorAppliedSummary(intent: AtomicLifeOSIntent, fallback: string): string {
   if (intent.kind !== "create_event" || !intent.event.title || !intent.event.start) return fallback;
-  const start = new Date(intent.event.start);
-  if (!Number.isFinite(start.getTime())) return fallback;
-  const date = start.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-  const startTime = start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const end = intent.event.end ? new Date(intent.event.end) : undefined;
-  const endTime = end && Number.isFinite(end.getTime())
-    ? end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : undefined;
-  return `Added ${intent.event.title} · ${date} · ${startTime}${endTime ? `–${endTime}` : ""}.`;
+  const start = intentWallClock(intent.event.start);
+  if (!start) return fallback;
+  const end = intent.event.end ? intentWallClock(intent.event.end) : null;
+  return `Added ${intent.event.title} · ${start.date} · ${start.time}${end ? `–${end.time}` : ""}.`;
 }

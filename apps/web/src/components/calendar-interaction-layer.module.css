@@ -5,7 +5,7 @@
   padding: 13px;
   border: 1px solid color-mix(in srgb, var(--line-dark) 68%, transparent);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 98%, white);
+  background: color-mix(in srgb, var(--surface) 98%, var(--paper));
   color: var(--ink);
   box-shadow: 0 14px 42px rgba(25, 32, 30, .16);
   animation: previewIn 110ms ease-out both;
@@ -174,13 +174,13 @@
 
 :global(html[data-lifeos-theme="dark"]) .card {
   border-color: var(--line-dark);
-  background: #202724;
+  background: #252525;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .42);
 }
 
 :global(html[data-lifeos-theme="dark"]) .edit {
-  background: #2f6b59;
-  color: #f4faf6;
+  background: #5d5d5d;
+  color: #f8f8f8;
 }
 
 @media (max-width: 720px) {

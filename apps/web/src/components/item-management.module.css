@@ -32,16 +32,16 @@
 .actions .danger:hover,
 .deleteButton:hover {
   border-color: var(--fixed);
-  color: #8d432c;
+  color: #515151;
 }
 
 .formError {
   margin: 0;
   padding: 9px 11px;
-  border: 1px solid #d4a28e;
+  border: 1px solid #ababab;
   border-radius: 7px;
   background: var(--fixed-soft);
-  color: #773e2b;
+  color: #494949;
   font-size: 11px;
 }
 
@@ -171,10 +171,10 @@
 .proposalWarning,
 .proposalQuestions {
   padding: 12px 13px;
-  border: 1px solid #d4a28e;
+  border: 1px solid #ababab;
   border-radius: 9px;
   background: var(--fixed-soft);
-  color: #773e2b;
+  color: #494949;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -279,7 +279,7 @@
   padding: 0 11px;
   border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--green-soft) 58%, white);
+  background: color-mix(in srgb, var(--green-soft) 58%, var(--paper));
   color: var(--green);
   cursor: pointer;
   font-size: 10px;
@@ -318,7 +318,7 @@
   padding: 0;
   border: 1px solid var(--line-dark);
   border-radius: 50%;
-  background: white;
+  background: var(--paper);
   color: white;
   cursor: pointer;
   transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
@@ -326,7 +326,7 @@
 
 .todoCheck:hover {
   border-color: var(--green);
-  background: color-mix(in srgb, var(--green-soft) 38%, white);
+  background: color-mix(in srgb, var(--green-soft) 38%, var(--paper));
 }
 
 .todoCheck:active {
@@ -372,7 +372,7 @@
 
 .todoDue[data-tone="overdue"] {
   background: var(--fixed-soft);
-  color: #8d432c;
+  color: #515151;
 }
 
 .todoDue[data-tone="today"] {
@@ -382,12 +382,12 @@
 
 .todoDue[data-tone="upcoming"] {
   background: var(--flexible-soft);
-  color: #315e70;
+  color: #565656;
 }
 
 .todoDue[data-tone="anytime"] {
   background: var(--optional-soft);
-  color: #6f5b3f;
+  color: #5d5d5d;
 }
 
 .todoPriority {
@@ -432,7 +432,7 @@
   max-height: min(92dvh, 860px);
   padding: 0 28px 28px;
   border-radius: 34px 34px 0 0;
-  background: color-mix(in srgb, var(--surface) 97%, white);
+  background: color-mix(in srgb, var(--surface) 97%, var(--paper));
   box-shadow: 0 -18px 70px rgba(16, 33, 29, 0.18);
 }
 
@@ -482,7 +482,7 @@
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--paper-deep) 70%, white);
+  background: color-mix(in srgb, var(--paper-deep) 70%, var(--paper));
   color: var(--ink);
   cursor: pointer;
   transition: transform 110ms ease, background 120ms ease;
@@ -506,7 +506,7 @@
   padding: 26px;
   border: 1px solid color-mix(in srgb, var(--line-dark) 58%, transparent);
   border-radius: 26px;
-  background: color-mix(in srgb, var(--surface) 98%, white);
+  background: color-mix(in srgb, var(--surface) 98%, var(--paper));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
@@ -516,7 +516,7 @@
   display: grid;
   place-items: center;
   border-radius: 24px;
-  background: color-mix(in srgb, var(--green-soft) 76%, white);
+  background: color-mix(in srgb, var(--green-soft) 76%, var(--paper));
   color: var(--green);
 }
 
@@ -556,7 +556,7 @@
   margin-top: -8px;
   padding: 14px 16px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--green-soft) 38%, white);
+  background: color-mix(in srgb, var(--green-soft) 38%, var(--paper));
   color: var(--green);
 }
 
@@ -593,7 +593,7 @@
   margin: -8px 0 0;
   padding: 12px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--optional-soft) 70%, white);
+  background: color-mix(in srgb, var(--optional-soft) 70%, var(--paper));
   color: color-mix(in srgb, var(--ink-soft) 88%, var(--ink));
   font-size: 12px;
   line-height: 1.45;
@@ -635,7 +635,7 @@
   padding: 16px 8px;
   border: 1px solid color-mix(in srgb, var(--line-dark) 58%, transparent);
   border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 97%, white);
+  background: color-mix(in srgb, var(--surface) 97%, var(--paper));
   color: var(--green);
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(20, 48, 41, 0.035);
@@ -653,7 +653,7 @@
 
 .quickEstimateGrid button[data-selected="true"] {
   border-color: color-mix(in srgb, var(--green) 55%, transparent);
-  background: color-mix(in srgb, var(--green-soft) 72%, white);
+  background: color-mix(in srgb, var(--green-soft) 72%, var(--paper));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 20%, transparent);
 }
 
@@ -896,5 +896,118 @@
 
   .quickEstimateGrid button {
     min-height: 86px;
+  }
+}
+
+
+/* Desktop task review uses a compact modal instead of the phone-sized
+   confirmation surface. */
+@media (min-width: 900px) {
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskSheet {
+    width: min(640px, calc(100vw - 72px));
+    max-height: calc(100dvh - 48px);
+    padding: 22px 24px 20px;
+    overflow: auto;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHandle {
+    display: none;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHeader {
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHeader h2 {
+    font-size: 25px;
+    line-height: 1.05;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskHeader p {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskClose {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskBody {
+    gap: 14px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview {
+    min-height: 92px;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 13px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreviewIcon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreviewIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview small {
+    font-size: 10px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview strong {
+    font-size: 16px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPreview p,
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskQuestion > p {
+    font-size: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskQuestion h3 {
+    font-size: 16px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid {
+    gap: 8px;
+    margin-top: 5px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid button {
+    min-height: 72px;
+    gap: 5px;
+    padding: 9px 6px;
+    border-radius: 11px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickEstimateGrid button span {
+    font-size: 12px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskActions {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskPrimary,
+  :global(html[data-lifeos-desktop-web="true"]) .quickTaskSecondary {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
   }
 }

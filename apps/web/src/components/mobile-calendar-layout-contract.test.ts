@@ -7,61 +7,40 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile calendar layout contract", () => {
-  it("keeps superseded phone calendar layers out of the four-part shell", () => {
+  it("keeps superseded Calendar patch layers out of the runtime cascade", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");
 
-    expect(page).not.toContain('import "./mobile-bugfixes.css";');
-    expect(page).not.toContain('import "./mobile-calendar-refinement.css";');
-    expect(page).not.toContain('import "./mobile-calendar-focus.css";');
-    expect(page).not.toContain("mobile-calendar-week-strip.css");
-    expect(globalUi).not.toContain("mobile-calendar-refinement.css");
-    expect(globalUi).not.toContain("mobile-calendar-focus.css");
-    expect(globalUi).not.toContain("mobile-calendar-week-strip.css");
+    for (const obsolete of [
+      "mobile-bugfixes.css",
+      "mobile-calendar-refinement.css",
+      "mobile-calendar-focus.css",
+      "mobile-calendar-week-strip.css",
+    ]) {
+      expect(page).not.toContain(obsolete);
+      expect(globalUi).not.toContain(obsolete);
+    }
   });
 
-  it("keeps all seven dates visible with no horizontal range switch", () => {
-    const refinement = read("../app/mobile-calendar-refinement.css");
+  it("keeps all seven dates visible in the canonical mobile owner", () => {
+    const css = read("../app/mobile-first.css");
 
-    expect(refinement).toContain(
-      '.lifeos-outlook-calendar-toolbar,\n  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {\n    display: none !important;',
-    );
-    expect(refinement).toContain(
-      'grid-template-columns: repeat(7, minmax(0, 1fr)) !important;',
-    );
-    expect(refinement).toContain(
-      '[class*="dayStripSpacer"] {\n    display: none !important;',
-    );
-    expect(refinement).toContain("overflow-x: hidden !important;");
-    expect(refinement).toContain("touch-action: pan-y !important;");
-    expect(refinement).toContain('[class*="dayTab"] {');
-    expect(refinement).toContain("min-width: 0 !important;");
+    expect(css).toContain(".lifeos-outlook-calendar-toolbar");
+    expect(css).toContain("display: none !important;");
+    expect(css).toContain("grid-template-columns: repeat(7, minmax(0, 1fr)) !important;");
+    expect(css).toContain('[class*="dayStripSpacer"]');
+    expect(css).toContain("overflow: hidden !important;");
+    expect(css).toContain('[class*="dayTab"]');
+    expect(css).toContain("min-width: 0 !important;");
   });
 
-  it("shows only the selected day in the phone timeline and all-day rail", () => {
-    const focus = read("../app/mobile-calendar-focus.css");
+  it("keeps Calendar geometry in the component module instead of a second global patch stack", () => {
+    const css = read("./week-view.module.css");
 
-    expect(focus).toContain(
-      'div[aria-label$="touch and hold, empty time to add an event."] {\n    display: none !important;',
-    );
-    expect(focus).toContain(
-      'div[aria-label$="touch and hold, empty time to add an event."][data-selected="true"] {\n    display: block !important;',
-    );
-    expect(focus).toContain(
-      '[class*="allDayColumns"] > div {\n    display: none !important;',
-    );
-    expect(focus).toContain(
-      '[class*="allDayColumns"] > div[data-selected="true"] {\n    display: flex !important;',
-    );
-    expect(focus).not.toContain("lifeos-outlook-view-switch");
-  });
-
-  it("keeps phone Calendar add event-specific", () => {
-    const refinement = read("../app/mobile-calendar-refinement.css");
-
-    expect(refinement).toContain(
-      'html[data-lifeos-standalone="true"][data-lifeos-active-view="week"] .add-sheet .kind-switch',
-    );
-    expect(refinement).toContain("display: none !important;");
+    expect(css).toContain(".allDayColumns");
+    expect(css).toContain(".dayColumns");
+    expect(css.match(/grid-template-columns: repeat\(7, minmax\(0, 1fr\)\);/g)?.length)
+      .toBeGreaterThanOrEqual(2);
+    expect(css).toContain(".timelineScroll");
   });
 });

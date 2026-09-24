@@ -7,12 +7,11 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile change receipt presentation", () => {
-  it("does not hide generic undoable change receipts", () => {
-    const css = read("../app/mobile-todo-accessibility.css");
+  it("does not render the retired success/undo receipt UI", () => {
+    const app = read("./lifeos-app.tsx");
 
-    expect(css).not.toContain(
-      '.workspace > .change-receipt:has(> button:not(.change-receipt-close))',
-    );
-    expect(css).not.toContain('.workspace > .change-receipt {\n    display: none !important;');
+    expect(app).not.toContain('className="change-receipt"');
+    expect(app).not.toContain("undoLastChange");
+    expect(app).not.toContain("Undoing…");
   });
 });

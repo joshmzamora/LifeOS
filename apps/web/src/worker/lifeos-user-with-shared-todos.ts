@@ -41,7 +41,13 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       const snapshot = this.readTodos();
       if ([...txn.sql.exec("SELECT id FROM shared_todo_ops WHERE id = ?", op.id)].length) return snapshot;
       const deleted = [...txn.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", op.taskId)].length > 0;
-      const tasks = deleted ? snapshot.tasks : projectTodo(snapshot.tasks, op, new Date().toISOString());
+      let tasks = snapshot.tasks;
+      if (op.kind === "restore") {
+        if (deleted) txn.sql.exec("DELETE FROM shared_todo_deleted WHERE id = ?", op.taskId);
+        tasks = projectTodo(snapshot.tasks, op, new Date().toISOString());
+      } else if (!deleted) {
+        tasks = projectTodo(snapshot.tasks, op, new Date().toISOString());
+      }
       if (op.kind === "delete") txn.sql.exec("INSERT OR IGNORE INTO shared_todo_deleted (id) VALUES (?)", op.taskId);
       txn.sql.exec("INSERT INTO shared_todo_ops (id) VALUES (?)", op.id);
       const next = { revision: snapshot.revision + 1, tasks };

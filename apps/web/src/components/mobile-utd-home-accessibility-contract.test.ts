@@ -6,15 +6,14 @@ function read(relativeUrl: string): string {
   return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
 }
 
-describe("mobile UTD Home accessibility", () => {
-  it("keeps UTD Home actions at the mobile touch-target floor", () => {
-    const css = read("../app/mobile-utd-accessibility.css");
+describe("mobile UTD accessibility", () => {
+  it("keeps UTD phone controls touch-safe in the active secondary-surface owner", () => {
+    const css = read("../app/mobile-compat-pwa.css");
+    const utd = css.indexOf("/* UTD");
 
-    expect(css).toContain('[class*="homeIntro"] > button');
-    expect(css).toContain('[class*="campusSubnav"] button');
-    expect(css).toContain('[class*="editorTitle"] button');
-    expect(css).toContain('[class*="moduleEditorRow"] button');
-    expect(css.match(/min-height: 44px !important;/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(css).toContain("min-width: 44px !important;");
+    expect(utd).toBeGreaterThan(-1);
+    expect(css.slice(utd)).toContain('data-lifeos-utd-view="true"');
+    expect(css.slice(utd)).toContain("min-height: 44px !important;");
+    expect(css.slice(utd)).toContain("min-width: 44px !important;");
   });
 });

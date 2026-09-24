@@ -1,0 +1,2522 @@
+/* Frozen mobile shell compatibility baseline.
+ * Preserve order. New shell/layout work belongs in mobile-first.css. */
+
+/* ===== native-tablet.css ===== */
+/* Standalone tablet polish. Compact tablets keep the floating tab surface;
+   wide touch tablets graduate to a native-style sidebar and content pane. */
+
+@media (min-width: 721px) and (max-width: 1366px) {
+  html[data-lifeos-standalone="true"] body,
+  html[data-lifeos-standalone="true"] .app-shell {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    position: fixed;
+    inset: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-behavior: auto;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace::-webkit-scrollbar,
+  html[data-lifeos-standalone="true"] .add-sheet::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .view {
+    width: min(100%, 980px);
+  }
+
+  html[data-lifeos-standalone="true"] :where(.task-list, .inbox-list) {
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 70%, transparent);
+    border-radius: 19px;
+    background: rgba(10, 10, 10, .5);
+    box-shadow: 0 8px 26px rgba(25, 32, 30, .045), inset 0 1px 0 rgba(255, 255, 255, .72);
+  }
+
+  html[data-lifeos-standalone="true"] .task-list li,
+  html[data-lifeos-standalone="true"] .inbox-list li {
+    padding-inline: 15px;
+    border-bottom-color: color-mix(in srgb, var(--line) 84%, transparent);
+    background: rgba(10, 10, 10, .44);
+    box-shadow: none;
+  }
+
+  html[data-lifeos-standalone="true"] :where(.task-list, .inbox-list) li:last-child {
+    border-bottom: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .settings-view { max-width: 880px; }
+  html[data-lifeos-standalone="true"] .settings-section { border-top: 0; }
+
+  html[data-lifeos-standalone="true"] .settings-list {
+    overflow: hidden;
+    margin-top: 12px;
+    padding-inline: 16px;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 70%, transparent);
+    border-radius: 19px;
+    background: rgba(10, 10, 10, .52);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .76);
+  }
+
+  html[data-lifeos-standalone="true"] .settings-list > div:last-child { border-bottom: 0; }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop {
+    align-items: center;
+    padding: max(24px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+    background: rgba(25, 32, 30, .31);
+    backdrop-filter: blur(7px) saturate(112%);
+    -webkit-backdrop-filter: blur(7px) saturate(112%);
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet {
+    width: min(680px, 100%);
+    height: auto;
+    max-height: min(780px, calc(100dvh - max(64px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 42px)));
+    position: relative;
+    padding: 30px;
+    border: 1px solid rgba(255, 255, 255, .58);
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(10, 10, 10,.38), transparent 100px), var(--surface);
+    box-shadow: 0 30px 90px rgba(25, 32, 30, .22), 0 3px 12px rgba(25, 32, 30, .08), inset 0 1px 0 rgba(255, 255, 255, .88);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    content: "";
+    width: 42px;
+    height: 5px;
+    position: sticky;
+    top: 0;
+    z-index: 9;
+    display: block;
+    margin: -18px auto 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--line-dark) 82%, transparent);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet .sheet-header {
+    position: sticky;
+    top: -1px;
+    z-index: 7;
+    margin: -4px -6px 16px;
+    padding: 7px 6px 11px;
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    touch-action: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet :where(input, select, textarea) {
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: max(16px, 1em);
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet .form-actions button {
+    min-height: 46px;
+    border-radius: 12px;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .sheet-backdrop {
+    align-items: flex-start;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, calc(var(--lifeos-keyboard-inset, 0px) * .28)) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .add-sheet {
+    height: auto !important;
+    max-height: calc(var(--lifeos-visual-viewport-height, 100dvh) - max(24px, env(safe-area-inset-top) + 12px)) !important;
+    scroll-padding-bottom: 92px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html[data-lifeos-standalone="true"] :where(.week-controls button, .day-chip, .settings-list button, .add-sheet button, .change-receipt button) {
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms cubic-bezier(.2,.9,.2,1.08), box-shadow 120ms ease;
+    }
+
+    html[data-lifeos-standalone="true"] :where(.week-controls button, .day-chip, .settings-list button, .add-sheet button, .change-receipt button):hover {
+      transform: translate3d(0, -1px, 0);
+    }
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .workspace {
+    margin-left: 0;
+    padding: max(30px, calc(env(safe-area-inset-top) + 18px)) max(34px, env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(34px, env(safe-area-inset-left));
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    padding-inline: 0;
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {
+    width: min(560px, calc(100vw - 144px));
+    margin: 0;
+    pointer-events: auto;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item { min-height: 58px; }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    left: min(calc(100vw - 76px), calc(50% + 296px));
+    right: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .workspace > .change-receipt {
+    max-width: 560px;
+    left: 50%;
+    right: auto;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+
+  html[data-lifeos-standalone="true"] .focus-strip {
+    margin-top: 8px;
+    padding: 22px 24px 24px;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 64%, transparent);
+    border-radius: 22px;
+    background: rgba(10, 10, 10, .48);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.78);
+  }
+
+  @media (min-width: 820px) {
+    html[data-lifeos-standalone="true"] .week-board {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      overflow-x: visible;
+    }
+
+    html[data-lifeos-standalone="true"] .week-day { min-width: 0; }
+    html[data-lifeos-standalone="true"] .week-day-heading { padding-inline: 9px; }
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1366px) and (any-pointer: coarse) {
+  html[data-lifeos-standalone="true"] .sidebar {
+    width: 252px;
+    padding: max(28px, calc(env(safe-area-inset-top) + 18px)) 18px max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    border-right: 1px solid rgba(200, 193, 177, .72);
+    background: linear-gradient(180deg, rgba(10, 10, 10,.28), transparent 180px), rgba(5, 5, 5, .82);
+    box-shadow: 12px 0 34px rgba(25, 32, 30, .045);
+    backdrop-filter: blur(28px) saturate(135%);
+    -webkit-backdrop-filter: blur(28px) saturate(135%);
+  }
+
+  html[data-lifeos-standalone="true"] .brand-lockup { padding-bottom: 28px; }
+
+  html[data-lifeos-standalone="true"] .sidebar .nav-item {
+    min-height: 48px;
+    border-radius: 13px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] .sidebar .nav-item[data-active="true"] {
+    background: color-mix(in srgb, var(--green-soft) 88%, var(--paper));
+    color: var(--green);
+    box-shadow: inset 0 0 0 1px rgba(23, 63, 56, .08), 0 2px 8px rgba(25, 32, 30, .04);
+  }
+
+  html[data-lifeos-standalone="true"] .sidebar-add {
+    min-height: 46px;
+    border-radius: 13px;
+    background: rgba(10, 10, 10, .38);
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    margin-left: 252px;
+    padding: max(38px, calc(env(safe-area-inset-top) + 22px)) max(44px, env(safe-area-inset-right)) max(64px, calc(env(safe-area-inset-bottom) + 34px)) 44px;
+  }
+
+  html[data-lifeos-standalone="true"] .view { width: min(100%, 1040px); }
+
+  html[data-lifeos-standalone="true"] .view-header {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 19;
+    margin-inline: -12px;
+    padding: 5px 12px 9px;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header {
+    border-bottom-color: color-mix(in srgb, var(--line-dark) 58%, transparent);
+    background: rgba(10, 10, 10, .94);
+    box-shadow: 0 8px 22px rgba(25, 32, 30, .05);
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header h1 {
+    transform: translate3d(0, 5px, 0) scale(.74);
+    transform-origin: left top;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header .eyebrow {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(.97);
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"] .mobile-quick-add { display: none !important; }
+
+  html[data-lifeos-standalone="true"] .focus-strip {
+    padding-inline: 24px;
+    border-radius: 22px;
+    background: rgba(10, 10, 10,.34);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .sidebar,
+  html[data-lifeos-standalone="true"] .workspace,
+  html[data-lifeos-standalone="true"] .add-sheet,
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    transition: none !important;
+  }
+}
+
+/* ===== utd-hub-shell.css ===== */
+nav[aria-label="UT Dallas campus sections"] {
+  display: flex;
+  grid-template-columns: none;
+  gap: 22px;
+  overflow-x: auto;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+
+nav[aria-label="UT Dallas campus sections"]::-webkit-scrollbar {
+  display: none;
+}
+
+nav[aria-label="UT Dallas campus sections"] > button {
+  min-width: max-content;
+  min-height: 42px;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+nav[aria-label="UT Dallas campus sections"] > button[data-active="true"] {
+  border-bottom-color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+/* Campus is a utility page, not a dashboard. Keep it flat, compact, and information-first. */
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) {
+  max-width: 980px;
+  margin-inline: auto;
+  padding-top: 24px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > div:first-child {
+  display: block;
+  padding: 0 0 14px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > div:first-child span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > div:first-child h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 23px;
+  font-weight: 680;
+  letter-spacing: -.02em;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > div:first-child p {
+  max-width: 620px;
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+nav[aria-label="Campus utilities"] {
+  display: flex;
+  grid-template-columns: none;
+  gap: 20px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+nav[aria-label="Campus utilities"] > button {
+  min-width: max-content;
+  min-height: 38px;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+nav[aria-label="Campus utilities"] > button[data-active="true"] {
+  border-bottom-color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+/* Overview status items read like rows instead of app-store cards. */
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > a,
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > button {
+  min-width: 0;
+  min-height: 76px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 10px;
+  align-content: center;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > div:first-child {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  align-self: center;
+  margin: 0;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > div:first-child > span:first-child {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > div:first-child > span + span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > span {
+  grid-column: 2;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > strong {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 680;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > :is(a, button) > small {
+  grid-column: 2;
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 8px;
+  white-space: normal;
+}
+
+/* Quick destinations are simple directory rows. */
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) {
+  margin-top: 24px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child > a {
+  min-width: 0;
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child > a > span {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 760;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child > a > strong {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Parking uses a summary strip and plain garage tables. */
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + div {
+  padding: 12px 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + div > strong {
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + div + div {
+  gap: 0 22px;
+  margin-top: 14px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + div + div > article,
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) article {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Dining/transit shells should sit on the page instead of inside another decorative card. */
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) a[href*="services.utdallas.edu/transit"],
+[data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) a[href*="dart.org"] {
+  border-radius: 0;
+}
+
+/* Remove the generated-dashboard look from the shared UTD shell. */
+[data-lifeos-utd-app-layer] > header {
+  min-height: 60px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child {
+  gap: 9px;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child > div:first-child {
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child > div:last-child > span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] > header > div:first-child > div:last-child > h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  line-height: 1.1;
+}
+
+[data-lifeos-utd-app-layer] > header > div:last-child {
+  gap: 2px;
+}
+
+[data-lifeos-utd-app-layer] > header > div:last-child > a,
+[data-lifeos-utd-app-layer] > header > div:last-child > button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+[data-lifeos-utd-app-layer] > header > div:last-child > a:hover,
+[data-lifeos-utd-app-layer] > header > div:last-child > button:hover {
+  background: color-mix(in srgb, var(--paper-deep) 70%, transparent);
+}
+
+/* My UTD uses plain section hierarchy and row-based status information. */
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) {
+  max-width: 980px;
+  margin-inline: auto;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:not([aria-label]) > div:first-child span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:not([aria-label]) > div:first-child h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) {
+  margin-top: 22px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) {
+  min-height: 74px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 10px;
+  align-content: center;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > div:first-child {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  align-self: center;
+  margin: 0;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > div:first-child > span:first-child {
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > div:first-child > span + span {
+  display: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > span {
+  grid-column: 2;
+  margin: 0;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > strong {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 680;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child > :is(a, button) > small {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 8px;
+}
+
+[data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(5) > div:last-child {
+  border-radius: 0;
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  nav[aria-label="UT Dallas campus sections"] {
+    gap: 18px;
+    margin-inline: 0;
+    padding-inline: 0;
+    background: color-mix(in srgb, var(--paper) 94%, var(--paper));
+    box-shadow: none;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  nav[aria-label="UT Dallas campus sections"] > button {
+    min-height: 42px;
+    scroll-snap-align: center;
+  }
+
+  [data-lifeos-utd-app-layer] > header {
+    min-height: 54px;
+    padding-bottom: 10px;
+  }
+
+  [data-lifeos-utd-app-layer] > header > div:first-child > div:last-child > h1 {
+    font-size: 17px;
+  }
+
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) {
+    padding-top: 18px;
+  }
+
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > div:first-child h2 {
+    font-size: 21px;
+  }
+
+  nav[aria-label="Campus utilities"] {
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  nav[aria-label="Campus utilities"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type,
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > section:nth-of-type(2) > div:last-child,
+  [data-lifeos-utd-app-layer] main:has(> section[aria-label="Next LifeOS commitment"]) > section:nth-of-type(3) > div:last-child {
+    grid-template-columns: 1fr;
+  }
+
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > a,
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + section:first-of-type > button {
+    min-height: 70px;
+  }
+
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + div {
+    grid-template-columns: auto 1fr;
+  }
+
+  [data-lifeos-utd-app-layer] main:has(> nav[aria-label="Campus utilities"]) > nav + div > a {
+    grid-column: 1 / -1;
+    width: fit-content;
+  }
+}
+
+/* ===== mobile-polish.css ===== */
+/* Mobile-first visual polish layered over the shared LifeOS UI.
+   This file intentionally changes presentation only: the existing views,
+   scheduling behavior, gestures, and workspace data stay untouched. */
+
+@media (max-width: 720px) {
+  :root {
+    --mobile-gutter: clamp(14px, 4.4vw, 20px);
+    --mobile-card-radius: 18px;
+    --mobile-card-border: color-mix(in srgb, var(--line-dark) 62%, transparent);
+    --mobile-card-bg: color-mix(in srgb, var(--surface) 76%, transparent);
+    --mobile-card-shadow: 0 8px 28px rgba(25, 32, 30, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  html,
+  body,
+  .app-shell {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: hidden;
+    background:
+      radial-gradient(circle at 82% -8%, rgba(220, 231, 225, 0.58), transparent 32%),
+      var(--paper);
+  }
+
+  .workspace {
+    width: 100%;
+    overflow-x: hidden;
+    padding:
+      max(20px, calc(env(safe-area-inset-top) + 12px))
+      max(var(--mobile-gutter), env(safe-area-inset-right))
+      calc(104px + env(safe-area-inset-bottom))
+      max(var(--mobile-gutter), env(safe-area-inset-left));
+  }
+
+  .view {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .view-header {
+    min-height: 68px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .view-header > div:first-child {
+    min-width: 0;
+  }
+
+  .view-header h1 {
+    overflow: hidden;
+    font-size: clamp(33px, 9.2vw, 40px);
+    line-height: 0.98;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .eyebrow {
+    margin-bottom: 4px;
+    font-size: 10px;
+    letter-spacing: 0.11em;
+  }
+
+  .add-button {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 14px;
+    box-shadow: 0 5px 14px rgba(23, 63, 56, 0.12);
+  }
+
+  .today-view .view-header > div:last-child {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+
+  .today-view .view-header .add-button:not(:last-child) {
+    width: auto;
+    padding-inline: 11px;
+  }
+
+  .today-view .view-header .add-button:not(:last-child) span {
+    display: inline;
+    font-size: 11px;
+  }
+
+  .settings-section .add-button {
+    width: auto;
+    padding-inline: 13px;
+  }
+
+  .settings-section .add-button span {
+    display: inline;
+  }
+
+  .day-strip {
+    gap: 2px;
+    margin: 14px 0 22px;
+    padding: 5px;
+    border: 1px solid var(--mobile-card-border);
+    border-radius: var(--mobile-card-radius);
+    background: var(--mobile-card-bg);
+    box-shadow: var(--mobile-card-shadow);
+  }
+
+  .day-chip {
+    min-height: 58px;
+    border-radius: 13px;
+  }
+
+  .day-chip[data-selected="true"] {
+    border: 0;
+    background: color-mix(in srgb, var(--green-soft) 82%, var(--paper));
+    color: var(--green);
+    box-shadow: inset 0 0 0 1px rgba(23, 63, 56, 0.08), 0 2px 8px rgba(25, 32, 30, 0.04);
+  }
+
+  .day-chip span {
+    font-size: 9px;
+  }
+
+  .day-chip strong {
+    font-size: 20px;
+  }
+
+  .focus-strip {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 8px 0 24px;
+    padding: 17px 18px 18px;
+    border: 1px solid color-mix(in srgb, var(--green) 16%, var(--mobile-card-border));
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--green-soft) 32%, var(--mobile-card-bg));
+    box-shadow: var(--mobile-card-shadow);
+  }
+
+  .focus-time {
+    align-items: center;
+    padding: 0;
+    font-size: 10px;
+  }
+
+  .focus-time svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .focus-copy h2 {
+    font-size: clamp(27px, 7.6vw, 32px);
+    line-height: 1.02;
+  }
+
+  .focus-copy p {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+
+  .timeline-section,
+  .task-section,
+  .settings-section {
+    margin-top: 30px;
+  }
+
+  .section-heading {
+    margin-bottom: 9px;
+    padding: 0 3px 9px;
+    border-bottom: 0;
+  }
+
+  .section-heading h2,
+  .settings-section > h2 {
+    font-size: 11px;
+    letter-spacing: 0.09em;
+  }
+
+  .timeline,
+  .task-list,
+  .inbox-list {
+    overflow: hidden;
+    border: 1px solid var(--mobile-card-border);
+    border-radius: var(--mobile-card-radius);
+    background: var(--mobile-card-bg);
+    box-shadow: var(--mobile-card-shadow);
+  }
+
+  .timeline {
+    padding-inline: 9px;
+  }
+
+  .timeline-item {
+    min-height: 78px;
+    grid-template-columns: 52px 15px minmax(0, 1fr);
+  }
+
+  .timeline-item > time {
+    padding-top: 22px;
+    font-size: 10px;
+    font-weight: 650;
+  }
+
+  .timeline-marker::before {
+    left: 7px;
+  }
+
+  .timeline-marker::after {
+    top: 25px;
+    left: 3px;
+  }
+
+  .timeline-content {
+    min-width: 0;
+    gap: 9px;
+    padding: 14px 3px 14px 11px;
+  }
+
+  .timeline-content > div:first-child {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .timeline-content h3 {
+    max-width: none;
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 13.5px;
+    line-height: 1.28;
+    text-overflow: ellipsis;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .timeline-content p {
+    margin-top: 4px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .task-list li {
+    min-height: 72px;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 10px 12px;
+    border-bottom-color: color-mix(in srgb, var(--line) 78%, transparent);
+  }
+
+  .task-list li:last-child,
+  .inbox-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .task-check {
+    width: 30px;
+    height: 30px;
+  }
+
+  .task-list strong {
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+
+  .task-list small {
+    display: block;
+    margin-top: 3px;
+  }
+
+  .view-intro {
+    max-width: 480px;
+    margin: 14px 2px 24px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .inbox-list {
+    border-top: 1px solid var(--mobile-card-border);
+  }
+
+  .inbox-list li {
+    min-height: 104px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    padding: 15px 13px;
+    border-bottom-color: color-mix(in srgb, var(--line) 78%, transparent);
+  }
+
+  .inbox-task-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .inbox-task-heading strong {
+    min-width: min(180px, 65%);
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .inbox-reason {
+    padding: 4px 7px;
+  }
+
+  .inbox-task-copy .inbox-guidance {
+    margin-bottom: 9px;
+    font-size: 11.5px;
+  }
+
+  .inbox-task-copy .inbox-meta {
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+
+  .quiet-empty {
+    min-height: 300px;
+    margin-top: 10px;
+    padding: 30px 20px;
+    border: 1px solid var(--mobile-card-border);
+    border-radius: 22px;
+    background: var(--mobile-card-bg);
+    box-shadow: var(--mobile-card-shadow);
+  }
+
+  .quiet-empty h2 {
+    font-size: 28px;
+  }
+
+  .quiet-empty button {
+    min-height: 44px;
+    padding-inline: 16px;
+    border-radius: 13px;
+  }
+
+  .week-header {
+    align-items: center;
+  }
+
+  .week-header h1 {
+    font-size: clamp(29px, 8vw, 34px);
+  }
+
+  .week-controls {
+    flex: 0 0 auto;
+    border-color: var(--mobile-card-border);
+    border-radius: 13px;
+    background: rgba(10, 10, 10, 0.36);
+  }
+
+  .week-controls button {
+    min-width: 42px;
+    height: 42px;
+  }
+
+  .week-legend {
+    gap: 13px;
+    margin: 16px 2px 12px;
+  }
+
+  .week-board {
+    display: grid;
+    gap: 9px;
+    border: 0;
+    overflow: visible;
+  }
+
+  .week-day {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--mobile-card-border);
+    border-radius: 16px;
+    background: var(--mobile-card-bg);
+    box-shadow: 0 5px 18px rgba(25, 32, 30, 0.035);
+  }
+
+  .week-day[data-today="true"] {
+    border-color: color-mix(in srgb, var(--green) 24%, var(--mobile-card-border));
+    background: color-mix(in srgb, var(--green-soft) 24%, var(--mobile-card-bg));
+  }
+
+  .week-day-heading {
+    min-height: 92px;
+    padding: 13px 9px 12px 11px;
+  }
+
+  .week-day-heading strong {
+    margin: 3px 0 6px;
+    font-size: 25px;
+  }
+
+  .week-day-items {
+    min-width: 0;
+    min-height: 92px;
+    padding: 8px 8px 7px 9px;
+    border-left-color: color-mix(in srgb, var(--line) 80%, transparent);
+  }
+
+  .week-event {
+    margin-bottom: 6px;
+    padding: 9px 9px 10px;
+    border-radius: 9px;
+  }
+
+  .week-event span {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .settings-view {
+    max-width: 560px;
+  }
+
+  .settings-section {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .settings-section:first-of-type {
+    margin-top: 28px;
+  }
+
+  .settings-section > h2 {
+    margin: 0 3px 10px;
+  }
+
+  .architecture-notes {
+    overflow: hidden;
+    margin-top: 12px;
+    border: 1px solid var(--mobile-card-border);
+    border-radius: var(--mobile-card-radius);
+    background: var(--mobile-card-bg);
+    box-shadow: var(--mobile-card-shadow);
+  }
+
+  .architecture-notes > div,
+  .architecture-notes > div + div {
+    min-height: 84px;
+    grid-template-columns: 26px minmax(0, 1fr);
+    padding: 14px;
+    border-bottom-color: color-mix(in srgb, var(--line) 76%, transparent);
+  }
+
+  .architecture-notes > div:last-child {
+    border-bottom: 0;
+  }
+
+  .error-banner,
+  .connection-banner {
+    border-radius: 14px;
+  }
+
+  .connection-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .connection-banner button {
+    min-height: 38px;
+    border-radius: 10px;
+  }
+
+  .change-receipt {
+    width: auto;
+    min-height: 50px;
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    z-index: 38;
+    margin: 0;
+    padding: 9px 9px 9px 13px;
+    border-color: rgba(255, 255, 255, 0.7);
+    border-radius: 16px;
+    background: rgba(247, 248, 243, 0.94);
+    box-shadow: 0 16px 44px rgba(25, 32, 30, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px) saturate(145%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+  }
+
+  .change-receipt button {
+    min-height: 36px;
+    border-radius: 10px;
+  }
+
+  .change-receipt .change-receipt-close {
+    width: 36px;
+  }
+
+  .sheet-backdrop {
+    background: rgba(25, 32, 30, 0.34);
+    backdrop-filter: blur(5px) saturate(110%);
+    -webkit-backdrop-filter: blur(5px) saturate(110%);
+  }
+
+  .add-sheet {
+    max-height: calc(100dvh - max(10px, env(safe-area-inset-top)));
+    padding: 30px var(--mobile-gutter) calc(18px + env(safe-area-inset-bottom));
+    border: 1px solid rgba(255, 255, 255, 0.66);
+    border-bottom: 0;
+    border-radius: 28px 28px 0 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent 110px),
+      var(--surface);
+    box-shadow: 0 -18px 58px rgba(25, 32, 30, 0.19), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .add-sheet::before {
+    width: 42px;
+    height: 5px;
+    top: 9px;
+  }
+
+  .sheet-header {
+    position: sticky;
+    top: -30px;
+    z-index: 8;
+    margin: -4px calc(-1 * var(--mobile-gutter)) 15px;
+    padding: 9px var(--mobile-gutter) 11px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  .sheet-header h2 {
+    font-size: 30px;
+  }
+
+  .sheet-header > button {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: rgba(10, 10, 10, 0.38);
+  }
+
+  .kind-switch {
+    margin: 18px 0;
+    padding: 4px;
+    border-radius: 13px;
+  }
+
+  .kind-switch button {
+    min-height: 42px;
+    border-radius: 10px;
+  }
+
+  .item-form {
+    gap: 15px;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    min-height: 48px;
+    border-radius: 11px;
+    background: rgba(10, 10, 10, 0.78);
+  }
+
+  .field-title input {
+    min-height: 52px;
+    font-size: 20px;
+  }
+
+  .form-actions {
+    position: sticky;
+    bottom: calc(-18px - env(safe-area-inset-bottom));
+    z-index: 7;
+    flex-wrap: nowrap;
+    margin: 5px calc(-1 * var(--mobile-gutter)) calc(-18px - env(safe-area-inset-bottom));
+    padding: 12px var(--mobile-gutter) calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  .form-actions button {
+    min-height: 48px;
+    flex: 1 1 0;
+    justify-content: center;
+    border-radius: 12px;
+  }
+
+  .mobile-nav-wrap {
+    border-top-color: color-mix(in srgb, var(--line-dark) 68%, transparent);
+  }
+
+  .mobile-nav-wrap .nav-item {
+    min-height: 52px;
+  }
+
+  .mobile-quick-add {
+    width: 56px;
+    height: 56px;
+  }
+
+  [data-lifeos-utd-app-layer] main > section:first-of-type article,
+  [data-lifeos-utd-app-layer] main > section:nth-of-type(2) > div:last-child > a {
+    border-color: var(--mobile-card-border);
+    background: var(--mobile-card-bg);
+    box-shadow: 0 5px 18px rgba(25, 32, 30, 0.035);
+  }
+
+  nav[aria-label="UT Dallas campus sections"] {
+    gap: 5px;
+    margin-inline: calc(-1 * var(--mobile-gutter));
+    padding-inline: var(--mobile-gutter);
+    scroll-padding-inline: var(--mobile-gutter);
+  }
+}
+
+@media (max-width: 480px) {
+  .form-row,
+  .form-row-three {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row-three .field:first-child {
+    grid-column: auto;
+  }
+
+  .today-view .view-header .add-button:not(:last-child) {
+    width: 44px;
+    padding: 0;
+  }
+
+  .today-view .view-header .add-button:not(:last-child) span {
+    display: none;
+  }
+
+  .timeline-content p {
+    max-width: 190px;
+  }
+}
+
+@media (max-width: 390px) {
+  .workspace {
+    padding-inline: max(12px, env(safe-area-inset-left));
+  }
+
+  .view-header h1 {
+    font-size: 32px;
+  }
+
+  .day-strip {
+    margin-inline: -2px;
+    padding-inline: 3px;
+  }
+
+  .day-chip strong {
+    font-size: 18px;
+  }
+
+  .timeline {
+    padding-inline: 7px;
+  }
+
+  .timeline-item {
+    grid-template-columns: 48px 14px minmax(0, 1fr);
+  }
+
+  .timeline-content {
+    padding-left: 9px;
+  }
+}
+
+/* Standalone phones use the workspace as the one scroll container. This matches
+   the tab scroll-memory code and prevents Safari/PWA body-scroll edge cases. */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] body,
+  html[data-lifeos-standalone="true"] .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    position: fixed;
+    inset: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-behavior: auto;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace::-webkit-scrollbar,
+  html[data-lifeos-standalone="true"] .add-sheet::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 20;
+    margin-inline: -9px;
+    padding: 7px 9px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 46%, transparent);
+    background: rgba(10, 10, 10, 0.88);
+    box-shadow: 0 7px 20px rgba(25, 32, 30, 0.035);
+    backdrop-filter: blur(18px) saturate(132%);
+    -webkit-backdrop-filter: blur(18px) saturate(132%);
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    inset: auto 74px max(8px, env(safe-area-inset-bottom)) 10px;
+    padding: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    border-radius: 21px;
+    background: rgba(247, 248, 243, 0.82);
+    box-shadow: 0 14px 38px rgba(25, 32, 30, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap::before {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item {
+    min-height: 50px;
+    border-radius: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    right: 10px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    border-color: rgba(255, 255, 255, 0.28);
+    border-radius: 20px;
+    box-shadow: 0 14px 30px rgba(23, 63, 56, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add:active {
+    transform: scale(0.95);
+  }
+}
+
+/* Compact iPads keep the same visual language, but retain the existing tablet
+   layout and gestures instead of inheriting phone-specific geometry. */
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .view-header h1 {
+    font-size: clamp(38px, 5vw, 46px);
+  }
+
+  html[data-lifeos-standalone="true"] .day-strip {
+    padding: 6px;
+    border: 1px solid color-mix(in srgb, var(--line-dark) 58%, transparent);
+    border-radius: 20px;
+    background: rgba(10, 10, 10, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.74);
+  }
+
+  html[data-lifeos-standalone="true"] .day-chip {
+    border-radius: 14px;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
+    right: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 50%;
+    width: min(560px, calc(100vw - 156px));
+    padding: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    border-radius: 22px;
+    background: rgba(247, 248, 243, 0.82);
+    box-shadow: 0 14px 40px rgba(25, 32, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    transform: translateX(-50%);
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap::before {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {
+    width: 100%;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    left: calc(50% + min(308px, 34vw));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-quick-add,
+  .week-day,
+  .day-chip {
+    transition: none !important;
+  }
+}
+
+/* ===== phone-final.css ===== */
+/* Final phone UI authority layer. Keep phone-specific visual decisions here so
+   older native behavior layers can focus on gestures, keyboard and viewport. */
+
+:root {
+  --muted: var(--ink-soft);
+  --font-display: var(--display);
+  --canvas: var(--surface);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --phone-hit: 44px;
+    --phone-row-radius: 17px;
+    --phone-page-gutter: 15px;
+  }
+
+  .workspace {
+    padding-inline: var(--phone-page-gutter);
+  }
+
+  .view {
+    gap: 16px;
+  }
+
+  /* Today is action-first on a phone. The current/next commitment and the
+     actual schedule come before the heavier planning and AI surfaces. */
+  .today-view {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .today-view > * { order: 6; }
+  .today-view > .view-header { order: 0; }
+  .today-view > .drift-alert { order: 1; }
+  .today-view > .day-strip { order: 2; }
+  .today-view > .focus-strip { order: 3; }
+  .today-view > .timeline-section { order: 4; }
+  .today-view > .task-section { order: 5; }
+  .today-view > section[aria-labelledby="coordinator-title"] {
+    order: 8;
+    margin-top: 8px;
+  }
+
+  /* Large titles belong to the content until the page scrolls. Only then does
+     the header become navigation chrome. */
+  html[data-lifeos-standalone="true"] body .app-shell .workspace .view-header {
+    min-height: 74px;
+    top: env(safe-area-inset-top);
+    margin-inline: -7px;
+    padding: 6px 7px 10px;
+    border-bottom-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] body .app-shell .workspace[data-lifeos-scrolled="true"] .view-header {
+    border-bottom-color: color-mix(in srgb, var(--line-dark) 52%, transparent);
+    background: rgba(10, 10, 10, .96);
+    box-shadow: 0 7px 20px rgba(25, 32, 30, .05);
+    backdrop-filter: blur(18px) saturate(132%);
+    -webkit-backdrop-filter: blur(18px) saturate(132%);
+  }
+
+  .view-header h1 {
+    font-size: clamp(31px, 8.8vw, 38px);
+    line-height: .98;
+    letter-spacing: -.045em;
+  }
+
+  .view-header .eyebrow {
+    margin-bottom: 3px;
+  }
+
+  /* Keep the first viewport about the actual day. */
+  .day-strip {
+    min-width: 0;
+    margin: 6px 0 12px;
+    padding: 5px;
+    gap: 4px;
+    border-radius: 17px;
+    box-shadow: none;
+  }
+
+  .day-chip {
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 1px;
+    border-radius: 13px;
+  }
+
+  .day-chip span {
+    font-size: 9px;
+    letter-spacing: .035em;
+  }
+
+  .day-chip strong {
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .focus-strip {
+    min-height: 92px;
+    gap: 14px;
+    margin: 0 0 8px;
+    padding: 15px 16px 16px;
+    border-radius: 20px;
+    box-shadow:
+      0 8px 24px rgba(25, 32, 30, .055),
+      inset 0 1px 0 rgba(255,255,255,.72);
+  }
+
+  .focus-time {
+    min-width: 54px;
+  }
+
+  .focus-copy h2 {
+    font-size: clamp(21px, 6vw, 27px);
+    line-height: 1.06;
+  }
+
+  .focus-copy p {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  /* Ordinary content is a grouped list. Elevation is reserved for the current
+     focus, alerts and actions that genuinely need emphasis. */
+  .timeline,
+  .task-list,
+  .inbox-list {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--phone-row-radius);
+    background: rgba(10, 10, 10,.35);
+    box-shadow: none;
+  }
+
+  .timeline {
+    gap: 0;
+    padding-inline: 11px;
+  }
+
+  .timeline-item {
+    min-height: 72px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .timeline-item:last-child {
+    border-bottom: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .task-list li,
+  html[data-lifeos-standalone="true"] .inbox-list li {
+    min-height: 62px;
+    margin: 0;
+    padding-block: 9px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  html[data-lifeos-standalone="true"] .task-list li:last-child,
+  html[data-lifeos-standalone="true"] .inbox-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .timeline-content h3,
+  .task-list strong,
+  .inbox-task-heading strong {
+    font-size: 14px;
+    line-height: 1.28;
+  }
+
+  .timeline-content p,
+  .task-list small,
+  .inbox-task-copy .inbox-guidance,
+  .view-intro {
+    font-size: max(11px, .72rem);
+    line-height: 1.42;
+  }
+
+  .timeline-section,
+  .task-section,
+  .settings-section {
+    margin-top: 20px;
+  }
+
+  .section-heading {
+    min-height: 34px;
+    margin-bottom: 7px;
+  }
+
+  .section-heading h2,
+  .settings-section > h2 {
+    font-size: 11px;
+    letter-spacing: .075em;
+  }
+
+  /* Important phone actions should never require precision tapping. */
+  .add-button,
+  .quiet-empty button,
+  .connection-banner button,
+  .change-receipt button,
+  .kind-switch button,
+  .sheet-header > button,
+  .form-actions button,
+  .week-controls button,
+  .plan-actions button,
+  .session-actions button {
+    min-height: var(--phone-hit);
+  }
+
+  .add-button {
+    min-width: var(--phone-hit);
+  }
+
+  .task-check {
+    width: var(--phone-hit);
+    height: var(--phone-hit);
+    min-width: var(--phone-hit);
+    min-height: var(--phone-hit);
+    margin: -6px 0 -6px -6px;
+  }
+
+  .week-event button,
+  .task-list button:not(.task-check),
+  .inbox-list button:not(.task-check),
+  [class*="actions"] button {
+    min-width: var(--phone-hit);
+    min-height: var(--phone-hit);
+  }
+
+  /* Sheets should be one continuous native surface instead of nested cards. */
+  .add-sheet {
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -14px 46px rgba(25, 32, 30, .16);
+  }
+
+  .add-sheet .sheet-header {
+    border-bottom-color: color-mix(in srgb, var(--line) 52%, transparent);
+  }
+
+  .add-sheet .sheet-header > button {
+    width: var(--phone-hit);
+    height: var(--phone-hit);
+  }
+
+  .add-sheet .field input,
+  .add-sheet .field select,
+  .add-sheet .field textarea {
+    min-height: 48px;
+    border-radius: 12px;
+  }
+
+  .add-sheet .field-title input {
+    min-height: 54px;
+    font-size: 18px;
+  }
+
+  .add-sheet .form-actions .button-primary,
+  .add-sheet .form-actions .button-secondary {
+    min-height: 48px;
+  }
+
+  /* Keep system controls clear of the home indicator without wasting visible
+     content height. */
+  html[data-lifeos-standalone="true"] .workspace {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  /* UTD copy gets a little more breathing room on a phone while keeping the
+     information density that makes the campus hub useful. */
+  [data-lifeos-utd-view-host="true"] :where(p, small) {
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 390px) {
+  :root {
+    --phone-page-gutter: 13px;
+  }
+
+  .workspace {
+    padding-inline: max(var(--phone-page-gutter), env(safe-area-inset-left));
+  }
+
+  .view-header h1 {
+    font-size: 31px;
+  }
+
+  .view-header .add-button span {
+    display: none;
+  }
+
+  .view-header .add-button {
+    width: 44px;
+    padding-inline: 0;
+  }
+
+  .day-chip {
+    min-height: 49px;
+  }
+
+  .day-chip span {
+    font-size: 8.5px;
+  }
+
+  .day-chip strong {
+    font-size: 16px;
+  }
+
+  .timeline-item {
+    grid-template-columns: 46px 13px minmax(0, 1fr);
+  }
+
+  .timeline-content {
+    padding-left: 8px;
+  }
+
+  .timeline-content h3,
+  .task-list strong,
+  .inbox-task-heading strong {
+    font-size: 13.5px;
+  }
+
+  .routine-controls :where(label, span, button) {
+    font-size: 10px !important;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :where(button, a):active {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .timeline-item:active,
+  .task-list > li:active,
+  .inbox-list > li:active {
+    background: color-mix(in srgb, var(--green-soft) 24%, transparent) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"] .view-header {
+    transition: none !important;
+  }
+}
+
+/* ===== simple-native-mobile.css ===== */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"],
+  html[data-lifeos-standalone="true"] body {
+    min-height: 100%;
+    background: var(--paper);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  }
+
+  html[data-lifeos-standalone="true"] .app-shell {
+    min-height: 100dvh;
+    background: var(--paper);
+  }
+
+  html[data-lifeos-standalone="true"] .sidebar {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace {
+    width: 100%;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 112px);
+    background: var(--paper);
+    overscroll-behavior-y: contain;
+    scroll-padding-top: calc(env(safe-area-inset-top) + 12px);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] .view {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header {
+    min-height: 58px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+    padding: 0 2px;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .eyebrow {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(31px, 9vw, 38px);
+    font-weight: 760;
+    letter-spacing: -.035em;
+    line-height: 1;
+  }
+
+  html[data-lifeos-standalone="true"] .view-header .add-button {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-raised);
+    box-shadow: 0 1px 0 rgba(0,0,0,.05);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] .today-view .view-header > div:last-child .add-button:last-child {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    display: grid !important;
+    place-items: center;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--green) !important;
+    color: white !important;
+    box-shadow: 0 7px 20px rgba(0, 0, 0, .32) !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-lifeos-standalone="true"] .mobile-quick-add:active {
+    transform: scale(.92);
+  }
+
+  html[data-lifeos-standalone="true"] .focus-strip,
+  html[data-lifeos-standalone="true"] .drift-alert,
+  html[data-lifeos-standalone="true"] .timeline-section,
+  html[data-lifeos-standalone="true"] .task-section,
+  html[data-lifeos-standalone="true"] .connection-banner,
+  html[data-lifeos-standalone="true"] .error-banner,
+  html[data-lifeos-standalone="true"] .change-receipt {
+    border: 0;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: 0 .5px 0 rgba(0,0,0,.04), 0 4px 18px rgba(0,0,0,.035);
+  }
+
+  html[data-lifeos-standalone="true"] .focus-strip {
+    margin: 12px 0 14px;
+    padding: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .focus-copy h2 {
+    font-size: 18px;
+    letter-spacing: -.012em;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading {
+    min-height: 40px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading h2 {
+    font-size: 20px;
+    font-weight: 720;
+    letter-spacing: -.018em;
+  }
+
+  html[data-lifeos-standalone="true"] .section-heading > span {
+    color: color-mix(in srgb, var(--ink) 44%, transparent);
+    font-size: 12px;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-section,
+  html[data-lifeos-standalone="true"] .task-section {
+    margin-top: 14px;
+    padding: 10px 12px 12px;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item,
+  html[data-lifeos-standalone="true"] .task-list > li,
+  html[data-lifeos-standalone="true"] .inbox-list > li {
+    min-height: 60px;
+    border-radius: 14px;
+    touch-action: pan-y;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item h3,
+  html[data-lifeos-standalone="true"] .task-list strong,
+  html[data-lifeos-standalone="true"] .inbox-list strong {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  html[data-lifeos-standalone="true"] .timeline-item button[aria-label^="Edit "],
+  html[data-lifeos-standalone="true"] .timeline-item button[aria-label^="Delete "],
+  html[data-lifeos-standalone="true"] .task-list button[aria-label^="Edit "],
+  html[data-lifeos-standalone="true"] .task-list button[aria-label^="Delete "],
+  html[data-lifeos-standalone="true"] .inbox-list button[aria-label^="Edit "],
+  html[data-lifeos-standalone="true"] .inbox-list button[aria-label^="Delete "] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .type-label,
+  html[data-lifeos-standalone="true"] .type-dot {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] [data-lifeos-proactive-what-now-host="true"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(0, 0, 0, .24);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet {
+    width: 100%;
+    max-width: none;
+    max-height: 93dvh;
+    margin: 0;
+    padding-top: 10px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    background: var(--surface-raised);
+    box-shadow: 0 -10px 36px rgba(0,0,0,.16);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 5px;
+    margin: 0 auto 7px;
+    border-radius: 999px;
+    background: rgba(60, 60, 67, .25);
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header {
+    min-height: 52px;
+    position: sticky;
+    top: -10px;
+    z-index: 3;
+    padding: 8px 16px 10px;
+    background: rgba(249,249,251,.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header .eyebrow {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 720;
+    letter-spacing: -.02em;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header > button {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(118,118,128,.12);
+  }
+
+  html[data-lifeos-standalone="true"] .kind-switch,
+  html[data-lifeos-standalone="true"] .item-form,
+  html[data-lifeos-standalone="true"] .form-actions {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .field input,
+  html[data-lifeos-standalone="true"] .field select,
+  html[data-lifeos-standalone="true"] .field textarea {
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .field textarea {
+    min-height: 92px;
+  }
+
+  html[data-lifeos-standalone="true"] .button-primary,
+  html[data-lifeos-standalone="true"] .button-secondary,
+  html[data-lifeos-standalone="true"] .form-actions button {
+    min-height: 46px;
+    border-radius: 13px;
+    font-size: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 10px 0 calc(4px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(249,249,251,0), rgba(249,249,251,.96) 25%);
+  }
+
+  html[data-lifeos-standalone="true"] .change-receipt {
+    position: sticky;
+    top: 2px;
+    z-index: 20;
+    margin: 0 0 10px;
+  }
+
+  html[data-lifeos-standalone="true"] button,
+  html[data-lifeos-standalone="true"] [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 720px) {
+  html[data-lifeos-standalone="true"] .mobile-quick-add {
+    transition: none !important;
+  }
+}
+
+/* ===== simple-native-composer.css ===== */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] {
+    margin: 4px 0 18px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > div:first-child {
+    min-height: 0;
+    justify-content: flex-end;
+    margin: 0 0 5px !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > div:first-child > div:first-child {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > div[aria-label="Voice options"],
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > div[aria-label="Example requests"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > form > div:first-child {
+    min-height: 52px;
+    align-items: center !important;
+    padding: 5px !important;
+    border: 1px solid rgba(60,60,67,.13) !important;
+    border-radius: 18px !important;
+    background: rgba(10,10,10,.94) !important;
+    box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 3px 12px rgba(0,0,0,.035) !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > form textarea {
+    min-height: 42px !important;
+    max-height: 88px !important;
+    padding: 10px 8px 7px !important;
+    resize: none !important;
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > form button {
+    min-width: 42px !important;
+    width: 42px !important;
+    min-height: 42px !important;
+    height: 42px !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > form + div[aria-label="Example requests"] {
+    display: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > div[aria-label="LifeOS conversation"] {
+    max-height: 220px !important;
+    margin: 0 0 8px !important;
+    padding: 0 1px 4px !important;
+  }
+
+  html[data-lifeos-standalone="true"] section[aria-labelledby="coordinator-title"] > div[aria-label="LifeOS conversation"] > div {
+    box-shadow: none !important;
+  }
+}
+
+/* ===== mobile-sheet-polish.css ===== */
+@media (max-width: 720px) {
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    width: 88px !important;
+    min-width: 88px !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 15px !important;
+    border-radius: 999px !important;
+    transition: opacity 140ms ease, transform 160ms ease !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add::after {
+    content: "Add";
+    font-size: 14px;
+    font-weight: 760;
+    letter-spacing: -.01em;
+  }
+
+  html[data-lifeos-standalone="true"]:has(.week-view) .mobile-quick-add {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(12px) !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-sheet-open="true"] .workspace {
+    overflow: hidden;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop {
+    z-index: 110;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet {
+    max-height: 94dvh;
+    padding-top: 7px;
+    padding-bottom: 0;
+    scroll-padding-top: 64px;
+    scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet::before {
+    width: 36px;
+    height: 5px;
+    margin-bottom: 4px;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header {
+    min-height: 50px;
+    top: -7px;
+    padding: 6px 14px 8px;
+    border-bottom: 1px solid rgba(60, 60, 67, .08);
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header[data-lifeos-selected-date-label] {
+    min-height: 62px;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header[data-lifeos-selected-date-label] > div::after {
+    content: "Adding to " attr(data-lifeos-selected-date-label);
+    display: block;
+    margin-top: 3px;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header h2 {
+    font-size: 24px;
+    line-height: 1.08;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-header > button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  html[data-lifeos-standalone="true"] .kind-switch {
+    gap: 3px;
+    margin: 9px 14px 10px;
+    padding: 3px;
+    border-radius: 15px;
+  }
+
+  html[data-lifeos-standalone="true"] .kind-switch button {
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  html[data-lifeos-standalone="true"] .item-form {
+    gap: 11px;
+    margin: 0 14px;
+    padding-bottom: 0;
+  }
+
+  html[data-lifeos-standalone="true"] .field {
+    gap: 5px;
+  }
+
+  html[data-lifeos-standalone="true"] .field > span,
+  html[data-lifeos-standalone="true"] .scheduling-type > legend {
+    font-size: 10px;
+    font-weight: 760;
+    letter-spacing: .09em;
+  }
+
+  html[data-lifeos-standalone="true"] .field input,
+  html[data-lifeos-standalone="true"] .field select,
+  html[data-lifeos-standalone="true"] .field textarea {
+    min-height: 46px;
+    padding-inline: 12px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  html[data-lifeos-standalone="true"] .field-title input {
+    min-height: 50px;
+  }
+
+  html[data-lifeos-standalone="true"] .field textarea {
+    min-height: 80px;
+    padding-block: 10px;
+  }
+
+  html[data-lifeos-standalone="true"] .form-row,
+  html[data-lifeos-standalone="true"] .form-row-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  html[data-lifeos-standalone="true"] .form-row-three > .field:first-child {
+    grid-column: 1 / -1;
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 1px 0;
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type > legend {
+    margin-bottom: 6px;
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type label > span {
+    min-height: 66px;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    padding: 7px 4px;
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type label > span strong {
+    font-size: 11px;
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type label > span small {
+    font-size: 8.5px;
+    line-height: 1.15;
+  }
+
+  html[data-lifeos-standalone="true"] .form-actions {
+    bottom: 0;
+    display: flex;
+    gap: 8px;
+    margin: 0 -14px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(60, 60, 67, .08);
+    background: rgba(249, 249, 251, .96);
+    box-shadow: 0 -8px 22px rgba(0, 0, 0, .04);
+    backdrop-filter: blur(18px) saturate(130%);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
+  }
+
+  html[data-lifeos-standalone="true"] .form-actions > span {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .form-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    margin: 0;
+  }
+}
+
+@media (max-width: 370px) {
+  html[data-lifeos-standalone="true"] .scheduling-type label > span small {
+    display: none;
+  }
+
+  html[data-lifeos-standalone="true"] .scheduling-type label > span {
+    min-height: 52px;
+  }
+}

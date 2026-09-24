@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
-import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
 
@@ -45,37 +45,120 @@ export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
 function UtdFiveTabHub() {
   const [activeTab, setActiveTab] = useState<UtdTab>("hours");
   const contentRef = useRef<HTMLDivElement>(null);
-  const [visited, setVisited] = useState<Set<UtdTab>>(() => new Set(["hours"]));
+  const scrollByTab = useRef<Record<UtdTab, number>>({
+    gym: 0,
+    hours: 0,
+    dining: 0,
+  });
+  const scrollSaveFrame = useRef<number | null>(null);
+  const [visited, setVisited] = useState<Set<UtdTab>>(new Set());
 
   useLayoutEffect(() => {
+    try {
+      const parsed = JSON.parse(sessionStorage.getItem("lifeos.utd-scroll.v1") ?? "{}") as Partial<Record<UtdTab, unknown>>;
+      for (const tab of UTD_TABS) {
+        const value = parsed[tab.id];
+        if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+          scrollByTab.current[tab.id] = value;
+        }
+      }
+    } catch {}
+
     const restore = () => {
       let saved = "hours";
-      try { saved = sessionStorage.getItem("lifeos.utd-tab.v1") ?? saved; } catch {}
+      try {
+        saved = localStorage.getItem("lifeos.utd-tab.v1")
+          ?? sessionStorage.getItem("lifeos.utd-tab.v1")
+          ?? saved;
+      } catch {}
       const hash = location.hash.slice(1);
-      setActiveTab(isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours");
+      const nextTab = isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours";
+      setActiveTab(nextTab);
+      setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };
+
     restore();
     window.addEventListener("popstate", restore);
     window.addEventListener("lifeos:utd-route", restore);
-    return () => { window.removeEventListener("popstate", restore); window.removeEventListener("lifeos:utd-route", restore); };
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("lifeos:utd-route", restore);
+      if (scrollSaveFrame.current !== null) window.cancelAnimationFrame(scrollSaveFrame.current);
+    };
   }, []);
 
   useLayoutEffect(() => {
-    try { sessionStorage.setItem("lifeos.utd-tab.v1", activeTab); } catch {}
+    try {
+      localStorage.setItem("lifeos.utd-tab.v1", activeTab);
+      sessionStorage.setItem("lifeos.utd-tab.v1", activeTab);
+    } catch {}
+
+    const restoreScroll = () => {
+      const content = contentRef.current;
+      if (content) content.scrollTop = scrollByTab.current[activeTab] ?? 0;
+    };
+    const firstFrame = window.requestAnimationFrame(() => {
+      restoreScroll();
+      window.requestAnimationFrame(restoreScroll);
+    });
+    const settleTimer = window.setTimeout(restoreScroll, 120);
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.clearTimeout(settleTimer);
+    };
   }, [activeTab]);
+
 
   const activeLabel = useMemo(
     () => UTD_TABS.find((tab) => tab.id === activeTab)?.label,
     [activeTab],
   );
 
+  function persistScrollPositions() {
+    if (scrollSaveFrame.current !== null) return;
+    scrollSaveFrame.current = window.requestAnimationFrame(() => {
+      scrollSaveFrame.current = null;
+      try { sessionStorage.setItem("lifeos.utd-scroll.v1", JSON.stringify(scrollByTab.current)); } catch {}
+    });
+  }
+
+  function rememberCurrentScroll(tab = activeTab) {
+    const content = contentRef.current;
+    if (!content) return;
+    scrollByTab.current[tab] = content.scrollTop;
+    persistScrollPositions();
+  }
+
   function chooseTab(tab: UtdTab) {
     if (tab === activeTab) return;
+    rememberCurrentScroll(activeTab);
     window.history.pushState({ ...window.history.state }, "", `#${tab}`);
-    setVisited((current) => current.has(activeTab) && current.has(tab)
-      ? current
-      : new Set([...current, activeTab, tab]));
     setActiveTab(tab);
+    setVisited((current) => current.has(tab) ? current : new Set([...current, tab]));
+  }
+
+  function handleTabKeys(event: ReactKeyboardEvent<HTMLElement>) {
+    const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+
+    const current = UTD_TABS.findIndex((tab) => tab.id === activeTab);
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? UTD_TABS.length - 1
+        : event.key === "ArrowLeft"
+          ? (current - 1 + UTD_TABS.length) % UTD_TABS.length
+          : (current + 1) % UTD_TABS.length;
+    const next = UTD_TABS[nextIndex]?.id;
+    if (!next) return;
+
+    const tabList = event.currentTarget;
+    chooseTab(next);
+    window.requestAnimationFrame(() => {
+      tabList.querySelector<HTMLButtonElement>(`[data-utd-tab="${next}"]`)?.focus();
+    });
   }
 
   return (
@@ -86,7 +169,7 @@ function UtdFiveTabHub() {
         <p>Campus, at a glance.</p>
       </header>
 
-      <nav className={styles.grid} aria-label="UTD sections">
+      <nav className={styles.grid} aria-label="UTD sections" role="tablist" onKeyDown={handleTabKeys}>
         {UTD_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -96,7 +179,10 @@ function UtdFiveTabHub() {
               type="button"
               className={styles.card}
               data-active={active || undefined}
-              aria-current={active ? "page" : undefined}
+              data-utd-tab={tab.id}
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => chooseTab(tab.id)}
             >
               <Icon size={18} strokeWidth={1.9} aria-hidden />
@@ -106,7 +192,12 @@ function UtdFiveTabHub() {
         })}
       </nav>
 
-      <div className={styles.content} ref={contentRef} data-empty={!activeTab || undefined}>
+      <div
+        className={styles.content}
+        ref={contentRef}
+        data-empty={!activeTab || undefined}
+        onScroll={() => rememberCurrentScroll()}
+      >
         {!activeTab && (
           <div className={styles.pickPrompt}>
             <strong>Choose a UTD section</strong>

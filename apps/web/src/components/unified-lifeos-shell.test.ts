@@ -11,7 +11,7 @@ describe("unified LifeOS product shell", () => {
     const page = read("../app/page.tsx");
     const navigation = read("./navigation.tsx");
     const app = read("./lifeos-app.tsx");
-    const shellCss = read("../app/lifeos-ui.css");
+    const unifiedMobileNavigation = read("./unified-mobile-navigation.tsx");
 
     expect(page).toContain("<LifeOSApp />");
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
@@ -23,19 +23,19 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).not.toContain('{ id: "utd", label: "UTD"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo"');
-    expect(app).toContain("<TodayView");
+    expect(app).toContain('<TodayView');
     expect(app).toContain('activeView === "upcoming"');
     expect(app).toContain("<UpcomingView");
     expect(app).toContain('activeView === "roommates"');
     expect(app).toContain('activeView === "utd"');
     expect(app).not.toContain('activeView === "track"');
     expect(app).toContain('activeView === "more"');
-    expect(app).toContain('changeActiveView("utd")');
+    expect(app).toContain('changeActiveView("todo")');
+    expect(unifiedMobileNavigation).toContain('lifeos:open-profiles');
     expect(app).toContain('changeActiveView("settings")');
     expect(app).toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('const SECONDARY_VIEWS: AppView[] = ["upcoming", "utd", "settings"]');
-    expect(shellCss).not.toContain(".unified-more-list > button:first-child");
+    expect(navigation).toContain('"upcoming", "utd", "settings"');
   });
 
   it("keeps tracking checklist-first without scores or levels", () => {

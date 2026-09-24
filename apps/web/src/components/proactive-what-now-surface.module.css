@@ -139,7 +139,7 @@
   padding: 6px 9px;
   border: 1px solid color-mix(in srgb, var(--line-dark) 65%, transparent);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--paper) 82%, white 18%);
+  background: color-mix(in srgb, var(--paper) 82%, var(--paper) 18%);
   color: var(--ink);
   font: inherit;
   font-size: 10.5px;
@@ -218,7 +218,7 @@
   border: 1px solid color-mix(in srgb, var(--fixed) 38%, var(--line));
   border-radius: 9px;
   background: var(--fixed-soft);
-  color: #7b412d;
+  color: #4c4c4c;
 }
 .replanActions { display: flex; justify-content: flex-end; gap: 5px; }
 .replanActions .apply {
@@ -290,7 +290,7 @@
     display: grid;
     place-items: center;
     border-radius: 9px;
-    background: color-mix(in srgb, var(--green) 8%, white);
+    background: color-mix(in srgb, var(--green) 8%, var(--paper));
     color: var(--green);
   }
 

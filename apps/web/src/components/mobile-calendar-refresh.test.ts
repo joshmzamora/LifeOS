@@ -10,7 +10,7 @@ describe("mobile calendar refresh", () => {
   it("mounts the mobile day and comparison enhancements", () => {
     const page = read("../app/page.tsx");
     const roommates = read("./roommates-view.tsx");
-    expect(page).toContain('import "./mobile-calendar-compare-exclusive.css"');
+    expect(page).toContain('import "./calendar-profile-compare.css"');
     expect(page).toContain("<MobileCalendarNextUp />");
     expect(roommates).toContain('import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";');
     expect(roommates).toContain("<MobileCalendarProfileCompare />");
@@ -45,7 +45,7 @@ describe("mobile calendar refresh", () => {
 
   it("prevents the legacy desktop compare modal from stacking over mobile compare", () => {
     const desktop = read("./calendar-profile-compare.tsx");
-    const css = read("../app/mobile-calendar-compare-exclusive.css");
+    const css = read("../app/calendar-profile-compare.css");
     expect(desktop).toContain('if (window.matchMedia("(max-width: 720px)").matches) return;');
     expect(css).toContain("@media (max-width: 720px)");
     expect(css).toContain('[class*="calendar-profile-compare_panel"][data-profile-count]');

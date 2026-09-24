@@ -1,6 +1,0 @@
-@media (max-width: 720px) {
-  /* Gym progress unit switching must remain thumb-safe on standalone phones. */
-  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_unitSwitch"] button {
-    min-height: 44px !important;
-  }
-}

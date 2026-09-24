@@ -36,7 +36,7 @@
     padding: 4px;
     border-color: rgba(60, 60, 67, .09);
     border-radius: 14px;
-    background: rgba(255, 255, 255, .78);
+    background: rgba(10, 10, 10, .78);
     box-shadow: 0 8px 24px rgba(20, 24, 22, .08), inset 0 1px 0 rgba(255, 255, 255, .9);
   }
 
@@ -49,7 +49,7 @@
   }
 
   .desktopGym :global(nav[aria-label="Gym navigation"] button[data-active="true"]) {
-    background: color-mix(in srgb, var(--green) 8%, white);
+    background: color-mix(in srgb, var(--green) 8%, var(--paper));
   }
 
   .desktopGym :global(nav[aria-label="Gym navigation"] span) {

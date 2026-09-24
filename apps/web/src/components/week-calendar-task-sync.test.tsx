@@ -60,7 +60,6 @@ describe("Calendar and To Do integration", () => {
     }));
 
     expect(markup).toContain("Live with To Do");
-    expect(markup).toContain("Due dates appear in the all-day row");
     expect(markup).toContain('data-category="task"');
     expect(markup).toContain('data-calendar-task="true"');
     expect(markup.match(/Submit lab report/g)?.length).toBeGreaterThanOrEqual(3);

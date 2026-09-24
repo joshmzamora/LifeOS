@@ -6,13 +6,12 @@ function read(relativeUrl: string): string {
   return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
 }
 
-describe("mobile Today recreation ordering", () => {
-  it("preserves the legacy Today recreation ordering contract", () => {
-    const css = read("../app/mobile-today-recreation-order.css");
+describe("mobile Today recreation surface", () => {
+  it("keeps recreation styling in its component module with touch-safe mobile actions", () => {
+    const css = read("./today-recreation-hours.module.css");
 
-    expect(css).toContain('[data-lifeos-today-recreation-host="true"]');
-    expect(css).toContain("order: 4 !important;");
-    expect(css).toContain('[data-lifeos-proactive-what-now-host="true"]');
-    expect(css).toContain("order: 5 !important;");
+    expect(css).toContain("@media (max-width: 720px)");
+    expect(css).toContain("min-height: 44px;");
+    expect(css).toContain(':global(html[data-lifeos-standalone="true"]) .root');
   });
 });
