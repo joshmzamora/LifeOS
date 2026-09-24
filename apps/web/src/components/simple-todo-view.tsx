@@ -5,14 +5,13 @@ import { displayDate } from "@/lib/dates/display-date";
 import type { Task, WorkSession } from "@lifeos/core";
 import { ArrowUp, Check, Clock3, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChoreBoard } from "@/components/chore-board";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
 import styles from "./simple-todo-view.module.css";
 
-type TodoTab = "tasks" | "roommates" | "completed" | "daily";
+type TodoTab = "tasks" | "completed" | "daily";
 type TodoList = "personal" | `academic:${string}`;
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
@@ -39,9 +38,9 @@ interface SimpleTodoViewProps {
 }
 
 function normalizeTodoTab(value: string | null): TodoTab | null {
-  if (value === "chores") return "roommates";
+  if (value === "chores" || value === "roommates") return "tasks";
   if (value === "academic" || value === "personal") return "tasks";
-  return value === "tasks" || value === "roommates" || value === "completed" || value === "daily"
+  return value === "tasks" || value === "completed" || value === "daily"
     ? value
     : null;
 }
@@ -216,20 +215,23 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
     let academicOpenCount = 0;
 
     for (const task of tasks) {
+      const academicMarker = task.notes?.split("\n").find(line => line.startsWith(`${LIST_PREFIX}academic:`));
+      const isPersonal = !task.notes?.includes(LIST_PREFIX) || task.notes?.includes(listMarker("personal"));
+      if (!academicMarker && !isPersonal) continue;
+
       if (task.completed) {
         completed.push(task);
         continue;
       }
 
       openCount += 1;
-      const academicMarker = task.notes?.split("\n").find(line => line.startsWith(`${LIST_PREFIX}academic:`));
       if (academicMarker) {
         const courseId = academicMarker.slice(`${LIST_PREFIX}academic:`.length).trim();
         const list = academic.get(courseId) ?? [];
         list.push(task);
         academic.set(courseId, list);
         academicOpenCount += 1;
-      } else if (!task.notes?.includes(LIST_PREFIX) || task.notes?.includes(listMarker("personal"))) {
+      } else if (isPersonal) {
         personal.push(task);
         personalOpenCount += 1;
       }
@@ -312,7 +314,7 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
         const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
         if (savedTab) {
           setTab(savedTab);
-          if (savedTab === "roommates") window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
+          window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
         }
         setCustomCourses(readCustomCourses());
       } catch {
@@ -666,6 +668,11 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   const personalOpenCount = taskModel.personalOpenCount;
   const academicOpenCount = taskModel.academicOpenCount;
   const completedTasks = taskModel.completed;
+  const dueNowCount = [...personalTasks, ...taskModel.academic.values()].flat().filter(task => {
+    const state = taskDueState(task);
+    return state === "overdue" || state === "today";
+  }).length;
+  const activeCourseCount = [...taskModel.academic.values()].filter(courseTasks => courseTasks.length > 0).length;
   const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
 
@@ -681,12 +688,12 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
       <header className={styles.header}>
-        <div><h1>To Do</h1><div className={styles.subtitle}>Josh’s list <span aria-hidden="true">·</span> {openCount} open</div></div>
+        <div><span className={styles.eyebrow}>Your work</span><h1>To Do</h1><div className={styles.subtitle}>{openCount} open <span aria-hidden="true">·</span> {dueNowCount} due now <span aria-hidden="true">·</span> {activeCourseCount} active class{activeCourseCount === 1 ? "" : "es"}</div></div>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["tasks", "roommates", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "roommates" ? "Roommates" : item === "completed" ? "Completed" : "Daily"}</button>)}
+        {(["tasks", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "completed" ? "Completed" : "Daily"}</button>)}
       </div>
 
       {tab === "tasks" && (
@@ -793,8 +800,6 @@ export function SimpleTodoView({ shared, workSessions, onEditTask }: SimpleTodoV
           </section>
         </main>
       )}
-
-      {tab === "roommates" && <main className={styles.document} role="tabpanel"><ChoreBoard tasks={tasks} onCreateTask={onCreateTask} onToggleTask={onToggleTask} onEditTask={onEditTask} onDeleteTask={onDeleteTask} /></main>}
 
       {tab === "completed" && (
         <main className={`${styles.document} ${styles.completedDocument}`} role="tabpanel">

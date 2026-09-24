@@ -3,7 +3,7 @@ import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task } from "@lifeos/core";
 import { Bell, BellOff, Check, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { ensureNotificationPermission, readNotificationPermission } from "@/lib/permissions/browser-permissions";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -21,8 +21,6 @@ type ChoreMeta = {
   seedId?: string;
 };
 
-type ChoreSeed = ChoreMeta & { id: string; title: string };
-
 interface ChoreBoardProps {
   tasks: Task[];
   onCreateTask(input: NewTaskInput, completed?: boolean, silent?: boolean): Promise<void>;
@@ -36,7 +34,6 @@ const CHORE_SCOPE_PREFIX = "LifeOS chore scope: ";
 const CHORE_FREQUENCY_PREFIX = "LifeOS chore frequency: ";
 const CHORE_ASSIGNEE_PREFIX = "LifeOS chore assignee: ";
 const CHORE_SEED_PREFIX = "LifeOS chore seed: ";
-const CHORE_SEED_STORAGE_KEY = "lifeos.chores.seeded.v1";
 const CHORE_ALERTS_STORAGE_KEY = "lifeos.chores.alerts.v1";
 const CHORE_VIEW_STORAGE_KEY = "lifeos.chores.view.v1";
 const CHORE_ALERT_SENT_PREFIX = "lifeos.chores.alert-sent.v1";
@@ -52,25 +49,6 @@ const FREQUENCIES: Array<{ id: ChoreFrequency; label: string }> = [
   { id: "weekly", label: "Weekly" },
   { id: "biweekly", label: "Every 2 weeks" },
   { id: "monthly", label: "Monthly" },
-];
-
-const CHORE_SEEDS: ChoreSeed[] = [
-  { id: "clean-bedroom", title: "Clean bedroom", scope: "personal", frequency: "weekly", assignee: "josh" },
-  { id: "dust-room-desk", title: "Dust room/desk", scope: "personal", frequency: "weekly", assignee: "josh" },
-  { id: "vacuum-room", title: "Vacuum/sweep room", scope: "personal", frequency: "weekly", assignee: "josh" },
-  { id: "change-bedsheets", title: "Change bedsheets", scope: "personal", frequency: "weekly", assignee: "josh" },
-  { id: "laundry", title: "Do laundry", scope: "personal", frequency: "weekly", assignee: "josh" },
-  { id: "personal-trash", title: "Take out personal trash", scope: "personal", frequency: "weekly", assignee: "josh" },
-  { id: "clean-toilet", title: "Clean toilet", scope: "shared", frequency: "weekly", assignee: "unassigned" },
-  { id: "clean-shower", title: "Clean shower", scope: "shared", frequency: "weekly", assignee: "unassigned" },
-  { id: "bathroom-floor", title: "Clean bathroom floor", scope: "shared", frequency: "weekly", assignee: "unassigned" },
-  { id: "sink-vanity", title: "Clean sink/vanity area", scope: "shared", frequency: "weekly", assignee: "unassigned" },
-  { id: "mirrors", title: "Clean mirrors", scope: "shared", frequency: "biweekly", assignee: "unassigned" },
-  { id: "living-room-trash", title: "Take out living room trash", scope: "shared", frequency: "weekly", assignee: "unassigned" },
-  { id: "vacuum-living-area", title: "Vacuum/sweep living area", scope: "shared", frequency: "weekly", assignee: "unassigned" },
-  { id: "mop-common-area", title: "Mop living area/bathroom", scope: "shared", frequency: "biweekly", assignee: "unassigned" },
-  { id: "dust-living-area", title: "Dust living area", scope: "shared", frequency: "monthly", assignee: "unassigned" },
-  { id: "shared-surfaces", title: "Wipe shared counters/surfaces", scope: "shared", frequency: "weekly", assignee: "unassigned" },
 ];
 
 const RESERVED_NOTE_PREFIXES = [
@@ -213,7 +191,6 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   const [message, setMessage] = useState<string | null>(null);
   const [alertsEnabled, setAlertsEnabled] = useState(false);
   const [permission, setPermission] = useState(() => readNotificationPermission());
-  const seeded = useRef(false);
 
   const chores = useMemo(() => tasks.filter(isChore), [tasks]);
   const visibleChores = useMemo(() => chores.filter((task) => {
@@ -242,46 +219,6 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
-
-  useEffect(() => {
-    if (seeded.current) return;
-    let alreadySeeded = false;
-    try {
-      alreadySeeded = window.localStorage.getItem(CHORE_SEED_STORAGE_KEY) === "1";
-    } catch {
-      // The seed markers in task notes still prevent duplicates when storage is unavailable.
-    }
-    if (alreadySeeded) {
-      seeded.current = true;
-      return;
-    }
-    const existingSeedIds = new Set(chores.map((task) => choreMeta(task).seedId).filter(Boolean));
-    const pending = CHORE_SEEDS.filter((item) => !existingSeedIds.has(item.id));
-    if (pending.length === 0) {
-      seeded.current = true;
-      try { window.localStorage.setItem(CHORE_SEED_STORAGE_KEY, "1"); } catch { /* no-op */ }
-      return;
-    }
-    seeded.current = true;
-    const seedChores = async () => {
-      try {
-        for (const item of pending) {
-          await onCreateTask({
-            title: item.title,
-            due: nextDue(item.frequency),
-            priority: "normal",
-            schedulingType: "flexible",
-            notes: buildChoreNotes({ ...item, seedId: item.id }),
-          }, false, true);
-        }
-        try { window.localStorage.setItem(CHORE_SEED_STORAGE_KEY, "1"); } catch { /* no-op */ }
-      } catch (error) {
-        seeded.current = false;
-        setMessage(error instanceof Error ? error.message : "LifeOS could not add the starter chores.");
-      }
-    };
-    void seedChores();
-  }, [chores, onCreateTask]);
 
   useEffect(() => {
     if (!alertsEnabled || permission !== "granted" || dueChores.length === 0) return;
@@ -453,7 +390,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     return (
       <section className={styles.section}>
         <div className={styles.sectionHeading}><h3>{title}</h3><span>{open.length} open</span></div>
-        {open.length > 0 ? <ul className={styles.list}>{open.map(renderChore)}</ul> : <p className={`${styles.empty} lifeos-empty`}>Nothing open here.</p>}
+        {open.length > 0 ? <ul className={styles.list}>{open.map(renderChore)}</ul> : <p className={`${styles.empty} lifeos-empty`}>No {title.toLowerCase()} chores yet. Add one above when it becomes real.</p>}
         {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderChore)}</ul></details>}
       </section>
     );

@@ -7,13 +7,16 @@ function read(relativeUrl: string): string {
 }
 
 describe("desktop To Do layout", () => {
-  it("uses the desktop canvas and adds a third column on ultra-wide screens", () => {
+  it("uses one readable task document instead of a sparse card grid", () => {
     const css = read("./simple-todo-view.module.css");
+    const todo = read("./simple-todo-view.tsx");
 
     expect(css).toContain("width: 100%;");
     expect(css).toContain("max-width: none;");
-    expect(css).toContain("grid-template-columns: repeat(2, minmax(360px, 1fr));");
-    expect(css).toContain("@media (min-width: 1800px)");
-    expect(css).toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
+    expect(css).toContain("grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);");
+    expect(css).not.toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
+    expect(css).toContain("border-top: 1px solid var(--line);");
+    expect(todo).not.toContain('type TodoTab = "tasks" | "roommates"');
+    expect(todo).toContain('{(["tasks", "completed", "daily"] as const)');
   });
 });
