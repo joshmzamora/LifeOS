@@ -16,7 +16,8 @@ describe("To Do add behavior", () => {
     expect(page).not.toContain("todo-add-kind-picker-bridge");
     expect(app).toContain("<SimpleTodoView");
     expect(app).toContain("tasks={store.data.tasks}");
-    expect(simpleTodo).toContain('type TodoTab = "tasks" | "roommates" | "completed" | "daily"');
+    expect(simpleTodo).toContain('type TodoTab = "tasks" | "completed" | "daily"');
+    expect(simpleTodo).not.toContain('<ChoreBoard');
     expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
     expect(simpleTodo).toContain("onCreateTask({");
     expect(simpleTodo).toContain("Legacy To Do ID:");
