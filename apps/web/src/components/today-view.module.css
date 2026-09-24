@@ -1,0 +1,480 @@
+.view {
+  width: min(100%, 1320px) !important;
+  max-width: 1320px;
+  margin-inline: 0 auto !important;
+  padding-bottom: 48px;
+}
+
+.header {
+  min-height: 76px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.eyebrow {
+  margin-bottom: 3px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+
+.title {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif !important;
+  font-size: clamp(42px, 4.2vw, 62px) !important;
+  font-weight: 540 !important;
+  line-height: .94 !important;
+  letter-spacing: -.055em !important;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primaryAction,
+.secondaryAction {
+  min-height: 40px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  font-size: 12px;
+}
+
+.primaryAction {
+  border-color: var(--ink) !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+
+.secondaryAction {
+  background: transparent !important;
+}
+
+.driftAlert {
+  margin: 10px 0 14px;
+  border-radius: 14px;
+}
+
+.dayCanvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: clamp(28px, 3.5vw, 56px);
+  align-items: start;
+  margin-top: 20px;
+}
+
+.scheduleColumn {
+  min-width: 0;
+}
+
+.taskRail {
+  min-width: 0;
+  position: sticky;
+  top: 24px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 86%, var(--paper));
+  box-shadow: 0 18px 50px color-mix(in srgb, #000 7%, transparent);
+}
+
+.taskRail > :global(section) {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.focusCard {
+  position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  min-height: 132px;
+  margin: 0 0 28px !important;
+  padding: 24px 28px !important;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, var(--line)) !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(circle at 90% 12%, color-mix(in srgb, var(--ink) 7%, transparent), transparent 34%),
+    var(--surface) !important;
+  box-shadow: 0 18px 55px color-mix(in srgb, #000 8%, transparent) !important;
+}
+
+.focusCard::after {
+  content: "";
+  position: absolute;
+  inset: 14px 14px auto auto;
+  width: 64px;
+  height: 64px;
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 50%;
+}
+
+.focusKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.focusKicker svg {
+  color: var(--ink);
+}
+
+.focusCopy {
+  min-width: 0;
+}
+
+.focusCopy h2 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -.04em;
+}
+
+.focusCopy p {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedulePanel {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sectionHeading {
+  min-height: 52px !important;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 0 !important;
+  padding: 0 0 12px !important;
+  border-bottom: 1px solid var(--line);
+}
+
+.sectionHeading > div {
+  display: grid;
+  gap: 2px;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-size: 23px !important;
+  font-weight: 720 !important;
+  letter-spacing: -.035em !important;
+}
+
+.sectionHeading > span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.sectionKicker {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timelineItem {
+  min-height: 78px !important;
+  display: grid !important;
+  grid-template-columns: 84px 18px minmax(0, 1fr) !important;
+  align-items: stretch;
+  padding: 0 !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 76%, transparent) !important;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+
+.timelineItem[data-past="true"] {
+  opacity: .56;
+}
+
+.timelineItem[data-current="true"] {
+  opacity: 1;
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+}
+
+.time {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding-right: 14px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  text-align: right;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.time strong {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 690;
+}
+
+.time em {
+  width: fit-content;
+  justify-self: end;
+  margin-top: 3px;
+  color: var(--ink);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 780;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.marker {
+  position: relative;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.marker::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 8px;
+  width: 1px;
+  background: var(--line);
+}
+
+.marker::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-dark);
+  transform: translateY(-50%);
+}
+
+.timelineContent {
+  min-width: 0;
+  min-height: 78px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 4px 14px 12px;
+  background: transparent !important;
+}
+
+.timelineContent h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 690;
+  letter-spacing: -.012em;
+}
+
+.timelineContent p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+
+.rowEnd {
+  flex: 0 0 auto;
+}
+
+.itemActions {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.timelineItem:hover .itemActions,
+.timelineItem:focus-within .itemActions {
+  opacity: 1;
+}
+
+.emptySchedule {
+  min-height: 128px;
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin: 0 !important;
+  color: var(--ink-soft);
+}
+
+.emptySchedule strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.emptySchedule p {
+  margin: 2px 0 0;
+  font-size: 11px;
+}
+
+.openDay {
+  display: grid;
+  gap: 7px;
+}
+
+.openDay > span {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.openDay h2,
+.openDay p {
+  margin: 0;
+}
+
+.openDay h2 {
+  font-size: 20px;
+}
+
+.openDay p {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.openDay button {
+  min-height: 36px;
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--line-dark);
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 1120px) {
+  .dayCanvas {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 26px;
+  }
+}
+
+@media (max-width: 899px) {
+  .view {
+    width: 100% !important;
+    padding-bottom: 18px;
+  }
+
+  .header {
+    min-height: 58px;
+    margin-bottom: 8px;
+  }
+
+  .title {
+    font-family: var(--sans) !important;
+    font-size: 31px !important;
+    font-weight: 720 !important;
+    letter-spacing: -.04em !important;
+  }
+
+  .headerActions {
+    gap: 5px;
+  }
+
+  .primaryAction,
+  .secondaryAction {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px !important;
+    padding: 0 !important;
+  }
+
+  .dayCanvas {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 14px;
+  }
+
+  .scheduleColumn,
+  .taskRail {
+    width: 100%;
+  }
+
+  .taskRail {
+    order: -1;
+    position: static;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .focusCard {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    min-height: 0;
+    margin-bottom: 18px !important;
+    padding: 18px !important;
+    border-radius: 16px !important;
+  }
+
+  .focusCard::after {
+    width: 48px;
+    height: 48px;
+  }
+
+  .focusCopy h2 {
+    font-size: 24px;
+  }
+
+  .timelineItem {
+    grid-template-columns: 68px 16px minmax(0, 1fr) !important;
+  }
+
+  .time {
+    padding-right: 8px;
+  }
+
+  .timelineContent {
+    padding-left: 8px;
+  }
+
+  .itemActions {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timelineItem,
+  .itemActions {
+    transition: none;
+  }
+}

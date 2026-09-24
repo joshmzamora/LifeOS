@@ -57,6 +57,18 @@ describe("desktop LifeOS shell polish", () => {
     expect(todoCss).not.toContain("background: rgba(255, 255, 255, .38);");
   });
 
+  it("keeps Today on an explicit schedule-and-task canvas instead of cascade order hacks", () => {
+    const today = read("./today-view.tsx");
+    const todayCss = read("./today-view.module.css");
+    expect(today).toContain("todayStyles.dayCanvas");
+    expect(today).toContain("todayStyles.scheduleColumn");
+    expect(today).toContain("todayStyles.taskRail");
+    expect(today).toContain('aria-label="Tasks for this day"');
+    expect(todayCss).toContain("grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);");
+    expect(todayCss).toContain("position: sticky;");
+    expect(todayCss).toContain("@media (max-width: 899px)");
+  });
+
   it("loads shared presentation before platform owners and resolves theme last", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");

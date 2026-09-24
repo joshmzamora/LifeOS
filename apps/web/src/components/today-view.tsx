@@ -6,7 +6,8 @@ import type { SchedulePlan } from "@lifeos/scheduler";
 import { AlertTriangle, CalendarClock, Check, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
-import styles from "./item-management.module.css";
+import itemStyles from "./item-management.module.css";
+import todayStyles from "./today-view.module.css";
 import { DayStrip } from "@/components/day-strip";
 import { CoordinatorComposer } from "@/components/coordinator-composer";
 import { DeferWorkSessionSheet, type DeferWorkSessionSelection } from "@/components/defer-work-session-sheet";
@@ -77,9 +78,9 @@ function WhatNowCard({
 }) {
   if (!isSameLocalDay(selectedDate, new Date())) {
     return (
-      <section className="focus-strip" aria-label="First scheduled item">
-        <div className="focus-time"><Clock3 aria-hidden="true" size={18} /><span>{fallback ? "First up" : "Open"}</span></div>
-        <div className="focus-copy">
+      <section className={`${todayStyles.focusCard} focus-strip`} aria-label="First scheduled item">
+        <div className={todayStyles.focusKicker}><Clock3 aria-hidden="true" size={16} /><span>{fallback ? "First up" : "Open"}</span></div>
+        <div className={todayStyles.focusCopy}>
           <h2>{fallback?.title ?? "No scheduled blocks"}</h2>
           <p>{fallback
             ? `${formatTime(fallback.start, preferences.timeFormat)} to ${formatTime(fallback.end, preferences.timeFormat)}`
@@ -100,9 +101,9 @@ function WhatNowCard({
           ? "Next"
           : "Open";
   return (
-    <section className="focus-strip" aria-label="What should I do now">
-      <div className="focus-time"><Clock3 aria-hidden="true" size={18} /><span>{label}</span></div>
-      <div className="focus-copy">
+    <section className={`${todayStyles.focusCard} focus-strip`} aria-label="What should I do now">
+      <div className={todayStyles.focusKicker}><Clock3 aria-hidden="true" size={16} /><span>{label}</span></div>
+      <div className={todayStyles.focusCopy}>
         <h2>{result.kind === "open" ? "Nothing scheduled" : result.title}</h2>
         <p>{result.kind === "open"
           ? result.message
@@ -292,21 +293,21 @@ export function TodayView({
   const busy = activePlanPreviewState.status === "loading" || activePlanPreviewState.status === "applying";
 
   return (
-    <div className="view today-view">
-      <header className="view-header">
+    <div className={`view today-view ${todayStyles.view}`}>
+      <header className={`view-header ${todayStyles.header}`}>
         <div>
-          <p className="eyebrow">
+          <p className={`eyebrow ${todayStyles.eyebrow}`}>
             {isToday ? "Today" : selectedDate.toLocaleDateString("en", { weekday: "long" })}
           </p>
-          <h1>
+          <h1 className={todayStyles.title}>
             <span className="today-date-default">{selectedDate.toLocaleDateString("en", { month: "long", day: "numeric" })}</span>
             <span className="today-date-phone">{selectedDate.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}</span>
           </h1>
         </div>
-        <div className={styles.headerActions}>
+        <div className={`${itemStyles.headerActions} ${todayStyles.headerActions}`}>
           {(hasPlannableWork || activePlanPreviewState.status !== "idle") && (
             <button
-              className="add-button"
+              className={`add-button ${todayStyles.secondaryAction}`}
               type="button"
               onClick={() => void planMyDay()}
               disabled={busy}
@@ -315,7 +316,7 @@ export function TodayView({
               <span>{activePlanPreviewState.status === "loading" ? "Planning…" : "Plan my day"}</span>
             </button>
           )}
-          <button className="add-button" type="button" onClick={onAdd} disabled={busy}>
+          <button className={`add-button ${todayStyles.primaryAction}`} type="button" onClick={onAdd} disabled={busy}>
             <Plus aria-hidden="true" size={18} />
             <span>Add item</span>
           </button>
@@ -331,7 +332,7 @@ export function TodayView({
       />
 
       {driftSignals.length > 0 && (
-        <section className="drift-alert" aria-labelledby="drift-title">
+        <section className={`drift-alert ${todayStyles.driftAlert}`} aria-labelledby="drift-title">
           <AlertTriangle aria-hidden="true" size={18} />
           <div>
             <strong id="drift-title">Your plan has drifted</strong>
@@ -343,110 +344,120 @@ export function TodayView({
 
       <DayStrip selectedDate={selectedDate} onSelect={onSelectDate} />
 
-      {isToday && !isCompletelyEmpty && (
-        <TodayTodoList
-          tasks={data.tasks}
-          selectedDate={selectedDate}
-          now={now}
-          onAddTask={onAddTask}
-          onToggleTask={onToggleTask}
-          onEditTask={onEditTask}
-          onDeleteTask={onDeleteTask}
-        />
-      )}
-
-      <CommittedPlan
-        blocks={committedBlocks}
-        timeFormat={preferences.timeFormat}
-        onStartSession={onStartSession}
-        onCompleteSession={onCompleteSession}
-        onSkipSession={onSkipSession}
-        onDeferSession={setDeferSessionId}
-      />
-      <PlanPreview state={activePlanPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
-
       {isCompletelyEmpty ? (
         <Onboarding onAddEvent={onAdd} onAddTask={onAddTask} onAddRoutine={onAddRoutine} />
       ) : (
-        <>
-          <WhatNowCard data={data} selectedDate={selectedDate} preferences={preferences} fallback={focusFallback} />
+        <div className={todayStyles.dayCanvas}>
+          <main className={todayStyles.scheduleColumn}>
+            <WhatNowCard data={data} selectedDate={selectedDate} preferences={preferences} fallback={focusFallback} />
 
-          <section className="timeline-section" aria-labelledby="timeline-title">
-            <div className="section-heading">
-              <h2 id="timeline-title">Timeline</h2>
-              <span>{occurrences.length} event{occurrences.length === 1 ? "" : "s"}</span>
-            </div>
-            {occurrences.length > 0 ? (
-              <ol className="timeline">
-                {occurrences.map((occurrence) => {
-                  const currentOccurrence = isToday && now >= occurrence.start && now < occurrence.end;
-                  const pastOccurrence = isToday && now >= occurrence.end;
-                  return (
-                    <li
-                      key={occurrence.occurrenceId}
-                      className="timeline-item"
-                      data-current={currentOccurrence}
-                      data-past={pastOccurrence}
-                      aria-current={currentOccurrence ? "time" : undefined}
-                    >
-                      <time dateTime={occurrence.start.toISOString()}>
-                        {formatTime(occurrence.start, preferences.timeFormat)}
-                        {currentOccurrence && <span className="timeline-now-badge">Now</span>}
-                      </time>
-                      <div className="timeline-marker" data-type={occurrence.schedulingType} />
-                      <div className="timeline-content">
-                        <div>
-                          <h3>{occurrence.title}</h3>
-                          <p>
-                            {formatTime(occurrence.end, preferences.timeFormat)} · {occurrence.category}
-                            {occurrence.recurrence ? " · Weekly" : ""}
-                          </p>
-                        </div>
-                        <div className={styles.rowEnd}>
-                          <span className="type-label" data-type={occurrence.schedulingType}>
-                            {occurrence.schedulingType}
-                          </span>
-                          <div className={styles.actions} aria-label={`Manage ${occurrence.title}`}>
-                            <button type="button" onClick={() => onEditEvent(occurrence.eventId)} aria-label={`Edit ${occurrence.title}`}>
-                              <Pencil aria-hidden="true" size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.danger}
-                              onClick={() => setDeleteEvent({
-                                eventId: occurrence.eventId,
-                                title: occurrence.title,
-                                recurring: Boolean(occurrence.recurrence),
-                              })}
-                              aria-label={`Delete ${occurrence.title}`}
-                            >
-                              <Trash2 aria-hidden="true" size={14} />
-                            </button>
+            <CommittedPlan
+              blocks={committedBlocks}
+              timeFormat={preferences.timeFormat}
+              onStartSession={onStartSession}
+              onCompleteSession={onCompleteSession}
+              onSkipSession={onSkipSession}
+              onDeferSession={setDeferSessionId}
+            />
+            <PlanPreview state={activePlanPreviewState} timeFormat={preferences.timeFormat} onApply={() => void applyCurrentPlan()} />
+
+            <section className={`timeline-section ${todayStyles.schedulePanel}`} aria-labelledby="timeline-title">
+              <div className={`section-heading ${todayStyles.sectionHeading}`}>
+                <div>
+                  <span className={todayStyles.sectionKicker}>Schedule</span>
+                  <h2 id="timeline-title">Your day</h2>
+                </div>
+                <span>{occurrences.length} event{occurrences.length === 1 ? "" : "s"}</span>
+              </div>
+              {occurrences.length > 0 ? (
+                <ol className={`timeline ${todayStyles.timeline}`}>
+                  {occurrences.map((occurrence) => {
+                    const currentOccurrence = isToday && now >= occurrence.start && now < occurrence.end;
+                    const pastOccurrence = isToday && now >= occurrence.end;
+                    return (
+                      <li
+                        key={occurrence.occurrenceId}
+                        className={`timeline-item ${todayStyles.timelineItem}`}
+                        data-current={currentOccurrence}
+                        data-past={pastOccurrence}
+                        aria-current={currentOccurrence ? "time" : undefined}
+                      >
+                        <time className={todayStyles.time} dateTime={occurrence.start.toISOString()}>
+                          <strong>{formatTime(occurrence.start, preferences.timeFormat)}</strong>
+                          <span>{formatTime(occurrence.end, preferences.timeFormat)}</span>
+                          {currentOccurrence && <em className="timeline-now-badge">Now</em>}
+                        </time>
+                        <div className={`timeline-marker ${todayStyles.marker}`} data-type={occurrence.schedulingType} />
+                        <div className={`timeline-content ${todayStyles.timelineContent}`}>
+                          <div>
+                            <h3>{occurrence.title}</h3>
+                            <p>
+                              {occurrence.category}
+                              {occurrence.recurrence ? " · Repeats weekly" : ""}
+                            </p>
+                          </div>
+                          <div className={`${itemStyles.rowEnd} ${todayStyles.rowEnd}`}>
+                            <div className={`${itemStyles.actions} ${todayStyles.itemActions}`} aria-label={`Manage ${occurrence.title}`}>
+                              <button type="button" onClick={() => onEditEvent(occurrence.eventId)} aria-label={`Edit ${occurrence.title}`}>
+                                <Pencil aria-hidden="true" size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className={itemStyles.danger}
+                                onClick={() => setDeleteEvent({
+                                  eventId: occurrence.eventId,
+                                  title: occurrence.title,
+                                  recurring: Boolean(occurrence.recurrence),
+                                })}
+                                aria-label={`Delete ${occurrence.title}`}
+                              >
+                                <Trash2 aria-hidden="true" size={14} />
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <div className="empty-line">
-                <span />
-                <p>No events on this day. Planned task sessions still appear above.</p>
-              </div>
-            )}
-          </section>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <div className={`empty-line ${todayStyles.emptySchedule}`}>
+                  <Clock3 aria-hidden="true" size={18} />
+                  <div><strong>No events yet</strong><p>This day is open. Add an event or plan focused work.</p></div>
+                </div>
+              )}
+            </section>
+          </main>
 
-          {!isToday && dueTasks.length > 0 && (
-            <TaskList
-              tasks={dueTasks}
-              selectedDate={selectedDate}
-              onToggleTask={onToggleTask}
-              onEditTask={onEditTask}
-              onDeleteTask={onDeleteTask}
-            />
-          )}
-        </>
+          <aside className={todayStyles.taskRail} aria-label="Tasks for this day">
+            {isToday ? (
+              <TodayTodoList
+                tasks={data.tasks}
+                selectedDate={selectedDate}
+                now={now}
+                onAddTask={onAddTask}
+                onToggleTask={onToggleTask}
+                onEditTask={onEditTask}
+                onDeleteTask={onDeleteTask}
+              />
+            ) : dueTasks.length > 0 ? (
+              <TaskList
+                tasks={dueTasks}
+                selectedDate={selectedDate}
+                onToggleTask={onToggleTask}
+                onEditTask={onEditTask}
+                onDeleteTask={onDeleteTask}
+              />
+            ) : (
+              <section className={todayStyles.openDay}>
+                <span>Tasks</span>
+                <h2>Nothing due</h2>
+                <p>Keep the space open or add something you want to finish.</p>
+                <button type="button" onClick={onAddTask}><Plus aria-hidden="true" size={15} /> Add task</button>
+              </section>
+            )}
+          </aside>
+        </div>
       )}
 
       <ConfirmActionSheet
@@ -531,15 +542,15 @@ function TaskList({
                 {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}
               </small>
             </div>
-            <div className={styles.rowEnd}>
+            <div className={itemStyles.rowEnd}>
               <span className="type-dot" data-type={task.schedulingType} aria-label={task.schedulingType} />
-              <div className={styles.actions} aria-label={`Manage ${task.title}`}>
+              <div className={itemStyles.actions} aria-label={`Manage ${task.title}`}>
                 <button type="button" onClick={() => onEditTask(task.id)} aria-label={`Edit ${task.title}`}>
                   <Pencil aria-hidden="true" size={14} />
                 </button>
                 <button
                   type="button"
-                  className={styles.danger}
+                  className={itemStyles.danger}
                   onClick={() => setDeleteTask(task)}
                   aria-label={`Delete ${task.title}`}
                 >
