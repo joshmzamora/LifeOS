@@ -18,6 +18,13 @@ describe("desktop canvas and readability", () => {
     expect(css).toContain("max-width: none !important;");
   });
 
+  it("keeps Today wide without reserving an empty desktop rail", () => {
+    const css = read("../app/desktop-web.css");
+    expect(css).toContain("--lifeos-desktop-reading: 1040px;");
+    expect(css).toContain("Hidden/optional command surfaces should never reserve an empty right rail.");
+    expect(css).not.toContain("grid-template-columns: minmax(0, 1fr) 360px;");
+  });
+
   it("keeps readable desktop palette tokens in the theme owner", () => {
     const css = read("../app/dark-theme.css");
     expect(css).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]');
