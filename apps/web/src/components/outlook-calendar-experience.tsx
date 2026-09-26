@@ -110,7 +110,7 @@ function syncToolbar(root: HTMLElement, view: CalendarView): void {
     if (button.getAttribute("aria-pressed") !== next) button.setAttribute("aria-pressed", next);
   }
 
-  const select = root.querySelector<HTMLSelectElement>('[data-outlook-view-select="true"]');
+  const select = root.querySelector('[data-outlook-view-select="true"]') as HTMLSelectElement | null;
   if (select) {
     const nextValue = root.dataset.calendarScale === "month" ? "month" : view;
     if (select.value !== nextValue) select.value = nextValue;
@@ -283,7 +283,7 @@ export function OutlookCalendarExperience() {
 
     const requestView = (view: CalendarView) => {
       const root = weekRoot();
-      const select = root?.querySelector<HTMLSelectElement>('[data-outlook-view-select="true"]');
+      const select = root?.querySelector('[data-outlook-view-select="true"]') as HTMLSelectElement | null | undefined;
       if (root?.dataset.calendarScale === "month" && select) {
         select.value = view;
         select.dispatchEvent(new Event("change", { bubbles: true }));
