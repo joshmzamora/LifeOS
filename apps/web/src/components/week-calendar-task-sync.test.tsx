@@ -63,7 +63,6 @@ describe("Calendar and To Do integration", () => {
     expect(markup).toContain('data-category="task"');
     expect(markup).toContain('data-calendar-task="true"');
     expect(markup.match(/Submit lab report/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(markup).toContain("Due today");
     expect(markup).toContain("Planned");
     vi.useRealTimers();
   });

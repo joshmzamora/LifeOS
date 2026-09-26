@@ -34,7 +34,7 @@ describe("desktop Calendar experience", () => {
     const week = read("./week-view.tsx");
     const css = read("../app/desktop-calendar-outlook-final.css");
 
-    expect(week).toContain('placeholder={calendarScale === "month" ? "Search month" : "Search week"}');
+    expect(week).toContain('placeholder={calendarScale === "month" ? "Search month" : "Search calendar"}');
     expect(week).toContain('if (event.key === "/" && !typing)');
     expect(week).toContain('".lifeos-outlook-new-event"');
     expect(css).toContain(".lifeos-outlook-search");
@@ -202,19 +202,17 @@ describe("Calendar month view", () => {
 });
 
 
-describe("Calendar day focus", () => {
-  it("expands a clicked desktop day into the full calendar canvas and returns with Week", () => {
+describe("Calendar day selection", () => {
+  it("keeps a weekday click inside the current Outlook view instead of secretly changing layout", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
+    const selectDay = week.slice(week.indexOf("function selectDay("), week.indexOf("function launchAdd("));
 
     expect(week).toContain("focusedDayIndex");
     expect(week).toContain("moveCalendarPeriod");
-    expect(week).toContain('data-day-focus={focusedDayIndex !== null || undefined}');
-    expect(week).toContain('data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}');
-    expect(week).toContain('calendarScale === "week" && focusedDayIndex !== null ? "← Week" : "Week"');
-    expect(week).toContain("taskPanelOpen && focusedDayIndex === null");
-    expect(css).toContain('.calendarShell[data-day-focus="true"] .dayColumns');
-    expect(css).toContain('[data-focus-hidden="true"]');
+    expect(selectDay).toContain("setSelectedDayIndex(index)");
+    expect(selectDay).toContain("setFocusedDayIndex(null)");
+    expect(week).toContain('data-outlook-view="day"');
+    expect(week).toContain('data-outlook-view="week"');
   });
 });
 
@@ -312,7 +310,7 @@ describe("Desktop calendar navigation state", () => {
     const scale = week.slice(week.indexOf("function changeCalendarScale"), week.indexOf("function toggleUpcomingOverlay"));
 
     expect(today).toContain('setCalendarScale("week")');
-    expect(today).toContain('setFocusedDayIndex(desktopCalendarLayout ? nextIndex : null)');
+    expect(today).toContain('setFocusedDayIndex(null)');
     expect(today).toContain('setShowUpcoming(false)');
     expect(scale).toContain('setFocusedDayIndex(null)');
     expect(scale).toContain('setShowUpcoming(false)');
@@ -327,7 +325,7 @@ describe("Desktop calendar theme contract", () => {
     expect(desktop).toContain("--outlook-canvas: var(--surface);");
     expect(desktop).toContain("--outlook-text: var(--ink);");
     expect(desktop).toContain("--outlook-grid: var(--line);");
-    expect(desktop).toContain("flex-wrap: wrap;");
+    expect(desktop).toContain("flex-wrap: nowrap;");
     expect(desktop).not.toContain("--outlook-canvas: #000000;");
     expect(weekCss).toContain("background: var(--surface-raised);");
     expect(weekCss).toContain("background: var(--surface);");
