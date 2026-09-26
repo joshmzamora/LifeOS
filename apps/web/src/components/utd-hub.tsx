@@ -31,7 +31,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { requestApplyLifeChangeProposal, requestLifeChangeProposal } from "@/lib/commands/life-change-client";
 import type { UtdFacilityStatus, UtdParkingGarage } from "@/lib/integrations/utd/campus-status";
-import type { UtdDiningLocation } from "@/lib/integrations/utd/dining";
+import type { UtdDiningDaySchedule, UtdDiningLocation } from "@/lib/integrations/utd/dining";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
   DEFAULT_UTD_HOME_PREFERENCES,
@@ -85,6 +85,7 @@ interface CampusStatusResponse {
 
 interface DiningResponse {
   openNow?: UtdDiningLocation[];
+  schedule?: UtdDiningDaySchedule[];
   unavailable?: boolean;
   message?: string | null;
 }
@@ -296,6 +297,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   const [campusPanel, setCampusPanel] = useState<CampusPanel>("overview");
   const [campus, setCampus] = useState<CampusStatusResponse>({});
   const [dining, setDining] = useState<UtdDiningLocation[]>([]);
+  const [diningSchedule, setDiningSchedule] = useState<UtdDiningDaySchedule[]>([]);
   const [diningLoaded, setDiningLoaded] = useState(false);
   const [diningUnavailable, setDiningUnavailable] = useState(false);
   const [diningMessage, setDiningMessage] = useState<string | null>(null);
@@ -338,6 +340,26 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   const favoriteDefinitions = homePreferences.favorites
     .map((id) => FAVORITES.find((favorite) => favorite.id === id))
     .filter((favorite): favorite is FavoriteDefinition => Boolean(favorite));
+  const diningHallWest = dining.find((location) => /dining hall west/i.test(location.venue)) ?? null;
+  const dallasWeekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+  }).format(now).toLowerCase();
+  const diningHallSchedule = diningSchedule
+    .find((day) => day.id === dallasWeekday)
+    ?.items.find((item) => /dining hall west/i.test(item.venue));
+  const diningHallStatus = !diningEnabled
+    ? "Dining is off"
+    : !diningLoaded
+      ? "Checking hours…"
+      : diningUnavailable
+        ? "Hours unavailable"
+        : diningHallWest
+          ? diningHallWest.closingSoon ? "Closing soon" : "Open now"
+          : "Closed now";
+  const diningHallHours = diningHallSchedule?.windows.length
+    ? diningHallSchedule.windows.join(" · ")
+    : diningHallWest?.hours ?? "Today’s hours unavailable";
 
   const openCampus = useCallback((panel: CampusPanel = "overview") => {
     setCampusPanel(panel);
@@ -397,6 +419,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       .then((body) => {
         if (controller.signal.aborted) return;
         setDining(body.openNow ?? []);
+        setDiningSchedule(body.schedule ?? []);
         setDiningUnavailable(body.unavailable === true);
         setDiningMessage(body.message ?? null);
         setDiningLoaded(true);
@@ -404,6 +427,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       .catch(() => {
         if (controller.signal.aborted) return;
         setDining([]);
+        setDiningSchedule([]);
         setDiningUnavailable(true);
         setDiningMessage("Live dining data could not be loaded.");
         setDiningLoaded(true);
@@ -499,12 +523,42 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       </nav>
 
       {section === "home" && <main className={styles.homeView}>
-        <section className={homeStyles.homeIntro}>
+        <section className={homeStyles.mobileCampusNow} aria-label="UT Dallas campus now">
+          <div className={homeStyles.mobileNowHeader}>
+            <div><span>My UTD</span><h2>Campus now</h2></div>
+            <button type="button" onClick={() => setRefreshToken((value) => value + 1)} aria-label="Refresh campus status"><RefreshCw size={14} /></button>
+          </div>
+
+          <button className={homeStyles.mobileDiningHero} type="button" onClick={() => openCampus("dining")}>
+            <span className={homeStyles.mobileDiningIcon}><Utensils size={20} /></span>
+            <span className={homeStyles.mobileDiningCopy}>
+              <small>Dining Hall West</small>
+              <strong>{diningHallStatus}</strong>
+              <em>{diningHallHours}</em>
+            </span>
+            <span className={homeStyles.mobileDiningAction}>Menu <ChevronRight size={14} /></span>
+          </button>
+
+          <div className={homeStyles.mobileHoursList} aria-label="Hours you use">
+            <a href={UREC_URL} target="_blank" rel="noreferrer">
+              <span className={homeStyles.mobileHourIcon}><Dumbbell size={17} /></span>
+              <span className={homeStyles.mobileHourCopy}><strong>Activity Center</strong><small>{activityCenter?.hoursToday ?? "Official UREC hours"}</small></span>
+              <b>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}</b>
+            </a>
+            <a href={LIBRARY_URL} target="_blank" rel="noreferrer">
+              <span className={homeStyles.mobileHourIcon}><BookOpen size={17} /></span>
+              <span className={homeStyles.mobileHourCopy}><strong>McDermott Library</strong><small>{campus.library?.hoursToday ?? "Official library hours"}</small></span>
+              <b>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}</b>
+            </a>
+          </div>
+        </section>
+
+        <section className={`${homeStyles.homeIntro} ${homeStyles.desktopHomeOnly}`}>
           <div><span className={styles.sectionEyebrow}>My UTD</span><h2>Your campus, around your day.</h2><p>LifeOS puts what matters next above the directory stuff UTD already does well.</p></div>
           <button type="button" onClick={() => setShowHomeEditor(true)}><Pencil size={13} /> Edit Home</button>
         </section>
 
-        <section className={homeStyles.nextCard} aria-label="Next LifeOS commitment">
+        <section className={`${homeStyles.nextCard} ${homeStyles.desktopHomeOnly}`} aria-label="Next LifeOS commitment">
           <div className={homeStyles.nextCopy}>
             <span>Next in LifeOS</span>
             {!lifeContextLoaded ? <strong>Checking your day…</strong> : nextCommitment ? <>
@@ -515,12 +569,12 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
           {nextCommitment && <div className={homeStyles.nextWhen} data-now={relativeCommitment(nextCommitment.start, nextCommitment.end, now) === "Now"}>{relativeCommitment(nextCommitment.start, nextCommitment.end, now)}</div>}
         </section>
 
-        <section className={styles.moduleSection}>
+        <section className={`${styles.moduleSection} ${homeStyles.desktopHomeOnly}`}>
           <div className={styles.sectionHeader}><div><span className={styles.sectionEyebrow}>Right now</span><h2>Campus at a glance</h2></div><button type="button" onClick={() => setShowHomeEditor(true)}>Customize</button></div>
           <div className={`${styles.statusGrid} ${homeStyles.glanceGrid}`}>{visibleModules.map(renderHomeModule)}</div>
         </section>
 
-        <section className={styles.moduleSection}>
+        <section className={`${styles.moduleSection} ${homeStyles.desktopHomeOnly}`}>
           <div className={styles.sectionHeader}><div><span className={styles.sectionEyebrow}>Favorites</span><h2>One tap away</h2></div></div>
           <div className={homeStyles.favoritesRow}>
             {favoriteDefinitions.map((favorite) => favorite.href
@@ -530,7 +584,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
           </div>
         </section>
 
-        <section className={styles.moduleSection}>
+        <section className={`${styles.moduleSection} ${homeStyles.desktopHomeOnly}`}>
           <div className={styles.sectionHeader}><div><span className={styles.sectionEyebrow}>Coming up</span><h2>Worth knowing about</h2></div><button type="button" onClick={() => setSection("explore")}>Explore</button></div>
           <div className={styles.compactEvents}>
             {!eventsLoaded && eventSourceKey ? <p className={styles.emptyState}>Loading campus events…</p> : eventsUnavailable ? <p className={styles.emptyState}>Campus events are temporarily unavailable.</p> : compactEventRows.length === 0 ? <p className={styles.emptyState}>No upcoming events from your enabled sources.</p> : compactEventRows.map((event) => (

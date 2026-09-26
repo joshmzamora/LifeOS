@@ -130,7 +130,7 @@
 
 .segmented button[data-active="true"] {
   background: rgba(10, 10, 10,.86);
-  color: var(--utd-green);
+  color: white;
   box-shadow: 0 2px 8px rgba(25,32,30,.06), inset 0 0 0 1px rgba(21,71,52,.08);
 }
 
@@ -817,21 +817,29 @@
 }
 
 @media (max-width: 720px) {
+  .headerActions a {
+    display: none;
+  }
+
+  .brandCopy > span {
+    display: none;
+  }
+
   .app {
     padding-bottom: calc(94px + env(safe-area-inset-bottom));
   }
 
   .appHeader {
-    min-height: 68px;
-    padding: 12px;
-    border-radius: 17px;
+    min-height: 60px;
+    padding: 10px 11px;
+    border-radius: 16px;
   }
 
   .brandMark {
-    width: 39px;
-    height: 39px;
-    border-radius: 12px 12px 12px 4px;
-    font-size: 11px;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px 11px 11px 4px;
+    font-size: 10px;
   }
 
   .brandCopy h1 {
