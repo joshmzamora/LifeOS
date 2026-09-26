@@ -33,5 +33,9 @@ describe("mobile UTD accessibility", () => {
     expect(utdHub).toContain("rankUtdHomeModules");
     expect(utdHub).toContain("Automatic order");
     expect(utdHub).toContain("Adapts automatically");
+    expect(utdHub).toContain("mobileCustomize");
+    expect(utdHome).toContain("min-height: calc(100dvh - 176px)");
+    expect(utdHome).toContain("grid-template-rows: minmax(180px, 1.5fr)");
+    expect(utdHub).not.toContain("diningHallStatus}<ChevronRight");
   });
 });
