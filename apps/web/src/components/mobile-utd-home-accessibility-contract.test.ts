@@ -33,9 +33,12 @@ describe("mobile UTD accessibility", () => {
     expect(utdHub).toContain("rankUtdHomeModules");
     expect(utdHub).toContain("Automatic order");
     expect(utdHub).toContain("Adapts automatically");
-    expect(utdHub).toContain("mobileCustomize");
+    expect(utdHub).not.toContain("mobileCustomize");
+    expect(utdHub).toContain("UTD settings");
+    expect(utdHub).toContain("rankUtdHomeModules(homePreferences, homeUsage, 5)");
     expect(utdHome).toContain("min-height: calc(100dvh - 176px)");
-    expect(utdHome).toContain("grid-template-rows: minmax(180px, 1.5fr)");
+    expect(utdHome).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(utdHome).toContain(".mobileAnswerList > :first-child");
     expect(utdHub).not.toContain("diningHallStatus}<ChevronRight");
   });
 });
