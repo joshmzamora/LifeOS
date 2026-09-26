@@ -346,189 +346,66 @@
 }
 
 @media (max-width: 720px) {
-
   .desktopHomeOnly {
     display: none !important;
   }
 
   .mobileCampusNow {
-    display: grid;
-    gap: 11px;
-    padding-top: 13px;
-  }
-
-  .mobileNowHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 1px 2px 0;
-  }
-
-  .mobileNowHeader > div > span {
     display: block;
-    margin-bottom: 2px;
-    color: var(--ink-soft);
-    font-size: 8px;
-    font-weight: 760;
-    letter-spacing: .1em;
-    text-transform: uppercase;
+    padding-top: 7px;
   }
 
-  .mobileNowHeader h2 {
-    margin: 0;
-    color: var(--ink);
-    font-size: 22px;
-    font-weight: 720;
-    letter-spacing: -.03em;
-    line-height: 1.05;
+  .mobileAnswerList {
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
 
-  .mobileNowHeader > button {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: var(--surface);
-    color: var(--ink-soft);
-  }
-
-  .mobileDiningHero {
+  .mobileAnswerList > button,
+  .mobileAnswerList > a {
     width: 100%;
-    min-height: 112px;
+    min-height: 52px;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 14px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--surface);
-    color: var(--ink);
-    text-align: left;
-    box-shadow: 0 8px 24px rgba(25,32,30,.05);
-  }
-
-  .mobileDiningIcon,
-  .mobileHourIcon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-
-  .mobileDiningIcon {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-  }
-
-  .mobileDiningCopy {
-    min-width: 0;
-    display: grid;
-    gap: 3px;
-  }
-
-  .mobileDiningCopy small {
-    color: var(--ink-soft);
-    font-size: 9px;
-    font-style: normal;
-    font-weight: 720;
-  }
-
-  .mobileDiningCopy strong {
-    overflow: hidden;
-    font-size: 20px;
-    font-weight: 740;
-    letter-spacing: -.025em;
-    line-height: 1.08;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .mobileDiningCopy em {
-    overflow: hidden;
-    color: var(--ink-soft);
-    font-size: 9px;
-    font-style: normal;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-  }
-
-  .mobileDiningAction {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    color: var(--ink-soft);
-    font-size: 9px;
-    font-weight: 720;
-  }
-
-  .mobileHoursList {
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface);
-  }
-
-  .mobileHoursList > a {
-    min-height: 68px;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    padding: 0 3px;
+    border: 0;
     border-bottom: 1px solid var(--line);
+    background: transparent;
     color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
     text-decoration: none;
   }
 
-  .mobileHoursList > a:last-child {
+  .mobileAnswerList > :last-child {
     border-bottom: 0;
   }
 
-  .mobileHourIcon {
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-  }
-
-  .mobileHourCopy {
-    min-width: 0;
-  }
-
-  .mobileHourCopy strong,
-  .mobileHourCopy small {
-    display: block;
+  .mobileAnswerList strong {
     overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .mobileHourCopy strong {
-    font-size: 11px;
-    font-weight: 700;
-  }
-
-  .mobileHourCopy small {
-    margin-top: 3px;
-    color: var(--ink-soft);
-    font-size: 8px;
-  }
-
-  .mobileHoursList b {
-    max-width: 112px;
+  .mobileAnswerList span {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
     color: var(--ink);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 740;
     text-align: right;
+    white-space: nowrap;
   }
 
-  .homeIntro {
+ {
     padding-top: 18px;
   }
 

@@ -32,6 +32,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { requestApplyLifeChangeProposal, requestLifeChangeProposal } from "@/lib/commands/life-change-client";
 import type { UtdFacilityStatus, UtdParkingGarage } from "@/lib/integrations/utd/campus-status";
 import type { UtdDiningDaySchedule, UtdDiningLocation } from "@/lib/integrations/utd/dining";
+import { isDiningServiceWindowOpen } from "@/lib/integrations/utd/dining-status";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
   DEFAULT_UTD_HOME_PREFERENCES,
@@ -252,6 +253,35 @@ function commitmentTime(start: string): string {
   return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+function campusClockMinutes(now: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return Number(values.hour ?? 0) * 60 + Number(values.minute ?? 0);
+}
+
+function parseDiningClock(value: string): number | null {
+  const match = value.trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  if (hour < 1 || hour > 12 || minute > 59) return null;
+  hour %= 12;
+  if (match[3] === "p") hour += 12;
+  return hour * 60 + minute;
+}
+
+function compactDiningTime(value: string): string {
+  const match = value.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i);
+  if (!match) return value.trim();
+  const minute = match[2] && match[2] !== "00" ? `:${match[2]}` : "";
+  return `${Number(match[1])}${minute} ${match[3].toUpperCase()}M`;
+}
+
 function ActionTile({ href, label, detail, icon, onClick }: {
   href?: string;
   label: string;
@@ -348,18 +378,28 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   const diningHallSchedule = diningSchedule
     .find((day) => day.id === dallasWeekday)
     ?.items.find((item) => /dining hall west/i.test(item.venue));
+  const diningNowMinutes = campusClockMinutes(now);
+  const activeDiningWindow = diningHallSchedule?.windows.find((window) => isDiningServiceWindowOpen(window, diningNowMinutes));
+  const nextDiningWindow = diningHallSchedule?.windows.find((window) => {
+    const [start] = window.split(/\s*[–—-]\s*/);
+    const startMinutes = parseDiningClock(start ?? "");
+    return startMinutes !== null && startMinutes > diningNowMinutes;
+  });
+  const activeDiningEnd = activeDiningWindow?.split(/\s*[–—-]\s*/)[1];
+  const nextDiningStart = nextDiningWindow?.split(/\s*[–—-]\s*/)[0];
   const diningHallStatus = !diningEnabled
-    ? "Dining is off"
+    ? "Off"
     : !diningLoaded
-      ? "Checking hours…"
+      ? "Checking…"
       : diningUnavailable
-        ? "Hours unavailable"
-        : diningHallWest
-          ? diningHallWest.closingSoon ? "Closing soon" : "Open now"
-          : "Closed now";
-  const diningHallHours = diningHallSchedule?.windows.length
-    ? diningHallSchedule.windows.join(" · ")
-    : diningHallWest?.hours ?? "Today’s hours unavailable";
+        ? "Unavailable"
+        : activeDiningEnd
+          ? `Open until ${compactDiningTime(activeDiningEnd)}`
+          : nextDiningStart
+            ? `Opens ${compactDiningTime(nextDiningStart)}`
+            : diningHallWest?.open
+              ? "Open now"
+              : "Closed today";
 
   const openCampus = useCallback((panel: CampusPanel = "overview") => {
     setCampusPanel(panel);
@@ -523,32 +563,19 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       </nav>
 
       {section === "home" && <main className={styles.homeView}>
-        <section className={homeStyles.mobileCampusNow} aria-label="UT Dallas campus now">
-          <div className={homeStyles.mobileNowHeader}>
-            <div><span>My UTD</span><h2>Campus now</h2></div>
-            <button type="button" onClick={() => setRefreshToken((value) => value + 1)} aria-label="Refresh campus status"><RefreshCw size={14} /></button>
-          </div>
-
-          <button className={homeStyles.mobileDiningHero} type="button" onClick={() => openCampus("dining")}>
-            <span className={homeStyles.mobileDiningIcon}><Utensils size={20} /></span>
-            <span className={homeStyles.mobileDiningCopy}>
-              <small>Dining Hall West</small>
-              <strong>{diningHallStatus}</strong>
-              <em>{diningHallHours}</em>
-            </span>
-            <span className={homeStyles.mobileDiningAction}>Menu <ChevronRight size={14} /></span>
-          </button>
-
-          <div className={homeStyles.mobileHoursList} aria-label="Hours you use">
+        <section className={homeStyles.mobileCampusNow} aria-label="UT Dallas quick answers">
+          <div className={homeStyles.mobileAnswerList}>
+            <button type="button" onClick={() => openCampus("dining")}>
+              <strong>Dining Hall West</strong>
+              <span>{diningHallStatus}<ChevronRight size={13} /></span>
+            </button>
             <a href={UREC_URL} target="_blank" rel="noreferrer">
-              <span className={homeStyles.mobileHourIcon}><Dumbbell size={17} /></span>
-              <span className={homeStyles.mobileHourCopy}><strong>Activity Center</strong><small>{activityCenter?.hoursToday ?? "Official UREC hours"}</small></span>
-              <b>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}</b>
+              <strong>Activity Center</strong>
+              <span>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}<ChevronRight size={13} /></span>
             </a>
             <a href={LIBRARY_URL} target="_blank" rel="noreferrer">
-              <span className={homeStyles.mobileHourIcon}><BookOpen size={17} /></span>
-              <span className={homeStyles.mobileHourCopy}><strong>McDermott Library</strong><small>{campus.library?.hoursToday ?? "Official library hours"}</small></span>
-              <b>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}</b>
+              <strong>McDermott Library</strong>
+              <span>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}<ChevronRight size={13} /></span>
             </a>
           </div>
         </section>

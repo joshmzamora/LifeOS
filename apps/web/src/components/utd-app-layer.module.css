@@ -834,20 +834,17 @@
   }
 
   .appHeader {
-    min-height: 60px;
-    padding: 10px 11px;
-    border-radius: 16px;
+    min-height: 46px;
+    padding: 6px 8px;
+    border-radius: 12px;
   }
 
   .brandMark {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px 11px 11px 4px;
-    font-size: 10px;
+    display: none;
   }
 
   .brandCopy h1 {
-    font-size: 23px;
+    font-size: 18px;
   }
 
   .headerActions {
@@ -856,22 +853,25 @@
 
   .headerActions a,
   .headerActions button {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
   }
 
   .segmented {
     position: sticky;
     top: env(safe-area-inset-top);
     z-index: 8;
-    margin-inline: -2px;
+    margin: 5px -2px 0;
+    padding: 3px;
+    border-radius: 11px;
     background: color-mix(in srgb, var(--paper) 91%, var(--paper));
-    box-shadow: 0 6px 18px rgba(25,32,30,.04);
+    box-shadow: 0 4px 12px rgba(25,32,30,.035);
   }
 
   .segmented button {
-    min-height: 40px;
+    min-height: 34px;
+    border-radius: 8px;
     font-size: 9px;
   }
 
@@ -950,17 +950,16 @@
 
   .viewTitle {
     display: block;
-    padding-top: 1px;
+    padding: 9px 1px 7px;
+  }
+
+  .viewTitle .sectionEyebrow,
+  .viewTitle p {
+    display: none;
   }
 
   .viewTitle h2 {
-    font-size: 23px;
-  }
-
-  .viewTitle p {
-    margin-top: 5px;
-    text-align: left;
-    font-size: 10px;
+    font-size: 18px;
   }
 
   .diningShell {

@@ -24,10 +24,11 @@ describe("mobile UTD accessibility", () => {
     expect(mobile).toContain("min-height: 48px;");
     expect(shell).toContain('aria-label="UTD hours summary"');
     expect(shell).toContain('aria-label="Dining Hall West status"');
-    expect(utdHub).toContain('aria-label="UT Dallas campus now"');
+    expect(utdHub).toContain('aria-label="UT Dallas quick answers"');
     expect(utdHub).toContain("Dining Hall West");
-    expect(utdHub).toContain('aria-label="Hours you use"');
-    expect(utdHome).toContain(".mobileCampusNow");
+    expect(utdHub).toContain("Activity Center");
+    expect(utdHub).toContain("McDermott Library");
+    expect(utdHome).toContain(".mobileAnswerList");
     expect(utdHome).toContain(".desktopHomeOnly");
   });
 });

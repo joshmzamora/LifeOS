@@ -416,6 +416,20 @@
 }
 
 @media (max-width: 720px) {
+  .kicker,
+  .header > div:first-child > small {
+    display: none;
+  }
+
+  .header {
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .header h2 {
+    font-size: 12px;
+  }
+
   .headerActions a {
     min-height: 40px;
   }
