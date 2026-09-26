@@ -967,17 +967,38 @@
   .groupHeading {
     font-size: 19px;
   }
+
+  .tasksDocument {
+    display: block;
+  }
+
+  .personalSection {
+    width: min(650px, 100%);
+  }
+
+  .academicBlock {
+    margin-top: 24px;
+  }
+
+  .academicDocument .section {
+    padding: 11px 12px 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 2.5%, transparent);
+  }
 }
 
 @media (min-width: 1180px) {
   .academicDocument {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
 @media (min-width: 1800px) {
   .academicDocument {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
