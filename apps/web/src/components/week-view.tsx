@@ -319,6 +319,18 @@ function weekTitle(days: Date[]): string {
   return first.toLocaleDateString("en", { month: "long", year: "numeric" });
 }
 
+function outlookWeekTitle(days: Date[]): string {
+  const first = days[0];
+  const last = days[6];
+  if (first.getFullYear() !== last.getFullYear()) {
+    return `${first.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })} – ${last.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}`;
+  }
+  if (first.getMonth() !== last.getMonth()) {
+    return `${first.toLocaleDateString("en", { month: "short", day: "numeric" })} – ${last.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}`;
+  }
+  return `${first.toLocaleDateString("en", { month: "long" })} ${first.getDate()}–${last.getDate()}, ${last.getFullYear()}`;
+}
+
 function weekRangeLabel(days: Date[]): string {
   return `${days[0].toLocaleDateString("en", { month: "short", day: "numeric" })}–${days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}`;
 }
@@ -1385,10 +1397,10 @@ export function WeekView({
           </div>
           <strong
             className="lifeos-outlook-date-title"
-            data-week-title={weekTitle(days)}
+            data-week-title={outlookWeekTitle(days)}
             data-selected-title={selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
           >
-            {calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : weekTitle(days)}
+            {calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : outlookWeekTitle(days)}
           </strong>
         </div>
       </div>

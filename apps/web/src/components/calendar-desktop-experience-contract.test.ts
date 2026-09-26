@@ -285,6 +285,16 @@ describe("Calendar-first desktop flow", () => {
     expect(theme).toContain('button.week-native-event[data-category="class"] { background: #deecf9 !important; }');
   });
 
+  it("uses Outlook week-range titles and weekday-over-date headers", () => {
+    const week = read("./week-view.tsx");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("function outlookWeekTitle");
+    expect(week).toContain("data-week-title={outlookWeekTitle(days)}");
+    expect(desktop).toContain("grid-template-rows: 15px 27px 5px;");
+    expect(desktop).toContain("background: var(--outlook-today);");
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");

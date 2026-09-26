@@ -566,8 +566,8 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-today="true"] > strong {
-    background: var(--ink) !important;
-    color: var(--surface) !important;
+    background: var(--outlook-today, var(--ink)) !important;
+    color: #fff !important;
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"] {
