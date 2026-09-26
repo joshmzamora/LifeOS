@@ -20,6 +20,10 @@
   margin: 0 0 16px;
 }
 
+.header > div {
+  min-width: 0;
+}
+
 .eyebrow {
   display: block;
   margin-bottom: 5px;
@@ -75,7 +79,9 @@
 }
 
 .tabs {
-  display: flex;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   min-height: 38px;
   align-items: end;
   gap: 4px;
@@ -165,18 +171,24 @@
   color: var(--ink);
 }
 
+.docToolbar button[data-active="true"] {
+  border-color: color-mix(in srgb, var(--ink) 24%, var(--line));
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  color: var(--ink);
+}
+
 .document,
 .academicDocument {
   min-width: 0;
 }
 
 .tasksDocument {
-  width: 100%;
-  max-width: none;
+  width: min(100%, 900px);
+  max-width: 900px;
   display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: clamp(28px, 4vw, 64px);
+  gap: 28px;
   padding: 12px 0 30px;
 }
 
@@ -190,6 +202,38 @@
   font-size: 18px;
   font-weight: 750;
   letter-spacing: -.015em;
+}
+
+.classesToggle {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 2px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.classesToggle:hover,
+.classesToggle:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.classesToggle svg {
+  transition: transform 120ms ease;
+}
+
+.classesToggle svg[data-open="true"] {
+  transform: rotate(180deg);
 }
 
 .groupHeading small {
@@ -217,7 +261,7 @@
 
 .academicBlock {
   min-width: 0;
-  margin-top: 8px;
+  margin-top: 0;
 }
 
 .academicBlock > .groupHeading {
@@ -229,6 +273,38 @@
   grid-template-columns: 1fr;
   gap: 0;
   padding: 0;
+}
+
+.emptyAcademic {
+  width: min(100%, 560px);
+  min-height: 70px;
+  display: grid;
+  gap: 3px;
+  padding: 13px 14px;
+  border: 1px dashed var(--line-dark);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.emptyAcademic:hover,
+.emptyAcademic:focus-visible {
+  border-color: var(--ink-soft);
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+}
+
+.emptyAcademic span {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.emptyAcademic small {
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .section {
@@ -551,7 +627,7 @@
 }
 
 .item[data-due-state="overdue"] .itemText small {
-  color: #fff;
+  color: #b04e35;
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -559,7 +635,7 @@
 }
 
 .item[data-due-state="today"] .itemText small {
-  color: #fff;
+  color: var(--green);
   font-weight: 700;
 }
 
@@ -913,6 +989,7 @@
 
   .header {
     min-height: 34px;
+    gap: 8px;
   }
 
   .header h1 {
@@ -920,17 +997,37 @@
   }
 
   .syncStatus {
-    max-width: 42%;
-    font-size: 10.5px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 9px;
+  }
+
+  .syncStatus > span[role="status"] {
+    width: 1px;
+    height: 1px;
+    position: absolute;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .statusDot {
+    width: 8px;
+    height: 8px;
+    flex-basis: 8px;
   }
 
   .tabs {
     min-height: 36px;
     gap: 0;
+    overflow: hidden;
   }
 
   .tabs button {
-    flex: 1;
+    width: 100%;
     min-width: 0;
     min-height: 36px;
     padding: 0 2px 7px;
@@ -942,13 +1039,15 @@
   }
 
   .docToolbar button {
-    min-height: 32px;
-    font-size: 12px;
+    min-height: 38px;
+    padding-inline: 8px;
+    font-size: 11.5px;
   }
 
   .tasksDocument {
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
     padding-top: 10px;
   }
 
@@ -958,11 +1057,16 @@
   }
 
   .academicBlock {
-    margin-top: 20px;
+    margin-top: 0;
   }
 
   .groupHeading {
+    width: 100%;
     font-size: 17px;
+  }
+
+  .classesToggle {
+    margin-left: auto;
   }
 
   .section {
@@ -986,12 +1090,13 @@
   }
 
   .item {
-    min-height: 40px;
-    grid-template-columns: 30px minmax(0, 1fr);
+    min-height: 48px;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    gap: 2px;
   }
 
   .item:has(.inlineTitle) {
-    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
   }
 
   .check {
@@ -1012,8 +1117,8 @@
 
   .addRow {
     width: 100%;
-    grid-template-columns: 28px minmax(0, 1fr) 34px;
-    min-height: 44px;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    min-height: 48px;
   }
 
   .addRow input,
@@ -1023,8 +1128,8 @@
   }
 
   .addRow button {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
   }
 
   .classComposer {
@@ -1038,7 +1143,7 @@
 
   .message {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
     left: 12px;
     max-width: none;
   }

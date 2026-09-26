@@ -24,6 +24,10 @@ describe("To Do add behavior", () => {
     expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");
     expect(simpleTodo).toContain('item === "tasks" ? "Tasks"');
     expect(simpleTodo).toContain('item === "completed" ? "Completed"');
+    expect(simpleTodo).toContain(': "Track"');
+    expect(simpleTodo).toContain("onClick={onAddDetailed}");
+    expect(simpleTodo).toContain("visibleCourses.map");
+    expect(simpleTodo).toContain("No class work pending");
     expect(simpleTodo).toContain("completedTasks.map(task => renderTask(task))");
     expect(simpleTodo).toContain('window.addEventListener("keydown", handleUndoDelete, true)');
     expect(simpleTodo).toContain('mutate("create", crypto.randomUUID(), task)');
@@ -59,9 +63,9 @@ describe("To Do add behavior", () => {
     expect(css).toContain(".deleteTask {");
     expect(css).toContain(".item:hover .deleteTask");
     expect(css).toContain(".headingAdd,");
-    expect(mobile).toContain('button[aria-label^="Delete "]');
+    expect(mobile).toContain('button[data-lifeos-task-delete="true"]');
     expect(mobile).toContain("pointer-events: auto !important;");
-    expect(mobile).toContain('[class*="headingAdd"]');
+    expect(mobile).toContain('button[data-lifeos-task-toggle="true"]');
   });
 
   it("keeps duration detail progressive in the active add-flow enhancer", () => {

@@ -13,10 +13,12 @@ describe("desktop To Do layout", () => {
 
     expect(css).toContain("width: 100%;");
     expect(css).toContain("max-width: none;");
-    expect(css).toContain("grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(css).toContain("max-width: 900px;");
     expect(css).not.toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
     expect(css).toContain("border-top: 1px solid var(--line);");
     expect(todo).not.toContain('type TodoTab = "tasks" | "roommates"');
     expect(todo).toContain('{(["tasks", "completed", "daily"] as const)');
+    expect(todo).toContain("No class work pending");
   });
 });

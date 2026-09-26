@@ -20,11 +20,13 @@ describe("iPhone LifeOS polish", () => {
   });
 
   it("keeps primary To Do rows thumb-sized", () => {
-    const css = read("../app/todo-mobile.css");
+    const mobileCss = read("../app/todo-mobile.css");
+    const featureCss = read("./simple-todo-view.module.css");
 
-    expect(css).toContain("min-height: 44px !important;");
-    expect(css).toContain("grid-template-columns: 34px minmax(0, 1fr) 34px !important;");
-    expect(css).toContain("font-size: 15px !important;");
+    expect(mobileCss).toContain("min-height: 48px !important;");
+    expect(mobileCss).toContain('button[data-lifeos-task-toggle="true"]');
+    expect(mobileCss).toContain('button[data-lifeos-task-delete="true"]');
+    expect(featureCss).toContain("grid-template-columns: 40px minmax(0, 1fr) 40px;");
   });
 
   it("keeps the bottom navigation legible without increasing its footprint", () => {

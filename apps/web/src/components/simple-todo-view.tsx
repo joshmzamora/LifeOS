@@ -3,7 +3,7 @@
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { ArrowUp, Check, Clock3, Plus, Trash2, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Clock3, GraduationCap, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
@@ -171,7 +171,7 @@ function customCourseId(name: string): string {
   return `custom-${slug}-${Date.now().toString(36)}`;
 }
 
-export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
+export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTodoViewProps) {
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useCallback(async (input: NewTaskInput, completed = false) => {
@@ -188,6 +188,7 @@ export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
   const [customCourses, setCustomCourses] = useState<CourseSection[]>([]);
   const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [addingClass, setAddingClass] = useState(false);
+  const [classesOpen, setClassesOpen] = useState(false);
   const [classDraft, setClassDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -524,6 +525,7 @@ export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
       } else {
         setDrafts(current => ({ ...current, [draftKey]: "" }));
         setActiveCourseId(draftKey);
+        setClassesOpen(false);
       }
 
       window.requestAnimationFrame(() => {
@@ -673,6 +675,9 @@ export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
     return state === "overdue" || state === "today";
   }).length;
   const activeCourseCount = [...taskModel.academic.values()].filter(courseTasks => courseTasks.length > 0).length;
+  const visibleCourses = classesOpen
+    ? courses
+    : courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 || activeCourseId === course.id);
   const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
 
@@ -688,19 +693,20 @@ export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
       <header className={styles.header}>
-        <div><span className={styles.eyebrow}>Your work</span><h1>To Do</h1><div className={styles.subtitle}>{openCount} open <span aria-hidden="true">·</span> {dueNowCount} due now <span aria-hidden="true">·</span> {activeCourseCount} active class{activeCourseCount === 1 ? "" : "es"}</div></div>
+        <div><span className={styles.eyebrow}>Your work</span><h1>To Do</h1><div className={styles.subtitle}>{openCount} open <span aria-hidden="true">·</span> {dueNowCount} due now</div></div>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="To do sections">
-        {(["tasks", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "completed" ? "Completed" : "Daily"}</button>)}
+        {(["tasks", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "completed" ? "Completed" : "Track"}</button>)}
       </div>
 
       {tab === "tasks" && (
         <div className={styles.commandBar}>
           <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
             <button type="button" onClick={focusTaskComposer} aria-keyshortcuts="N"><Plus size={14} /> Task</button>
-            <button type="button" onClick={openClassComposer}><Plus size={14} /> Class</button>
+            <button type="button" onClick={onAddDetailed}><SlidersHorizontal size={14} /> Details</button>
+            <button type="button" data-active={classesOpen || undefined} onClick={() => setClassesOpen(current => !current)}><GraduationCap size={14} /> Classes</button>
           </div>
         </div>
       )}
@@ -725,13 +731,26 @@ export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
                 <Plus aria-hidden="true" size={14} />
               </button>
             </div>
-            {renderList(personalTasks, "personal", personalDraft, "personal", "Personal", personalComposerOpen)}
+            {renderList(personalTasks, "personal", personalDraft, "personal", "Personal", personalComposerOpen || personalTasks.length === 0)}
           </section>
 
           <section className={styles.academicBlock}>
-            <div className={styles.groupHeading}><span>Academic</span>{academicOpenCount > 0 ? <small>{academicOpenCount}</small> : null}</div>
+            <div className={styles.groupHeading}>
+              <span>Classes</span>
+              {academicOpenCount > 0 ? <small>{academicOpenCount}</small> : null}
+              <button className={styles.classesToggle} type="button" aria-expanded={classesOpen} onClick={() => setClassesOpen(current => !current)}>
+                {classesOpen ? "Hide empty" : activeCourseCount > 0 ? "Choose class" : "Add class task"}
+                <ChevronDown aria-hidden="true" size={14} data-open={classesOpen || undefined} />
+              </button>
+            </div>
+            {!classesOpen && academicOpenCount === 0 ? (
+              <button className={styles.emptyAcademic} type="button" onClick={() => setClassesOpen(true)}>
+                <span>No class work pending</span>
+                <small>Choose a class only when there is something to do.</small>
+              </button>
+            ) : (
             <div className={styles.academicDocument}>
-              {courses.map(course => {
+              {visibleCourses.map(course => {
                 const list = `academic:${course.id}` as const;
                 const courseTasks = taskModel.academic.get(course.id) ?? [];
                 const remaining = courseTasks.length;
@@ -797,6 +816,7 @@ export function SimpleTodoView({ shared, workSessions }: SimpleTodoViewProps) {
                 </button>
               )}
             </div>
+            )}
           </section>
         </main>
       )}
