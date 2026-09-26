@@ -220,7 +220,7 @@ describe("Calendar day focus", () => {
 
 
 describe("Calendar-first desktop flow", () => {
-  it("opens the complete personal week with its task rail and keeps discovery opt-in", () => {
+  it("opens the complete personal week at full width and keeps side tools opt-in", () => {
     const week = read("./week-view.tsx");
     const initialState = week.slice(
       week.indexOf("if (!desktopCalendarLayout || desktopInitialFocusApplied.current) return;"),
@@ -231,8 +231,12 @@ describe("Calendar-first desktop flow", () => {
     expect(week).toContain("desktopInitialFocusApplied");
     expect(initialState).toContain("setFocusedDayIndex(null)");
     expect(initialState).toContain("setShowUpcoming(false)");
-    expect(initialState).toContain("setTaskPanelOpen(true)");
+    expect(initialState).toContain("setTaskPanelOpen(false)");
     expect(selectDay).not.toContain("setShowUpcoming(true)");
+    expect(week).toContain("useState(false)");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    expect(desktop).toContain('aside[aria-label="Discover events"]');
+    expect(desktop).toContain("position: absolute;");
   });
 
   it("keeps smart focused-day sizing for the personal schedule", () => {
