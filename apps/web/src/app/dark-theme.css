@@ -545,16 +545,29 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
     background: var(--surface-raised) !important;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button[data-active="true"],
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
+  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button[data-active="true"] {
     border-color: var(--ink) !important;
     background: var(--ink) !important;
     color: var(--paper) !important;
     box-shadow: none !important;
   }
 
+  /* Calendar selection should orient, not dominate. The old shared active rule
+     painted an entire weekday black in light mode. */
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
+    border-color: transparent !important;
+    background: color-mix(in srgb, var(--ink) 3.5%, transparent) !important;
+    color: var(--ink) !important;
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ink) 52%, transparent) !important;
+  }
+
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] * {
-    color: var(--paper) !important;
+    color: inherit !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-today="true"] > strong {
+    background: var(--ink) !important;
+    color: var(--surface) !important;
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"] {
@@ -623,5 +636,34 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
 
   html[data-lifeos-desktop-web="true"] {
     scrollbar-color: var(--line-dark) transparent;
+  }
+}
+
+
+/* Desktop Calendar light-mode polish ------------------------------------- */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
+  [data-week-calendar="true"][data-outlook-calendar="true"] [class*="dayStrip"] {
+    background: var(--surface) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
+  [data-week-calendar="true"][data-outlook-calendar="true"] [class*="timeRail"] {
+    background: #fbfbf9 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
+  [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event {
+    border-top: 1px solid var(--line) !important;
+    border-right: 1px solid var(--line) !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: color-mix(in srgb, var(--calendar-color, var(--ink)) 4.5%, var(--surface)) !important;
+    box-shadow: 0 1px 2px rgba(21, 21, 21, .045) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
+  [data-week-calendar="true"][data-outlook-calendar="true"] [class*="allDayTask"] {
+    border-color: var(--line) !important;
+    background: #fafaf8 !important;
   }
 }

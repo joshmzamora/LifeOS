@@ -239,6 +239,16 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain("position: absolute;");
   });
 
+  it("keeps desktop weekday selection subtle instead of painting the whole day black", () => {
+    const theme = read("../app/dark-theme.css");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(theme).toContain("Calendar selection should orient, not dominate");
+    expect(theme).toContain('background: color-mix(in srgb, var(--ink) 3.5%, transparent) !important;');
+    expect(desktop).toContain('button.week-native-event');
+    expect(desktop).toContain('border-radius: 6px;');
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
