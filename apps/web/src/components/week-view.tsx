@@ -4,7 +4,7 @@ import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
-import { ArrowRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
 import {
@@ -1392,25 +1392,28 @@ export function WeekView({
             {calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : outlookWeekTitle(days)}
           </strong>
           <span className="lifeos-outlook-datebar-spacer" aria-hidden="true" />
-          <select
-            className="lifeos-outlook-view-menu"
-            data-outlook-view-select="true"
-            defaultValue="week"
-            aria-label="Calendar view"
-            onChange={(event) => {
-              const next = event.target.value;
-              if (next === "month") {
-                changeCalendarScale("month");
-                return;
-              }
-              changeCalendarScale("week");
-            }}
-          >
-            <option value="day">Day</option>
-            <option value="workweek">Work week</option>
-            <option value="week">Week</option>
-            <option value="month">Month</option>
-          </select>
+          <label className="lifeos-outlook-view-menu-wrap">
+            <select
+              className="lifeos-outlook-view-menu"
+              data-outlook-view-select="true"
+              defaultValue="week"
+              aria-label="Calendar view"
+              onChange={(event) => {
+                const next = event.target.value;
+                if (next === "month") {
+                  changeCalendarScale("month");
+                  return;
+                }
+                changeCalendarScale("week");
+              }}
+            >
+              <option value="day">Day</option>
+              <option value="workweek">Work week</option>
+              <option value="week">Week</option>
+              <option value="month">Month</option>
+            </select>
+            <ChevronDown aria-hidden="true" size={14} />
+          </label>
         </div>
       </div>
 

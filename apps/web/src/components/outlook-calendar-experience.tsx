@@ -281,6 +281,17 @@ export function OutlookCalendarExperience() {
       if (root) applyView(root, view);
     };
 
+    const requestView = (view: CalendarView) => {
+      const root = weekRoot();
+      const select = root?.querySelector<HTMLSelectElement>('[data-outlook-view-select="true"]');
+      if (root?.dataset.calendarScale === "month" && select) {
+        select.value = view;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
+      setView(view);
+    };
+
     const attach = () => {
       const root = weekRoot();
       attachedRoot = root;
@@ -392,13 +403,13 @@ export function OutlookCalendarExperience() {
       if (!event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "1") {
         event.preventDefault();
-        setView("day");
+        requestView("day");
       } else if (event.key === "2") {
         event.preventDefault();
-        setView(isMobile() ? "three" : "workweek");
+        requestView(isMobile() ? "three" : "workweek");
       } else if (event.key === "3") {
         event.preventDefault();
-        setView("week");
+        requestView("week");
       }
     };
 

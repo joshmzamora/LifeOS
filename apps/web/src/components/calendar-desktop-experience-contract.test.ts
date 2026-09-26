@@ -330,6 +330,18 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain(".lifeos-outlook-datebar-spacer");
   });
 
+  it("owns the Outlook view-menu chrome and keeps keyboard view switching coherent", () => {
+    const week = read("./week-view.tsx");
+    const bridge = read("./outlook-calendar-experience.tsx");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("ChevronDown");
+    expect(week).toContain("lifeos-outlook-view-menu-wrap");
+    expect(bridge).toContain("const requestView");
+    expect(bridge).toContain('select.dispatchEvent(new Event("change", { bubbles: true }))');
+    expect(desktop).toContain("appearance: none;");
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
