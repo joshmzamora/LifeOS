@@ -326,7 +326,7 @@ function StatusCard({ label, value, detail, icon, onClick, href, live }: {
     <small>{detail}</small>
   </>;
   return href
-    ? <a className={styles.statusCard} href={href} target="_blank" rel="noreferrer">{content}</a>
+    ? <a className={styles.statusCard} href={href} target="_blank" rel="noreferrer" onClick={onClick}>{content}</a>
     : <button className={styles.statusCard} type="button" onClick={onClick}>{content}</button>;
 }
 
@@ -415,13 +415,17 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
     setHomeUsage(recordUtdHomeUsage(window.localStorage, id));
   }, []);
 
-  const openCampus = useCallback((panel: CampusPanel = "overview") => {
+  const selectCampusPanel = useCallback((panel: CampusPanel) => {
     if (panel === "dining") noteHomeUse("dining");
     if (panel === "parking") noteHomeUse("parking");
     if (panel === "transit") noteHomeUse("transit");
     setCampusPanel(panel);
-    setSection("campus");
   }, [noteHomeUse]);
+
+  const openCampus = useCallback((panel: CampusPanel = "overview") => {
+    selectCampusPanel(panel);
+    setSection("campus");
+  }, [selectCampusPanel]);
 
   const updateHomePreferences = useCallback((next: UtdHomePreferences) => {
     const saved = saveUtdHomePreferences(window.localStorage, next);
@@ -550,8 +554,8 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
     if (id === "dining") return <StatusCard key={id} label="Dining" value={diningEnabled ? diningLoaded ? `${dining.length} open` : "Loading" : "Off"} detail={dining[0]?.name ?? (diningUnavailable ? "Sources unavailable" : "Locations + menus")} icon={<Utensils size={17} />} onClick={() => openCampus("dining")} live={diningEnabled && diningLoaded && !diningUnavailable} />;
     if (id === "parking") return <StatusCard key={id} label="Parking" value={!parkingEnabled ? "Off" : preferredGarage ? `${preferredGarage.id} · ${preferredGarage.available}` : "Checking"} detail={preferredGarage ? "reported open spaces" : "PS1 · PS3 · PS4"} icon={<Car size={17} />} onClick={() => openCampus("parking")} live={parkingEnabled && campus.sources?.parking?.available} />;
     if (id === "transit") return <StatusCard key={id} label="Transit" value={!transitEnabled ? "Off" : preferredTransit?.nextDepartures?.[0] ?? "Checking"} detail={preferredTransit?.label ?? "Route 883"} icon={<Bus size={17} />} onClick={() => openCampus("transit")} live={transitEnabled && Boolean(preferredTransit?.nextDepartures?.length)} />;
-    if (id === "library") return <StatusCard key={id} label="McDermott" value={!libraryEnabled ? "Off" : facilitySummary(campus.library)} detail={campus.library?.hoursToday ?? "Official library"} icon={<BookOpen size={17} />} href={LIBRARY_URL} live={libraryEnabled && campus.sources?.library?.available} />;
-    return <StatusCard key={id} label="Activity Center" value={!recreationEnabled ? "Off" : facilitySummary(activityCenter)} detail={activityCenter?.hoursToday ?? "Official UREC"} icon={<Dumbbell size={17} />} href={UREC_URL} live={recreationEnabled && campus.sources?.recreation?.available} />;
+    if (id === "library") return <StatusCard key={id} label="McDermott" value={!libraryEnabled ? "Off" : facilitySummary(campus.library)} detail={campus.library?.hoursToday ?? "Official library"} icon={<BookOpen size={17} />} href={LIBRARY_URL} onClick={() => noteHomeUse("library")} live={libraryEnabled && campus.sources?.library?.available} />;
+    return <StatusCard key={id} label="Activity Center" value={!recreationEnabled ? "Off" : facilitySummary(activityCenter)} detail={activityCenter?.hoursToday ?? "Official UREC"} icon={<Dumbbell size={17} />} href={UREC_URL} onClick={() => noteHomeUse("recreation")} live={recreationEnabled && campus.sources?.recreation?.available} />;
   };
 
   const openFavorite = (favorite: FavoriteDefinition) => {
@@ -653,15 +657,15 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       {section === "campus" && <main className={styles.sectionView}>
         <div className={styles.viewTitle}><div><span className={styles.sectionEyebrow}>Campus</span><h2>{campusPanel === "overview" ? "Get around + get things done" : campusPanel === "dining" ? "Dining" : campusPanel === "parking" ? "Parking" : "Transit"}</h2></div><p>LifeOS keeps the fast answers here and leaves full university tools one tap away.</p></div>
         <nav className={homeStyles.campusSubnav} aria-label="Campus utilities">
-          {([ ["overview", "Overview"], ["dining", "Dining"], ["parking", "Parking"], ["transit", "Transit"] ] as Array<[CampusPanel, string]>).map(([id, label]) => <button key={id} type="button" data-active={campusPanel === id} onClick={() => setCampusPanel(id)}>{label}</button>)}
+          {([ ["overview", "Overview"], ["dining", "Dining"], ["parking", "Parking"], ["transit", "Transit"] ] as Array<[CampusPanel, string]>).map(([id, label]) => <button key={id} type="button" data-active={campusPanel === id} onClick={() => selectCampusPanel(id)}>{label}</button>)}
         </nav>
 
         {campusPanel === "overview" && <>
           <section className={`${styles.statusGrid} ${homeStyles.campusOverviewGrid}`}>
-            <StatusCard label="Dining" value={diningEnabled ? diningLoaded ? `${dining.length} open` : "Loading" : "Off"} detail={dining[0]?.name ?? "Menus + hours"} icon={<Utensils size={17} />} onClick={() => setCampusPanel("dining")} live={diningEnabled && diningLoaded && !diningUnavailable} />
-            <StatusCard label="Parking" value={!parkingEnabled ? "Off" : preferredGarage ? `${preferredGarage.id} · ${preferredGarage.available}` : "Checking"} detail="Live garage availability" icon={<Car size={17} />} onClick={() => setCampusPanel("parking")} live={parkingEnabled && campus.sources?.parking?.available} />
-            <StatusCard label="McDermott" value={!libraryEnabled ? "Off" : facilitySummary(campus.library)} detail={campus.library?.hoursToday ?? "Library"} icon={<BookOpen size={17} />} href={LIBRARY_URL} live={libraryEnabled && campus.sources?.library?.available} />
-            <StatusCard label="Activity Center" value={!recreationEnabled ? "Off" : facilitySummary(activityCenter)} detail={activityCenter?.hoursToday ?? "UREC"} icon={<Dumbbell size={17} />} href={UREC_URL} live={recreationEnabled && campus.sources?.recreation?.available} />
+            <StatusCard label="Dining" value={diningEnabled ? diningLoaded ? `${dining.length} open` : "Loading" : "Off"} detail={dining[0]?.name ?? "Menus + hours"} icon={<Utensils size={17} />} onClick={() => selectCampusPanel("dining")} live={diningEnabled && diningLoaded && !diningUnavailable} />
+            <StatusCard label="Parking" value={!parkingEnabled ? "Off" : preferredGarage ? `${preferredGarage.id} · ${preferredGarage.available}` : "Checking"} detail="Live garage availability" icon={<Car size={17} />} onClick={() => selectCampusPanel("parking")} live={parkingEnabled && campus.sources?.parking?.available} />
+            <StatusCard label="McDermott" value={!libraryEnabled ? "Off" : facilitySummary(campus.library)} detail={campus.library?.hoursToday ?? "Library"} icon={<BookOpen size={17} />} href={LIBRARY_URL} onClick={() => noteHomeUse("library")} live={libraryEnabled && campus.sources?.library?.available} />
+            <StatusCard label="Activity Center" value={!recreationEnabled ? "Off" : facilitySummary(activityCenter)} detail={activityCenter?.hoursToday ?? "UREC"} icon={<Dumbbell size={17} />} href={UREC_URL} onClick={() => noteHomeUse("recreation")} live={recreationEnabled && campus.sources?.recreation?.available} />
           </section>
           <section className={styles.moduleSection}>
             <div className={styles.sectionHeader}><div><span className={styles.sectionEyebrow}>Map</span><h2>Quick destinations</h2></div><a className={styles.inlineOfficialLink} href={CAMPUS_MAP_URL} target="_blank" rel="noreferrer">Full UTD map <ExternalLink size={11} /></a></div>
