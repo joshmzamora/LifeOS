@@ -21,7 +21,10 @@ export interface UtdHomePreferences {
   moduleOrder: UtdHomeModuleId[];
   hiddenModules: UtdHomeModuleId[];
   favorites: UtdFavoriteId[];
+  autoRank: boolean;
 }
+
+export type UtdHomeUsage = Partial<Record<UtdHomeModuleId, number>>;
 
 export interface UtdNextCommitment {
   kind: "event" | "work-session";
@@ -33,12 +36,16 @@ export interface UtdNextCommitment {
 }
 
 export const UTD_HOME_STORAGE_KEY = "lifeos.utd-home.v1";
+export const UTD_HOME_USAGE_STORAGE_KEY = "lifeos.utd-home-usage.v1";
 
 export const DEFAULT_UTD_HOME_PREFERENCES: UtdHomePreferences = {
   moduleOrder: ["dining", "parking", "transit", "library", "recreation"],
   hiddenModules: [],
   favorites: ["campus-map", "coursebook", "elearning", "galaxy"],
+  autoRank: true,
 };
+
+const MOBILE_AUTO_PRIORITY: UtdHomeModuleId[] = ["dining", "recreation", "library", "parking", "transit"];
 
 const MODULE_IDS = new Set<UtdHomeModuleId>(DEFAULT_UTD_HOME_PREFERENCES.moduleOrder);
 const FAVORITE_IDS = new Set<UtdFavoriteId>([
@@ -77,6 +84,7 @@ export function normalizeUtdHomePreferences(value: unknown): UtdHomePreferences 
     moduleOrder,
     hiddenModules: uniqueKnown(record.hiddenModules, MODULE_IDS),
     favorites: uniqueKnown(record.favorites, FAVORITE_IDS).slice(0, 8),
+    autoRank: record.autoRank !== false,
   };
 }
 
@@ -96,6 +104,44 @@ export function saveUtdHomePreferences(
   const normalized = normalizeUtdHomePreferences(value);
   storage.setItem(UTD_HOME_STORAGE_KEY, JSON.stringify(normalized));
   return normalized;
+}
+
+export function readUtdHomeUsage(storage: Pick<Storage, "getItem">): UtdHomeUsage {
+  try {
+    const raw = storage.getItem(UTD_HOME_USAGE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([id, value]) => MODULE_IDS.has(id as UtdHomeModuleId) && typeof value === "number" && Number.isFinite(value) && value >= 0),
+    ) as UtdHomeUsage;
+  } catch {
+    return {};
+  }
+}
+
+export function recordUtdHomeUsage(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  id: UtdHomeModuleId,
+): UtdHomeUsage {
+  const current = readUtdHomeUsage(storage);
+  const next = { ...current, [id]: (current[id] ?? 0) + 1 };
+  storage.setItem(UTD_HOME_USAGE_STORAGE_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function rankUtdHomeModules(
+  preferences: UtdHomePreferences,
+  usage: UtdHomeUsage,
+  limit = 3,
+): UtdHomeModuleId[] {
+  const visible = preferences.moduleOrder.filter((id) => !preferences.hiddenModules.includes(id));
+  if (!preferences.autoRank) return visible.slice(0, limit);
+  const priority = new Map(MOBILE_AUTO_PRIORITY.map((id, index) => [id, index]));
+  return [...visible].sort((left, right) => {
+    const usageDifference = (usage[right] ?? 0) - (usage[left] ?? 0);
+    if (usageDifference !== 0) return usageDifference;
+    return (priority.get(left) ?? 99) - (priority.get(right) ?? 99);
+  }).slice(0, limit);
 }
 
 function eventLocation(notes: string | undefined): string | undefined {

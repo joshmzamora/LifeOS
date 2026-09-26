@@ -5,6 +5,7 @@ import {
   moveUtdHomeModule,
   nextUtdLifeCommitment,
   normalizeUtdHomePreferences,
+  rankUtdHomeModules,
 } from "./my-utd";
 
 const NOW = new Date("2026-08-11T17:30:00-05:00");
@@ -30,6 +31,20 @@ describe("My UTD preferences", () => {
     expect(normalized.moduleOrder).toEqual(["parking", "dining", "transit", "library", "recreation"]);
     expect(normalized.hiddenModules).toEqual(["recreation"]);
     expect(normalized.favorites).toEqual(["ecsw", "coursebook"]);
+    expect(normalized.autoRank).toBe(true);
+  });
+
+  it("auto-ranks mobile answers from usage with a useful default order", () => {
+    expect(rankUtdHomeModules(DEFAULT_UTD_HOME_PREFERENCES, {})).toEqual(["dining", "recreation", "library"]);
+    expect(rankUtdHomeModules(DEFAULT_UTD_HOME_PREFERENCES, { parking: 4, transit: 2 })).toEqual(["parking", "transit", "dining"]);
+  });
+
+  it("respects manual order when automatic ranking is off", () => {
+    expect(rankUtdHomeModules({
+      ...DEFAULT_UTD_HOME_PREFERENCES,
+      moduleOrder: ["library", "recreation", "dining", "parking", "transit"],
+      autoRank: false,
+    }, { dining: 20 })).toEqual(["library", "recreation", "dining"]);
   });
 
   it("moves modules without losing the rest of the layout", () => {

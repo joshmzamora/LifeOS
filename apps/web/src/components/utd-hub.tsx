@@ -38,7 +38,10 @@ import {
   DEFAULT_UTD_HOME_PREFERENCES,
   moveUtdHomeModule,
   nextUtdLifeCommitment,
+  rankUtdHomeModules,
   readUtdHomePreferences,
+  readUtdHomeUsage,
+  recordUtdHomeUsage,
   saveUtdHomePreferences,
   type UtdFavoriteId,
   type UtdHomeModuleId,
@@ -149,6 +152,11 @@ const FAVORITES: FavoriteDefinition[] = [
 function initialHomePreferences(): UtdHomePreferences {
   if (typeof window === "undefined") return DEFAULT_UTD_HOME_PREFERENCES;
   return readUtdHomePreferences(window.localStorage);
+}
+
+function initialHomeUsage() {
+  if (typeof window === "undefined") return {};
+  return readUtdHomeUsage(window.localStorage);
 }
 
 function readAddedEvents(): Set<string> {
@@ -344,6 +352,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   const [showSources, setShowSources] = useState(false);
   const [showHomeEditor, setShowHomeEditor] = useState(false);
   const [homePreferences, setHomePreferences] = useState<UtdHomePreferences>(initialHomePreferences);
+  const [homeUsage, setHomeUsage] = useState(initialHomeUsage);
 
   const enabled = useCallback((id: string) => preferences.enabled && preferences.sourceIds.includes(id), [preferences.enabled, preferences.sourceIds]);
   const eventSourceIds = useMemo(() => UTD_INTEGRATIONS
@@ -367,6 +376,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   const publicSources = UTD_INTEGRATIONS.filter((source) => source.availability !== "requires-netid");
   const nextCommitment = useMemo(() => lifeSnapshot ? nextUtdLifeCommitment(lifeSnapshot, now) : null, [lifeSnapshot, now]);
   const visibleModules = homePreferences.moduleOrder.filter((id) => !homePreferences.hiddenModules.includes(id));
+  const mobileAnswerModules = rankUtdHomeModules(homePreferences, homeUsage);
   const favoriteDefinitions = homePreferences.favorites
     .map((id) => FAVORITES.find((favorite) => favorite.id === id))
     .filter((favorite): favorite is FavoriteDefinition => Boolean(favorite));
@@ -401,10 +411,17 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
               ? "Open now"
               : "Closed today";
 
+  const noteHomeUse = useCallback((id: UtdHomeModuleId) => {
+    setHomeUsage(recordUtdHomeUsage(window.localStorage, id));
+  }, []);
+
   const openCampus = useCallback((panel: CampusPanel = "overview") => {
+    if (panel === "dining") noteHomeUse("dining");
+    if (panel === "parking") noteHomeUse("parking");
+    if (panel === "transit") noteHomeUse("transit");
     setCampusPanel(panel);
     setSection("campus");
-  }, []);
+  }, [noteHomeUse]);
 
   const updateHomePreferences = useCallback((next: UtdHomePreferences) => {
     const saved = saveUtdHomePreferences(window.localStorage, next);
@@ -565,18 +582,13 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
       {section === "home" && <main className={styles.homeView}>
         <section className={homeStyles.mobileCampusNow} aria-label="UT Dallas quick answers">
           <div className={homeStyles.mobileAnswerList}>
-            <button type="button" onClick={() => openCampus("dining")}>
-              <strong>Dining Hall West</strong>
-              <span>{diningHallStatus}<ChevronRight size={13} /></span>
-            </button>
-            <a href={UREC_URL} target="_blank" rel="noreferrer">
-              <strong>Activity Center</strong>
-              <span>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}<ChevronRight size={13} /></span>
-            </a>
-            <a href={LIBRARY_URL} target="_blank" rel="noreferrer">
-              <strong>McDermott Library</strong>
-              <span>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}<ChevronRight size={13} /></span>
-            </a>
+            {mobileAnswerModules.map((id) => {
+              if (id === "dining") return <button key={id} type="button" onClick={() => openCampus("dining")}><strong>Dining Hall West</strong><span>{diningHallStatus}<ChevronRight size={13} /></span></button>;
+              if (id === "parking") return <button key={id} type="button" onClick={() => openCampus("parking")}><strong>{preferredGarage ? preferredGarage.id + " Parking" : "Parking"}</strong><span>{!parkingEnabled ? "Off" : preferredGarage ? preferredGarage.available + " spaces" : "Checking…"}<ChevronRight size={13} /></span></button>;
+              if (id === "transit") return <button key={id} type="button" onClick={() => openCampus("transit")}><strong>Route 883</strong><span>{!transitEnabled ? "Off" : preferredTransit?.nextDepartures?.[0] ? "Next " + preferredTransit.nextDepartures[0] : "Checking…"}<ChevronRight size={13} /></span></button>;
+              if (id === "recreation") return <a key={id} href={UREC_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("recreation")}><strong>Activity Center</strong><span>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}<ChevronRight size={13} /></span></a>;
+              return <a key={id} href={LIBRARY_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("library")}><strong>McDermott Library</strong><span>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}<ChevronRight size={13} /></span></a>;
+            })}
           </div>
         </section>
 
@@ -702,12 +714,16 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
         <section className={`${styles.sourceSheet} ${homeStyles.editorSheet}`} aria-label="Edit My UTD home">
           <div className={styles.sheetGrabber} />
           <div className={styles.sheetHeader}><div><span className={styles.sectionEyebrow}>Personalize</span><h2>Edit My UTD</h2></div><button type="button" onClick={() => setShowHomeEditor(false)}>Done</button></div>
-          <p className={homeStyles.editorLead}>Choose what appears on Home and keep your most-used UTD tools one tap away.</p>
+          <p className={homeStyles.editorLead}>Quick answers adapt to what you use. You can hide items or take over the order anytime.</p>
+          <div className={homeStyles.autoRankRow}>
+            <span><strong>Automatic order</strong><small>Quietly learns from what you open most</small></span>
+            <button type="button" data-active={homePreferences.autoRank} onClick={() => updateHomePreferences({ ...homePreferences, autoRank: !homePreferences.autoRank })}>{homePreferences.autoRank ? "On" : "Off"}</button>
+          </div>
           <div className={homeStyles.editorSection}>
             <div className={homeStyles.editorTitle}><strong>Campus at a glance</strong><button type="button" onClick={() => updateHomePreferences({ ...DEFAULT_UTD_HOME_PREFERENCES, favorites: homePreferences.favorites })}>Reset</button></div>
             {homePreferences.moduleOrder.map((id, index) => {
               const hidden = homePreferences.hiddenModules.includes(id);
-              return <div className={homeStyles.moduleEditorRow} key={id}><span>{HOME_MODULE_LABELS[id]}</span><div><button type="button" aria-label={`Move ${HOME_MODULE_LABELS[id]} up`} disabled={index === 0} onClick={() => updateHomePreferences(moveUtdHomeModule(homePreferences, id, -1))}><ChevronUp size={15} /></button><button type="button" aria-label={`Move ${HOME_MODULE_LABELS[id]} down`} disabled={index === homePreferences.moduleOrder.length - 1} onClick={() => updateHomePreferences(moveUtdHomeModule(homePreferences, id, 1))}><ChevronDown size={15} /></button><button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${HOME_MODULE_LABELS[id]}`} onClick={() => updateHomePreferences({ ...homePreferences, hiddenModules: hidden ? homePreferences.hiddenModules.filter((item) => item !== id) : [...homePreferences.hiddenModules, id] })}>{hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button></div></div>;
+              return <div className={homeStyles.moduleEditorRow} key={id}><span>{HOME_MODULE_LABELS[id]}</span><div><button type="button" aria-label={`Move ${HOME_MODULE_LABELS[id]} up`} disabled={index === 0} onClick={() => updateHomePreferences({ ...moveUtdHomeModule(homePreferences, id, -1), autoRank: false })}><ChevronUp size={15} /></button><button type="button" aria-label={`Move ${HOME_MODULE_LABELS[id]} down`} disabled={index === homePreferences.moduleOrder.length - 1} onClick={() => updateHomePreferences({ ...moveUtdHomeModule(homePreferences, id, 1), autoRank: false })}><ChevronDown size={15} /></button><button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${HOME_MODULE_LABELS[id]}`} onClick={() => updateHomePreferences({ ...homePreferences, hiddenModules: hidden ? homePreferences.hiddenModules.filter((item) => item !== id) : [...homePreferences.hiddenModules, id] })}>{hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button></div></div>;
             })}
           </div>
           <div className={homeStyles.editorSection}>
@@ -724,6 +740,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
         <section className={styles.sourceSheet} aria-label="Customize UTD sources">
           <div className={styles.sheetGrabber} />
           <div className={styles.sheetHeader}><div><span className={styles.sectionEyebrow}>Customize</span><h2>Campus sources</h2></div><button type="button" onClick={() => setShowSources(false)}>Done</button></div>
+          <button className={homeStyles.quickAnswerSettingsLink} type="button" onClick={() => { setShowSources(false); setShowHomeEditor(true); }}><span><strong>Quick answers</strong><small>{homePreferences.autoRank ? "Adapts automatically" : "Manual order"}</small></span><ChevronRight size={15} /></button>
           <div className={styles.sheetActions}><button type="button" onClick={() => onChangePreferences({ ...preferences, sourceIds: [...PUBLIC_UTD_INTEGRATION_IDS] })}>All on</button><button type="button" onClick={() => onChangePreferences({ ...preferences, sourceIds: [] })}>All off</button></div>
           <div className={styles.sourceGrid}>{publicSources.map((source) => {
             const active = preferences.sourceIds.includes(source.id);

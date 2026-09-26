@@ -228,6 +228,23 @@
   line-height: 1.5;
 }
 
+.autoRankRow,
+.quickAnswerSettingsLink { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.autoRankRow { min-height: 54px; margin-top: 12px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.autoRankRow span,
+.quickAnswerSettingsLink span { min-width: 0; }
+.autoRankRow strong,
+.autoRankRow small,
+.quickAnswerSettingsLink strong,
+.quickAnswerSettingsLink small { display: block; }
+.autoRankRow strong,
+.quickAnswerSettingsLink strong { font-size: 10px; }
+.autoRankRow small,
+.quickAnswerSettingsLink small { margin-top: 2px; color: var(--ink-soft); font-size: 8px; }
+.autoRankRow > button { min-width: 44px; min-height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); font-size: 8px; font-weight: 740; }
+.autoRankRow > button[data-active="true"] { border-color: rgba(21,71,52,.24); color: #154734; }
+.quickAnswerSettingsLink { width: 100%; min-height: 54px; margin-top: 12px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
+
 .editorSection {
   margin-top: 20px;
 }
@@ -346,21 +363,9 @@
 }
 
 @media (max-width: 720px) {
-  .desktopHomeOnly {
-    display: none !important;
-  }
-
-  .mobileCampusNow {
-    display: block;
-    padding-top: 7px;
-  }
-
-  .mobileAnswerList {
-    overflow: hidden;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-
+  .desktopHomeOnly { display: none !important; }
+  .mobileCampusNow { display: block; padding-top: 7px; }
+  .mobileAnswerList { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .mobileAnswerList > button,
   .mobileAnswerList > a {
     width: 100%;
@@ -379,84 +384,20 @@
     text-align: left;
     text-decoration: none;
   }
-
-  .mobileAnswerList > :last-child {
-    border-bottom: 0;
-  }
-
-  .mobileAnswerList strong {
-    overflow: hidden;
-    font-size: 11px;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .mobileAnswerList span {
-    min-width: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 3px;
-    color: var(--ink);
-    font-size: 10px;
-    font-weight: 740;
-    text-align: right;
-    white-space: nowrap;
-  }
-
- {
-    padding-top: 18px;
-  }
-
-  .homeIntro h2 {
-    font-size: 22px;
-  }
-
-  .homeIntro p {
-    max-width: 270px;
-    font-size: 9px;
-  }
-
-  .homeIntro > button {
-    min-height: 34px;
-    padding-inline: 9px;
-    font-size: 8px;
-  }
-
-  .nextCard {
-    min-height: 96px;
-    gap: 12px;
-    padding: 14px 0;
-  }
-
-  .nextCopy > strong {
-    font-size: 21px;
-  }
-
-  .nextCopy > p {
-    font-size: 9px;
-  }
-
-  .nextWhen {
-    padding: 5px 7px;
-    font-size: 8px;
-  }
-
-  .favoritesRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 14px;
-  }
-
-  .campusSubnav {
-    position: sticky;
-    top: calc(env(safe-area-inset-top) + 51px);
-    z-index: 7;
-  }
-
-  .favoriteEditorGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .mobileAnswerList > :last-child { border-bottom: 0; }
+  .mobileAnswerList strong { overflow: hidden; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .mobileAnswerList span { min-width: 0; display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; color: var(--ink); font-size: 10px; font-weight: 740; text-align: right; white-space: nowrap; }
+  .homeIntro { padding-top: 18px; }
+  .homeIntro h2 { font-size: 22px; }
+  .homeIntro p { max-width: 270px; font-size: 9px; }
+  .homeIntro > button { min-height: 34px; padding-inline: 9px; font-size: 8px; }
+  .nextCard { min-height: 96px; gap: 12px; padding: 14px 0; }
+  .nextCopy > strong { font-size: 21px; }
+  .nextCopy > p { font-size: 9px; }
+  .nextWhen { padding: 5px 7px; font-size: 8px; }
+  .favoritesRow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+  .campusSubnav { position: sticky; top: calc(env(safe-area-inset-top) + 51px); z-index: 7; }
+  .favoriteEditorGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 390px) {

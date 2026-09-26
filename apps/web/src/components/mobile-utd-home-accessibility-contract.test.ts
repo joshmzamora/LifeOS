@@ -30,5 +30,8 @@ describe("mobile UTD accessibility", () => {
     expect(utdHub).toContain("McDermott Library");
     expect(utdHome).toContain(".mobileAnswerList");
     expect(utdHome).toContain(".desktopHomeOnly");
+    expect(utdHub).toContain("rankUtdHomeModules");
+    expect(utdHub).toContain("Automatic order");
+    expect(utdHub).toContain("Adapts automatically");
   });
 });
