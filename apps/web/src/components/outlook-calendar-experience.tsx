@@ -114,6 +114,14 @@ function syncToolbar(root: HTMLElement, view: CalendarView): void {
 function applyView(root: HTMLElement, view: CalendarView): void {
   root.dataset.outlookCalendar = "true";
   root.dataset.outlookView = view;
+
+  const title = root.querySelector<HTMLElement>(".lifeos-outlook-date-title");
+  if (title && root.dataset.calendarScale === "week") {
+    title.textContent = view === "day"
+      ? (title.dataset.selectedTitle ?? title.textContent)
+      : (title.dataset.weekTitle ?? title.textContent);
+  }
+
   const tabs = dayTabs(root);
   const columns = dayColumns(root);
   const allDay = allDayColumns(root);
@@ -284,6 +292,12 @@ export function OutlookCalendarExperience() {
         delete button.dataset.outlookBypass;
         return;
       }
+
+      const toolbarView = button.dataset.outlookView as CalendarView | undefined;
+      if (toolbarView === "day" || toolbarView === "workweek" || toolbarView === "week") {
+        setView(toolbarView);
+      }
+
       const label = button.getAttribute("aria-label");
       if ((label !== "Previous week" && label !== "Next week") || (currentView !== "day" && currentView !== "three")) return;
       event.preventDefault();

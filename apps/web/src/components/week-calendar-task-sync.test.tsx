@@ -43,7 +43,7 @@ const SNAPSHOT: LifeOSSnapshot = {
 };
 
 describe("Calendar and To Do integration", () => {
-  it("renders one shared task as a due item, a planned time block, and a live task-rail item", () => {
+  it("renders one shared task as a due item and planned time block while the task rail stays opt-in", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
     const markup = renderToStaticMarkup(createElement(WeekView, {
@@ -59,10 +59,10 @@ describe("Calendar and To Do integration", () => {
       preferences: DEFAULT_PREFERENCES,
     }));
 
-    expect(markup).toContain("Live with To Do");
+    expect(markup).toContain('title="Tasks"');
     expect(markup).toContain('data-category="task"');
     expect(markup).toContain('data-calendar-task="true"');
-    expect(markup.match(/Submit lab report/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(markup.match(/Submit lab report/g)?.length).toBeGreaterThanOrEqual(2);
     expect(markup).toContain("Due today");
     expect(markup).toContain("Planned");
     vi.useRealTimers();

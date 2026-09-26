@@ -259,6 +259,21 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain("background-clip: content-box;");
   });
 
+  it("uses the current Outlook command hierarchy and real desktop view controls", () => {
+    const week = read("./week-view.tsx");
+    const bridge = read("./outlook-calendar-experience.tsx");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("lifeos-outlook-ribbon");
+    expect(week).toContain("lifeos-outlook-datebar");
+    expect(week).toContain('data-outlook-view="day"');
+    expect(week).toContain('data-outlook-view="workweek"');
+    expect(week).toContain('data-outlook-view="week"');
+    expect(bridge).toContain('toolbarView === "day"');
+    expect(desktop).toContain("--outlook-blue: #0f6cbd;");
+    expect(desktop).toContain("flex-wrap: nowrap;");
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
