@@ -407,7 +407,7 @@ export function WeekView({
   const [hoveredUpcomingId, setHoveredUpcomingId] = useState<string | null>(null);
   const [addingUpcomingId, setAddingUpcomingId] = useState<string | null>(null);
   const [upcomingError, setUpcomingError] = useState<string | null>(null);
-  const [taskPanelOpen, setTaskPanelOpen] = useState(true);
+  const [taskPanelOpen, setTaskPanelOpen] = useState(false);
   const [focusedDayIndex, setFocusedDayIndex] = useState<number | null>(null);
   const [taskPanelFilter, setTaskPanelFilter] = useState<"selected" | "overdue" | "unscheduled">("selected");
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
@@ -725,7 +725,7 @@ export function WeekView({
     setMode("calendar");
     setFocusedDayIndex(null);
     setShowUpcoming(false);
-    setTaskPanelOpen(true);
+    setTaskPanelOpen(false);
     setWholeDay(false);
     saveWeekMode("calendar");
     autoScrolledWeek.current = null;
