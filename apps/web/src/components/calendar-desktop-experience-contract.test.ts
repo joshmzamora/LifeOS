@@ -249,6 +249,16 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain('border-radius: 6px;');
   });
 
+  it("uses a quiet desktop calendar scrollbar without a horizontal rail", () => {
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(desktop).toContain("overflow-x: hidden;");
+    expect(desktop).toContain("overflow-y: auto;");
+    expect(desktop).toContain("scrollbar-color: transparent transparent;");
+    expect(desktop).toContain("height: 0;");
+    expect(desktop).toContain("background-clip: content-box;");
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
