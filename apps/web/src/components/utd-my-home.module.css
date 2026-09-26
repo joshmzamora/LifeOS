@@ -369,28 +369,28 @@
 
   .mobileCampusNow {
     min-height: calc(100dvh - 176px);
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    display: block;
     padding-top: 0;
   }
 
   .mobileAnswerList {
-    min-height: 0;
+    min-height: calc(100dvh - 176px);
     display: grid;
-    grid-template-rows: minmax(180px, 1.5fr) repeat(2, minmax(118px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(128px, 1.15fr) repeat(2, minmax(96px, 1fr));
+    border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
 
   .mobileAnswerList > button,
   .mobileAnswerList > a {
-    width: 100%;
     min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    gap: 9px;
-    padding: 22px 4px;
+    gap: 7px;
+    padding: 16px 12px;
     border: 0;
     border-bottom: 1px solid var(--line);
     background: transparent;
@@ -401,7 +401,18 @@
     text-decoration: none;
   }
 
-  .mobileAnswerList > :last-child {
+  .mobileAnswerList > :first-child {
+    grid-column: 1 / -1;
+    padding-inline: 4px;
+  }
+
+  .mobileAnswerList > :nth-child(2),
+  .mobileAnswerList > :nth-child(4) {
+    border-right: 1px solid var(--line);
+  }
+
+  .mobileAnswerList > :nth-child(4),
+  .mobileAnswerList > :nth-child(5) {
     border-bottom: 0;
   }
 
@@ -409,9 +420,9 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--ink-soft);
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 650;
-    letter-spacing: -.01em;
+    letter-spacing: -.005em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -420,27 +431,29 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--ink);
-    font-size: clamp(22px, 6.2vw, 30px);
+    font-size: clamp(18px, 5.2vw, 24px);
     font-weight: 720;
-    letter-spacing: -.035em;
-    line-height: 1.05;
+    letter-spacing: -.03em;
+    line-height: 1.08;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .mobileAnswerList > :first-child strong {
-    font-size: 13px;
+    font-size: 11px;
   }
 
   .mobileAnswerList > :first-child span {
-    font-size: clamp(30px, 9vw, 42px);
+    font-size: clamp(27px, 8vw, 36px);
     line-height: 1;
   }
 
-  .mobileCustomize {
-    justify-self: end;
+  .mobileSettingsLink {
+    display: block;
+    width: fit-content;
     min-height: 38px;
-    padding: 0 2px;
+    margin: 22px 0 0 auto;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--ink-soft);
