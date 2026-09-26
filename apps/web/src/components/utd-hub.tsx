@@ -376,7 +376,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   const publicSources = UTD_INTEGRATIONS.filter((source) => source.availability !== "requires-netid");
   const nextCommitment = useMemo(() => lifeSnapshot ? nextUtdLifeCommitment(lifeSnapshot, now) : null, [lifeSnapshot, now]);
   const visibleModules = homePreferences.moduleOrder.filter((id) => !homePreferences.hiddenModules.includes(id));
-  const mobileAnswerModules = rankUtdHomeModules(homePreferences, homeUsage);
+  const mobileAnswerModules = rankUtdHomeModules(homePreferences, homeUsage, 5);
   const favoriteDefinitions = homePreferences.favorites
     .map((id) => FAVORITES.find((favorite) => favorite.id === id))
     .filter((favorite): favorite is FavoriteDefinition => Boolean(favorite));
@@ -594,7 +594,6 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
               return <a key={id} href={LIBRARY_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("library")}><strong>McDermott Library</strong><span>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}</span></a>;
             })}
           </div>
-          <button className={homeStyles.mobileCustomize} type="button" onClick={() => setShowHomeEditor(true)}>Customize</button>
         </section>
 
         <section className={`${homeStyles.homeIntro} ${homeStyles.desktopHomeOnly}`}>
@@ -672,6 +671,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
             <div className={styles.sectionHeader}><div><span className={styles.sectionEyebrow}>Map</span><h2>Quick destinations</h2></div><a className={styles.inlineOfficialLink} href={CAMPUS_MAP_URL} target="_blank" rel="noreferrer">Full UTD map <ExternalLink size={11} /></a></div>
             {!mapEnabled ? <p className={styles.emptyState}>Campus Map is turned off in UTD sources.</p> : <div className={styles.destinationGrid}>{DESTINATIONS.map(([code, name]) => <a key={code} href={directionsUrl(name)} target="_blank" rel="noreferrer"><span>{code}</span><strong>{name}</strong><ChevronRight size={14} /></a>)}</div>}
           </section>
+          <button className={homeStyles.mobileSettingsLink} type="button" onClick={() => setShowSources(true)}>UTD settings</button>
         </>}
 
         {campusPanel === "dining" && <UtdDiningPanel className={styles.diningShell} enabled={diningEnabled} loaded={diningLoaded} unavailable={diningUnavailable} message={diningMessage} locations={dining} />}
