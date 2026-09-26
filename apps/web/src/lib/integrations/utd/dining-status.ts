@@ -90,17 +90,24 @@ export function reconcileDiningOpenStates(
   schedule: UtdDiningDaySchedule[],
   now = new Date(),
 ): UtdDiningLocation[] {
+  const clock = dallasClock(now);
+  const today = schedule.find((day) => day.id === clock.day);
   return locations.map((location) => {
     const scheduledOpen = scheduledDiningOpenState(location, schedule, now);
     if (scheduledOpen === undefined) return location;
+    const scheduledItem = today ? scheduleItemForLocation(location, today.items) : undefined;
 
     // Dine On Campus can report every location as closed even while the published
     // UT Dallas schedule is inside an active service window. Keep positive live
-    // signals, but do not let a blanket false override known published hours.
+    // signals, but pair the reconciled state with the official service windows
+    // instead of retaining an upstream status message that may contradict it.
     const open = location.open === true || scheduledOpen;
     return {
       ...location,
       open,
+      ...(scheduledItem && !scheduledItem.closed && scheduledItem.windows.length > 0
+        ? { hours: scheduledItem.windows.join(" · ") }
+        : {}),
       statusLabel: open ? "Open" : location.statusLabel,
     };
   });

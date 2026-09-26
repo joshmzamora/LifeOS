@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -417,7 +418,7 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
         <div className="four-part-section-heading">
           <h2>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</h2>
         </div>
-        <div className="rcw-plan-grid">
+        <div className="rcw-plan-grid" aria-label="Workout rotation">
           {gymState.routines.map((routine, index) => {
             const exercises = routine.exerciseIds
               .map((id) => library.find((exercise) => exercise.id === id))
@@ -497,6 +498,11 @@ function UtdHoursPanel({
     return matchesCampusPlace(query, `${facility.name} campus facility ${campus?.library?.id === facility.id ? "library" : "recreation"}`);
   });
   const scheduledCount = activeDay?.items.filter((item) => !item.closed).length ?? 0;
+  const viewingToday = activeDay?.id === today;
+  const openDiningCount = viewingToday
+    ? (activeDay?.items ?? []).filter((item) => liveLocationFor(item, dining?.locations ?? [])?.open === true).length
+    : scheduledCount;
+  const openFacilityCount = facilities.filter((facility) => facility.open === true).length;
   const hasResults = groupedDining.length > 0 || visibleFacilities.length > 0;
   const chooseDay = (day: UtdDiningDayId) => {
     setSelectedDay(day);
@@ -505,6 +511,10 @@ function UtdHoursPanel({
 
   return (
     <div className="utd-hours-panel">
+      <section className="hours-overview" aria-label="UTD hours summary">
+        <div><span>{viewingToday ? "Open now" : activeDay?.label ?? "Selected day"}</span><strong>{openDiningCount}</strong><small>{viewingToday ? "dining locations" : "dining locations scheduled"}</small></div>
+        <div><span>Campus facilities</span><strong>{openFacilityCount}</strong><small>open right now</small></div>
+      </section>
       <nav className={discovery.shortcuts} aria-label="UTD quick access">
         <button type="button" onClick={onOpenDining}><UtensilsCrossed size={18} aria-hidden />DHW menu</button>
         <button type="button" onClick={() => { setQuery(""); setSelectedDay(today); setFilter("open"); }}><Clock3 size={18} aria-hidden />Open now</button>
@@ -577,6 +587,13 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
   const [dietFilter, setDietFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+
+  const initialCollapsedCategories = useCallback((periods: UtdDiningMenuPeriod[], nextPeriodId: string) => {
+    if (!window.matchMedia("(max-width: 720px)").matches) return new Set<string>();
+    const period = periods.find((item) => item.id === nextPeriodId) ?? periods[0];
+    return new Set((period?.categories ?? []).slice(1).map((category) => category.id));
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 60_000);
@@ -594,14 +611,18 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
       setError("");
       if (cached) {
         setMenu(cached);
-        setPeriodId(preferredDiningMenuPeriodId(cached.periods, date) ?? "");
+        const nextPeriodId = preferredDiningMenuPeriodId(cached.periods, date) ?? "";
+        setPeriodId(nextPeriodId);
+        setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
         setFollowCurrentPeriod(true);
       }
       try {
         const body = await fetchClientViewSnapshot<MenuResponse>(cache.key, cache.url, cache);
         if (cancelled) return;
         setMenu(body);
-        setPeriodId(preferredDiningMenuPeriodId(body.periods, date) ?? "");
+        const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
+        setPeriodId(nextPeriodId);
+        setCollapsedCategories(initialCollapsedCategories(body.periods, nextPeriodId));
         setFollowCurrentPeriod(true);
       } catch (loadError) {
         if (!cancelled && !cached) setError(loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.");
@@ -611,7 +632,7 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
     };
     void load();
     return () => { cancelled = true; };
-  }, [date, location?.id]);
+  }, [date, initialCollapsedCategories, location?.id]);
 
   const resolvedPeriodId = followCurrentPeriod && menu
     ? preferredDiningMenuPeriodId(menu.periods, date, clock)
@@ -645,6 +666,7 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
   };
   const choosePeriod = (nextPeriodId: string) => {
     setPeriodId(nextPeriodId);
+    setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], nextPeriodId));
     setFollowCurrentPeriod(false);
     setMenuQuery("");
     setDietFilter("all");
@@ -657,6 +679,11 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
         <div><span>Menu for</span><strong>{dateLabel(date)}</strong><small>{new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</small></div>
         <button type="button" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18} /></button>
       </div>
+
+      <section className="dhw-location-summary" data-open={location?.open === true || undefined} aria-label="Dining Hall West status">
+        <div><span className="four-part-live-dot" data-open={location?.open === true} /><span><strong>Dining Hall West</strong><small>{location?.hours || "Live hours unavailable"}</small></span></div>
+        <b>{loadingLocations ? "Checking" : location?.open === true ? location.closingSoon ? "Closing soon" : "Open now" : location?.open === false ? "Closed now" : "Check hours"}</b>
+      </section>
 
       {loadingLocations || loading ? <LoadingRows /> : !location?.id ? (
         <div className="four-part-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Menu source is not reporting yet</strong><p>Dining Hall West was not returned by the live location feed. Check the official menu while it refreshes.</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open official menu <ArrowUpRight size={14} /></a></div>
@@ -679,10 +706,18 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
           {filteredCategories.length === 0 ? (
             <div className="four-part-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><p>Try another term or clear the dietary filter.</p><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Show the full menu</button></div>
           ) : <div className="dhw-menu-grid">
-            {filteredCategories.map((category) => <section key={category.id}>
-              <div className="dhw-category-heading"><h3>{category.name}</h3><span>{category.items.length}</span></div>
-              <div className="dhw-item-list">{category.items.map((item) => <article key={item.id}><div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div><div>{item.calories && <span>{item.calories}</span>}{item.labels.slice(0, 3).map((label) => <em key={label}>{label}</em>)}</div></article>)}</div>
-            </section>)}
+            {filteredCategories.map((category) => {
+              const collapsed = !menuQuery && dietFilter === "all" && collapsedCategories.has(category.id);
+              return <section key={category.id} data-collapsed={collapsed || undefined}>
+                <button className="dhw-category-heading" type="button" aria-expanded={!collapsed} onClick={() => setCollapsedCategories((current) => {
+                  const next = new Set(current);
+                  if (next.has(category.id)) next.delete(category.id);
+                  else next.add(category.id);
+                  return next;
+                })}><h3>{category.name}</h3><span>{category.items.length}</span><ChevronDown size={16} aria-hidden data-open={!collapsed || undefined} /></button>
+                {!collapsed && <div className="dhw-item-list">{category.items.map((item) => <article key={item.id}><div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div><div>{item.calories && <span>{item.calories}</span>}{item.labels.slice(0, 3).map((label) => <em key={label}>{label}</em>)}</div></article>)}</div>}
+              </section>;
+            })}
           </div>}
         </>
       )}
@@ -694,4 +729,3 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
 function LoadingRows() {
   return <div className="four-part-loading" aria-label="Loading live data"><span /><span /><span /></div>;
 }
-

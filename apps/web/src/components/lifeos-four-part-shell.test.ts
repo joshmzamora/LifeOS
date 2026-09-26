@@ -23,6 +23,10 @@ describe("LifeOS four-part shell", () => {
     expect(shell.match(/id: "(?:gym|hours|dining)", label:/g)).toHaveLength(3);
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab}');
+    expect(shell).toContain('aria-label="UTD campus shortcuts"');
+    expect(shell).toContain("https://map.utdallas.edu/");
+    expect(shell).toContain("https://services.utdallas.edu/transit/park/");
+    expect(shell).toContain("https://services.utdallas.edu/transit/cruiser/");
     expect(legacy).toContain('const UTD_PARTS = PARTS.filter((part) => part.id === "hours" || part.id === "dining")');
   });
 
@@ -67,6 +71,9 @@ describe("LifeOS four-part shell", () => {
   it("makes hours an open-now decision surface with direct dining access", () => {
     const shell = read("./lifeos-four-part-shell-legacy.tsx");
     expect(shell).toContain('["open", "Open now"]');
+    expect(shell).toContain('className="hours-overview"');
+    expect(shell).toContain("openDiningCount");
+    expect(shell).toContain("openFacilityCount");
     expect(shell).toContain("hours-facility-rail");
     expect(shell).toContain("onOpenDining");
     expect(shell).toContain("View menu");
@@ -78,6 +85,9 @@ describe("LifeOS four-part shell", () => {
     expect(shell).toContain("DINING_FILTERS");
     expect(shell).toContain("Gluten-friendly");
     expect(shell).toContain("matching dishes");
+    expect(shell).toContain('className="dhw-location-summary"');
+    expect(shell).toContain("collapsedCategories");
+    expect(shell).toContain("aria-expanded={!collapsed}");
   });
 
   it("keeps the five simplified destinations available in the phone navigation", () => {

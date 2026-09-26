@@ -66,6 +66,7 @@ describe("UTD dining open-now reconciliation", () => {
       ["Dining Hall West", true],
       ["Comet Pi", false],
     ]);
+    expect(reconciled.find((item) => item.venue === "Dining Hall West")?.hours).toBe("10:30 a.m. – 3:00 p.m. · 4:30 p.m. – 7:30 p.m.");
   });
 
   it("keeps a positive live status even if the normal schedule is currently closed", () => {

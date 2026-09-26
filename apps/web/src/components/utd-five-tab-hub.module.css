@@ -1,4 +1,5 @@
 .hub {
+  --utd-accent: #e87500;
   width: 100%;
   height: 100%;
   max-width: none;
@@ -9,10 +10,58 @@
   margin: 0;
   overflow: hidden;
 }
-.header { margin-bottom: 16px; }
-.header > span { display: none; }
-.header h1 { margin: 0 0 4px; font-size: var(--lifeos-title-size, 28px); font-weight: 650; line-height: 1.15; letter-spacing: -.035em; }
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.headerCopy { min-width: 0; }
+.headerCopy > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--utd-accent);
+  font-size: 10px;
+  font-weight: 780;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.header h1 { margin: 0 0 4px; font-size: var(--lifeos-title-size, 34px); font-weight: 680; line-height: 1; letter-spacing: -.045em; }
 .header p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+
+.campusLinks {
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.campusLinks a {
+  min-width: 128px;
+  min-height: 46px;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.campusLinks a:hover,
+.campusLinks a:focus-visible {
+  border-color: var(--line-dark);
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+}
+
+.campusLinks a > svg:first-child { color: var(--utd-accent); }
+.campusLinks a > svg:last-child { color: var(--ink-soft); }
+.campusLinks a span { min-width: 0; display: grid; gap: 1px; }
+.campusLinks a strong { overflow: hidden; font-size: 10.5px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
+.campusLinks a small { overflow: hidden; color: var(--ink-soft); font-size: 8.5px; text-overflow: ellipsis; white-space: nowrap; }
 
 .grid {
   position: relative;
@@ -21,7 +70,7 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -40,8 +89,8 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 50px;
+  padding: 7px 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -50,10 +99,11 @@
   touch-action: manipulation;
 }
 
-.card strong { font-size: 13px; font-weight: 600; }
-.card small { display: none; }
+.card > span { min-width: 0; display: grid; justify-items: start; gap: 1px; }
+.card strong { font-size: 12.5px; font-weight: 680; }
+.card small { display: block; color: currentColor; font-size: 8.5px; opacity: .7; }
 .card:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
-.card[data-active="true"] { background: var(--ink); color: var(--paper); }
+.card[data-active="true"] { background: var(--ink); color: var(--paper); box-shadow: inset 0 -2px var(--utd-accent); }
 .card:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: -2px; }
 
 .content {
@@ -75,8 +125,17 @@
 .content::-webkit-scrollbar { display: none; }
 
 @media (max-width: 720px) {
-  .header { margin-bottom: 12px; }
-  .grid { margin-bottom: 12px; }
+  .header { display: grid; gap: 11px; margin-bottom: 11px; }
+  .headerCopy > span { margin-bottom: 4px; font-size: 9px; }
+  .header p { max-width: 330px; font-size: 11.5px; line-height: 1.4; }
+  .campusLinks { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .campusLinks a { min-width: 0; min-height: 44px; grid-template-columns: 17px minmax(0, 1fr); gap: 5px; padding: 6px 7px; }
+  .campusLinks a > svg:last-child, .campusLinks a small { display: none; }
+  .campusLinks a strong { font-size: 9.5px; }
+  .grid { margin-bottom: 11px; }
+  .card { min-height: 46px; padding-inline: 5px; }
+  .card > span { display: block; }
+  .card small { display: none; }
   .content { padding-bottom: 16px; }
 }
 

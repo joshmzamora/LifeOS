@@ -1182,12 +1182,19 @@
   .unified-campus-view .rcw-panel,
   .unified-campus-view .utd-hours-panel,
   .unified-campus-view .dhw-panel {
+    width: 100%;
     min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+    overflow-x: hidden;
   }
 
   .unified-campus-view .rcw-summary {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
     padding: 0 2px 12px;
+    overflow: hidden;
   }
 
   .unified-campus-view .rcw-summary-copy strong {
@@ -1200,12 +1207,16 @@
   }
 
   .unified-campus-view .rcw-summary-actions {
+    width: 100%;
+    min-width: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
+    overflow: visible;
   }
 
   .unified-campus-view .rcw-summary-actions > * {
+    width: 100%;
     min-width: 0;
     min-height: 42px;
     justify-content: center;
@@ -1230,14 +1241,24 @@
   }
 
   .unified-campus-view .rcw-plan-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 7px;
+    display: flex;
+    gap: 8px;
+    padding: 0 1px 8px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
     border: 0;
   }
 
+  .unified-campus-view .rcw-plan-grid::-webkit-scrollbar {
+    display: none;
+  }
+
   .unified-campus-view .rcw-plan-grid article {
-    min-width: 0;
+    min-width: min(82vw, 320px);
+    flex: 0 0 min(82vw, 320px);
+    scroll-snap-align: start;
     padding: 12px;
     border: 1px solid var(--line);
     border-radius: 11px;
@@ -1281,6 +1302,39 @@
   .unified-campus-view .utd-hours-panel {
     display: flex;
     flex-direction: column;
+  }
+
+  body .workspace .unified-campus-view .hours-overview {
+    order: -2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .unified-campus-view .hours-overview > div {
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 9px 10px;
+  }
+
+  .unified-campus-view .hours-overview strong {
+    order: -1;
+    grid-column: auto;
+    grid-row: auto;
+    font-size: 24px;
+  }
+
+  .unified-campus-view .hours-overview span,
+  .unified-campus-view .hours-overview small {
+    font-size: 9px;
+    line-height: 1.25;
+  }
+
+  body .workspace .unified-campus-view .hours-controls {
+    order: -1;
   }
 
   .unified-campus-view nav[aria-label="UTD quick access"] {
@@ -1430,7 +1484,7 @@
   .unified-campus-view .dhw-period-tabs {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
     gap: 0;
     overflow: visible;
     border: 1px solid var(--line);
@@ -1462,6 +1516,20 @@
   .unified-campus-view .dhw-menu-tools {
     display: grid;
     gap: 8px;
+  }
+
+  .unified-campus-view .dhw-location-summary {
+    min-height: 56px;
+    padding: 9px 10px;
+  }
+
+  .unified-campus-view .dhw-location-summary strong {
+    font-size: 12.5px;
+  }
+
+  .unified-campus-view .dhw-location-summary small,
+  .unified-campus-view .dhw-location-summary b {
+    font-size: 9px;
   }
 
   .unified-campus-view .dhw-serving-summary span {
@@ -1508,7 +1576,7 @@
   }
 
   .unified-campus-view .dhw-category-heading {
-    min-height: 40px;
+    min-height: 48px;
     padding: 7px 10px;
     border-bottom: 1px solid var(--line);
   }
@@ -1528,6 +1596,10 @@
 
   .unified-campus-view .dhw-item-list article > div:last-child {
     max-width: 45%;
+  }
+
+  .unified-campus-view .dhw-source {
+    order: 99;
   }
 
   /* ---------------------------------------------------------------------- */

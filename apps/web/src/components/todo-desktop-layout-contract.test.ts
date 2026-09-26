@@ -7,14 +7,15 @@ function read(relativeUrl: string): string {
 }
 
 describe("desktop To Do layout", () => {
-  it("uses one readable task document instead of a sparse card grid", () => {
+  it("keeps personal and class work in a readable two-column document", () => {
     const css = read("./simple-todo-view.module.css");
     const todo = read("./simple-todo-view.tsx");
 
     expect(css).toContain("width: 100%;");
     expect(css).toContain("max-width: none;");
-    expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
-    expect(css).toContain("max-width: 900px;");
+    expect(css).toContain("grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);");
+    expect(css).toContain("gap: clamp(28px, 4vw, 64px);");
+    expect(css.slice(css.indexOf("@media (max-width: 700px)"))).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(css).not.toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
     expect(css).toContain("border-top: 1px solid var(--line);");
     expect(todo).not.toContain('type TodoTab = "tasks" | "roommates"');

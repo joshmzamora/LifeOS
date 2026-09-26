@@ -7,13 +7,20 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile UTD accessibility", () => {
-  it("keeps UTD phone controls touch-safe in the active secondary-surface owner", () => {
-    const css = read("../app/mobile-compat-pwa.css");
-    const utd = css.indexOf("/* UTD");
+  it("keeps the current UTD hub and feature controls touch-safe", () => {
+    const mobile = read("../app/mobile-first.css");
+    const hub = read("./utd-five-tab-hub.module.css");
+    const shell = read("./lifeos-four-part-shell-legacy.tsx");
 
-    expect(utd).toBeGreaterThan(-1);
-    expect(css.slice(utd)).toContain('data-lifeos-utd-view="true"');
-    expect(css.slice(utd)).toContain("min-height: 44px !important;");
-    expect(css.slice(utd)).toContain("min-width: 44px !important;");
+    expect(hub).toContain(".campusLinks a");
+    expect(hub).toContain("min-height: 44px;");
+    expect(mobile).toContain("scroll-snap-type: x mandatory;");
+    expect(mobile).toContain("flex: 0 0 min(82vw, 320px);");
+    expect(mobile).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(mobile).toContain("overflow: visible;");
+    expect(mobile).toContain(".unified-campus-view .dhw-category-heading");
+    expect(mobile).toContain("min-height: 48px;");
+    expect(shell).toContain('aria-label="UTD hours summary"');
+    expect(shell).toContain('aria-label="Dining Hall West status"');
   });
 });
