@@ -35,39 +35,41 @@
   }
 
   .nav {
-    height: var(--lifeos-mobile-nav-height, calc(68px + max(env(safe-area-inset-bottom), 7px)));
+    min-height: var(--lifeos-mobile-nav-height, calc(58px + env(safe-area-inset-bottom)));
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 7;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: start;
-    gap: 3px;
-    padding: 6px 5px max(6px, env(safe-area-inset-bottom));
+    gap: 0;
+    padding: 4px max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
-    border-radius: 20px;
-    background: color-mix(in srgb, var(--surface) 94%, transparent);
-    box-shadow: 0 10px 30px rgba(20, 32, 27, .12);
-    backdrop-filter: blur(20px) saturate(135%);
-    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
+    box-shadow: 0 -4px 14px rgba(20, 32, 27, .055);
+    backdrop-filter: blur(18px) saturate(125%);
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
     pointer-events: auto;
     transition: transform 180ms ease, opacity 150ms ease;
   }
 
   .item {
     min-width: 0;
-    min-height: 50px;
+    min-height: 49px;
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 2px 1px;
+    gap: 2px;
+    padding: 2px 1px 1px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 0;
     background: transparent;
     color: var(--ink-soft);
     cursor: pointer;
@@ -93,8 +95,20 @@
   }
 
   .item[data-active="true"] {
-    background: color-mix(in srgb, var(--green-soft) 66%, transparent);
+    background: transparent;
     color: var(--green);
+  }
+
+  .item[data-active="true"]::before {
+    content: "";
+    width: 18px;
+    height: 2px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-radius: 999px;
+    background: currentColor;
+    transform: translateX(-50%);
   }
 
   .item:active {
@@ -103,7 +117,7 @@
 
   .drawerBackdrop {
     position: fixed;
-    inset: 0 0 calc(var(--lifeos-mobile-nav-height, 68px) + 12px);
+    inset: 0 0 var(--lifeos-mobile-nav-height, calc(58px + env(safe-area-inset-bottom)));
     z-index: 4;
     padding: 0;
     border: 0;
@@ -119,7 +133,7 @@
     position: fixed;
     left: 10px;
     right: 10px;
-    bottom: calc(var(--lifeos-mobile-nav-height, 68px) + max(18px, env(safe-area-inset-bottom)));
+    bottom: calc(var(--lifeos-mobile-nav-height, calc(58px + env(safe-area-inset-bottom))) + 10px);
     z-index: 6;
     overflow: hidden auto;
     border: 1px solid color-mix(in srgb, var(--line-dark) 52%, transparent);
