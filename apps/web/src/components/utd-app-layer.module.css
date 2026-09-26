@@ -130,7 +130,7 @@
 
 .segmented button[data-active="true"] {
   background: rgba(10, 10, 10,.86);
-  color: white;
+  color: var(--utd-green);
   box-shadow: 0 2px 8px rgba(25,32,30,.06), inset 0 0 0 1px rgba(21,71,52,.08);
 }
 
@@ -819,6 +819,10 @@
 @media (max-width: 720px) {
   .headerActions a {
     display: none;
+  }
+
+  .segmented button[data-active="true"] {
+    color: white;
   }
 
   .brandCopy > span {

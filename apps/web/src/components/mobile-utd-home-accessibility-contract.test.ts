@@ -11,6 +11,8 @@ describe("mobile UTD accessibility", () => {
     const mobile = read("../app/mobile-first.css");
     const hub = read("./utd-five-tab-hub.module.css");
     const shell = read("./lifeos-four-part-shell-legacy.tsx");
+    const utdHub = read("./utd-hub.tsx");
+    const utdHome = read("./utd-my-home.module.css");
 
     expect(hub).toContain(".campusLinks a");
     expect(hub).toContain("min-height: 44px;");
@@ -22,5 +24,10 @@ describe("mobile UTD accessibility", () => {
     expect(mobile).toContain("min-height: 48px;");
     expect(shell).toContain('aria-label="UTD hours summary"');
     expect(shell).toContain('aria-label="Dining Hall West status"');
+    expect(utdHub).toContain('aria-label="UT Dallas campus now"');
+    expect(utdHub).toContain("Dining Hall West");
+    expect(utdHub).toContain('aria-label="Hours you use"');
+    expect(utdHome).toContain(".mobileCampusNow");
+    expect(utdHome).toContain(".desktopHomeOnly");
   });
 });
