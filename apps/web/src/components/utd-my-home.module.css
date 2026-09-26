@@ -2,6 +2,10 @@
   display: none;
 }
 
+.mobileSettingsLink {
+  display: none;
+}
+
 .homeIntro {
   display: flex;
   align-items: flex-start;
