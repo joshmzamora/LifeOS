@@ -109,6 +109,12 @@ function syncToolbar(root: HTMLElement, view: CalendarView): void {
     if (button.dataset.active !== next) button.dataset.active = next;
     if (button.getAttribute("aria-pressed") !== next) button.setAttribute("aria-pressed", next);
   }
+
+  const select = root.querySelector<HTMLSelectElement>('[data-outlook-view-select="true"]');
+  if (select) {
+    const nextValue = root.dataset.calendarScale === "month" ? "month" : view;
+    if (select.value !== nextValue) select.value = nextValue;
+  }
 }
 
 function applyView(root: HTMLElement, view: CalendarView): void {
@@ -306,6 +312,14 @@ export function OutlookCalendarExperience() {
       moveSelectedDays(root, direction * (currentView === "three" ? 3 : 1), currentView);
     };
 
+    const onChangeCapture = (event: Event) => {
+      const root = attachedRoot;
+      if (!root || !(event.target instanceof HTMLSelectElement) || !root.contains(event.target)) return;
+      if (event.target.dataset.outlookViewSelect !== "true") return;
+      const view = event.target.value as CalendarView | "month";
+      if (view === "day" || view === "workweek" || view === "week") setView(view);
+    };
+
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button > 0 || !(event.target instanceof HTMLElement)) return;
       const root = attachedRoot;
@@ -401,11 +415,12 @@ export function OutlookCalendarExperience() {
     const observer = new MutationObserver((mutations) => {
       const root = weekRoot();
       if (root !== attachedRoot) return attach();
-      if (root && mutations.some((item) => item.type === "childList" || item.attributeName === "aria-pressed")) applyView(root, currentView);
+      if (root && mutations.some((item) => item.type === "childList" || item.attributeName === "aria-pressed" || item.attributeName === "data-calendar-scale")) applyView(root, currentView);
     });
 
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed", "data-calendar-scale"] });
     document.addEventListener("click", onClickCapture, true);
+    document.addEventListener("change", onChangeCapture, true);
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointermove", onPointerMove, { capture: true, passive: false });
     document.addEventListener("pointerup", onPointerUp, true);
@@ -419,6 +434,7 @@ export function OutlookCalendarExperience() {
       observer.disconnect();
       clearDraft(gesture);
       document.removeEventListener("click", onClickCapture, true);
+      document.removeEventListener("change", onChangeCapture, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("pointerup", onPointerUp, true);

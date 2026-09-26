@@ -1347,20 +1347,9 @@ export function WeekView({
     <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-outlook-calendar="true" data-calendar-scale={calendarScale} data-week-direction={weekDirection ?? undefined}>
       <div className="lifeos-outlook-calendar-toolbar" aria-label="Calendar commands">
         <div className="lifeos-outlook-ribbon" role="toolbar" aria-label="Calendar Home">
-          <div className="lifeos-outlook-command-group" data-label="New">
-            <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)}>
-              <span className="lifeos-outlook-command-icon" aria-hidden="true"><Plus size={17} /></span>
-              <span>New event</span>
-            </button>
-          </div>
-          <div className="lifeos-outlook-command-group" data-label="Arrange">
-            <div className="lifeos-outlook-view-switch" role="group" aria-label="Calendar view">
-              <button className="lifeos-outlook-view-label" data-outlook-view="day" type="button" onClick={() => changeCalendarScale("week")} aria-pressed="false"><span className="lifeos-outlook-view-icon" data-view="day" aria-hidden="true" /><span>Day</span></button>
-              <button className="lifeos-outlook-view-label" data-outlook-view="workweek" type="button" onClick={() => changeCalendarScale("week")} aria-pressed="false"><span className="lifeos-outlook-view-icon" data-view="workweek" aria-hidden="true" /><span>Work week</span></button>
-              <button className="lifeos-outlook-view-label" data-outlook-view="week" type="button" onClick={() => changeCalendarScale("week")} aria-pressed="false"><span className="lifeos-outlook-view-icon" data-view="week" aria-hidden="true" /><span>Week</span></button>
-              <button className="lifeos-outlook-view-label" data-active={calendarScale === "month" || undefined} type="button" onClick={() => changeCalendarScale("month")} aria-label="Month view"><span className="lifeos-outlook-view-icon" data-view="month" aria-hidden="true" /><span>Month</span></button>
-            </div>
-          </div>
+          <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)}>
+            <Plus aria-hidden="true" size={16} /> New event
+          </button>
           <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
           <div className="lifeos-outlook-search" data-active={Boolean(calendarSearch) || undefined}>
             <Search aria-hidden="true" size={15} />
@@ -1402,6 +1391,26 @@ export function WeekView({
           >
             {calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : outlookWeekTitle(days)}
           </strong>
+          <span className="lifeos-outlook-datebar-spacer" aria-hidden="true" />
+          <select
+            className="lifeos-outlook-view-menu"
+            data-outlook-view-select="true"
+            defaultValue="week"
+            aria-label="Calendar view"
+            onChange={(event) => {
+              const next = event.target.value;
+              if (next === "month") {
+                changeCalendarScale("month");
+                return;
+              }
+              changeCalendarScale("week");
+            }}
+          >
+            <option value="day">Day</option>
+            <option value="workweek">Work week</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
+          </select>
         </div>
       </div>
 

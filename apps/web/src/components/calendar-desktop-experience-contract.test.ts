@@ -211,8 +211,8 @@ describe("Calendar day selection", () => {
     expect(week).toContain("moveCalendarPeriod");
     expect(selectDay).toContain("setSelectedDayIndex(index)");
     expect(selectDay).toContain("setFocusedDayIndex(null)");
-    expect(week).toContain('data-outlook-view="day"');
-    expect(week).toContain('data-outlook-view="week"');
+    expect(week).toContain('<option value="day">Day</option>');
+    expect(week).toContain('<option value="week">Week</option>');
   });
 });
 
@@ -264,10 +264,12 @@ describe("Calendar-first desktop flow", () => {
 
     expect(week).toContain("lifeos-outlook-ribbon");
     expect(week).toContain("lifeos-outlook-datebar");
-    expect(week).toContain('data-outlook-view="day"');
-    expect(week).toContain('data-outlook-view="workweek"');
-    expect(week).toContain('data-outlook-view="week"');
-    expect(bridge).toContain('toolbarView === "day"');
+    expect(week).toContain('data-outlook-view-select="true"');
+    expect(week).toContain('<option value="day">Day</option>');
+    expect(week).toContain('<option value="workweek">Work week</option>');
+    expect(week).toContain('<option value="week">Week</option>');
+    expect(week).toContain('<option value="month">Month</option>');
+    expect(bridge).toContain("onChangeCapture");
     expect(desktop).toContain("--outlook-blue: #0f6cbd;");
     expect(desktop).toContain("flex-wrap: nowrap;");
   });
@@ -277,11 +279,10 @@ describe("Calendar-first desktop flow", () => {
     const desktop = read("../app/desktop-calendar-outlook-final.css");
     const theme = read("../app/dark-theme.css");
 
-    expect(week).toContain('data-label="New"');
-    expect(week).toContain('data-label="Arrange"');
-    expect(week).toContain("lifeos-outlook-view-icon");
-    expect(desktop).toContain("grid-template-rows: 66px 44px;");
-    expect(desktop).toContain('[data-view="month"]::after');
+    expect(week).toContain("lifeos-outlook-new-event");
+    expect(week).toContain('data-outlook-view-select="true"');
+    expect(desktop).toContain("grid-template-rows: 44px 44px;");
+    expect(desktop).toContain(".lifeos-outlook-view-menu");
     expect(theme).toContain('button.week-native-event[data-category="class"] { background: #deecf9 !important; }');
   });
 
@@ -315,6 +316,18 @@ describe("Calendar-first desktop flow", () => {
     expect(moduleCss).toContain(".nowTimeLabel");
     expect(desktop).toContain('[data-past="true"]');
     expect(desktop).toContain(".week-native-event-preview-head");
+  });
+
+  it("uses the current New Outlook top-right view dropdown", () => {
+    const week = read("./week-view.tsx");
+    const bridge = read("./outlook-calendar-experience.tsx");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain('className="lifeos-outlook-view-menu"');
+    expect(week).toContain('defaultValue="week"');
+    expect(bridge).toContain('data-outlook-view-select="true"');
+    expect(bridge).toContain('"data-calendar-scale"');
+    expect(desktop).toContain(".lifeos-outlook-datebar-spacer");
   });
 
   it("keeps smart focused-day sizing for the personal schedule", () => {
