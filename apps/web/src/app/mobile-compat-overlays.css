@@ -384,13 +384,13 @@
   html[data-lifeos-standalone="true"] {
     --lifeos-mobile-gutter: 14px;
     --lifeos-mobile-control: 44px;
-    --lifeos-mobile-nav-height: calc(68px + max(env(safe-area-inset-bottom), 7px));
+    --lifeos-mobile-nav-height: calc(58px + env(safe-area-inset-bottom));
   }
 
   html[data-lifeos-standalone="true"] .workspace {
     padding-inline: var(--lifeos-mobile-gutter) !important;
-    padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important;
-    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
   }
 
   /* Never allow the legacy tab bar to paint under the unified navigation. */
@@ -404,17 +404,21 @@
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
     nav[aria-label="Primary navigation"]:not(.primary-nav) {
     min-height: var(--lifeos-mobile-nav-height) !important;
-    padding: 3px 4px !important;
-    border-radius: 18px !important;
-    box-shadow: 0 5px 16px rgba(20, 32, 27, .06) !important;
+    padding: 4px max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -4px 14px rgba(20, 32, 27, .055) !important;
   }
 
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
     nav[aria-label="Primary navigation"]:not(.primary-nav) > button {
-    min-height: 50px !important;
+    min-height: 49px !important;
     gap: 2px !important;
-    padding: 2px 2px 5px !important;
-    border-radius: 14px !important;
+    padding: 2px 2px 1px !important;
+    border-radius: 0 !important;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] .mobile-quick-add {
+    display: none !important;
   }
 
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
