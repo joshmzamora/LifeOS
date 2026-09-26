@@ -1459,6 +1459,7 @@ export function WeekView({
                     className={weekStyles.monthDay}
                     data-outside-month={outsideMonth || undefined}
                     data-today={isSameLocalDay(day, now) || undefined}
+                    data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
                     data-selected={selected || undefined}
                     key={day.toISOString()}
                     onDoubleClick={(event) => {
@@ -1551,6 +1552,7 @@ export function WeekView({
                     className={weekStyles.dayTab}
                     data-selected={index === selectedDayIndex}
                     data-today={isSameLocalDay(day, now)}
+                    data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
                     data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                     data-focused={focusedDayIndex === index || undefined}
                     aria-pressed={index === selectedDayIndex}
@@ -1571,7 +1573,7 @@ export function WeekView({
             || dueTasksByDay.some((tasksForDay) => tasksForDay.length > 0)
             || (renderUpcomingInGrid && showUpcoming && upcomingByDay.some((events) => events.some((event) => event.allDay)))) && (
             <div className={weekStyles.allDayRail}>
-              <span className={weekStyles.allDayLabel}>all-day</span>
+              <span className={weekStyles.allDayLabel}>All day</span>
               <div className={weekStyles.allDayColumns}>
                 {days.map((day, index) => {
                   const dayKey = day.toDateString();
@@ -1583,7 +1585,7 @@ export function WeekView({
                   const visibleTasks = expanded ? dueTasks : dueTasks.slice(0, remainingSlots);
                   const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
                   return (
-                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
+                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
                       {renderUpcomingInGrid && showUpcoming && (upcomingByDay[index] ?? []).filter((event) => event.allDay).slice(0, 1).map((event) => (
                         <div key={`upcoming-all-day-${event.externalId}`} className={weekStyles.upcomingAllDayGhost} title={event.title}>
                           <button type="button" className={weekStyles.upcomingGhostMain} onClick={() => setSelectedUpcoming(event)}>
@@ -1642,12 +1644,22 @@ export function WeekView({
               <div ref={dayColumns} className={weekStyles.dayColumns}>
                 {days.map((day, index) => {
                   const timedEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
+                  const hiddenEarlierCount = timedEntries.filter((entry) => {
+                    const endMinute = entry.end.toDateString() === entry.start.toDateString()
+                      ? entry.end.getHours() * 60 + entry.end.getMinutes()
+                      : 24 * 60;
+                    return endMinute <= visibleWindow.startMinute;
+                  }).length;
+                  const hiddenLaterCount = timedEntries.filter((entry) => (
+                    entry.start.getHours() * 60 + entry.start.getMinutes() >= visibleWindow.endMinute
+                  )).length;
                   const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow, hourHeight) : null;
                   return (
                     <div
                       className={weekStyles.dayColumn}
                       data-selected={index === selectedDayIndex}
                       data-today={isSameLocalDay(day, now)}
+                      data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
                       data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                       data-focused={focusedDayIndex === index || undefined}
                       data-upcoming-split={renderUpcomingInGrid && focusedDayIndex === index && showUpcoming && (((upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0) || ((upcomingTimedLayoutByDay[index]?.overflows.length ?? 0) > 0)) || undefined}
@@ -1663,6 +1675,38 @@ export function WeekView({
                       }}
                       aria-label={`${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })} timeline. Click and drag, double-click, or touch and hold empty time to add an event.`}
                     >
+                      {hiddenEarlierCount > 0 && (
+                        <button
+                          type="button"
+                          className="lifeos-outlook-overflow-badge"
+                          data-position="earlier"
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setWholeDay(true);
+                            autoScrolledWeek.current = null;
+                          }}
+                          aria-label={`Show ${hiddenEarlierCount} earlier calendar item${hiddenEarlierCount === 1 ? "" : "s"}`}
+                        >
+                          ↑ {hiddenEarlierCount} earlier
+                        </button>
+                      )}
+                      {hiddenLaterCount > 0 && (
+                        <button
+                          type="button"
+                          className="lifeos-outlook-overflow-badge"
+                          data-position="later"
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setWholeDay(true);
+                            autoScrolledWeek.current = null;
+                          }}
+                          aria-label={`Show ${hiddenLaterCount} later calendar item${hiddenLaterCount === 1 ? "" : "s"}`}
+                        >
+                          {hiddenLaterCount} later ↓
+                        </button>
+                      )}
                       {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
                       {slotDraft?.dayKey === day.toDateString() && <div className={weekStyles.slotCreateDraft} style={{ top: slotDraft.top, height: slotDraft.height }} aria-live="polite"><strong>New event</strong><span>{formatTime(slotDraft.start, preferences.timeFormat)}–{formatTime(slotDraft.end, preferences.timeFormat)}</span></div>}
                       {renderUpcomingInGrid && showUpcoming && (upcomingTimedLayoutByDay[index]?.layouts ?? []).map(({ event, lane, laneCount }) => {

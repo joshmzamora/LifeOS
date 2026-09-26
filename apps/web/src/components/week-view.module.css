@@ -385,6 +385,21 @@
   transform: translateY(3px);
 }
 
+.nowTimeLabel {
+  position: absolute;
+  right: 4px;
+  z-index: 12;
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
 .dayColumns {
   height: 100%;
   margin-left: var(--week-time-width);

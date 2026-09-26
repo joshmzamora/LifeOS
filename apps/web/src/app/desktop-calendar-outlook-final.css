@@ -754,6 +754,65 @@ html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outl
     background-color: color-mix(in srgb, var(--outlook-today) 3.5%, var(--outlook-canvas));
   }
 
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-past="true"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="allDayColumn"][data-past="true"],
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayColumn"][data-past="true"] {
+    background-color: color-mix(in srgb, var(--outlook-muted) 4.5%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] section[class*="calendarShell"] [class*="dayTab"][data-past="true"] {
+    color: color-mix(in srgb, var(--outlook-text) 74%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthDay"][data-past="true"]:not([data-today="true"]) {
+    background: color-mix(in srgb, var(--outlook-muted) 4%, var(--outlook-canvas));
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowTimeLabel"] {
+    right: 3px;
+    z-index: 24;
+    padding: 2px 4px;
+    border-radius: 3px;
+    background: var(--outlook-today);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 650;
+    box-shadow: 0 0 0 1px var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-overflow-badge {
+    min-width: 0;
+    height: 20px;
+    position: absolute;
+    left: 50%;
+    z-index: 18;
+    padding: 0 6px;
+    border: 1px solid color-mix(in srgb, var(--outlook-blue) 28%, var(--outlook-grid));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--outlook-blue) 8%, var(--outlook-canvas));
+    color: var(--outlook-blue);
+    font: inherit;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    cursor: pointer;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-overflow-badge[data-position="earlier"] {
+    top: 4px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-overflow-badge[data-position="later"] {
+    bottom: 5px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-overflow-badge:hover {
+    border-color: var(--outlook-blue);
+    background: #e5f1fb;
+  }
+
   /* Events ------------------------------------------------------------- */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] button.week-native-event {
     gap: 1px;
@@ -826,13 +885,117 @@ html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outl
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowLine"] {
     height: 2px;
     background: var(--outlook-today);
-    box-shadow: none;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--outlook-today) 14%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="nowLine"] span {
     width: 8px;
     height: 8px;
     background: var(--outlook-today);
+  }
+
+  /* Outlook-style event details card ----------------------------------- */
+  html[data-lifeos-desktop-web="true"] body dialog.week-native-event-preview {
+    width: min(420px, calc(100% - 40px)) !important;
+    padding: 16px !important;
+    border: 1px solid var(--outlook-grid-strong) !important;
+    border-radius: 8px !important;
+    background: var(--outlook-canvas) !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .16) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-head {
+    display: grid;
+    grid-template-columns: 4px minmax(0, 1fr) 28px;
+    align-items: start;
+    gap: 10px;
+    margin: 0 0 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-head > span {
+    width: 4px;
+    height: 100%;
+    min-height: 42px;
+    border-radius: 2px;
+    background: var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-head small {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--outlook-muted);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-head strong {
+    display: block;
+    color: var(--outlook-text);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-head > button {
+    width: 28px;
+    height: 28px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--outlook-muted);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-head > button:hover {
+    background: var(--outlook-hover);
+    color: var(--outlook-text);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-time {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    margin: 0 0 10px;
+    color: var(--outlook-text);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-time span {
+    color: var(--outlook-muted);
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-meta {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-meta span {
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: var(--outlook-hover);
+    color: var(--outlook-muted);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-hint {
+    color: var(--outlook-muted);
+    font-size: 10px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .week-native-event-preview-edit {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--outlook-blue);
+    border-radius: 4px;
+    background: var(--outlook-blue);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
   }
 
   /* Outlook's desktop calendar does not append a selected-day card under the

@@ -301,7 +301,20 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain('border-left: 1px solid var(--outlook-grid-strong);');
     expect(desktop).toContain('[class*="taskPanelFilters"] button[data-active="true"]');
     expect(desktop).toContain("box-shadow: inset 0 -2px 0 var(--outlook-blue);");
-    expect(desktop).toContain('[class*="discoveryHeader"] h2');
+    expect(desktop).toContain(':is([class*="taskPanelHeader"], [class*="discoveryHeader"]) h2');
+  });
+
+  it("implements Outlook new-look time focus, past-day shading, and hidden-meeting badges", () => {
+    const week = read("./week-view.tsx");
+    const moduleCss = read("./week-view.module.css");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(week).toContain("data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}");
+    expect(week).toContain("lifeos-outlook-overflow-badge");
+    expect(week).toContain(">All day<");
+    expect(moduleCss).toContain(".nowTimeLabel");
+    expect(desktop).toContain('[data-past="true"]');
+    expect(desktop).toContain(".week-native-event-preview-head");
   });
 
   it("keeps smart focused-day sizing for the personal schedule", () => {
