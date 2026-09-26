@@ -587,13 +587,14 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
         <section className={homeStyles.mobileCampusNow} aria-label="UT Dallas quick answers">
           <div className={homeStyles.mobileAnswerList}>
             {mobileAnswerModules.map((id) => {
-              if (id === "dining") return <button key={id} type="button" onClick={() => openCampus("dining")}><strong>Dining Hall West</strong><span>{diningHallStatus}<ChevronRight size={13} /></span></button>;
-              if (id === "parking") return <button key={id} type="button" onClick={() => openCampus("parking")}><strong>{preferredGarage ? preferredGarage.id + " Parking" : "Parking"}</strong><span>{!parkingEnabled ? "Off" : preferredGarage ? preferredGarage.available + " spaces" : "Checking…"}<ChevronRight size={13} /></span></button>;
-              if (id === "transit") return <button key={id} type="button" onClick={() => openCampus("transit")}><strong>Route 883</strong><span>{!transitEnabled ? "Off" : preferredTransit?.nextDepartures?.[0] ? "Next " + preferredTransit.nextDepartures[0] : "Checking…"}<ChevronRight size={13} /></span></button>;
-              if (id === "recreation") return <a key={id} href={UREC_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("recreation")}><strong>Activity Center</strong><span>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}<ChevronRight size={13} /></span></a>;
-              return <a key={id} href={LIBRARY_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("library")}><strong>McDermott Library</strong><span>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}<ChevronRight size={13} /></span></a>;
+              if (id === "dining") return <button key={id} type="button" onClick={() => openCampus("dining")}><strong>Dining Hall West</strong><span>{diningHallStatus}</span></button>;
+              if (id === "parking") return <button key={id} type="button" onClick={() => openCampus("parking")}><strong>{preferredGarage ? preferredGarage.id + " Parking" : "Parking"}</strong><span>{!parkingEnabled ? "Off" : preferredGarage ? preferredGarage.available + " spaces" : "Checking…"}</span></button>;
+              if (id === "transit") return <button key={id} type="button" onClick={() => openCampus("transit")}><strong>Route 883</strong><span>{!transitEnabled ? "Off" : preferredTransit?.nextDepartures?.[0] ? "Next " + preferredTransit.nextDepartures[0] : "Checking…"}</span></button>;
+              if (id === "recreation") return <a key={id} href={UREC_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("recreation")}><strong>Activity Center</strong><span>{!recreationEnabled ? "Off" : facilitySummary(activityCenter)}</span></a>;
+              return <a key={id} href={LIBRARY_URL} target="_blank" rel="noreferrer" onClick={() => noteHomeUse("library")}><strong>McDermott Library</strong><span>{!libraryEnabled ? "Off" : facilitySummary(campus.library)}</span></a>;
             })}
           </div>
+          <button className={homeStyles.mobileCustomize} type="button" onClick={() => setShowHomeEditor(true)}>Customize</button>
         </section>
 
         <section className={`${homeStyles.homeIntro} ${homeStyles.desktopHomeOnly}`}>
