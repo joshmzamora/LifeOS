@@ -654,12 +654,16 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
 
   html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
   [data-week-calendar="true"][data-outlook-calendar="true"] button.week-native-event {
-    border-top: 1px solid var(--line) !important;
-    border-right: 1px solid var(--line) !important;
-    border-bottom: 1px solid var(--line) !important;
-    background: color-mix(in srgb, var(--calendar-color, var(--ink)) 4.5%, var(--surface)) !important;
-    box-shadow: 0 1px 2px rgba(21, 21, 21, .045) !important;
+    border-top: 1px solid color-mix(in srgb, var(--calendar-color, var(--outlook-blue)) 18%, var(--line)) !important;
+    border-right: 1px solid color-mix(in srgb, var(--calendar-color, var(--outlook-blue)) 18%, var(--line)) !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--calendar-color, var(--outlook-blue)) 18%, var(--line)) !important;
+    box-shadow: 0 1px 2px rgba(21, 21, 21, .04) !important;
   }
+
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"] [data-outlook-calendar="true"] button.week-native-event[data-category="class"] { background: #deecf9 !important; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"] [data-outlook-calendar="true"] button.week-native-event[data-category="work"] { background: #dff6dd !important; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"] [data-outlook-calendar="true"] button.week-native-event[data-category="personal"] { background: #eee7f8 !important; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"] [data-outlook-calendar="true"] button.week-native-event[data-category="chores"] { background: #f7e6f5 !important; }
 
   html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
   [data-week-calendar="true"][data-outlook-calendar="true"] [class*="allDayTask"] {

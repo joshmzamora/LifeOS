@@ -274,6 +274,19 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain("flex-wrap: nowrap;");
   });
 
+  it("matches the current Outlook ribbon hierarchy and preserves category color in light mode", () => {
+    const week = read("./week-view.tsx");
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const theme = read("../app/dark-theme.css");
+
+    expect(week).toContain('data-label="New"');
+    expect(week).toContain('data-label="Arrange"');
+    expect(week).toContain("lifeos-outlook-view-icon");
+    expect(desktop).toContain("grid-template-rows: 66px 44px;");
+    expect(desktop).toContain('[data-view="month"]::after');
+    expect(theme).toContain('button.week-native-event[data-category="class"] { background: #deecf9 !important; }');
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
