@@ -53,7 +53,7 @@
      schedule full width and float the active tool above the right edge. */
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] aside[aria-label="Tasks synced with To Do"],
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] aside[aria-label="Discover events"] {
-    width: clamp(300px, 25vw, 380px);
+    width: clamp(300px, 23vw, 348px);
     max-width: calc(100% - 72px);
     height: 100%;
     min-height: 0;
@@ -61,10 +61,11 @@
     position: absolute;
     inset: 0 0 0 auto;
     z-index: 42;
-    border: 1px solid var(--outlook-grid-strong);
-    border-radius: 12px;
+    border: 0;
+    border-left: 1px solid var(--outlook-grid-strong);
+    border-radius: 0;
     background: var(--outlook-canvas);
-    box-shadow: -16px 0 36px color-mix(in srgb, #000 14%, transparent);
+    box-shadow: -8px 0 18px color-mix(in srgb, #000 7%, transparent);
   }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] aside[aria-label="Discover events"] [class*="discoveryList"] {
@@ -94,6 +95,108 @@
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] aside[aria-label="Discover events"]:hover [class*="discoveryList"]::-webkit-scrollbar-thumb {
     background: color-mix(in srgb, var(--outlook-muted) 30%, transparent);
     background-clip: content-box;
+  }
+
+  /* Outlook-style side panes ------------------------------------------- */
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] :is([class*="taskPanelHeader"], [class*="discoveryHeader"]) {
+    min-height: 58px;
+    padding: 11px 12px 10px;
+    border-bottom: 1px solid var(--outlook-grid);
+    background: var(--outlook-canvas);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] :is([class*="taskPanelHeader"], [class*="discoveryHeader"]) h2 {
+    margin: 2px 0 0;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] :is([class*="taskPanelHeader"], [class*="discoveryHeader"]) > div > span {
+    color: var(--outlook-muted);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="discoveryHeader"] p {
+    margin-top: 4px;
+    color: var(--outlook-muted);
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="discoveryHeader"] > button {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 4px;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="discoveryHeader"] > button:hover {
+    background: var(--outlook-hover);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="taskPanelHeader"] > button {
+    min-height: 30px;
+    padding: 0 9px;
+    border-color: var(--outlook-blue);
+    border-radius: 4px;
+    background: var(--outlook-blue);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="taskPanelFilters"] {
+    display: flex;
+    gap: 0;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--outlook-grid);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="taskPanelFilters"] button {
+    height: 34px;
+    flex: 1 1 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--outlook-muted);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="taskPanelFilters"] button[data-active="true"] {
+    background: transparent;
+    color: var(--outlook-blue);
+    box-shadow: inset 0 -2px 0 var(--outlook-blue);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="discoveryFilters"] {
+    gap: 3px;
+    padding: 8px 10px;
+    border-bottom-color: var(--outlook-grid);
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="discoveryFilters"] > :is(button, label) {
+    min-height: 26px;
+    padding: 0 8px;
+    border-color: transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--outlook-muted);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="discoveryFilters"] > :is(button, label)[data-active="true"] {
+    border-color: transparent;
+    background: #e5f1fb;
+    color: var(--outlook-blue);
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"][data-outlook-calendar="true"] {

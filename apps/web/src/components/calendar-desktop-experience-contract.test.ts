@@ -295,6 +295,15 @@ describe("Calendar-first desktop flow", () => {
     expect(desktop).toContain("background: var(--outlook-today);");
   });
 
+  it("uses flat Outlook-style task and discovery side panes", () => {
+    const desktop = read("../app/desktop-calendar-outlook-final.css");
+
+    expect(desktop).toContain('border-left: 1px solid var(--outlook-grid-strong);');
+    expect(desktop).toContain('[class*="taskPanelFilters"] button[data-active="true"]');
+    expect(desktop).toContain("box-shadow: inset 0 -2px 0 var(--outlook-blue);");
+    expect(desktop).toContain('[class*="discoveryHeader"] h2');
+  });
+
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
     const css = read("./week-view.module.css");
