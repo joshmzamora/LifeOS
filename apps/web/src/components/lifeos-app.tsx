@@ -2,11 +2,12 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
-import { CalendarClock, ChevronRight, Plus, RefreshCw, Settings } from "lucide-react";
+import { CalendarClock, ChevronRight, Plus, RefreshCw, Settings, UsersRound } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
+import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { Navigation, type AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
@@ -99,6 +100,7 @@ export function LifeOSApp() {
   const toggleTaskStore = store.toggleTask;
 
   const changeActiveView = useCallback((view: AppView) => {
+    window.dispatchEvent(new Event("lifeos:close-profiles"));
     if (view === "upcoming" || view === "utd" || view === "roommates") warmLifeOSView(view === "roommates" ? "gym" : view);
     navigate(view);
     saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
@@ -473,6 +475,7 @@ export function LifeOSApp() {
   return (
     <main className="app-shell" data-active-view={activeView}>
       <MobileInstallGate />
+      <MobileProfilesSurface />
       <aside className="sidebar">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">L</span>
@@ -554,6 +557,7 @@ export function LifeOSApp() {
           <div className="view unified-more-view">
             <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>Events and preferences.</p></header>
             <nav className="unified-more-list" aria-label="More sections">
+              <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}><UsersRound aria-hidden="true" size={18} /><span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("settings")}>
                 <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines, calendar, appearance, and backup</small></span><ChevronRight aria-hidden="true" size={16} />
