@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Bus, Car, Clock3, Dumbbell, ExternalLink, MapPin, UtensilsCrossed } from "lucide-react";
+import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
 import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
@@ -30,11 +30,6 @@ const UTD_TABS: Array<{
   { id: "dining", label: "Dining", detail: "DHW menu", icon: UtensilsCrossed },
 ];
 
-const UTD_LINKS = [
-  { label: "Campus map", detail: "Buildings", href: "https://map.utdallas.edu/", icon: MapPin },
-  { label: "Parking", detail: "Garages", href: "https://services.utdallas.edu/transit/park/", icon: Car },
-  { label: "Transit", detail: "Comet Cruiser", href: "https://services.utdallas.edu/transit/cruiser/", icon: Bus },
-] as const;
 
 function isUtdTab(value: string): value is UtdTab {
   return UTD_TABS.some((tab) => tab.id === value);
@@ -169,24 +164,6 @@ function UtdFiveTabHub() {
 
   return (
     <div className={styles.hub}>
-      <header className={styles.header}>
-        <div className={styles.headerCopy}>
-          <span>UT Dallas</span>
-          <h1>UTD</h1>
-          <p>What’s open, what’s serving, and your next workout.</p>
-        </div>
-        <nav className={styles.campusLinks} aria-label="UTD campus shortcuts">
-          {UTD_LINKS.map((link) => {
-            const Icon = link.icon;
-            return <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
-              <Icon size={16} strokeWidth={1.9} aria-hidden />
-              <span><strong>{link.label}</strong><small>{link.detail}</small></span>
-              <ExternalLink size={11} aria-hidden />
-            </a>;
-          })}
-        </nav>
-      </header>
-
       <nav className={styles.grid} aria-label="UTD sections" role="tablist" onKeyDown={handleTabKeys}>
         {UTD_TABS.map((tab) => {
           const Icon = tab.icon;
