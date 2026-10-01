@@ -44,7 +44,7 @@ export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
 }
 
 function UtdFiveTabHub() {
-  const [activeTab, setActiveTab] = useState<UtdTab>("hours");
+  const [activeTab, setActiveTab] = useState<UtdTab>("dining");
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
     gym: 0,
@@ -66,14 +66,8 @@ function UtdFiveTabHub() {
     } catch {}
 
     const restore = () => {
-      let saved = "hours";
-      try {
-        saved = localStorage.getItem("lifeos.utd-tab.v1")
-          ?? sessionStorage.getItem("lifeos.utd-tab.v1")
-          ?? saved;
-      } catch {}
       const hash = location.hash.slice(1);
-      const nextTab = isUtdTab(hash) ? hash : isUtdTab(saved) ? saved : "hours";
+      const nextTab = isUtdTab(hash) ? hash : "dining";
       setActiveTab(nextTab);
       setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };
