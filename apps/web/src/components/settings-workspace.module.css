@@ -143,3 +143,12 @@
     display: none;
   }
 }
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :global(html[data-lifeos-standalone="true"]) .view .sectionNav { box-shadow: none; backdrop-filter: none; background: var(--paper); }
+  :global(html[data-lifeos-standalone="true"]) .view .sectionNav strong { font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .view .settingsGrid { grid-template-columns: minmax(0, 1fr); }
+  :global(html[data-lifeos-standalone="true"]) .view :global(.settings-section) { padding-block: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .view :global(.settings-section) p { font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .view .settingsGrid :global(.add-button) { min-height: 44px !important; }
+}

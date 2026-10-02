@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ChoreBoard } from "@/components/chore-board";
 import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
+import { isInstalledPwa } from "@/lib/calendar-compare-layout";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import styles from "./roommates-view.module.css";
@@ -15,6 +16,7 @@ const TAB_STORAGE_KEY = "lifeos.roommates.tab.v1";
 
 function readTab(): RoommatesTab {
   if (typeof window === "undefined") return "chores";
+  if (isInstalledPwa()) return "compare";
   try {
     return window.sessionStorage.getItem(TAB_STORAGE_KEY) === "compare" ? "compare" : "chores";
   } catch {
@@ -39,6 +41,7 @@ function taskUpdateInput(task: Task, title: string): NewTaskInput {
 
 export function RoommatesView() {
   const store = useLifeOSStore();
+  const [installedPwa] = useState(isInstalledPwa);
   const [tab, setTab] = useState<RoommatesTab>(readTab);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
@@ -86,6 +89,7 @@ export function RoommatesView() {
   }
 
   function chooseTab(next: RoommatesTab): void {
+    if (next === "compare" && tab === "compare") openCompareCalendar();
     setTab(next);
   }
 
@@ -98,12 +102,12 @@ export function RoommatesView() {
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="Roommates sections">
-        <button type="button" role="tab" aria-selected={tab === "chores"} data-active={tab === "chores"} onClick={() => chooseTab("chores")}>
-          <ListChecks aria-hidden="true" size={16} /> Chores
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "compare"} data-active={tab === "compare"} onClick={() => chooseTab("compare")}>
-          <CalendarRange aria-hidden="true" size={16} /> Compare Calendar
-        </button>
+        {(installedPwa ? ["compare", "chores"] as const : ["chores", "compare"] as const).map((section) => (
+          <button key={section} type="button" role="tab" aria-selected={tab === section} data-active={tab === section} onClick={() => chooseTab(section)}>
+            {section === "compare" ? <CalendarRange aria-hidden="true" size={16} /> : <ListChecks aria-hidden="true" size={16} />}
+            {section === "compare" ? "Compare Calendar" : "Chores"}
+          </button>
+        ))}
       </div>
 
       {message ? <p className={styles.message} role="status">{message}</p> : null}

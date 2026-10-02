@@ -4,6 +4,7 @@ import type { Event as LifeOSEvent } from "@lifeos/core";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, UsersRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { PHONE_COMPARE_QUERY, usesMobileCalendarCompare } from "@/lib/calendar-compare-layout";
 import { expandEvents } from "@/lib/dates/calendar";
 import { ARAV_PROFILE } from "@/lib/personalization/arav-profile";
 import { JOSH_PROFILE } from "@/lib/personalization/josh-profile";
@@ -45,7 +46,6 @@ const MONTHS = [
   "january", "february", "march", "april", "may", "june",
   "july", "august", "september", "october", "november", "december",
 ];
-const MOBILE_QUERY = "(max-width: 720px)";
 
 function startOfDay(date: Date): Date {
   const next = new Date(date);
@@ -262,12 +262,15 @@ export function MobileCalendarProfileCompare() {
   const [classesOnly, setClassesOnly] = useState(true);
   const [loaded, setLoaded] = useState<{ key: string; schedules: DaySchedules }>({ key: "", schedules: emptySchedules() });
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const pickerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const query = window.matchMedia(MOBILE_QUERY);
+    const query = window.matchMedia(PHONE_COMPARE_QUERY);
     const sync = () => {
-      setMobile(query.matches);
-      if (!query.matches) {
+      const phone = usesMobileCalendarCompare();
+      setMobile(phone);
+      if (!phone) {
         setOpen(false);
         setPickerOpen(false);
         closeDesktopCompareMirror();
@@ -275,15 +278,17 @@ export function MobileCalendarProfileCompare() {
     };
     const frame = window.requestAnimationFrame(sync);
     query.addEventListener?.("change", sync);
+    window.addEventListener("resize", sync);
     return () => {
       window.cancelAnimationFrame(frame);
       query.removeEventListener?.("change", sync);
+      window.removeEventListener("resize", sync);
     };
   }, []);
 
   useEffect(() => {
     const show = () => {
-      if (!window.matchMedia(MOBILE_QUERY).matches) return;
+      if (!usesMobileCalendarCompare()) return;
       const current = currentProfileId();
       setActiveProfile(current);
       setSelectedProfiles([...PROFILE_IDS]);
@@ -305,6 +310,40 @@ export function MobileCalendarProfileCompare() {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !mobile) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const scope = pickerOpen ? pickerRef.current : panel;
+    const items = () => Array.from(scope?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? []);
+    items()[0]?.focus({ preventScroll: true });
+    const backgrounds = Array.from(document.body.children).filter((element): element is HTMLElement => element instanceof HTMLElement && element !== panel);
+    const wasInert = backgrounds.map((element) => element.inert);
+    backgrounds.forEach((element) => { element.inert = true; });
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (pickerOpen) setPickerOpen(false); else setOpen(false);
+      }
+      if (event.key !== "Tab") return;
+      const buttons = items();
+      const first = buttons[0];
+      const last = buttons.at(-1);
+      if (!first || !last) return;
+      if (!scope?.contains(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.removeEventListener("keydown", keydown);
+      backgrounds.forEach((element, index) => { element.inert = wasInert[index]; });
+      previous?.focus({ preventScroll: true });
+    };
+  }, [mobile, open, pickerOpen]);
+
 
   const requestedProfilesKey = (selectedProfiles.length ? selectedProfiles : [activeProfile]).join(",");
   const requestKey = `${date.getTime()}:${requestedProfilesKey}:${activeProfile}`;
@@ -324,13 +363,14 @@ export function MobileCalendarProfileCompare() {
   }, [activeProfile, date, open, requestKey, requestedProfilesKey]);
 
   const visibleSchedules = useMemo<DaySchedules>(() => {
+    if (loaded.key !== requestKey) return emptySchedules();
     if (!classesOnly) return loaded.schedules;
     return {
       josh: loaded.schedules.josh.filter(isClass),
       joel: loaded.schedules.joel.filter(isClass),
       arav: loaded.schedules.arav.filter(isClass),
     };
-  }, [classesOnly, loaded.schedules]);
+  }, [classesOnly, loaded, requestKey]);
 
   const orderedProfiles = useMemo(() => [activeProfile, ...PROFILE_IDS.filter((profileId) => profileId !== activeProfile && selectedProfiles.includes(profileId))], [activeProfile, selectedProfiles]);
   const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, visibleSchedules, date).slice(0, 4), [date, orderedProfiles, visibleSchedules]);
@@ -379,7 +419,7 @@ export function MobileCalendarProfileCompare() {
   if (!mobile || !open) return null;
 
   return createPortal(
-    <section className={styles.panel} role="dialog" aria-modal="true" aria-label="Compare profile calendars on mobile">
+    <section ref={panelRef} className={styles.panel} role="dialog" aria-modal="true" aria-label="Compare profile calendars on mobile">
       <header className={styles.header}>
         <div>
           <span>Calendar</span>
@@ -456,7 +496,7 @@ export function MobileCalendarProfileCompare() {
       {pickerOpen ? (
         <>
           <button type="button" className={styles.pickerBackdrop} aria-label="Close people picker" onClick={() => setPickerOpen(false)} />
-          <section className={styles.picker} role="dialog" aria-label="Choose people to compare">
+          <section ref={pickerRef} className={styles.picker} role="dialog" aria-modal="true" aria-label="Choose people to compare">
             <div className={styles.pickerHandle} aria-hidden="true" />
             <header><div><span>Compare with</span><h3>People</h3></div><button type="button" aria-label="Close people picker" onClick={() => setPickerOpen(false)}><X aria-hidden="true" size={20} /></button></header>
             <button type="button" className={styles.selectAll} onClick={toggleAll}><span><strong>Select all</strong><small>Show every profile</small></span>{allSelected ? <Check aria-hidden="true" size={19} /> : null}</button>

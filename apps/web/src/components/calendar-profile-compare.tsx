@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { usesMobileCalendarCompare } from "@/lib/calendar-compare-layout";
 import { expandEvents } from "@/lib/dates/calendar";
 import { ARAV_PROFILE } from "@/lib/personalization/arav-profile";
 import { JOSH_PROFILE } from "@/lib/personalization/josh-profile";
@@ -334,7 +335,7 @@ export function CalendarProfileCompare() {
 
   useEffect(() => {
     const openCompare = () => {
-      if (window.matchMedia("(max-width: 720px)").matches) return;
+      if (usesMobileCalendarCompare()) return;
       const current = currentProfileId();
       setActiveProfile(current);
       setSelectedProfiles([current]);

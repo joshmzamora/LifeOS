@@ -419,7 +419,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
       {message && <p className={styles.message} role="status">{message}</p>}
 
       <nav className={`${styles.viewFilters} lifeos-filters`} aria-label="Filter chores by roommate">
-        {viewOptions.map((option) => <button type="button" key={option.id} data-active={view === option.id} onClick={() => changeView(option.id)}>{option.label}</button>)}
+        {viewOptions.map((option) => <button type="button" key={option.id} aria-pressed={view === option.id} data-active={view === option.id} onClick={() => changeView(option.id)}>{option.label}</button>)}
       </nav>
 
       <div className={styles.composer}>

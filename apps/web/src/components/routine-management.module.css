@@ -516,3 +516,14 @@
     transition: none !important;
   }
 }
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :global(html[data-lifeos-standalone="true"]) .routineEmpty { min-height: 0; padding-block: 16px; background: var(--surface); border-radius: 0; box-shadow: none; font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .routineList > li { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  :global(html[data-lifeos-standalone="true"]) :is(.routineList, .routineEmpty) { background: var(--surface) !important; border-radius: 0; box-shadow: none; }
+  :global(html[data-lifeos-standalone="true"]) .routineList > li { background: transparent !important; }
+  :global(html[data-lifeos-standalone="true"]) .routineTitleRow strong { font-size: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .routineCopy p { font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .routineActions { justify-content: flex-start; }
+  :global(html[data-lifeos-standalone="true"]) .routineActions button { min-height: 44px; font-size: 14px; }
+}

@@ -598,3 +598,42 @@
   }
 }
 
+
+:global(html[data-lifeos-standalone="true"]) .panel {
+  display: flex;
+  flex-direction: column;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+:global(html[data-lifeos-standalone="true"]) .panel > :not(.timeline) { flex-shrink: 0; }
+:global(html[data-lifeos-standalone="true"]) .timeline { flex: 1; }
+:global(html[data-lifeos-standalone="true"]) .header { min-height: 64px; padding: 10px 12px; background: var(--mobile-compare-surface); backdrop-filter: none; }
+:global(html[data-lifeos-standalone="true"]) .header > div > span { display: none; }
+:global(html[data-lifeos-standalone="true"]) .header h2 { font-size: 24px; }
+:global(html[data-lifeos-standalone="true"]) .header p { font-size: 14px; }
+:global(html[data-lifeos-standalone="true"]) :is(.dateControls, .segmented) button { min-width: 44px; font-size: 14px; }
+:global(html[data-lifeos-standalone="true"]) .peopleButton { font-size: 14px; }
+:global(html[data-lifeos-standalone="true"]) .freeTogether { padding-block: 8px; gap: 4px; }
+:global(html[data-lifeos-standalone="true"]) .freeTogether span { font-size: 14px; }
+:global(html[data-lifeos-standalone="true"]) .freeTogether small { font-size: 12px; }
+:global(html[data-lifeos-standalone="true"]) .freeChips button { min-height: 44px; font-size: 13px; }
+:global(html[data-lifeos-standalone="true"]) .person > span { display: none; }
+:global(html[data-lifeos-standalone="true"]) .person strong { font-size: 13px; }
+:global(html[data-lifeos-standalone="true"]) .event { padding: 5px; overflow-wrap: anywhere; }
+:global(html[data-lifeos-standalone="true"]) .event strong { display: block; font-size: 13px; line-height: 1.35; }
+:global(html[data-lifeos-standalone="true"]) .event span { font-size: 12px; white-space: normal; overflow-wrap: normal; }
+:global(html[data-lifeos-standalone="true"]) :is(.free, .loading, .addPersonHint, .hourBlock > header time) { font-size: 13px; }
+:global(html[data-lifeos-standalone="true"]) .picker {
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:global(html[data-lifeos-standalone="true"]) :is(.choice, .selectAll) strong { font-size: 16px; }
+:global(html[data-lifeos-standalone="true"]) :is(.choice, .selectAll) small { font-size: 13px; }
+:global(html[data-lifeos-standalone="true"]) .done { font-size: 16px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  :global(html[data-lifeos-standalone="true"]) .header { min-height: 54px; padding-block: 4px; }
+  :global(html[data-lifeos-standalone="true"]) .controls { padding-block: 4px; }
+}

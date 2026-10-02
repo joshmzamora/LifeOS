@@ -1436,3 +1436,17 @@
     padding-inline: 13px;
   }
 }
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :global(html[data-lifeos-standalone="true"]) .shell :is(.calendarTabs, .weekNav, .topActions, .viewNav, .commandBar, .filterPanel, .sectionHeading, .sheetHeader, .detailHeader) button { min-height: 44px; min-width: 44px; font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .shell .viewNav { width: 100%; }
+  :global(html[data-lifeos-standalone="true"]) .viewNav button { flex: 1; }
+  :global(html[data-lifeos-standalone="true"]) .shell .searchBox { min-height: 44px; }
+  :global(html[data-lifeos-standalone="true"]) .searchBox input { min-height: 44px; font-size: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .shell :is(.headingRow p, .cardMeta, .compactMain small, .agendaMain small, .sectionHeading small) { font-size: 13px; }
+  :global(html[data-lifeos-standalone="true"]) .shell :is(.recommendationCard strong, .compactMain strong, .agendaMain strong) { font-size: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .commandBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global(html[data-lifeos-standalone="true"]) .searchBox { grid-column: 1 / -1; }
+  :global(html[data-lifeos-standalone="true"]) .headingRow { flex-wrap: wrap; }
+  :global(html[data-lifeos-standalone="true"]) .detailActions :is(button, a) { min-height: 44px; font-size: 14px; }
+}

@@ -294,3 +294,14 @@
     max-width: none;
   }
 }
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :global(html[data-lifeos-standalone="true"]) .view .tabs button { min-height: 44px; font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .compare { min-height: 0; gap: 12px; padding: 16px; grid-template-columns: 44px minmax(0, 1fr); }
+  :global(html[data-lifeos-standalone="true"]) .compare > button { grid-column: 1 / -1; min-height: 44px; font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .compare p { font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .editor { max-height: calc(var(--lifeos-visual-viewport-height, 100dvh) - 16px); overflow-y: auto; }
+  :global(html[data-lifeos-standalone="true"]) .editor input { font-size: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .editor header button { width: 44px; height: 44px; }
+  :global(html[data-lifeos-standalone="true"]) .save { min-height: 44px; font-size: 14px; }
+}

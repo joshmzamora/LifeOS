@@ -210,3 +210,10 @@
     flex-direction: column;
   }
 }
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :global(html[data-lifeos-standalone="true"]) .card { padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  :global(html[data-lifeos-standalone="true"]) .card :is(button, a, input:not([type="file"])) { min-height: 44px; font-size: 14px; }
+  :global(html[data-lifeos-standalone="true"]) .card input:not([type="file"]) { font-size: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .importActions { flex-wrap: wrap; }
+}
