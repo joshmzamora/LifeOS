@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useRef } from "react";
 import { addDays, isSameLocalDay, startOfLocalDay } from "@/lib/dates/calendar";
@@ -27,7 +28,7 @@ function standaloneApp(): boolean {
 
 function loadStoredDate(): Date | null {
   try {
-    const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+    const stored = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
     if (!stored) return null;
     const date = new Date(stored);
     return Number.isFinite(date.getTime()) ? date : null;
@@ -38,7 +39,7 @@ function loadStoredDate(): Date | null {
 
 function saveStoredDate(date: Date): void {
   try {
-    window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+    profileSessionStorage().setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
   } catch {
     // Date restoration is a convenience; Today should still work without storage.
   }

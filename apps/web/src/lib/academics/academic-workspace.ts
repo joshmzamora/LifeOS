@@ -1,6 +1,8 @@
 import type { AcademicCourse, CourseWorkItem } from "./course-model";
 import type { AcademicSection, GradeEntry, SyllabusMilestone } from "./academic-record";
 import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { coursesForProfile } from "@/lib/personalization/profile-courses";
 
 const ACADEMIC_WORKSPACE_KEY = "lifeos.academics.v1";
 export const ACADEMIC_WORKSPACE_CHANGED_EVENT = "lifeos:academics-changed";
@@ -24,20 +26,21 @@ export const DEFAULT_JOSH_ACADEMIC_WORKSPACE: AcademicWorkspace = {
 };
 
 export function loadAcademicWorkspace(storage: Pick<Storage, "getItem">): AcademicWorkspace {
+  const defaults = { ...DEFAULT_JOSH_ACADEMIC_WORKSPACE, courses: coursesForProfile(resolvePersonalProfile(storage)?.id ?? null) };
   try {
     const raw = storage.getItem(ACADEMIC_WORKSPACE_KEY);
-    if (!raw) return DEFAULT_JOSH_ACADEMIC_WORKSPACE;
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<AcademicWorkspace> & { version?: number };
     return {
       version: 2,
-      courses: Array.isArray(parsed.courses) ? parsed.courses : DEFAULT_JOSH_ACADEMIC_WORKSPACE.courses,
+      courses: Array.isArray(parsed.courses) ? parsed.courses : defaults.courses,
       sections: Array.isArray(parsed.sections) ? parsed.sections : [],
       work: Array.isArray(parsed.work) ? parsed.work : [],
       syllabus: Array.isArray(parsed.syllabus) ? parsed.syllabus : [],
       grades: Array.isArray(parsed.grades) ? parsed.grades : [],
     };
   } catch {
-    return DEFAULT_JOSH_ACADEMIC_WORKSPACE;
+    return defaults;
   }
 }
 

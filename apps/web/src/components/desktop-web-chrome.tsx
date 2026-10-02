@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Command, Dumbbell, NotebookPen, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -45,7 +46,7 @@ function openGym(): void {
 }
 
 function openNotes(): void {
-  if (resolvePersonalProfile(window.localStorage)?.id !== "josh") return;
+  if (!resolvePersonalProfile(profileLocalStorage())) return;
   window.dispatchEvent(new Event("lifeos:close-profiles"));
   window.dispatchEvent(new Event("lifeos:close-gym"));
   window.dispatchEvent(new Event("lifeos:open-notes"));
@@ -58,7 +59,7 @@ function openCommand(): void {
 export function DesktopWebChrome() {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [joshProfileActive, setJoshProfileActive] = useState(false);
+  const [profileActive, setProfileActive] = useState(false);
   const commandShortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
     ? "⌘K"
     : "Ctrl K";
@@ -70,7 +71,7 @@ export function DesktopWebChrome() {
     const sync = () => {
       const next = isDesktopWeb();
       setEnabled(next);
-      setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
+      setProfileActive(Boolean(resolvePersonalProfile(profileLocalStorage())));
       if (next) root.dataset.lifeosDesktopWeb = "true";
       else delete root.dataset.lifeosDesktopWeb;
       setSidebar(next ? document.querySelector<HTMLElement>(".sidebar") : null);
@@ -109,7 +110,7 @@ export function DesktopWebChrome() {
         openGym();
         return;
       }
-      if (key === "v" && joshProfileActive) {
+      if (key === "v" && profileActive) {
         event.preventDefault();
         openNotes();
         return;
@@ -122,7 +123,7 @@ export function DesktopWebChrome() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled, joshProfileActive]);
+  }, [enabled, profileActive]);
 
   if (!enabled || !sidebar) return null;
 
@@ -139,7 +140,7 @@ export function DesktopWebChrome() {
         <span className="desktop-web-tool-copy"><strong>Command</strong><small>Tell it what changed</small></span>
         <kbd>{commandShortcut}</kbd>
       </button>
-      {joshProfileActive && (
+      {profileActive && (
         <button type="button" className="desktop-web-tool" onClick={openNotes}>
           <span className="desktop-web-tool-icon"><NotebookPen aria-hidden="true" size={16} /></span>
           <span className="desktop-web-tool-copy"><strong>Notes</strong><small>Record & transcribe</small></span>

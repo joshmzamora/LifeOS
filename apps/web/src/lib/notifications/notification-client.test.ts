@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { profileLocalStorage } from "../storage/profile-storage";
+import { setWorkspaceId } from "../storage/workspace";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
 } from "./notification-coordinator";
@@ -13,6 +15,7 @@ import {
   isNotificationInstallationOptedOut,
   loadCachedNotificationPreferences,
   reconcileBrowserPushSubscription,
+  releaseProfilePushSubscription,
   setNotificationInstallationOptOut,
   type NotificationCoordinationResponse,
 } from "./notification-client";
@@ -63,6 +66,19 @@ afterEach(() => {
 });
 
 describe("notification installation opt-out", () => {
+  it("releases the outgoing profile's delivery without opting it out or changing its preferences", async () => {
+    const raw = memoryStorage({ "lifeos.workspace": "joel_workspace_12345", "lifeos.personal-profile.v1": "joel", "lifeos.profile-workspace.joel.v1": "joel_workspace_12345" });
+    vi.stubGlobal("window", { localStorage: raw, location: { protocol: "https:" } });
+    vi.stubGlobal("document", { cookie: "" });
+    const unsubscribe = vi.fn(async () => true);
+    vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ endpoint: "https://push.example/joel", unsubscribe }) } }) } });
+    const fetcher = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>().mockResolvedValue(jsonResponse(response(publicState())));
+    vi.stubGlobal("fetch", fetcher);
+    await releaseProfilePushSubscription();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ "x-lifeos-workspace": "joel_workspace_12345" });
+    expect(isNotificationInstallationOptedOut(profileLocalStorage())).toBe(false);
+  });
   it("persists an explicit browser-local opt-out", () => {
     const storage = memoryStorage();
     expect(isNotificationInstallationOptedOut(storage)).toBe(false);
@@ -155,7 +171,7 @@ describe("notification installation opt-out", () => {
 
     expect(result.state.preferences.enabled).toBe(true);
     expect(result.state.subscriptionCount).toBe(1);
-    expect(isNotificationInstallationOptedOut(storage)).toBe(true);
+    expect(isNotificationInstallationOptedOut(profileLocalStorage())).toBe(true);
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(fetcher).toHaveBeenCalledOnce();
     const requestBody = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
@@ -227,13 +243,13 @@ describe("notification installation opt-out", () => {
     vi.stubGlobal("fetch", fetcher);
 
     await getNotificationCoordination();
-    expect(loadCachedNotificationPreferences(storage).driftGraceMinutes).toBe(30);
+    expect(loadCachedNotificationPreferences(profileLocalStorage()).driftGraceMinutes).toBe(30);
 
-    storage.setItem("lifeos.workspace", "workspace-two");
+    setWorkspaceId("workspace-two");
     await getNotificationCoordination();
-    expect(loadCachedNotificationPreferences(storage).driftGraceMinutes).toBe(75);
+    expect(loadCachedNotificationPreferences(profileLocalStorage()).driftGraceMinutes).toBe(75);
 
-    storage.setItem("lifeos.workspace", "workspace-one");
-    expect(loadCachedNotificationPreferences(storage).driftGraceMinutes).toBe(30);
+    setWorkspaceId("workspace-one");
+    expect(loadCachedNotificationPreferences(profileLocalStorage()).driftGraceMinutes).toBe(30);
   });
 });

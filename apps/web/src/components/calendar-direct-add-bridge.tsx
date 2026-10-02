@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 
@@ -28,7 +29,7 @@ function visibleCalendar(): HTMLElement | null {
 
 function hasCalendarAddContext(): boolean {
   try {
-    return Boolean(window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY));
+    return Boolean(profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY));
   } catch {
     return false;
   }
@@ -81,12 +82,12 @@ function rememberManualClassTitle(title: string): void {
   const normalized = title.trim();
   if (!normalized) return;
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(profileLocalStorage().getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
     const titles: string[] = Array.isArray(parsed)
       ? parsed.filter((value: unknown): value is string => typeof value === "string")
       : [];
     if (titles.includes(normalized)) return;
-    window.localStorage.setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...titles, normalized]));
+    profileLocalStorage().setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...titles, normalized]));
     window.dispatchEvent(new CustomEvent(MANUAL_CLASS_TITLES_CHANGE_EVENT));
   } catch {
     // Calendar quick-add remains usable even if local storage is unavailable.

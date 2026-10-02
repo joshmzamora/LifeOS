@@ -192,8 +192,8 @@ describe("Calendar month view", () => {
     expect(week).toContain("monthDays = Array.from({ length: 42 }");
     expect(week).toContain("monthOccurrences");
     expect(week).toContain("visibleMonthDueTasksByDay");
-    expect(week).toContain('aria-label="Month view"');
-    expect(week).toContain('changeCalendarScale("week", day)');
+    expect(week).toContain('} month calendar`}');
+    expect(week).toContain('onSelectDate(day);');
     expect(css).toContain(".monthView");
     expect(css).toContain(".monthGrid");
     expect(css).toContain("grid-template-columns: repeat(7, minmax(0, 1fr));");

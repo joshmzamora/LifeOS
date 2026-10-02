@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Flame, Focus, GraduationCap, Home, Sparkles, StickyNote, Trophy, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,10 +49,10 @@ function dateKey(date = new Date()): string {
 
 function readSnapshot(): Snapshot {
   try {
-    const trackerRaw = window.localStorage.getItem(TRACKER_STORAGE_KEY);
+    const trackerRaw = profileLocalStorage().getItem(TRACKER_STORAGE_KEY);
     const trackerParsed = trackerRaw ? JSON.parse(trackerRaw) as { trackers?: unknown } : {};
     const trackers = Array.isArray(trackerParsed.trackers) ? trackerParsed.trackers as Tracker[] : [];
-    const studyRaw = window.localStorage.getItem(STUDY_STORAGE_KEY);
+    const studyRaw = profileLocalStorage().getItem(STUDY_STORAGE_KEY);
     const studyParsed = studyRaw ? JSON.parse(studyRaw) as unknown : {};
     const study = studyParsed && typeof studyParsed === "object" && !Array.isArray(studyParsed)
       ? studyParsed as Record<string, Record<string, number>>

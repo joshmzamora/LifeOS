@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import {
@@ -13,10 +14,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { usesMobileCalendarCompare } from "@/lib/calendar-compare-layout";
 import { expandEvents } from "@/lib/dates/calendar";
-import { ARAV_PROFILE } from "@/lib/personalization/arav-profile";
-import { JOSH_PROFILE } from "@/lib/personalization/josh-profile";
-import { JOEL_PROFILE } from "@/lib/personalization/joel-profile";
-import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { loadComparePreferences, saveComparePreferences } from "@/lib/personalization/calendar-compare-preferences";
+import { getPersonalProfile, resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 import styles from "./calendar-profile-compare.module.css";
@@ -50,9 +49,9 @@ const PROFILE_LABELS: Record<ProfileId, string> = {
   arav: "Arav",
 };
 const PROFILE_EVENTS: Record<ProfileId, ComparableEvent[]> = {
-  josh: JOSH_PROFILE.events,
-  joel: JOEL_PROFILE.events,
-  arav: ARAV_PROFILE.events,
+  josh: getPersonalProfile("josh").events,
+  joel: getPersonalProfile("joel").events,
+  arav: getPersonalProfile("arav").events,
 };
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",
@@ -106,7 +105,7 @@ function selectedCalendarDate(): Date {
   let year = Number(titleText.match(/\b(20\d{2})\b/)?.[1]);
   if (!Number.isFinite(year)) {
     try {
-      const storedAnchor = window.sessionStorage.getItem("lifeos.week-anchor.v1");
+      const storedAnchor = profileSessionStorage().getItem("lifeos.week-anchor.v1");
       const anchor = storedAnchor ? new Date(storedAnchor) : null;
       if (anchor && Number.isFinite(anchor.getTime())) year = anchor.getFullYear();
     } catch {
@@ -126,7 +125,7 @@ function selectedCalendarDate(): Date {
 
 function currentProfileId(): ProfileId {
   try {
-    const id = resolvePersonalProfile(window.localStorage)?.id;
+    const id = resolvePersonalProfile(profileLocalStorage())?.id;
     return PROFILE_IDS.includes(id as ProfileId) ? (id as ProfileId) : "josh";
   } catch {
     return "josh";
@@ -135,7 +134,7 @@ function currentProfileId(): ProfileId {
 
 function profileWorkspaceId(profileId: ProfileId): string | null {
   try {
-    const value = window.localStorage.getItem(`lifeos.profile-workspace.${profileId}.v1`);
+    const value = profileLocalStorage().getItem(`lifeos.profile-workspace.${profileId}.v1`);
     return value && WORKSPACE_ID_PATTERN.test(value) ? value : null;
   } catch {
     return null;
@@ -263,9 +262,6 @@ async function profileEventsForDay(
     const workspaceId = active ? undefined : profileWorkspaceId(profileId) ?? undefined;
     if (!active && !workspaceId) return staticEventsForDay(PROFILE_EVENTS[profileId], date);
     const snapshot = await new WorkerLifeOSRepository({ workspaceId }).getSnapshot();
-    if (!active && snapshot.events.length === 0) {
-      return staticEventsForDay(PROFILE_EVENTS[profileId], date);
-    }
     return normalizeExpandedEvents(snapshot.events, date);
   } catch {
     return staticEventsForDay(PROFILE_EVENTS[profileId], date);
@@ -338,7 +334,9 @@ export function CalendarProfileCompare() {
       if (usesMobileCalendarCompare()) return;
       const current = currentProfileId();
       setActiveProfile(current);
-      setSelectedProfiles([current]);
+      const preferences = loadComparePreferences(profileLocalStorage(), current, [current]);
+      setSelectedProfiles(preferences.profiles);
+      setClassesOnly(preferences.classesOnly);
       setDate(selectedCalendarDate());
       setFullscreen(false);
       setProfilePickerOpen(true);
@@ -347,6 +345,10 @@ export function CalendarProfileCompare() {
     window.addEventListener("lifeos:open-calendar-profile-compare", openCompare);
     return () => window.removeEventListener("lifeos:open-calendar-profile-compare", openCompare);
   }, []);
+
+  useEffect(() => {
+    if (open) saveComparePreferences(profileLocalStorage(), selectedProfiles, classesOnly);
+  }, [classesOnly, open, selectedProfiles]);
 
   useEffect(() => {
     if (!open) return;

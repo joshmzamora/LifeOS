@@ -16,10 +16,13 @@ import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 import { WorkspacePersonalStateSync } from "@/components/workspace-personal-state-sync";
 import { PersonalProfileBootstrap } from "@/components/personal-profile-bootstrap";
+import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 
 const ROOMMATES_MIGRATION = `(() => {
   try {
-    const key = "lifeos.simple-todo.active-tab.v1";
+    const selected = (localStorage.getItem("lifeos.personal-profile.v1") || "josh").trim().toLowerCase();
+    const profile = ["joel", "arav"].includes(selected) ? selected : "josh";
+    const key = ${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.simple-todo.active-tab.v1";
     const value = localStorage.getItem(key);
     if (value === "roommates" || value === "chores") localStorage.setItem(key, "personal");
   } catch {}

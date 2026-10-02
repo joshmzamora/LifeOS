@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import {
   CalendarDays,
@@ -79,7 +80,7 @@ function activateView(view: UnifiedView): void {
 }
 
 export function UnifiedMobileNavigation() {
-  const [joshProfileActive, setJoshProfileActive] = useState(false);
+  const [profileActive, setProfileActive] = useState(false);
   const [activeView, setActiveView] = useState<UnifiedView>("week");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
@@ -87,8 +88,8 @@ export function UnifiedMobileNavigation() {
 
   useLayoutEffect(() => {
     try {
-      if (window.localStorage.getItem(MOBILE_CALENDAR_VIEW_KEY) === null) {
-        window.localStorage.setItem(MOBILE_CALENDAR_VIEW_KEY, "three");
+      if (profileLocalStorage().getItem(MOBILE_CALENDAR_VIEW_KEY) === null) {
+        profileLocalStorage().setItem(MOBILE_CALENDAR_VIEW_KEY, "three");
       }
     } catch {
       // Calendar view persistence is optional.
@@ -100,7 +101,7 @@ export function UnifiedMobileNavigation() {
     root.dataset.lifeosUnifiedMobileNav = "true";
 
     const sync = () => {
-      setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
+      setProfileActive(Boolean(resolvePersonalProfile(profileLocalStorage())));
       setActiveView(readActiveView());
     };
 
@@ -237,7 +238,7 @@ export function UnifiedMobileNavigation() {
                 <UsersRound aria-hidden="true" size={21} />
                 <span>Profiles</span>
               </button>
-              {joshProfileActive && (
+              {profileActive && (
                 <button type="button" data-active={activeView === "notes"} onClick={() => openDestination("notes")}>
                   <NotebookPen aria-hidden="true" size={21} />
                   <span>Notes</span>

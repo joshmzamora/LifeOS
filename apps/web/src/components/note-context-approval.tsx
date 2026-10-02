@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { BookOpen, CalendarDays, Check, Link2, ListTodo } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -69,7 +70,7 @@ export function NoteContextApproval() {
     try {
       const snapshot = await new WorkerLifeOSRepository().getSnapshot();
       if (generation !== lookupGeneration.current) return;
-      const academics = loadAcademicWorkspace(window.localStorage);
+      const academics = loadAcademicWorkspace(profileLocalStorage());
       const next = suggestNoteContext({
         note: selected,
         snapshot,

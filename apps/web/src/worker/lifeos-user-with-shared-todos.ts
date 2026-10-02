@@ -1,22 +1,61 @@
 import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
-import { parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
+import { SHARED_TODO_WORKSPACE, parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
+import { LEGACY_TODO_IMPORT_HEADER } from "../lib/storage/profile-todos-routing";
 
 export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private readonly todoStorage: DurableObjectStorage;
   private readonly todoState: DurableObjectState;
+  private readonly todoEnv: CloudflareEnv;
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
     this.todoStorage = state.storage;
     this.todoState = state;
+    this.todoEnv = env;
     state.storage.sql.exec(`CREATE TABLE IF NOT EXISTS shared_todo_ops (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS shared_todo_deleted (id TEXT PRIMARY KEY);
-      CREATE TABLE IF NOT EXISTS shared_todo_snapshot (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS shared_todo_snapshot (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS shared_todo_migrations (id TEXT PRIMARY KEY);`);
   }
   private readTodos(): TodoSnapshot {
     const row = [...this.todoStorage.sql.exec<{ payload: string }>("SELECT payload FROM shared_todo_snapshot WHERE id = 1")][0];
     return row ? JSON.parse(row.payload) as TodoSnapshot : { revision: 0, tasks: [] };
   }
+  private async importLegacyJosh(): Promise<void> {
+    const migrated = () => [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_migrations WHERE id = 'josh-v1'")].length > 0;
+    if (migrated()) return;
+    const legacy = this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(SHARED_TODO_WORKSPACE));
+    const response = await legacy.fetch("https://lifeos.internal/shared-todos/migration");
+    if (!response.ok) throw new Error("Existing tasks could not be recovered. Retry sync.");
+    const data = await response.json() as { snapshot: TodoSnapshot; deleted: { id: string }[]; operations: { id: string }[] };
+    if (!Array.isArray(data.snapshot?.tasks) || !Array.isArray(data.deleted) || !Array.isArray(data.operations)) throw new Error("Invalid legacy task recovery.");
+    this.todoStorage.transactionSync(() => {
+      if (migrated()) return;
+      const sql = this.todoStorage.sql;
+      for (const row of data.deleted) sql.exec("INSERT OR IGNORE INTO shared_todo_deleted (id) VALUES (?)", row.id);
+      for (const row of data.operations) sql.exec("INSERT OR IGNORE INTO shared_todo_ops (id) VALUES (?)", row.id);
+      const current = this.readTodos();
+      let tasks = current.tasks;
+      for (const task of data.snapshot.tasks) {
+        if ([...sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", task.id)].length) continue;
+        const op = parseTodoOperation({ id: task.id, taskId: task.id, kind: "import", patch: task });
+        if (op && !tasks.some(current => current.id === task.id)) {
+          tasks = projectTodo(tasks, op, task.updatedAt).map(current => current.id === task.id ? { ...current, createdAt: task.createdAt, updatedAt: task.updatedAt, completedAt: task.completedAt } : current);
+        }
+      }
+      tasks = tasks.filter(task => ![...sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", task.id)].length);
+      sql.exec("INSERT OR REPLACE INTO shared_todo_snapshot (id, payload) VALUES (1, ?)", JSON.stringify({ revision: current.revision + 1, tasks }));
+      sql.exec("INSERT INTO shared_todo_migrations (id) VALUES ('josh-v1')");
+    });
+  }
   async fetch(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    if (path === "/shared-todos/migration" && request.method === "GET") {
+      return Response.json({ snapshot: this.readTodos(), deleted: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted")], operations: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_ops")] });
+    }
+    if ((path === "/shared-todos" || path === "/shared-todos/live") && request.headers.get(LEGACY_TODO_IMPORT_HEADER) === "1") {
+      try { await this.importLegacyJosh(); }
+      catch { return Response.json({ error: "Existing tasks could not be recovered. Retry sync." }, { status: 503 }); }
+    }
     if (new URL(request.url).pathname === "/shared-todos/live") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
       const pair = new WebSocketPair();

@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { Task, WorkSession } from "@lifeos/core";
 import { taskEffortSummary } from "@lifeos/core";
@@ -64,7 +65,7 @@ const SORT_STORAGE_KEY = "lifeos.todo-sort.v1";
 function initialFilter(): TodoFilter {
   if (typeof window === "undefined") return "open";
   try {
-    const value = window.sessionStorage.getItem(FILTER_STORAGE_KEY);
+    const value = profileSessionStorage().getItem(FILTER_STORAGE_KEY);
     return FILTERS.some((item) => item.id === value) ? value as TodoFilter : "open";
   } catch {
     return "open";
@@ -74,7 +75,7 @@ function initialFilter(): TodoFilter {
 function initialSort(): TodoSort {
   if (typeof window === "undefined") return "smart";
   try {
-    const value = window.sessionStorage.getItem(SORT_STORAGE_KEY);
+    const value = profileSessionStorage().getItem(SORT_STORAGE_KEY);
     return SORTS.some((item) => item.id === value) ? value as TodoSort : "smart";
   } catch {
     return "smart";
@@ -121,8 +122,8 @@ export function TodoView({ tasks, workSessions, onAdd, onToggleTask, onEditTask,
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(FILTER_STORAGE_KEY, filter);
-      window.sessionStorage.setItem(SORT_STORAGE_KEY, sort);
+      profileSessionStorage().setItem(FILTER_STORAGE_KEY, filter);
+      profileSessionStorage().setItem(SORT_STORAGE_KEY, sort);
     } catch {
       // Remembering the view is optional.
     }

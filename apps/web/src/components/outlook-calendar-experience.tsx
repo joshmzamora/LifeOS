@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 import { WEEK_HOUR_HEIGHT } from "@/lib/planning/week-calendar-layout";
@@ -60,7 +61,7 @@ function storageKey(): string {
 
 function loadView(): CalendarView {
   try {
-    const value = window.localStorage.getItem(storageKey());
+    const value = profileLocalStorage().getItem(storageKey());
     if (value === "day" || value === "three" || value === "workweek" || value === "week") return value;
   } catch {
     // View persistence is optional.
@@ -70,7 +71,7 @@ function loadView(): CalendarView {
 
 function saveView(view: CalendarView): void {
   try {
-    window.localStorage.setItem(storageKey(), view);
+    profileLocalStorage().setItem(storageKey(), view);
   } catch {
     // View persistence is optional.
   }
@@ -221,8 +222,8 @@ function moveSelectedDays(root: HTMLElement, amount: number, view: CalendarView)
 
 function setDurationPreset(minutes?: number): void {
   try {
-    if (minutes && minutes !== 60) window.sessionStorage.setItem(SELECTED_DURATION_KEY, String(minutes));
-    else window.sessionStorage.removeItem(SELECTED_DURATION_KEY);
+    if (minutes && minutes !== 60) profileSessionStorage().setItem(SELECTED_DURATION_KEY, String(minutes));
+    else profileSessionStorage().removeItem(SELECTED_DURATION_KEY);
   } catch {
     // The event editor will use its normal one-hour default.
   }

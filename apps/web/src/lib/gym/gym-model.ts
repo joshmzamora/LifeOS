@@ -1,3 +1,4 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 export type GymUnit = "lb" | "kg";
 export type GymSetType = "working" | "warmup" | "drop" | "failure";
 
@@ -195,7 +196,7 @@ function isGymState(value: unknown): value is GymState {
 export function loadGymState(): GymState {
   if (typeof window === "undefined") return defaultState();
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as unknown;
+    const parsed = JSON.parse(profileLocalStorage().getItem(STORAGE_KEY) ?? "null") as unknown;
     if (!isGymState(parsed)) return defaultState();
     return {
       ...defaultState(),
@@ -210,7 +211,7 @@ export function loadGymState(): GymState {
 export function saveGymState(state: GymState): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Gym logging remains usable in memory if the browser temporarily denies storage.
   }

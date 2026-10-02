@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal, LifeOSCommand } from "@lifeos/commands";
 import type { LifeOSSnapshot } from "@lifeos/core";
@@ -309,10 +310,10 @@ export function CoordinatorComposer({
     let storedVoice: LifeOSNeuralVoiceId = DEFAULT_NEURAL_VOICE;
     let storedRate = DEFAULT_SPEECH_RATE;
     try {
-      storedReplies = window.localStorage.getItem(VOICE_REPLY_STORAGE_KEY) === "true";
-      const candidateVoice = window.localStorage.getItem(NEURAL_VOICE_STORAGE_KEY) ?? "";
+      storedReplies = profileLocalStorage().getItem(VOICE_REPLY_STORAGE_KEY) === "true";
+      const candidateVoice = profileLocalStorage().getItem(NEURAL_VOICE_STORAGE_KEY) ?? "";
       if (isNeuralVoiceId(candidateVoice)) storedVoice = candidateVoice;
-      const candidateRate = Number(window.localStorage.getItem(VOICE_RATE_STORAGE_KEY));
+      const candidateRate = Number(profileLocalStorage().getItem(VOICE_RATE_STORAGE_KEY));
       if (Number.isFinite(candidateRate) && candidateRate >= 0.85 && candidateRate <= 1.15) storedRate = candidateRate;
     } catch {
       // Storage can be unavailable in private or restricted browser contexts.
@@ -346,7 +347,7 @@ export function CoordinatorComposer({
     speakRepliesEnabled.current = enabled;
     setSpeakReplies(enabled);
     try {
-      window.localStorage.setItem(VOICE_REPLY_STORAGE_KEY, String(enabled));
+      profileLocalStorage().setItem(VOICE_REPLY_STORAGE_KEY, String(enabled));
     } catch {
       // Voice output still works for the current session when storage is blocked.
     }
@@ -356,7 +357,7 @@ export function CoordinatorComposer({
     selectedNeuralVoiceRef.current = voice;
     setSelectedNeuralVoice(voice);
     try {
-      window.localStorage.setItem(NEURAL_VOICE_STORAGE_KEY, voice);
+      profileLocalStorage().setItem(NEURAL_VOICE_STORAGE_KEY, voice);
     } catch {
       // Keep the in-memory selection when storage is blocked.
     }
@@ -366,7 +367,7 @@ export function CoordinatorComposer({
     speechRateRef.current = rate;
     setSpeechRate(rate);
     try {
-      window.localStorage.setItem(VOICE_RATE_STORAGE_KEY, String(rate));
+      profileLocalStorage().setItem(VOICE_RATE_STORAGE_KEY, String(rate));
     } catch {
       // Keep the in-memory pace when storage is blocked.
     }
@@ -497,9 +498,9 @@ export function CoordinatorComposer({
         setPending(null);
         return;
       }
-      const settings = loadBrowserModelSettings(window.localStorage);
+      const settings = loadBrowserModelSettings(profileLocalStorage());
       const adapter = settings.mode === "openai_compatible"
-        ? new OpenAICompatibleBrowserAdapter(settings, loadBrowserModelApiKey(window.sessionStorage))
+        ? new OpenAICompatibleBrowserAdapter(settings, loadBrowserModelApiKey(profileSessionStorage()))
         : undefined;
       const interpreted = await interpretCoordinatorInput({
         text: message,

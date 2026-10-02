@@ -41,9 +41,16 @@ export function configuredPersonalProfileId(): string | null {
     : normalizedProfileId(configured);
 }
 
-export function resolvePersonalProfile(storage?: PersonalProfileStorage): PersonalLifeOSProfile | null {
-  void storage; // Preserve the caller API while profile switching is paused.
-  return JOSH_ACTIVE_PROFILE;
+export function resolvePersonalProfile(storage?: Pick<PersonalProfileStorage, "getItem">): PersonalLifeOSProfile | null {
+  let override: string | null = null;
+  try { override = storage?.getItem(PERSONAL_PROFILE_STORAGE_KEY) ?? null; } catch { /* Use configured default. */ }
+  const id = override === null ? configuredPersonalProfileId() : normalizedProfileId(override);
+  return id === null ? null : PROFILES[id] ?? PROFILES[DEFAULT_PERSONAL_PROFILE_ID];
+}
+
+export function getPersonalProfile(id: string): PersonalLifeOSProfile {
+  if (!PROFILES[id]) throw new Error(`Unknown LifeOS personal profile: ${id}`);
+  return PROFILES[id];
 }
 
 export function setPersonalProfileOverride(storage: PersonalProfileStorage, profileId: string | null): void {

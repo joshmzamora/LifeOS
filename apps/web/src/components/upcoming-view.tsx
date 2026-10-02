@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import { useEffect, useState } from "react";
@@ -19,7 +20,7 @@ export function UpcomingView({ calendarEvents, onAddEvent }: UpcomingViewProps) 
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setWeekStartsOn(loadPreferences(window.localStorage).weekStartsOn);
+      setWeekStartsOn(loadPreferences(profileLocalStorage()).weekStartsOn);
       setReady(true);
     });
     return () => window.cancelAnimationFrame(frame);

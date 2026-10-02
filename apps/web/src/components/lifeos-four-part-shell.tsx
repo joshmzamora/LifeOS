@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
@@ -56,7 +57,7 @@ function UtdFiveTabHub() {
 
   useLayoutEffect(() => {
     try {
-      const parsed = JSON.parse(sessionStorage.getItem("lifeos.utd-scroll.v1") ?? "{}") as Partial<Record<UtdTab, unknown>>;
+      const parsed = JSON.parse(profileSessionStorage().getItem("lifeos.utd-scroll.v1") ?? "{}") as Partial<Record<UtdTab, unknown>>;
       for (const tab of UTD_TABS) {
         const value = parsed[tab.id];
         if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
@@ -84,8 +85,8 @@ function UtdFiveTabHub() {
 
   useLayoutEffect(() => {
     try {
-      localStorage.setItem("lifeos.utd-tab.v1", activeTab);
-      sessionStorage.setItem("lifeos.utd-tab.v1", activeTab);
+      profileLocalStorage().setItem("lifeos.utd-tab.v1", activeTab);
+      profileSessionStorage().setItem("lifeos.utd-tab.v1", activeTab);
     } catch {}
 
     const restoreScroll = () => {
@@ -114,7 +115,7 @@ function UtdFiveTabHub() {
     if (scrollSaveFrame.current !== null) return;
     scrollSaveFrame.current = window.requestAnimationFrame(() => {
       scrollSaveFrame.current = null;
-      try { sessionStorage.setItem("lifeos.utd-scroll.v1", JSON.stringify(scrollByTab.current)); } catch {}
+      try { profileSessionStorage().setItem("lifeos.utd-scroll.v1", JSON.stringify(scrollByTab.current)); } catch {}
     });
   }
 

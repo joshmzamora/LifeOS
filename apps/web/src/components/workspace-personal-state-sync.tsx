@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useRef } from "react";
 import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
@@ -33,10 +34,10 @@ interface AppliedPersonalStateDetail {
 
 function currentPayload(namespace: PersonalStateNamespace): unknown {
   if (namespace === "gym") return loadGymState();
-  if (namespace === "academics") return loadAcademicWorkspace(window.localStorage);
+  if (namespace === "academics") return loadAcademicWorkspace(profileLocalStorage());
   if (namespace === "todos") {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEYS.todos);
+      const raw = profileLocalStorage().getItem(STORAGE_KEYS.todos);
       return raw ? JSON.parse(raw) as unknown : { academic: {}, personal: [] };
     } catch {
       return { academic: {}, personal: [] };
@@ -44,7 +45,7 @@ function currentPayload(namespace: PersonalStateNamespace): unknown {
   }
   if (namespace === "trackers" || namespace === "upcoming") {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEYS[namespace]);
+      const raw = profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
       return raw ? JSON.parse(raw) as unknown : namespace === "trackers"
         ? { trackers: [], setupComplete: false, version: 2 }
         : { followedSourceIds: [] };
@@ -52,12 +53,12 @@ function currentPayload(namespace: PersonalStateNamespace): unknown {
       return namespace === "trackers" ? { trackers: [], setupComplete: false, version: 2 } : { followedSourceIds: [] };
     }
   }
-  return loadPreferences(window.localStorage);
+  return loadPreferences(profileLocalStorage());
 }
 
 function hasPersistedLocalValue(namespace: PersonalStateNamespace): boolean {
   try {
-    return window.localStorage.getItem(STORAGE_KEYS[namespace]) !== null;
+    return profileLocalStorage().getItem(STORAGE_KEYS[namespace]) !== null;
   } catch {
     return false;
   }
@@ -140,7 +141,7 @@ function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boole
   const normalized = normalizedRemotePayload(namespace, payload);
   if (!normalized) return false;
   try {
-    window.localStorage.setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
+    profileLocalStorage().setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
   } catch {
     return false;
   }

@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { BellRing, ChevronDown, ChevronRight, Utensils, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -46,7 +47,7 @@ function expansionKey(periodId: string, categoryId: string): string {
 function loadExpandedMenuCategories(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(DINING_MENU_EXPANSION_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(profileLocalStorage().getItem(DINING_MENU_EXPANSION_KEY) ?? "[]");
     return Array.isArray(parsed)
       ? parsed.filter((value: unknown): value is string => typeof value === "string")
       : [];
@@ -57,7 +58,7 @@ function loadExpandedMenuCategories(): string[] {
 
 function saveExpandedMenuCategories(keys: string[]): void {
   try {
-    window.localStorage.setItem(DINING_MENU_EXPANSION_KEY, JSON.stringify(keys));
+    profileLocalStorage().setItem(DINING_MENU_EXPANSION_KEY, JSON.stringify(keys));
   } catch {
     // The full menu still works if browser storage is unavailable.
   }

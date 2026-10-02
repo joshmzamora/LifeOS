@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 import {
@@ -13,14 +14,14 @@ export function AppearanceController() {
   useEffect(() => {
     const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
-    const sync = () => applyAppearance(loadAppearance(window.localStorage));
+    const sync = () => applyAppearance(loadAppearance(profileLocalStorage()));
     const onAppearanceChange = (event: Event) => {
       const detail = (event as CustomEvent<LifeOSAppearance>).detail;
       if (detail) applyAppearance(detail);
       else sync();
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === APPEARANCE_STORAGE_KEY) sync();
+      if (profileStorageEventKey(event.key) === APPEARANCE_STORAGE_KEY) sync();
     };
 
     sync();

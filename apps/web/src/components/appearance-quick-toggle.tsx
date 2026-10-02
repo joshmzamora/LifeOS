@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -13,7 +14,7 @@ import {
 function subscribe(onStoreChange: () => void): () => void {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   const onStorage = (event: StorageEvent) => {
-    if (event.key === APPEARANCE_STORAGE_KEY) onStoreChange();
+    if (profileStorageEventKey(event.key) === APPEARANCE_STORAGE_KEY) onStoreChange();
   };
 
   window.addEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
@@ -29,7 +30,7 @@ function subscribe(onStoreChange: () => void): () => void {
 
 function clientTheme(): "light" | "dark" {
   return resolvedAppearance(
-    loadAppearance(window.localStorage),
+    loadAppearance(profileLocalStorage()),
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
 }

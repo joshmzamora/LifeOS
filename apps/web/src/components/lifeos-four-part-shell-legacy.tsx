@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import {
   ArrowUpRight,
@@ -171,7 +172,7 @@ function liveLocationFor(item: UtdDiningScheduleItem, locations: UtdDiningLocati
 
 function markGymTrackerComplete(): void {
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(TRACKER_STORAGE_KEY) ?? "null") as { trackers?: Array<{ id: string; logs?: Record<string, number> }> } | null;
+    const parsed = JSON.parse(profileLocalStorage().getItem(TRACKER_STORAGE_KEY) ?? "null") as { trackers?: Array<{ id: string; logs?: Record<string, number> }> } | null;
     const today = dallasDate();
     const trackers = parsed?.trackers ?? [{ id: "gym", name: "Gym", category: "Health", type: "done", logs: {} }];
     const hasGym = trackers.some((tracker) => tracker.id === "gym");
@@ -179,7 +180,7 @@ function markGymTrackerComplete(): void {
       ? { ...tracker, logs: { ...(tracker.logs ?? {}), [today]: 1 } }
       : tracker);
     if (!hasGym) nextTrackers.push({ id: "gym", name: "Gym", category: "Health", type: "done", logs: { [today]: 1 } });
-    window.localStorage.setItem(TRACKER_STORAGE_KEY, JSON.stringify({ trackers: nextTrackers }));
+    profileLocalStorage().setItem(TRACKER_STORAGE_KEY, JSON.stringify({ trackers: nextTrackers }));
     window.dispatchEvent(new Event("lifeos:tracker-updated"));
   } catch {
     // Completing a session should still work if browser storage is temporarily unavailable.

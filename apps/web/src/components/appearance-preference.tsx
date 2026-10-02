@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -24,7 +25,7 @@ const OPTIONS: Array<{
 
 function subscribeToAppearance(onStoreChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === APPEARANCE_STORAGE_KEY) onStoreChange();
+    if (profileStorageEventKey(event.key) === APPEARANCE_STORAGE_KEY) onStoreChange();
   };
   window.addEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
   window.addEventListener("storage", onStorage);
@@ -35,7 +36,7 @@ function subscribeToAppearance(onStoreChange: () => void): () => void {
 }
 
 function clientAppearance(): LifeOSAppearance {
-  return loadAppearance(window.localStorage);
+  return loadAppearance(profileLocalStorage());
 }
 
 function serverAppearance(): LifeOSAppearance {

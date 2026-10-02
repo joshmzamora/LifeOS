@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -36,10 +37,10 @@ function currentTimeZone(): string {
 
 function notificationInstallationId(): string {
   try {
-    const existing = window.localStorage.getItem(INSTALLATION_KEY);
+    const existing = profileLocalStorage().getItem(INSTALLATION_KEY);
     if (existing) return existing;
     const created = crypto.randomUUID();
-    window.localStorage.setItem(INSTALLATION_KEY, created);
+    profileLocalStorage().setItem(INSTALLATION_KEY, created);
     return created;
   } catch {
     volatileInstallationId ??= crypto.randomUUID();
@@ -49,7 +50,7 @@ function notificationInstallationId(): string {
 
 export function isNotificationInstallationOptedOut(storage?: LocalNotificationStorage): boolean {
   try {
-    const target = storage ?? window.localStorage;
+    const target = storage ?? profileLocalStorage();
     return target.getItem(INSTALLATION_OPT_OUT_KEY) === "1";
   } catch {
     return volatileInstallationOptOut;
@@ -62,7 +63,7 @@ export function setNotificationInstallationOptOut(
 ): void {
   volatileInstallationOptOut = optedOut;
   try {
-    const target = storage ?? window.localStorage;
+    const target = storage ?? profileLocalStorage();
     if (optedOut) target.setItem(INSTALLATION_OPT_OUT_KEY, "1");
     else target.removeItem(INSTALLATION_OPT_OUT_KEY);
   } catch {
@@ -74,7 +75,7 @@ export function loadCachedNotificationPreferences(
   storage?: LocalNotificationStorage,
 ): NotificationPreferences {
   try {
-    const target = storage ?? window.localStorage;
+    const target = storage ?? profileLocalStorage();
     const raw = target.getItem(`${NOTIFICATION_PREFERENCES_KEY}.${getWorkspaceId()}`);
     return normalizeNotificationPreferences(raw ? JSON.parse(raw) : undefined, DEFAULT_NOTIFICATION_PREFERENCES);
   } catch {
@@ -84,7 +85,7 @@ export function loadCachedNotificationPreferences(
 
 function rememberNotificationPreferences(preferences: NotificationPreferences): void {
   try {
-    window.localStorage.setItem(
+    profileLocalStorage().setItem(
       `${NOTIFICATION_PREFERENCES_KEY}.${getWorkspaceId()}`,
       JSON.stringify(preferences),
     );
@@ -116,10 +117,11 @@ function supportsPushNotifications(): boolean {
   return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
-async function request<T>(body: Record<string, unknown>): Promise<T> {
+async function request<T>(body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/notification-coordination", {
     method: "POST",
     cache: "no-store",
+    signal,
     headers: { "content-type": "application/json", [WORKSPACE_HEADER]: getWorkspaceId() },
     body: JSON.stringify({ ...body, installationId: notificationInstallationId() }),
   });
@@ -254,6 +256,19 @@ export async function disablePushNotifications(): Promise<NotificationCoordinati
     if (browserSubscription) await browserSubscription.unsubscribe().catch(() => false);
   }
   return disconnected;
+}
+
+/** Release this device's old profile delivery without changing that person's preferences. */
+export async function releaseProfilePushSubscription(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return;
+  try {
+    await request({ action: "unsubscribe", endpoint: subscription.endpoint }, AbortSignal.timeout(4000));
+  } finally {
+    await subscription.unsubscribe().catch(() => false);
+  }
 }
 
 export function sendTestNotification(): Promise<NotificationCoordinationResponse> {

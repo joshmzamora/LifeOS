@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Command, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +13,7 @@ export function UniversalCommand() {
   const [hideMobileLauncher, setHideMobileLauncher] = useState(false);
   const sheetRef = useRef<HTMLElement>(null);
   const [preferences] = useState<LifeOSPreferences>(() =>
-    typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(window.localStorage));
+    typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(profileLocalStorage()));
   const store = useLifeOSStore();
 
   useEffect(() => {

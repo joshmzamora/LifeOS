@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -43,7 +44,7 @@ function selectedCalendarDate(root: HTMLElement): Date {
   let year = Number(text.match(/\b(20\d{2})\b/)?.[1]);
   if (!Number.isFinite(year)) {
     try {
-      const stored = window.sessionStorage.getItem("lifeos.week-anchor.v1");
+      const stored = profileSessionStorage().getItem("lifeos.week-anchor.v1");
       const anchor = stored ? new Date(stored) : null;
       if (anchor && Number.isFinite(anchor.getTime())) year = anchor.getFullYear();
     } catch {

@@ -1,8 +1,9 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useRef } from "react";
 import { requestApplyLifeChangeProposal, requestManualProposal } from "@/lib/commands/life-change-client";
-import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 import { CalendarKindSwitcher } from "./calendar-kind-switcher";
@@ -14,7 +15,7 @@ function seedStorageKey(workspaceId: string, profileId: string, version: number)
 
 function readSeedComplete(key: string): boolean {
   try {
-    return window.localStorage.getItem(key) === "done";
+    return profileLocalStorage().getItem(key) === "done";
   } catch {
     return false;
   }
@@ -22,7 +23,7 @@ function readSeedComplete(key: string): boolean {
 
 function writeSeedComplete(key: string): void {
   try {
-    window.localStorage.setItem(key, "done");
+    profileLocalStorage().setItem(key, "done");
   } catch {
     // Entity-title checks keep the bootstrap idempotent when local storage is unavailable.
   }
@@ -32,11 +33,20 @@ export function PersonalProfileBootstrap() {
   const running = useRef(false);
 
   useEffect(() => {
+    // Reload other open tabs too; their repositories and in-flight writes retain their original scope.
+    const changed = (event: StorageEvent) => {
+      if (event.key === PERSONAL_PROFILE_STORAGE_KEY && event.newValue !== event.oldValue) window.location.reload();
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+
+  useEffect(() => {
     if (running.current) return;
 
     const profile = (() => {
       try {
-        return resolvePersonalProfile(window.localStorage);
+        return resolvePersonalProfile(profileLocalStorage());
       } catch {
         return resolvePersonalProfile();
       }

@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 
@@ -85,7 +86,7 @@ export function NativeRuntimePolish() {
     let actionDrag: ActionSheetDrag | null = null;
 
     try {
-      const saved = JSON.parse(window.sessionStorage.getItem(SCROLL_KEY) ?? "{}") as Partial<Record<CoreView, number>>;
+      const saved = JSON.parse(profileSessionStorage().getItem(SCROLL_KEY) ?? "{}") as Partial<Record<CoreView, number>>;
       for (const view of ["today", "todo", "week", "inbox", "settings"] as CoreView[]) {
         const value = saved[view];
         if (typeof value === "number" && Number.isFinite(value) && value >= 0) positions[view] = value;
@@ -99,7 +100,7 @@ export function NativeRuntimePolish() {
       const surface = workspace();
       if (view && surface) positions[view] = surface.scrollTop;
       try {
-        window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify(positions));
+        profileSessionStorage().setItem(SCROLL_KEY, JSON.stringify(positions));
       } catch {
         // Optional state only.
       }

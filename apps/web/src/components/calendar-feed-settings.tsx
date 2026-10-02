@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Check, Copy, ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -40,7 +41,7 @@ async function calendarFeedRequest(
 
 function currentProfileLabel(): string {
   try {
-    return resolvePersonalProfile(window.localStorage)?.label || "LifeOS";
+    return resolvePersonalProfile(profileLocalStorage())?.label || "LifeOS";
   } catch {
     return "LifeOS";
   }

@@ -1,3 +1,4 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { graphFetch } from "./outlook";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
@@ -96,7 +97,7 @@ export function normalizeOutlookGraphMessage(value: unknown): OutlookMailMessage
 function localStorageOrNull(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.localStorage;
+    return profileLocalStorage();
   } catch {
     return null;
   }
