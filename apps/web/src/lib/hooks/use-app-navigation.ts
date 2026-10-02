@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView } from "@/components/navigation";
@@ -12,10 +13,10 @@ export function resolveView(value: unknown): AppView {
   return ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
 }
 function stored(key: string): string | null {
-  try { return sessionStorage.getItem(key); } catch { return null; }
+  try { return profileSessionStorage().getItem(key); } catch { return null; }
 }
 function save(key: string, value: string) {
-  try { sessionStorage.setItem(key, value); } catch { /* Optional session memory. */ }
+  try { profileSessionStorage().setItem(key, value); } catch { /* Optional session memory. */ }
 }
 function saveScroll(view: AppView) {
   save(`lifeos.scroll:${view}`, JSON.stringify([window.scrollY, document.querySelector(".workspace")?.scrollTop ?? 0]));

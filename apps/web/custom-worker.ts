@@ -2,7 +2,7 @@
 // @ts-expect-error Generated module is not present before the Cloudflare build.
 import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
-import { SHARED_TODO_WORKSPACE } from "./src/lib/storage/shared-todos";
+import { LEGACY_TODO_IMPORT_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
 
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 export { LifeOSUserWithSharedTodos as LifeOSUser } from "./src/worker/lifeos-user-with-shared-todos";
@@ -103,8 +103,13 @@ export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/shared-todos/live") {
-      const id = env.LIFEOS_USERS.idFromName(SHARED_TODO_WORKSPACE);
-      return env.LIFEOS_USERS.get(id).fetch(new Request("https://lifeos.internal/shared-todos/live", request));
+      const route = profileTodoRoute(request, true);
+      if (!route) return jsonError("A valid profile workspace is required.", 400);
+      const id = env.LIFEOS_USERS.idFromName(route.workspaceId);
+      const internal = new Request("https://lifeos.internal/shared-todos/live", request);
+      internal.headers.delete(LEGACY_TODO_IMPORT_HEADER);
+      if (route.importJosh) internal.headers.set(LEGACY_TODO_IMPORT_HEADER, "1");
+      return env.LIFEOS_USERS.get(id).fetch(internal);
     }
     if (url.pathname === "/api/neural-voice") {
       return neuralVoiceResponse(request, env as LifeOSWorkerEnv);

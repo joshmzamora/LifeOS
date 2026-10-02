@@ -23,10 +23,8 @@ describe("LifeOS four-part shell", () => {
     expect(shell.match(/id: "(?:gym|hours|dining)", label:/g)).toHaveLength(3);
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
     expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab}');
-    expect(shell).toContain('aria-label="UTD campus shortcuts"');
-    expect(shell).toContain("https://map.utdallas.edu/");
-    expect(shell).toContain("https://services.utdallas.edu/transit/park/");
-    expect(shell).toContain("https://services.utdallas.edu/transit/cruiser/");
+    expect(shell).toContain('aria-label="UTD sections"');
+    expect(shell).toContain('profileSessionStorage().getItem("lifeos.utd-scroll.v1")');
     expect(legacy).toContain('const UTD_PARTS = PARTS.filter((part) => part.id === "hours" || part.id === "dining")');
   });
 

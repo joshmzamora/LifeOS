@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -135,7 +136,7 @@ export function MobileQuietAssistant() {
       return;
     }
 
-    const settings = loadBrowserModelSettings(window.localStorage);
+    const settings = loadBrowserModelSettings(profileLocalStorage());
     if (settings.mode !== "openai_compatible") {
       setSuggestion(null);
       return;
@@ -145,7 +146,7 @@ export function MobileQuietAssistant() {
     try {
       const adapter = new OpenAICompatibleBrowserAdapter(
         settings,
-        loadBrowserModelApiKey(window.localStorage),
+        loadBrowserModelApiKey(profileLocalStorage()),
       );
       const kind = itemKind(current);
       const result = await adapter.interpret(

@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 
@@ -12,7 +13,7 @@ function inputTime(date: Date): string {
 
 function selectedDurationMinutes(): number {
   try {
-    const raw = window.sessionStorage.getItem(SELECTED_DATE_DURATION_KEY);
+    const raw = profileSessionStorage().getItem(SELECTED_DATE_DURATION_KEY);
     const value = Number(raw);
     return Number.isFinite(value) && value >= 15 && value <= 12 * 60 ? value : 60;
   } catch {
@@ -28,14 +29,14 @@ function selectedDateContext(): {
   end?: string;
 } | null {
   try {
-    const stored = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+    const stored = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
     if (!stored) return null;
     const date = new Date(stored);
     if (!Number.isFinite(date.getTime())) return null;
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
-    const hasTime = window.sessionStorage.getItem(SELECTED_DATE_HAS_TIME_KEY) === "true";
+    const hasTime = profileSessionStorage().getItem(SELECTED_DATE_HAS_TIME_KEY) === "true";
     const end = new Date(date.getTime() + selectedDurationMinutes() * 60_000);
     return {
       value: `${year}-${month}-${day}`,
@@ -59,9 +60,9 @@ function setInputValue(input: HTMLInputElement, value: string): void {
 
 function clearSelectedDatePreset(): void {
   try {
-    window.sessionStorage.removeItem(SELECTED_DATE_STORAGE_KEY);
-    window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
-    window.sessionStorage.removeItem(SELECTED_DATE_DURATION_KEY);
+    profileSessionStorage().removeItem(SELECTED_DATE_STORAGE_KEY);
+    profileSessionStorage().removeItem(SELECTED_DATE_HAS_TIME_KEY);
+    profileSessionStorage().removeItem(SELECTED_DATE_DURATION_KEY);
   } catch {
     // The applied values are already owned by the editor.
   }

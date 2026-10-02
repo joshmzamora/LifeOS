@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { Task } from "@lifeos/core";
 import { CalendarRange, ListChecks, UsersRound, X } from "lucide-react";
@@ -18,7 +19,7 @@ function readTab(): RoommatesTab {
   if (typeof window === "undefined") return "chores";
   if (isInstalledPwa()) return "compare";
   try {
-    return window.sessionStorage.getItem(TAB_STORAGE_KEY) === "compare" ? "compare" : "chores";
+    return profileSessionStorage().getItem(TAB_STORAGE_KEY) === "compare" ? "compare" : "chores";
   } catch {
     return "chores";
   }
@@ -49,14 +50,14 @@ export function RoommatesView() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    try { window.sessionStorage.setItem(TAB_STORAGE_KEY, tab); } catch { /* Optional view memory. */ }
+    try { profileSessionStorage().setItem(TAB_STORAGE_KEY, tab); } catch { /* Optional view memory. */ }
     if (tab !== "compare") return;
     const frame = window.requestAnimationFrame(openCompareCalendar);
     return () => window.cancelAnimationFrame(frame);
   }, [tab]);
 
   async function createTask(input: NewTaskInput): Promise<void> {
-    const proposal = await store.proposeTask(input, "capture", new Date(), loadPreferences(window.localStorage));
+    const proposal = await store.proposeTask(input, "capture", new Date(), loadPreferences(profileLocalStorage()));
     if (proposal.status !== "ready_for_review") {
       throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that chore.");
     }

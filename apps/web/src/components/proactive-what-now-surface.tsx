@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { LifeChangeProposal } from "@lifeos/commands";
 import {
@@ -46,7 +47,7 @@ type RecreationStatus = {
 
 function selectedDate(): Date {
   try {
-    const raw = window.sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
+    const raw = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
     if (raw) {
       const parsed = new Date(raw);
       if (Number.isFinite(parsed.getTime())) return parsed;
@@ -135,7 +136,7 @@ export function ProactiveWhatNowSurface() {
   const [recreation, setRecreation] = useState<RecreationStatus[]>([]);
   const [preferences] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_PREFERENCES;
-    return loadPreferences(window.localStorage);
+    return loadPreferences(profileLocalStorage());
   });
 
   useEffect(() => {

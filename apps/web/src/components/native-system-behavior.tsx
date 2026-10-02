@@ -1,4 +1,5 @@
 "use client";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 
@@ -139,7 +140,7 @@ export function NativeSystemBehavior() {
     let syncFrame = 0;
 
     try {
-      const stored = window.sessionStorage.getItem(PREVIOUS_TODO_VIEW_KEY);
+      const stored = profileSessionStorage().getItem(PREVIOUS_TODO_VIEW_KEY);
       if (lastCoreView === "todo" && isCoreView(stored) && stored !== "todo") todoBackTarget = stored;
     } catch {
       // Session history is only a convenience for native-style back navigation.
@@ -174,7 +175,7 @@ export function NativeSystemBehavior() {
         if (next === "todo" && lastCoreView && lastCoreView !== "todo") {
           todoBackTarget = lastCoreView;
           try {
-            window.sessionStorage.setItem(PREVIOUS_TODO_VIEW_KEY, lastCoreView);
+            profileSessionStorage().setItem(PREVIOUS_TODO_VIEW_KEY, lastCoreView);
           } catch {
             // Optional state only.
           }

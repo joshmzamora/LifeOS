@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { MoreHorizontal, NotebookPen } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ function isWideStandaloneIpad(): boolean {
 export function TabletMoreNotes() {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [joshProfileActive, setJoshProfileActive] = useState(false);
+  const [profileActive, setProfileActive] = useState(false);
   const [active, setActive] = useState(false);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function TabletMoreNotes() {
     const sync = () => {
       const next = isWideStandaloneIpad();
       setEnabled(next);
-      setJoshProfileActive(resolvePersonalProfile(window.localStorage)?.id === "josh");
+      setProfileActive(Boolean(resolvePersonalProfile(profileLocalStorage())));
       setSidebar(next ? document.querySelector<HTMLElement>(".sidebar") : null);
       setActive(root.dataset.lifeosNotesView === "true");
     };
@@ -43,7 +44,7 @@ export function TabletMoreNotes() {
     };
   }, []);
 
-  if (!enabled || !joshProfileActive || !sidebar) return null;
+  if (!enabled || !profileActive || !sidebar) return null;
 
   return createPortal(
     <section className={styles.more} aria-label="More">

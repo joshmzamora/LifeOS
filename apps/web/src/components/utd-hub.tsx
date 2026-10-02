@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import type { LifeOSCommand } from "@lifeos/commands";
 import type { LifeOSSnapshot } from "@lifeos/core";
@@ -151,18 +152,18 @@ const FAVORITES: FavoriteDefinition[] = [
 
 function initialHomePreferences(): UtdHomePreferences {
   if (typeof window === "undefined") return DEFAULT_UTD_HOME_PREFERENCES;
-  return readUtdHomePreferences(window.localStorage);
+  return readUtdHomePreferences(profileLocalStorage());
 }
 
 function initialHomeUsage() {
   if (typeof window === "undefined") return {};
-  return readUtdHomeUsage(window.localStorage);
+  return readUtdHomeUsage(profileLocalStorage());
 }
 
 function readAddedEvents(): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(ADDED_EVENTS_KEY) ?? "[]");
+    const parsed = JSON.parse(profileLocalStorage().getItem(ADDED_EVENTS_KEY) ?? "[]");
     return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : []);
   } catch {
     return new Set();
@@ -171,7 +172,7 @@ function readAddedEvents(): Set<string> {
 
 function saveAddedEvents(ids: Set<string>): void {
   try {
-    window.localStorage.setItem(ADDED_EVENTS_KEY, JSON.stringify([...ids].slice(-500)));
+    profileLocalStorage().setItem(ADDED_EVENTS_KEY, JSON.stringify([...ids].slice(-500)));
   } catch {
     // LifeOS remains authoritative even when the convenience cache is unavailable.
   }
@@ -412,7 +413,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
               : "Closed today";
 
   const noteHomeUse = useCallback((id: UtdHomeModuleId) => {
-    setHomeUsage(recordUtdHomeUsage(window.localStorage, id));
+    setHomeUsage(recordUtdHomeUsage(profileLocalStorage(), id));
   }, []);
 
   const selectCampusPanel = useCallback((panel: CampusPanel) => {
@@ -428,7 +429,7 @@ export function UtdHub({ preferences, onChangePreferences }: UtdHubProps) {
   }, [selectCampusPanel]);
 
   const updateHomePreferences = useCallback((next: UtdHomePreferences) => {
-    const saved = saveUtdHomePreferences(window.localStorage, next);
+    const saved = saveUtdHomePreferences(profileLocalStorage(), next);
     setHomePreferences(saved);
   }, []);
 

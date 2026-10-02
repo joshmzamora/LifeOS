@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { displayDate } from "@/lib/dates/display-date";
 
@@ -8,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
-import { JOSH_FALL_2026_COURSES } from "@/lib/personalization/josh-courses";
+import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
 import styles from "./simple-todo-view.module.css";
 
 type TodoTab = "tasks" | "completed" | "daily";
@@ -73,7 +74,7 @@ function placedNotes(task: Task, list: TodoList, order: number): string {
 
 function readCustomCourses(): CourseSection[] {
   try {
-    const raw = window.localStorage.getItem(CUSTOM_COURSES_STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(CUSTOM_COURSES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
@@ -93,7 +94,7 @@ function readCustomCourses(): CourseSection[] {
 
 function saveCustomCourses(courses: CourseSection[]): void {
   try {
-    window.localStorage.setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(courses));
+    profileLocalStorage().setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(courses));
   } catch {
     // Custom headings are a local UI preference; tasks still sync normally.
   }
@@ -157,9 +158,9 @@ function sortTasks(items: Task[]): Task[] {
 
 function readLegacyState(): LegacyState | null {
   try {
-    const oldProfile = window.localStorage.getItem("lifeos.personal-profile.v1");
+    const oldProfile = profileLocalStorage().getItem("lifeos.personal-profile.v1");
     if (oldProfile && oldProfile !== "josh") return null;
-    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(LEGACY_STORAGE_KEY);
     return raw ? JSON.parse(raw) as LegacyState : null;
   } catch {
     return null;
@@ -186,6 +187,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const [personalDraft, setPersonalDraft] = useState("");
   const [personalComposerOpen, setPersonalComposerOpen] = useState(false);
   const [customCourses, setCustomCourses] = useState<CourseSection[]>([]);
+  const [profileCourses, setProfileCourses] = useState<CourseSection[]>([]);
   const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [addingClass, setAddingClass] = useState(false);
   const [classesOpen, setClassesOpen] = useState(false);
@@ -201,9 +203,9 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const classInputRef = useRef<HTMLInputElement | null>(null);
 
   const courses = useMemo<CourseSection[]>(() => [
-    ...JOSH_FALL_2026_COURSES.map(course => ({ id: course.id, code: course.code, title: course.title })),
+    ...profileCourses,
     ...customCourses,
-  ], [customCourses]);
+  ], [customCourses, profileCourses]);
 
   const tasksById = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
 
@@ -312,12 +314,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
-        const savedTab = normalizeTodoTab(window.localStorage.getItem(TODO_TAB_STORAGE_KEY));
+        const savedTab = normalizeTodoTab(profileLocalStorage().getItem(TODO_TAB_STORAGE_KEY));
         if (savedTab) {
           setTab(savedTab);
-          window.localStorage.setItem(TODO_TAB_STORAGE_KEY, savedTab);
+          profileLocalStorage().setItem(TODO_TAB_STORAGE_KEY, savedTab);
         }
         setCustomCourses(readCustomCourses());
+        setProfileCourses(loadAcademicWorkspace(profileLocalStorage()).courses.map(({ id, code, title }) => ({ id, code, title })));
       } catch {
         // Remembering view state is a convenience; To Do still works without local storage.
       }
@@ -420,7 +423,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
     try {
-      window.localStorage.setItem(TODO_TAB_STORAGE_KEY, nextTab);
+      profileLocalStorage().setItem(TODO_TAB_STORAGE_KEY, nextTab);
     } catch {
       // Keep navigation responsive even if storage is unavailable.
     }

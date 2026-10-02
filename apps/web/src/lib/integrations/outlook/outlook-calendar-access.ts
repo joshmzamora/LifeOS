@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 const OUTLOOK_LINK_KEY = "lifeos.outlook.calendar.private-link.v1";
 const OUTLOOK_SELECTED_KEY = "lifeos.outlook.study.calendars.v1";
@@ -67,12 +68,12 @@ const WINDOWS_TIME_ZONES: Record<string, string> = {
 };
 
 function storageAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  return typeof window !== "undefined" && typeof profileLocalStorage() !== "undefined";
 }
 
 function privateCalendarUrl(): string {
   if (!storageAvailable()) return "";
-  return window.localStorage.getItem(OUTLOOK_LINK_KEY)?.trim() ?? "";
+  return profileLocalStorage().getItem(OUTLOOK_LINK_KEY)?.trim() ?? "";
 }
 
 function normalizePublishedUrl(raw: string): string | null {
@@ -111,8 +112,8 @@ export async function beginOutlookCalendarAuthorization(): Promise<void> {
     window.alert("That does not look like an Outlook published ICS link. Copy the ICS link from Outlook's Publish a calendar section.");
     return;
   }
-  window.localStorage.setItem(OUTLOOK_LINK_KEY, normalized);
-  window.localStorage.setItem(OUTLOOK_SELECTED_KEY, JSON.stringify([PRIVATE_CALENDAR_ID]));
+  profileLocalStorage().setItem(OUTLOOK_LINK_KEY, normalized);
+  profileLocalStorage().setItem(OUTLOOK_SELECTED_KEY, JSON.stringify([PRIVATE_CALENDAR_ID]));
   window.location.reload();
 }
 
@@ -122,8 +123,8 @@ export async function completeOutlookCalendarAuthorization(): Promise<boolean> {
 
 export function disconnectOutlookCalendar(): void {
   if (!storageAvailable()) return;
-  window.localStorage.removeItem(OUTLOOK_LINK_KEY);
-  window.localStorage.removeItem(OUTLOOK_SELECTED_KEY);
+  profileLocalStorage().removeItem(OUTLOOK_LINK_KEY);
+  profileLocalStorage().removeItem(OUTLOOK_SELECTED_KEY);
 }
 
 export async function listOutlookCalendars(): Promise<OutlookCalendarChoice[]> {

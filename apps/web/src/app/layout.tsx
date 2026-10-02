@@ -2,13 +2,17 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
+import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
+import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
 import "./globals.css";
 import "./lifeos-ui.css";
 import "./mobile-dining-accessibility.css";
 
 const APPEARANCE_INIT = `(() => {
   try {
-    const value = localStorage.getItem("lifeos.appearance.v1");
+    const selected = (localStorage.getItem("lifeos.personal-profile.v1") ?? ${JSON.stringify(configuredPersonalProfileId() ?? "none")}).trim().toLowerCase();
+    const profile = ["joel", "arav", "none", "off", "disabled", "false"].includes(selected) ? (["off", "disabled", "false"].includes(selected) ? "none" : selected) : "josh";
+    const value = localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.appearance.v1") ?? (profile === "josh" ? localStorage.getItem("lifeos.appearance.v1") : null);
     const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
     const resolved = appearance === "system"
       ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")

@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Check, ChevronDown, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -121,7 +122,7 @@ function cloneDefaults(): Tracker[] {
 function readState(): TrackerState {
   if (typeof window === "undefined") return { trackers: cloneDefaults() };
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(STORAGE_KEY);
     if (!raw) return { trackers: cloneDefaults() };
     const parsed = JSON.parse(raw) as Partial<TrackerState>;
     if (!Array.isArray(parsed.trackers)) return { trackers: cloneDefaults() };
@@ -138,7 +139,7 @@ function readState(): TrackerState {
 function readStudyState(): StudyState {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STUDY_STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(STUDY_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     return parsed && typeof parsed === "object" ? parsed as StudyState : {};
@@ -227,12 +228,12 @@ export function TrackerDashboard() {
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
   }, [ready, state]);
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(studyState));
+    profileLocalStorage().setItem(STUDY_STORAGE_KEY, JSON.stringify(studyState));
   }, [ready, studyState]);
 
   const categories = useMemo(

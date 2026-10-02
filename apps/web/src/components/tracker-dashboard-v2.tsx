@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Check, ChevronDown, Minus, Plus, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -142,7 +143,7 @@ function cloneTemplates(ids: string[]): Tracker[] {
 function readTrackerState(): TrackerState {
   if (typeof window === "undefined") return { trackers: [], setupComplete: false, version: 2 };
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(STORAGE_KEY);
     if (!raw) return { trackers: [], setupComplete: false, version: 2 };
     const parsed = JSON.parse(raw) as Partial<TrackerState>;
     if (!Array.isArray(parsed.trackers)) return { trackers: [], setupComplete: false, version: 2 };
@@ -163,7 +164,7 @@ function readTrackerState(): TrackerState {
 function readStudyState(): StudyState {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STUDY_STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(STUDY_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) as unknown : null;
     return parsed && typeof parsed === "object" ? parsed as StudyState : {};
   } catch {
@@ -174,7 +175,7 @@ function readStudyState(): StudyState {
 function readSelectedCalendars(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(OUTLOOK_SELECTED_KEY);
+    const raw = profileLocalStorage().getItem(OUTLOOK_SELECTED_KEY);
     const parsed = raw ? JSON.parse(raw) as unknown : null;
     return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
   } catch {
@@ -459,17 +460,17 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
   }, [ready, state]);
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(studyState));
+    profileLocalStorage().setItem(STUDY_STORAGE_KEY, JSON.stringify(studyState));
   }, [ready, studyState]);
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(OUTLOOK_SELECTED_KEY, JSON.stringify(selectedCalendarIds));
+    profileLocalStorage().setItem(OUTLOOK_SELECTED_KEY, JSON.stringify(selectedCalendarIds));
     const timer = window.setTimeout(() => void refreshOutlookEvents(selectedCalendarIds), 0);
     return () => window.clearTimeout(timer);
   }, [ready, refreshOutlookEvents, selectedCalendarIds]);

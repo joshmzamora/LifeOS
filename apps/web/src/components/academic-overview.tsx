@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { CalendarPlus, Check, ChevronDown, CirclePlus, GraduationCap, MapPin, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -24,7 +25,7 @@ const ACADEMIC_VIEW_REFERENCE_TIME = Date.now();
 
 function initialWorkspace(): AcademicWorkspace {
   if (typeof window === "undefined") return { version: 1, courses: [], work: [] };
-  return loadAcademicWorkspace(window.localStorage);
+  return loadAcademicWorkspace(profileLocalStorage());
 }
 
 function formatMinutes(minutes: number): string {
@@ -67,7 +68,7 @@ export function AcademicOverview() {
   const [minutes, setMinutes] = useState("60");
   const [priority, setPriority] = useState<CourseWorkItem["priority"]>("medium");
   const [preferences] = useState(() =>
-    typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(window.localStorage));
+    typeof window === "undefined" ? DEFAULT_PREFERENCES : loadPreferences(profileLocalStorage()));
   const store = useLifeOSStore();
 
   const openWork = useMemo(() => [...workspace.work]
@@ -84,7 +85,7 @@ export function AcademicOverview() {
     .slice(0, 8), [workspace.syllabus]);
 
   function persist(next: AcademicWorkspace) {
-    const saved = saveAcademicWorkspace(window.localStorage, next);
+    const saved = saveAcademicWorkspace(profileLocalStorage(), next);
     setWorkspace(saved);
     return saved;
   }

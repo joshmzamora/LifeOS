@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,7 +21,7 @@ const FILTERS: Array<{ id: CalendarFilter; label: string }> = [
 function initialFilter(): CalendarFilter {
   if (typeof window === "undefined") return "all";
   try {
-    const value = window.localStorage.getItem(STORAGE_KEY);
+    const value = profileLocalStorage().getItem(STORAGE_KEY);
     return FILTERS.some((item) => item.id === value) ? value as CalendarFilter : "all";
   } catch {
     return "all";
@@ -54,7 +55,7 @@ export function CalendarVisibilityControls() {
     const calendarRoot = document.querySelector<HTMLElement>(ROOT_SELECTOR);
     if (!calendarRoot) return;
     calendarRoot.dataset.calendarFilter = filter;
-    try { window.localStorage.setItem(STORAGE_KEY, filter); } catch {}
+    try { profileLocalStorage().setItem(STORAGE_KEY, filter); } catch {}
     return () => {
       if (calendarRoot.dataset.calendarFilter === filter) delete calendarRoot.dataset.calendarFilter;
     };

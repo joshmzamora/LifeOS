@@ -1,4 +1,5 @@
 "use client";
+import { profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import {
   CalendarSync,
@@ -335,7 +336,7 @@ function OutlookMailInboxPanel() {
       setState(mailSyncState());
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key?.startsWith("lifeos.outlook.")) refresh();
+      if (profileStorageEventKey(event.key)?.startsWith("lifeos.outlook.")) refresh();
     };
     window.addEventListener(OUTLOOK_MAIL_UPDATED_EVENT, refresh);
     window.addEventListener("storage", onStorage);

@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { GymSurface } from "@/components/gym-surface";
 import desktopStyles from "./gym-surface-desktop.module.css";
@@ -14,13 +15,13 @@ export function disableGymLocationAutoFind(): void {
   if (typeof window === "undefined") return;
 
   try {
-    const raw = window.localStorage.getItem(GYM_STORAGE_KEY);
+    const raw = profileLocalStorage().getItem(GYM_STORAGE_KEY);
     if (!raw) return;
 
     const parsed = JSON.parse(raw) as StoredGymState | null;
     if (!parsed || typeof parsed !== "object" || !parsed.location || parsed.location.autoOpen === false) return;
 
-    window.localStorage.setItem(GYM_STORAGE_KEY, JSON.stringify({
+    profileLocalStorage().setItem(GYM_STORAGE_KEY, JSON.stringify({
       ...parsed,
       location: {
         ...parsed.location,

@@ -9,8 +9,8 @@ function read(relativeUrl: string): string {
 describe("calendar classes-only storage resilience", () => {
   it("keeps profile titles independent from malformed manual-title storage", () => {
     const source = read("./calendar-classes-only.tsx");
-    const profileRead = source.indexOf("resolvePersonalProfile(window.localStorage)");
-    const manualRead = source.indexOf("JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY)");
+    const profileRead = source.indexOf("resolvePersonalProfile(profileLocalStorage())");
+    const manualRead = source.indexOf("JSON.parse(profileLocalStorage().getItem(MANUAL_CLASS_TITLES_STORAGE_KEY)");
     const firstCatch = source.indexOf("} catch {", profileRead);
     const secondCatch = source.indexOf("} catch {", manualRead);
 

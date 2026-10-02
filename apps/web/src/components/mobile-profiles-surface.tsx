@@ -1,9 +1,11 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { CalendarDays, Check, Copy, Link2, RefreshCw, Unlink, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
+import { releaseProfilePushSubscription } from "@/lib/notifications/notification-client";
 import styles from "./mobile-profiles-surface.module.css";
 
 type ProfileId = "josh" | "joel" | "arav";
@@ -27,7 +29,7 @@ function workspaceKey(profileId: ProfileId): string {
 
 function currentProfileId(): ProfileId {
   try {
-    const profileId = resolvePersonalProfile(window.localStorage)?.id;
+    const profileId = resolvePersonalProfile(profileLocalStorage())?.id;
     return profileId === "joel" || profileId === "arav" ? profileId : "josh";
   } catch {
     return "josh";
@@ -37,9 +39,9 @@ function currentProfileId(): ProfileId {
 function rememberCurrentWorkspace(profileId: ProfileId): void {
   try {
     const key = workspaceKey(profileId);
-    const existing = window.localStorage.getItem(key);
+    const existing = profileLocalStorage().getItem(key);
     if (existing && WORKSPACE_ID_PATTERN.test(existing)) return;
-    window.localStorage.setItem(key, getWorkspaceId());
+    profileLocalStorage().setItem(key, getWorkspaceId());
   } catch {
     // Switching still works in normal browser storage environments.
   }
@@ -47,7 +49,7 @@ function rememberCurrentWorkspace(profileId: ProfileId): void {
 
 function storedWorkspace(profileId: ProfileId): string | null {
   try {
-    const stored = window.localStorage.getItem(workspaceKey(profileId));
+    const stored = profileLocalStorage().getItem(workspaceKey(profileId));
     return stored && WORKSPACE_ID_PATTERN.test(stored) ? stored : null;
   } catch {
     return null;
@@ -59,7 +61,7 @@ function workspaceFor(profileId: ProfileId): string {
   if (existing) return existing;
   try {
     const created = crypto.randomUUID();
-    window.localStorage.setItem(workspaceKey(profileId), created);
+    profileLocalStorage().setItem(workspaceKey(profileId), created);
     return created;
   } catch {
     return crypto.randomUUID();
@@ -157,7 +159,7 @@ export function MobileProfilesSurface() {
 
   if (!open) return null;
 
-  const selectProfile = (profileId: ProfileId) => {
+  const selectProfile = async (profileId: ProfileId) => {
     if (switching) return;
     if (profileId === activeProfile) {
       window.dispatchEvent(new Event("lifeos:close-profiles"));
@@ -168,7 +170,9 @@ export function MobileProfilesSurface() {
     try {
       rememberCurrentWorkspace(activeProfile);
       const nextWorkspace = workspaceFor(profileId);
-      setPersonalProfileOverride(window.localStorage, profileId);
+      // The next profile reconciles its own notification preferences after reload.
+      await releaseProfilePushSubscription().catch(() => undefined);
+      setPersonalProfileOverride(profileLocalStorage(), profileId);
       setWorkspaceId(nextWorkspace);
       window.location.reload();
     } catch {

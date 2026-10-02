@@ -25,14 +25,14 @@ describe("live task connection", () => {
   it("delivers snapshots immediately without a timer or another request", () => {
     const receive = vi.fn();
     const state = vi.fn();
-    stop = connectSharedTodos(receive, state);
-    expect(String(Socket.instances[0].url)).toBe("wss://lifeos.test/api/shared-todos/live");
+    stop = connectSharedTodos(receive, state, "joel_workspace_1234", "joel");
+    expect(String(Socket.instances[0].url)).toBe("wss://lifeos.test/api/shared-todos/live?workspace=joel_workspace_1234&profile=joel");
     Socket.instances[0].snapshot(7);
     expect(receive).toHaveBeenCalledWith({ revision: 7, tasks: [] });
     expect(state).toHaveBeenLastCalledWith(true);
   });
   it("reconnects after a drop and restores heartbeat monitoring", () => {
-    stop = connectSharedTodos(vi.fn(), vi.fn());
+    stop = connectSharedTodos(vi.fn(), vi.fn(), "joel_workspace_1234", "joel");
     Socket.instances[0].snapshot();
     Socket.instances[0].onclose?.();
     vi.advanceTimersByTime(500);
@@ -44,7 +44,7 @@ describe("live task connection", () => {
     expect(Socket.instances).toHaveLength(3);
   });
   it("keeps a healthy idle connection and refreshes when the app resumes", () => {
-    stop = connectSharedTodos(vi.fn(), vi.fn());
+    stop = connectSharedTodos(vi.fn(), vi.fn(), "joel_workspace_1234", "joel");
     Socket.instances[0].snapshot();
     vi.advanceTimersByTime(20000);
     Socket.instances[0].onmessage?.({ data: "pong" });
@@ -54,7 +54,7 @@ describe("live task connection", () => {
     expect(Socket.instances).toHaveLength(2);
   });
   it("cancels retry and heartbeat work on cleanup", () => {
-    stop = connectSharedTodos(vi.fn(), vi.fn());
+    stop = connectSharedTodos(vi.fn(), vi.fn(), "joel_workspace_1234", "joel");
     Socket.instances[0].onerror?.();
     stop();
     vi.advanceTimersByTime(60000);

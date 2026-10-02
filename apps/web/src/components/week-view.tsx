@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
@@ -174,7 +175,7 @@ function standaloneApp(): boolean {
 
 function loadStoredWeekAnchor(): Date | null {
   try {
-    const stored = window.sessionStorage.getItem(WEEK_ANCHOR_STORAGE_KEY);
+    const stored = profileSessionStorage().getItem(WEEK_ANCHOR_STORAGE_KEY);
     if (!stored) return null;
     const date = new Date(stored);
     return Number.isFinite(date.getTime()) ? date : null;
@@ -185,7 +186,7 @@ function loadStoredWeekAnchor(): Date | null {
 
 function saveStoredWeekAnchor(date: Date): void {
   try {
-    window.sessionStorage.setItem(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
+    profileSessionStorage().setItem(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
   } catch {
     // Week restoration is optional.
   }
@@ -194,7 +195,7 @@ function saveStoredWeekAnchor(date: Date): void {
 function initialWeekMode(): WeekMode {
   if (typeof window === "undefined") return "calendar";
   try {
-    return window.localStorage.getItem(WEEK_MODE_STORAGE_KEY) === "workload" ? "workload" : "calendar";
+    return profileLocalStorage().getItem(WEEK_MODE_STORAGE_KEY) === "workload" ? "workload" : "calendar";
   } catch {
     return "calendar";
   }
@@ -202,7 +203,7 @@ function initialWeekMode(): WeekMode {
 
 function saveWeekMode(mode: WeekMode): void {
   try {
-    window.localStorage.setItem(WEEK_MODE_STORAGE_KEY, mode);
+    profileLocalStorage().setItem(WEEK_MODE_STORAGE_KEY, mode);
   } catch {
     // Display preference only.
   }
@@ -211,7 +212,7 @@ function saveWeekMode(mode: WeekMode): void {
 function initialWholeDay(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(WEEK_WHOLE_DAY_STORAGE_KEY) === "true";
+    return profileLocalStorage().getItem(WEEK_WHOLE_DAY_STORAGE_KEY) === "true";
   } catch {
     return false;
   }
@@ -219,7 +220,7 @@ function initialWholeDay(): boolean {
 
 function saveWholeDay(value: boolean): void {
   try {
-    window.localStorage.setItem(WEEK_WHOLE_DAY_STORAGE_KEY, String(value));
+    profileLocalStorage().setItem(WEEK_WHOLE_DAY_STORAGE_KEY, String(value));
   } catch {
     // Display preference only.
   }
@@ -227,13 +228,13 @@ function saveWholeDay(value: boolean): void {
 
 function saveAddContext(date: Date, hasTime: boolean, durationMinutes = 60): void {
   try {
-    window.sessionStorage.setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+    profileSessionStorage().setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
     if (hasTime) {
-      window.sessionStorage.setItem(SELECTED_DATE_HAS_TIME_KEY, "true");
-      window.sessionStorage.setItem(SELECTED_DATE_DURATION_KEY, String(durationMinutes));
+      profileSessionStorage().setItem(SELECTED_DATE_HAS_TIME_KEY, "true");
+      profileSessionStorage().setItem(SELECTED_DATE_DURATION_KEY, String(durationMinutes));
     } else {
-      window.sessionStorage.removeItem(SELECTED_DATE_HAS_TIME_KEY);
-      window.sessionStorage.removeItem(SELECTED_DATE_DURATION_KEY);
+      profileSessionStorage().removeItem(SELECTED_DATE_HAS_TIME_KEY);
+      profileSessionStorage().removeItem(SELECTED_DATE_DURATION_KEY);
     }
   } catch {
     // Add still opens with normal defaults if session storage is unavailable.

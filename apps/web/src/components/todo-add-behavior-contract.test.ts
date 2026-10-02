@@ -18,7 +18,7 @@ describe("To Do add behavior", () => {
     expect(app).toContain("tasks={store.data.tasks}");
     expect(simpleTodo).toContain('type TodoTab = "tasks" | "completed" | "daily"');
     expect(simpleTodo).not.toContain('<ChoreBoard');
-    expect(simpleTodo).toContain("JOSH_FALL_2026_COURSES.map");
+    expect(simpleTodo).toContain("loadAcademicWorkspace(profileLocalStorage()).courses.map");
     expect(simpleTodo).toContain("onCreateTask({");
     expect(simpleTodo).toContain("Legacy To Do ID:");
     expect(simpleTodo).toContain("<TrackerDashboardV2 embedded compact");

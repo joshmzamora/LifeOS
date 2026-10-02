@@ -17,14 +17,16 @@ function storage(value: string | null): PersonalProfileStorage {
 }
 
 describe("personal LifeOS profiles", () => {
-  it("keeps Josh selected even with a saved disabled profile", () => {
-    expect(resolvePersonalProfile(storage("none"))?.id).toBe("josh");
+  it("honors a saved disabled profile and Josh selection", () => {
+    expect(resolvePersonalProfile(storage("none"))).toBeNull();
     expect(resolvePersonalProfile(storage("josh"))?.id).toBe("josh");
   });
 
-  it("ignores previously selected profiles while Josh-only mode is active", () => {
-    expect(resolvePersonalProfile(storage("arav"))?.id).toBe("josh");
-    expect(resolvePersonalProfile(storage("joel"))?.label).toBe("Josh");
+  it("honors the selected profile", () => {
+    expect(resolvePersonalProfile(storage("arav"))?.id).toBe("arav");
+    expect(resolvePersonalProfile(storage("joel"))?.label).toBe("Joel");
+    expect(resolvePersonalProfile(storage(" JOEL "))?.label).toBe("Joel");
+    expect(resolvePersonalProfile(storage("unknown"))?.id).toBe("josh");
   });
 
   it("keeps Arav's Fall 2026 class schedule fixed", () => {

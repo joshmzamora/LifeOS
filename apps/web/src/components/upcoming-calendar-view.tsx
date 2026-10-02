@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import {
@@ -82,7 +83,7 @@ const PRIORITY_LABELS: Record<UpcomingEventPriority, string> = {
 
 function restoreDisplayMode(): DisplayMode {
   try {
-    const saved = window.localStorage.getItem(DISPLAY_MODE_STORAGE_KEY);
+    const saved = profileLocalStorage().getItem(DISPLAY_MODE_STORAGE_KEY);
     if (saved === "for-you" || saved === "week" || saved === "agenda") return saved;
   } catch {
     // Preference is optional.
@@ -92,7 +93,7 @@ function restoreDisplayMode(): DisplayMode {
 
 function saveDisplayMode(mode: DisplayMode): void {
   try {
-    window.localStorage.setItem(DISPLAY_MODE_STORAGE_KEY, mode);
+    profileLocalStorage().setItem(DISPLAY_MODE_STORAGE_KEY, mode);
   } catch {
     // Preference is optional.
   }

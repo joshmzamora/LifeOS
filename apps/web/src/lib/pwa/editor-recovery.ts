@@ -1,3 +1,4 @@
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 export type EditorRecoveryState =
   | { type: "item"; kind: "event" | "task"; editingId?: string }
   | { type: "routine"; editingId?: string };
@@ -16,7 +17,7 @@ export function isStandaloneLifeOS(): boolean {
 function sessionStorageOrNull(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.sessionStorage;
+    return profileSessionStorage();
   } catch {
     return null;
   }

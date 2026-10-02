@@ -1,3 +1,4 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 const STORAGE_PREFIX = "lifeos.view-cache.v1:";
 
 type CacheEntry<T> = {
@@ -43,7 +44,7 @@ const MENU_MAX_AGE_MS = 30 * 60_000;
 function browserStorage(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.localStorage;
+    return profileLocalStorage();
   } catch {
     return null;
   }

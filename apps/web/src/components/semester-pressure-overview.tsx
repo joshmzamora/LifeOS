@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { AlertTriangle, CalendarRange, Clock3, Flag } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,7 +13,7 @@ import styles from "./semester-pressure-overview.module.css";
 
 function initialWorkspace(): AcademicWorkspace {
   if (typeof window === "undefined") return { version: 1, courses: [], work: [] };
-  return loadAcademicWorkspace(window.localStorage);
+  return loadAcademicWorkspace(profileLocalStorage());
 }
 
 function hours(minutes: number): string {
@@ -29,10 +30,10 @@ export function SemesterPressureOverview() {
   const [workspace, setWorkspace] = useState<AcademicWorkspace>(initialWorkspace);
 
   useEffect(() => {
-    const refresh = () => setWorkspace(loadAcademicWorkspace(window.localStorage));
+    const refresh = () => setWorkspace(loadAcademicWorkspace(profileLocalStorage()));
     const changed = (event: Event) => {
       const detail = (event as CustomEvent<AcademicWorkspace>).detail;
-      setWorkspace(detail ?? loadAcademicWorkspace(window.localStorage));
+      setWorkspace(detail ?? loadAcademicWorkspace(profileLocalStorage()));
     };
     window.addEventListener(ACADEMIC_WORKSPACE_CHANGED_EVENT, changed);
     window.addEventListener("storage", refresh);

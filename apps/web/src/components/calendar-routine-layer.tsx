@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import type { LifeOSSnapshot, Routine } from "@lifeos/core";
 import { useEffect } from "react";
@@ -77,7 +78,7 @@ function formatMinute(minute: number, preferences: LifeOSPreferences): string {
 
 function visibleWindow(preferences: LifeOSPreferences): { startMinute: number; endMinute: number } {
   try {
-    if (window.localStorage.getItem(WHOLE_DAY_STORAGE_KEY) === "true") return FULL_DAY_WINDOW;
+    if (profileLocalStorage().getItem(WHOLE_DAY_STORAGE_KEY) === "true") return FULL_DAY_WINDOW;
   } catch {
     // Fall back to the planning-day window.
   }
@@ -291,7 +292,7 @@ function renderRoutines(root: HTMLElement, snapshot: LifeOSSnapshot): void {
     removeRoutineBlocks(root);
     return;
   }
-  const preferences = loadPreferences(window.localStorage);
+  const preferences = loadPreferences(profileLocalStorage());
   const visible = visibleWindow(preferences);
   removeRoutineBlocks(root);
 
@@ -413,7 +414,7 @@ export function CalendarRoutineLayer() {
       state.moved = true;
       event.preventDefault();
       state.element.dataset.dragging = "true";
-      const preferences = loadPreferences(window.localStorage);
+      const preferences = loadPreferences(profileLocalStorage());
       const visible = visibleWindow(preferences);
       const duration = snapshot?.routines.find((item) => item.id === state.routineId)?.estimatedMinutes ?? 30;
       const maxTop = Math.max(0, topForMinute(visible.endMinute - duration, visible.startMinute));
@@ -425,7 +426,7 @@ export function CalendarRoutineLayer() {
     const persistDrop = async (state: DragState) => {
       const current = snapshot?.routines.find((item) => item.id === state.routineId);
       if (!current) return;
-      const preferences = loadPreferences(window.localStorage);
+      const preferences = loadPreferences(profileLocalStorage());
       const visible = visibleWindow(preferences);
       const duration = Math.max(15, current.estimatedMinutes);
       const top = Number.parseFloat(state.element.style.top) || 0;

@@ -1,3 +1,4 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { getNoteAudio, listNotes } from "@/lib/notes/notes-repository";
 import { getWorkspaceId } from "./workspace";
@@ -70,7 +71,7 @@ export async function collectFullWorkspaceBackup(
     exportedAt?: string;
   } = {},
 ): Promise<LifeOSFullWorkspaceBackup> {
-  const storage = options.storage ?? window.localStorage;
+  const storage = options.storage ?? profileLocalStorage();
   const workspaceId = options.workspaceId ?? getWorkspaceId();
   const { notes } = await listNotes();
   const audio: FullBackupAudioAttachment[] = [];
@@ -118,7 +119,7 @@ export function downloadFullWorkspaceBackup(backup: LifeOSFullWorkspaceBackup): 
 
 export function writeBackupPersonalState(
   backup: LifeOSFullWorkspaceBackup,
-  storage: Pick<Storage, "setItem"> = window.localStorage,
+  storage: Pick<Storage, "setItem"> = profileLocalStorage(),
 ): void {
   for (const namespace of Object.keys(PERSONAL_STATE_KEYS) as FullBackupPersonalStateNamespace[]) {
     const value = backup.personalState[namespace];

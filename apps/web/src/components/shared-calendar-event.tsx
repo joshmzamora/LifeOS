@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Check, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +36,7 @@ function workspaceKey(profileId: ProfileId): string {
 
 function currentProfileId(): ProfileId {
   try {
-    const id = resolvePersonalProfile(window.localStorage)?.id;
+    const id = resolvePersonalProfile(profileLocalStorage())?.id;
     return id === "joel" || id === "arav" ? id : "josh";
   } catch {
     return "josh";
@@ -46,9 +47,9 @@ function rememberCurrentWorkspace(profileId: ProfileId): string {
   const workspaceId = getWorkspaceId();
   try {
     const key = workspaceKey(profileId);
-    const stored = window.localStorage.getItem(key);
+    const stored = profileLocalStorage().getItem(key);
     if (!stored || !WORKSPACE_ID_PATTERN.test(stored)) {
-      window.localStorage.setItem(key, workspaceId);
+      profileLocalStorage().setItem(key, workspaceId);
     }
   } catch {
     // The active workspace can still be used when storage is restricted.
@@ -60,10 +61,10 @@ function workspaceForProfile(profileId: ProfileId, activeProfile: ProfileId): st
   if (profileId === activeProfile) return rememberCurrentWorkspace(activeProfile);
   try {
     const key = workspaceKey(profileId);
-    const stored = window.localStorage.getItem(key);
+    const stored = profileLocalStorage().getItem(key);
     if (stored && WORKSPACE_ID_PATTERN.test(stored)) return stored;
     const created = crypto.randomUUID();
-    window.localStorage.setItem(key, created);
+    profileLocalStorage().setItem(key, created);
     return created;
   } catch {
     return crypto.randomUUID();

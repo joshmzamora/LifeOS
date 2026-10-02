@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import {
   BarChart3,
@@ -108,7 +109,7 @@ const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
 function loadNativePrefs(): NativeGymPrefs {
   if (typeof window === "undefined") return { restAlerts: false, keepAwake: true };
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "null") as Partial<NativeGymPrefs> | null;
+    const parsed = JSON.parse(profileLocalStorage().getItem(PREFS_KEY) ?? "null") as Partial<NativeGymPrefs> | null;
     return {
       restAlerts: parsed?.restAlerts === true,
       keepAwake: parsed?.keepAwake !== false,
@@ -263,7 +264,7 @@ export function GymSurface() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      profileLocalStorage().setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {
       // Preferences are non-critical if storage is unavailable.
     }

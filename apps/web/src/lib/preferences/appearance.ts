@@ -1,3 +1,4 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 export type LifeOSAppearance = "system" | "light" | "dark";
 
 export const APPEARANCE_STORAGE_KEY = "lifeos.appearance.v1";
@@ -45,7 +46,7 @@ export function applyAppearance(appearance: LifeOSAppearance): "light" | "dark" 
 
 export function saveAppearance(appearance: LifeOSAppearance): void {
   try {
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, appearance);
+    profileLocalStorage().setItem(APPEARANCE_STORAGE_KEY, appearance);
   } catch {
     // Appearance still applies for the current page when storage is unavailable.
   }

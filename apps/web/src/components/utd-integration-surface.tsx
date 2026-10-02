@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,11 +21,11 @@ const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 
 function initialPreferences(): UtdIntegrationPreferences {
   if (typeof window === "undefined") return DEFAULT_UTD_INTEGRATION_PREFERENCES;
-  return loadUtdIntegrationPreferences(window.localStorage);
+  return loadUtdIntegrationPreferences(profileLocalStorage());
 }
 
-function activeProfileIsJosh(): boolean {
-  return typeof window !== "undefined" && resolvePersonalProfile(window.localStorage)?.id === "josh";
+function hasActiveProfile(): boolean {
+  return typeof window !== "undefined" && Boolean(resolvePersonalProfile(profileLocalStorage()));
 }
 
 function sameElements(current: HTMLElement[], next: HTMLElement[]): boolean {
@@ -87,14 +88,14 @@ function UtdSettings({
 
 export function UtdIntegrationSurface() {
   const [preferences, setPreferences] = useState<UtdIntegrationPreferences>(initialPreferences);
-  const [joshProfileActive] = useState(activeProfileIsJosh);
+  const [profileActive] = useState(hasActiveProfile);
   const [utdActive, setUtdActive] = useState(false);
   const [settingsHost, setSettingsHost] = useState<HTMLElement | null>(null);
   const [workspaceHost, setWorkspaceHost] = useState<HTMLElement | null>(null);
   const [navHosts, setNavHosts] = useState<HTMLElement[]>([]);
 
   const openUtdView = useCallback(() => {
-    if (!activeProfileIsJosh()) return;
+    if (!hasActiveProfile()) return;
     setUtdActive(true);
     document.documentElement.dataset.lifeosUtdView = "true";
     document.querySelector<HTMLElement>(".workspace")?.scrollTo({ top: 0, behavior: "auto" });
@@ -106,24 +107,24 @@ export function UtdIntegrationSurface() {
   }, []);
 
   const changePreferences = useCallback((next: UtdIntegrationPreferences) => {
-    if (!activeProfileIsJosh()) return;
-    const saved = saveUtdIntegrationPreferences(window.localStorage, next);
+    if (!hasActiveProfile()) return;
+    const saved = saveUtdIntegrationPreferences(profileLocalStorage(), next);
     setPreferences(saved);
     if (!saved.enabled) closeUtdView();
   }, [closeUtdView]);
 
   useEffect(() => {
-    if (joshProfileActive && preferences.enabled) document.documentElement.dataset.lifeosUtdEnabled = "true";
+    if (profileActive && preferences.enabled) document.documentElement.dataset.lifeosUtdEnabled = "true";
     else delete document.documentElement.dataset.lifeosUtdEnabled;
     return () => {
       delete document.documentElement.dataset.lifeosUtdEnabled;
     };
-  }, [joshProfileActive, preferences.enabled]);
+  }, [profileActive, preferences.enabled]);
 
   useEffect(() => {
     try {
-      if (window.sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) === "utd") {
-        window.sessionStorage.removeItem(ACTIVE_VIEW_STORAGE_KEY);
+      if (profileSessionStorage().getItem(ACTIVE_VIEW_STORAGE_KEY) === "utd") {
+        profileSessionStorage().removeItem(ACTIVE_VIEW_STORAGE_KEY);
       }
     } catch {
       // Clearing the legacy UTD tab value is only a navigation convenience.
@@ -169,12 +170,12 @@ export function UtdIntegrationSurface() {
 
   return (
     <>
-      {joshProfileActive && settingsHost && createPortal(
+      {profileActive && settingsHost && createPortal(
         <UtdSettings preferences={preferences} onChange={changePreferences} />,
         settingsHost,
       )}
 
-      {joshProfileActive && preferences.enabled && navHosts.map((host, index) => createPortal(
+      {profileActive && preferences.enabled && navHosts.map((host, index) => createPortal(
         <button
           type="button"
           className={`nav-item ${styles.utdNavItem}`}
@@ -190,7 +191,7 @@ export function UtdIntegrationSurface() {
         `utd-nav-${index}`,
       ))}
 
-      {joshProfileActive && workspaceHost && createPortal(
+      {profileActive && workspaceHost && createPortal(
         <section className={`view ${styles.utdViewHost}`} data-lifeos-utd-view-host="true">
           <UtdHub preferences={preferences} onChangePreferences={changePreferences} />
           <AcademicOverview />

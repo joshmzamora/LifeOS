@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, UsersRound, X } from "lucide-react";
@@ -6,10 +7,8 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { createPortal } from "react-dom";
 import { PHONE_COMPARE_QUERY, usesMobileCalendarCompare } from "@/lib/calendar-compare-layout";
 import { expandEvents } from "@/lib/dates/calendar";
-import { ARAV_PROFILE } from "@/lib/personalization/arav-profile";
-import { JOSH_PROFILE } from "@/lib/personalization/josh-profile";
-import { JOEL_PROFILE } from "@/lib/personalization/joel-profile";
-import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { loadComparePreferences, saveComparePreferences } from "@/lib/personalization/calendar-compare-preferences";
+import { getPersonalProfile, resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 import styles from "./mobile-calendar-profile-compare.module.css";
@@ -38,9 +37,9 @@ const PROFILE_IDS: ProfileId[] = ["josh", "joel", "arav"];
 const PROFILE_LABELS: Record<ProfileId, string> = { josh: "Josh", joel: "Joel", arav: "Arav" };
 const PROFILE_INITIALS: Record<ProfileId, string> = { josh: "J", joel: "Jo", arav: "A" };
 const PROFILE_EVENTS: Record<ProfileId, ComparableEvent[]> = {
-  josh: JOSH_PROFILE.events,
-  joel: JOEL_PROFILE.events,
-  arav: ARAV_PROFILE.events,
+  josh: getPersonalProfile("josh").events,
+  joel: getPersonalProfile("joel").events,
+  arav: getPersonalProfile("arav").events,
 };
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",
@@ -78,7 +77,7 @@ function selectedCalendarDate(): Date {
   let year = Number(titleText.match(/\b(20\d{2})\b/)?.[1]);
   if (!Number.isFinite(year)) {
     try {
-      const stored = window.sessionStorage.getItem("lifeos.week-anchor.v1");
+      const stored = profileSessionStorage().getItem("lifeos.week-anchor.v1");
       const anchor = stored ? new Date(stored) : null;
       if (anchor && Number.isFinite(anchor.getTime())) year = anchor.getFullYear();
     } catch {
@@ -93,7 +92,7 @@ function selectedCalendarDate(): Date {
 
 function currentProfileId(): ProfileId {
   try {
-    const id = resolvePersonalProfile(window.localStorage)?.id;
+    const id = resolvePersonalProfile(profileLocalStorage())?.id;
     return PROFILE_IDS.includes(id as ProfileId) ? (id as ProfileId) : "josh";
   } catch {
     return "josh";
@@ -102,7 +101,7 @@ function currentProfileId(): ProfileId {
 
 function profileWorkspaceId(profileId: ProfileId): string | null {
   try {
-    const value = window.localStorage.getItem(`lifeos.profile-workspace.${profileId}.v1`);
+    const value = profileLocalStorage().getItem(`lifeos.profile-workspace.${profileId}.v1`);
     return value && WORKSPACE_ID_PATTERN.test(value) ? value : null;
   } catch {
     return null;
@@ -196,7 +195,6 @@ async function profileEventsForDay(profileId: ProfileId, date: Date, active: boo
     const workspaceId = active ? undefined : profileWorkspaceId(profileId) ?? undefined;
     if (!active && !workspaceId) return staticEventsForDay(PROFILE_EVENTS[profileId], date);
     const snapshot = await new WorkerLifeOSRepository({ workspaceId }).getSnapshot();
-    if (!active && snapshot.events.length === 0) return staticEventsForDay(PROFILE_EVENTS[profileId], date);
     return normalizeExpandedEvents(snapshot.events, date);
   } catch {
     return staticEventsForDay(PROFILE_EVENTS[profileId], date);
@@ -291,15 +289,20 @@ export function MobileCalendarProfileCompare() {
       if (!usesMobileCalendarCompare()) return;
       const current = currentProfileId();
       setActiveProfile(current);
-      setSelectedProfiles([...PROFILE_IDS]);
+      const preferences = loadComparePreferences(profileLocalStorage(), current);
+      setSelectedProfiles(preferences.profiles);
+      setClassesOnly(preferences.classesOnly);
       setDate(selectedCalendarDate());
-      setClassesOnly(true);
       setPickerOpen(false);
       setOpen(true);
     };
     window.addEventListener("lifeos:open-calendar-profile-compare", show);
     return () => window.removeEventListener("lifeos:open-calendar-profile-compare", show);
   }, []);
+
+  useEffect(() => {
+    if (open) saveComparePreferences(profileLocalStorage(), selectedProfiles, classesOnly);
+  }, [classesOnly, open, selectedProfiles]);
 
   useEffect(() => {
     if (!open) return;
@@ -373,7 +376,7 @@ export function MobileCalendarProfileCompare() {
   }, [classesOnly, loaded, requestKey]);
 
   const orderedProfiles = useMemo(() => [activeProfile, ...PROFILE_IDS.filter((profileId) => profileId !== activeProfile && selectedProfiles.includes(profileId))], [activeProfile, selectedProfiles]);
-  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, visibleSchedules, date).slice(0, 4), [date, orderedProfiles, visibleSchedules]);
+  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loaded.key === requestKey ? loaded.schedules : emptySchedules(), date).slice(0, 4), [date, loaded, orderedProfiles, requestKey]);
   const loading = open && loaded.key !== requestKey;
   const allEvents = orderedProfiles.flatMap((profileId) => visibleSchedules[profileId]);
   const earliestHour = allEvents.length ? Math.max(6, Math.min(8, Math.floor(Math.min(...allEvents.map((event) => event.start.getHours()))))) : 8;

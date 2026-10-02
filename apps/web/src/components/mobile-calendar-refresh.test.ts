@@ -35,7 +35,8 @@ describe("mobile calendar refresh", () => {
     expect(component).toContain("styles.lanes");
     expect(component).toContain("styles.lane");
     expect(component).toContain("data-count={orderedProfiles.length}");
-    expect(component).toContain("setSelectedProfiles([...PROFILE_IDS])");
+    expect(component).toContain("loadComparePreferences(profileLocalStorage(), current)");
+    expect(component).toContain("setSelectedProfiles(preferences.profiles)");
     expect(component).toContain("lifeos:open-calendar-profile-compare");
     expect(css).toContain(".lane {");
     expect(css).toContain('.lanes[data-count="3"]');
@@ -46,7 +47,7 @@ describe("mobile calendar refresh", () => {
   it("prevents the legacy desktop compare modal from stacking over mobile compare", () => {
     const desktop = read("./calendar-profile-compare.tsx");
     const css = read("../app/calendar-profile-compare.css");
-    expect(desktop).toContain('if (window.matchMedia("(max-width: 720px)").matches) return;');
+    expect(desktop).toContain('if (usesMobileCalendarCompare()) return;');
     expect(css).toContain("@media (max-width: 720px)");
     expect(css).toContain('[class*="calendar-profile-compare_panel"][data-profile-count]');
     expect(css).toContain('[class*="calendar-profile-compare_backdrop"]');

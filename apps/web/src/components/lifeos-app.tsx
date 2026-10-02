@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
@@ -64,7 +65,7 @@ const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 
 function saveStandaloneSessionValue(key: string, value: string): void {
   try {
-    window.sessionStorage.setItem(key, value);
+    profileSessionStorage().setItem(key, value);
   } catch {
     // Restored navigation state is a convenience; the app remains usable without session storage.
   }
@@ -110,8 +111,8 @@ export function LifeOSApp() {
 
   useLayoutEffect(() => {
     try {
-      const date = sessionStorage.getItem(SELECTED_DATE_STORAGE_KEY);
-      const anchor = sessionStorage.getItem(WEEK_ANCHOR_STORAGE_KEY);
+      const date = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
+      const anchor = profileSessionStorage().getItem(WEEK_ANCHOR_STORAGE_KEY);
       // Restore browser state before the calendar first paints.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (date && Number.isFinite(Date.parse(date))) setSelectedDate(new Date(date));
@@ -135,7 +136,7 @@ export function LifeOSApp() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      setPreferences(loadPreferences(window.localStorage));
+      setPreferences(loadPreferences(profileLocalStorage()));
       setPreferencesReady(true);
     });
     return () => window.cancelAnimationFrame(frame);
@@ -194,7 +195,7 @@ export function LifeOSApp() {
   const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
     setPreferences((current) => {
       const next = normalizePreferences({ ...current, ...patch });
-      savePreferences(window.localStorage, next);
+      savePreferences(profileLocalStorage(), next);
       return next;
     });
   }, []);

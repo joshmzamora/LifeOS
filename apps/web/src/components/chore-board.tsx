@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task } from "@lifeos/core";
@@ -209,9 +210,9 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       try {
-        setActiveProfileId((resolvePersonalProfile(window.localStorage)?.id as ChoreAssignee | undefined) ?? "josh");
-        setAlertsEnabled(window.localStorage.getItem(CHORE_ALERTS_STORAGE_KEY) !== "0");
-        setView(normalizeChoreView(window.localStorage.getItem(CHORE_VIEW_STORAGE_KEY)) ?? "mine");
+        setActiveProfileId((resolvePersonalProfile(profileLocalStorage())?.id as ChoreAssignee | undefined) ?? "josh");
+        setAlertsEnabled(profileLocalStorage().getItem(CHORE_ALERTS_STORAGE_KEY) !== "0");
+        setView(normalizeChoreView(profileLocalStorage().getItem(CHORE_VIEW_STORAGE_KEY)) ?? "mine");
         setPermission(readNotificationPermission());
       } catch {
         setActiveProfileId("josh");
@@ -227,7 +228,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
         const dateKey = new Date().toISOString().slice(0, 10);
         const storageKey = `${CHORE_ALERT_SENT_PREFIX}.${task.id}.${dateKey}`;
         try {
-          if (window.localStorage.getItem(storageKey) === "1") continue;
+          if (profileLocalStorage().getItem(storageKey) === "1") continue;
         } catch {
           // A duplicate alert is preferable to silently missing an overdue chore.
         }
@@ -244,7 +245,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
           } else if (typeof Notification !== "undefined") {
             new Notification(`Chore: ${task.title}`, { body, tag: `lifeos-chore-${task.id}` });
           }
-          try { window.localStorage.setItem(storageKey, "1"); } catch { /* no-op */ }
+          try { profileLocalStorage().setItem(storageKey, "1"); } catch { /* no-op */ }
         } catch {
           // In-app due state remains visible even if the OS rejects a notification.
         }
@@ -262,7 +263,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
 
   function changeView(nextView: ChoreView) {
     setView(nextView);
-    try { window.localStorage.setItem(CHORE_VIEW_STORAGE_KEY, nextView); } catch { /* no-op */ }
+    try { profileLocalStorage().setItem(CHORE_VIEW_STORAGE_KEY, nextView); } catch { /* no-op */ }
   }
 
   async function addChore() {
@@ -331,7 +332,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     setPermission(result);
     if (result === "granted") {
       setAlertsEnabled(true);
-      try { window.localStorage.setItem(CHORE_ALERTS_STORAGE_KEY, "1"); } catch { /* no-op */ }
+      try { profileLocalStorage().setItem(CHORE_ALERTS_STORAGE_KEY, "1"); } catch { /* no-op */ }
       setMessage("Chore alerts are on for the active profile.");
     } else if (result === "denied") {
       setMessage("Notifications are blocked in your browser or system settings.");
@@ -342,7 +343,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
 
   function muteAlerts() {
     setAlertsEnabled(false);
-    try { window.localStorage.setItem(CHORE_ALERTS_STORAGE_KEY, "0"); } catch { /* no-op */ }
+    try { profileLocalStorage().setItem(CHORE_ALERTS_STORAGE_KEY, "0"); } catch { /* no-op */ }
     setMessage("Chore alerts are muted on this device.");
   }
 

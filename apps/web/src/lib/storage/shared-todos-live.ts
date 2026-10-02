@@ -4,6 +4,8 @@ import type { TodoSnapshot } from "./shared-todos";
 export function connectSharedTodos(
   onSnapshot: (snapshot: TodoSnapshot) => void,
   onConnection: (live: boolean) => void,
+  workspaceId: string,
+  profileId: string,
 ) {
   let socket: WebSocket | undefined;
   let stopped = false;
@@ -35,6 +37,8 @@ export function connectSharedTodos(
     if (stopped || socket) return;
     try {
       const url = new URL("/api/shared-todos/live", window.location.href);
+      url.searchParams.set("workspace", workspaceId);
+      url.searchParams.set("profile", profileId);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(url);
       // A connection that never delivers its initial snapshot is not live.

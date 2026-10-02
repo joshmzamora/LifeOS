@@ -1,3 +1,4 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import type { LifeOSCommand } from "@lifeos/commands";
 
@@ -103,7 +104,7 @@ function clientId(): string {
 }
 
 function storageAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  return typeof window !== "undefined" && typeof profileLocalStorage() !== "undefined";
 }
 
 function readJson<T>(storage: Storage, key: string): T | null {
@@ -151,7 +152,7 @@ function accountLabelFromIdToken(idToken: string | undefined): string | undefine
 
 function readTokens(): StoredTokens | null {
   if (!storageAvailable()) return null;
-  const tokens = readJson<StoredTokens>(window.localStorage, TOKEN_STORAGE_KEY);
+  const tokens = readJson<StoredTokens>(profileLocalStorage(), TOKEN_STORAGE_KEY);
   if (!tokens || typeof tokens.accessToken !== "string" || typeof tokens.expiresAt !== "number") return null;
   return tokens;
 }
@@ -166,7 +167,7 @@ function saveTokens(response: TokenResponse, previous?: StoredTokens | null): St
     expiresAt: Date.now() + Math.max(60, response.expires_in ?? 3600) * 1000,
     accountLabel: accountLabelFromIdToken(response.id_token) ?? previous?.accountLabel,
   };
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(next));
+  profileLocalStorage().setItem(TOKEN_STORAGE_KEY, JSON.stringify(next));
   return next;
 }
 
@@ -217,7 +218,7 @@ export async function beginOutlookAuthorization(): Promise<void> {
     redirectUri: redirectUri(),
     createdAt: Date.now(),
   };
-  window.localStorage.setItem(OAUTH_STORAGE_KEY, JSON.stringify(pending));
+  profileLocalStorage().setItem(OAUTH_STORAGE_KEY, JSON.stringify(pending));
   const challenge = await sha256UrlSafe(verifier);
   const url = new URL(`${AUTHORITY}/authorize`);
   url.searchParams.set("client_id", id);
@@ -243,7 +244,7 @@ export async function completeOutlookAuthorization(): Promise<boolean> {
   try {
     if (oauthError) throw new Error(oauthError);
     if (!code) throw new Error("Microsoft sign-in did not return an authorization code.");
-    const pending = readJson<PendingOAuth>(window.localStorage, OAUTH_STORAGE_KEY);
+    const pending = readJson<PendingOAuth>(profileLocalStorage(), OAUTH_STORAGE_KEY);
     if (
       !pending
       || !returnedState
@@ -266,7 +267,7 @@ export async function completeOutlookAuthorization(): Promise<boolean> {
     saveTokens(body, readTokens());
     return true;
   } finally {
-    window.localStorage.removeItem(OAUTH_STORAGE_KEY);
+    profileLocalStorage().removeItem(OAUTH_STORAGE_KEY);
     cleanupOAuthQuery();
   }
 }
@@ -301,8 +302,8 @@ async function accessToken(forceRefresh = false): Promise<string> {
 
 export function disconnectOutlook(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.localStorage.removeItem(OAUTH_STORAGE_KEY);
+  profileLocalStorage().removeItem(TOKEN_STORAGE_KEY);
+  profileLocalStorage().removeItem(OAUTH_STORAGE_KEY);
 }
 
 function text(value: unknown): string {
@@ -520,10 +521,10 @@ export function outlookIntegrationCommand(
 
 export function readOutlookSyncSummary(): OutlookSyncSummary | null {
   if (!storageAvailable()) return null;
-  return readJson<OutlookSyncSummary>(window.localStorage, SYNC_STORAGE_KEY);
+  return readJson<OutlookSyncSummary>(profileLocalStorage(), SYNC_STORAGE_KEY);
 }
 
 export function saveOutlookSyncSummary(summary: OutlookSyncSummary): void {
   if (!storageAvailable()) return;
-  window.localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(summary));
+  profileLocalStorage().setItem(SYNC_STORAGE_KEY, JSON.stringify(summary));
 }

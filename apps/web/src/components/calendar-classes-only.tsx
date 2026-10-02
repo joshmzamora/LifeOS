@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect } from "react";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -14,7 +15,7 @@ function activeClassTitles(): Set<string> {
   const titles = new Set<string>();
 
   try {
-    const profile = resolvePersonalProfile(window.localStorage);
+    const profile = resolvePersonalProfile(profileLocalStorage());
     for (const event of profile?.events ?? []) {
       if (event.category === CLASS_CATEGORY && event.title.trim()) titles.add(event.title.trim());
     }
@@ -23,7 +24,7 @@ function activeClassTitles(): Set<string> {
   }
 
   try {
-    const saved = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    const saved = JSON.parse(profileLocalStorage().getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
     if (Array.isArray(saved)) {
       for (const value of saved) {
         if (typeof value === "string" && value.trim()) titles.add(value.trim());
@@ -96,7 +97,7 @@ function updateManualClassTitles(event: Event): void {
   if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== "object") return;
 
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(profileLocalStorage().getItem(MANUAL_CLASS_TITLES_STORAGE_KEY) ?? "[]");
     if (!Array.isArray(parsed)) return;
     const titles = parsed.filter((value: unknown): value is string => typeof value === "string");
     const detail = event.detail as Record<string, unknown>;
@@ -108,9 +109,9 @@ function updateManualClassTitles(event: Event): void {
       titles.includes(detail.previousTitle)
     ) {
       const next = titles.map((title) => title === detail.previousTitle ? detail.nextTitle as string : title);
-      window.localStorage.setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...new Set(next)]));
+      profileLocalStorage().setItem(MANUAL_CLASS_TITLES_STORAGE_KEY, JSON.stringify([...new Set(next)]));
     } else if (detail.type === "delete" && typeof detail.title === "string" && titles.includes(detail.title)) {
-      window.localStorage.setItem(
+      profileLocalStorage().setItem(
         MANUAL_CLASS_TITLES_STORAGE_KEY,
         JSON.stringify(titles.filter((title) => title !== detail.title)),
       );
