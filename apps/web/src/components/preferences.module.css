@@ -122,3 +122,18 @@
     margin: 9px 4px 0;
   }
 }
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :global(html[data-lifeos-standalone="true"]) .preferenceList {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  :global(html[data-lifeos-standalone="true"]) .preferenceRow { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  :global(html[data-lifeos-standalone="true"]) .preferenceRow :is(input, select) { min-height: 44px; min-width: 0; color: var(--ink); background: var(--surface); box-shadow: none; font-size: 16px; }
+  :global(html[data-lifeos-standalone="true"]) .timeRange { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  :global(html[data-lifeos-standalone="true"]) .timeRange input { width: 100%; }
+}
