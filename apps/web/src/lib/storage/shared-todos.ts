@@ -1,6 +1,5 @@
 import type { Task } from "@lifeos/core";
 
-export const SHARED_TODO_WORKSPACE = "lifeos-shared-josh-todos-v1";
 export interface TodoSnapshot { revision: number; tasks: Task[] }
 export type TodoOperation = {
   id: string;
