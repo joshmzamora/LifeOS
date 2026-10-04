@@ -8,18 +8,18 @@ export interface TodoCourseSection {
   title: string;
 }
 
-export interface LegacyTodoItem {
+interface LegacyTodoItem {
   id: string;
   text: string;
   done: boolean;
 }
 
-export interface LegacyTodoState {
+interface LegacyTodoState {
   academic?: Record<string, LegacyTodoItem[]>;
   personal?: LegacyTodoItem[];
 }
 
-export interface LegacyTodoCandidate {
+interface LegacyTodoCandidate {
   item: LegacyTodoItem;
   list: TodoList;
 }
@@ -29,7 +29,7 @@ const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
 const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
 const PERSONAL_PROFILE_STORAGE_KEY = "lifeos.personal-profile.v1";
 
-export function normalizeTodoTab(value: string | null): TodoTab | null {
+function normalizeTodoTab(value: string | null): TodoTab | null {
   if (value === "chores" || value === "roommates" || value === "academic" || value === "personal") {
     return "tasks";
   }
