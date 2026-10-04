@@ -14,7 +14,7 @@ This repository begins with one complete personal loop: add real events, tasks, 
 ## Current capabilities
 
 - Install-required mobile and tablet PWA with native-feeling standalone layouts
-- Today agenda with deterministic What Now and current/next activity
+- Calendar and To Do surfaces for current commitments, Personal tasks, class work, completed work, and lightweight tracking
 - Universal text and browser voice composer with clarification and proposal review
 - Browser-side replaceable interpreter adapters with deterministic offline fallback
 - Readable seven-day overview with events and independent WorkSession blocks
