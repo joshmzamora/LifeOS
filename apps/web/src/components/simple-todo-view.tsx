@@ -10,10 +10,19 @@ import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
+import {
+  TODO_LEGACY_ID_PREFIX,
+  buildTodoTaskModel,
+  todoDueState,
+  todoDueTime,
+  todoListMarker,
+  todoPlacedNotes,
+  todoTaskList,
+  type TodoList,
+} from "@/lib/todos/simple-todo-model";
 import styles from "./simple-todo-view.module.css";
 
 type TodoTab = "tasks" | "completed" | "daily";
-type TodoList = "personal" | `academic:${string}`;
 type LegacyItem = { id: string; text: string; done: boolean };
 type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
 type CourseSection = { id: string; code: string; title: string };
@@ -21,10 +30,6 @@ type CourseSection = { id: string; code: string; title: string };
 const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
 const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
-const LIST_PREFIX = "LifeOS list: ";
-const ORDER_PREFIX = "LifeOS order: ";
-const LEGACY_PREFIX = "Legacy To Do ID: ";
-const DAY_MS = 24 * 60 * 60 * 1_000;
 
 interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;
@@ -46,114 +51,12 @@ function normalizeTodoTab(value: string | null): TodoTab | null {
     : null;
 }
 
-function listMarker(list: TodoList): string {
-  return `${LIST_PREFIX}${list}`;
-}
-
-function taskList(task: Task): TodoList | null {
-  const line = task.notes?.split("\n").find(value => value.startsWith(LIST_PREFIX));
-  if (!line) return "personal";
-  const value = line.slice(LIST_PREFIX.length).trim();
-  if (value === "personal") return "personal";
-  return value.startsWith("academic:") ? value as `academic:${string}` : null;
-}
-
-function taskOrder(task: Task): number | null {
-  const line = task.notes?.split("\n").find(value => value.startsWith(ORDER_PREFIX));
-  if (!line) return null;
-  const value = Number(line.slice(ORDER_PREFIX.length).trim());
-  return Number.isFinite(value) ? value : null;
-}
-
-function placedNotes(task: Task, list: TodoList, order: number): string {
-  const rest = (task.notes ?? "")
-    .split("\n")
-    .filter(line => line && !line.startsWith(LIST_PREFIX) && !line.startsWith(ORDER_PREFIX));
-  return [listMarker(list), `${ORDER_PREFIX}${order}`, ...rest].join("\n");
-}
-
-function readCustomCourses(): CourseSection[] {
-  try {
-    const raw = profileLocalStorage().getItem(CUSTOM_COURSES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((value) => {
-      if (!value || typeof value !== "object") return [];
-      const candidate = value as Partial<CourseSection>;
-      if (typeof candidate.id !== "string" || typeof candidate.code !== "string") return [];
-      const code = candidate.code.trim();
-      if (!code) return [];
-      const title = typeof candidate.title === "string" && candidate.title.trim() ? candidate.title.trim() : code;
-      return [{ id: candidate.id, code, title }];
-    });
-  } catch {
-    return [];
-  }
-}
-
-function saveCustomCourses(courses: CourseSection[]): void {
-  try {
-    profileLocalStorage().setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(courses));
-  } catch {
-    // Custom headings are a local UI preference; tasks still sync normally.
-  }
-}
-
-function startOfToday(now = Date.now()): number {
-  const date = new Date(now);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
-}
-
-function dueTime(task: Task): number | null {
-  if (!task.due) return null;
-  const parsed = Date.parse(task.due);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function taskDueState(task: Task, now = Date.now()): "overdue" | "today" | "upcoming" | "none" {
-  const due = dueTime(task);
-  if (due === null) return "none";
-  const today = startOfToday(now);
-  if (due < today) return "overdue";
-  if (due < today + DAY_MS) return "today";
-  return "upcoming";
-}
-
 function dueLabel(task: Task): string | null {
-  const dueAt = dueTime(task);
+  const dueAt = todoDueTime(task);
   if (dueAt === null) return null;
   const due = new Date(dueAt);
-  if (taskDueState(task) === "overdue") return "Overdue";
+  if (todoDueState(task) === "overdue") return "Overdue";
   return displayDate(due);
-}
-
-const priorityWeight = { high: 0, normal: 1, low: 2 } as const;
-
-function compareTasks(left: Task, right: Task): number {
-  const leftOrder = taskOrder(left);
-  const rightOrder = taskOrder(right);
-  if (leftOrder !== null || rightOrder !== null) {
-    if (leftOrder === null) return 1;
-    if (rightOrder === null) return -1;
-    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
-  }
-
-  const leftDue = dueTime(left);
-  const rightDue = dueTime(right);
-  if (leftDue !== null || rightDue !== null) {
-    if (leftDue === null) return 1;
-    if (rightDue === null) return -1;
-    if (leftDue !== rightDue) return leftDue - rightDue;
-  }
-  const priorityDifference = priorityWeight[left.priority] - priorityWeight[right.priority];
-  if (priorityDifference !== 0) return priorityDifference;
-  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
-}
-
-function sortTasks(items: Task[]): Task[] {
-  return [...items].sort(compareTasks);
 }
 
 function readLegacyState(): LegacyState | null {
@@ -176,7 +79,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useCallback(async (input: NewTaskInput, completed = false) => {
-    const legacyId = input.notes?.split("\n").find(line => line.startsWith(LEGACY_PREFIX))?.slice(LEGACY_PREFIX.length);
+    const legacyId = input.notes?.split("\n").find(line => line.startsWith(TODO_LEGACY_ID_PREFIX))?.slice(TODO_LEGACY_ID_PREFIX.length);
     const id = legacyId ? "legacy:" + legacyId : crypto.randomUUID();
     await mutate(legacyId ? "import" : "create", id, { ...input, completed });
   }, [mutate]);
@@ -209,43 +112,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
   const tasksById = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
 
-  const taskModel = useMemo(() => {
-    const personal: Task[] = [];
-    const academic = new Map<string, Task[]>();
-    const completed: Task[] = [];
-    let openCount = 0;
-    let personalOpenCount = 0;
-    let academicOpenCount = 0;
-
-    for (const task of tasks) {
-      const academicMarker = task.notes?.split("\n").find(line => line.startsWith(`${LIST_PREFIX}academic:`));
-      const isPersonal = !task.notes?.includes(LIST_PREFIX) || task.notes?.includes(listMarker("personal"));
-      if (!academicMarker && !isPersonal) continue;
-
-      if (task.completed) {
-        completed.push(task);
-        continue;
-      }
-
-      openCount += 1;
-      if (academicMarker) {
-        const courseId = academicMarker.slice(`${LIST_PREFIX}academic:`.length).trim();
-        const list = academic.get(courseId) ?? [];
-        list.push(task);
-        academic.set(courseId, list);
-        academicOpenCount += 1;
-      } else if (isPersonal) {
-        personal.push(task);
-        personalOpenCount += 1;
-      }
-    }
-
-    personal.sort(compareTasks);
-    for (const [courseId, courseTasks] of academic) academic.set(courseId, sortTasks(courseTasks));
-    completed.sort((left, right) => (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
-
-    return { personal, academic, completed, openCount, personalOpenCount, academicOpenCount };
-  }, [tasks]);
+  const taskModel = useMemo(() => buildTodoTaskModel(tasks), [tasks]);
 
   const onToggleTask = useCallback((id: string) => {
     const task = tasksById.get(id);
@@ -341,7 +208,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
         (Array.isArray(items) ? items : []).map(item => ({ item, list: `academic:${courseId}` as const }))),
     ];
     const pending = candidates.filter(({ item }) => !migrated.current.has(item.id)
-      && !tasks.some(task => task.notes?.includes(`${LEGACY_PREFIX}${item.id}`)));
+      && !tasks.some(task => task.notes?.includes(`${TODO_LEGACY_ID_PREFIX}${item.id}`)));
     if (pending.length === 0) return;
     let cancelled = false;
     const migrate = async () => {
@@ -349,7 +216,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
         if (cancelled) return;
         migrated.current.add(item.id);
         try {
-          await onCreateTask({ title: item.text, priority: "normal", schedulingType: "flexible", notes: `${listMarker(list)}\n${LEGACY_PREFIX}${item.id}` }, item.done);
+          await onCreateTask({ title: item.text, priority: "normal", schedulingType: "flexible", notes: `${todoListMarker(list)}\n${TODO_LEGACY_ID_PREFIX}${item.id}` }, item.done);
         } catch {
           migrated.current.delete(item.id);
           return;
@@ -386,7 +253,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
   async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string) {
     const dragged = tasksById.get(draggedId);
-    const sourceList = dragged ? taskList(dragged) : null;
+    const sourceList = dragged ? todoTaskList(dragged) : null;
     if (!dragged || !sourceList || dragged.completed) return;
 
     const sourceItems = sourceList === "personal"
@@ -411,7 +278,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
     try {
       await Promise.all([...updates.values()].map(({ task, list, order }) =>
-        mutate("update", task.id, { notes: placedNotes(task, list, order) })));
+        mutate("update", task.id, { notes: todoPlacedNotes(task, list, order) })));
     } catch (error) {
       setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "Could not move task.");
@@ -520,7 +387,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     setUndoDeleteVisible(false);
     setMessage(null);
     try {
-      await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: listMarker(list) });
+      await onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(list) });
 
       if (list === "personal") {
         setPersonalDraft("");
@@ -545,7 +412,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   function renderTask(task: Task, list?: TodoList) {
     const due = dueLabel(task);
     const planned = plannedTaskIds.has(task.id);
-    const dueState = taskDueState(task);
+    const dueState = todoDueState(task);
     const metadata = [due, task.priority === "high" ? "High" : null, task.estimatedMinutes ? `${task.estimatedMinutes}m` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
     return (
       <li
@@ -674,7 +541,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const academicOpenCount = taskModel.academicOpenCount;
   const completedTasks = taskModel.completed;
   const dueNowCount = [...personalTasks, ...taskModel.academic.values()].flat().filter(task => {
-    const state = taskDueState(task);
+    const state = todoDueState(task);
     return state === "overdue" || state === "today";
   }).length;
   const activeCourseCount = [...taskModel.academic.values()].filter(courseTasks => courseTasks.length > 0).length;
