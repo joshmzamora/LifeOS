@@ -7,11 +7,9 @@ import type { Task, WorkSession } from "@lifeos/core";
 import { ArrowUp, Check, ChevronDown, Clock3, GraduationCap, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
-import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
 import {
-  TODO_LEGACY_ID_PREFIX,
   buildTodoTaskModel,
   todoDueState,
   todoDueTime,
@@ -22,15 +20,14 @@ import {
 } from "@/lib/todos/simple-todo-model";
 import {
   createCustomTodoCourse,
-  legacyTodoCandidates,
   readCustomTodoCourses,
-  readLegacyTodoState,
   readTodoTab,
   writeCustomTodoCourses,
   writeTodoTab,
   type TodoCourseSection,
   type TodoTab,
 } from "@/lib/todos/simple-todo-persistence";
+import { useSimpleTodoTaskCreation } from "@/lib/todos/use-simple-todo-task-creation";
 import styles from "./simple-todo-view.module.css";
 
 interface SimpleTodoViewProps {
@@ -50,11 +47,7 @@ function dueLabel(task: Task): string | null {
 export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTodoViewProps) {
   const tasks = shared.tasks;
   const mutate = shared.mutate;
-  const onCreateTask = useCallback(async (input: NewTaskInput, completed = false) => {
-    const legacyId = input.notes?.split("\n").find(line => line.startsWith(TODO_LEGACY_ID_PREFIX))?.slice(TODO_LEGACY_ID_PREFIX.length);
-    const id = legacyId ? "legacy:" + legacyId : crypto.randomUUID();
-    await mutate(legacyId ? "import" : "create", id, { ...input, completed });
-  }, [mutate]);
+  const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [tab, setTab] = useState<TodoTab>("tasks");
@@ -73,7 +66,6 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const deletedTasks = useRef<Task[]>([]);
-  const migrated = useRef(new Set<string>());
   const draftInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const classInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -171,30 +163,6 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   useEffect(() => {
     if (addingClass) classInputRef.current?.focus();
   }, [addingClass]);
-
-  useEffect(() => {
-    const legacy = readLegacyTodoState(profileLocalStorage());
-    if (!legacy) return;
-    const candidates = legacyTodoCandidates(legacy);
-    const pending = candidates.filter(({ item }) => !migrated.current.has(item.id)
-      && !tasks.some(task => task.notes?.includes(`${TODO_LEGACY_ID_PREFIX}${item.id}`)));
-    if (pending.length === 0) return;
-    let cancelled = false;
-    const migrate = async () => {
-      for (const { item, list } of pending) {
-        if (cancelled) return;
-        migrated.current.add(item.id);
-        try {
-          await onCreateTask({ title: item.text, priority: "normal", schedulingType: "flexible", notes: `${todoListMarker(list)}\n${TODO_LEGACY_ID_PREFIX}${item.id}` }, item.done);
-        } catch {
-          migrated.current.delete(item.id);
-          return;
-        }
-      }
-    };
-    void migrate();
-    return () => { cancelled = true; };
-  }, [onCreateTask, tasks]);
 
   const plannedTaskIds = useMemo(() => new Set(workSessions
     .filter(session => session.status === "planned" || session.status === "in_progress")
