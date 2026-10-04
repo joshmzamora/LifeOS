@@ -11,7 +11,7 @@ import { TODO_LEGACY_ID_PREFIX } from "@/lib/todos/simple-todo-model";
 
 // Keep these physical storage keys stable so existing offline queues and caches survive upgrades.
 // The values are now profile-scoped by profileLocalStorage; only the legacy key names still mention Josh.
-const TODO_TODO_CACHE_STORAGE_KEY_STORAGE_KEY = "lifeos.shared-josh-todos.cache.v1";
+const TODO_CACHE_STORAGE_KEY = "lifeos.shared-josh-todos.cache.v1";
 const TODO_QUEUE_STORAGE_PREFIX = "lifeos.shared-josh-todos.op.v1:";
 
 interface TodoSyncScope {
