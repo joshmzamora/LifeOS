@@ -1,10 +1,10 @@
 import type { Task } from "@lifeos/core";
 
 export type TodoList = "personal" | `academic:${string}`;
-export type TodoDueState = "overdue" | "today" | "upcoming" | "none";
+type TodoDueState = "overdue" | "today" | "upcoming" | "none";
 
-export const TODO_LIST_PREFIX = "LifeOS list: ";
-export const TODO_ORDER_PREFIX = "LifeOS order: ";
+const TODO_LIST_PREFIX = "LifeOS list: ";
+const TODO_ORDER_PREFIX = "LifeOS order: ";
 export const TODO_LEGACY_ID_PREFIX = "Legacy To Do ID: ";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
@@ -14,7 +14,7 @@ const PRIORITY_WEIGHT: Record<Task["priority"], number> = {
   low: 2,
 };
 
-export interface TodoTaskModel {
+interface TodoTaskModel {
   personal: Task[];
   academic: Map<string, Task[]>;
   completed: Task[];
@@ -36,7 +36,7 @@ export function todoTaskList(task: Task): TodoList | null {
   return value.startsWith("academic:") ? value as `academic:${string}` : null;
 }
 
-export function todoTaskOrder(task: Task): number | null {
+function todoTaskOrder(task: Task): number | null {
   const line = task.notes?.split("\n").find(value => value.startsWith(TODO_ORDER_PREFIX));
   if (!line) return null;
 
@@ -74,7 +74,7 @@ export function todoDueState(task: Task, now = Date.now()): TodoDueState {
   return "upcoming";
 }
 
-export function compareTodoTasks(left: Task, right: Task): number {
+function compareTodoTasks(left: Task, right: Task): number {
   const leftOrder = todoTaskOrder(left);
   const rightOrder = todoTaskOrder(right);
   if (leftOrder !== null || rightOrder !== null) {
@@ -97,7 +97,7 @@ export function compareTodoTasks(left: Task, right: Task): number {
   return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
 }
 
-export function sortTodoTasks(tasks: Task[]): Task[] {
+function sortTodoTasks(tasks: Task[]): Task[] {
   return [...tasks].sort(compareTodoTasks);
 }
 
