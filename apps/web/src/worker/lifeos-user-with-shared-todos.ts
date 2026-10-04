@@ -1,11 +1,12 @@
 import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
-import { SHARED_TODO_WORKSPACE, parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
+import { parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
 import { LEGACY_TODO_IMPORT_HEADER } from "../lib/storage/profile-todos-routing";
 
 const SHARED_TODOS_PATH = "/shared-todos";
 const SHARED_TODOS_LIVE_PATH = "/shared-todos/live";
 const SHARED_TODOS_MIGRATION_PATH = "/shared-todos/migration";
 const LEGACY_JOSH_MIGRATION_ID = "josh-v1";
+const LEGACY_JOSH_TODO_WORKSPACE = "lifeos-shared-josh-todos-v1";
 
 export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private readonly todoStorage: DurableObjectStorage;
@@ -31,7 +32,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
 
   private async importLegacyJosh(): Promise<void> {
     if (this.hasTodoMigration(LEGACY_JOSH_MIGRATION_ID)) return;
-    const legacy = this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(SHARED_TODO_WORKSPACE));
+    const legacy = this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(LEGACY_JOSH_TODO_WORKSPACE));
     const response = await legacy.fetch("https://lifeos.internal/shared-todos/migration");
     if (!response.ok) throw new Error("Existing tasks could not be recovered. Retry sync.");
     const data = await response.json() as { snapshot: TodoSnapshot; deleted: { id: string }[]; operations: { id: string }[] };
