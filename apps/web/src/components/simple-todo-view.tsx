@@ -28,7 +28,7 @@ import {
   readTodoTab,
   writeCustomTodoCourses,
   writeTodoTab,
-  type TodoTodoCourseSection,
+  type TodoCourseSection,
   type TodoTab,
 } from "@/lib/todos/simple-todo-persistence";
 import styles from "./simple-todo-view.module.css";
