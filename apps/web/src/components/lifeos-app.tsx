@@ -12,7 +12,6 @@ import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
 import { Navigation, type AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
-import { PlanDaySheet } from "@/components/plan-day-sheet";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
@@ -76,7 +75,6 @@ export function LifeOSApp() {
   const [visited, setVisited] = useState<Set<AppView>>(new Set());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
-  const [planOpen, setPlanOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [initialKind, setInitialKind] = useState<"event" | "task">("event");
   const [editingItem, setEditingItem] = useState<EditingItem>(null);
@@ -97,8 +95,6 @@ export function LifeOSApp() {
   const proposeStoreCommand = store.proposeCommand;
   const applyStoreProposal = store.applyLifeChangeProposal;
   const proposeTaskStore = store.proposeTask;
-  const proposeReplanStore = store.proposeReplan;
-  const toggleTaskStore = store.toggleTask;
 
   const changeActiveView = useCallback((view: AppView) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
@@ -421,21 +417,6 @@ export function LifeOSApp() {
     }, "LifeOS couldn’t add that event to Calendar.");
   }
 
-  const createTodoTask = useCallback(async (input: Parameters<typeof proposeTaskStore>[0], completed = false, _silent = false): Promise<void> => {
-    void _silent;
-    const proposal = await proposeTaskStore(input, "capture", selectedDate, preferences);
-    if (proposal.status !== "ready_for_review") {
-      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that task.");
-    }
-    await applyStoreProposal(proposal.id);
-    if (completed) {
-      const snapshot = await refreshStore();
-      const legacyMarker = input.notes?.split("\n").find((line) => line.startsWith("Legacy To Do ID: "));
-      const created = snapshot?.tasks.find((task) => legacyMarker ? task.notes?.includes(legacyMarker) : task.title === input.title);
-      if (created && !created.completed) await toggleTaskStore(created.id);
-    }
-  }, [applyStoreProposal, preferences, proposeTaskStore, refreshStore, selectedDate, toggleTaskStore]);
-
   const createClassTask = useCallback(async (classTitle: string, taskTitle: string, dueDate?: string): Promise<void> => {
     const proposal = await proposeTaskStore({
       title: taskTitle,
@@ -450,8 +431,6 @@ export function LifeOSApp() {
     await applyStoreProposal(proposal.id);
     setChangeError(null);
   }, [applyStoreProposal, preferences, proposeTaskStore, selectedDate]);
-
-  const planSelectedDay = useCallback(async (): Promise<void> => { setPlanOpen(true); }, []);
 
   async function applyNotificationProposal() {
     if (!notificationProposal) return;
@@ -534,14 +513,8 @@ export function LifeOSApp() {
         {navigationReady && (activeView === "todo" || visited.has("todo")) && (<Activity mode={activeView === "todo" ? "visible" : "hidden"}>
           <SimpleTodoView
             shared={sharedTodos}
-            tasks={store.data.tasks}
             workSessions={store.data.workSessions}
-            onCreateTask={createTodoTask}
-            onToggleTask={(id) => runTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
-            onEditTask={openEditTask}
-            onDeleteTask={(id) => applyTrackedMutation(() => store.deleteTask(id), "LifeOS couldn’t delete that task.")}
             onAddDetailed={() => openAdd("task")}
-            onPlanDay={planSelectedDay}
           />
         </Activity>)}
         {navigationReady && (activeView === "roommates" || visited.has("roommates")) && (<Activity mode={activeView === "roommates" ? "visible" : "hidden"}>
@@ -592,7 +565,6 @@ export function LifeOSApp() {
         </button>
       )}
 
-      {planOpen && <PlanDaySheet date={selectedDate} preferences={preferences} tasks={store.data.tasks} propose={proposeReplanStore} apply={async (id) => { await applyStoreProposal(id); }} onClose={() => setPlanOpen(false)} />}
       {sheetOpen && (
         <AddItemSheet
           open
