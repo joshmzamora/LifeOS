@@ -33,14 +33,8 @@ const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
 
 interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;
-  tasks: Task[];
   workSessions: WorkSession[];
-  onCreateTask(input: NewTaskInput, completed?: boolean, silent?: boolean): Promise<void>;
-  onToggleTask(id: string): void;
-  onEditTask(id: string): void;
-  onDeleteTask(id: string): Promise<void>;
   onAddDetailed(): void;
-  onPlanDay(): Promise<void>;
 }
 
 function normalizeTodoTab(value: string | null): TodoTab | null {
