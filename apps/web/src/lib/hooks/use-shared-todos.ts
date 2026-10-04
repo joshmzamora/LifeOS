@@ -122,11 +122,11 @@ export function useSharedTodos(legacyTasks: Task[]) {
       channel.current.onmessage = () => { void sync(); };
     }
     const resume = () => { if (document.visibilityState === "visible") { redraw(); void sync(); } };
-    const storage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
+    const onStorage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
     const timer = window.setInterval(() => { if (!live.current || readPendingTodoOperations(storage).length) resume(); }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
-    window.addEventListener("storage", storage);
+    window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", resume);
     return () => {
       alive.current = false;
@@ -135,7 +135,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
       clearInterval(timer);
       window.removeEventListener("online", resume);
       window.removeEventListener("focus", resume);
-      window.removeEventListener("storage", storage);
+      window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", resume);
       channel.current?.close();
       channel.current = null;
