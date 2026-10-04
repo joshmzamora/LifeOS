@@ -47,8 +47,11 @@ Do not reintroduce `desktop-web-responsive.css`, `desktop-core-refinement.css`, 
 Keep To Do changes in the layer that owns the behavior:
 
 - `apps/web/src/components/simple-todo-view.tsx`: presentation and interaction state only. Do not add persistence-format parsing or sorting rules here.
-- `apps/web/src/lib/todos/simple-todo-model.ts`: canonical task-list metadata, Personal/Class classification, ordering, and due-state rules. Update its focused tests whenever these contracts change.
-- `apps/web/src/lib/hooks/use-shared-todos.ts`: browser-side offline queue, cache, live updates, and profile/workspace-bound synchronization.
+- `apps/web/src/lib/todos/simple-todo-model.ts`: canonical task-list metadata, Personal/Class classification, ordering, and due-state rules.
+- `apps/web/src/lib/todos/simple-todo-persistence.ts`: local UI preferences, custom classes, and the pre-shared-To-Do browser migration format.
+- `apps/web/src/lib/todos/todo-local-store.ts`: profile-scoped offline queue, snapshot cache, and import markers. Physical legacy key names stay stable here.
+- `apps/web/src/lib/todos/use-simple-todo-task-creation.ts`: task creation plus migration from the old simple-To-Do browser state.
+- `apps/web/src/lib/hooks/use-shared-todos.ts`: synchronization orchestration, live updates, and profile/workspace network scope. Browser storage must be resolved lazily, never during React render.
 - `apps/web/src/lib/storage/shared-todos.ts`: validated shared-operation format and deterministic projection of operations onto task snapshots.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts`: authoritative Durable Object persistence, tombstones, WebSocket fan-out, and one-time legacy Josh-list recovery.
 
@@ -59,6 +62,7 @@ Important compatibility rules:
 - The physical browser keys containing `shared-josh-todos` are legacy key names and must remain stable unless a deliberate storage migration is added.
 - Profile switches reload the app, so a mounted shared-To-Do hook intentionally keeps one fixed profile/workspace scope.
 - Legacy Josh-list recovery is best-effort. Recovery failure must never block reads or writes to the current Personal list.
+- The removed `TodoView`, `TodoSurface`, Today task-list stack, and `PlanDaySheet` are obsolete generations. Do not recreate or route new work through them.
 
 ## Validation
 
