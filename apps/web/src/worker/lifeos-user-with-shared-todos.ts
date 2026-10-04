@@ -53,8 +53,14 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       return Response.json({ snapshot: this.readTodos(), deleted: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted")], operations: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_ops")] });
     }
     if ((path === "/shared-todos" || path === "/shared-todos/live") && request.headers.get(LEGACY_TODO_IMPORT_HEADER) === "1") {
-      try { await this.importLegacyJosh(); }
-      catch { return Response.json({ error: "Existing tasks could not be recovered. Retry sync." }, { status: 503 }); }
+      try {
+        await this.importLegacyJosh();
+      } catch {
+        // Legacy recovery is best-effort. A temporary migration failure must never
+        // block the active profile from reading or changing its current To Do list.
+        // Because the migration marker is written only after a successful import,
+        // the next request will retry recovery automatically.
+      }
     }
     if (new URL(request.url).pathname === "/shared-todos/live") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
