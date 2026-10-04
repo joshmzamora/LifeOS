@@ -6,7 +6,7 @@ import {
 
 // These physical key names are intentionally stable for backward compatibility.
 // Profile isolation is provided by profileLocalStorage(), not by changing these keys.
-export const TODO_CACHE_STORAGE_KEY = "lifeos.shared-josh-todos.cache.v1";
+const TODO_CACHE_STORAGE_KEY = "lifeos.shared-josh-todos.cache.v1";
 export const TODO_QUEUE_STORAGE_PREFIX = "lifeos.shared-josh-todos.op.v1:";
 const TODO_IMPORTED_MARKER_PREFIX = "lifeos.shared-josh-todos.imported:";
 
@@ -55,7 +55,7 @@ export function writeTodoSnapshotCache(storage: Storage, snapshot: TodoSnapshot)
   storage.setItem(TODO_CACHE_STORAGE_KEY, JSON.stringify(snapshot));
 }
 
-export function todoImportMarkerKey(taskId: string): string {
+function todoImportMarkerKey(taskId: string): string {
   return TODO_IMPORTED_MARKER_PREFIX + taskId;
 }
 
