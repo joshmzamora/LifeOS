@@ -22,7 +22,7 @@ function service(sockets: Pick<WebSocket, "send">[] = [], env = {} as Cloudflare
   return { send, read, worker };
 }
 
-describe("shared Josh tasks", () => {
+describe("shared profile tasks", () => {
   it("recovers Josh's legacy list once, preserving current edits and deletion tombstones", async () => {
     const legacy = service();
     await legacy.send("legacy-a", "task-a", "create", { title: "Existing Josh task" });
