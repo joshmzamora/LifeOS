@@ -20,29 +20,23 @@ import {
   todoTaskList,
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
+import {
+  createCustomTodoCourse,
+  legacyTodoCandidates,
+  readCustomTodoCourses,
+  readLegacyTodoState,
+  readTodoTab,
+  writeCustomTodoCourses,
+  writeTodoTab,
+  type TodoTodoCourseSection,
+  type TodoTab,
+} from "@/lib/todos/simple-todo-persistence";
 import styles from "./simple-todo-view.module.css";
-
-type TodoTab = "tasks" | "completed" | "daily";
-type LegacyItem = { id: string; text: string; done: boolean };
-type LegacyState = { academic?: Record<string, LegacyItem[]>; personal?: LegacyItem[] };
-type CourseSection = { id: string; code: string; title: string };
-
-const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
-const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
-const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
 
 interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;
   workSessions: WorkSession[];
   onAddDetailed(): void;
-}
-
-function normalizeTodoTab(value: string | null): TodoTab | null {
-  if (value === "chores" || value === "roommates") return "tasks";
-  if (value === "academic" || value === "personal") return "tasks";
-  return value === "tasks" || value === "completed" || value === "daily"
-    ? value
-    : null;
 }
 
 function dueLabel(task: Task): string | null {
@@ -51,22 +45,6 @@ function dueLabel(task: Task): string | null {
   const due = new Date(dueAt);
   if (todoDueState(task) === "overdue") return "Overdue";
   return displayDate(due);
-}
-
-function readLegacyState(): LegacyState | null {
-  try {
-    const oldProfile = profileLocalStorage().getItem("lifeos.personal-profile.v1");
-    if (oldProfile && oldProfile !== "josh") return null;
-    const raw = profileLocalStorage().getItem(LEGACY_STORAGE_KEY);
-    return raw ? JSON.parse(raw) as LegacyState : null;
-  } catch {
-    return null;
-  }
-}
-
-function customCourseId(name: string): string {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "class";
-  return `custom-${slug}-${Date.now().toString(36)}`;
 }
 
 export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTodoViewProps) {
@@ -83,8 +61,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [personalDraft, setPersonalDraft] = useState("");
   const [personalComposerOpen, setPersonalComposerOpen] = useState(false);
-  const [customCourses, setCustomCourses] = useState<CourseSection[]>([]);
-  const [profileCourses, setProfileCourses] = useState<CourseSection[]>([]);
+  const [customCourses, setCustomCourses] = useState<TodoCourseSection[]>([]);
+  const [profileCourses, setProfileCourses] = useState<TodoCourseSection[]>([]);
   const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [addingClass, setAddingClass] = useState(false);
   const [classesOpen, setClassesOpen] = useState(false);
@@ -99,7 +77,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const draftInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const classInputRef = useRef<HTMLInputElement | null>(null);
 
-  const courses = useMemo<CourseSection[]>(() => [
+  const courses = useMemo<TodoCourseSection[]>(() => [
     ...profileCourses,
     ...customCourses,
   ], [customCourses, profileCourses]);
@@ -175,12 +153,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
-        const savedTab = normalizeTodoTab(profileLocalStorage().getItem(TODO_TAB_STORAGE_KEY));
+        const storage = profileLocalStorage();
+        const savedTab = readTodoTab(storage);
         if (savedTab) {
           setTab(savedTab);
-          profileLocalStorage().setItem(TODO_TAB_STORAGE_KEY, savedTab);
+          writeTodoTab(storage, savedTab);
         }
-        setCustomCourses(readCustomCourses());
+        setCustomCourses(readCustomTodoCourses(storage));
         setProfileCourses(loadAcademicWorkspace(profileLocalStorage()).courses.map(({ id, code, title }) => ({ id, code, title })));
       } catch {
         // Remembering view state is a convenience; To Do still works without local storage.
@@ -194,13 +173,9 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   }, [addingClass]);
 
   useEffect(() => {
-    const legacy = readLegacyState();
+    const legacy = readLegacyTodoState(profileLocalStorage());
     if (!legacy) return;
-    const candidates: Array<{ item: LegacyItem; list: "personal" | `academic:${string}` }> = [
-      ...(legacy.personal ?? []).map(item => ({ item, list: "personal" as const })),
-      ...Object.entries(legacy.academic ?? {}).flatMap(([courseId, items]) =>
-        (Array.isArray(items) ? items : []).map(item => ({ item, list: `academic:${courseId}` as const }))),
-    ];
+    const candidates = legacyTodoCandidates(legacy);
     const pending = candidates.filter(({ item }) => !migrated.current.has(item.id)
       && !tasks.some(task => task.notes?.includes(`${TODO_LEGACY_ID_PREFIX}${item.id}`)));
     if (pending.length === 0) return;
@@ -284,7 +259,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
     try {
-      profileLocalStorage().setItem(TODO_TAB_STORAGE_KEY, nextTab);
+      writeTodoTab(profileLocalStorage(), nextTab);
     } catch {
       // Keep navigation responsive even if storage is unavailable.
     }
@@ -306,17 +281,17 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
       window.requestAnimationFrame(() => draftInputRefs.current[existing.id]?.focus());
       return;
     }
-    const course: CourseSection = { id: customCourseId(title), code: title, title };
+    const course = createCustomTodoCourse(title);
     const next = [...customCourses, course];
     setCustomCourses(next);
-    saveCustomCourses(next);
+    writeCustomTodoCourses(profileLocalStorage(), next);
     setActiveCourseId(course.id);
     setClassDraft("");
     setAddingClass(false);
     window.requestAnimationFrame(() => draftInputRefs.current[course.id]?.focus());
   }
 
-  function removeCustomClass(course: CourseSection, openTasks: number) {
+  function removeCustomClass(course: TodoCourseSection, openTasks: number) {
     if (!course.id.startsWith("custom-")) return;
     if (openTasks > 0) {
       setUndoDeleteVisible(false);
@@ -326,7 +301,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
     const next = customCourses.filter(item => item.id !== course.id);
     setCustomCourses(next);
-    saveCustomCourses(next);
+    writeCustomTodoCourses(profileLocalStorage(), next);
     setActiveCourseId(current => current === course.id ? null : current);
     setDrafts(current => {
       const nextDrafts = { ...current };
