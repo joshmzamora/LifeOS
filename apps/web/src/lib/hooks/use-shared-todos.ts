@@ -31,17 +31,17 @@ function nextQueuedAt(): number {
   return lastQueuedAt;
 }
 
-function activeTodoSyncScope(): TodoSyncScope {
+function activeTodoSyncScope(storage: Storage): TodoSyncScope {
   return {
     workspaceId: getWorkspaceId(),
-    profileId: resolvePersonalProfile(profileLocalStorage())?.id ?? "none",
+    profileId: resolvePersonalProfile(storage)?.id ?? "none",
   };
 }
 
 export function useSharedTodos(legacyTasks: Task[]) {
   // Profile switches reload the app, so both storage and network scope stay fixed for this hook lifetime.
   const storage = useRef(profileLocalStorage()).current;
-  const scope = useRef(activeTodoSyncScope()).current;
+  const scope = useRef(activeTodoSyncScope(storage)).current;
   const base = useRef<TodoSnapshot>({ revision: -1, tasks: [] });
   const running = useRef(false);
   const alive = useRef(true);
@@ -55,7 +55,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const next = readPendingTodoOperations(storage).reduce((list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()), base.current.tasks);
     const signature = JSON.stringify(next);
     if (signature !== rendered.current) { rendered.current = signature; setTasks(next); }
-  }, []);
+  }, [storage]);
 
   const sync = useCallback(async () => {
     if (running.current || !alive.current) return;
@@ -88,7 +88,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     } finally {
       running.current = false;
     }
-  }, [redraw]);
+  }, [redraw, scope, storage]);
 
   const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: Partial<Task>, id = crypto.randomUUID()) => {
     const op = parseTodoOperation({ id, taskId, kind, patch, queuedAt: nextQueuedAt() });
@@ -98,7 +98,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     redraw();
     setStatus("Saving…");
     void sync();
-  }, [redraw, sync]);
+  }, [redraw, storage, sync]);
 
   useEffect(() => {
     alive.current = true;
@@ -140,7 +140,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
       channel.current?.close();
       channel.current = null;
     };
-  }, [redraw, sync]);
+  }, [redraw, scope, storage, sync]);
 
   useEffect(() => {
     const migrationFrame = requestAnimationFrame(() => {
@@ -160,7 +160,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     void sync();
     });
     return () => cancelAnimationFrame(migrationFrame);
-  }, [legacyTasks, redraw, sync]);
+  }, [legacyTasks, redraw, storage, sync]);
 
   return { tasks, status, mutate, retry: sync };
 }
