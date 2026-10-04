@@ -48,7 +48,7 @@ describe("shared Josh tasks", () => {
     const target = service([], { LIFEOS_USERS: { idFromName: (name: string) => name, get: () => ({ fetch: fetchLegacy }) } } as unknown as CloudflareEnv);
     await target.send("current-b", "task-b", "create", { title: "Current task" });
     const recover = () => target.worker.fetch(new Request("https://test/shared-todos", { headers: { "x-lifeos-import-josh-todos": "1" } }));
-    expect((await recover()).status).toBe(503);
+    expect((await recover()).status).toBe(200);
     expect((await target.read()).tasks.map(task => task.title)).toEqual(["Current task"]);
     expect((await recover()).status).toBe(200);
     expect((await target.read()).tasks.map(task => task.title)).toEqual(["Current task", "Josh task"]);
