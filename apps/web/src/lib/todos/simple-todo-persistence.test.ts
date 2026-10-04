@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   createCustomTodoCourse,
   legacyTodoCandidates,
-  normalizeTodoTab,
   readCustomTodoCourses,
   readLegacyTodoState,
   readTodoTab,
@@ -23,10 +22,17 @@ class MemoryStorage implements Storage {
 
 describe("simple todo persistence", () => {
   it("normalizes removed legacy tabs to Tasks", () => {
-    expect(normalizeTodoTab("personal")).toBe("tasks");
-    expect(normalizeTodoTab("roommates")).toBe("tasks");
-    expect(normalizeTodoTab("completed")).toBe("completed");
-    expect(normalizeTodoTab("unknown")).toBeNull();
+    const storage = new MemoryStorage();
+
+    for (const legacy of ["personal", "roommates", "chores", "academic"]) {
+      storage.setItem("lifeos.simple-todo.active-tab.v1", legacy);
+      expect(readTodoTab(storage)).toBe("tasks");
+    }
+
+    storage.setItem("lifeos.simple-todo.active-tab.v1", "completed");
+    expect(readTodoTab(storage)).toBe("completed");
+    storage.setItem("lifeos.simple-todo.active-tab.v1", "unknown");
+    expect(readTodoTab(storage)).toBeNull();
   });
 
   it("round-trips the current tab", () => {
