@@ -42,6 +42,24 @@ For UI work, start with the canonical owner below. Do not search or create alter
 
 Do not reintroduce `desktop-web-responsive.css`, `desktop-core-refinement.css`, `quiet-lifeos.css`, `lifeos-ui-legacy.css`, or nested mobile refinement/polish entrypoints. Adding a new root-level CSS file requires a clear ownership reason and an update to the CSS ownership contract test.
 
+## To Do architecture
+
+Keep To Do changes in the layer that owns the behavior:
+
+- `apps/web/src/components/simple-todo-view.tsx`: presentation and interaction state only. Do not add persistence-format parsing or sorting rules here.
+- `apps/web/src/lib/todos/simple-todo-model.ts`: canonical task-list metadata, Personal/Class classification, ordering, and due-state rules. Update its focused tests whenever these contracts change.
+- `apps/web/src/lib/hooks/use-shared-todos.ts`: browser-side offline queue, cache, live updates, and profile/workspace-bound synchronization.
+- `apps/web/src/lib/storage/shared-todos.ts`: validated shared-operation format and deterministic projection of operations onto task snapshots.
+- `apps/web/src/worker/lifeos-user-with-shared-todos.ts`: authoritative Durable Object persistence, tombstones, WebSocket fan-out, and one-time legacy Josh-list recovery.
+
+Important compatibility rules:
+
+- Tasks without a list marker remain Personal for backward compatibility.
+- Unknown list markers must not be silently reassigned to Personal.
+- The physical browser keys containing `shared-josh-todos` are legacy key names and must remain stable unless a deliberate storage migration is added.
+- Profile switches reload the app, so a mounted shared-To-Do hook intentionally keeps one fixed profile/workspace scope.
+- Legacy Josh-list recovery is best-effort. Recovery failure must never block reads or writes to the current Personal list.
+
 ## Validation
 
 - Turn the request into a small acceptance matrix before implementation: relevant views/surfaces, themes, breakpoints, and critical interactions.
