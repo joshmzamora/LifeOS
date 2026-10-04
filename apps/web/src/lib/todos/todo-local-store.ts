@@ -1,0 +1,68 @@
+import {
+  parseTodoOperation,
+  type TodoOperation,
+  type TodoSnapshot,
+} from "@/lib/storage/shared-todos";
+
+// These physical key names are intentionally stable for backward compatibility.
+// Profile isolation is provided by profileLocalStorage(), not by changing these keys.
+export const TODO_CACHE_STORAGE_KEY = "lifeos.shared-josh-todos.cache.v1";
+export const TODO_QUEUE_STORAGE_PREFIX = "lifeos.shared-josh-todos.op.v1:";
+const TODO_IMPORTED_MARKER_PREFIX = "lifeos.shared-josh-todos.imported:";
+
+export function readPendingTodoOperations(storage: Storage): TodoOperation[] {
+  const operations: TodoOperation[] = [];
+
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (!key?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) continue;
+
+    try {
+      const operation = parseTodoOperation(JSON.parse(storage.getItem(key) ?? "null"));
+      if (operation) operations.push(operation);
+    } catch {
+      // Preserve malformed entries for manual recovery instead of deleting them.
+    }
+  }
+
+  return operations.sort((left, right) =>
+    (left.queuedAt ?? 0) - (right.queuedAt ?? 0) || left.id.localeCompare(right.id));
+}
+
+export function queueTodoOperation(storage: Storage, operation: TodoOperation): void {
+  storage.setItem(TODO_QUEUE_STORAGE_PREFIX + operation.id, JSON.stringify(operation));
+}
+
+export function removeQueuedTodoOperation(storage: Storage, operationId: string): void {
+  storage.removeItem(TODO_QUEUE_STORAGE_PREFIX + operationId);
+}
+
+export function readTodoSnapshotCache(storage: Storage): TodoSnapshot | null {
+  const raw = storage.getItem(TODO_CACHE_STORAGE_KEY);
+  if (!raw) return null;
+
+  try {
+    const snapshot = JSON.parse(raw) as TodoSnapshot;
+    return Array.isArray(snapshot.tasks) && Number.isSafeInteger(snapshot.revision)
+      ? snapshot
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeTodoSnapshotCache(storage: Storage, snapshot: TodoSnapshot): void {
+  storage.setItem(TODO_CACHE_STORAGE_KEY, JSON.stringify(snapshot));
+}
+
+export function todoImportMarkerKey(taskId: string): string {
+  return TODO_IMPORTED_MARKER_PREFIX + taskId;
+}
+
+export function hasTodoImportMarker(storage: Storage, taskId: string): boolean {
+  return storage.getItem(todoImportMarkerKey(taskId)) !== null;
+}
+
+export function markTodoImported(storage: Storage, taskId: string): void {
+  storage.setItem(todoImportMarkerKey(taskId), "1");
+}
