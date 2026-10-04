@@ -39,9 +39,18 @@ function activeTodoSyncScope(storage: Storage): TodoSyncScope {
 }
 
 export function useSharedTodos(legacyTasks: Task[]) {
-  // Profile switches reload the app, so both storage and network scope stay fixed for this hook lifetime.
-  const storage = useRef(profileLocalStorage()).current;
-  const scope = useRef(activeTodoSyncScope(storage)).current;
+  // Browser storage is resolved lazily. Client components can still be pre-rendered
+  // on the server, so never touch window/localStorage during render.
+  const storageRef = useRef<Storage | null>(null);
+  const scopeRef = useRef<TodoSyncScope | null>(null);
+  const getStorage = useCallback(() => {
+    storageRef.current ??= profileLocalStorage();
+    return storageRef.current;
+  }, []);
+  const getScope = useCallback(() => {
+    scopeRef.current ??= activeTodoSyncScope(getStorage());
+    return scopeRef.current;
+  }, [getStorage]);
   const base = useRef<TodoSnapshot>({ revision: -1, tasks: [] });
   const running = useRef(false);
   const alive = useRef(true);
@@ -52,19 +61,30 @@ export function useSharedTodos(legacyTasks: Task[]) {
   const live = useRef(false);
   const redraw = useCallback(() => {
     if (!alive.current) return;
-    const next = readPendingTodoOperations(storage).reduce((list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()), base.current.tasks);
+    const storage = getStorage();
+    const next = readPendingTodoOperations(storage).reduce(
+      (list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()),
+      base.current.tasks,
+    );
     const signature = JSON.stringify(next);
-    if (signature !== rendered.current) { rendered.current = signature; setTasks(next); }
-  }, [storage]);
+    if (signature !== rendered.current) {
+      rendered.current = signature;
+      setTasks(next);
+    }
+  }, [getStorage]);
 
   const sync = useCallback(async () => {
     if (running.current || !alive.current) return;
     running.current = true;
+    const storage = getStorage();
+    const scope = getScope();
     try {
       for (;;) {
         const op = readPendingTodoOperations(storage)[0];
         const response = await fetch("/api/shared-todos", {
-          method: op ? "POST" : "GET", cache: "no-store", signal: AbortSignal.timeout(8000),
+          method: op ? "POST" : "GET",
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000),
           headers: {
             [WORKSPACE_HEADER]: scope.workspaceId,
             [TODO_PROFILE_HEADER]: scope.profileId,
@@ -88,9 +108,10 @@ export function useSharedTodos(legacyTasks: Task[]) {
     } finally {
       running.current = false;
     }
-  }, [redraw, scope, storage]);
+  }, [getScope, getStorage, redraw]);
 
   const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: Partial<Task>, id = crypto.randomUUID()) => {
+    const storage = getStorage();
     const op = parseTodoOperation({ id, taskId, kind, patch, queuedAt: nextQueuedAt() });
     if (!op) throw new Error("Enter a task title under 500 characters.");
     // Persist before acknowledging the edit. Storage failures keep the user's draft intact.
@@ -98,10 +119,12 @@ export function useSharedTodos(legacyTasks: Task[]) {
     redraw();
     setStatus("Saving…");
     void sync();
-  }, [redraw, storage, sync]);
+  }, [getStorage, redraw, sync]);
 
   useEffect(() => {
     alive.current = true;
+    const storage = getStorage();
+    const scope = getScope();
     const stopLive = connectSharedTodos(snapshot => {
       if (snapshot.revision < base.current.revision) return;
       base.current = snapshot;
@@ -140,12 +163,13 @@ export function useSharedTodos(legacyTasks: Task[]) {
       channel.current?.close();
       channel.current = null;
     };
-  }, [redraw, scope, storage, sync]);
+  }, [getScope, getStorage, redraw, sync]);
 
   useEffect(() => {
+    const storage = getStorage();
     const migrationFrame = requestAnimationFrame(() => {
-    // Insert-only server imports are safe to repeat across devices, and respect tombstones.
-    for (const task of legacyTasks) {
+      // Insert-only server imports are safe to repeat across devices, and respect tombstones.
+      for (const task of legacyTasks) {
       try {
         if (hasTodoImportMarker(storage, task.id)) continue;
         const legacyId = task.notes?.split("\n").find(line => line.startsWith(TODO_LEGACY_ID_PREFIX))?.slice(TODO_LEGACY_ID_PREFIX.length);
@@ -156,11 +180,11 @@ export function useSharedTodos(legacyTasks: Task[]) {
         markTodoImported(storage, task.id);
       } catch { setStatus("Could not save migration locally. Free browser storage and retry."); }
     }
-    redraw();
-    void sync();
+      redraw();
+      void sync();
     });
     return () => cancelAnimationFrame(migrationFrame);
-  }, [legacyTasks, redraw, storage, sync]);
+  }, [getStorage, legacyTasks, redraw, sync]);
 
   return { tasks, status, mutate, retry: sync };
 }
