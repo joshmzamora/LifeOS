@@ -8,11 +8,16 @@ import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { TODO_PROFILE_HEADER } from "@/lib/storage/profile-todos-routing";
 import { TODO_LEGACY_ID_PREFIX } from "@/lib/todos/simple-todo-model";
-
-// Keep these physical storage keys stable so existing offline queues and caches survive upgrades.
-// The values are now profile-scoped by profileLocalStorage; only the legacy key names still mention Josh.
-const TODO_CACHE_STORAGE_KEY = "lifeos.shared-josh-todos.cache.v1";
-const TODO_QUEUE_STORAGE_PREFIX = "lifeos.shared-josh-todos.op.v1:";
+import {
+  TODO_QUEUE_STORAGE_PREFIX,
+  hasTodoImportMarker,
+  markTodoImported,
+  queueTodoOperation,
+  readPendingTodoOperations,
+  readTodoSnapshotCache,
+  removeQueuedTodoOperation,
+  writeTodoSnapshotCache,
+} from "@/lib/todos/todo-local-store";
 
 interface TodoSyncScope {
   workspaceId: string;
@@ -33,29 +38,9 @@ function activeTodoSyncScope(): TodoSyncScope {
   };
 }
 
-function readPendingOperations(): TodoOperation[] {
-  const operations: TodoOperation[] = [];
-  try {
-    const storage = profileLocalStorage();
-    for (let index = 0; index < storage.length; index++) {
-      const key = storage.key(index);
-      if (!key?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) continue;
-      try {
-        const op = parseTodoOperation(JSON.parse(storage.getItem(key) ?? "null"));
-        if (op) operations.push(op);
-      } catch {
-        // Ignore malformed records without deleting recoverable data.
-      }
-    }
-  } catch {
-    return operations;
-  }
-
-  return operations.sort((a, b) => (a.queuedAt ?? 0) - (b.queuedAt ?? 0) || a.id.localeCompare(b.id));
-}
-
 export function useSharedTodos(legacyTasks: Task[]) {
-  // Profile switches reload the app, so this scope is intentionally fixed for the hook lifetime.
+  // Profile switches reload the app, so both storage and network scope stay fixed for this hook lifetime.
+  const storage = useRef(profileLocalStorage()).current;
   const scope = useRef(activeTodoSyncScope()).current;
   const base = useRef<TodoSnapshot>({ revision: -1, tasks: [] });
   const running = useRef(false);
@@ -67,7 +52,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
   const live = useRef(false);
   const redraw = useCallback(() => {
     if (!alive.current) return;
-    const next = readPendingOperations().reduce((list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()), base.current.tasks);
+    const next = readPendingTodoOperations(storage).reduce((list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()), base.current.tasks);
     const signature = JSON.stringify(next);
     if (signature !== rendered.current) { rendered.current = signature; setTasks(next); }
   }, []);
@@ -77,7 +62,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     running.current = true;
     try {
       for (;;) {
-        const op = readPendingOperations()[0];
+        const op = readPendingTodoOperations(storage)[0];
         const response = await fetch("/api/shared-todos", {
           method: op ? "POST" : "GET", cache: "no-store", signal: AbortSignal.timeout(8000),
           headers: {
@@ -91,15 +76,15 @@ export function useSharedTodos(legacyTasks: Task[]) {
         const snapshot = await response.json() as TodoSnapshot;
         if (!Array.isArray(snapshot.tasks) || !Number.isSafeInteger(snapshot.revision)) throw new Error("Invalid sync response.");
         if (snapshot.revision >= base.current.revision) base.current = snapshot;
-        if (op) profileLocalStorage().removeItem(TODO_QUEUE_STORAGE_PREFIX + op.id);
-        try { profileLocalStorage().setItem(TODO_CACHE_STORAGE_KEY, JSON.stringify(base.current)); } catch { /* Queue remains durable. */ }
+        if (op) removeQueuedTodoOperation(storage, op.id);
+        try { writeTodoSnapshotCache(storage, base.current); } catch { /* Queue remains durable. */ }
         redraw();
-        if (!op && !readPendingOperations().length) break;
+        if (!op && !readPendingTodoOperations(storage).length) break;
         channel.current?.postMessage("changed");
       }
-      if (alive.current) setStatus(readPendingOperations().length ? "Saving…" : "All changes saved");
+      if (alive.current) setStatus(readPendingTodoOperations(storage).length ? "Saving…" : "All changes saved");
     } catch {
-      if (alive.current) setStatus(readPendingOperations().length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved list");
+      if (alive.current) setStatus(readPendingTodoOperations(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved list");
     } finally {
       running.current = false;
     }
@@ -109,7 +94,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const op = parseTodoOperation({ id, taskId, kind, patch, queuedAt: nextQueuedAt() });
     if (!op) throw new Error("Enter a task title under 500 characters.");
     // Persist before acknowledging the edit. Storage failures keep the user's draft intact.
-    profileLocalStorage().setItem(TODO_QUEUE_STORAGE_PREFIX + op.id, JSON.stringify(op));
+    queueTodoOperation(storage, op);
     redraw();
     setStatus("Saving…");
     void sync();
@@ -120,14 +105,14 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const stopLive = connectSharedTodos(snapshot => {
       if (snapshot.revision < base.current.revision) return;
       base.current = snapshot;
-      try { profileLocalStorage().setItem(TODO_CACHE_STORAGE_KEY, JSON.stringify(snapshot)); } catch { /* Optional snapshot cache. */ }
+      try { writeTodoSnapshotCache(storage, snapshot); } catch { /* Optional snapshot cache. */ }
       redraw();
-      setStatus(readPendingOperations().length ? "Saving…" : "All changes saved");
+      setStatus(readPendingTodoOperations(storage).length ? "Saving…" : "All changes saved");
     }, connected => { live.current = connected; }, scope.workspaceId, scope.profileId);
     const initialFrame = requestAnimationFrame(() => {
     try {
-      const cached = JSON.parse(profileLocalStorage().getItem(TODO_CACHE_STORAGE_KEY) ?? "null") as TodoSnapshot | null;
-      if (cached && Array.isArray(cached.tasks) && Number.isSafeInteger(cached.revision) && cached.revision >= base.current.revision) base.current = cached;
+      const cached = readTodoSnapshotCache(storage);
+      if (cached && cached.revision >= base.current.revision) base.current = cached;
       redraw();
     } catch { /* The server can still load a fresh list. */ }
     void sync();
@@ -138,7 +123,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     }
     const resume = () => { if (document.visibilityState === "visible") { redraw(); void sync(); } };
     const storage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
-    const timer = window.setInterval(() => { if (!live.current || readPendingOperations().length) resume(); }, 2000);
+    const timer = window.setInterval(() => { if (!live.current || readPendingTodoOperations(storage).length) resume(); }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
     window.addEventListener("storage", storage);
@@ -161,15 +146,14 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const migrationFrame = requestAnimationFrame(() => {
     // Insert-only server imports are safe to repeat across devices, and respect tombstones.
     for (const task of legacyTasks) {
-      const marker = `lifeos.shared-josh-todos.imported:${task.id}`;
       try {
-        if (profileLocalStorage().getItem(marker)) continue;
+        if (hasTodoImportMarker(storage, task.id)) continue;
         const legacyId = task.notes?.split("\n").find(line => line.startsWith(TODO_LEGACY_ID_PREFIX))?.slice(TODO_LEGACY_ID_PREFIX.length);
         const taskId = legacyId ? `legacy:${legacyId}` : task.id;
         const op = parseTodoOperation({ id: `import:${task.id}`, taskId, kind: "import", patch: task, queuedAt: nextQueuedAt() });
         if (!op) continue;
-        profileLocalStorage().setItem(TODO_QUEUE_STORAGE_PREFIX + op.id, JSON.stringify(op));
-        profileLocalStorage().setItem(marker, "1");
+        queueTodoOperation(storage, op);
+        markTodoImported(storage, task.id);
       } catch { setStatus("Could not save migration locally. Free browser storage and retry."); }
     }
     redraw();
