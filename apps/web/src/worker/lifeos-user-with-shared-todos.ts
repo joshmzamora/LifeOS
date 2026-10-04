@@ -2,6 +2,11 @@ import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
 import { SHARED_TODO_WORKSPACE, parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
 import { LEGACY_TODO_IMPORT_HEADER } from "../lib/storage/profile-todos-routing";
 
+const SHARED_TODOS_PATH = "/shared-todos";
+const SHARED_TODOS_LIVE_PATH = "/shared-todos/live";
+const SHARED_TODOS_MIGRATION_PATH = "/shared-todos/migration";
+const LEGACY_JOSH_MIGRATION_ID = "josh-v1";
+
 export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private readonly todoStorage: DurableObjectStorage;
   private readonly todoState: DurableObjectState;
@@ -20,16 +25,19 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     const row = [...this.todoStorage.sql.exec<{ payload: string }>("SELECT payload FROM shared_todo_snapshot WHERE id = 1")][0];
     return row ? JSON.parse(row.payload) as TodoSnapshot : { revision: 0, tasks: [] };
   }
+  private hasTodoMigration(id: string): boolean {
+    return [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_migrations WHERE id = ?", id)].length > 0;
+  }
+
   private async importLegacyJosh(): Promise<void> {
-    const migrated = () => [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_migrations WHERE id = 'josh-v1'")].length > 0;
-    if (migrated()) return;
+    if (this.hasTodoMigration(LEGACY_JOSH_MIGRATION_ID)) return;
     const legacy = this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(SHARED_TODO_WORKSPACE));
     const response = await legacy.fetch("https://lifeos.internal/shared-todos/migration");
     if (!response.ok) throw new Error("Existing tasks could not be recovered. Retry sync.");
     const data = await response.json() as { snapshot: TodoSnapshot; deleted: { id: string }[]; operations: { id: string }[] };
     if (!Array.isArray(data.snapshot?.tasks) || !Array.isArray(data.deleted) || !Array.isArray(data.operations)) throw new Error("Invalid legacy task recovery.");
     this.todoStorage.transactionSync(() => {
-      if (migrated()) return;
+      if (this.hasTodoMigration(LEGACY_JOSH_MIGRATION_ID)) return;
       const sql = this.todoStorage.sql;
       for (const row of data.deleted) sql.exec("INSERT OR IGNORE INTO shared_todo_deleted (id) VALUES (?)", row.id);
       for (const row of data.operations) sql.exec("INSERT OR IGNORE INTO shared_todo_ops (id) VALUES (?)", row.id);
@@ -44,15 +52,17 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       }
       tasks = tasks.filter(task => ![...sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", task.id)].length);
       sql.exec("INSERT OR REPLACE INTO shared_todo_snapshot (id, payload) VALUES (1, ?)", JSON.stringify({ revision: current.revision + 1, tasks }));
-      sql.exec("INSERT INTO shared_todo_migrations (id) VALUES ('josh-v1')");
+      sql.exec("INSERT INTO shared_todo_migrations (id) VALUES (?)", LEGACY_JOSH_MIGRATION_ID);
     });
   }
+
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
-    if (path === "/shared-todos/migration" && request.method === "GET") {
+    if (path === SHARED_TODOS_MIGRATION_PATH && request.method === "GET") {
       return Response.json({ snapshot: this.readTodos(), deleted: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted")], operations: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_ops")] });
     }
-    if ((path === "/shared-todos" || path === "/shared-todos/live") && request.headers.get(LEGACY_TODO_IMPORT_HEADER) === "1") {
+    if ((path === SHARED_TODOS_PATH || path === SHARED_TODOS_LIVE_PATH)
+      && request.headers.get(LEGACY_TODO_IMPORT_HEADER) === "1") {
       try {
         await this.importLegacyJosh();
       } catch {
@@ -62,14 +72,14 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
         // the next request will retry recovery automatically.
       }
     }
-    if (new URL(request.url).pathname === "/shared-todos/live") {
+    if (path === SHARED_TODOS_LIVE_PATH) {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
       const pair = new WebSocketPair();
       this.todoState.acceptWebSocket(pair[1]);
       pair[1].send(JSON.stringify(this.readTodos()));
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
-    if (new URL(request.url).pathname !== "/shared-todos") return super.fetch(request);
+    if (path !== SHARED_TODOS_PATH) return super.fetch(request);
     const headers = { "cache-control": "no-store" };
     if (request.method === "GET") {
       return Response.json(this.readTodos(), { headers });
