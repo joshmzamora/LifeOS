@@ -84,7 +84,6 @@ export function LifeOSApp() {
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
-  const [, setNotificationStatus] = useState<string | null>(null);
   const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
   const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
   const handledNotificationActions = useRef(new Set<string>());
@@ -201,7 +200,6 @@ export function LifeOSApp() {
     if (handledNotificationActions.current.has(signature)) return;
     handledNotificationActions.current.add(signature);
     setChangeError(null);
-    setNotificationStatus(null);
     try {
       const snapshot = await refreshStore();
       if (!snapshot) throw new Error("LifeOS could not refresh the current schedule for this notification.");
@@ -218,14 +216,10 @@ export function LifeOSApp() {
       }
       changeActiveView("week");
       if (outcome.kind === "applied") {
-        setNotificationStatus(null);
-      } else if (outcome.kind === "review") {
+          } else if (outcome.kind === "review") {
         setNotificationProposal(outcome.proposal);
-        setNotificationStatus(outcome.message);
       } else if (outcome.kind === "defer") {
-        setNotificationStatus(outcome.message);
       } else {
-        setNotificationStatus(outcome.message);
       }
     } catch (error) {
       handledNotificationActions.current.delete(signature);
@@ -439,8 +433,7 @@ export function LifeOSApp() {
     try {
       await store.applyLifeChangeProposal(notificationProposal.id);
       setNotificationProposal(null);
-      setNotificationStatus(null);
-    } catch (error) {
+      } catch (error) {
       await store.refresh();
       setNotificationProposal(null);
       setChangeError(error instanceof Error ? error.message : "LifeOS could not apply that notification proposal.");
@@ -606,8 +599,7 @@ export function LifeOSApp() {
           busy={notificationProposalBusy}
           onCancel={() => {
             setNotificationProposal(null);
-            setNotificationStatus(null);
-          }}
+                  }}
           onApply={() => void applyNotificationProposal()}
         />
       )}
