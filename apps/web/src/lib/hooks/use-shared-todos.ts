@@ -137,7 +137,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
       channel.current.onmessage = () => { void sync(); };
     }
     const resume = () => { if (document.visibilityState === "visible") { redraw(); void sync(); } };
-    const storage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(QUEUE)) resume(); };
+    const storage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
     const timer = window.setInterval(() => { if (!live.current || readPendingOperations().length) resume(); }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
