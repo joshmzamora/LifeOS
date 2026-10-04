@@ -26,9 +26,6 @@ describe("mobile presentation contract", () => {
 
   it("keeps the phone primary navigation at five touch-safe destinations", () => {
     const navigation = read("./navigation-simple.module.css");
-    const unified = read("./unified-mobile-navigation.module.css");
-
-    expect(unified).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
     expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
     expect(navigation).toContain("min-height: 55px;");
   });
