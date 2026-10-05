@@ -20,7 +20,6 @@ interface SettingsViewProps {
   onEditRoutine(routine: Routine): void;
   onSetRoutineActive(id: string, active: boolean): void;
   onDeleteRoutine(id: string): void;
-  [key: string]: unknown;
 }
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
