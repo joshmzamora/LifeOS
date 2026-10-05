@@ -44,8 +44,7 @@
   padding-top: 0;
 }
 
-.unified-more-tabs,
-.four-part-embedded-tabs {
+.unified-more-tabs {
   display: inline-flex;
   gap: 4px;
   margin: 0 0 24px;
@@ -55,8 +54,7 @@
   background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
-.unified-more-tabs button,
-.four-part-embedded-tabs button {
+.unified-more-tabs button {
   min-height: 40px;
   display: inline-flex;
   align-items: center;
@@ -73,8 +71,7 @@
   font-weight: 750;
 }
 
-.unified-more-tabs button[data-active="true"],
-.four-part-embedded-tabs button[data-active="true"] {
+.unified-more-tabs button[data-active="true"] {
   background: var(--ink);
   color: var(--paper);
   box-shadow: 0 5px 16px color-mix(in srgb, var(--ink) 14%, transparent);
@@ -94,10 +91,6 @@
   min-height: 0;
   margin-left: 0;
   padding: 0 0 72px;
-}
-
-.four-part-shell[data-embedded="true"] .four-part-view-header {
-  margin-top: 2px;
 }
 
 .four-part-shell[data-embedded="true"] .four-part-content {
@@ -300,8 +293,7 @@
   .unified-section-header h1 { font-size: 40px; }
   .unified-section-header p { font-size: 13px; }
 
-  .unified-more-tabs,
-  .four-part-embedded-tabs {
+  .unified-more-tabs {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -315,19 +307,9 @@
 
   .unified-more-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-  .unified-more-tabs button,
-  .four-part-embedded-tabs button {
+  .unified-more-tabs button {
     min-width: 0;
     padding-inline: 8px;
-  }
-
-  .four-part-shell[data-embedded="true"] .four-part-view-header {
-    display: block;
-    padding-bottom: 18px;
-  }
-
-  .four-part-shell[data-embedded="true"] .four-part-view-header .four-part-refresh-desktop {
-    margin-top: 14px;
   }
 
   .tracker-setup {

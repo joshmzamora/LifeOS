@@ -1,20 +1,17 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("Roommates top-level navigation", () => {
   it("uses a Roommates route while leaving UTD Gym on the campus surface", () => {
     const navigation = read("./navigation.tsx");
-    const shell = read("./lifeos-four-part-shell.tsx");
+    const shell = read("./utd-hub.tsx");
     const routing = read("../lib/hooks/use-app-navigation.ts");
     expect(navigation).toContain('{ id: "roommates", label: "Roommates", icon: UsersRound }');
     expect(routing).toContain('if (value === "gym") return "roommates"');
-    expect(shell).toContain('if (props.section === "gym") return <RoommatesView />;');
-    expect(shell).toContain('<LegacyLifeOSFourPartShell embedded section="gym" />');
+    expect(read("./lifeos-app.tsx")).toContain("<RoommatesView />");
+    expect(shell).toContain('<UtdCampusPanel part="gym" />');
   });
 
   it("gives Roommates chores and calendar comparison and removes their old launch points", () => {

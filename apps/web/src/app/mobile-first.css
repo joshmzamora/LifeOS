@@ -148,9 +148,8 @@
     min-height: 38px;
   }
 
-  .change-receipt,
   .connection-banner,
-  .error-banner {
+.error-banner {
     margin: 0 0 8px;
     padding: 8px 10px;
     border-radius: 10px;
@@ -2455,27 +2454,6 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-
-  .today-view > .day-strip {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 2px;
-    width: 100%;
-    margin-inline: 0;
-    padding: 4px;
-    overflow: visible;
-  }
-
-  .today-view > .day-strip > .day-chip {
-    display: flex;
-    min-width: 0;
-    min-height: 52px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 3px 0;
   }
 
   /* Every roommate filter remains visible without a hidden horizontal rail. */

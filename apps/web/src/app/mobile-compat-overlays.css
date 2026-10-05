@@ -443,78 +443,6 @@
   }
 
   /* TODAY ---------------------------------------------------------------- */
-  html[data-lifeos-standalone="true"] .today-view > .view-header {
-    min-height: 58px !important;
-    align-items: center !important;
-    padding: 2px 0 7px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header .eyebrow {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header h1 {
-    font-size: clamp(31px, 8.6vw, 35px) !important;
-    font-weight: 730 !important;
-    line-height: 1 !important;
-    letter-spacing: -.048em !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .day-strip {
-    min-height: 64px !important;
-    gap: 7px !important;
-    margin-bottom: 8px !important;
-    padding-top: 2px !important;
-    padding-bottom: 7px !important;
-    scroll-snap-type: x proximity !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
-    min-width: 58px !important;
-    min-height: 56px !important;
-    flex: 0 0 58px !important;
-    grid-template-rows: 13px 25px 5px !important;
-    gap: 1px !important;
-    padding: 5px 4px !important;
-    border-radius: 14px !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip span {
-    font-size: 9px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip strong {
-    font-size: 20px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="coordinator-title"] {
-    margin-bottom: 9px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="coordinator-title"] > form {
-    padding: 2px 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
-    min-height: 58px !important;
-    padding: 5px 6px 5px 12px !important;
-    border-radius: 15px !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea) {
-    min-height: 44px !important;
-    padding-block: 8px !important;
-    font-size: 16px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button {
-    width: var(--lifeos-mobile-control) !important;
-    min-width: var(--lifeos-mobile-control) !important;
-    height: var(--lifeos-mobile-control) !important;
-    min-height: var(--lifeos-mobile-control) !important;
-  }
 
   /* TO DO ---------------------------------------------------------------- */
   html[data-lifeos-standalone="true"] [data-todo-view="true"] > header {
@@ -597,9 +525,6 @@
   }
 
   /* Keep recovery actions thumb-safe when they collapse beneath alert copy on phones. */
-  html[data-lifeos-standalone="true"] .drift-alert button {
-    min-height: var(--lifeos-mobile-control) !important;
-  }
 
   /* Keep persistent status actions thumb-safe even outside the primary views. */
   html[data-lifeos-standalone="true"] .connection-banner button {
@@ -622,16 +547,10 @@
   html[data-lifeos-standalone="true"] {
     --lifeos-mobile-gutter: 12px;
   }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
-    min-width: 55px !important;
-    flex-basis: 55px !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) and (max-width: 720px) {
-  html[data-lifeos-standalone="true"] nav[aria-label="Primary navigation"]:not(.primary-nav),
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
+  html[data-lifeos-standalone="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) {
     transition: none !important;
   }
 }

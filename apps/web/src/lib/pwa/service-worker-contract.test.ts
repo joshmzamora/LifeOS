@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
 function readServiceWorker(): string {
-  return readFileSync(fileURLToPath(new URL("../../../public/sw.js", import.meta.url)), "utf8");
+  return readSource(import.meta.url, "../../../public/sw.js");
 }
 
 describe("service worker offline fallback", () => {

@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("desktop LifeOS shell polish", () => {
   it("keeps More with the desktop primary navigation", () => {
@@ -18,11 +15,12 @@ describe("desktop LifeOS shell polish", () => {
   });
 
   it("keeps the UTD chooser touch-safe and responsive without a duplicate desktop owner", () => {
-    const utdCss = read("./utd-five-tab-hub.module.css");
+    const utdCss = read("./utd-hub.module.css");
     expect(utdCss).toContain(".grid {");
     expect(utdCss).toContain("display: flex;");
     expect(utdCss).toContain("overflow-x: auto;");
-    expect(utdCss).toContain("min-height: 44px;");
+    expect(utdCss).toContain("min-height: 50px;");
+    expect(utdCss).toContain("min-height: 46px;");
     expect(utdCss).toContain("@media (max-width: 720px)");
   });
 
@@ -64,14 +62,14 @@ describe("desktop LifeOS shell polish", () => {
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
     expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(app).not.toContain("<TodayView");
-    expect(app).toContain('<LifeOSFourPartShell embedded section="utd" />');
+    expect(app).toContain('<UtdHub />');
   });
 
   it("loads shared presentation before platform owners and resolves theme last", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");
     const sharedIndex = page.indexOf('import "./shared-presentation.css";');
-    const mobileIndex = page.indexOf('import "./mobile-first/index.css";');
+    const mobileIndex = page.indexOf('import "./mobile-first.css";');
     const desktopIndex = page.indexOf('import "./desktop-web.css";');
     const themeIndex = page.indexOf('import "./dark-theme.css";');
     expect(sharedIndex).toBeGreaterThanOrEqual(0);

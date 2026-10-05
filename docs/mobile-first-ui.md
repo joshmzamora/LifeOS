@@ -18,7 +18,7 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 - A 44px hit region does not require 44px of visually heavy chrome. Icon and text controls can be visually compact while retaining a comfortable tap region.
 - Inputs use at least 16px text on iPhone to avoid focus zoom.
 - Respect top and bottom safe areas.
-- The fixed bottom navigation is opaque, and every scrollable surface reserves enough bottom space that the last item can clear it.
+- The fixed bottom navigation uses the existing navigation material, and every scrollable surface reserves enough bottom space that the last item can clear it.
 - Do not solve density by pushing essential labels into unreadably small type. Secondary mobile labels should normally remain around 10.5-11px or larger, with primary content larger.
 
 ## Width and overflow
@@ -89,11 +89,8 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 
 ## CSS ownership
 
-`apps/web/src/app/mobile-first/index.css` is the single page-level mobile entrypoint imported by `page.tsx`. It intentionally composes two internal modules:
+`apps/web/src/app/mobile-first.css` is the single phone presentation entrypoint imported by `page.tsx`. It owns the phone shell, responsive reflow, safe areas, density, and cross-surface phone behavior.
 
-- `apps/web/src/app/mobile-first.css` owns the phone shell, responsive reflow, safe areas, and structural mobile behavior.
-- `apps/web/src/app/mobile-first/refinement.css` owns hierarchy, density, and legibility tuning from real-device review.
+Component CSS Modules own feature internals. `mobile-compat-*.css` files preserve the existing compatibility baseline; add active styling to the current owner rather than extending those bundles.
 
-Do not add another page-level `mobile-*-fix.css`, screenshot patch stylesheet, or independent mobile override generation. New mobile work should either update the structural foundation, update the refinement module, or change component markup when CSS is no longer the right abstraction.
-
-The goal of this split is not to accumulate overrides. It is to keep structural layout rules separate from product-level density tuning while preserving one explicit mobile entrypoint and one coherent cascade.
+Do not add another page-level mobile fix/refinement stylesheet or a one-import wrapper. See `UI_ARCHITECTURE.md` and `AGENTS.md` for the complete cascade and ownership contract.

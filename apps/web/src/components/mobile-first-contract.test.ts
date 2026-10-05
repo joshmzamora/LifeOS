@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 function mobileCss(): string {
   return read("../app/mobile-first.css");
@@ -21,16 +18,14 @@ describe("LifeOS mobile-first UI", () => {
 
   it("uses one page-level phone entrypoint instead of stacked patch stylesheets", () => {
     const page = read("../app/page.tsx");
-    const entrypoint = read("../app/mobile-first/index.css");
-    expect(page).toContain('import "./mobile-first/index.css"');
-    expect(page).not.toContain('import "./mobile-first.css"');
+    expect(page).toContain('import "./mobile-first.css"');
+    expect(page).not.toContain('import "./mobile-first/index.css"');
     expect(page).not.toContain("mobile-lifeos-v2.css");
     expect(page).not.toContain("mobile-live-device.css");
     expect(page).not.toContain("mobile-calendar-polish.css");
     expect(page).not.toContain("mobile-calendar-day.css");
-    expect(entrypoint).toContain('@import "../mobile-first.css"');
-    expect(entrypoint).not.toContain("refinement.css");
-    expect(entrypoint).not.toContain("mobile-polish.css");
+    expect(page).not.toContain("refinement.css");
+    expect(page).not.toContain("mobile-polish.css");
   });
 
   it("defines a safe-area-aware mobile shell and persistent navigation boundary", () => {

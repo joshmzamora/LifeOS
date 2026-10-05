@@ -178,26 +178,6 @@
 /* ===== today-clean.css ===== */
 /* Final Today-specific polish. Keeps all existing behavior and only simplifies presentation. */
 
-.today-view {
-  --today-divider: color-mix(in srgb, var(--line-dark) 62%, transparent);
-  --today-soft: color-mix(in srgb, var(--surface) 46%, transparent);
-}
-
-.today-view .view-header {
-  margin-bottom: 2px;
-}
-
-.today-view .day-strip {
-  box-shadow: none;
-}
-
-[data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] {
-  margin: 6px 0 0;
-  border-color: var(--today-divider);
-  background: color-mix(in srgb, var(--surface) 52%, transparent);
-  box-shadow: none;
-}
-
 [data-lifeos-contextual-today-host] > section[aria-label="Contextual suggestions"] {
   margin-top: 7px;
   margin-bottom: 15px;
@@ -209,43 +189,8 @@
   box-shadow: none;
 }
 
-.today-view section[aria-labelledby="daily-briefing-title"] {
-  border-color: var(--today-divider);
-  background: color-mix(in srgb, var(--surface) 48%, transparent);
-  box-shadow: none;
-}
-
-.today-view .timeline-section,
-.today-view .task-section {
-  scroll-margin-top: 18px;
-}
-
-.today-view .section-heading {
-  margin-bottom: 0;
-}
-
-.today-view .timeline-content,
-.today-view .task-list li {
-  border-bottom-color: color-mix(in srgb, var(--line) 72%, transparent);
-}
-
 @media (max-width: 720px) {
-  .today-view .view-header {
-    min-height: 54px;
-    align-items: center;
-    margin-bottom: 4px;
-  }
 
-  .today-view .view-header .eyebrow {
-    display: none;
-  }
-
-  .today-view .view-header h1 {
-    font-size: clamp(29px, 8vw, 34px);
-    line-height: 1;
-  }
-
-  .today-view .view-header .add-button,
   .today-view .view-header .add-button:not(:last-child) {
     width: 40px;
     min-width: 40px;
@@ -255,62 +200,8 @@
     box-shadow: none;
   }
 
-  .today-view .view-header .add-button span,
   .today-view .view-header .add-button:not(:last-child) span {
     display: none;
-  }
-
-  .today-view .day-strip {
-    gap: 0;
-    margin: 10px -2px 13px;
-    padding: 3px;
-    border: 0;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 42%, transparent);
-  }
-
-  .today-view .day-chip {
-    min-height: 52px;
-    border-radius: 11px;
-  }
-
-  .today-view .day-chip span {
-    font-size: 8px;
-  }
-
-  .today-view .day-chip strong {
-    font-size: 18px;
-  }
-
-  .today-view .day-chip i {
-    bottom: 4px;
-    width: 3px;
-    height: 3px;
-  }
-
-  [data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] {
-    gap: 10px;
-    margin: 0;
-    padding: 13px 2px 14px;
-    border: 0;
-    border-top: 1px solid var(--today-divider);
-    border-bottom: 1px solid var(--today-divider);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  [data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] h2 {
-    font-size: 21px;
-  }
-
-  [data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] p {
-    font-size: 11px;
-  }
-
-  [data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] button {
-    min-height: 38px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 52%, transparent);
   }
 
   [data-lifeos-contextual-today-host] > section[aria-label="Contextual suggestions"] {
@@ -335,166 +226,18 @@
     min-height: 32px;
     background: transparent;
   }
-
-  .today-view .timeline-section,
-  .today-view .task-section {
-    margin-top: 21px;
-  }
-
-  .today-view .section-heading {
-    padding: 0 2px 8px;
-    border-bottom: 1px solid var(--today-divider);
-  }
-
-  .today-view .timeline,
-  .today-view .task-list {
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .today-view .timeline {
-    padding-inline: 0;
-  }
-
-  .today-view .timeline-item {
-    min-height: 67px;
-    grid-template-columns: 48px 15px minmax(0, 1fr);
-  }
-
-  .today-view .timeline-item > time {
-    padding-top: 18px;
-  }
-
-  .today-view .timeline-marker::after {
-    top: 21px;
-  }
-
-  .today-view .timeline-content {
-    min-height: 67px;
-    padding: 10px 2px 10px 9px;
-  }
-
-  .today-view .task-list li {
-    min-height: 62px;
-    padding: 8px 2px;
-  }
-
-  .today-view .empty-line {
-    min-height: 64px;
-    padding-inline: 2px;
-    font-size: 11px;
-  }
-
-  .today-view section[aria-labelledby="daily-briefing-title"] {
-    gap: 11px;
-    margin: 16px 0 4px;
-    padding: 13px 2px 4px;
-    border: 0;
-    border-top: 1px solid var(--today-divider);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .today-view section[aria-labelledby="daily-briefing-title"] h2 {
-    font-size: 19px;
-  }
-
-  .today-view section[aria-labelledby="daily-briefing-title"] dl {
-    margin-inline: 0;
-  }
-
-  .today-view section[aria-labelledby="daily-briefing-title"] dl > div {
-    padding-block: 8px;
-  }
-
-  .today-view section[aria-labelledby="daily-briefing-title"] button {
-    min-height: 40px;
-    border-radius: 12px;
-  }
 }
 
 @media (min-width: 721px) and (max-width: 1024px) {
-  html[data-lifeos-standalone="true"] .today-view {
-    width: min(100%, 900px);
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header {
-    min-height: 62px;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-strip {
-    margin: 12px 0 18px;
-    padding: 5px;
-    border: 1px solid var(--today-divider);
-    border-radius: 15px;
-    background: color-mix(in srgb, var(--surface) 48%, transparent);
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
-    min-height: 56px;
-    border-radius: 11px;
-  }
-
-  html[data-lifeos-standalone="true"] [data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] {
-    margin: 0;
-    padding: 16px 2px;
-    border-width: 1px 0;
-    border-radius: 0;
-    background: transparent;
-  }
 
   html[data-lifeos-standalone="true"] [data-lifeos-contextual-today-host] > section[aria-label="Contextual suggestions"] > button:first-child {
     border-width: 0 0 1px;
     border-radius: 0;
     background: transparent;
   }
-
-  html[data-lifeos-standalone="true"] .today-view .timeline-section,
-  html[data-lifeos-standalone="true"] .today-view .task-section {
-    margin-top: 26px;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .timeline,
-  html[data-lifeos-standalone="true"] .today-view .task-list {
-    border-color: var(--today-divider);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 40%, transparent);
-    box-shadow: none;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="daily-briefing-title"] {
-    margin-block: 16px;
-    border-radius: 15px;
-    background: color-mix(in srgb, var(--surface) 40%, transparent);
-  }
 }
 
 @media (min-width: 900px) {
-  html[data-lifeos-desktop-web="true"] .today-view .view-header {
-    min-height: 58px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view .day-strip {
-    margin: 9px 0 15px;
-    padding: 4px;
-    border-color: var(--today-divider);
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--surface) 48%, transparent);
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view .day-chip {
-    min-height: 52px;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-lifeos-proactive-what-now-host] > section[aria-labelledby="proactive-what-now-title"] {
-    margin: 0 0 7px;
-    padding: 15px 16px;
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--surface) 50%, transparent);
-  }
 
   html[data-lifeos-desktop-web="true"] [data-lifeos-contextual-today-host] > section[aria-label="Contextual suggestions"] {
     margin: 0 0 12px;
@@ -504,62 +247,6 @@
     min-height: 56px;
     border-radius: 12px;
     background: color-mix(in srgb, var(--green-soft) 12%, transparent);
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] {
-    grid-template-columns: minmax(210px, .7fr) minmax(420px, 1.3fr);
-    column-gap: 24px;
-    row-gap: 9px;
-    margin: 7px 0 13px;
-    padding: 14px 16px;
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--surface) 46%, transparent);
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:first-child {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    align-content: start;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > dl {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > dl > div {
-    padding-block: 7px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(2) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(3) {
-    grid-column: 1 / -1;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view .timeline-section,
-  html[data-lifeos-desktop-web="true"] .today-view .task-section {
-    padding: 13px 14px 8px;
-    border-color: var(--today-divider);
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--surface) 48%, transparent);
-    box-shadow: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view .timeline-item {
-    min-height: 60px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view .timeline-content {
-    min-height: 60px;
-    padding-block: 9px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view .task-list li {
-    min-height: 54px;
   }
 }
 
@@ -574,251 +261,27 @@
 /* Today should stay focused on the day itself. The global LifeOS command entry
    remains available elsewhere, but the embedded coordinator does not belong on
    the Today surface. */
-.today-view > section[aria-labelledby="coordinator-title"] {
-  display: none !important;
-}
 
 @media (max-width: 720px) {
-  .today-view {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .today-view > * { order: 40; }
-  .today-view > .view-header { order: 10; }
-  .today-view > section[aria-labelledby="coordinator-title"] { order: 12; }
-  .today-view > .day-strip { order: 20; }
-  .today-view > [data-lifeos-proactive-what-now-host] { order: 24; }
-  .today-view > .focus-strip { order: 24; }
-  .today-view > [data-lifeos-contextual-today-host] {
-    order: 25;
-    display: none;
-  }
-  .today-view > .drift-alert { order: 30; }
-  .today-view > .timeline-section { order: 45; }
-  .today-view > .task-section { order: 46; }
-  .today-view > section[aria-labelledby="daily-briefing-title"] { order: 60; }
 
   .today-date-default { display: none; }
   .today-date-phone { display: inline; }
 
   /* Capture is already owned by the floating Add button; replan now lives in the Now menu. */
-  .today-view .view-header .add-button {
-    display: none !important;
-  }
-
-  .today-view .day-strip {
-    margin-block: 7px 10px;
-    padding-block: 2px;
-  }
-
-  .today-view .day-chip {
-    min-height: 46px;
-  }
-
-  .today-view .day-chip strong {
-    font-size: 17px;
-  }
-
-  .today-view .empty-line {
-    min-height: 44px;
-    padding-block: 8px;
-  }
 
   /* If there are no events, don't make the user scroll through a decorative empty timeline. */
-  .today-view > .timeline-section:has(> .empty-line) {
-    display: none;
-  }
-
-  .today-view .timeline-item[data-past="true"] {
-    opacity: .58;
-  }
-
-  .today-view .timeline-item[data-current="true"] {
-    opacity: 1;
-  }
-
-  .today-view .timeline-item[data-current="true"] > time {
-    color: var(--green);
-    font-weight: 760;
-  }
-
-  .today-view .timeline-item[data-current="true"] .timeline-content {
-    margin-block: 3px;
-    padding-right: 7px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--green-soft) 22%, transparent);
-  }
-
-  .today-view .timeline-item[data-current="true"] .timeline-marker::after {
-    background: var(--green);
-    box-shadow: 0 0 0 1px var(--green), 0 0 0 5px color-mix(in srgb, var(--green) 10%, transparent);
-  }
-
-  .today-view .timeline-now-badge {
-    display: block;
-    margin-top: 3px;
-    color: var(--green);
-    font-size: 7.5px;
-    font-weight: 820;
-    letter-spacing: .08em;
-    line-height: 1;
-    text-transform: uppercase;
-  }
-
-  .today-view > .task-section {
-    margin-top: 10px;
-  }
-
-  .today-view > .timeline-section + .task-section {
-    margin-top: 8px;
-  }
 }
 
 @media (min-width: 721px) and (max-width: 1024px) {
-  html[data-lifeos-standalone="true"] .today-view {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(250px, .75fr);
-    column-gap: 18px;
-    align-items: start;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > * {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .timeline-section {
-    grid-column: 1;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .task-section {
-    grid-column: 2;
-  }
 
   html[data-lifeos-standalone="true"] .today-view:not(:has(> .task-section)) > section[aria-labelledby="daily-briefing-title"] {
     grid-column: 2;
     align-self: start;
   }
-
-  html[data-lifeos-standalone="true"] .today-view:has(> .task-section) > section[aria-labelledby="daily-briefing-title"] {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 900px) {
-  html[data-lifeos-desktop-web="true"] .today-view > .timeline-section,
-  html[data-lifeos-desktop-web="true"] .today-view > .task-section {
-    order: 10;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view > section[aria-labelledby="daily-briefing-title"] {
-    order: 20;
-    grid-column: 1 / -1;
-  }
-
-  /* Daily summary now uses divs instead of the old definition-list dashboard. */
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:first-child {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(2) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(3) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="daily-briefing-title"] > div:nth-of-type(4) {
-    grid-column: 1 / -1;
-  }
 }
 
 /* ===== iphone-coordinator-fixes.css ===== */
 /* Final iPhone Today/coordinator authority. Imported last so older sticky/native layers cannot cover the active conversation. */
-
-@media (max-width: 720px) {
-  html[data-lifeos-standalone="true"] .today-view > .view-header {
-    position: static !important;
-    inset: auto !important;
-    top: auto !important;
-    z-index: auto !important;
-    min-height: 52px !important;
-    margin: 0 0 4px !important;
-    padding: 2px 2px 4px !important;
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    transform: none !important;
-    transition: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .view-header h1 {
-    font-size: clamp(31px, 8.7vw, 36px) !important;
-    line-height: 1 !important;
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-
-  /* Voice setup is secondary to reviewing or editing the requested change. */
-  .today-view section[aria-labelledby="coordinator-title"] {
-    isolation: isolate;
-    position: relative;
-    z-index: 1;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [role="status"] {
-    max-width: 100%;
-  }
-
-  /* Keep proposal review compact enough that the exact change and actions fit in one glance. */
-  .today-view section[aria-labelledby="coordinator-title"] [class*="proposal"] {
-    margin-top: 10px;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [class*="proposalHeading"] h3 {
-    margin-block: 2px 3px;
-    font-size: 17px;
-    line-height: 1.18;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [class*="proposalHeading"] p {
-    font-size: 11px;
-    line-height: 1.35;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [class*="changeList"] {
-    gap: 4px;
-    margin-top: 9px;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [class*="changeList"] li {
-    font-size: 12px;
-    line-height: 1.35;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [class*="actions"] {
-    display: grid;
-    grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
-    gap: 7px;
-    margin-top: 11px;
-  }
-
-  .today-view section[aria-labelledby="coordinator-title"] [class*="actions"] button {
-    width: 100%;
-    min-height: 44px;
-    margin: 0;
-    padding-inline: 10px;
-    font-size: 13px;
-  }
-}
 
 /* ===== todo-native-shell.css ===== */
 html[data-lifeos-todo-view="true"] .mobile-quick-add {

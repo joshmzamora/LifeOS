@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
 function readWorker(): string {
-  return readFileSync(fileURLToPath(new URL("../../custom-worker.ts", import.meta.url)), "utf8");
+  return readSource(import.meta.url, "../../custom-worker.ts");
 }
 
 describe("neural voice worker request validation", () => {

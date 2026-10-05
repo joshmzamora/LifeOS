@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync(fileURLToPath(new URL("./use-lifeos-store.ts", import.meta.url)), "utf8");
+const source = readSource(import.meta.url, "./use-lifeos-store.ts");
 
 describe("LifeOS store snapshot synchronization", () => {
   it("publishes applied snapshots to sibling store instances", () => {

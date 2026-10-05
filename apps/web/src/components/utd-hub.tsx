@@ -3,22 +3,12 @@ import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profil
 
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
-import { Activity, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
-import styles from "./utd-five-tab-hub.module.css";
+import { Activity, useId, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import styles from "./utd-hub.module.css";
 
-const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
-const LegacyLifeOSFourPartShell = dynamic(() => import("./lifeos-four-part-shell-legacy").then((module) => module.LifeOSFourPartShell));
-
-export type LifeOSPart = LegacyLifeOSPart;
+const UtdCampusPanel = dynamic(() => import("./utd-campus-panel").then((module) => module.UtdCampusPanel));
 
 type UtdTab = "gym" | "hours" | "dining";
-
-interface LifeOSFourPartShellProps {
-  embedded?: boolean;
-  showTracker?: boolean;
-  section?: "gym" | "utd";
-}
 
 const UTD_TABS: Array<{
   id: UtdTab;
@@ -36,15 +26,7 @@ function isUtdTab(value: string): value is UtdTab {
   return UTD_TABS.some((tab) => tab.id === value);
 }
 
-export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
-  // The old standalone Gym route is now the Roommates top-level slot.
-  // UTD Gym still renders the legacy Gym surface directly inside UtdFiveTabHub.
-  if (props.section === "gym") return <RoommatesView />;
-  if (props.section !== "utd") return <LegacyLifeOSFourPartShell {...props} />;
-  return <UtdFiveTabHub />;
-}
-
-function UtdFiveTabHub() {
+export function UtdHub() {
   const tabId = useId();
   const [activeTab, setActiveTab] = useState<UtdTab>("dining");
   const contentRef = useRef<HTMLDivElement>(null);
@@ -107,10 +89,7 @@ function UtdFiveTabHub() {
   }, [activeTab]);
 
 
-  const activeLabel = useMemo(
-    () => UTD_TABS.find((tab) => tab.id === activeTab)?.label,
-    [activeTab],
-  );
+  const activeLabel = UTD_TABS.find((tab) => tab.id === activeTab)?.label;
 
   function persistScrollPositions() {
     if (scrollSaveFrame.current !== null) return;
@@ -191,20 +170,13 @@ function UtdFiveTabHub() {
         role="tabpanel"
         aria-labelledby={`${tabId}-${activeTab}`}
         ref={contentRef}
-        data-empty={!activeTab || undefined}
         onScroll={() => rememberCurrentScroll()}
       >
-        {!activeTab && (
-          <div className={styles.pickPrompt}>
-            <strong>Choose a UTD section</strong>
-            <span>Choose one of the campus sections above.</span>
-          </div>
-        )}
-        {activeTab && <div className={styles.contentHeading}>{activeLabel}</div>}
-        {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className={styles.legacyPanel}><LegacyLifeOSFourPartShell embedded section="gym" /></div></Activity>}
+        <div className={styles.contentHeading}>{activeLabel}</div>
+        {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className={styles.panel}><UtdCampusPanel part="gym" /></div></Activity>}
         {(["hours", "dining"] as const).map(tab => (activeTab === tab || visited.has(tab)) && (
-          <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className={styles.legacyPanel}>
-            <LegacyLifeOSFourPartShell embedded section="utd" initialPart={tab} onSelectPart={(part) => { if (isUtdTab(part)) chooseTab(part); }} />
+          <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className={styles.panel}>
+            <UtdCampusPanel part={tab} onOpenDining={() => chooseTab("dining")} />
           </div></Activity>
         ))}
       </div>

@@ -4,7 +4,7 @@ import "./calendar-profile-compare.css";
 import "./four-part-lifeos.css";
 import "./unified-lifeos.css";
 import "./shared-presentation.css";
-import "./mobile-first/index.css";
+import "./mobile-first.css";
 import "./todo-mobile.css";
 import "./desktop-web.css";
 import "./desktop-calendar-outlook-final.css";

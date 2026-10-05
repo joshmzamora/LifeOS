@@ -16,6 +16,8 @@ export interface UtdDiningDaySchedule {
 }
 
 export interface UtdDiningLocation {
+  /** Optional label from older cached dining responses. */
+  name?: string;
   id?: string;
   area: string;
   venue: string;

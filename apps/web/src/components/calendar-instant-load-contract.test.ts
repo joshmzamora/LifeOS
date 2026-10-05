@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-const appSource = readFileSync(fileURLToPath(new URL("./lifeos-app.tsx", import.meta.url)), "utf8").replace(/\r\n/g, "\n");
-const storeSource = readFileSync(fileURLToPath(new URL("../lib/hooks/use-lifeos-store.ts", import.meta.url)), "utf8").replace(/\r\n/g, "\n");
+const appSource = readSource(import.meta.url, "./lifeos-app.tsx");
+const storeSource = readSource(import.meta.url, "../lib/hooks/use-lifeos-store.ts");
 
 describe("instant calendar opening", () => {
   it("renders the app shell while workspace data refreshes", () => {

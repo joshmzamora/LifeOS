@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
 function read(relativeUrl: string): string {
-  return readFileSync(new URL(relativeUrl, import.meta.url), "utf8");
+  return readSource(import.meta.url, relativeUrl);
 }
 
 describe("desktop Calendar experience", () => {

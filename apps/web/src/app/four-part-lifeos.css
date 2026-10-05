@@ -4,193 +4,10 @@
   color: var(--ink);
 }
 
-.four-part-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 40;
-  width: 224px;
-  display: flex;
-  flex-direction: column;
-  padding: 22px 14px 18px;
-  border-right: 1px solid var(--line);
-  background: var(--paper-deep);
-}
-
-.four-part-brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 0 6px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.four-part-brand > span {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px 9px 9px 2px;
-  background: var(--green);
-  color: var(--surface);
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 650;
-}
-
-.four-part-brand div {
-  display: grid;
-  gap: 1px;
-}
-
-.four-part-brand strong {
-  font-family: var(--display);
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.four-part-brand small {
-  color: var(--ink-soft);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.four-part-nav {
-  display: grid;
-  gap: 4px;
-  margin-top: 30px;
-}
-
-.four-part-nav button {
-  min-height: 52px;
-  display: grid;
-  grid-template-columns: 22px 21px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-  text-align: left;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
-.four-part-nav button:hover {
-  border-color: var(--line);
-  background: rgba(10, 10, 10, 0.36);
-  color: var(--ink);
-}
-
-.four-part-nav button[data-active="true"] {
-  border-color: var(--green);
-  background: var(--green);
-  color: var(--surface);
-}
-
-.four-part-nav-index {
-  color: var(--ink-soft);
-  font-family: var(--sans);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-
-.four-part-nav button[data-active="true"] .four-part-nav-index,
-.four-part-nav button[data-active="true"] small {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.four-part-nav button > span:nth-child(3) {
-  display: grid;
-  gap: 2px;
-}
-
-.four-part-nav button strong {
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.four-part-nav button small {
-  color: var(--ink-soft);
-  font-size: 10px;
-}
-
-.four-part-live-card {
-  display: grid;
-  grid-template-columns: 8px 1fr;
-  gap: 10px;
-  margin-top: auto;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: rgba(10, 10, 10, 0.3);
-}
-
-.four-part-live-card div {
-  display: grid;
-  gap: 3px;
-}
-
-.four-part-live-card small,
-.four-part-live-card strong {
-  font-size: 10px;
-}
-
-.four-part-live-card small {
-  color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.four-part-live-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 2px;
-  border-radius: 50%;
-  background: #8e8e8e;
-  box-shadow: 0 0 0 3px rgba(89, 97, 93, 0.1);
-}
-
-.four-part-live-dot[data-open="true"] {
-  background: #7b7b7b;
-  box-shadow: 0 0 0 3px rgba(76, 139, 104, 0.14);
-}
-
-.four-part-local-note {
-  margin: 12px 4px 0;
-  color: var(--ink-soft);
-  font-size: 10px;
-  line-height: 1.45;
-}
-
 .four-part-main {
   min-height: 100svh;
   margin-left: 224px;
   padding: 24px clamp(22px, 3vw, 42px) 64px;
-}
-
-.four-part-mobile-header,
-.four-part-mobile-nav {
-  display: none;
-}
-
-.four-part-view-header {
-  width: min(100%, 1180px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  margin: 0 auto 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
 }
 
 .four-part-section-heading span,
@@ -200,15 +17,6 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-
-.four-part-view-header h1 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 550;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
 }
 
 .four-part-refresh {
@@ -1184,10 +992,7 @@
 }
 
 @media (max-width: 1050px) {
-  .four-part-sidebar { width: 210px; padding-inline: 12px; }
   .four-part-main { margin-left: 210px; padding-inline: 22px; }
-  .four-part-nav-index { display: none; }
-  .four-part-nav button { grid-template-columns: 21px minmax(0, 1fr) 16px; }
   .rcw-hero { grid-template-columns: 1fr; align-items: start; }
   .rcw-status-card { max-width: 420px; }
   .rcw-facility-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1195,54 +1000,9 @@
 }
 
 @media (max-width: 780px) {
-  .four-part-sidebar { display: none; }
   .four-part-main { margin-left: 0; padding: 0 14px calc(76px + env(safe-area-inset-bottom)); }
-  .four-part-mobile-header {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 54px;
-    margin: 0 -14px;
-    padding: 0 14px;
-    border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--paper) 94%, transparent);
-  }
-  .four-part-mobile-header .four-part-brand > span { width: 31px; height: 31px; font-size: 20px; }
-  .four-part-mobile-header .four-part-brand strong { font-size: 19px; }
-  .four-part-view-header { display: none; }
   .four-part-content { padding-top: 14px; }
   .four-part-refresh-desktop { display: none; }
-  .four-part-mobile-nav {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 60;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    min-height: calc(60px + env(safe-area-inset-bottom));
-    padding: 4px 4px env(safe-area-inset-bottom);
-    border: 0;
-    border-top: 1px solid var(--line-dark);
-    border-radius: 0;
-    background: var(--surface);
-    box-shadow: 0 -6px 20px rgba(25, 32, 30, 0.08);
-  }
-  .four-part-mobile-nav button {
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 3px;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--ink-soft);
-    cursor: pointer;
-    font-size: 9px;
-    font-weight: 700;
-  }
-  .four-part-mobile-nav button[data-active="true"] { background: transparent; color: var(--green); }
   .four-part-alert { align-items: flex-start; flex-wrap: wrap; }
   .four-part-alert button { margin-left: 0; }
   .tracker-app--embedded .tracker-heading { display: flex; align-items: flex-end; }
@@ -1283,10 +1043,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .four-part-nav button,
   .rcw-panel,
-  .utd-hours-panel,
-  .dhw-panel,
-  .four-part-loading span { animation: none; transition: none; }
+.utd-hours-panel,
+.dhw-panel,
+.four-part-loading span { animation: none; transition: none; }
 }
 

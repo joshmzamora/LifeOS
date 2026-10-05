@@ -509,20 +509,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
   }
 
   html[data-lifeos-desktop-web="true"] :is(
-    .today-view .day-chip,
-    .add-button,
-    [data-todo-add="true"],
-    [data-todo-search="true"],
-    [data-todo-sort="true"],
-    [data-todo-view="true"] [class*="filters"] button,
-    [data-week-calendar="true"] > header [class*="controls"] button,
-    [data-week-calendar="true"] [aria-label="Week view mode"]
-  ) {
-    border-color: var(--lifeos-desktop-border) !important;
-    box-shadow: var(--lifeos-inset-highlight) !important;
-  }
-
-  html[data-lifeos-desktop-web="true"] :is(
     .add-button,
     [data-todo-add="true"],
     [data-todo-search="true"],
@@ -604,10 +590,9 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
     background-color: rgba(255, 255, 255, .035) !important;
   }
 
-  html[data-lifeos-desktop-web="true"] .today-view section[aria-labelledby="coordinator-title"] form > div,
   html[data-lifeos-desktop-web="true"] .add-sheet input,
-  html[data-lifeos-desktop-web="true"] .add-sheet select,
-  html[data-lifeos-desktop-web="true"] .add-sheet textarea {
+html[data-lifeos-desktop-web="true"] .add-sheet select,
+html[data-lifeos-desktop-web="true"] .add-sheet textarea {
     border-color: var(--lifeos-desktop-border) !important;
     background: var(--surface-raised) !important;
     color: var(--ink) !important;

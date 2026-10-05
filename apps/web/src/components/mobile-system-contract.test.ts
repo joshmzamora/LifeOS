@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile presentation contract", () => {
   it("loads only the canonical responsive and phone presentation owners", () => {
@@ -12,7 +9,7 @@ describe("mobile presentation contract", () => {
     const globalUi = read("../app/lifeos-ui.css");
 
     expect(page).toContain('import "./four-part-lifeos.css";');
-    expect(page).toContain('import "./mobile-first/index.css";');
+    expect(page).toContain('import "./mobile-first.css";');
     for (const obsolete of [
       "mobile-bugfixes.css",
       "mobile-calendar-refinement.css",

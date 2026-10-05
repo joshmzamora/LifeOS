@@ -1,19 +1,16 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile UTD accessibility", () => {
   it("keeps the current UTD shell and feature controls touch-safe", () => {
     const mobile = read("../app/mobile-first.css");
-    const hub = read("./utd-five-tab-hub.module.css");
-    const shell = read("./lifeos-four-part-shell-legacy.tsx");
+    const hub = read("./utd-hub.module.css");
+    const shell = read("./utd-campus-panel.tsx");
 
-    expect(hub).toContain(".campusLinks a");
-    expect(hub).toContain("min-height: 44px;");
+    expect(hub).toContain(".card:focus-visible");
+    expect(hub).toContain("min-height: 46px;");
     expect(mobile).toContain("scroll-snap-type: x mandatory;");
     expect(mobile).toContain("flex: 0 0 min(82vw, 320px);");
     expect(mobile).toContain("grid-template-columns: minmax(0, 1fr);");

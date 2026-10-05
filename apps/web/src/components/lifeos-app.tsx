@@ -3,13 +3,14 @@ import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } fr
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
+import dynamic from "next/dynamic";
 import { CalendarClock, ChevronRight, Plus, RefreshCw, Settings, UsersRound } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
-import { LifeOSFourPartShell } from "@/components/lifeos-four-part-shell";
+import { UtdHub } from "@/components/utd-hub";
 import { Navigation, type AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
@@ -43,6 +44,8 @@ import {
   parseNotificationActionHandoff,
   type NotificationActionHandoff,
 } from "@/lib/notifications/notification-actions";
+
+const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
 
 type EditingItem =
   | { kind: "event"; item: LifeOSEvent }
@@ -491,12 +494,12 @@ export function LifeOSApp() {
         </Activity>)}
         {navigationReady && (activeView === "roommates" || visited.has("roommates")) && (<Activity mode={activeView === "roommates" ? "visible" : "hidden"}>
           <div className="view unified-campus-view">
-            <LifeOSFourPartShell embedded section="gym" />
+            <RoommatesView />
           </div>
         </Activity>)}
         {navigationReady && (activeView === "utd" || visited.has("utd")) && (<Activity mode={activeView === "utd" ? "visible" : "hidden"}>
           <div className="view unified-campus-view">
-            <LifeOSFourPartShell embedded section="utd" />
+            <UtdHub />
           </div>
         </Activity>)}
         {navigationReady && (activeView === "more" || visited.has("more")) && (<Activity mode={activeView === "more" ? "visible" : "hidden"}>

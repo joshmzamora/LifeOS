@@ -19,7 +19,6 @@
   "dependencies": {
     "@lifeos/commands": "*",
     "@lifeos/core": "*",
-    "@lifeos/import": "*",
     "@lifeos/scheduler": "*",
     "@opennextjs/cloudflare": "1.20.2",
     "idb": "8.0.3",
