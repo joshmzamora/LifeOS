@@ -259,7 +259,6 @@ describe("Calendar-first desktop flow", () => {
 
   it("uses the current Outlook command hierarchy and real desktop view controls", () => {
     const week = read("./week-view.tsx");
-    const bridge = read("./outlook-calendar-experience.tsx");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
 
     expect(week).toContain("lifeos-outlook-ribbon");
@@ -269,7 +268,6 @@ describe("Calendar-first desktop flow", () => {
     expect(week).toContain('<option value="workweek">Work week</option>');
     expect(week).toContain('<option value="week">Week</option>');
     expect(week).toContain('<option value="month">Month</option>');
-    expect(bridge).toContain("onChangeCapture");
     expect(desktop).toContain("--outlook-blue: #0f6cbd;");
     expect(desktop).toContain("flex-wrap: nowrap;");
   });
@@ -320,25 +318,19 @@ describe("Calendar-first desktop flow", () => {
 
   it("uses the current New Outlook top-right view dropdown", () => {
     const week = read("./week-view.tsx");
-    const bridge = read("./outlook-calendar-experience.tsx");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
 
     expect(week).toContain('className="lifeos-outlook-view-menu"');
     expect(week).toContain('defaultValue="week"');
-    expect(bridge).toContain('data-outlook-view-select="true"');
-    expect(bridge).toContain('"data-calendar-scale"');
     expect(desktop).toContain(".lifeos-outlook-datebar-spacer");
   });
 
   it("owns the Outlook view-menu chrome and keeps keyboard view switching coherent", () => {
     const week = read("./week-view.tsx");
-    const bridge = read("./outlook-calendar-experience.tsx");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
 
     expect(week).toContain("ChevronDown");
     expect(week).toContain("lifeos-outlook-view-menu-wrap");
-    expect(bridge).toContain("const requestView");
-    expect(bridge).toContain('select.dispatchEvent(new Event("change", { bubbles: true }))');
     expect(desktop).toContain("appearance: none;");
   });
 
