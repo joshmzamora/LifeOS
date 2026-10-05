@@ -33,17 +33,8 @@ import {
   savePreferences,
   type LifeOSPreferences,
 } from "@/lib/preferences/preferences";
-import {
-  createWorkspaceBackup,
-  downloadWorkspaceBackup,
-  parseWorkspaceBackup,
-} from "@/lib/storage/workspace-backup";
-import { getWorkspaceId, setWorkspaceId } from "@/lib/storage/workspace";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { handleNotificationAction } from "@/lib/notifications/notification-action-handler";
-import {
-  disablePushNotifications,
-} from "@/lib/notifications/notification-client";
 import {
   clearNotificationActionHandoff,
   notificationActionSignature,
@@ -248,35 +239,6 @@ export function LifeOSApp() {
       navigator.serviceWorker?.removeEventListener("message", receive);
     };
   }, [consumeNotificationAction, preferencesReady]);
-
-  const downloadBackup = useCallback(() => {
-    downloadWorkspaceBackup(createWorkspaceBackup(store.data, getWorkspaceId()));
-  }, [store.data]);
-
-  const inspectBackup = useCallback(async (file: File) => {
-    const backup = parseWorkspaceBackup(await file.text());
-    const itemCount = backup.snapshot.events.length
-      + backup.snapshot.tasks.length
-      + backup.snapshot.routines.length
-      + backup.snapshot.workSessions.length;
-    return {
-      itemCount,
-      changingWorkspace: backup.workspaceId !== getWorkspaceId(),
-    };
-  }, []);
-
-  const restoreBackup = useCallback(async (file: File): Promise<boolean> => {
-    const backup = parseWorkspaceBackup(await file.text());
-    const changingWorkspace = backup.workspaceId !== getWorkspaceId();
-    if (changingWorkspace) {
-      await disablePushNotifications().catch(() => {
-        // The browser subscription is removed in the client's cleanup path even if the old workspace is offline.
-      });
-    }
-    setWorkspaceId(backup.workspaceId);
-    window.location.reload();
-    return true;
-  }, []);
 
   const openAdd = useCallback((kind: "event" | "task" = "event", preset: CalendarAddPreset = null) => {
     setEditingItem(null);
@@ -541,9 +503,6 @@ export function LifeOSApp() {
             onEditRoutine={openEditRoutine}
             onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
             onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
-            onDownloadBackup={downloadBackup}
-            onInspectBackup={inspectBackup}
-            onRestoreBackup={restoreBackup}
           />
         </Activity>)}
       </section>
