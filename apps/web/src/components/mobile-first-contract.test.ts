@@ -11,6 +11,14 @@ function mobileCss(): string {
 }
 
 describe("LifeOS mobile-first UI", () => {
+  it("hides only individual calendar days, keeping their plural containers visible", () => {
+    const css = mobileCss();
+    for (const column of ["dayColumn", "allDayColumn"]) {
+      expect(css).toContain(`[class*="${column}s"] > [class*="${column}"]`);
+      expect(css).not.toMatch(new RegExp(`\\[data-week-calendar="true"\\] \\[class\\*="${column}"\\]\\s*\\{[^}]*display:\\s*none`));
+    }
+  });
+
   it("uses one page-level phone entrypoint instead of stacked patch stylesheets", () => {
     const page = read("../app/page.tsx");
     const entrypoint = read("../app/mobile-first/index.css");

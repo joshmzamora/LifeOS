@@ -1,5 +1,5 @@
 "use client";
-import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
+import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
@@ -17,6 +17,7 @@ import { SettingsView } from "@/components/settings-view";
 import { SimpleTodoView } from "@/components/simple-todo-view";
 import { UpcomingView } from "@/components/upcoming-view";
 import { WeekView } from "@/components/week-view";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/components/workspace-personal-state-sync";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/pwa/editor-recovery";
 import {
   DEFAULT_PREFERENCES,
+  PREFERENCES_STORAGE_KEY,
   loadPreferences,
   normalizePreferences,
   savePreferences,
@@ -121,11 +123,26 @@ export function LifeOSApp() {
   }, []);
 
   useEffect(() => {
+    const onRemotePreferences = (event: Event) => {
+      const detail = (event as CustomEvent<{ namespace: string; payload: unknown }>).detail;
+      if (detail?.namespace === "preferences") setPreferences(normalizePreferences(detail.payload));
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (profileStorageEventKey(event.key) === PREFERENCES_STORAGE_KEY) {
+        setPreferences(loadPreferences(profileLocalStorage()));
+      }
+    };
+    window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
+    window.addEventListener("storage", onStorage);
     const frame = window.requestAnimationFrame(() => {
       setPreferences(loadPreferences(profileLocalStorage()));
       setPreferencesReady(true);
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -489,7 +506,7 @@ export function LifeOSApp() {
               <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}><UsersRound aria-hidden="true" size={18} /><span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("settings")}>
-                <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Routines, calendar, appearance, and backup</small></span><ChevronRight aria-hidden="true" size={16} />
+                <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Appearance, routines, and calendar feeds</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
             </nav>
           </div>

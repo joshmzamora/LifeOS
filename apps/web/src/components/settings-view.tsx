@@ -75,7 +75,7 @@ export function SettingsView({
           <div className={styles.settingsSectionHeading}>
             <div>
               <h2 id="routine-settings">Routines</h2>
-              <p>Repeating parts of your week. Active routines are considered whenever you preview a day.</p>
+              <p>Manage repeating commitments and habits.</p>
             </div>
             <button className="add-button" type="button" onClick={onAddRoutine}>
               <Plus aria-hidden="true" size={16} /> <span>Add routine</span>

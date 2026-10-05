@@ -6,6 +6,7 @@ import type { Task } from "@lifeos/core";
 import { Bell, BellOff, Check, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
+import { completeRecurringChore } from "@/lib/todos/complete-recurring-chore";
 import { ensureNotificationPermission, readNotificationPermission } from "@/lib/permissions/browser-permissions";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./chore-board.module.css";
@@ -25,7 +26,8 @@ type ChoreMeta = {
 interface ChoreBoardProps {
   tasks: Task[];
   onCreateTask(input: NewTaskInput, completed?: boolean, silent?: boolean): Promise<void>;
-  onToggleTask(id: string): void;
+  onToggleTask(id: string): Promise<void>;
+  onUpdateTask(id: string, input: NewTaskInput): Promise<void>;
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
 }
@@ -180,7 +182,7 @@ function taskInput(task: Task, meta: ChoreMeta, due = task.due): NewTaskInput {
   };
 }
 
-export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDeleteTask }: ChoreBoardProps) {
+export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, onEditTask, onDeleteTask }: ChoreBoardProps) {
   const [draft, setDraft] = useState("");
   const [scope, setScope] = useState<ChoreScope>("shared");
   const [frequency, setFrequency] = useState<ChoreFrequency>("weekly");
@@ -240,7 +242,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
             await registration.showNotification(`Chore: ${task.title}`, {
               body,
               tag: `lifeos-chore-${task.id}`,
-              data: { url: "/#todo" },
+              data: { url: "/?view=roommates" },
             });
           } else if (typeof Notification !== "undefined") {
             new Notification(`Chore: ${task.title}`, { body, tag: `lifeos-chore-${task.id}` });
@@ -295,8 +297,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
     setBusy(task.id);
     setMessage(null);
     try {
-      await onCreateTask(taskInput(task, nextMeta, due), false, true);
-      await onDeleteTask(task.id);
+      await onUpdateTask(task.id, taskInput(task, nextMeta, due));
       setEditingId(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "LifeOS could not update that chore.");
@@ -306,22 +307,38 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
   }
 
   async function toggleChore(task: Task) {
-    if (task.completed) {
-      onToggleTask(task.id);
-      return;
-    }
     if (busy) return;
     const meta = choreMeta(task);
     setBusy(task.id);
     setMessage(null);
     try {
+      if (task.completed) {
+        await onToggleTask(task.id);
+        return;
+      }
       const current = new Date();
       const anchor = task.due ? new Date(task.due) : current;
       const from = Number.isFinite(anchor.getTime()) && anchor.getTime() > current.getTime() ? anchor : current;
-      await onCreateTask(taskInput(task, meta, nextDue(meta.frequency, from)), false, true);
-      onToggleTask(task.id);
+      await completeRecurringChore({
+        complete: () => onToggleTask(task.id),
+        createNext: () => onCreateTask(taskInput(task, meta, nextDue(meta.frequency, from)), false, true),
+        restore: () => onToggleTask(task.id),
+      });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "LifeOS could not complete and roll this chore forward.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deleteChore(task: Task) {
+    if (busy) return;
+    setBusy(task.id);
+    setMessage(null);
+    try {
+      await onDeleteTask(task.id);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "That chore could not be deleted.");
     } finally {
       setBusy(null);
     }
@@ -379,7 +396,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onEditTask, onDe
             </div>
           )}
         </div>
-        <button className={styles.delete} type="button" disabled={busy === task.id} onClick={() => void onDeleteTask(task.id)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={15} /></button>
+        <button className={styles.delete} type="button" disabled={busy === task.id} onClick={() => void deleteChore(task)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={15} /></button>
       </li>
     );
   }

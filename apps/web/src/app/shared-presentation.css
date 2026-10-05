@@ -2365,6 +2365,7 @@ body .workspace .dhw-date-bar strong { font-size: 22px; font-weight: 700; }
 body .workspace .dhw-period-tabs { display: flex; gap: 4px; padding: 4px; overflow-x: auto; border: 0; border-radius: 12px; background: var(--surface-muted); }
 body .workspace .dhw-period-tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; font-size: 13px; white-space: nowrap; }
 body .workspace .dhw-period-tabs button[data-active="true"] { background: var(--green-soft); color: var(--green); }
+body .workspace .dhw-period-tabs button[data-active="true"] > span { background: transparent; color: inherit; }
 body .workspace .dhw-menu-tools { gap: 12px; }
 body .workspace .dhw-serving-summary { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 6px; min-height: 0; padding: 4px 0; background: transparent; }
 body .workspace .dhw-serving-summary > span { display: none; }
