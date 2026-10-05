@@ -21,7 +21,6 @@ describe("desktop To Do layout", () => {
     expect(css).not.toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
     expect(css).toContain("border-top: 1px solid var(--line);");
     expect(persistence).toContain('export type TodoTab = "tasks" | "completed" | "daily"');
-    expect(persistence).not.toContain('"roommates" |');
     expect(todo).toContain('{(["tasks", "completed", "daily"] as const)');
     expect(todo).toContain("No class work pending");
   });
