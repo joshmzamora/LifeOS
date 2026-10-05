@@ -34,13 +34,19 @@ For UI work, start with the canonical owner below. Do not search or create alter
 - `shared-presentation.css`: cross-surface presentation shared by desktop and mobile.
 - `mobile-first.css`: canonical phone shell, responsive layout, navigation, density, and cross-surface phone polish.
 - `mobile-compat-*.css`: frozen compatibility baseline preserving historical behavior. Do not add new styling here. If a rule needs active development, migrate that rule to its component module or `mobile-first.css` and remove it from the compatibility bundle.
-- Component `*.module.css`: canonical feature styling for To Do, Calendar internals, UTD, Settings, Notes, Gym, and other feature-specific surfaces.
+- Component `*.module.css`: canonical feature styling for To Do, Calendar internals, UTD, Settings, Gym, and other live feature-specific surfaces.
 - `trackers.css`, `gym-presentation.css`, `calendar-profile-compare.css`, and `todo-mobile.css`: canonical page-level feature owners for cross-component feature presentation that cannot live cleanly in a CSS module.
 - `desktop-web.css`: canonical general desktop shell and desktop presentation.
 - `desktop-calendar-outlook-final.css`: canonical desktop Calendar geometry and Outlook-style presentation.
 - `dark-theme.css`: theme tokens and genuinely theme-specific paint. Do not use it to take ownership of navigation, layout, or interaction behavior.
 
 Do not reintroduce `desktop-web-responsive.css`, `desktop-core-refinement.css`, `quiet-lifeos.css`, `lifeos-ui-legacy.css`, or nested mobile refinement/polish entrypoints. Adding a new root-level CSS file requires a clear ownership reason and an update to the CSS ownership contract test.
+
+## Live product surface
+
+The current top-level views are `week`, `upcoming`, `todo`, `roommates`, `utd`, `more`, and `settings`.
+
+Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-bridge, alternate mobile-navigation, or backup UI generations unless the product explicitly chooses to restore one. If a new feature replaces an existing surface, remove the old owner and its contract tests/styles in the same change instead of leaving parallel implementations.
 
 ## To Do architecture
 
