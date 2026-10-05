@@ -23,7 +23,7 @@ const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = 
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-const SECONDARY_VIEWS: AppView[] = ["upcoming", "settings"];
+const SECONDARY_VIEWS: AppView[] = ["settings"];
 interface NavigationProps { activeView: AppView; onChange(view: AppView): void; }
 export function Navigation({ activeView, onChange }: NavigationProps) {
   return (

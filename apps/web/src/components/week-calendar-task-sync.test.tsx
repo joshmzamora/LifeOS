@@ -43,6 +43,22 @@ const SNAPSHOT: LifeOSSnapshot = {
 };
 
 describe("Calendar and To Do integration", () => {
+  it("preserves the selected weekday across week navigation with either week start", () => {
+    for (const weekStartsOn of [0, 1] as const) {
+      const markup = renderToStaticMarkup(createElement(WeekView, {
+        data: SNAPSHOT,
+        anchorDate: new Date(2026, 9, 14, 12),
+        selectedDate: new Date(2026, 9, 5, 12),
+        onChangeAnchor: vi.fn(),
+        onSelectDate: vi.fn(),
+        onAddTask: vi.fn(),
+        onEditEvent: vi.fn(),
+        preferences: { ...DEFAULT_PREFERENCES, weekStartsOn },
+      }));
+      expect(markup).toMatch(/aria-pressed="true" aria-label="Select Monday, October 12"/);
+    }
+  });
+
   it("renders one shared task as a due item and planned time block while the task rail stays opt-in", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));

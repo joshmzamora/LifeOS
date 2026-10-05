@@ -36,7 +36,7 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('changeActiveView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('"upcoming", "settings"');
+    expect(navigation).toContain('const SECONDARY_VIEWS: AppView[] = ["settings"]');
   });
 
   it("keeps tracking checklist-first without scores or levels", () => {

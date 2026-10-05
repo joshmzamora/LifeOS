@@ -426,10 +426,14 @@ export function WeekView({
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
-  const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
+  const [uncontrolledDayIndex, setSelectedDayIndex] = useState(() => {
     const index = days.findIndex((day) => isSameLocalDay(day, selectedDate ?? new Date()));
     return index >= 0 ? index : 0;
   });
+  // Keep the selected weekday stable when synced preferences reorder the week.
+  const selectedDayIndex = selectedDate
+    ? (selectedDate.getDay() - preferences.weekStartsOn + 7) % 7
+    : uncontrolledDayIndex;
   const selectedDay = days[Math.min(selectedDayIndex, 6)] ?? days[0];
   const restoredAnchor = useRef(false);
   const desktopInitialFocusApplied = useRef(false);

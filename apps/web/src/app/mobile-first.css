@@ -471,14 +471,14 @@
     display: block !important;
   }
 
-  [data-week-calendar="true"] [class*="allDayColumn"] {
+  [data-week-calendar="true"] [class*="allDayColumns"] > [class*="allDayColumn"] {
     display: none !important;
     min-height: 0 !important;
     padding: 6px 0 !important;
     border: 0 !important;
   }
 
-  [data-week-calendar="true"] [class*="allDayColumn"][data-selected="true"] {
+  [data-week-calendar="true"] [class*="allDayColumns"] > [class*="allDayColumn"][data-selected="true"] {
     display: flex !important;
     gap: 5px !important;
   }
@@ -527,13 +527,13 @@
     display: block !important;
   }
 
-  [data-week-calendar="true"] [class*="dayColumn"] {
+  [data-week-calendar="true"] [class*="dayColumns"] > [class*="dayColumn"] {
     display: none !important;
     border: 0 !important;
     background: transparent !important;
   }
 
-  [data-week-calendar="true"] [class*="dayColumn"][data-selected="true"] {
+  [data-week-calendar="true"] [class*="dayColumns"] > [class*="dayColumn"][data-selected="true"] {
     display: block !important;
   }
 

@@ -17,6 +17,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },
+  "devDependencies": {
+    "esbuild": "^0.27.7"
+  },
   "engines": {
     "node": "22.x"
   }

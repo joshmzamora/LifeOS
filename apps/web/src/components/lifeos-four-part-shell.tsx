@@ -3,7 +3,7 @@ import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profil
 
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
-import { Activity, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Activity, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LifeOSPart as LegacyLifeOSPart } from "./lifeos-four-part-shell-legacy";
 import styles from "./utd-five-tab-hub.module.css";
 
@@ -45,6 +45,7 @@ export function LifeOSFourPartShell(props: LifeOSFourPartShellProps = {}) {
 }
 
 function UtdFiveTabHub() {
+  const tabId = useId();
   const [activeTab, setActiveTab] = useState<UtdTab>("dining");
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
@@ -171,6 +172,8 @@ function UtdFiveTabHub() {
               data-active={active || undefined}
               data-utd-tab={tab.id}
               role="tab"
+              id={`${tabId}-${tab.id}`}
+              aria-controls={`${tabId}-panel`}
               aria-selected={active}
               tabIndex={active ? 0 : -1}
               onClick={() => chooseTab(tab.id)}
@@ -184,6 +187,9 @@ function UtdFiveTabHub() {
 
       <div
         className={styles.content}
+        id={`${tabId}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${tabId}-${activeTab}`}
         ref={contentRef}
         data-empty={!activeTab || undefined}
         onScroll={() => rememberCurrentScroll()}

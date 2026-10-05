@@ -1566,16 +1566,6 @@
     background: transparent;
   }
 
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="routineActions"] {
-    opacity: 0;
-    transition: opacity 110ms ease;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="routineList"] li:hover [class*="routineActions"],
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="routineList"] li:focus-within [class*="routineActions"] {
-    opacity: 1;
-  }
-
   html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceList"],
   html[data-lifeos-desktop-web="true"] .settings-section [class*="backupPanel"] {
     border: 0;
@@ -2234,14 +2224,6 @@
     border-top: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
     background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="routineActions"] {
-    opacity: 0;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="routineList"] li:is(:hover, :focus-within) [class*="routineActions"] {
-    opacity: 1;
   }
 
   html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceList"],

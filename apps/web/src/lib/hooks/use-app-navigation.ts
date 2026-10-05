@@ -5,6 +5,10 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView } from "@/components/navigation";
 
 const KEY = "lifeos.active-view.v1";
+export function resolveUtdTab(value: unknown): "gym" | "hours" | "dining" {
+  return value === "gym" || value === "hours" ? value : "dining";
+}
+
 export function resolveView(value: unknown): AppView {
   if (value === "today") return "week";
   if (value === "campus") return "utd";
@@ -33,7 +37,7 @@ export function useAppNavigation() {
     saveScroll(current.current);
     const url = new URL(location.href);
     url.searchParams.set("view", view);
-    url.hash = view === "utd" ? stored("lifeos.utd-tab.v1") ?? "hours" : "";
+    url.hash = view === "utd" ? resolveUtdTab(stored("lifeos.utd-tab.v1")) : "";
     history.pushState({ ...history.state }, "", url);
     current.current = view;
     save(KEY, view);

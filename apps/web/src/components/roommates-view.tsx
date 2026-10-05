@@ -71,6 +71,14 @@ export function RoommatesView() {
     setEditingTitle(task.title);
   }
 
+  async function updateTask(id: string, input: NewTaskInput): Promise<void> {
+    const proposal = await store.proposeTaskUpdate(id, input);
+    if (proposal.status !== "ready_for_review") {
+      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before updating that chore.");
+    }
+    await store.applyLifeChangeProposal(proposal.id);
+  }
+
   async function saveTaskTitle(): Promise<void> {
     if (!editingTask || !editingTitle.trim() || savingTitle) return;
     setSavingTitle(true);
@@ -118,7 +126,8 @@ export function RoommatesView() {
           <ChoreBoard
             tasks={store.data.tasks}
             onCreateTask={createTask}
-            onToggleTask={(id) => { void store.toggleTask(id); }}
+            onToggleTask={async (id) => { await store.toggleTask(id); }}
+            onUpdateTask={updateTask}
             onEditTask={editTask}
             onDeleteTask={async (id) => { await store.deleteTask(id); }}
           />
