@@ -130,12 +130,13 @@
 
 .docToolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 
 .docToolbar button,
-.classComposer button {
+.listComposer button {
   display: inline-flex;
   min-height: 30px;
   align-items: center;
@@ -154,14 +155,14 @@
 }
 
 .docToolbar button:hover,
-.classComposer button:hover {
+.listComposer button:hover {
   border-color: var(--line);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 
 .docToolbar button:active,
-.classComposer button:active {
+.listComposer button:active {
   transform: scale(.97);
 }
 
@@ -341,7 +342,7 @@
 .courseHeadingRow {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 2px;
 }
@@ -660,10 +661,45 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+.composer {
+  width: min(650px, 100%);
+}
+
+.composerHint {
+  display: block;
+  margin: 5px 6px 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.composerError {
+  margin: 5px 6px 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.addRow textarea {
+  resize: vertical;
+  max-height: 180px;
+  line-height: 1.45;
+}
+
+.listComposer select {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
 .addRow {
   display: grid;
   width: min(520px, 100%);
-  grid-template-columns: 26px minmax(0, 1fr) 30px;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   gap: 5px;
   align-items: center;
   min-height: 39px;
@@ -681,8 +717,7 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
-.bullet,
-.classBullet {
+.bullet {
   display: grid;
   width: 22px;
   height: 22px;
@@ -692,8 +727,8 @@
   color: var(--ink-soft);
 }
 
-.addRow input,
-.classComposer input {
+.addRow textarea,
+.listComposer input {
   width: 100%;
   min-width: 0;
   min-height: 30px;
@@ -706,12 +741,12 @@
   font-size: 15px;
 }
 
-.addRow input::placeholder,
-.classComposer input::placeholder {
+.addRow textarea::placeholder,
+.listComposer input::placeholder {
   color: color-mix(in srgb, var(--ink-soft) 62%, transparent);
 }
 
-.view .addRow input {
+.view .addRow textarea {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -719,10 +754,14 @@
 
 .addRow button {
   display: grid;
-  width: 30px;
-  height: 30px;
+  min-width: 52px;
+  width: auto;
+  min-height: 40px;
   place-items: center;
-  padding: 0;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -745,45 +784,16 @@
 }
 
 .addRow button:disabled {
-  visibility: hidden;
-  opacity: 0;
+  opacity: .5;
   cursor: default;
 }
 
 
 
-.addClassInline {
-  grid-column: 1 / -1;
-  width: fit-content;
-  min-height: 30px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 1px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 650;
-  opacity: .58;
-  cursor: pointer;
-  transition: opacity 90ms ease, background 90ms ease, color 90ms ease;
-}
-
-.addClassInline:hover,
-.addClassInline:focus-visible {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  color: var(--ink);
-  opacity: 1;
-}
-
-.classComposer {
+.listComposer {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: 26px minmax(160px, 1fr) auto auto;
+  grid-template-columns: minmax(120px, auto) minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 7px;
   margin-top: 2px;
@@ -793,7 +803,7 @@
   background: color-mix(in srgb, var(--surface) 45%, transparent);
 }
 
-.classComposer button {
+.listComposer button {
   min-height: 28px;
 }
 
@@ -936,7 +946,7 @@
     padding-top: 8px;
   }
 
-  :global(html[data-lifeos-standalone="true"] body .workspace) .view :is(.tabs button, .docToolbar button, .classesToggle, .headingAdd, .addClassInline, .syncStatus) {
+  :global(html[data-lifeos-standalone="true"] body .workspace) .view :is(.tabs button, .docToolbar button, .classesToggle, .headingAdd, .syncStatus) {
     min-height: 44px !important;
     font-size: 14px;
   }
@@ -946,7 +956,7 @@
     line-height: 1.4;
   }
 
-  :global(html[data-lifeos-standalone="true"] body .workspace) .view :is(.itemText, .inlineTitle, .addRow input, .classComposer input) {
+  :global(html[data-lifeos-standalone="true"] body .workspace) .view :is(.itemText, .inlineTitle, .addRow textarea, .listComposer input) {
     font-size: 16px;
     line-height: 1.45;
     min-height: 44px;
@@ -957,7 +967,7 @@
     min-height: 56px;
   }
 
-  :global(html[data-lifeos-standalone="true"] body .workspace) .view :is(.check, .delete, .addRow button, .headingAdd) {
+  :global(html[data-lifeos-standalone="true"] body .workspace) .view :is(.check, .deleteTask, .headingAdd) {
     width: 44px !important;
     min-width: 44px !important;
     min-height: 44px !important;
@@ -1012,8 +1022,8 @@
 
   .itemText,
   .inlineTitle,
-  .addRow input,
-  .classComposer input {
+  .addRow textarea,
+  .listComposer input {
     font-size: 16px;
   }
 
@@ -1195,28 +1205,41 @@
 
   .addRow {
     width: 100%;
-    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
     min-height: 48px;
   }
 
-  .addRow input,
-  .classComposer input {
+  .addRow textarea,
+  .listComposer input {
     min-height: 36px;
     font-size: 16px;
   }
 
   .addRow button {
-    width: 40px;
-    height: 40px;
+    min-width: 52px;
+    min-height: 44px;
   }
 
-  .classComposer {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
+  .listComposer {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .classComposer button:last-child {
-    grid-column: 2 / -1;
-    justify-self: start;
+  .listComposer input {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .listComposer button,
+  .listComposer select,
+  .headingAdd,
+  .removeSection {
+    min-width: 44px;
+    min-height: 44px;
+    opacity: 1;
+  }
+
+  .listComposer button:last-child {
+    grid-column: 2;
   }
 
   .message {
@@ -1235,7 +1258,7 @@
   .addRow,
   .addRow button,
   .docToolbar button,
-  .classComposer button {
+  .listComposer button {
     transition: none;
     animation: none;
   }

@@ -27,6 +27,7 @@ interface LegacyTodoCandidate {
 const LEGACY_STORAGE_KEY = "lifeos.simple-todo.v1";
 const TODO_TAB_STORAGE_KEY = "lifeos.simple-todo.active-tab.v1";
 const CUSTOM_COURSES_STORAGE_KEY = "lifeos.simple-todo.custom-courses.v1";
+const PERSONAL_LISTS_STORAGE_KEY = "lifeos.simple-todo.personal-lists.v1";
 const PERSONAL_PROFILE_STORAGE_KEY = "lifeos.personal-profile.v1";
 
 function normalizeTodoTab(value: string | null): TodoTab | null {
@@ -74,6 +75,22 @@ export function readCustomTodoCourses(storage: Storage): TodoCourseSection[] {
 
 export function writeCustomTodoCourses(storage: Storage, courses: TodoCourseSection[]): void {
   storage.setItem(CUSTOM_COURSES_STORAGE_KEY, JSON.stringify(courses));
+}
+
+export function readPersonalTodoLists(storage: Storage): string[] {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(PERSONAL_LISTS_STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return [...new Set(parsed.flatMap(value => {
+      if (typeof value !== "string") return [];
+      const name = value.trim();
+      return name && name.length <= 120 ? [name] : [];
+    }))];
+  } catch { return []; }
+}
+
+export function writePersonalTodoLists(storage: Storage, names: string[]): void {
+  storage.setItem(PERSONAL_LISTS_STORAGE_KEY, JSON.stringify(names));
 }
 
 export function createCustomTodoCourse(name: string, now = Date.now()): TodoCourseSection {

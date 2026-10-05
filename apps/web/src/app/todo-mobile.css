@@ -57,12 +57,12 @@
     touch-action: manipulation;
   }
 
-  [data-simple-todo-view="true"] input {
+  [data-simple-todo-view="true"] :is(input, textarea) {
     -webkit-user-select: text;
     user-select: text;
   }
 
-  [data-simple-todo-view="true"] input:focus {
+  [data-simple-todo-view="true"] :is(input, textarea):focus {
     scroll-margin-block: 72px calc(142px + env(safe-area-inset-bottom));
   }
 }
