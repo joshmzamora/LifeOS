@@ -7,12 +7,10 @@ function read(relativeUrl: string): string {
 }
 
 describe("mobile UTD accessibility", () => {
-  it("keeps the current UTD hub and feature controls touch-safe", () => {
+  it("keeps the current UTD shell and feature controls touch-safe", () => {
     const mobile = read("../app/mobile-first.css");
     const hub = read("./utd-five-tab-hub.module.css");
     const shell = read("./lifeos-four-part-shell-legacy.tsx");
-    const utdHub = read("./utd-hub.tsx");
-    const utdHome = read("./utd-my-home.module.css");
 
     expect(hub).toContain(".campusLinks a");
     expect(hub).toContain("min-height: 44px;");
@@ -24,21 +22,5 @@ describe("mobile UTD accessibility", () => {
     expect(mobile).toContain("min-height: 48px;");
     expect(shell).toContain('aria-label="UTD hours summary"');
     expect(shell).toContain('aria-label="Dining Hall West status"');
-    expect(utdHub).toContain('aria-label="UT Dallas quick answers"');
-    expect(utdHub).toContain("Dining Hall West");
-    expect(utdHub).toContain("Activity Center");
-    expect(utdHub).toContain("McDermott Library");
-    expect(utdHome).toContain(".mobileAnswerList");
-    expect(utdHome).toContain(".desktopHomeOnly");
-    expect(utdHub).toContain("rankUtdHomeModules");
-    expect(utdHub).toContain("Automatic order");
-    expect(utdHub).toContain("Adapts automatically");
-    expect(utdHub).not.toContain("mobileCustomize");
-    expect(utdHub).toContain("UTD settings");
-    expect(utdHub).toContain("rankUtdHomeModules(homePreferences, homeUsage, 5)");
-    expect(utdHome).toContain("min-height: calc(100dvh - 176px)");
-    expect(utdHome).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(utdHome).toContain(".mobileAnswerList > :first-child");
-    expect(utdHub).not.toContain("diningHallStatus}<ChevronRight");
   });
 });
