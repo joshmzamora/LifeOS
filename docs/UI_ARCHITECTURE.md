@@ -1,57 +1,52 @@
 # LifeOS UI architecture
 
-LifeOS has accumulated several platform and feature-specific styling layers while its native PWA UI evolved. This document defines the ownership rules so future UI work makes the system simpler instead of adding another override file.
+This document describes the current product. `AGENTS.md` contains the coding workflow and detailed ownership rules.
 
-## Global style entrypoints
+## App and navigation
 
-`apps/web/src/app/globals.css`
+`app/page.tsx` mounts `LifeOSApp`, profile and appearance initialization, personal-state sync, Calendar gestures, and the service-worker registrar.
 
-- Base design tokens and legacy app layout primitives.
-- Loaded first from the root layout.
-- Do not use it for feature-specific cleanup.
+`components/lifeos-app.tsx` owns the app shell, view composition, editors, and mutation feedback. `lib/hooks/use-app-navigation.ts` owns URL/history navigation. `components/navigation.tsx` defines the visible destinations. The live view IDs are `week`, `upcoming`, `todo`, `roommates`, `utd`, `more`, and `settings`.
 
-`apps/web/src/app/lifeos-ui.css`
+Visited views use React `Activity` to retain their state while hidden. Do not create an alternate phone app, navigation relay, or hidden DOM click bridge.
 
-- Canonical ordered import list for every global UI compatibility/refinement layer.
-- Loaded once from the root layout immediately after `globals.css`.
-- Import order is intentional because later native refinement layers resolve earlier platform/feature rules.
-- `native-ui-consistency.css` must remain last.
+## Feature owners
 
-`apps/web/src/app/native-ui-consistency.css`
+- Calendar: `week-view.tsx`, calendar date/layout helpers, and the shared LifeOS store.
+- Upcoming: `upcoming-view.tsx` and `upcoming-calendar-view.tsx`.
+- To Do: `simple-todo-view.tsx`; model, migration, offline storage, and sync are separate layers documented in the README.
+- Roommates: `roommates-view.tsx`, `chore-board.tsx`, and the Calendar comparison components.
+- UTD: `utd-hub.tsx` owns the Gym/Hours/Dining tabs, history, retained panels, and per-tab scroll positions. `utd-campus-panel.tsx` owns the cached campus data and the feature panels. Dining is the default tab.
+- Gym logging: `gym-surface.tsx` and `lib/gym/`. The location guard preserves saved coordinates while disabling automatic opening.
+- Profiles and Settings: `mobile-profiles-surface.tsx` and `settings-view.tsx`.
 
-- Shared visual contract for typography, materials, radii, row/control sizing, sheets, focus, and tactile states.
-- Prefer adding a reusable rule/token here only when it genuinely applies across multiple surfaces.
+The old four-part standalone shell, My UTD home, Today, Inbox, Coordinator, Notes, and Plan Day UI are retired. Avoid routing work through their historical names or restoring them as compatibility layers.
 
-## Component styling
+## Styling and cascade
 
-Prefer CSS Modules next to the component for styles that belong to one surface. Feature-specific global CSS should only exist when it must coordinate DOM owned by multiple components, bridge legacy class names, or depend on root-level PWA state attributes.
+The root layout loads `globals.css`, then `lifeos-ui.css`. The latter imports the frozen mobile compatibility baseline in a fixed order. Removing selectors for unmounted features is fine; new active styling belongs in a canonical owner.
 
-Before creating a new `*-polish.css`, `*-fixes.css`, or `*-final.css` file:
+The page imports feature presentation, shared presentation, `mobile-first.css`, desktop presentation, desktop Calendar geometry, and finally `dark-theme.css`. This ordering is deliberate.
 
-1. Check whether the component CSS Module can own the rule.
-2. Check whether an existing feature layer in `lifeos-ui.css` owns the surface.
-3. If the rule is shared across features, use the shared UI tokens/contract.
-4. Add a new global layer only when none of those options fit.
+- `globals.css`: resets, tokens, and base primitives.
+- `shared-presentation.css`: shared desktop/phone presentation.
+- `mobile-first.css`: phone shell, responsive layout, safe areas, density, and cross-feature phone rules.
+- `desktop-web.css`: desktop shell and general desktop presentation.
+- `desktop-calendar-outlook-final.css`: desktop Calendar geometry.
+- `dark-theme.css`: theme tokens and theme-specific paint.
+- Component CSS modules: styles owned by a single component.
+- `trackers.css`, `gym-presentation.css`, `calendar-profile-compare.css`, `todo-mobile.css`, `four-part-lifeos.css`, and `unified-lifeos.css`: existing cross-component feature/shell presentation.
 
-## Native behavior ownership
+The `four-part-*` DOM class names remain in the embedded campus panels so existing live geometry keeps its established cascade. They do not indicate a second navigation implementation.
 
-- `layout.tsx` owns app-wide standalone detection, viewport protection, and the single add/edit sheet drag-dismiss implementation.
-- `NativeAppChrome` owns app-wide native runtime behavior such as keyboard/viewport state, native back history, and legacy task-row swipe behavior.
-- `UnifiedMobileNavigation` owns the visible mobile navigation destinations and More sheet.
-- Feature bridges should remain narrowly scoped. When a bridge becomes stable and the underlying React surface is being edited anyway, move that behavior into the owning component instead of adding another bridge.
+Before adding global CSS, check the component module and existing feature owner. Keep one owner for each concern and update `css-ownership-contract.test.ts` if the import contract intentionally changes.
 
-## Core navigation order
+## Native behavior
 
-The core navigation contract is:
+`layout.tsx` owns standalone detection and the shared sheet drag-dismiss script. `native-app-chrome.tsx` owns keyboard/viewport state and native runtime gestures. Calendar gestures and next-up behavior have their own mounted components.
 
-1. Today
-2. To Do
-3. Week
-4. Inbox
-5. Settings
+Browser caches are recovery/offline conveniences. Cloudflare Durable Objects remain authoritative. Profile storage keys, import markers, tombstones, and recovery paths must not be renamed or deleted as cosmetic cleanup.
 
-Any code that maps `data-index` to a core destination must preserve that order. Secondary destinations such as Notes, Gym, and UTD are handled by the unified navigation layer rather than inserted into this core index.
+## Validation
 
-## Cleanup rule
-
-Deleting dead compatibility code is preferred over preserving it "just in case." When behavior has a newer canonical owner, remove the old implementation after confirming it is no longer mounted/imported. Keep architecture notes in `docs/`, not alongside runtime app files.
+Run lint, type checks, tests, and the production Worker build. For changes to mounted UI or the CSS cascade, verify desktop and installed phone layouts in both themes. Source contract tests share `src/test/read-source.ts`, which resolves fixtures relative to each test and normalizes Windows line endings.

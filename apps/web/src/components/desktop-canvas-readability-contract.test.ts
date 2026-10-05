@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("desktop canvas and readability", () => {
   it("lets every primary screen use the available workspace", () => {

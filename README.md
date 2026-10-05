@@ -23,7 +23,6 @@ apps/web/           Next.js App Router PWA + Cloudflare Worker entry point
 packages/core/      Domain models and persistence contracts
 packages/commands/  Typed command and life-change proposal contracts
 packages/scheduler/ Deterministic scheduling logic
-packages/import/    Review-first import contracts
 ```
 
 The Cloudflare Worker and SQLite Durable Objects are authoritative. Browser caches are convenience/offline layers, not sources of truth.
@@ -112,7 +111,7 @@ See `AGENTS.md` for the repository-specific coding-agent workflow and ownership 
 
 ## Roadmap
 
-Potential future work should build on the existing typed command/proposal and deterministic scheduling layers instead of restoring removed UI generations. Examples include richer imports, authenticated multi-device workspaces, additional native integrations, and intentionally designed automation surfaces.
+Potential future work should build on the existing typed command/proposal and deterministic scheduling layers instead of restoring removed UI generations. Potential additions include authenticated multi-device workspaces and additional native integrations. Calendar import currently lives in the Outlook ICS integration rather than a separate import package.
 
 ## License
 

@@ -94,12 +94,6 @@ const RUNTIME_NATIVE_STYLES = `
     pointer-events: none;
   }
 
-  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .workspace > .change-receipt {
-    transform: translate3d(0, 18px, 0) scale(.96);
-    opacity: 0;
-    pointer-events: none;
-  }
-
   html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator {
     width: 38px;
     height: 38px;
@@ -131,15 +125,15 @@ const RUNTIME_NATIVE_STYLES = `
     transform: translateX(2px) rotate(45deg);
   }
 
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li) {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"]) {
     position: relative;
     overflow: hidden;
     isolation: isolate;
     touch-action: pan-y;
   }
 
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::before,
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
     position: absolute;
     top: 50%;
     z-index: 3;
@@ -158,7 +152,7 @@ const RUNTIME_NATIVE_STYLES = `
     transition: opacity 80ms ease-out, transform 100ms cubic-bezier(.2,.9,.2,1.08);
   }
 
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::before {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before {
     content: attr(data-lifeos-swipe-leading-label);
     left: 8px;
     background: var(--ink);
@@ -166,7 +160,7 @@ const RUNTIME_NATIVE_STYLES = `
     box-shadow: 0 5px 14px color-mix(in srgb, #000 18%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 12%, transparent);
   }
 
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
     content: attr(data-lifeos-swipe-trailing-label);
     right: 8px;
     border: 1px solid var(--line-dark);
@@ -175,14 +169,14 @@ const RUNTIME_NATIVE_STYLES = `
     box-shadow: 0 5px 14px color-mix(in srgb, #000 12%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-direction="leading"]::before,
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-direction="trailing"]::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-direction="leading"]::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-direction="trailing"]::after {
     opacity: 1;
     transform: translate3d(0,-50%,0) scale(1);
   }
 
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-committing="true"]::before,
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)[data-lifeos-swipe-committing="true"]::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-committing="true"]::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-committing="true"]::after {
     transform: translate3d(0,-50%,0) scale(1.06);
   }
 }
@@ -190,10 +184,9 @@ const RUNTIME_NATIVE_STYLES = `
 @media (prefers-reduced-motion: reduce) {
   html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap,
   html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add,
-  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .workspace > .change-receipt,
   html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator,
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::before,
-  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"], .task-list > li, .inbox-list > li)::after {
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
     transition: none !important;
   }
 }
@@ -436,7 +429,7 @@ export function NativeAppChrome() {
       const actionDelay = commit && !reducedMotion ? 72 : 0;
       window.setTimeout(() => {
         if (commit === "toggle") {
-          gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-toggle="true"], .task-check')?.click();
+          gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-toggle="true"]')?.click();
         } else if (commit === "edit") {
           gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-edit="true"], button[aria-label^="Edit "]')?.click();
         }
@@ -486,7 +479,7 @@ export function NativeAppChrome() {
       }
 
       if (event.clientX <= EDGE_BACK_START_PX + 8) return;
-      const row = target.closest<HTMLElement>('[data-lifeos-task-row="true"], .task-list > li, .inbox-list > li');
+      const row = target.closest<HTMLElement>('[data-lifeos-task-row="true"]');
       if (!row) return;
       if (target.closest('input, textarea, select, [contenteditable="true"], [data-lifeos-task-toggle="true"], [data-lifeos-task-delete="true"]')) return;
       if (interactiveTarget(target) && !target.closest('[data-lifeos-task-edit="true"]')) return;

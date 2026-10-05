@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 function cssImports(source: string): string[] {
   return Array.from(source.matchAll(/(?:import\s+|@import\s+)["']\.\/([^"']+\.css)["']/g), (match) => match[1]);
@@ -27,13 +24,10 @@ describe("LifeOS CSS ownership", () => {
 
   it("keeps one canonical mobile entrypoint", () => {
     const page = read("../app/page.tsx");
-    const mobileEntry = read("../app/mobile-first/index.css");
-
-    expect(page).toContain('import "./mobile-first/index.css";');
-    expect(mobileEntry.match(/@import/g)?.length).toBe(1);
-    expect(mobileEntry).toContain('@import "../mobile-first.css";');
-    expect(mobileEntry).not.toContain("refinement.css");
-    expect(mobileEntry).not.toContain("mobile-polish.css");
+    expect(page).toContain('import "./mobile-first.css";');
+    expect(page).not.toContain("mobile-first/index.css");
+    expect(page).not.toContain("refinement.css");
+    expect(page).not.toContain("mobile-polish.css");
   });
 
   it("keeps page-level feature CSS consolidated by feature", () => {

@@ -9,13 +9,11 @@ import {
   Clock3,
   Dumbbell,
   ExternalLink,
-  ListChecks,
   MapPin,
-  RefreshCw,
   Search,
   UtensilsCrossed,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { allGymExercises, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
@@ -30,16 +28,10 @@ import { preferredDiningMenuPeriodId, type UtdDiningDayId, type UtdDiningDaySche
 import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
 import { matchesCampusPlace } from "@/lib/integrations/utd/place-search";
 import discovery from "./utd-discovery.module.css";
-import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 
-export type LifeOSPart = "tracker" | "gym" | "hours" | "dining";
-
-interface LifeOSFourPartShellProps {
-  initialPart?: LifeOSPart;
-  onSelectPart?(part: LifeOSPart): void;
-  embedded?: boolean;
-  showTracker?: boolean;
-  section?: "gym" | "utd";
+interface UtdCampusPanelProps {
+  part: "gym" | "hours" | "dining";
+  onOpenDining?(): void;
 }
 
 interface CampusStatusResponse {
@@ -72,22 +64,6 @@ interface MenuResponse {
   fetchedAt?: string;
   sourceUrl: string;
 }
-
-const PARTS: Array<{
-  id: LifeOSPart;
-  label: string;
-  eyebrow: string;
-  icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
-}> = [
-  { id: "tracker", label: "Tracker", eyebrow: "Daily rhythm", icon: ListChecks },
-  { id: "gym", label: "RCW Gym", eyebrow: "Rec Center West", icon: Dumbbell },
-  { id: "hours", label: "UTD Hours", eyebrow: "Open now", icon: Clock3 },
-  { id: "dining", label: "DHW Menu", eyebrow: "Dining Hall West", icon: UtensilsCrossed },
-];
-
-const CAMPUS_PARTS = PARTS.filter((part) => part.id !== "tracker");
-const GYM_PARTS = PARTS.filter((part) => part.id === "gym");
-const UTD_PARTS = PARTS.filter((part) => part.id === "hours" || part.id === "dining");
 
 const SPLIT_META: Record<string, { day: string; focus: string }> = {
   "upper-a": { day: "Day 1", focus: "Chest · back · shoulders" },
@@ -187,33 +163,17 @@ function markGymTrackerComplete(): void {
   }
 }
 
-export function LifeOSFourPartShell({ embedded = false, showTracker = true, section, initialPart, onSelectPart }: LifeOSFourPartShellProps = {}) {
-  const availableParts = section === "gym"
-    ? GYM_PARTS
-    : section === "utd"
-      ? UTD_PARTS
-      : showTracker
-        ? PARTS
-        : CAMPUS_PARTS;
-  const [activePart, setActivePart] = useState<LifeOSPart>(() => initialPart ?? (section === "gym"
-    ? "gym"
-    : section === "utd"
-      ? "hours"
-      : showTracker
-        ? "tracker"
-        : "gym"));
+export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanelProps) {
   const [initialCampus] = useState(() => readClientViewSnapshot<CampusStatusResponse>(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.maxAgeMs));
-  const [initialDining] = useState(() => section === "gym" ? null : readClientViewSnapshot<DiningResponse>(DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.maxAgeMs));
+  const [initialDining] = useState(() => part === "gym" ? null : readClientViewSnapshot<DiningResponse>(DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.maxAgeMs));
   const [campus, setCampus] = useState<CampusStatusResponse | null>(initialCampus);
   const [dining, setDining] = useState<DiningResponse | null>(initialDining);
-  const [loading, setLoading] = useState(() => !initialCampus && (section === "gym" || !initialDining));
-  const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(() => !initialCampus && (part === "gym" || !initialDining));
   const [error, setError] = useState("");
-  const initialLoadIsQuiet = useRef(Boolean(initialCampus && (section === "gym" || initialDining)));
+  const initialLoadIsQuiet = useRef(Boolean(initialCampus && (part === "gym" || initialDining)));
 
   const loadCampus = useCallback(async (quiet = false, force = quiet) => {
-    if (quiet) setRefreshing(true);
-    else setLoading(true);
+    if (!quiet) setLoading(true);
     setError("");
     try {
       const tasks: Array<Promise<unknown>> = [
@@ -223,7 +183,7 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
           { ...CAMPUS_STATUS_CACHE, force },
         ).then(setCampus),
       ];
-      if (section !== "gym") {
+      if (part !== "gym") {
         tasks.push(fetchClientViewSnapshot<DiningResponse>(
           DINING_STATUS_CACHE.key,
           DINING_STATUS_CACHE.url,
@@ -236,21 +196,15 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
       if (!quiet) setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
-  }, [section]);
+  }, [part]);
 
   useEffect(() => {
-    const hash = window.location.hash.slice(1) as LifeOSPart;
-    const hashTimer = !initialPart && availableParts.some((part) => part.id === hash)
-      ? window.setTimeout(() => setActivePart(hash), 0)
-      : undefined;
     const loadTimer = window.setTimeout(() => void loadCampus(initialLoadIsQuiet.current, false), 0);
     return () => {
-      if (hashTimer !== undefined) window.clearTimeout(hashTimer);
       window.clearTimeout(loadTimer);
     };
-  }, [availableParts, loadCampus, initialPart]);
+  }, [loadCampus]);
 
   useEffect(() => {
     const refresh = () => void loadCampus(true);
@@ -267,17 +221,6 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
     return () => window.removeEventListener(GYM_COMPLETED_EVENT, markGymTrackerComplete);
   }, []);
 
-  const choosePart = (part: LifeOSPart) => {
-    if (!availableParts.some((item) => item.id === part)) return;
-    if (onSelectPart) { onSelectPart(part); return; }
-    setActivePart(part);
-    window.history.replaceState({ ...window.history.state }, "", `#${part}`);
-    const scrollSurface = document.querySelector<HTMLElement>(".workspace");
-    if (scrollSurface) scrollSurface.scrollTo({ top: 0, behavior: "smooth" });
-    else window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const active = availableParts.find((part) => part.id === activePart) ?? availableParts[0];
   const rcw = campus?.recreation.find((facility) => /rec\s*center\s*west/i.test(facility.name));
   const diningHallWest = dining
     ? dining.locations.find((location) => /dining\s*hall\s*west/i.test(location.venue)) ?? {
@@ -292,82 +235,18 @@ export function LifeOSFourPartShell({ embedded = false, showTracker = true, sect
       menuUrl: DHW_MENU_URL,
     } satisfies UtdDiningLocation
     : undefined;
-  const contentLoading = loading && !campus && (section === "gym" || !dining);
+  const contentLoading = loading && !campus && (part === "gym" || !dining);
 
   return (
-    <div className="four-part-shell" data-active-view={activePart} data-embedded={embedded || undefined}>
-      {!embedded && <aside className="four-part-sidebar">
-        <button className="four-part-brand" type="button" onClick={() => choosePart("tracker")} aria-label="Open LifeOS Tracker">
-          <span>L</span>
-          <div><strong>LifeOS</strong><small>UT Dallas edition</small></div>
-        </button>
-        <nav className="four-part-nav" aria-label="LifeOS main sections">
-          {availableParts.map((part, index) => {
-            const Icon = part.icon;
-            return (
-              <button type="button" key={part.id} data-active={activePart === part.id} aria-current={activePart === part.id ? "page" : undefined} onClick={() => choosePart(part.id)}>
-                <span className="four-part-nav-index">0{index + 1}</span>
-                <Icon size={19} strokeWidth={1.9} aria-hidden />
-                <span><strong>{part.label}</strong><small>{part.eyebrow}</small></span>
-                <ChevronRight size={16} aria-hidden />
-              </button>
-            );
-          })}
-        </nav>
-        <div className="four-part-live-card">
-          <span className="four-part-live-dot" data-open={rcw?.open === true} />
-          <div><small>Rec Center West</small><strong>{loading ? "Checking…" : statusText(rcw)}</strong></div>
-        </div>
-        <p className="four-part-local-note">Your tracker and workouts stay on this device.</p>
-      </aside>}
-
+    <div className="four-part-shell" data-active-view={part} data-embedded="true">
       <main className="four-part-main">
-        {!embedded && <header className="four-part-mobile-header">
-          <button className="four-part-brand" type="button" onClick={() => choosePart("tracker")} aria-label="Open LifeOS Tracker">
-            <span>L</span><div><strong>LifeOS</strong><small>UT Dallas edition</small></div>
-          </button>
-          <button className="four-part-refresh" type="button" onClick={() => void loadCampus(true)} disabled={refreshing} aria-label="Refresh UTD status">
-            <RefreshCw size={17} aria-hidden />
-          </button>
-        </header>}
-
-        {embedded && availableParts.length > 1 && (
-          <nav className="four-part-embedded-tabs" aria-label={section === "utd" ? "UTD sections" : "Campus sections"}>
-            {availableParts.map((part) => {
-              const Icon = part.icon;
-              return (
-                <button type="button" key={part.id} data-active={activePart === part.id} aria-current={activePart === part.id ? "page" : undefined} onClick={() => choosePart(part.id)}>
-                  <Icon size={17} strokeWidth={1.9} aria-hidden />
-                  <span>{part.id === "dining" ? "Dining" : part.label.replace("RCW ", "").replace("UTD ", "")}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
-
-        <div className="four-part-view-header">
-          <h1>{active.label}</h1>
-          <button className="four-part-refresh four-part-refresh-desktop" type="button" onClick={() => void loadCampus(true)} disabled={refreshing}>
-            <RefreshCw size={15} aria-hidden /> {refreshing ? "Refreshing" : "Refresh live data"}
-          </button>
-        </div>
-
         {error && <div className="four-part-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus()}>Try again</button></div>}
-
         <section className="four-part-content" aria-live="polite">
-          {activePart === "tracker" && <TrackerDashboardV2 embedded showStudyPanel={false} />}
-          {activePart === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
-          {activePart === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={() => choosePart("dining")} />}
-          {activePart === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
+          {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
+          {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}
+          {part === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
         </section>
       </main>
-
-      {!embedded && <nav className="four-part-mobile-nav" aria-label="LifeOS main sections">
-        {availableParts.map((part) => {
-          const Icon = part.icon;
-          return <button type="button" key={part.id} data-active={activePart === part.id} aria-current={activePart === part.id ? "page" : undefined} onClick={() => choosePart(part.id)}><Icon size={20} aria-hidden /><span>{part.id === "dining" ? "Menu" : part.label.replace("RCW ", "").replace("UTD ", "")}</span></button>;
-        })}
-      </nav>}
       <GymSurfaceWithoutLocationAutoFind />
     </div>
   );

@@ -622,25 +622,6 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sectionEy
 }
 
 /* Cards do not get elevation by default. */
-:where(
-  .settings-section,
-  .connection-banner,
-  .change-receipt,
-  .error-banner,
-  .today-view > section,
-  [data-todo-view="true"] article,
-  [data-week-calendar="true"] section,
-  html[data-lifeos-notes-view="true"] [class*="notes-surface_voiceHero"],
-  html[data-lifeos-notes-view="true"] [class*="notes-surface_transcriptCard"],
-  html[data-lifeos-notes-view="true"] [class*="notes-surface_liveTranscript"],
-  html[data-lifeos-gym-view="true"] [class*="gym-surface_lastWorkout"],
-  html[data-lifeos-gym-view="true"] [class*="gym-surface_miniStats"],
-  html[data-lifeos-gym-view="true"] [class*="gym-surface_progressCards"],
-  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="diningShell"],
-  html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="parkingSummary"]
-) {
-  box-shadow: none !important;
-}
 
 /* Shared controls. */
 :where(
@@ -812,39 +793,6 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sectionEy
 }
 
 /* TODAY: primary question first, context later. Nothing is removed. */
-.today-view > .view-header { order: 0 !important; }
-.today-view > .day-strip { order: 10 !important; }
-.today-view > .focus-strip { order: 20 !important; }
-.today-view > section[aria-labelledby="today-todo-title"] { order: 30 !important; }
-.today-view > .timeline-section { order: 40 !important; }
-.today-view > .task-section { order: 50 !important; }
-.today-view > section[aria-labelledby="coordinator-title"] { order: 70 !important; }
-.today-view > .drift-alert { order: 71 !important; }
-.today-view > section[aria-labelledby="committed-plan-title"] { order: 80 !important; }
-.today-view > section[aria-labelledby="plan-preview-title"] { order: 81 !important; }
-.today-view > section[aria-labelledby="daily-briefing-title"] { order: 82 !important; }
-
-.today-view > :where(
-  section[aria-labelledby="coordinator-title"],
-  section[aria-labelledby="committed-plan-title"],
-  section[aria-labelledby="plan-preview-title"],
-  section[aria-labelledby="daily-briefing-title"]
-) {
-  border: 0 !important;
-  border-top: 1px solid var(--lifeos-ui-divider) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.today-view .timeline-section,
-.today-view .task-section,
-.today-view section[aria-labelledby="today-todo-title"] {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
 
 /* WEEK: calendar owns the screen. */
 [data-week-calendar="true"] {
@@ -856,20 +804,6 @@ html[data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="sectionEy
 }
 
 /* INBOX + SETTINGS: rows and separators, not nested panels. */
-.inbox-view .inbox-list {
-  overflow: visible !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.inbox-view .inbox-list > li {
-  min-height: var(--lifeos-ui-row) !important;
-  border-bottom-color: var(--lifeos-ui-divider) !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
 
 .settings-view {
   max-width: 900px !important;
@@ -1181,67 +1115,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* Today: first viewport is date -> now -> tasks -> schedule. */
-  .today-view .view-header {
-    min-height: 48px !important;
-    padding-bottom: 5px !important;
-  }
-
-  .today-view .day-strip {
-    min-height: 46px !important;
-    margin: 0 -4px 6px !important;
-    padding: 0 4px 7px !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  .today-view .day-chip {
-    min-height: 42px !important;
-    border-radius: 8px !important;
-  }
-
-  .today-view > .focus-strip {
-    margin: 0 0 6px !important;
-    padding: 11px 0 12px !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  .today-view > .focus-strip .focus-copy h2 {
-    font-size: 20px !important;
-  }
-
-  .today-view > section[aria-labelledby="today-todo-title"],
-  .today-view > .timeline-section,
-  .today-view > .task-section {
-    margin-top: 8px !important;
-    padding: 0 !important;
-  }
-
-  .today-view > :where(
-    section[aria-labelledby="coordinator-title"],
-    section[aria-labelledby="committed-plan-title"],
-    section[aria-labelledby="plan-preview-title"],
-    section[aria-labelledby="daily-briefing-title"]
-  ) {
-    margin-top: 12px !important;
-    padding: 10px 0 0 !important;
-  }
-
-  .today-view .section-heading {
-    min-height: 28px !important;
-    padding: 0 0 5px !important;
-  }
-
-  .today-view .timeline-item,
-  .today-view > section[aria-labelledby="today-todo-title"] li {
-    min-height: 52px !important;
-  }
 
   /* To Do: one filter row and one list. Search expands only when requested. */
   [data-todo-header="true"] {
@@ -1467,14 +1340,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* Inbox: title then queue. */
-  .inbox-view .view-intro {
-    display: none !important;
-  }
-
-  .inbox-view .inbox-list > li {
-    min-height: 54px !important;
-    padding: 9px 0 !important;
-  }
 
   /* Settings: headings + grouped rows; explanatory cards lose emphasis. */
   .settings-view .view-header p,
@@ -1713,16 +1578,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
     --lifeos-ui-control: 40px;
   }
 
-  html[data-lifeos-standalone="true"] :where(
-    .today-view,
-    [data-todo-view="true"],
-    .inbox-view,
-    .settings-view
-  ) {
-    width: min(100%, 880px) !important;
-    margin-inline: auto !important;
-  }
-
   html[data-lifeos-standalone="true"] nav[aria-label="Primary navigation"] {
     min-height: 56px !important;
     max-width: 460px !important;
@@ -1793,10 +1648,8 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   html[data-lifeos-desktop-web="true"] .day-strip,
-  html[data-lifeos-desktop-web="true"] .focus-strip,
-  html[data-lifeos-desktop-web="true"] .today-view .timeline-section,
-  html[data-lifeos-desktop-web="true"] .today-view .task-section,
-  html[data-lifeos-desktop-web="true"] .settings-section {
+html[data-lifeos-desktop-web="true"] .focus-strip,
+html[data-lifeos-desktop-web="true"] .settings-section {
     border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -1890,12 +1743,11 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* One quiet large-title language across every primary PWA destination. */
-  html[data-lifeos-standalone="true"] .today-view .view-header h1,
   html[data-lifeos-standalone="true"] [data-todo-view="true"] > header h1,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1,
-  html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong,
-  html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1,
-  html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
+html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1,
+html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong,
+html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1,
+html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
     font-size: 28px !important;
     font-weight: 720 !important;
     line-height: 1 !important;
@@ -1929,15 +1781,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
     box-shadow: none !important;
   }
 
-  html[data-lifeos-standalone="true"] :where(
-    .settings-section,
-    .today-view > section,
-    [data-todo-view="true"] article,
-    [data-week-calendar="true"] section
-  ) {
-    box-shadow: none !important;
-  }
-
   /* Bottom navigation is a utility, not a visual feature. */
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) {
     min-height: 54px !important;
@@ -1961,163 +1804,11 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* TODAY --------------------------------------------------------------- */
-  html[data-lifeos-standalone="true"] .today-view {
-    gap: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header {
-    min-height: 46px !important;
-    padding-bottom: 4px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header [class*="headerActions"] {
-    gap: 3px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header .add-button {
-    width: 34px !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 50% !important;
-    background: transparent !important;
-    color: var(--green) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header .add-button span {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-strip {
-    min-height: 44px !important;
-    margin: 0 -2px 5px !important;
-    padding: 0 2px 6px !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
-    min-height: 40px !important;
-    border-radius: 8px !important;
-  }
 
   /* Empty task and empty timeline sections add information without value. */
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"]:has([class*="todoEmpty"]),
-  html[data-lifeos-standalone="true"] .today-view section.timeline-section:has(.empty-line),
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="daily-briefing-title"][data-attention="false"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] {
-    margin: 5px 0 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--lifeos-ui-divider) !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoTitleIcon"],
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoTitleCopy"] > span,
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoHeader"] > span > button:first-child {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoHeader"] {
-    min-height: 38px !important;
-    padding: 0 0 4px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] h2 {
-    font-size: 14px !important;
-    font-weight: 650 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="today-todo-title"] [class*="todoAdd"] {
-    min-height: 30px !important;
-    padding: 0 7px !important;
-    border: 0 !important;
-    background: transparent !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .section-heading {
-    min-height: 26px !important;
-    padding: 0 0 4px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .section-heading > span,
-  html[data-lifeos-standalone="true"] .today-view .timeline-item .type-label {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .section-heading h2 {
-    font-size: 14px !important;
-    font-weight: 650 !important;
-  }
 
   /* Coordinator rests as one input. Advanced voice controls remain available
      while the composer is focused instead of occupying the page permanently. */
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] {
-    margin: 10px 0 2px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] > div:first-child > div:first-child {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] > div:first-child {
-    min-height: 0 !important;
-    margin: 0 !important;
-    justify-content: flex-end !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] > [aria-label="Voice options"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"]:has(form:focus-within) > [aria-label="Voice options"] {
-    display: flex !important;
-    min-height: 30px !important;
-    margin: 0 0 6px !important;
-    gap: 4px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] [aria-label="Voice options"] button {
-    min-height: 28px !important;
-    padding: 4px 7px !important;
-    border-radius: 8px !important;
-    font-size: 9px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] [aria-label="Voice options"] small {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
-    border: 1px solid var(--lifeos-ui-divider) !important;
-    border-radius: 14px !important;
-    background: var(--lifeos-ui-surface) !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="daily-briefing-title"][data-attention="true"] {
-    margin: 8px 0 0 !important;
-    padding: 7px 0 !important;
-    border: 0 !important;
-    border-top: 1px solid var(--lifeos-ui-divider) !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-  }
 
   /* TO DO --------------------------------------------------------------- */
   html[data-lifeos-standalone="true"] [data-todo-view="true"] > header h1 {
@@ -2212,11 +1903,10 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* INBOX + SETTINGS ---------------------------------------------------- */
-  html[data-lifeos-standalone="true"] .inbox-view .view-intro,
   html[data-lifeos-standalone="true"] .settings-view .view-header p,
-  html[data-lifeos-standalone="true"] .settings-view [class*="settingsSectionHeading"] p,
-  html[data-lifeos-standalone="true"] .settings-view [class*="preferenceNote"],
-  html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
+html[data-lifeos-standalone="true"] .settings-view [class*="settingsSectionHeading"] p,
+html[data-lifeos-standalone="true"] .settings-view [class*="preferenceNote"],
+html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
     display: none !important;
   }
 
@@ -2417,23 +2107,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   html[data-lifeos-standalone="true"] .mobile-quick-add {
     display: none !important;
   }
-
-  html[data-lifeos-standalone="true"] :where(
-    .today-view .view-header h1,
-    [data-todo-view="true"] > header h1,
-    [data-week-calendar="true"] > header h1
-  ) {
-    font-size: 30px !important;
-  }
-
-  html[data-lifeos-standalone="true"] :where(
-    .settings-section,
-    .today-view > section,
-    [data-todo-view="true"] article,
-    [data-week-calendar="true"] section
-  ) {
-    box-shadow: none !important;
-  }
 }
 
 /* ===== mobile-primary-ui.css ===== */
@@ -2472,26 +2145,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* Shared primary-screen title rhythm. */
-  html[data-lifeos-standalone="true"] :is(
-    .today-view .view-header,
-    [data-todo-view="true"] > header,
-    [data-week-calendar="true"] > header
-  ) {
-    min-height: 44px !important;
-    margin: 0 !important;
-    padding: 0 0 5px !important;
-  }
-
-  html[data-lifeos-standalone="true"] :is(
-    .today-view .view-header h1,
-    [data-todo-view="true"] > header h1,
-    [data-week-calendar="true"] > header h1
-  ) {
-    color: var(--ink) !important;
-    font-size: 27px !important;
-    font-weight: 700 !important;
-    letter-spacing: -.04em !important;
-  }
 
   /* Bottom navigation: one restrained glass surface with a draggable soft selector. */
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) {
@@ -2543,104 +2196,8 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   }
 
   /* TODAY ---------------------------------------------------------------- */
-  html[data-lifeos-standalone="true"] .today-view {
-    gap: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-strip {
-    min-height: 42px !important;
-    margin: 0 0 9px !important;
-    padding: 0 0 7px !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--lifeos-primary-divider) !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
-    min-height: 38px !important;
-    border: 0 !important;
-    border-radius: 9px !important;
-    background: transparent !important;
-    color: var(--ink-soft) !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip strong {
-    color: var(--ink) !important;
-    font-weight: 680 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] {
-    background: color-mix(in srgb, var(--green-soft) 72%, transparent) !important;
-    color: var(--green) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] strong {
-    width: 30px !important;
-    height: 30px !important;
-    display: grid !important;
-    place-items: center !important;
-    border-radius: 50% !important;
-    background: var(--green) !important;
-    color: white !important;
-  }
 
   /* The coordinator is one compact input, not a hero card. */
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] {
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
-    min-height: 56px !important;
-    padding: 5px 6px 5px 12px !important;
-    border: 1px solid rgba(255, 255, 255, .11) !important;
-    border-radius: 14px !important;
-    background: var(--lifeos-primary-surface) !important;
-    box-shadow: 0 2px 8px rgba(255, 255, 255, .035) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div:focus-within {
-    border-color: color-mix(in srgb, var(--green) 32%, var(--line)) !important;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 7%, transparent) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea) {
-    min-height: 40px !important;
-    padding-block: 7px !important;
-    color: var(--ink) !important;
-    font-size: 15px !important;
-    line-height: 1.25 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea)::placeholder {
-    color: color-mix(in srgb, var(--ink-soft) 68%, transparent) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button {
-    width: 38px !important;
-    min-width: 38px !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 50% !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button:first-of-type {
-    background: var(--lifeos-primary-neutral-fill) !important;
-    color: var(--ink) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button:last-of-type {
-    background: var(--green) !important;
-    color: white !important;
-  }
 
   /* TO DO ---------------------------------------------------------------- */
   html[data-lifeos-standalone="true"] [data-todo-toolbar="true"] {
@@ -2884,25 +2441,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
     scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
   }
 
-  html[data-lifeos-standalone="true"] :is(
-    .today-view button,
-    [data-todo-view="true"] button,
-    [data-week-calendar="true"] > header button,
-    [data-week-calendar="true"] [aria-label="Week view mode"] button
-  ) {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html[data-lifeos-standalone="true"] :is(
-    .today-view button,
-    [data-todo-view="true"] button,
-    [data-week-calendar="true"] > header button,
-    [data-week-calendar="true"] [aria-label="Week view mode"] button
-  ):active {
-    transform: scale(.96);
-    transition-duration: 90ms !important;
-  }
-
   /* --------------------------------------------------------------------- */
   /* Bottom navigation                                                     */
   /* --------------------------------------------------------------------- */
@@ -2960,195 +2498,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
   /* --------------------------------------------------------------------- */
   /* Today                                                                 */
   /* --------------------------------------------------------------------- */
-
-  html[data-lifeos-standalone="true"] .today-view {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .view-header {
-    order: -3;
-    min-height: 84px !important;
-    align-items: flex-end !important;
-    padding: 4px 0 12px !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header .eyebrow {
-    display: block !important;
-    margin: 0 0 5px !important;
-    color: var(--green) !important;
-    font-size: 15px !important;
-    font-weight: 720 !important;
-    letter-spacing: -.01em !important;
-    text-transform: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header h1 {
-    margin: 0 !important;
-    color: var(--ink) !important;
-    font-size: clamp(38px, 11vw, 46px) !important;
-    font-weight: 735 !important;
-    line-height: .98 !important;
-    letter-spacing: -.055em !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .today-date-default {
-    display: inline !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .today-date-phone {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .view-header [class*="headerActions"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .day-strip {
-    order: -2;
-    width: calc(100% + (var(--lifeos-mobile-gutter) * 2)) !important;
-    min-height: 92px !important;
-    position: relative !important;
-    top: auto !important;
-    display: flex !important;
-    gap: 10px !important;
-    margin: 0 calc(var(--lifeos-mobile-gutter) * -1) 12px !important;
-    padding: 4px var(--lifeos-mobile-gutter) 10px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--lifeos-mobile-gutter);
-    scrollbar-width: none;
-    touch-action: pan-x pan-y;
-    overscroll-behavior-inline: contain;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > .day-strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip {
-    width: auto !important;
-    min-width: 72px !important;
-    min-height: 78px !important;
-    flex: 0 0 72px !important;
-    display: grid !important;
-    grid-template-rows: 18px 32px 8px !important;
-    place-items: center !important;
-    align-content: center !important;
-    gap: 2px !important;
-    padding: 8px 6px !important;
-    border: 1px solid var(--lifeos-mobile-border) !important;
-    border-radius: 18px !important;
-    background: var(--surface) !important;
-    color: var(--ink-soft) !important;
-    box-shadow: var(--lifeos-mobile-shadow) !important;
-    scroll-snap-align: center;
-    scroll-snap-stop: normal;
-    transition: transform 120ms ease, background 150ms ease, color 150ms ease, border-color 150ms ease !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip span {
-    font-size: 10px !important;
-    font-weight: 680 !important;
-    letter-spacing: .055em !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip strong {
-    width: auto !important;
-    height: auto !important;
-    display: block !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    color: var(--ink) !important;
-    font-size: 25px !important;
-    font-weight: 690 !important;
-    line-height: 1 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] {
-    border-color: var(--green) !important;
-    background: var(--green) !important;
-    color: white !important;
-    box-shadow: 0 6px 15px rgba(16, 81, 63, .16) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] :is(span, strong) {
-    color: white !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip i {
-    position: static !important;
-    width: 5px !important;
-    height: 5px !important;
-    border-radius: 50% !important;
-    background: color-mix(in srgb, var(--green) 68%, transparent) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view .day-chip[data-selected="true"] i {
-    background: rgba(10, 10, 10,.88) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="coordinator-title"] {
-    order: -1;
-    margin: 0 0 14px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view > section[aria-labelledby="coordinator-title"] > form {
-    position: sticky;
-    top: max(7px, env(safe-area-inset-top));
-    z-index: 16;
-    padding: 3px 0;
-    background: linear-gradient(to bottom, var(--paper) 72%, color-mix(in srgb, var(--paper) 90%, transparent));
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form > div {
-    min-height: 72px !important;
-    padding: 8px 8px 8px 15px !important;
-    border: 1px solid var(--lifeos-mobile-border) !important;
-    border-radius: 18px !important;
-    background: var(--surface) !important;
-    box-shadow: var(--lifeos-mobile-shadow) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] :is(input, textarea) {
-    min-height: 48px !important;
-    padding-block: 10px !important;
-    color: var(--ink) !important;
-    font-size: 16px !important;
-    line-height: 1.25 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button {
-    width: 48px !important;
-    min-width: 48px !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 50% !important;
-    transition: transform 100ms ease, background 120ms ease !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button:first-of-type {
-    background: var(--lifeos-mobile-fill) !important;
-    color: var(--ink) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .today-view section[aria-labelledby="coordinator-title"] form button:last-of-type {
-    background: var(--green) !important;
-    color: white !important;
-  }
 
   /* --------------------------------------------------------------------- */
   /* To Do                                                                 */
@@ -3771,7 +3120,6 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
     --lifeos-mobile-gutter: 14px;
   }
 
-  html[data-lifeos-standalone="true"] .today-view .day-chip,
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"] {
     min-width: 68px !important;
     flex-basis: 68px !important;
@@ -3779,10 +3127,9 @@ section[aria-label="More destinations"] > div:last-child > button:last-child {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-lifeos-standalone="true"] .today-view .day-chip,
   html[data-lifeos-standalone="true"] [data-todo-task="true"] > *,
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"],
-  html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) > span:first-child {
+html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"],
+html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) > span:first-child {
     transition: none !important;
     scroll-behavior: auto !important;
   }

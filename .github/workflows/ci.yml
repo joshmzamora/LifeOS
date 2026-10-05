@@ -1,8 +1,7 @@
 name: CI
 
-# Hosted-runner minutes are intentionally opt-in. Normal feature branches, PRs,
-# and merges do not start GitHub Actions. Run this workflow manually when a
-# hosted production validation is worth the monthly Actions usage.
+# Validate main updates and explicit manual runs. Feature branches and PRs
+# do not independently start hosted runs.
 on:
   push:
     branches: [main]

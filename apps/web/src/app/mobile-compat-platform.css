@@ -240,42 +240,6 @@
      bar, much closer to native transient feedback than a document-flow banner.
      It stays persistent until LifeOS or the user dismisses it so exact Undo is
      never weakened for appearance alone. */
-  html[data-lifeos-standalone="true"] .workspace > .change-receipt {
-    width: auto;
-    max-width: min(520px, calc(100vw - 24px));
-    min-height: 52px;
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(94px + env(safe-area-inset-bottom));
-    z-index: 38;
-    margin: 0 auto;
-    padding: 8px 8px 8px 14px;
-    border-color: rgba(255, 255, 255, 0.6);
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--surface) 76%, transparent);
-    box-shadow:
-      0 14px 40px rgba(25, 32, 30, 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(24px) saturate(165%);
-    -webkit-backdrop-filter: blur(24px) saturate(165%);
-    animation: lifeos-native-toast-in 360ms cubic-bezier(.2,.9,.2,1.08) both;
-  }
-
-  html[data-lifeos-standalone="true"] .workspace > .change-receipt ~ .change-receipt {
-    bottom: calc(156px + env(safe-area-inset-bottom));
-  }
-
-  html[data-lifeos-standalone="true"] .workspace > .change-receipt button {
-    min-height: 34px;
-    border-radius: 11px;
-    background: color-mix(in srgb, var(--paper) 32%, transparent);
-  }
-
-  html[data-lifeos-standalone="true"] .workspace > .change-receipt .change-receipt-close {
-    width: 34px;
-    background: transparent;
-  }
 
   html[data-lifeos-standalone="true"] .error-banner,
   html[data-lifeos-standalone="true"] .connection-banner {
@@ -290,17 +254,6 @@
 
   /* A modal or software keyboard should own the foreground. The receipt waits
      behind it instead of competing with the current task. */
-  html[data-lifeos-standalone="true"] .app-shell:has(.sheet-backdrop) .workspace > .change-receipt,
-  html[data-lifeos-standalone="true"] .app-shell:has(
-      input:focus,
-      textarea:focus,
-      select:focus,
-      [contenteditable="true"]:focus
-    ) .workspace > .change-receipt {
-    transform: translate3d(0, 18px, 0) scale(.96);
-    opacity: 0;
-    pointer-events: none;
-  }
 
   /* When an editor owns focus, let the keyboard become the primary bottom
      surface instead of stacking a web-style tab bar and floating action above
@@ -355,19 +308,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   html[data-lifeos-standalone="true"] .app-loading .brand-mark,
-  html[data-lifeos-standalone="true"] .app-loading p,
-  html[data-lifeos-standalone="true"] .workspace > .change-receipt,
-  html[data-lifeos-standalone="true"] .add-sheet::before,
-  html[data-lifeos-standalone="true"] .add-sheet .field input,
-  html[data-lifeos-standalone="true"] .add-sheet .field select,
-  html[data-lifeos-standalone="true"] .add-sheet .field textarea,
-  html[data-lifeos-standalone="true"] .app-shell:has(
+html[data-lifeos-standalone="true"] .app-loading p,
+html[data-lifeos-standalone="true"] .add-sheet::before,
+html[data-lifeos-standalone="true"] .add-sheet .field input,
+html[data-lifeos-standalone="true"] .add-sheet .field select,
+html[data-lifeos-standalone="true"] .add-sheet .field textarea,
+html[data-lifeos-standalone="true"] .app-shell:has(
       input:focus,
       textarea:focus,
       select:focus,
       [contenteditable="true"]:focus
     ) .mobile-nav-wrap,
-  html[data-lifeos-standalone="true"] .app-shell:has(
+html[data-lifeos-standalone="true"] .app-shell:has(
       input:focus,
       textarea:focus,
       select:focus,
@@ -609,9 +561,8 @@
     box-shadow: 0 6px 16px rgba(54, 54, 54, .24), inset 0 1px 0 rgba(255,255,255,.35);
   }
 
-  html[data-lifeos-standalone="true"] .change-receipt,
   html[data-lifeos-standalone="true"] .connection-banner,
-  html[data-lifeos-standalone="true"] .error-banner {
+html[data-lifeos-standalone="true"] .error-banner {
     border: 1px solid var(--app-glass-line);
     border-radius: 18px;
     background: var(--app-glass-strong);
@@ -775,12 +726,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   html[data-lifeos-standalone="true"] .view,
-  html[data-lifeos-standalone="true"] .mobile-quick-add,
-  html[data-lifeos-standalone="true"] .sheet-backdrop,
-  html[data-lifeos-standalone="true"] .add-sheet,
-  html[data-lifeos-standalone="true"] .change-receipt,
-  html[data-lifeos-standalone="true"] .connection-banner,
-  html[data-lifeos-standalone="true"] .error-banner {
+html[data-lifeos-standalone="true"] .mobile-quick-add,
+html[data-lifeos-standalone="true"] .sheet-backdrop,
+html[data-lifeos-standalone="true"] .add-sheet,
+html[data-lifeos-standalone="true"] .connection-banner,
+html[data-lifeos-standalone="true"] .error-banner {
     animation: none !important;
   }
 }
@@ -1525,21 +1475,6 @@
 
   /* iOS-style press feedback: immediate opacity response without fighting the
      transforms used by sheets, nav scrubbing, or task completion controls. */
-  html[data-lifeos-standalone="true"] :where(
-      .add-button,
-      .button-primary,
-      .button-secondary,
-      .kind-switch button,
-      .sheet-header > button,
-      .scheduling-type > button,
-      .form-actions button,
-      .quiet-empty button,
-      .connection-banner button,
-      .change-receipt button
-    ):active {
-    opacity: .68;
-    transition-duration: 45ms;
-  }
 
   html[data-lifeos-standalone="true"] .mobile-quick-add:active {
     transform: scale(.91);

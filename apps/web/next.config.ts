@@ -7,7 +7,7 @@ if (process.env.NODE_ENV === "development") {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@lifeos/core", "@lifeos/import", "@lifeos/scheduler"],
+  transpilePackages: ["@lifeos/core", "@lifeos/scheduler"],
 };
 
 export default nextConfig;

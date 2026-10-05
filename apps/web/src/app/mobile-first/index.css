@@ -1,4 +1,0 @@
-/* LifeOS phone UI entrypoint. Structural layout, refinement, and polish now
- * live in one canonical stylesheet so import order cannot create a second
- * mobile ownership layer. */
-@import "../mobile-first.css";

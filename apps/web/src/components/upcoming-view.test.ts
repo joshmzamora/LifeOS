@@ -1,17 +1,14 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
-}
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("Upcoming calendar view", () => {
   it("keeps Upcoming as a separate discovery calendar under Calendar", () => {
     const view = read("./upcoming-view.tsx");
     const calendar = read("./upcoming-calendar-view.tsx");
     const navigation = read("./navigation.tsx");
-    const utdHub = read("./lifeos-four-part-shell.tsx");
+    const utdHub = read("./utd-hub.tsx");
 
     expect(view).toContain("UpcomingCalendarView");
     expect(calendar).toContain("UPCOMING_PREVIEW_CACHE");

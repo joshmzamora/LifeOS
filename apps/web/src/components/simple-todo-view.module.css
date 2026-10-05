@@ -909,9 +909,6 @@
   outline-offset: 2px;
 }
 
-@media (hover: hover) and (pointer: fine) {
-}
-
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"] body .workspace) .view {
     padding-bottom: 16px !important;
