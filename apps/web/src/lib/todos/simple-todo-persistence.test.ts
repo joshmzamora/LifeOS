@@ -7,6 +7,8 @@ import {
   readTodoTab,
   writeCustomTodoCourses,
   writeTodoTab,
+  readPersonalTodoLists,
+  writePersonalTodoLists,
 } from "./simple-todo-persistence";
 
 class MemoryStorage implements Storage {
@@ -21,6 +23,16 @@ class MemoryStorage implements Storage {
 }
 
 describe("simple todo persistence", () => {
+  it("round-trips named personal lists and rejects corrupt saved metadata", () => {
+    const storage = new MemoryStorage();
+    writePersonalTodoLists(storage, ["  Work  ", "Work", "Shopping"]);
+    expect(readPersonalTodoLists(storage)).toEqual(["Work", "Shopping"]);
+    storage.setItem("lifeos.simple-todo.personal-lists.v1", '[null, 3, "", "Valid"]');
+    expect(readPersonalTodoLists(storage)).toEqual(["Valid"]);
+    storage.setItem("lifeos.simple-todo.personal-lists.v1", '{');
+    expect(readPersonalTodoLists(storage)).toEqual([]);
+  });
+
   it("normalizes removed legacy tabs to Tasks", () => {
     const storage = new MemoryStorage();
 

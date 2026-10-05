@@ -1,6 +1,6 @@
 import type { Task } from "@lifeos/core";
 
-export type TodoList = "personal" | `academic:${string}`;
+export type TodoList = "personal" | `personal:${string}` | `academic:${string}`;
 type TodoDueState = "overdue" | "today" | "upcoming" | "none";
 
 const TODO_LIST_PREFIX = "LifeOS list: ";
@@ -16,6 +16,7 @@ const PRIORITY_WEIGHT: Record<Task["priority"], number> = {
 
 interface TodoTaskModel {
   personal: Task[];
+  personalLists: Map<string, Task[]>;
   academic: Map<string, Task[]>;
   completed: Task[];
   openCount: number;
@@ -33,7 +34,33 @@ export function todoTaskList(task: Task): TodoList | null {
 
   const value = line.slice(TODO_LIST_PREFIX.length).trim();
   if (value === "personal") return "personal";
-  return value.startsWith("academic:") ? value as `academic:${string}` : null;
+  if (/^(academic|personal):.+$/.test(value)) return value as TodoList;
+  return null;
+}
+
+export function personalTodoList(name: string): TodoList {
+  return `personal:${encodeURIComponent(name.trim())}`;
+}
+
+export function personalTodoListName(list: `personal:${string}`): string {
+  const name = list.slice("personal:".length);
+  try { return decodeURIComponent(name); } catch { return name; }
+}
+
+/** Recover populated lists from synced task markers when local list preferences are missing. */
+export function personalTodoListNames(tasks: Task[], savedNames: string[]): string[] {
+  const names = new Set(savedNames);
+  for (const task of tasks) {
+    const list = todoTaskList(task);
+    if (list?.startsWith("personal:")) names.add(personalTodoListName(list as `personal:${string}`));
+  }
+  return [...names];
+}
+
+export function todoTasksInList(model: TodoTaskModel, list: TodoList): Task[] {
+  if (list === "personal") return model.personal;
+  if (list.startsWith("personal:")) return model.personalLists.get(list.slice("personal:".length)) ?? [];
+  return model.academic.get(list.slice("academic:".length)) ?? [];
 }
 
 function todoTaskOrder(task: Task): number | null {
@@ -110,6 +137,7 @@ function sortTodoTasks(tasks: Task[]): Task[] {
  */
 export function buildTodoTaskModel(tasks: Task[]): TodoTaskModel {
   const personal: Task[] = [];
+  const personalLists = new Map<string, Task[]>();
   const academic = new Map<string, Task[]>();
   const completed: Task[] = [];
   let openCount = 0;
@@ -132,6 +160,15 @@ export function buildTodoTaskModel(tasks: Task[]): TodoTaskModel {
       continue;
     }
 
+    if (list.startsWith("personal:")) {
+      const id = list.slice("personal:".length);
+      const items = personalLists.get(id) ?? [];
+      items.push(task);
+      personalLists.set(id, items);
+      personalOpenCount += 1;
+      continue;
+    }
+
     const courseId = list.slice("academic:".length);
     const courseTasks = academic.get(courseId) ?? [];
     courseTasks.push(task);
@@ -140,6 +177,7 @@ export function buildTodoTaskModel(tasks: Task[]): TodoTaskModel {
   }
 
   personal.sort(compareTodoTasks);
+  for (const [id, items] of personalLists) personalLists.set(id, sortTodoTasks(items));
   for (const [courseId, courseTasks] of academic) {
     academic.set(courseId, sortTodoTasks(courseTasks));
   }
@@ -148,6 +186,7 @@ export function buildTodoTaskModel(tasks: Task[]): TodoTaskModel {
 
   return {
     personal,
+    personalLists,
     academic,
     completed,
     openCount,

@@ -6,6 +6,9 @@ import {
   todoListMarker,
   todoPlacedNotes,
   todoTaskList,
+  personalTodoList,
+  personalTodoListNames,
+  todoTasksInList,
 } from "./simple-todo-model";
 
 function task(id: string, patch: Partial<Task> = {}): Task {
@@ -22,6 +25,19 @@ function task(id: string, patch: Partial<Task> = {}): Task {
 }
 
 describe("simple todo model", () => {
+  it("keeps named personal lists separate and recovers their names from synced tasks", () => {
+    const list = personalTodoList("  Work & research 🛠  ");
+    const tasks = [task("default"), task("work", { notes: todoListMarker(list) }), task("done", { notes: todoListMarker(list), completed: true })];
+    const model = buildTodoTaskModel(tasks);
+    expect(model.personal.map(item => item.id)).toEqual(["default"]);
+    expect(todoTasksInList(model, list).map(item => item.id)).toEqual(["work"]);
+    expect(model.personalOpenCount).toBe(2);
+    expect(model.openCount).toBe(2);
+    expect(model.completed.map(item => item.id)).toEqual(["done"]);
+    expect(personalTodoListNames(tasks, ["Shopping"])).toEqual(["Shopping", "Work & research 🛠"]);
+    expect(todoTaskList(task("empty", { notes: "LifeOS list: personal:" }))).toBeNull();
+  });
+
   it("keeps unmarked legacy tasks personal and recognizes academic lists", () => {
     expect(todoTaskList(task("plain"))).toBe("personal");
     expect(todoTaskList(task("personal", { notes: todoListMarker("personal") }))).toBe("personal");
