@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 function read(relativeUrl: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8");
+  return readFileSync(fileURLToPath(new URL(relativeUrl, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
 }
 
 function mobileCss(): string {
