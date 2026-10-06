@@ -44,18 +44,18 @@
   width: 100%;
 }
 
-.four-part-shell[data-embedded="true"] {
+.utd-campus-shell[data-embedded="true"] {
   min-height: 0;
   background: transparent;
 }
 
-.four-part-shell[data-embedded="true"] .four-part-main {
+.utd-campus-shell[data-embedded="true"] .utd-campus-main {
   min-height: 0;
   margin-left: 0;
   padding: 0 0 72px;
 }
 
-.four-part-shell[data-embedded="true"] .four-part-content {
+.utd-campus-shell[data-embedded="true"] .utd-campus-content {
   min-height: 420px;
 }
 
