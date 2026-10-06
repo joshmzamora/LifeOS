@@ -87,10 +87,6 @@ body .workspace .week-view [class*="timedEvent"] strong {
   color: inherit;
 }
 
-body .workspace .week-view [class*="dayStrip"] {
-  background: var(--paper);
-}
-
 body .workspace .week-view [class*="dayTab"][data-today="true"] > strong {
   color: var(--lifeos-on-accent);
   box-shadow: none;
