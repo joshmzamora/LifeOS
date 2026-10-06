@@ -1544,20 +1544,9 @@ body .workspace button[data-category] { border-left: 3px solid var(--category-co
   body .workspace .lifeos-filters > button { min-height: 44px; }
   .sheet-header button, .form-actions button { min-height: 44px; min-width: 44px; }
 }
-@media (max-width: 600px) {
-  body .week-native-event-preview { position: fixed !important; inset: auto 0 0 !important; width: 100% !important; max-width: none !important; max-height: 80dvh; overflow-y: auto; border-radius: 20px 20px 0 0 !important; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)) !important; }
-  .week-native-event-preview button { min-height: 44px; min-width: 44px; }
-  .calendar-key { gap: 10px; }
-  .calendar-key small { width: 100%; margin: 0; }
-}
-
 body dialog.lifeos-modal-sheet { position: fixed !important; inset: 0 !important; display: block; width: min(560px, calc(100% - 32px)) !important; min-height: 0 !important; height: fit-content !important; max-height: calc(100dvh - 32px) !important; margin: auto !important; padding: 20px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--surface); transform: none !important; }
 body dialog.lifeos-modal-sheet:not([open]) { display: none; }
 .lifeos-modal-sheet::backdrop { background: rgb(0 0 0 / .35); }
-@media (max-width: 600px) {
-  body dialog.lifeos-modal-sheet { inset: auto 0 0 !important; width: 100% !important; max-width: none; max-height: 90dvh !important; margin: 0 !important; border-radius: 20px 20px 0 0 !important; padding-bottom: max(20px, env(safe-area-inset-bottom)) !important; }
-}
-
 /* Section changes reveal retained content directly, without fade-in flashes. */
 body .workspace :is(.view, .four-part-content, .rcw-panel, .utd-hours-panel, .dhw-panel) { animation: none !important; }
 
