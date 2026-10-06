@@ -150,12 +150,18 @@
   }
 
   .connection-banner,
-.error-banner {
+  .error-banner {
     margin: 0 0 8px;
     padding: 8px 10px;
     border-radius: 10px;
     font-size: 11px;
     line-height: 1.35;
+  }
+
+  .connection-banner button,
+  .error-banner button {
+    min-height: var(--m-touch);
+    touch-action: manipulation;
   }
 
   /* ---------------------------------------------------------------------- */
