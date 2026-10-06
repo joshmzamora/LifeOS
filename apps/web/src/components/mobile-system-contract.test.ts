@@ -15,6 +15,14 @@ describe("mobile presentation contract", () => {
       "mobile-calendar-refinement.css",
       "mobile-calendar-focus.css",
       "responsive-presentation.css",
+      "mobile-compat-platform.css",
+      "mobile-compat-shell.css",
+      "mobile-compat-features.css",
+      "mobile-compat-native-features.css",
+      "mobile-compat-pwa.css",
+      "mobile-compat-overlays.css",
+      "mobile-minimal-content.css",
+      "mobile-dining-accessibility.css",
     ]) {
       expect(page).not.toContain(obsolete);
       expect(globalUi).not.toContain(obsolete);
@@ -37,20 +45,17 @@ describe("mobile presentation contract", () => {
     expect(css).toContain("min-height: 59px !important;");
   });
 
-  it("keeps mobile add-sheet actions touch-safe", () => {
-    const css = read("../app/mobile-first.css") + read("../app/mobile-compat-native-features.css");
+  it("keeps mobile add-sheet actions touch-safe in the canonical mobile owner", () => {
+    const css = read("../app/mobile-first.css");
     const cancelButton = css.indexOf(
       'html body .app-shell .add-sheet .sheet-header > button {',
     );
-    const deleteButton = css.indexOf(
-      'html[data-lifeos-standalone="true"] .add-sheet .form-actions button[class*="deleteButton"] {',
-    );
 
     expect(cancelButton).toBeGreaterThan(-1);
-    expect(css.slice(cancelButton, cancelButton + 280)).toContain("height: 44px !important;");
-    expect(css.slice(cancelButton, cancelButton + 280)).toContain("min-height: 44px !important;");
-    expect(deleteButton).toBeGreaterThan(-1);
-    expect(css.slice(deleteButton, deleteButton + 220)).toContain("min-height: 44px;");
+    expect(css.slice(cancelButton, cancelButton + 360)).toContain("height: 44px !important;");
+    expect(css.slice(cancelButton, cancelButton + 360)).toContain("min-height: 44px !important;");
+    expect(css).toContain(".add-sheet .form-actions button { min-height: 48px;");
+    expect(css).toContain("--ios27-sheet-radius: 28px;");
   });
 
   it("does not restore the standalone viewport repair and reload loop", () => {
