@@ -140,7 +140,6 @@ html[data-lifeos-theme="dark"] [class*="backupActions"] button:not(:first-child)
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme="dark"] .architecture-notes > div,
 html[data-lifeos-theme="dark"] [class*="routineList"] > li,
 html[data-lifeos-theme="dark"] [class*="routineEmpty"] {
   border-color: var(--line) !important;
