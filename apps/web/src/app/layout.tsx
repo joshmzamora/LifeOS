@@ -6,7 +6,6 @@ import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
 import "./globals.css";
 import "./lifeos-ui.css";
-import "./mobile-dining-accessibility.css";
 
 const APPEARANCE_INIT = `(() => {
   try {
