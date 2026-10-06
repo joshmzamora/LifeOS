@@ -1,19 +1,32 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MobileInstallGate } from "./ios-install-prompt";
 
-describe("mobile installation gate", () => {
-  it("renders installation-only guidance without a browser bypass", () => {
-    const html = renderToStaticMarkup(createElement(MobileInstallGate));
+vi.mock("@/lib/pwa/ios-install", () => ({ isAppleMobileDevice: () => true }));
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain('aria-modal="true"');
-    expect(html).toContain('tabindex="-1"');
-    expect(html).toContain("Install LifeOS");
-    expect(html).toContain("Add it to your device");
-    expect(html).toContain("Install app or Add to Home Screen");
-    expect(html).not.toContain("Use in Safari");
-    expect(html).not.toContain("Continue in browser");
+describe("optional mobile installation help", () => {
+  it("leaves Safari usable and opens and closes help only on request", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => root.render(createElement(MobileInstallGate)));
+      expect(host.querySelector("dialog")?.open).toBe(false);
+      await act(async () => window.dispatchEvent(new Event("lifeos:open-install")));
+      expect(host.querySelector("dialog")?.open).toBe(true);
+      expect(host.querySelectorAll("li")).toHaveLength(3);
+      expect(host.textContent).toContain("keep using LifeOS in your browser");
+      await act(async () => [...host.querySelectorAll("button")].find(button => button.textContent === "Done")!.click());
+      expect(host.querySelector("dialog")?.open).toBe(false);
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+    }
   });
 });

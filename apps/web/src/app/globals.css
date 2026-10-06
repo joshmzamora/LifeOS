@@ -25,7 +25,6 @@
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--paper); -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
-html[data-lifeos-mobile-browser="true"] .app-shell > :not([role="dialog"]), html[data-lifeos-mobile-browser="true"] .app-loading > :not([role="dialog"]) { display:none!important; }
 button,input,select,textarea { color:inherit;font:inherit; }
 button { touch-action:manipulation;-webkit-tap-highlight-color:transparent; }
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid rgba(255,255,255,.72);outline-offset:2px; }

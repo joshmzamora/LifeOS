@@ -1,9 +1,8 @@
 "use client";
 
-import { Check, Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isAppleMobileDevice } from "@/lib/pwa/ios-install";
-import { getWorkspaceId } from "@/lib/storage/workspace";
 import styles from "./ios-install-prompt.module.css";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -12,181 +11,61 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const APPLE_STEPS = [
-  ["Tap •••", "Open Safari's menu."],
-  ["Tap Share", "Choose Share."],
-  ["Add to Home Screen", "Tap View More first if you don't see it."],
-  ["Keep Open as Web App ON", "Leave the switch enabled."],
-  ["Tap Add", "Use Add in the top-right."],
-  ["Open LifeOS", "Launch it from your Home Screen."],
+  ["Open Share", "In Safari, open the Share menu."],
+  ["Add to Home Screen", "Choose Add to Home Screen and keep Open as Web App enabled if shown."],
+  ["Tap Add", "Then open LifeOS from its new icon."],
 ] as const;
 
-const FOCUSABLE_SELECTOR = [
-  "button:not([disabled])",
-  "a[href]",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
-
-function standaloneApp(): boolean {
-  return document.documentElement.dataset.lifeosStandalone === "true"
-    || window.matchMedia("(display-mode: standalone)").matches
-    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
-
+/** Optional installation help, opened from More. Safari can use the app directly. */
 export function MobileInstallGate() {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const [appleDevice, setAppleDevice] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    if (standaloneApp()) return;
-
-    const frame = window.requestAnimationFrame(() => {
-      setAppleDevice(isAppleMobileDevice({
-        userAgent: navigator.userAgent,
-        platform: navigator.platform,
-        maxTouchPoints: navigator.maxTouchPoints,
-      }));
-
-      try {
-        getWorkspaceId();
-      } catch {
-        // The install guide can still work even when browser storage is restricted.
-      }
-
-      if (document.documentElement.dataset.lifeosMobileBrowser === "true") {
-        dialogRef.current?.focus({ preventScroll: true });
-      }
-    });
-
+    function openGuide() {
+      setAppleDevice(isAppleMobileDevice({ userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints }));
+      setOpen(true);
+    }
     function captureInstallPrompt(event: Event) {
       event.preventDefault();
       setInstallPrompt(event as BeforeInstallPromptEvent);
     }
-
-    function markInstalled() {
-      setInstalled(true);
-      setInstallPrompt(null);
-    }
-
+    function installed() { setOpen(false); setInstallPrompt(null); }
+    window.addEventListener("lifeos:open-install", openGuide);
     window.addEventListener("beforeinstallprompt", captureInstallPrompt);
-    window.addEventListener("appinstalled", markInstalled);
+    window.addEventListener("appinstalled", installed);
     return () => {
-      window.cancelAnimationFrame(frame);
+      window.removeEventListener("lifeos:open-install", openGuide);
       window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
-      window.removeEventListener("appinstalled", markInstalled);
+      window.removeEventListener("appinstalled", installed);
     };
   }, []);
 
-  function keepFocusInDialog(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Tab") return;
-
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-      .filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true");
-
-    if (focusable.length === 0) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-
-    if (event.shiftKey && (active === first || active === dialog)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || active === dialog)) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
+  useEffect(() => {
+    const dialog = dialogRef.current!;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
   async function installApp() {
     if (!installPrompt) return;
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
-    if (choice.outcome === "accepted") setInstalled(true);
+    if (choice.outcome === "accepted") setOpen(false);
     setInstallPrompt(null);
   }
 
   return (
-    <div
-      ref={dialogRef}
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="mobile-install-title"
-      tabIndex={-1}
-      onKeyDown={keepFocusInDialog}
-    >
-      <div className={styles.stage}>
-        <div className={styles.brand} aria-hidden="true">
-          <span className={styles.appIcon}><i /></span>
-        </div>
-
-        <section className={styles.sheet}>
-          <span className={styles.handle} aria-hidden="true" />
-
-          {installed ? (
-            <div className={styles.completeState}>
-              <span><Check aria-hidden="true" size={24} /></span>
-              <h1 id="mobile-install-title">Installed</h1>
-              <p>Open LifeOS from your Home Screen.</p>
-            </div>
-          ) : appleDevice ? (
-            <>
-              <div className={styles.installHeading}>
-                <div>
-                  <p className={styles.eyebrow}>Install LifeOS</p>
-                  <h1 id="mobile-install-title">Add to Home Screen</h1>
-                </div>
-                <div className={styles.syncBadge}><Check aria-hidden="true" size={12} /> Workspace linked</div>
-              </div>
-
-              <ol className={styles.guideSteps} aria-label="How to install LifeOS">
-                {APPLE_STEPS.map(([label, detail], index) => (
-                  <li key={label}>
-                    <span className={styles.guideNumber}>{index + 1}</span>
-                    <span className={styles.guideCopy}>
-                      <strong>{label}</strong>
-                      <small>{detail}</small>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </>
-          ) : (
-            <>
-              <p className={styles.eyebrow}>Install LifeOS</p>
-              <h1 id="mobile-install-title">Add it to your device</h1>
-              {installPrompt ? (
-                <button className={styles.installButton} type="button" onClick={() => void installApp()}>
-                  <Download aria-hidden="true" size={19} /> Install
-                </button>
-              ) : (
-                <ol className={styles.steps}>
-                  <li>
-                    <span><Download aria-hidden="true" size={21} strokeWidth={1.8} /></span>
-                    <p><strong>Open your browser menu</strong><small>Choose Install app or Add to Home Screen.</small></p>
-                  </li>
-                  <li>
-                    <span><Check aria-hidden="true" size={21} strokeWidth={1.8} /></span>
-                    <p><strong>Confirm</strong><small>Then launch LifeOS from its new icon.</small></p>
-                  </li>
-                </ol>
-              )}
-            </>
-          )}
-        </section>
-      </div>
-    </div>
+    <dialog ref={dialogRef} className={styles.sheet} aria-labelledby="mobile-install-title" onClose={() => setOpen(false)}
+      onCancel={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <header><h2 id="mobile-install-title">Install LifeOS</h2><button type="button" aria-label="Close installation help" onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button></header>
+      <p>You can keep using LifeOS in your browser.</p>
+      {appleDevice ? <ol>{APPLE_STEPS.map(([label, detail]) => <li key={label}><strong>{label}</strong><span>{detail}</span></li>)}</ol>
+        : installPrompt ? <button className={styles.installButton} type="button" onClick={() => void installApp()}><Download size={18} aria-hidden="true" /> Install</button>
+          : <p>Open your browser menu and choose Install app or Add to Home Screen.</p>}
+      <button className={styles.done} type="button" onClick={() => setOpen(false)}>Done</button>
+    </dialog>
   );
 }

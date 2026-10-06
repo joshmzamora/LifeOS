@@ -139,6 +139,7 @@ export function UtdHub() {
 
   return (
     <div className={styles.hub}>
+      <header className={styles.header}><h1>UTD</h1></header>
       <nav className={styles.grid} aria-label="UTD sections" role="tablist" onKeyDown={handleTabKeys}>
         {UTD_TABS.map((tab) => {
           const Icon = tab.icon;

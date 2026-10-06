@@ -113,7 +113,7 @@
 
 .composer {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 110px 115px 135px auto;
+  grid-template-columns: minmax(180px, 1fr) auto;
   gap: 7px;
   margin-bottom: 22px;
   padding: 10px;
@@ -530,4 +530,13 @@
   :global(html[data-lifeos-standalone="true"]) .board .rowControls { display: grid; grid-template-columns: minmax(0, 1fr); }
   :global(html[data-lifeos-standalone="true"]) .board .rowControls label { justify-content: space-between; font-size: 14px; }
   :global(html[data-lifeos-standalone="true"]) .board .rowControls select { min-height: 44px; max-width: 65%; font-size: 16px; }
+}
+
+.mobileFilter { display: none; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 14px; }
+.mobileFilter select { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font: inherit; font-size: 16px; }
+.composerOptions { grid-column: 1 / -1; }
+.composerOptions summary { min-height: 44px; display: list-item; padding: 12px 0; cursor: pointer; color: var(--ink-soft); font-size: 14px; }
+.composerOptions > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 720px) {
+  .composerOptions > div { grid-template-columns: minmax(0, 1fr); }
 }

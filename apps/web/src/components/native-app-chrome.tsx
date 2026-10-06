@@ -222,7 +222,8 @@ function clearTaskSwipeStyles(gesture: TaskSwipeGesture): void {
 export function NativeAppChrome() {
   useEffect(() => {
     const root = document.documentElement;
-    if (root.dataset.lifeosStandalone !== "true") return;
+    const standalone = root.dataset.lifeosStandalone === "true";
+    if (!standalone && !window.matchMedia("(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)").matches) return;
 
     let workspace: HTMLElement | null = null;
     let nav: HTMLElement | null = null;
@@ -448,6 +449,8 @@ export function NativeAppChrome() {
     };
 
     const handlePointerDown = (event: PointerEvent) => {
+      // Safari owns its edge gestures; custom gestures only supplement the installed app.
+      if (!standalone || document.querySelector("dialog[open], .sheet-backdrop")) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       if (root.dataset.lifeosKeyboard === "true") return;
       const target = event.target;

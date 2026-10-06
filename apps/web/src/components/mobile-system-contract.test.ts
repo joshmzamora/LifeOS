@@ -38,17 +38,17 @@ describe("mobile presentation contract", () => {
   });
 
   it("keeps mobile add-sheet actions touch-safe", () => {
-    const css = read("../app/mobile-compat-native-features.css");
+    const css = read("../app/mobile-first.css") + read("../app/mobile-compat-native-features.css");
     const cancelButton = css.indexOf(
-      'html[data-lifeos-standalone="true"] .add-sheet .sheet-header > button {',
+      'html body .app-shell .add-sheet .sheet-header > button {',
     );
     const deleteButton = css.indexOf(
       'html[data-lifeos-standalone="true"] .add-sheet .form-actions button[class*="deleteButton"] {',
     );
 
     expect(cancelButton).toBeGreaterThan(-1);
-    expect(css.slice(cancelButton, cancelButton + 240)).toContain("height: 44px;");
-    expect(css.slice(cancelButton, cancelButton + 240)).toContain("min-height: 44px;");
+    expect(css.slice(cancelButton, cancelButton + 280)).toContain("height: 44px !important;");
+    expect(css.slice(cancelButton, cancelButton + 280)).toContain("min-height: 44px !important;");
     expect(deleteButton).toBeGreaterThan(-1);
     expect(css.slice(deleteButton, deleteButton + 220)).toContain("min-height: 44px;");
   });

@@ -421,6 +421,7 @@ export function WeekView({
   const [addingUpcomingId, setAddingUpcomingId] = useState<string | null>(null);
   const [upcomingError, setUpcomingError] = useState<string | null>(null);
   const [taskPanelOpen, setTaskPanelOpen] = useState(false);
+  const [phoneCalendarView, setPhoneCalendarView] = useState<"agenda" | "timeline">("agenda");
   const [focusedDayIndex, setFocusedDayIndex] = useState<number | null>(null);
   const [taskPanelFilter, setTaskPanelFilter] = useState<"selected" | "overdue" | "unscheduled">("selected");
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
@@ -580,6 +581,7 @@ export function WeekView({
     && task.due
     && isSameLocalDay(new Date(task.due), selectedDay)
   ));
+  const selectedAgendaTasks = [...new Map([...selectedDueTasks, ...selectedEntries.flatMap(entry => classTasksByEntry.get(entry.key) ?? [])].map(task => [task.id, task])).values()];
   const dueTasksByDay = days.map((day) => data.tasks.filter((task) => (
     !task.completed
     && !attachedClassTaskIds.has(task.id)
@@ -1349,7 +1351,7 @@ export function WeekView({
   const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow, hourHeight) : null;
 
   return (
-    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-outlook-calendar="true" data-calendar-scale={calendarScale} data-week-direction={weekDirection ?? undefined}>
+    <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-phone-calendar-view={phoneCalendarView} data-outlook-calendar="true" data-calendar-scale={calendarScale} data-week-direction={weekDirection ?? undefined}>
       <div className="lifeos-outlook-calendar-toolbar" aria-label="Calendar commands">
         <div className="lifeos-outlook-ribbon" role="toolbar" aria-label="Calendar Home">
           <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)}>
@@ -1437,9 +1439,22 @@ export function WeekView({
           <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(-1) : moveWeek(-1)} aria-label={calendarScale === "month" ? "Previous month" : "Previous week"}><ChevronLeft aria-hidden="true" size={20} /></button>
           <button className={`today-jump ${weekStyles.todayJump}`} type="button" onClick={jumpToday}>Today</button>
           <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(1) : moveWeek(1)} aria-label={calendarScale === "month" ? "Next month" : "Next week"}><ChevronRight aria-hidden="true" size={20} /></button>
-          <button className={weekStyles.headerAdd} type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)} aria-label={`Add on ${(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
+          <button className={weekStyles.headerAdd} data-lifeos-calendar-add="true" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)} aria-label={`Add on ${(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
         </div>
       </header>
+
+      <div className={weekStyles.phoneControls} aria-label="Phone calendar controls">
+        <div role="group" aria-label="Change calendar period">
+          <button type="button" aria-label={calendarScale === "month" ? "Previous month" : "Previous week"} onClick={() => moveCalendarPeriod(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
+          <button type="button" onClick={jumpToday}>Today</button>
+          <button type="button" aria-label={calendarScale === "month" ? "Next month" : "Next week"} onClick={() => moveCalendarPeriod(1)}><ChevronRight size={20} aria-hidden="true" /></button>
+        </div>
+        <select aria-label="Phone calendar view" value={calendarScale === "month" ? "month" : phoneCalendarView} onChange={event => {
+          const value = event.currentTarget.value;
+          changeCalendarScale(value === "month" ? "month" : "week");
+          if (value !== "month") setPhoneCalendarView(value as "agenda" | "timeline");
+        }}><option value="agenda">Schedule</option><option value="timeline">Timeline</option><option value="month">Month</option></select>
+      </div>
 
       <p className="calendar-key"><span data-category="class">Class</span><span data-category="work">Work</span><span data-category="task">Tasks</span><span data-category="personal">Personal</span><span data-category="chores">Chores</span><small>Open space is available time</small></p>
       <div className={weekStyles.viewOptions}>
@@ -1970,20 +1985,20 @@ export function WeekView({
 
           <section className={weekStyles.dayAgenda} aria-label={`Agenda for ${selectedDay.toLocaleDateString()}`}>
             <header>
-              <div><span>Selected day</span><h2>{displayDate(selectedDay)}</h2></div>
+              <div><h2>{displayDate(selectedDay)}</h2></div>
               <button type="button" onClick={() => addOnDate(selectedDay)}><Plus aria-hidden="true" size={15} /> Add</button>
             </header>
-            {selectedEntries.length === 0 && selectedDueTasks.length === 0 ? (
-              <p className={weekStyles.agendaEmpty}>Open day. Add something, or leave the space alone.</p>
+            {selectedEntries.length === 0 && selectedAgendaTasks.length === 0 ? (
+              <p className={weekStyles.agendaEmpty}>Nothing scheduled.</p>
             ) : (
               <div className={weekStyles.agendaList}>
                 {selectedEntries.map((entry) => <button type="button" key={entry.key} onClick={() => entry.kind === "event" ? (isClassEvent(entry) ? previewEvent(entry) : onEditEvent(entry.eventId)) : onEditTask?.(entry.taskId)}>
-                  <span>{isAllDayLike(entry.start, entry.end) ? "All day" : formatTime(entry.start, preferences.timeFormat)}</span>
+                  <span>{isAllDayLike(entry.start, entry.end) ? "All day" : `${formatTime(entry.start, preferences.timeFormat)}–${formatTime(entry.end, preferences.timeFormat)}`}</span>
                   <strong>{entry.title}</strong>
                   <small>{entry.kind === "event" ? entry.category || "Event" : `${sessionStatusLabel(entry.status)} work`}</small>
                 </button>)}
-                {selectedDueTasks.map((task) => <button type="button" key={`due-${task.id}`} onClick={() => onEditTask?.(task.id)}>
-                  <span>Due</span><strong>{task.title}</strong><small>{task.estimatedMinutes ? `${task.estimatedMinutes} min task` : "Estimate needed"}</small>
+                {selectedAgendaTasks.map((task) => <button type="button" key={`due-${task.id}`} onClick={() => onEditTask?.(task.id)}>
+                  <span>{task.due ? "Due" : "Task"}</span><strong>{task.title}</strong><small>{task.estimatedMinutes ? `${task.estimatedMinutes} min task` : "Estimate needed"}</small>
                 </button>)}
               </div>
             )}

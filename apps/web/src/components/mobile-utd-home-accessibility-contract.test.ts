@@ -11,8 +11,8 @@ describe("mobile UTD accessibility", () => {
 
     expect(hub).toContain(".card:focus-visible");
     expect(hub).toContain("min-height: 46px;");
-    expect(mobile).toContain("scroll-snap-type: x mandatory;");
-    expect(mobile).toContain("flex: 0 0 min(82vw, 320px);");
+    expect(mobile).not.toContain("scroll-snap-type: x mandatory;");
+    expect(mobile).toContain("grid-auto-flow: row !important;");
     expect(mobile).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(mobile).toContain("overflow: visible;");
     expect(mobile).toContain(".unified-campus-view .dhw-category-heading");

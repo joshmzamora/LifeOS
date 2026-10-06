@@ -436,25 +436,37 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
       {dueChores.length > 0 && <div className={styles.dueBanner} role="status"><strong>{dueChores.length} chore{dueChores.length === 1 ? "" : "s"} due for {currentProfileLabel}</strong><span>{dueChores.slice(0, 3).map((task) => task.title).join(" · ")}{dueChores.length > 3 ? ` · +${dueChores.length - 3} more` : ""}</span></div>}
       {message && <p className={styles.message} role="status">{message}</p>}
 
+      <label className={styles.mobileFilter}>
+        <span>Show</span>
+        <select aria-label="Show chores for" value={view} onChange={event => changeView(event.target.value as ChoreView)}>
+          {viewOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </select>
+      </label>
+
       <nav className={`${styles.viewFilters} lifeos-filters`} aria-label="Filter chores by roommate">
         {viewOptions.map((option) => <button type="button" key={option.id} aria-pressed={view === option.id} data-active={view === option.id} onClick={() => changeView(option.id)}>{option.label}</button>)}
       </nav>
 
       <div className={styles.composer}>
         <input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void addChore(); }} placeholder="Add a chore" aria-label="Chore name" />
-        <select value={scope} onChange={(event) => {
-          const nextScope = event.target.value as ChoreScope;
-          setScope(nextScope);
-          if (nextScope === "personal" && assignee === "unassigned") setAssignee(activeProfileId === "unassigned" ? "josh" : activeProfileId);
-        }} aria-label="Chore type"><option value="personal">Personal</option><option value="shared">Shared</option></select>
-        <select value={assignee} onChange={(event) => setAssignee(event.target.value as ChoreAssignee)} aria-label="Assignee">
-          <option value="unassigned">Unassigned</option>
-          {PROFILES.map((profile) => <option value={profile.id} key={profile.id}>{profile.label}</option>)}
-        </select>
-        <select value={frequency} onChange={(event) => setFrequency(event.target.value as ChoreFrequency)} aria-label="Repeat frequency">
-          {FREQUENCIES.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
-        </select>
         <button type="button" disabled={busy === "add" || !draft.trim()} onClick={() => void addChore()}><Plus size={15} aria-hidden="true" /> Add</button>
+        <details className={styles.composerOptions}>
+          <summary>Assignment and repeat</summary>
+          <div>
+            <select value={scope} onChange={(event) => {
+              const nextScope = event.target.value as ChoreScope;
+              setScope(nextScope);
+              if (nextScope === "personal" && assignee === "unassigned") setAssignee(activeProfileId === "unassigned" ? "josh" : activeProfileId);
+            }} aria-label="Chore type"><option value="personal">Personal</option><option value="shared">Shared</option></select>
+            <select value={assignee} onChange={(event) => setAssignee(event.target.value as ChoreAssignee)} aria-label="Assignee">
+              <option value="unassigned">Unassigned</option>
+              {PROFILES.map((profile) => <option value={profile.id} key={profile.id}>{profile.label}</option>)}
+            </select>
+            <select value={frequency} onChange={(event) => setFrequency(event.target.value as ChoreFrequency)} aria-label="Repeat frequency">
+              {FREQUENCIES.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+            </select>
+          </div>
+        </details>
       </div>
 
       <div className={styles.sectionGrid}>
