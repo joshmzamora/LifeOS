@@ -92,9 +92,9 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 
 ## CSS ownership
 
-`apps/web/src/app/mobile-first.css` is the single phone presentation entrypoint imported by `page.tsx`. It owns the phone shell, responsive reflow, safe areas, density, and cross-surface phone behavior.
+`apps/web/src/app/mobile-first.css` is the single phone presentation entrypoint imported by `page.tsx`. It owns the phone shell, responsive reflow, safe areas, density, Liquid Glass control material, and cross-surface phone behavior.
 
-Component CSS Modules own feature internals. `mobile-compat-*.css` files preserve the existing compatibility baseline; add active styling to the current owner rather than extending those bundles.
+Component CSS Modules own feature internals. The historical `mobile-compat-*.css` and `mobile-minimal-content.css` layers are retired and must not be recreated.
 
 Do not add another page-level mobile fix/refinement stylesheet or a one-import wrapper. See `UI_ARCHITECTURE.md` and `AGENTS.md` for the complete cascade and ownership contract.
 
