@@ -96,12 +96,12 @@ body .workspace .week-view [class*="dayTab"][data-today="true"] > strong {
   box-shadow: none;
 }
 
-body .workspace :is(.section-heading, .utd-campus-section-heading) {
+body .workspace .utd-campus-section-heading {
   min-height: 32px;
   margin-bottom: 8px;
 }
 
-body .workspace :is(.section-heading, .utd-campus-section-heading) h2 {
+body .workspace .utd-campus-section-heading h2 {
   font-family: var(--sans);
   font-size: 16px;
   font-weight: 650;
