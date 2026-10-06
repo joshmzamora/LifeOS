@@ -24,11 +24,19 @@ describe("iPhone LifeOS polish", () => {
     expect(featureCss).toContain("grid-template-columns: 44px minmax(0, 1fr) 44px;");
   });
 
-  it("keeps the bottom navigation legible without increasing its footprint", () => {
-    const css = read("./navigation-simple.module.css");
+  it("keeps the bottom navigation legible while using one Liquid Glass surface", () => {
+    const navigation = read("./navigation-simple.module.css");
+    const mobile = read("../app/mobile-first.css");
 
-    expect(css).toContain("min-height: 55px;");
-    expect(css).toContain("font-size: 11px;");
-    expect(css).not.toContain(".item::before {");
+    expect(navigation).toContain("min-height: 55px;");
+    expect(navigation).toContain("font-size: 11px;");
+    expect(navigation).toContain(".selection {");
+    expect(navigation).toContain("backdrop-filter: blur(18px) saturate(165%);");
+    expect(navigation).not.toContain(".item::before {");
+
+    expect(mobile).toContain("border-radius: 26px;");
+    expect(mobile).toContain("backdrop-filter: blur(28px) saturate(180%);");
+    expect(mobile).toContain("@media (prefers-reduced-transparency: reduce)");
+    expect(mobile).toContain("max(8px, env(safe-area-inset-bottom))");
   });
 });

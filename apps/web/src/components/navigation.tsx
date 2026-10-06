@@ -44,8 +44,11 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
             aria-current={active ? "page" : undefined}
             onClick={() => onChange(item.id)}
           >
-            <Icon aria-hidden="true" size={19} strokeWidth={1.9} />
-            <span>{item.label}</span>
+            <span className={styles.selection} aria-hidden="true" />
+            <span className={styles.glyph} aria-hidden="true">
+              <Icon size={19} strokeWidth={active ? 2.25 : 1.9} />
+            </span>
+            <span className={styles.label}>{item.label}</span>
           </button>
         );
       })}
