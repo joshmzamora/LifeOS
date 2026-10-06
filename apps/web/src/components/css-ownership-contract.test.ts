@@ -30,7 +30,6 @@ describe("LifeOS CSS ownership", () => {
 
     for (const owner of [
       "trackers.css",
-      "gym-presentation.css",
       "calendar-profile-compare.css",
       "utd-campus.css",
     ]) {
@@ -42,6 +41,7 @@ describe("LifeOS CSS ownership", () => {
       "trackers-outlook.css",
       "gym-location-auto-find-disabled.css",
       "mobile-gym-accessibility.css",
+      "gym-presentation.css",
       "calendar-profile-compare-fullscreen.css",
       "calendar-profile-compare-time-align.css",
       "mobile-calendar-compare-accessibility.css",
