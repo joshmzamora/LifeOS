@@ -10,6 +10,52 @@
 /* Shared global UI rules.                                                     */
 /* -------------------------------------------------------------------------- */
 
+.unified-section-header {
+  width: min(100%, 1080px);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.unified-section-header span {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.unified-section-header h1 {
+  margin: 7px 0 5px;
+  font-family: var(--display);
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 600;
+  letter-spacing: -.045em;
+  line-height: .98;
+}
+
+.unified-section-header p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.unified-campus-view,
+.unified-more-view {
+  width: min(100%, 1120px);
+}
+
+.unified-more-view > .view,
+.unified-more-view > section {
+  width: 100%;
+}
+
 /*
  * UTD owns one scroll surface: the active tab body. The workspace and embedded
  * shells stay fixed to the viewport so wheel, trackpad, touch, and keyboard
