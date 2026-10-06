@@ -87,8 +87,7 @@ const RUNTIME_NATIVE_STYLES = `
     padding-bottom: 12px;
   }
 
-  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap,
-  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add {
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap {
     transform: translate3d(0, calc(100% + 36px), 0) scale(.96);
     opacity: 0;
     pointer-events: none;
@@ -183,7 +182,6 @@ const RUNTIME_NATIVE_STYLES = `
 
 @media (prefers-reduced-motion: reduce) {
   html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap,
-  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-quick-add,
   html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator,
   html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before,
   html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
