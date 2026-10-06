@@ -1,10 +1,8 @@
 name: CI
 
-# Validate main updates and explicit manual runs. Feature branches and PRs
-# do not independently start hosted runs.
+# Manual only. Automatic GitHub Actions runs are intentionally disabled to
+# preserve the repository's Actions quota while LifeOS is under active iteration.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -40,7 +38,5 @@ jobs:
       - name: Test
         run: npm test
 
-      # OpenNext performs the production Next.js build as part of the Worker build,
-      # so a separate `npm run build` would duplicate the most expensive build work.
       - name: Build Cloudflare Worker
         run: npm run build:worker
