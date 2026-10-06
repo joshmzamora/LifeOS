@@ -8,18 +8,12 @@ function cssImports(source: string): string[] {
 }
 
 describe("LifeOS CSS ownership", () => {
-  it("keeps the global compatibility cascade bounded and explicit", () => {
+  it("keeps legacy mobile compatibility layers out of the global cascade", () => {
     const globalUi = read("../app/lifeos-ui.css");
 
-    expect(cssImports(globalUi)).toEqual([
-      "mobile-compat-platform.css",
-      "mobile-compat-shell.css",
-      "mobile-compat-features.css",
-      "mobile-compat-native-features.css",
-      "mobile-compat-pwa.css",
-      "mobile-compat-overlays.css",
-      "mobile-minimal-content.css",
-    ]);
+    expect(cssImports(globalUi)).toEqual([]);
+    expect(globalUi).not.toContain("mobile-compat-");
+    expect(globalUi).not.toContain("mobile-minimal-content.css");
   });
 
   it("keeps one canonical mobile entrypoint", () => {
@@ -28,6 +22,7 @@ describe("LifeOS CSS ownership", () => {
     expect(page).not.toContain("mobile-first/index.css");
     expect(page).not.toContain("refinement.css");
     expect(page).not.toContain("mobile-polish.css");
+    expect(page).not.toContain("mobile-dining-accessibility.css");
   });
 
   it("keeps page-level feature CSS consolidated by feature", () => {

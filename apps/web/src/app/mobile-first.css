@@ -14,6 +14,14 @@
     --m-radius: 10px;
     --m-card-radius: 12px;
     --m-bottom: calc(var(--m-nav) + env(safe-area-inset-bottom));
+    --ios27-glass: color-mix(in srgb, var(--surface) 58%, transparent);
+    --ios27-glass-strong: color-mix(in srgb, var(--surface) 76%, transparent);
+    --ios27-glass-border: color-mix(in srgb, var(--ink) 12%, transparent);
+    --ios27-glass-highlight: color-mix(in srgb, #fff 20%, transparent);
+    --ios27-glass-shadow: 0 12px 34px rgba(0, 0, 0, .16), inset 0 1px 0 var(--ios27-glass-highlight);
+    --ios27-control-radius: 14px;
+    --ios27-sheet-radius: 28px;
+    --ios27-blur: blur(28px) saturate(180%);
   }
 
   html, body {
@@ -86,16 +94,16 @@
     margin-inline: auto;
     padding: 4px;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border: 1px solid var(--ios27-glass-border);
     border-radius: 26px;
     background: var(--surface);
-    background: color-mix(in srgb, var(--surface) 58%, transparent);
+    background: var(--ios27-glass);
     box-shadow:
       0 14px 38px rgba(0, 0, 0, .20),
       0 3px 12px rgba(0, 0, 0, .10),
       inset 0 1px 0 rgba(255, 255, 255, .20);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: var(--ios27-blur);
+    -webkit-backdrop-filter: var(--ios27-blur);
     isolation: isolate;
   }
 
@@ -142,12 +150,18 @@
   }
 
   .connection-banner,
-.error-banner {
+  .error-banner {
     margin: 0 0 8px;
     padding: 8px 10px;
     border-radius: 10px;
     font-size: 11px;
     line-height: 1.35;
+  }
+
+  .connection-banner button,
+  .error-banner button {
+    min-height: var(--m-touch);
+    touch-action: manipulation;
   }
 
   /* ---------------------------------------------------------------------- */
@@ -1717,16 +1731,16 @@
     margin-inline: auto;
     padding: 5px;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border: 1px solid var(--ios27-glass-border);
     border-radius: 28px;
     background: var(--surface);
-    background: color-mix(in srgb, var(--surface) 58%, transparent);
+    background: var(--ios27-glass);
     box-shadow:
       0 16px 42px rgba(0, 0, 0, .18),
       0 3px 12px rgba(0, 0, 0, .08),
       inset 0 1px 0 rgba(255, 255, 255, .20);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: var(--ios27-blur);
+    -webkit-backdrop-filter: var(--ios27-blur);
     isolation: isolate;
   }
 
@@ -1935,9 +1949,145 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   html[data-lifeos-keyboard="true"] body .add-sheet .form-actions { padding-bottom: 12px; }
 }
 
+
+/* -------------------------------------------------------------------------- */
+/* iOS 27 mobile system                                                       */
+/* One material language for controls and presentation chrome. Content stays   */
+/* opaque and readable; glass is reserved for navigation and transient UI.     */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  /* Native segmented controls: one quiet glass rail, no card stack. */
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+  .unified-campus-view nav[aria-label="UTD sections"] {
+    padding: 3px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--ios27-glass-border) !important;
+    border-radius: var(--ios27-control-radius) !important;
+    background: var(--ios27-glass) !important;
+    box-shadow: inset 0 1px 0 var(--ios27-glass-highlight) !important;
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+  }
+
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button,
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button,
+  .unified-campus-view nav[aria-label="UTD sections"] button {
+    min-height: 40px !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ink-soft) !important;
+    font-weight: 620 !important;
+  }
+
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button[data-active="true"],
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button[aria-selected="true"],
+  .unified-campus-view nav[aria-label="UTD sections"] button[aria-selected="true"],
+  .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"] {
+    background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
+    color: var(--ink) !important;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+      0 2px 8px rgba(0, 0, 0, .08) !important;
+  }
+
+  /* Small utility actions use the same glass vocabulary as the dock. */
+  [data-week-calendar="true"] .week-controls > button[data-lifeos-calendar-add="true"],
+  .add-sheet .sheet-header > button,
+  button[aria-label="Close full dining menu"] {
+    border: 1px solid var(--ios27-glass-border) !important;
+    border-radius: 50% !important;
+    background: var(--ios27-glass) !important;
+    box-shadow: inset 0 1px 0 var(--ios27-glass-highlight) !important;
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
+
+  /* Sheets are solid reading surfaces with glass only where content moves beneath. */
+  .sheet-backdrop,
+  .tracker-dialog-backdrop {
+    background: color-mix(in srgb, #000 28%, transparent);
+    backdrop-filter: blur(8px) saturate(120%);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+  }
+
+  .add-sheet,
+  dialog.lifeos-modal-sheet,
+  .tracker-dialog {
+    border-radius: var(--ios27-sheet-radius) var(--ios27-sheet-radius) 0 0 !important;
+    border-top: 1px solid var(--ios27-glass-border) !important;
+    background: var(--surface) !important;
+    box-shadow: 0 -18px 54px rgba(0, 0, 0, .18) !important;
+  }
+
+  .add-sheet .sheet-header {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    margin-inline: calc(-1 * var(--m-gutter));
+    padding-inline: var(--m-gutter);
+    background: var(--ios27-glass-strong) !important;
+    backdrop-filter: var(--ios27-blur);
+    -webkit-backdrop-filter: var(--ios27-blur);
+  }
+
+  .add-sheet .form-actions {
+    background: var(--ios27-glass-strong) !important;
+    backdrop-filter: var(--ios27-blur);
+    -webkit-backdrop-filter: var(--ios27-blur);
+  }
+
+  .field :is(input, select, textarea),
+  .tracker-dialog :is(input, select, textarea) {
+    border-radius: 13px !important;
+    background: color-mix(in srgb, var(--surface-raised) 88%, var(--surface)) !important;
+  }
+
+  /* Dining keeps all essential choices thumb-safe without a separate stylesheet. */
+  [aria-label="UTD dining"] [role="tablist"] > button,
+  [aria-labelledby="utd-full-menu-title"] [role="tablist"] > button {
+    min-height: 44px;
+  }
+
+  button[aria-label="Close full dining menu"] {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  /* Compact labels wrap instead of forcing any live view sideways. */
+  :is(.view, .timeline-content, .settings-list > div) {
+    min-width: 0;
+  }
+
+  .settings-list > div {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 390px) {
+  .settings-list > div {
+    align-items: flex-start;
+    padding-block: 10px;
+  }
+
+  .settings-list dd {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   html body .app-shell .mobile-nav-wrap,
-  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap {
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap,
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+  .unified-campus-view nav[aria-label="UTD sections"],
+  .add-sheet .sheet-header,
+  .add-sheet .form-actions {
     background: var(--surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

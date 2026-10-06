@@ -24,7 +24,7 @@ The old four-part standalone shell, My UTD home, Today, Inbox, Coordinator, Note
 
 ## Styling and cascade
 
-The root layout loads `globals.css`, then `lifeos-ui.css`. The latter imports the frozen mobile compatibility baseline in a fixed order. Removing selectors for unmounted features is fine; new active styling belongs in a canonical owner.
+The root layout loads `globals.css`, then `lifeos-ui.css`. Historical mobile compatibility bundles were removed; `lifeos-ui.css` now contains only shared global rules that are not owned by a feature or platform stylesheet.
 
 The page imports feature presentation, shared presentation, `mobile-first.css`, desktop presentation, desktop Calendar geometry, and finally `dark-theme.css`. This ordering is deliberate.
 
@@ -39,7 +39,7 @@ The page imports feature presentation, shared presentation, `mobile-first.css`, 
 
 The `four-part-*` DOM class names remain in the embedded campus panels so existing live geometry keeps its established cascade. They do not indicate a second navigation implementation.
 
-Before adding global CSS, check the component module and existing feature owner. Keep one owner for each concern and update `css-ownership-contract.test.ts` if the import contract intentionally changes.
+Before adding global CSS, check the component module and existing feature owner. Keep one owner for each concern. Do not recreate `mobile-compat-*.css`, `mobile-minimal-content.css`, or other phone patch layers; update `css-ownership-contract.test.ts` if the import contract intentionally changes.
 
 ## Native behavior
 

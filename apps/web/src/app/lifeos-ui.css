@@ -1,25 +1,14 @@
 /* Canonical LifeOS global UI cascade.
- * Runtime/platform and legacy-compatible mobile layers are listed here once;
- * new feature styling should live in component modules or the explicit
- * desktop/mobile platform owners. */
-
-/* Frozen compatibility baseline. These bundles preserve the historical cascade
- * byte-for-byte in its original order. Do not add new feature styling here. */
-@import "./mobile-compat-platform.css";
-@import "./mobile-compat-shell.css";
-@import "./mobile-compat-features.css";
-@import "./mobile-compat-native-features.css";
-@import "./mobile-compat-pwa.css";
-@import "./mobile-compat-overlays.css";
-
-/* Desktop geometry/appearance is resolved at page level after shared presentation. */
+ *
+ * Phone presentation lives in mobile-first.css and component modules.
+ * Historical mobile compatibility bundles were retired so the live app has
+ * one predictable mobile cascade instead of several generations of overrides.
+ * Desktop geometry/appearance is resolved at page level after shared presentation.
+ */
 
 /* -------------------------------------------------------------------------- */
 /* Shared global UI rules.                                                     */
 /* -------------------------------------------------------------------------- */
-
-@import "./mobile-minimal-content.css";
-
 
 /*
  * UTD owns one scroll surface: the active tab body. The workspace and embedded
