@@ -862,54 +862,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     font-size: 12px;
   }
 
-  .mobile-nav-wrap {
-    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    box-shadow: none;
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
-    width: auto !important;
-    height: auto !important;
-    inset: auto 8px max(7px, env(safe-area-inset-bottom)) !important;
-    display: block !important;
-    padding: 4px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 14px !important;
-    background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {
-    width: 100% !important;
-    max-width: none !important;
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    margin: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav::before {
-    width: calc((100% - 10px) / 5);
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav:has(.nav-item:nth-child(5)[data-active="true"])::before { transform: translateX(400%); }
-
-  .mobile-nav-wrap .nav-item {
-    min-height: 50px;
-    border-radius: 10px;
-  }
-
-  .mobile-nav-wrap .nav-item[data-active="true"] {
-    background: var(--green-soft);
-  }
-
-  .mobile-quick-add {
-    width: 52px;
-    height: 52px;
-    right: 16px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    box-shadow: 0 9px 22px color-mix(in srgb, var(--green) 25%, transparent);
-  }
-
   .week-header {
     min-height: 52px;
     align-items: center;
@@ -972,16 +924,8 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     padding-inline: 1px !important;
   }
 
-  html[data-lifeos-standalone="true"] .mobile-quick-add {
-    display: grid !important;
-  }
-
   .view[data-simple-todo-view="true"] {
     padding: 18px 0 76px;
-  }
-
-  .mobile-nav-wrap .primary-nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .unified-more-view,
@@ -1081,47 +1025,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     width: min(100%, 780px);
   }
 
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
-    width: min(calc(100% - 36px), 680px) !important;
-    height: auto !important;
-    inset: auto auto max(10px, env(safe-area-inset-bottom)) 50% !important;
-    display: block !important;
-    padding: 5px !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 16px !important;
-    background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
-    box-shadow: none;
-    transform: translateX(-50%) !important;
-    backdrop-filter: blur(20px) saturate(120%);
-    -webkit-backdrop-filter: blur(20px) saturate(120%);
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {
-    width: 100% !important;
-    max-width: none !important;
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 4px;
-    margin: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item {
-    min-width: 0;
-    min-height: 56px;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px 2px;
-    border-radius: 10px;
-    font-size: 12px;
-    text-align: center;
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap .nav-item[data-active="true"] {
-    background: var(--green-soft);
-    color: var(--green);
-  }
-
   html[data-lifeos-standalone="true"] .week-header h1 {
     font-size: 32px !important;
     font-weight: 650 !important;
@@ -1139,10 +1042,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
   html[data-lifeos-standalone="true"] .week-title-compact {
     display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .mobile-quick-add {
-    display: grid !important;
   }
 }
 
@@ -1789,8 +1688,6 @@ body .add-sheet .form-actions button { min-height: 44px; border-radius: 8px; }
 @media (max-width: 720px) {
   body .workspace .week-header { gap: 10px; padding-bottom: 12px; }
   body .workspace .week-controls { width: 100%; gap: 6px; }
-  body .mobile-nav-wrap .nav-item { min-height: 52px; font-size: 11px; font-weight: 600; }
-  body .mobile-nav-wrap .nav-item[data-active="true"] { background: var(--green-soft); color: var(--green); }
   body .add-sheet { max-height: calc(100dvh - max(12px, env(safe-area-inset-top))); border-radius: 18px 18px 0 0; overflow-y: auto; overscroll-behavior: contain; }
   body .add-sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { font-size: 16px; min-height: 44px; }
   body .add-sheet .form-row-three { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -1802,25 +1699,6 @@ body .add-sheet .form-actions button { min-height: 44px; border-radius: 8px; }
 
 /* Native mobile navigation: one stable bar, quiet selection, safe-area aware. */
 @media (max-width: 720px) {
-  body .mobile-nav-wrap,
-  html[data-lifeos-standalone="true"] body .mobile-nav-wrap {
-    position: fixed !important; inset: auto 0 0 !important; width: 100% !important;
-    border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important;
-    padding: 4px 8px max(8px, env(safe-area-inset-bottom)) !important;
-    background: var(--surface) !important; box-shadow: none !important;
-  }
-  body .mobile-nav-wrap .primary-nav,
-  html[data-lifeos-standalone="true"] body .mobile-nav-wrap .primary-nav {
-    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
-  }
-  body .mobile-nav-wrap .primary-nav::before { display: none !important; }
-  body .mobile-nav-wrap .nav-item,
-  html[data-lifeos-standalone="true"] body .mobile-nav-wrap .nav-item {
-    min-height: 52px !important; background: transparent !important; border-radius: 0 !important;
-    color: var(--ink-soft) !important; font-size: 11px !important; gap: 3px !important;
-  }
-  body .mobile-nav-wrap .nav-item[data-active="true"],
-  html[data-lifeos-standalone="true"] body .mobile-nav-wrap .nav-item[data-active="true"] { color: var(--green) !important; }
   body .workspace .unified-more-list > button { min-height: 64px; padding: 12px 14px; }
 }
 
