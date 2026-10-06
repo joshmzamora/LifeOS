@@ -22,9 +22,9 @@
 }
 
 .app-shell[data-active-view="utd"] .unified-campus-view,
-.app-shell[data-active-view="utd"] .four-part-shell[data-embedded="true"],
-.app-shell[data-active-view="utd"] .four-part-shell[data-embedded="true"] .four-part-main,
-.app-shell[data-active-view="utd"] .four-part-shell[data-embedded="true"] .four-part-content {
+.app-shell[data-active-view="utd"] .utd-campus-shell[data-embedded="true"],
+.app-shell[data-active-view="utd"] .utd-campus-shell[data-embedded="true"] .utd-campus-main,
+.app-shell[data-active-view="utd"] .utd-campus-shell[data-embedded="true"] .utd-campus-content {
   min-height: 0;
 }
 
