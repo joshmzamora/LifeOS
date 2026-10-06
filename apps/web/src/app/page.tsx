@@ -1,8 +1,7 @@
 import "./trackers.css";
 import "./gym-presentation.css";
 import "./calendar-profile-compare.css";
-import "./four-part-lifeos.css";
-import "./unified-lifeos.css";
+import "./utd-campus.css";
 import "./shared-presentation.css";
 import "./mobile-first.css";
 import "./todo-mobile.css";

@@ -238,10 +238,10 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
   const contentLoading = loading && !campus && (part === "gym" || !dining);
 
   return (
-    <div className="four-part-shell" data-active-view={part} data-embedded="true">
-      <main className="four-part-main">
-        {error && <div className="four-part-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus()}>Try again</button></div>}
-        <section className="four-part-content" aria-live="polite">
+    <div className="utd-campus-shell" data-active-view={part} data-embedded="true">
+      <main className="utd-campus-main">
+        {error && <div className="utd-campus-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus()}>Try again</button></div>}
+        <section className="utd-campus-content" aria-live="polite">
           {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
           {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}
           {part === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
@@ -295,7 +295,7 @@ function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boole
       </section>
 
       <section className="rcw-plans-section">
-        <div className="four-part-section-heading">
+        <div className="utd-campus-section-heading">
           <h2>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</h2>
         </div>
         <div className="rcw-plan-grid" aria-label="Workout rotation">
@@ -422,7 +422,7 @@ function UtdHoursPanel({
 
       {!loading && visibleFacilities.length > 0 && <section className={`hours-facility-rail ${discovery.facilities}`} aria-label="Campus facilities today">
         <div>{visibleFacilities.map((facility) => <article key={facility.id} data-open={facility.open === true}>
-          <span className="four-part-live-dot" data-open={facility.open === true} />
+          <span className="utd-campus-live-dot" data-open={facility.open === true} />
           <div><strong>{facility.name}</strong><small>{facility.hoursToday ?? "Hours unavailable"}</small></div>
           <b>{facility.open === true ? "Open" : facility.open === false ? "Closed" : "Check source"}</b>
         </article>)}</div>
@@ -432,7 +432,7 @@ function UtdHoursPanel({
         <button type="button" data-active={showClosed} aria-pressed={showClosed} onClick={() => setShowClosed((current) => !current)}>{showClosed ? "Showing closed" : "Closed hidden"}</button>
       </div>
 
-      {loading ? <LoadingRows /> : !hasResults ? <div className="four-part-empty"><Search size={24} aria-hidden /><strong>No matching places</strong><p>Try a shorter search or show closed locations.</p></div> : (
+      {loading ? <LoadingRows /> : !hasResults ? <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No matching places</strong><p>Try a shorter search or show closed locations.</p></div> : (
         <div className="hours-schedule">
           {groupedDining.map(([area, items]) => <section className="hours-area-group" key={area}>
             <header><MapPin size={15} aria-hidden /><h2>{area}</h2><span>{items.length}</span></header>
@@ -561,16 +561,16 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
       </div>
 
       <section className="dhw-location-summary" data-open={location?.open === true || undefined} aria-label="Dining Hall West status">
-        <div><span className="four-part-live-dot" data-open={location?.open === true} /><span><strong>Dining Hall West</strong><small>{location?.hours || "Live hours unavailable"}</small></span></div>
+        <div><span className="utd-campus-live-dot" data-open={location?.open === true} /><span><strong>Dining Hall West</strong><small>{location?.hours || "Live hours unavailable"}</small></span></div>
         <b>{loadingLocations ? "Checking" : location?.open === true ? location.closingSoon ? "Closing soon" : "Open now" : location?.open === false ? "Closed now" : "Check hours"}</b>
       </section>
 
       {loadingLocations || loading ? <LoadingRows /> : !location?.id ? (
-        <div className="four-part-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Menu source is not reporting yet</strong><p>Dining Hall West was not returned by the live location feed. Check the official menu while it refreshes.</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open official menu <ArrowUpRight size={14} /></a></div>
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Menu source is not reporting yet</strong><p>Dining Hall West was not returned by the live location feed. Check the official menu while it refreshes.</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open official menu <ArrowUpRight size={14} /></a></div>
       ) : error || menu?.unavailable ? (
-        <div className="four-part-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Today’s menu is temporarily unavailable</strong><p>{error || menu?.message}</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open Dine On Campus <ArrowUpRight size={14} /></a></div>
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Today’s menu is temporarily unavailable</strong><p>{error || menu?.message}</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open Dine On Campus <ArrowUpRight size={14} /></a></div>
       ) : !menu || menu.periods.length === 0 ? (
-        <div className="four-part-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>
       ) : (
         <>
           <nav className="dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
@@ -584,7 +584,7 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
           </nav>}
           {(menuQuery || dietFilter !== "all") && <div className="dhw-results-note"><span>{visibleItemCount} matching dishes</span><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Clear filters</button></div>}
           {filteredCategories.length === 0 ? (
-            <div className="four-part-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><p>Try another term or clear the dietary filter.</p><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Show the full menu</button></div>
+            <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><p>Try another term or clear the dietary filter.</p><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Show the full menu</button></div>
           ) : <div className="dhw-menu-grid">
             {filteredCategories.map((category) => {
               const collapsed = !menuQuery && dietFilter === "all" && collapsedCategories.has(category.id);
@@ -607,5 +607,5 @@ function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLoca
 }
 
 function LoadingRows() {
-  return <div className="four-part-loading" aria-label="Loading live data"><span /><span /><span /></div>;
+  return <div className="utd-campus-loading" aria-label="Loading live data"><span /><span /><span /></div>;
 }

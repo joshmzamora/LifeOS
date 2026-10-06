@@ -1,16 +1,32 @@
-.four-part-shell {
+/* Embedded UTD panels inherit the LifeOS workspace instead of standalone-shell geometry. */
+.utd-campus-shell[data-embedded="true"] {
+  min-height: 0;
+  background: transparent;
+}
+
+.utd-campus-shell[data-embedded="true"] .utd-campus-main {
+  min-height: 0;
+  margin-left: 0;
+  padding: 0 0 72px;
+}
+
+.utd-campus-shell[data-embedded="true"] .utd-campus-content {
+  min-height: 420px;
+}
+
+.utd-campus-shell {
   min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
 }
 
-.four-part-main {
+.utd-campus-main {
   min-height: 100svh;
   margin-left: 224px;
   padding: 24px clamp(22px, 3vw, 42px) 64px;
 }
 
-.four-part-section-heading span,
+.utd-campus-section-heading span,
 .rcw-kicker {
   color: var(--green);
   font-size: 10px;
@@ -19,7 +35,7 @@
   text-transform: uppercase;
 }
 
-.four-part-refresh {
+.utd-campus-refresh {
   min-height: 39px;
   display: inline-flex;
   align-items: center;
@@ -35,26 +51,26 @@
   font-weight: 700;
 }
 
-.four-part-refresh:hover {
+.utd-campus-refresh:hover {
   border-color: var(--green);
   color: var(--green);
 }
 
-.four-part-refresh:disabled svg {
-  animation: four-part-spin 800ms linear infinite;
+.utd-campus-refresh:disabled svg {
+  animation: utd-campus-spin 800ms linear infinite;
 }
 
-@keyframes four-part-spin {
+@keyframes utd-campus-spin {
   to { transform: rotate(360deg); }
 }
 
-.four-part-content,
-.four-part-alert {
+.utd-campus-content,
+.utd-campus-alert {
   width: min(100%, 1180px);
   margin-inline: auto;
 }
 
-.four-part-alert {
+.utd-campus-alert {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -66,11 +82,11 @@
   font-size: 12px;
 }
 
-.four-part-alert span {
+.utd-campus-alert span {
   color: var(--ink-soft);
 }
 
-.four-part-alert button {
+.utd-campus-alert button {
   margin-left: auto;
   border: 0;
   background: transparent;
@@ -84,7 +100,7 @@
 .dhw-panel {
   display: grid;
   gap: 22px;
-  animation: four-part-enter 240ms ease both;
+  animation: utd-campus-enter 240ms ease both;
 }
 
 .hours-overview {
@@ -169,7 +185,7 @@
 }
 .dhw-location-summary[data-open="true"] b { color: var(--green); }
 
-@keyframes four-part-enter {
+@keyframes utd-campus-enter {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -290,7 +306,7 @@
   font-size: 11px;
 }
 
-.four-part-section-heading {
+.utd-campus-section-heading {
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -298,7 +314,7 @@
   margin-bottom: 17px;
 }
 
-.four-part-section-heading h2 {
+.utd-campus-section-heading h2 {
   margin: 4px 0 0;
   font-family: var(--display);
   font-size: 30px;
@@ -306,7 +322,7 @@
   letter-spacing: -0.035em;
 }
 
-.four-part-section-heading p {
+.utd-campus-section-heading p {
   max-width: 360px;
   margin: 0;
   color: var(--ink-soft);
@@ -935,26 +951,26 @@
   font-size: 9px;
 }
 
-.four-part-loading {
+.utd-campus-loading {
   display: grid;
   gap: 9px;
 }
 
-.four-part-loading span {
+.utd-campus-loading span {
   height: 64px;
   border-radius: 8px;
   background: var(--paper-deep);
-  animation: four-part-pulse 1.25s ease-in-out infinite alternate;
+  animation: utd-campus-pulse 1.25s ease-in-out infinite alternate;
 }
 
-.four-part-loading span:nth-child(2) { animation-delay: 150ms; }
-.four-part-loading span:nth-child(3) { animation-delay: 300ms; }
+.utd-campus-loading span:nth-child(2) { animation-delay: 150ms; }
+.utd-campus-loading span:nth-child(3) { animation-delay: 300ms; }
 
-@keyframes four-part-pulse {
+@keyframes utd-campus-pulse {
   to { opacity: 0.45; }
 }
 
-.four-part-empty {
+.utd-campus-empty {
   min-height: 230px;
   display: grid;
   place-content: center;
@@ -967,21 +983,21 @@
   text-align: center;
 }
 
-.four-part-empty strong {
+.utd-campus-empty strong {
   color: var(--ink);
   font-family: var(--display);
   font-size: 22px;
   font-weight: 600;
 }
 
-.four-part-empty p {
+.utd-campus-empty p {
   max-width: 420px;
   margin: 0;
   font-size: 11px;
   line-height: 1.5;
 }
 
-.four-part-empty a {
+.utd-campus-empty a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -992,7 +1008,7 @@
 }
 
 @media (max-width: 1050px) {
-  .four-part-main { margin-left: 210px; padding-inline: 22px; }
+  .utd-campus-main { margin-left: 210px; padding-inline: 22px; }
   .rcw-hero { grid-template-columns: 1fr; align-items: start; }
   .rcw-status-card { max-width: 420px; }
   .rcw-facility-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1000,11 +1016,11 @@
 }
 
 @media (max-width: 780px) {
-  .four-part-main { margin-left: 0; padding: 0 14px calc(76px + env(safe-area-inset-bottom)); }
-  .four-part-content { padding-top: 14px; }
-  .four-part-refresh-desktop { display: none; }
-  .four-part-alert { align-items: flex-start; flex-wrap: wrap; }
-  .four-part-alert button { margin-left: 0; }
+  .utd-campus-main { margin-left: 0; padding: 0 14px calc(76px + env(safe-area-inset-bottom)); }
+  .utd-campus-content { padding-top: 14px; }
+  .utd-campus-refresh-desktop { display: none; }
+  .utd-campus-alert { align-items: flex-start; flex-wrap: wrap; }
+  .utd-campus-alert button { margin-left: 0; }
   .tracker-app--embedded .tracker-heading { display: flex; align-items: flex-end; }
   .tracker-app--embedded .tracker-heading-meta { width: auto; margin-top: 0; justify-content: flex-end; }
   .rcw-hero { min-height: 0; padding: 20px 18px; border-radius: 12px 12px 12px 3px; }
@@ -1015,8 +1031,8 @@
   .rcw-plan-grid p { min-height: 0; }
   .rcw-facility-strip { grid-template-columns: 1fr; }
   .rcw-facility-strip a { grid-column: auto; }
-  .four-part-section-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
-  .four-part-section-heading p { text-align: left; }
+  .utd-campus-section-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .utd-campus-section-heading p { text-align: left; }
   .hours-venue-row { grid-template-columns: 78px minmax(0, 1fr); gap: 8px 12px; }
   .hours-window-list { grid-column: 2; justify-content: flex-start; }
   .dhw-menu-grid { grid-template-columns: 1fr; }
@@ -1046,6 +1062,6 @@
   .rcw-panel,
 .utd-hours-panel,
 .dhw-panel,
-.four-part-loading span { animation: none; transition: none; }
+.utd-campus-loading span { animation: none; transition: none; }
 }
 

@@ -35,9 +35,9 @@ The page imports feature presentation, shared presentation, `mobile-first.css`, 
 - `desktop-calendar-outlook-final.css`: desktop Calendar geometry.
 - `dark-theme.css`: theme tokens and theme-specific paint.
 - Component CSS modules: styles owned by a single component.
-- `trackers.css`, `gym-presentation.css`, `calendar-profile-compare.css`, `todo-mobile.css`, `four-part-lifeos.css`, and `unified-lifeos.css`: existing cross-component feature/shell presentation.
+- `trackers.css`, `gym-presentation.css`, `calendar-profile-compare.css`, `todo-mobile.css`, and `utd-campus.css`: cross-component feature presentation. Shared shell rules belong in `lifeos-ui.css`.
 
-The `four-part-*` DOM class names remain in the embedded campus panels so existing live geometry keeps its established cascade. They do not indicate a second navigation implementation.
+The `utd-campus-*` DOM class names remain in the embedded campus panels so existing live geometry keeps its established cascade. They do not indicate a second navigation implementation.
 
 Before adding global CSS, check the component module and existing feature owner. Keep one owner for each concern. Do not recreate `mobile-compat-*.css`, `mobile-minimal-content.css`, or other phone patch layers; update `css-ownership-contract.test.ts` if the import contract intentionally changes.
 

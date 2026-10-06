@@ -63,18 +63,6 @@ html[data-lifeos-theme="light"] option {
   color: var(--ink);
 }
 
-html[data-lifeos-theme="light"] .mobile-nav-wrap {
-  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, .1);
-}
-
-html[data-lifeos-theme="light"] .mobile-quick-add {
-  border-color: color-mix(in srgb, var(--ink) 9%, transparent);
-  background: var(--ink);
-  color: var(--paper);
-}
-
 html[data-lifeos-theme="light"] :is(button, input, select, textarea):focus-visible {
   outline-color: rgba(0, 0, 0, .58);
 }
@@ -161,8 +149,7 @@ html[data-lifeos-theme="dark"] [class*="backupActions"] button:not(:first-child)
 
 html[data-lifeos-theme="dark"] .architecture-notes > div,
 html[data-lifeos-theme="dark"] [class*="routineList"] > li,
-html[data-lifeos-theme="dark"] [class*="routineEmpty"],
-html[data-lifeos-theme="dark"] [class*="coordinator" i] {
+html[data-lifeos-theme="dark"] [class*="routineEmpty"] {
   border-color: var(--line) !important;
   background-color: var(--surface-raised) !important;
 }
@@ -335,10 +322,10 @@ html[data-lifeos-theme="dark"] .local-note span {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
-html[data-lifeos-theme="light"] .four-part-shell,
+html[data-lifeos-theme="light"] .utd-campus-shell,
 html[data-lifeos-theme="light"] .utd-hours-panel,
 html[data-lifeos-theme="light"] .dhw-panel,
-html[data-lifeos-theme="dark"] .four-part-shell,
+html[data-lifeos-theme="dark"] .utd-campus-shell,
 html[data-lifeos-theme="dark"] .utd-hours-panel,
 html[data-lifeos-theme="dark"] .dhw-panel {
   color: var(--ink);
@@ -494,10 +481,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
     .focus-strip,
     .timeline-section,
     .task-section,
-    .daily-briefing-card,
-    .plan-preview,
-    .committed-plan,
-    .inbox-list,
     .settings-section,
     .unified-more-list > button,
     [data-todo-list="true"],
@@ -562,7 +545,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"]:hover,
-  html[data-lifeos-desktop-web="true"] .inbox-list li:hover,
   html[data-lifeos-desktop-web="true"] .unified-more-list > button:hover {
     background: var(--surface-raised) !important;
   }

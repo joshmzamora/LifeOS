@@ -80,6 +80,6 @@ describe("LifeOS mobile-first UI", () => {
     const css = mobileCss();
     expect(css).toContain(".hours-toolbar {\n    order: 5");
     expect(css).toContain(".hours-facility-rail {\n    order: 6");
-    expect(css).toContain(".hours-schedule,\n  .unified-campus-view .four-part-loading");
+    expect(css).toContain(".hours-schedule,\n  .unified-campus-view .utd-campus-loading");
   });
 });
