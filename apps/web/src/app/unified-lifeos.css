@@ -34,47 +34,9 @@
   line-height: 1.55;
 }
 
-.unified-track-view,
 .unified-campus-view,
 .unified-more-view {
   width: min(100%, 1120px);
-}
-
-.unified-track-view .tracker-page {
-  padding-top: 0;
-}
-
-.unified-more-tabs {
-  display: inline-flex;
-  gap: 4px;
-  margin: 0 0 24px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-}
-
-.unified-more-tabs button {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 15px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.unified-more-tabs button[data-active="true"] {
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .unified-more-view > .view,
@@ -266,25 +228,6 @@
 }
 
 @media (max-width: 720px) {
-  .mobile-nav-wrap .primary-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  html[data-lifeos-theme="dark"] .mobile-nav-wrap {
-    border-top-color: rgba(255, 255, 255, .1);
-    background: rgba(21, 21, 21, .92);
-    box-shadow: 0 -10px 32px rgba(0, 0, 0, .28);
-  }
-
-  html[data-lifeos-theme="dark"] .mobile-nav-wrap .nav-item {
-    color: #a5a5a5;
-  }
-
-  html[data-lifeos-theme="dark"] .mobile-nav-wrap .nav-item[data-active="true"] {
-    background: transparent;
-    color: var(--ink);
-  }
-
   .unified-section-header {
     margin-bottom: 20px;
     padding-bottom: 18px;
@@ -292,25 +235,6 @@
 
   .unified-section-header h1 { font-size: 40px; }
   .unified-section-header p { font-size: 13px; }
-
-  .unified-more-tabs {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    position: sticky;
-    top: max(8px, env(safe-area-inset-top));
-    z-index: 8;
-    margin-bottom: 18px;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-  }
-
-  .unified-more-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-  .unified-more-tabs button {
-    min-width: 0;
-    padding-inline: 8px;
-  }
 
   .tracker-setup {
     padding: 24px 18px;
