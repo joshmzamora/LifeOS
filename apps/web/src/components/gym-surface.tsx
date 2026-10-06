@@ -224,7 +224,11 @@ async function showRestNotification(): Promise<void> {
   }
 }
 
-export function GymSurface() {
+type GymSurfaceProps = {
+  locationSettingsEnabled?: boolean;
+};
+
+export function GymSurface({ locationSettingsEnabled = true }: GymSurfaceProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<GymView>("workout");
   const [state, setState] = useState<GymState>(loadGymState);
@@ -302,15 +306,6 @@ export function GymSurface() {
       window.removeEventListener(CLOSE_GYM_EVENT, closeGym);
     };
   }, []);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (open) root.dataset.lifeosGymView = "true";
-    else delete root.dataset.lifeosGymView;
-    return () => {
-      delete root.dataset.lifeosGymView;
-    };
-  }, [open]);
 
   useEffect(() => {
     const restEndsAt = active?.restEndsAt;
@@ -1277,16 +1272,20 @@ export function GymSurface() {
                   <span className={styles.rowCopy}><strong>Keep screen awake</strong><small>{prefs.keepAwake ? "During workouts" : "Off"}</small></span>
                   <span className={styles.switch} data-on={prefs.keepAwake}><i /></span>
                 </button>
-                <button type="button" onClick={setCurrentGymLocation}>
-                  <span className={styles.rowIcon}><MapPin size={18} aria-hidden="true" /></span>
-                  <span className={styles.rowCopy}><strong>Gym location</strong><small>{locationStatus ?? (state.location ? "Saved" : "Not set")}</small></span>
-                  <ChevronRight size={17} aria-hidden="true" />
-                </button>
-                {state.location && (
-                  <label className={styles.settingSelect}>
-                    <span>Auto-open radius</span>
-                    <select value={state.location.radiusMeters} onChange={(event) => setState((current) => current.location ? { ...current, location: { ...current.location, radiusMeters: Number(event.target.value) } } : current)}><option value={100}>100 m</option><option value={180}>180 m</option><option value={250}>250 m</option><option value={400}>400 m</option></select>
-                  </label>
+                {locationSettingsEnabled && (
+                  <>
+                    <button type="button" onClick={setCurrentGymLocation}>
+                      <span className={styles.rowIcon}><MapPin size={18} aria-hidden="true" /></span>
+                      <span className={styles.rowCopy}><strong>Gym location</strong><small>{locationStatus ?? (state.location ? "Saved" : "Not set")}</small></span>
+                      <ChevronRight size={17} aria-hidden="true" />
+                    </button>
+                    {state.location && (
+                      <label className={styles.settingSelect}>
+                        <span>Auto-open radius</span>
+                        <select value={state.location.radiusMeters} onChange={(event) => setState((current) => current.location ? { ...current, location: { ...current.location, radiusMeters: Number(event.target.value) } } : current)}><option value={100}>100 m</option><option value={180}>180 m</option><option value={250}>250 m</option><option value={400}>400 m</option></select>
+                      </label>
+                    )}
+                  </>
                 )}
               </div>
             </section>
