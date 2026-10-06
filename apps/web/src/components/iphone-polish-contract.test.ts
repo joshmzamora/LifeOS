@@ -15,12 +15,11 @@ describe("iPhone LifeOS polish", () => {
   });
 
   it("keeps primary To Do rows thumb-sized", () => {
-    const mobileCss = read("../app/todo-mobile.css");
     const featureCss = read("./simple-todo-view.module.css");
 
-    expect(mobileCss).toContain("min-height: 48px !important;");
-    expect(mobileCss).toContain('button[data-lifeos-task-toggle="true"]');
-    expect(mobileCss).toContain('button[data-lifeos-task-delete="true"]');
+    expect(featureCss).toContain("min-height: 48px !important;");
+    expect(featureCss).toContain('button[data-lifeos-task-toggle="true"]');
+    expect(featureCss).toContain('button[data-lifeos-task-delete="true"]');
     expect(featureCss).toContain("grid-template-columns: 44px minmax(0, 1fr) 44px;");
   });
 
