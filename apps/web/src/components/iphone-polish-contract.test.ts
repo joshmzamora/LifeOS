@@ -35,7 +35,8 @@ describe("iPhone LifeOS polish", () => {
     expect(navigation).not.toContain(".item::before {");
 
     expect(mobile).toContain("border-radius: 26px;");
-    expect(mobile).toContain("backdrop-filter: blur(28px) saturate(180%);");
+    expect(mobile).toContain("--ios27-blur: blur(28px) saturate(180%);");
+    expect(mobile).toContain("backdrop-filter: var(--ios27-blur);");
     expect(mobile).toContain("@media (prefers-reduced-transparency: reduce)");
     expect(mobile).toContain("max(8px, env(safe-area-inset-bottom))");
   });
