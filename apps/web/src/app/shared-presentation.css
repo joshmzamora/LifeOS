@@ -351,8 +351,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   font-family: var(--sans);
 }
 
-/* Today: date, current context, tasks, and schedule on one canvas. */
-
 /* More is a destination list, not a nested dashboard. */
 .unified-more-view {
   width: min(100%, 760px);
