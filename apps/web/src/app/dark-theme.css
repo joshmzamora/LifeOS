@@ -322,10 +322,10 @@ html[data-lifeos-theme="dark"] .local-note span {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
-html[data-lifeos-theme="light"] .four-part-shell,
+html[data-lifeos-theme="light"] .utd-campus-shell,
 html[data-lifeos-theme="light"] .utd-hours-panel,
 html[data-lifeos-theme="light"] .dhw-panel,
-html[data-lifeos-theme="dark"] .four-part-shell,
+html[data-lifeos-theme="dark"] .utd-campus-shell,
 html[data-lifeos-theme="dark"] .utd-hours-panel,
 html[data-lifeos-theme="dark"] .dhw-panel {
   color: var(--ink);
