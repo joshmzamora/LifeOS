@@ -1,3 +1,19 @@
+/* Embedded UTD panels inherit the LifeOS workspace instead of standalone-shell geometry. */
+.utd-campus-shell[data-embedded="true"] {
+  min-height: 0;
+  background: transparent;
+}
+
+.utd-campus-shell[data-embedded="true"] .utd-campus-main {
+  min-height: 0;
+  margin-left: 0;
+  padding: 0 0 72px;
+}
+
+.utd-campus-shell[data-embedded="true"] .utd-campus-content {
+  min-height: 420px;
+}
+
 .utd-campus-shell {
   min-height: 100svh;
   background: var(--paper);
