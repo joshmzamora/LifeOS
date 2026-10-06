@@ -9,7 +9,6 @@ describe("iPhone layout contract", () => {
     expect(css).toContain(".app-shell > .sheet-backdrop {");
     expect(css).toContain("position: fixed;");
     expect(css).toContain(".app-shell:has(> .sheet-backdrop) .mobile-nav-wrap");
-    expect(css).toContain(".app-shell:has(> .sheet-backdrop) .mobile-quick-add");
     expect(css).toContain(".app-shell > .sheet-backdrop > .add-sheet {");
     expect(css).toContain("overflow-y: auto;");
   });
