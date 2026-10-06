@@ -873,14 +873,10 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
     height: auto !important;
     inset: auto 8px max(7px, env(safe-area-inset-bottom)) !important;
     display: block !important;
-    visibility: visible !important;
     padding: 4px !important;
     border: 1px solid var(--line) !important;
     border-radius: 14px !important;
     background: color-mix(in srgb, var(--surface) 94%, transparent) !important;
-    opacity: 1 !important;
-    transform: none !important;
-    pointer-events: auto !important;
   }
 
   html[data-lifeos-standalone="true"] .mobile-nav-wrap .primary-nav {

@@ -643,28 +643,6 @@ export function AddItemSheet({
                     <input type="time" name="end" defaultValue={draftString(draft, "end", defaults.end)} required />
                   </label>
                 </div>
-
-                <div className="form-row">
-                  <label className="field">
-                    <span>Repeats</span>
-                    <select name="repeats" defaultValue={draftString(draft, "repeats", currentEvent?.recurrence ? "weekly" : "none")}>
-                      <option value="none">Does not repeat</option>
-                      <option value="weekly">Every week</option>
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Category</span>
-                    <select name="category" defaultValue={draftString(draft, "category", currentEvent?.category ?? "")}>
-                      <option value="" aria-label="No category" />
-                      <option>Class</option>
-                      <option>Work</option>
-                      <option>Appointment</option>
-                      <option>Workout</option>
-                      <option>Personal</option>
-                      <option>Other</option>
-                    </select>
-                  </label>
-                </div>
               </>
             ) : (
               <div className="form-row form-row-three">
@@ -706,34 +684,62 @@ export function AddItemSheet({
               </label>
             )}
 
-            <fieldset className="scheduling-type">
-              <legend>How flexible is it?</legend>
-              {(["fixed", "flexible", "optional"] as SchedulingType[]).map((type) => (
-                <label key={type}>
-                  <input
-                    type="radio"
-                    name="schedulingType"
-                    value={type}
-                    defaultChecked={selectedSchedulingType === type}
-                  />
-                  <span>
-                    <i data-type={type} />
-                    <strong>{type[0].toUpperCase() + type.slice(1)}</strong>
-                    <small>{type === "fixed" ? "Cannot move" : type === "flexible" ? "Can shift" : "Skip if full"}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+            <details className="item-options">
+              <summary>More options</summary>
+              <div className="item-options-content">
+                {kind === "event" && (
+                  <div className="form-row">
+                    <label className="field">
+                      <span>Repeats</span>
+                      <select name="repeats" defaultValue={draftString(draft, "repeats", currentEvent?.recurrence ? "weekly" : "none")}>
+                        <option value="none">Does not repeat</option>
+                        <option value="weekly">Every week</option>
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>Category</span>
+                      <select name="category" defaultValue={draftString(draft, "category", currentEvent?.category ?? "")}>
+                        <option value="" aria-label="No category" />
+                        <option>Class</option>
+                        <option>Work</option>
+                        <option>Appointment</option>
+                        <option>Workout</option>
+                        <option>Personal</option>
+                        <option>Other</option>
+                      </select>
+                    </label>
+                  </div>
+                )}
+                <fieldset className="scheduling-type">
+                  <legend>How flexible is it?</legend>
+                  {(["fixed", "flexible", "optional"] as SchedulingType[]).map((type) => (
+                    <label key={type}>
+                      <input
+                        type="radio"
+                        name="schedulingType"
+                        value={type}
+                        defaultChecked={selectedSchedulingType === type}
+                      />
+                      <span>
+                        <i data-type={type} />
+                        <strong>{type[0].toUpperCase() + type.slice(1)}</strong>
+                        <small>{type === "fixed" ? "Cannot move" : type === "flexible" ? "Can shift" : "Skip if full"}</small>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
 
-            <label className="field">
-              <span>Notes <small>optional</small></span>
-              <textarea
-                name="notes"
-                rows={3}
-                defaultValue={draftString(draft, "notes", editing?.notes ?? "")}
-                placeholder="Anything LifeOS should remember about this?"
-              />
-            </label>
+                <label className="field">
+                  <span>Notes <small>optional</small></span>
+                  <textarea
+                    name="notes"
+                    rows={3}
+                    defaultValue={draftString(draft, "notes", editing?.notes ?? "")}
+                    placeholder="Anything LifeOS should remember about this?"
+                  />
+                </label>
+              </div>
+            </details>
 
             {formError && <p className={styles.formError} role="alert">{formError}</p>}
 

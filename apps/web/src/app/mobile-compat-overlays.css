@@ -387,19 +387,6 @@
     --lifeos-mobile-nav-height: calc(58px + env(safe-area-inset-bottom));
   }
 
-  html[data-lifeos-standalone="true"] .workspace {
-    padding-inline: var(--lifeos-mobile-gutter) !important;
-    padding-bottom: calc(66px + env(safe-area-inset-bottom)) !important;
-    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
-  }
-
-  /* Never allow the legacy tab bar to paint under the unified navigation. */
-  html[data-lifeos-standalone="true"] .mobile-nav-wrap {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-
   /* Unified bottom navigation: large enough to tap, small enough to stay out of the way. */
   html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"]
     nav[aria-label="Primary navigation"]:not(.primary-nav) {

@@ -16,7 +16,7 @@ describe("current mobile interaction contract", () => {
 
   it("binds task swipe actions to stable task hooks instead of generated CSS classes", () => {
     const chrome = read("./native-app-chrome.tsx");
-    const todo = read("./simple-todo-view.tsx");
+    const todo = read("./simple-todo-view.tsx") + read("./todo-task-actions.tsx");
 
     expect(todo).toContain('data-lifeos-task-row="true"');
     expect(todo).toContain('data-lifeos-task-toggle="true"');

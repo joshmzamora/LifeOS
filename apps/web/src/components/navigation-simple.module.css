@@ -60,7 +60,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   :global(.mobile-nav-wrap) .nav {
     width: 100%;
     display: grid !important;
@@ -82,24 +82,10 @@
     border-radius: 12px;
     background: transparent;
     color: var(--ink-soft);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 650;
     line-height: 1;
     text-align: center;
-  }
-
-  .item::before {
-    content: "";
-    width: 42px;
-    height: 29px;
-    position: absolute;
-    top: 5px;
-    left: 50%;
-    z-index: 0;
-    border-radius: 10px;
-    background: transparent;
-    transform: translateX(-50%);
-    transition: background 100ms ease, transform 90ms ease;
   }
 
   .item svg,
@@ -129,22 +115,12 @@
   }
 
   .item[data-active="true"] {
-    color: var(--green);
+    color: var(--ink);
     font-weight: 730;
   }
 
-  .item[data-active="true"]::before {
-    background: var(--green-soft);
-  }
+  .item:active { opacity: .65; }
 
-  .item:active {
-    transform: scale(.96);
-  }
-
-  .item:active::before {
-    background: color-mix(in srgb, var(--green-soft) 82%, var(--surface));
-    transform: translateX(-50%) scale(.94);
-  }
 }
 
 @media (min-width: 721px) and (max-width: 1024px) {
@@ -174,8 +150,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .item,
-  .item::before {
+  .item {
     transition: none;
   }
 }

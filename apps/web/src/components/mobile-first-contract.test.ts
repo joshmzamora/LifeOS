@@ -34,7 +34,7 @@ describe("LifeOS mobile-first UI", () => {
     expect(css).toContain("env(safe-area-inset-bottom)");
     expect(css).toContain(".mobile-nav-wrap");
     expect(css).toContain("background: var(--surface)");
-    expect(css).toContain("calc(var(--m-bottom) + 34px)");
+    expect(css).toContain("calc(var(--m-bottom) + 24px)");
   });
 
   it("treats Calendar, To Do, Roommates and Upcoming as phone surfaces, not squeezed desktop pages", () => {

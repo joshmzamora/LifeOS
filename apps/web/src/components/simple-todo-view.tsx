@@ -4,8 +4,9 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { Check, Clock3, Ellipsis, Plus, Trash2 } from "lucide-react";
+import { Check, Clock3, Ellipsis, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TodoTaskActions } from "@/components/todo-task-actions";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
@@ -62,9 +63,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const [customCourses, setCustomCourses] = useState<TodoCourseSection[]>([]);
   const [profileCourses, setProfileCourses] = useState<TodoCourseSection[]>([]);
   const [activeList, setActiveList] = useState<TodoList>("personal");
+  const [showAllLists, setShowAllLists] = useState(true);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [addingList, setAddingList] = useState(false);
   const [listDraft, setListDraft] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; transient: boolean } | null>(null);
+  const message = notice?.text ?? null;
+  const setMessage = useCallback((text: string | null, transient = false) => { setNotice(text ? { text, transient } : null); }, []);
   const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -119,23 +124,24 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
           return next;
         }));
     }, 170);
-  }, [mutate, tasksById]);
+  }, [mutate, tasksById, setMessage]);
 
-  const onDeleteTask = useCallback(async (id: string) => {
+  const onDeleteTask = useCallback(async (id: string, propagate = false) => {
     const task = tasksById.get(id);
     if (!task) return;
     deletedTasks.current.push(task);
     try {
       await mutate("delete", id, {});
       setUndoDeleteVisible(true);
-      setMessage(`Deleted “${task.title}”`);
+      setMessage(`Deleted “${task.title}”`, true);
     } catch (error) {
       const latest = deletedTasks.current.at(-1);
       if (latest?.id === id) deletedTasks.current.pop();
       setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "Could not delete task.");
+      if (propagate) throw error;
     }
-  }, [mutate, tasksById]);
+  }, [mutate, tasksById, setMessage]);
 
   const undoLastDelete = useCallback(async () => {
     const task = deletedTasks.current.pop();
@@ -144,13 +150,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
       // Re-create with a fresh id so undo never depends on a deleted id being reusable server-side.
       await mutate("create", crypto.randomUUID(), task);
       setUndoDeleteVisible(false);
-      setMessage(`Restored “${task.title}”`);
+      setMessage(`Restored “${task.title}”`, true);
     } catch (error) {
       deletedTasks.current.push(task);
       setUndoDeleteVisible(true);
       setMessage(error instanceof Error ? error.message : "Could not restore task.");
     }
-  }, [mutate]);
+  }, [mutate, setMessage]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -181,10 +187,11 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
   function focusComposer(list: TodoList) {
     setActiveList(list);
+    setShowAllLists(false);
     window.requestAnimationFrame(() => draftInputRef.current?.focus());
   }
 
-  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string) {
+  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string, propagate = false) {
     const dragged = tasksById.get(draggedId);
     const sourceList = dragged ? todoTaskList(dragged) : null;
     if (!dragged || !sourceList || dragged.completed) return;
@@ -211,6 +218,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     } catch (error) {
       setUndoDeleteVisible(false);
       setMessage(error instanceof Error ? error.message : "Could not move task.");
+      if (propagate) throw error;
     } finally {
       setDraggingId(null);
     }
@@ -279,7 +287,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
       }
       if (activeList === list) setActiveList("personal");
       setUndoDeleteVisible(false);
-      setMessage(`Removed ${label}.`);
+      setMessage(`Removed ${label}.`, true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not remove this list.");
     }
@@ -369,15 +377,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
           {metadata && <small>{metadata}</small>}
         </button>}
         {editingId !== task.id ? (
-          <button
-            className={styles.deleteTask}
-            data-lifeos-task-delete="true"
-            type="button"
-            aria-label={`Delete ${task.title}`}
-            title="Delete task"
-            onClick={() => void onDeleteTask(task.id)}
-          >
-            <Trash2 aria-hidden="true" size={14} strokeWidth={1.8} />
+          <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} onClick={() => setSelectedTask(task)}>
+            <Ellipsis aria-hidden="true" size={18} />
           </button>
         ) : <span className={styles.rowActionSpacer} aria-hidden="true" />}
       </li>
@@ -398,18 +399,17 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const selectedList = listOptions.find(option => option.value === activeList)?.value ?? "personal";
   const activeLabel = listOptions.find(option => option.value === selectedList)!.label;
   const activeListRemovable = selectedList.startsWith("personal:") || customCourses.some(course => `academic:${course.id}` === selectedList);
-  const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0);
+  const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 && (showAllLists || selectedList === `academic:${course.id}`));
+  const actionsTask = selectedTask ? tasksById.get(selectedTask.id) ?? selectedTask : null;
+  useEffect(() => {
+    if (!notice?.transient) return;
+    const timer = window.setTimeout(() => { setNotice(null); setUndoDeleteVisible(false); }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
 
-  useEffect(() => {
-    if (!message) return;
-    const timer = window.setTimeout(() => {
-      setMessage(null);
-      setUndoDeleteVisible(false);
-    }, undoAvailable ? 6000 : 2400);
-    return () => window.clearTimeout(timer);
-  }, [message, undoAvailable]);
 
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
@@ -433,12 +433,12 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
           }}>
           <TodoTaskComposer
             label={activeLabel}
-            destination={{ value: selectedList, options: listOptions, onChange: value => focusComposer(value as TodoList) }}
+            destination={{ value: selectedList, options: listOptions, onChange: value => { setActiveList(value as TodoList); setShowAllLists(false); } }}
             inputRef={node => { draftInputRef.current = node; }}
             create={title => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(selectedList) })}
           />
           <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
-            <button type="button" onClick={openListComposer}><Plus size={14} /> New list</button>
+            <div className={styles.listTools}><button type="button" data-active={showAllLists} aria-pressed={showAllLists} onClick={() => setShowAllLists(true)}>All lists</button><button type="button" onClick={openListComposer}><Plus size={14} /> New list</button></div>
             <details className={styles.moreActions}>
               <summary aria-label="Task options"><Ellipsis size={18} aria-hidden="true" /></summary>
               <div className={styles.actionMenu}>
@@ -466,7 +466,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
       <Activity mode={tab === "tasks" ? "visible" : "hidden"}>
         <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
-          {personalTasks.length > 0 && <section
+          {todoTasksInList(taskModel, selectedList).length === 0 && !showAllLists && <p className={styles.completedEmpty}>No tasks in {activeLabel}.</p>}
+          {personalTasks.length > 0 && (showAllLists || selectedList === "personal") && <section
             className={styles.personalSection}
             onDragOver={event => { if (draggingId) event.preventDefault(); }}
             onDrop={event => {
@@ -485,7 +486,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
           {personalLists.map(name => {
             const list = personalTodoList(name);
             const items = todoTasksInList(taskModel, list);
-            if (items.length === 0) return null;
+            if (items.length === 0 || (!showAllLists && selectedList !== list)) return null;
             return (
               <section className={styles.personalSection} key={list} aria-label={`${name} list`}
                 onDragOver={event => { if (draggingId) event.preventDefault(); }}
@@ -549,6 +550,9 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
             : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
         </main>
       )}
+
+      {actionsTask && <TodoTaskActions key={actionsTask.id} task={actionsTask} list={todoTaskList(actionsTask) ?? "personal"} options={listOptions}
+        onMove={list => moveTask(actionsTask.id, list, undefined, true)} onDelete={() => onDeleteTask(actionsTask.id, true)} onClose={() => setSelectedTask(null)} />}
 
       {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}
     </div>

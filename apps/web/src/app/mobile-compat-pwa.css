@@ -1744,7 +1744,6 @@ html[data-lifeos-desktop-web="true"] .settings-section {
 
   /* One quiet large-title language across every primary PWA destination. */
   html[data-lifeos-standalone="true"] [data-todo-view="true"] > header h1,
-html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1,
 html[data-lifeos-standalone="true"][data-lifeos-notes-view="true"] [class*="notes-surface_topbarTitle"] strong,
 html[data-lifeos-standalone="true"][data-lifeos-gym-view="true"] [class*="gym-surface_topBar"] h1,
 html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-utd-app-layer] [class*="brandCopy"] h1 {
@@ -1760,15 +1759,6 @@ html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-ut
     min-height: 48px !important;
     margin: 0 !important;
     padding: 0 0 6px !important;
-  }
-
-  html[data-lifeos-standalone="true"] :where(
-    .view-header .eyebrow,
-    .view-header > div > p,
-    [data-week-calendar="true"] > header [class*="range"],
-    [data-todo-view="true"] > header p
-  ) {
-    display: none !important;
   }
 
   /* App-wide controls stay tactile without turning into chrome. */
@@ -1848,9 +1838,6 @@ html[data-lifeos-standalone="true"][data-lifeos-utd-view="true"] [data-lifeos-ut
   }
 
   /* WEEK ---------------------------------------------------------------- */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1 {
-    font-size: 28px !important;
-  }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] {
     gap: 2px !important;
@@ -2352,38 +2339,6 @@ html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
   }
 
   /* Remove the nested glass card inside Week and make the selected day do the work. */
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayStrip"] {
-    border: 0 !important;
-    border-bottom: 1px solid var(--lifeos-primary-divider) !important;
-    border-radius: 0 !important;
-    background: color-mix(in srgb, var(--surface) 76%, transparent) !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayTab"] {
-    color: var(--ink) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayTab"][data-selected="true"] {
-    background: color-mix(in srgb, var(--green-soft) 70%, transparent) !important;
-    box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayTab"] > span {
-    color: var(--ink-soft) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayTab"][data-today="true"] > span {
-    color: var(--green) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_dayTab"][data-today="true"] > strong {
-    background: var(--green) !important;
-    color: white !important;
-    box-shadow: none !important;
-  }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="week-view_timelineScroll"] {
     border-color: var(--lifeos-primary-divider) !important;
@@ -2833,31 +2788,6 @@ html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
     display: none !important;
   }
 
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1 {
-    min-width: 92px;
-    margin: 0 !important;
-    color: transparent !important;
-    font-size: 0 !important;
-    line-height: 1 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header h1::before {
-    content: "Week";
-    color: var(--ink);
-    font-size: clamp(38px, 11vw, 44px);
-    font-weight: 735;
-    line-height: 1;
-    letter-spacing: -.055em;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="range"] {
-    display: block !important;
-    margin-top: 5px !important;
-    color: var(--ink-soft) !important;
-    font-size: 12px !important;
-    font-weight: 620 !important;
-  }
-
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] > header [class*="controls"] {
     display: flex !important;
     gap: 8px !important;
@@ -2939,86 +2869,6 @@ html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
     border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayStrip"] {
-    order: 1;
-    width: calc(100% + (var(--lifeos-mobile-gutter) * 2)) !important;
-    min-height: 92px !important;
-    display: flex !important;
-    gap: 9px !important;
-    margin: 0 calc(var(--lifeos-mobile-gutter) * -1) !important;
-    padding: 5px var(--lifeos-mobile-gutter) 10px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-inline: contain;
-    touch-action: pan-x pan-y;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayStrip"]::-webkit-scrollbar {
-    display: none;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayStripSpacer"] {
-    display: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"] {
-    min-width: 70px !important;
-    min-height: 78px !important;
-    flex: 0 0 70px !important;
-    display: grid !important;
-    grid-template-rows: 17px 31px 8px !important;
-    place-items: center !important;
-    align-content: center !important;
-    gap: 2px !important;
-    padding: 8px 5px !important;
-    border: 1px solid var(--lifeos-mobile-border) !important;
-    border-radius: 18px !important;
-    background: var(--surface) !important;
-    color: var(--ink-soft) !important;
-    box-shadow: var(--lifeos-mobile-shadow) !important;
-    scroll-snap-align: center;
-    transition: transform 110ms ease, background 145ms ease, color 145ms ease !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"] > span {
-    color: inherit !important;
-    font-size: 10px !important;
-    font-weight: 700 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"] > strong {
-    width: auto !important;
-    height: auto !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    color: var(--ink) !important;
-    font-size: 24px !important;
-    font-weight: 690 !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
-    border-color: var(--green) !important;
-    background: var(--green) !important;
-    color: white !important;
-    box-shadow: 0 6px 15px rgba(16, 81, 63, .16) !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] :is(span, strong) {
-    color: white !important;
-  }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"][data-today="true"]:not([data-selected="true"]) > span {
-    color: var(--green) !important;
   }
 
   html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="mobileDayFooter"] {
@@ -3119,16 +2969,10 @@ html[data-lifeos-standalone="true"] .settings-view .architecture-notes {
   html[data-lifeos-standalone="true"] {
     --lifeos-mobile-gutter: 14px;
   }
-
-  html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"] {
-    min-width: 68px !important;
-    flex-basis: 68px !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-lifeos-standalone="true"] [data-todo-task="true"] > *,
-html[data-lifeos-standalone="true"] [data-week-calendar="true"] [class*="dayTab"],
 html[data-lifeos-standalone="true"][data-lifeos-unified-mobile-nav="true"] nav[aria-label="Primary navigation"]:not(.primary-nav) > span:first-child {
     transition: none !important;
     scroll-behavior: auto !important;

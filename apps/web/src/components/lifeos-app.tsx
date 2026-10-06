@@ -4,7 +4,7 @@ import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } fr
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
 import dynamic from "next/dynamic";
-import { CalendarClock, ChevronRight, Plus, RefreshCw, Settings, UsersRound } from "lucide-react";
+import { CalendarClock, ChevronRight, Download, Plus, RefreshCw, Settings, UsersRound } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
@@ -504,13 +504,14 @@ export function LifeOSApp() {
         </Activity>)}
         {navigationReady && (activeView === "more" || visited.has("more")) && (<Activity mode={activeView === "more" ? "visible" : "hidden"}>
           <div className="view unified-more-view">
-            <header className="unified-section-header"><span>LifeOS</span><h1>More</h1><p>Events and preferences.</p></header>
+            <header className="unified-section-header"><h1>More</h1></header>
             <nav className="unified-more-list" aria-label="More sections">
               <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}><UsersRound aria-hidden="true" size={18} /><span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
               <button type="button" onClick={() => changeActiveView("settings")}>
                 <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Appearance, routines, and calendar feeds</small></span><ChevronRight aria-hidden="true" size={16} />
               </button>
+              <button className="mobile-install-action" type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-install"))}><Download aria-hidden="true" size={18} /><span><strong>Install app</strong></span><ChevronRight aria-hidden="true" size={16} /></button>
             </nav>
           </div>
         </Activity>)}

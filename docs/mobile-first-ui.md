@@ -33,7 +33,8 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 
 ### Calendar
 
-- The month, week range, Today/Add actions, and calendar type must form one clear header hierarchy.
+- Open My Calendar as the selected day’s Schedule list. Keep Timeline and Month available through one native view selector.
+- Show the week range, Today, week navigation and Add before the day strip.
 - My Calendar and Upcoming Calendar remain distinct.
 - Filters and view mode controls should be compact and must not dominate the first screenful.
 - Workload is a summary, not a dashboard wall. Weekly metrics should be glanceable and readable without tiny four-column cards.
@@ -47,7 +48,8 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 
 ### To Do
 
-- Prioritize capture and existing tasks.
+- Use one shared multiline add bar. Choosing a list filters the task document; All lists restores the overview. Browse lists without automatically opening the keyboard.
+- Every task has a tappable options sheet with Move to list and Delete. Empty destinations remain available. Keep Undo briefly after deletion and retain errors until addressed.
 - Course headings should consume little vertical space when no tasks exist.
 - Secondary planning/detail actions should not overwhelm the task list.
 - Empty academic sections should feel like compact separators, not full desktop content blocks.
@@ -55,7 +57,8 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 ### Roommates
 
 - Chore creation should fit within a compact phone form.
-- Assignee and recurrence controls are secondary to the chore name.
+- Show chore name and Add together. Assignment and repeat settings expand on demand.
+- Use a native roommate selector on phone in place of six filter pills. Both browser and Home Screen modes start with Chores unless the user has selected another tab in the current session.
 - Existing chores should read as list rows, not large cards.
 - Assignee/filter controls may wrap when needed; they should never clip offscreen as a desktop rail.
 
@@ -94,3 +97,21 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 Component CSS Modules own feature internals. `mobile-compat-*.css` files preserve the existing compatibility baseline; add active styling to the current owner rather than extending those bundles.
 
 Do not add another page-level mobile fix/refinement stylesheet or a one-import wrapper. See `UI_ARCHITECTURE.md` and `AGENTS.md` for the complete cascade and ownership contract.
+
+## iPhone shell and verification matrix
+
+Safari and the installed Home Screen app share the same phone layout. Installation help is optional under More. The workspace owns bottom navigation clearance once; child pages must not add another dock-sized spacer. The shell uses the visual viewport, safe-area insets, system typography and 16px inputs. Hide the dock while the keyboard or the event sheet is open. Keep browser edge navigation native; app swipe handling applies only to the installed app.
+
+| Surface | Acceptance |
+| --- | --- |
+| Calendar | Daily schedule first; previous/next week, Today, day selection and Schedule/Timeline/Month available by tap; class tasks retained in the schedule |
+| To Do | Create named lists, preserve drafts, paste several tasks, filter one list, restore overview, move without dragging, delete and undo, retry failed actions |
+| Event editor | Title/date/time first; options collapsed; close and review reachable; date full width and times side by side |
+| Roommates | One roommate selector, compact chore capture, assignment/repeat on demand, comfortable row actions |
+| UTD | Dining periods and diets fit; Hours search/actions fit; Gym plans form one vertical list |
+| More / Settings | Plain rows, optional install help, existing settings and profile flows preserved |
+| Layout | 320/375/390/430px portrait and 844×390 landscape; light/dark; Safari/standalone; no primary horizontal overflow; bottom content clears navigation |
+
+Local browser verification uses Chromium with iPhone viewport/touch emulation and fixture API responses. Real Safari/WebKit, physical keyboard animation, actual home-indicator insets and live Cloudflare synchronization require device/deployment checks; viewport emulation does not prove those behaviors.
+
+Verified with fixture data in light/dark browser and standalone modes at the widths above, including calendar revisits after the comparison control mounts, explicit comparison opening/closing, and a simulated visual-viewport keyboard resize. Production validation uses Node 22 and America/Chicago for date-dependent tests.

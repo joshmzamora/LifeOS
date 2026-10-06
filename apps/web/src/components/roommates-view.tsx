@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ChoreBoard } from "@/components/chore-board";
 import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
-import { isInstalledPwa } from "@/lib/calendar-compare-layout";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import styles from "./roommates-view.module.css";
@@ -17,7 +16,6 @@ const TAB_STORAGE_KEY = "lifeos.roommates.tab.v1";
 
 function readTab(): RoommatesTab {
   if (typeof window === "undefined") return "chores";
-  if (isInstalledPwa()) return "compare";
   try {
     return profileSessionStorage().getItem(TAB_STORAGE_KEY) === "compare" ? "compare" : "chores";
   } catch {
@@ -42,7 +40,6 @@ function taskUpdateInput(task: Task, title: string): NewTaskInput {
 
 export function RoommatesView() {
   const store = useLifeOSStore();
-  const [installedPwa] = useState(isInstalledPwa);
   const [tab, setTab] = useState<RoommatesTab>(readTab);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
@@ -105,16 +102,14 @@ export function RoommatesView() {
   return (
     <div className={styles.view} data-roommates-view="true">
       <header className={styles.header}>
-        <span>Shared living</span>
         <h1>Roommates</h1>
-        <p>Keep the suite organized and find time together.</p>
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="Roommates sections">
-        {(installedPwa ? ["compare", "chores"] as const : ["chores", "compare"] as const).map((section) => (
+        {(["chores", "compare"] as const).map((section) => (
           <button key={section} type="button" role="tab" aria-selected={tab === section} data-active={tab === section} onClick={() => chooseTab(section)}>
             {section === "compare" ? <CalendarRange aria-hidden="true" size={16} /> : <ListChecks aria-hidden="true" size={16} />}
-            {section === "compare" ? "Compare Calendar" : "Chores"}
+            {section === "compare" ? "Calendars" : "Chores"}
           </button>
         ))}
       </div>
