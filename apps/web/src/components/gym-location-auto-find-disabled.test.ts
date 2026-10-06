@@ -5,7 +5,6 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("Gym location auto-find disabled", () => {
   it("keeps UTD Gym routed through the temporary auto-find guard", () => {
-    const page = read("../app/page.tsx");
     const shell = read("./utd-hub.tsx");
     const legacy = read("./utd-campus-panel.tsx");
     const guard = read("./gym-surface-without-location-auto-find.tsx");
