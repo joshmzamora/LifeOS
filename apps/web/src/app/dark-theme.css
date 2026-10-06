@@ -161,8 +161,7 @@ html[data-lifeos-theme="dark"] [class*="backupActions"] button:not(:first-child)
 
 html[data-lifeos-theme="dark"] .architecture-notes > div,
 html[data-lifeos-theme="dark"] [class*="routineList"] > li,
-html[data-lifeos-theme="dark"] [class*="routineEmpty"],
-html[data-lifeos-theme="dark"] [class*="coordinator" i] {
+html[data-lifeos-theme="dark"] [class*="routineEmpty"] {
   border-color: var(--line) !important;
   background-color: var(--surface-raised) !important;
 }
@@ -497,7 +496,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
     .daily-briefing-card,
     .plan-preview,
     .committed-plan,
-    .inbox-list,
     .settings-section,
     .unified-more-list > button,
     [data-todo-list="true"],
@@ -562,7 +560,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"]:hover,
-  html[data-lifeos-desktop-web="true"] .inbox-list li:hover,
   html[data-lifeos-desktop-web="true"] .unified-more-list > button:hover {
     background: var(--surface-raised) !important;
   }
