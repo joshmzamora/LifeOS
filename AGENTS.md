@@ -35,7 +35,7 @@ For UI work, start with the canonical owner below. Do not search or create alter
 - `mobile-first.css`: canonical phone shell, responsive layout, navigation, density, and cross-surface phone polish.
 - Historical `mobile-compat-*.css` bundles are retired. Do not recreate them. Phone platform, shell, navigation, density, and cross-surface presentation belong in `mobile-first.css`; feature internals belong in component modules.
 - Component `*.module.css`: canonical feature styling for To Do, Calendar internals, UTD, Settings, Gym, and other live feature-specific surfaces.
-- `trackers.css`, `gym-presentation.css`, and `calendar-profile-compare.css`: canonical page-level feature owners for cross-component feature presentation that cannot live cleanly in a CSS module. To Do presentation belongs in `simple-todo-view.module.css`.
+- `trackers.css` and `calendar-profile-compare.css`: canonical page-level feature owners for cross-component feature presentation that cannot live cleanly in a CSS module. Gym and To Do presentation belong in their component modules.
 - `desktop-web.css`: canonical general desktop shell and desktop presentation.
 - `desktop-calendar-outlook-final.css`: canonical desktop Calendar geometry and Outlook-style presentation.
 - `dark-theme.css`: theme tokens and genuinely theme-specific paint. Do not use it to take ownership of navigation, layout, or interaction behavior.
