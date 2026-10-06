@@ -251,20 +251,6 @@ body .workspace :is(.hours-controls, .dhw-menu-tools) input:focus-visible {
   }
 }
 
-@media (max-width: 720px) {
-  :root {
-    --lifeos-title-size: 26px;
-  }
-  body .workspace :is(.unified-more-view, .unified-track-view, .unified-campus-view) {
-    padding-top: 4px;
-    padding-bottom: 24px;
-  }
-  body .workspace .tracker-reset {
-    min-width: 44px;
-    font-size: 0;
-  }
-}
-
 html,
 body,
 .app-shell,
@@ -843,158 +829,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-}
-
-@media (max-width: 720px) {
-  :root {
-    --lifeos-page-gutter: 14px;
-  }
-
-  .workspace {
-    margin-left: 0;
-    padding: max(20px, calc(env(safe-area-inset-top) + 12px)) var(--lifeos-page-gutter) calc(96px + env(safe-area-inset-bottom));
-  }
-
-  .error-banner,
-.connection-banner {
-    margin-bottom: 14px;
-    padding: 9px 11px;
-    font-size: 12px;
-  }
-
-  .week-header {
-    min-height: 52px;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .week-header > div:first-child {
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  .week-header h1 {
-    overflow: visible;
-    font-size: 27px;
-    line-height: 1.05;
-    text-overflow: clip;
-    white-space: normal;
-  }
-
-  html[data-lifeos-standalone="true"] .week-header h1::before {
-    display: none !important;
-    content: none !important;
-  }
-
-  .week-title-full {
-    display: none !important;
-  }
-
-  .week-title-compact {
-    display: inline !important;
-    height: auto !important;
-    overflow: visible !important;
-    opacity: 1 !important;
-    font: inherit !important;
-    letter-spacing: inherit !important;
-  }
-
-  html[data-lifeos-standalone="true"] .week-view [class*="dayStrip"] {
-    width: 100% !important;
-    height: 58px !important;
-    min-height: 58px !important;
-    display: grid !important;
-    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-    gap: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    transform: none !important;
-  }
-
-  html[data-lifeos-standalone="true"] .week-view section[aria-label="Week calendar"] {
-    width: 100% !important;
-    margin-inline: 0 !important;
-  }
-
-  html[data-lifeos-standalone="true"] .week-view [class*="dayStrip"] > button {
-    width: auto !important;
-    min-width: 0 !important;
-    height: 58px !important;
-    min-height: 58px !important;
-    padding-inline: 1px !important;
-  }
-
-  .view[data-simple-todo-view="true"] {
-    padding: 18px 0 76px;
-  }
-
-  .unified-more-view,
-  .unified-track-view,
-  .unified-campus-view {
-    padding: 18px 0 84px;
-  }
-
-  .tracker-heading {
-    align-items: flex-start;
-  }
-
-  .tracker-heading h1,
-.unified-more-view .unified-section-header h1,
-.settings-view .view-header h1 {
-    font-size: 28px;
-  }
-
-  .tracker-heading-meta {
-    width: auto;
-  }
-
-  .tracker-reset {
-    font-size: 0;
-  }
-
-  .tracker-reset svg {
-    margin: 0;
-  }
-
-  .tracker-filters {
-    overflow-x: auto;
-  }
-
-  .tracker-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
-  }
-
-  .tracker-week {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .tracker-control {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .rcw-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .rcw-summary-hours {
-    text-align: left;
-  }
-
-  .rcw-summary-actions {
-    grid-column: 1;
-    overflow-x: auto;
-  }
-
-  .rcw-summary-actions :is(button, a) {
-    flex: 0 0 auto;
-  }
-
-  .settings-view {
-    padding-inline: 0;
-  }
 }
 
 @media (min-width: 721px) and (max-width: 1100px) {
@@ -1685,22 +1519,12 @@ body .add-sheet .form-actions button { min-height: 44px; border-radius: 8px; }
   body .workspace .week-controls { width: 100%; justify-content: flex-start; }
   body .sidebar .nav-item { min-height: 46px; }
 }
-@media (max-width: 720px) {
-  body .workspace .week-header { gap: 10px; padding-bottom: 12px; }
-  body .workspace .week-controls { width: 100%; gap: 6px; }
-  body .add-sheet { max-height: calc(100dvh - max(12px, env(safe-area-inset-top))); border-radius: 18px 18px 0 0; overflow-y: auto; overscroll-behavior: contain; }
-  body .add-sheet :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) { font-size: 16px; min-height: 44px; }
-  body .add-sheet .form-row-three { display: grid; grid-template-columns: minmax(0, 1fr); }
-  body .add-sheet .form-row-three > :first-child { grid-column: 1 / -1; }
-}
+
 @media (prefers-reduced-motion: no-preference) {
   body :is(.sidebar .nav-item, .week-controls button, .unified-more-list > button) { transition: background-color 140ms ease, color 140ms ease; }
 }
 
 /* Native mobile navigation: one stable bar, quiet selection, safe-area aware. */
-@media (max-width: 720px) {
-  body .workspace .unified-more-list > button { min-height: 64px; padding: 12px 14px; }
-}
 
 /* Shared controls and calendar details. These selectors are owned by the views. */
 body .workspace .lifeos-filters { gap: 6px; overflow-x: auto; flex-wrap: nowrap; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-block: 4px; }
@@ -1736,7 +1560,6 @@ body dialog.lifeos-modal-sheet:not([open]) { display: none; }
 
 /* Section changes reveal retained content directly, without fade-in flashes. */
 body .workspace :is(.view, .four-part-content, .rcw-panel, .utd-hours-panel, .dhw-panel) { animation: none !important; }
-@media (max-width: 720px) { body .workspace .utd-hours-panel { gap: 14px; } }
 
 /* -------------------------------------------------------------------------- */
 /* Cross-surface normalization (formerly shared-presentation.css).            */
