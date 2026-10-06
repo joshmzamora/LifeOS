@@ -96,12 +96,12 @@ body .workspace .week-view [class*="dayTab"][data-today="true"] > strong {
   box-shadow: none;
 }
 
-body .workspace :is(.section-heading, .four-part-section-heading) {
+body .workspace :is(.section-heading, .utd-campus-section-heading) {
   min-height: 32px;
   margin-bottom: 8px;
 }
 
-body .workspace :is(.section-heading, .four-part-section-heading) h2 {
+body .workspace :is(.section-heading, .utd-campus-section-heading) h2 {
   font-family: var(--sans);
   font-size: 16px;
   font-weight: 650;
@@ -117,8 +117,8 @@ body .workspace :is(button, a) > svg {
   flex-shrink: 0;
 }
 
-body .workspace :is(.four-part-refresh, .tracker-add-button, .tracker-reset, .add-button,
-  .rcw-summary-actions button, .rcw-summary-actions a, .four-part-empty > button) {
+body .workspace :is(.utd-campus-refresh, .tracker-add-button, .tracker-reset, .add-button,
+  .rcw-summary-actions button, .rcw-summary-actions a, .utd-campus-empty > button) {
   min-height: var(--lifeos-control-height);
   gap: 6px;
   padding-inline: 12px;
@@ -135,7 +135,7 @@ body .workspace :is(.rcw-hero, .rcw-active-session, .tracker-setup, .hours-summa
   background-image: none;
 }
 
-body .workspace :is(.four-part-empty, .tracker-empty, .lifeos-empty) {
+body .workspace :is(.utd-campus-empty, .tracker-empty, .lifeos-empty) {
   min-height: 112px;
   padding: 20px 16px;
   border: 1px solid var(--line);
@@ -144,7 +144,7 @@ body .workspace :is(.four-part-empty, .tracker-empty, .lifeos-empty) {
   box-shadow: none;
 }
 
-body .workspace .four-part-shell[data-embedded="true"] .four-part-content {
+body .workspace .utd-campus-shell[data-embedded="true"] .utd-campus-content {
   min-height: 0;
 }
 
@@ -213,7 +213,7 @@ body .workspace :is(.hours-controls, .dhw-menu-tools) input:focus-visible {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  body .workspace :is(.four-part-refresh, .tracker-add-button, .tracker-reset,
+  body .workspace :is(.utd-campus-refresh, .tracker-add-button, .tracker-reset,
     .hours-filter-tabs button, .dhw-diet-filters button):not(:disabled):hover {
     border-color: var(--line-dark);
     background-color: var(--green-soft);
@@ -600,11 +600,11 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   margin-inline: auto;
 }
 
-.four-part-shell[data-embedded="true"] .four-part-main {
+.utd-campus-shell[data-embedded="true"] .utd-campus-main {
   padding-bottom: 64px;
 }
 
-.four-part-refresh {
+.utd-campus-refresh {
   min-height: 34px;
   border-radius: 7px;
   background: transparent;
@@ -709,13 +709,13 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   margin-top: 24px;
 }
 
-.rcw-plans-section .four-part-section-heading {
+.rcw-plans-section .utd-campus-section-heading {
   margin-bottom: 0;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
 
-.rcw-plans-section .four-part-section-heading h2 {
+.rcw-plans-section .utd-campus-section-heading h2 {
   font-family: var(--sans);
   font-size: 13px;
   font-weight: 620;
@@ -1361,7 +1361,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   color: var(--ink-soft);
 }
 
-.four-part-empty > button {
+.utd-campus-empty > button {
   min-height: 36px;
   margin-top: 5px;
   padding: 0 11px;
@@ -1542,7 +1542,7 @@ body dialog.lifeos-modal-sheet { position: fixed !important; inset: 0 !important
 body dialog.lifeos-modal-sheet:not([open]) { display: none; }
 .lifeos-modal-sheet::backdrop { background: rgb(0 0 0 / .35); }
 /* Section changes reveal retained content directly, without fade-in flashes. */
-body .workspace :is(.view, .four-part-content, .rcw-panel, .utd-hours-panel, .dhw-panel) { animation: none !important; }
+body .workspace :is(.view, .utd-campus-content, .rcw-panel, .utd-hours-panel, .dhw-panel) { animation: none !important; }
 
 /* -------------------------------------------------------------------------- */
 /* Cross-surface normalization (formerly shared-presentation.css).            */
