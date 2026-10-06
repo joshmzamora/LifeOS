@@ -454,7 +454,7 @@ export function NativeAppChrome() {
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      const edgeExcluded = target.closest(".mobile-nav-wrap, .add-sheet, .day-strip, .week-controls, input, textarea, select, [contenteditable='true']");
+      const edgeExcluded = target.closest(".mobile-nav-wrap, .add-sheet, .week-controls, input, textarea, select, [contenteditable='true']");
       if (
         event.clientX <= EDGE_BACK_START_PX
         && viewHistory.length > 0
