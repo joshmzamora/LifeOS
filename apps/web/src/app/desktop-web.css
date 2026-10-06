@@ -285,12 +285,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     transform: scale(.97);
   }
 
-  html[data-lifeos-desktop-web="true"] .section-heading {
-    margin-bottom: 2px;
-    padding-bottom: 10px;
-    border-color: var(--lifeos-desktop-border);
-  }
-
   /* ------------------------------------------------------------------- */
   /* To Do: same pills, surfaces, and row treatment as mobile            */
   /* ------------------------------------------------------------------- */
