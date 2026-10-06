@@ -4,7 +4,7 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { Check, ChevronDown, Clock3, GraduationCap, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Check, Clock3, Ellipsis, Plus, Trash2 } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -63,14 +63,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const [profileCourses, setProfileCourses] = useState<TodoCourseSection[]>([]);
   const [activeList, setActiveList] = useState<TodoList>("personal");
   const [addingList, setAddingList] = useState(false);
-  const [classesOpen, setClassesOpen] = useState(false);
   const [listDraft, setListDraft] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const deletedTasks = useRef<Task[]>([]);
-  const draftInputRefs = useRef<Partial<Record<TodoList, HTMLTextAreaElement | null>>>({});
+  const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
   const listNameInputRef = useRef<HTMLInputElement | null>(null);
 
   const courses = useMemo<TodoCourseSection[]>(() => {
@@ -182,7 +181,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
   function focusComposer(list: TodoList) {
     setActiveList(list);
-    window.requestAnimationFrame(() => draftInputRefs.current[list]?.focus());
+    window.requestAnimationFrame(() => draftInputRef.current?.focus());
   }
 
   async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string) {
@@ -286,10 +285,6 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     }
   }
 
-  function focusTaskComposer() {
-    focusComposer(activeList);
-  }
-
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {
       const isUndo = (event.ctrlKey || event.metaKey)
@@ -314,7 +309,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
       if (target instanceof HTMLElement && target.closest("input, textarea, select, button, [contenteditable='true']")) return;
       if (tab !== "tasks") return;
       event.preventDefault();
-      window.requestAnimationFrame(() => draftInputRefs.current[activeList]?.focus());
+      window.requestAnimationFrame(() => draftInputRef.current?.focus());
     }
 
     window.addEventListener("keydown", handleQuickAdd);
@@ -389,33 +384,21 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     );
   }
 
-  function renderList(items: Task[], list: TodoList, label: string) {
-    return (
-      <>
-        <ul className={styles.list}>{items.map(task => renderTask(task, list))}</ul>
-        <TodoTaskComposer
-          label={label}
-          inputRef={node => { draftInputRefs.current[list] = node; }}
-          onFocus={() => setActiveList(list)}
-          create={title => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(list) })}
-        />
-      </>
-    );
+  function renderList(items: Task[], list: TodoList) {
+    return <ul className={styles.list}>{items.map(task => renderTask(task, list))}</ul>;
   }
 
-  const openCount = taskModel.openCount;
   const personalTasks = taskModel.personal;
-  const personalOpenCount = personalTasks.length;
-  const academicOpenCount = taskModel.academicOpenCount;
   const completedTasks = taskModel.completed;
-  const dueNowCount = [...personalTasks, ...taskModel.personalLists.values(), ...taskModel.academic.values()].flat().filter(task => {
-    const state = todoDueState(task);
-    return state === "overdue" || state === "today";
-  }).length;
-  const activeCourseCount = [...taskModel.academic.values()].filter(courseTasks => courseTasks.length > 0).length;
-  const visibleCourses = classesOpen
-    ? courses
-    : courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 || activeList === `academic:${course.id}` || course.id.startsWith("custom-"));
+  const listOptions = [
+    { value: "personal" as TodoList, label: "Personal" },
+    ...personalLists.map(name => ({ value: personalTodoList(name), label: name })),
+    ...courses.map(course => ({ value: `academic:${course.id}` as TodoList, label: course.code })),
+  ];
+  const selectedList = listOptions.find(option => option.value === activeList)?.value ?? "personal";
+  const activeLabel = listOptions.find(option => option.value === selectedList)!.label;
+  const activeListRemovable = selectedList.startsWith("personal:") || customCourses.some(course => `academic:${course.id}` === selectedList);
+  const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0);
   const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
 
@@ -431,7 +414,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
       <header className={styles.header}>
-        <div><span className={styles.eyebrow}>Your work</span><h1>To Do</h1><div className={styles.subtitle}>{openCount} open <span aria-hidden="true">·</span> {dueNowCount} due now</div></div>
+        <h1>To Do</h1>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
@@ -439,16 +422,33 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
         {(["tasks", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "completed" ? "Completed" : "Track"}</button>)}
       </div>
 
-      {tab === "tasks" && (
-        <div className={styles.commandBar}>
+      <Activity mode={tab === "tasks" ? "visible" : "hidden"}>
+        <div className={styles.commandBar}
+          data-drop-target={Boolean(draggingId)}
+          onDragOver={event => { if (draggingId) event.preventDefault(); }}
+          onDrop={event => {
+            if (!draggingId) return;
+            event.preventDefault();
+            void moveTask(draggingId, selectedList);
+          }}>
+          <TodoTaskComposer
+            label={activeLabel}
+            destination={{ value: selectedList, options: listOptions, onChange: value => focusComposer(value as TodoList) }}
+            inputRef={node => { draftInputRef.current = node; }}
+            create={title => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(selectedList) })}
+          />
           <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
-            <button type="button" onClick={focusTaskComposer} aria-keyshortcuts="N"><Plus size={14} /> Add task</button>
             <button type="button" onClick={openListComposer}><Plus size={14} /> New list</button>
-            <button type="button" onClick={onAddDetailed}><SlidersHorizontal size={14} /> Details</button>
-            <button type="button" data-active={classesOpen || undefined} onClick={() => setClassesOpen(current => !current)}><GraduationCap size={14} /> Classes</button>
+            <details className={styles.moreActions}>
+              <summary aria-label="Task options"><Ellipsis size={18} aria-hidden="true" /></summary>
+              <div className={styles.actionMenu}>
+                <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onAddDetailed(); }}>Task details</button>
+                {activeListRemovable && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); removeList(selectedList, activeLabel); }} aria-label={`Remove ${activeLabel}`}>Remove list</button>}
+              </div>
+            </details>
           </div>
         </div>
-      )}
+      </Activity>
 
       {tab === "tasks" && addingList && (
         <form className={styles.listComposer} onSubmit={event => { event.preventDefault(); addList(); }} aria-label="New to do list">
@@ -466,7 +466,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
 
       <Activity mode={tab === "tasks" ? "visible" : "hidden"}>
         <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
-          <section
+          {personalTasks.length > 0 && <section
             className={styles.personalSection}
             onDragOver={event => { if (draggingId) event.preventDefault(); }}
             onDrop={event => {
@@ -476,18 +476,16 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
             }}
           >
             <div className={styles.groupHeading}>
-              <span>Personal</span>
-              {personalOpenCount > 0 ? <small>{personalOpenCount}</small> : null}
-              <button className={styles.headingAdd} type="button" onClick={() => focusComposer("personal")} aria-label="Add personal task" title="Add task">
-                <Plus aria-hidden="true" size={14} />
-              </button>
+              <button className={styles.listHeading} type="button" onClick={() => focusComposer("personal")}>Personal</button>
+              <small>{personalTasks.length}</small>
             </div>
-            {renderList(personalTasks, "personal", "Personal")}
-          </section>
+            {renderList(personalTasks, "personal")}
+          </section>}
 
           {personalLists.map(name => {
             const list = personalTodoList(name);
             const items = todoTasksInList(taskModel, list);
+            if (items.length === 0) return null;
             return (
               <section className={styles.personalSection} key={list} aria-label={`${name} list`}
                 onDragOver={event => { if (draggingId) event.preventDefault(); }}
@@ -497,75 +495,50 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
                   if (id) void moveTask(id, list);
                 }}>
                 <div className={styles.groupHeading}>
-                  <span>{name}</span><small>{items.length}</small>
-                  <button className={styles.headingAdd} type="button" onClick={() => focusComposer(list)} aria-label={`Add task to ${name}`}><Plus aria-hidden="true" size={14} /></button>
-                  <button className={styles.removeSection} type="button" onClick={() => removeList(list, name)} aria-label={`Remove ${name}`}><X aria-hidden="true" size={13} /></button>
+                  <button className={styles.listHeading} type="button" onClick={() => focusComposer(list)}>{name}</button><small>{items.length}</small>
                 </div>
-                {renderList(items, list, name)}
+                {renderList(items, list)}
               </section>
             );
           })}
 
-          <section className={styles.academicBlock}>
-            <div className={styles.groupHeading}>
-              <span>Classes</span>
-              {academicOpenCount > 0 ? <small>{academicOpenCount}</small> : null}
-              <button className={styles.classesToggle} type="button" aria-expanded={classesOpen} onClick={() => setClassesOpen(current => !current)}>
-                {classesOpen ? "Hide empty" : activeCourseCount > 0 ? "Choose class" : "Add class task"}
-                <ChevronDown aria-hidden="true" size={14} data-open={classesOpen || undefined} />
-              </button>
-            </div>
-            {!classesOpen && visibleCourses.length === 0 && (
-              <button className={styles.emptyAcademic} type="button" onClick={() => setClassesOpen(true)}>
-                <span>No class work pending</span>
-                <small>Choose a class only when there is something to do.</small>
-              </button>
-            )}
+          {visibleCourses.length > 0 && <section className={styles.academicBlock}>
             <div className={styles.academicDocument}>
-              {courses.map(course => {
+              {visibleCourses.map(course => {
                 const list = `academic:${course.id}` as const;
                 const courseTasks = taskModel.academic.get(course.id) ?? [];
                 const remaining = courseTasks.length;
                 const active = activeList === list;
                 return (
-                  <Activity key={course.id} mode={visibleCourses.some(item => item.id === course.id) ? "visible" : "hidden"}>
-                    <section
-                      className={styles.section}
-                      data-active={active}
-                      data-empty={remaining === 0}
-                      onDragOver={event => { if (draggingId) event.preventDefault(); }}
-                      onDrop={event => {
-                        event.preventDefault();
-                        const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
-                        if (draggedId) void moveTask(draggedId, list);
-                      }}
-                    >
-                      <div className={styles.courseHeadingRow}>
-                        <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => focusComposer(list)}>
-                          <span className={styles.courseLabel}>
-                            <strong>{course.code}</strong>
-                            {course.title !== course.code ? <small>{course.title}</small> : null}
-                          </span>
-                          {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
-                        </button>
-                        <button className={styles.headingAdd} type="button" onClick={() => focusComposer(list)} aria-label={`Add task to ${course.code}`} title="Add task">
-                          <Plus aria-hidden="true" size={14} />
-                        </button>
-                        {course.id.startsWith("custom-") ? (
-                          <button className={styles.removeSection} type="button" onClick={() => removeList(list, course.code)} aria-label={`Remove ${course.code}`} title="Remove list">
-                            <X aria-hidden="true" size={13} />
-                          </button>
-                        ) : null}
-                      </div>
-                      <div className={styles.nestedList}>
-                        {renderList(courseTasks, list, course.code)}
-                      </div>
-                    </section>
-                  </Activity>
+                  <section
+                    key={course.id}
+                    className={styles.section}
+                    data-active={active}
+                    data-empty={remaining === 0}
+                    onDragOver={event => { if (draggingId) event.preventDefault(); }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
+                      if (draggedId) void moveTask(draggedId, list);
+                    }}
+                  >
+                    <div className={styles.courseHeadingRow}>
+                      <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => focusComposer(list)}>
+                        <span className={styles.courseLabel}>
+                          <strong>{course.code}</strong>
+                          {course.title !== course.code ? <small>{course.title}</small> : null}
+                        </span>
+                        {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
+                      </button>
+                    </div>
+                    <div className={styles.nestedList}>
+                      {renderList(courseTasks, list)}
+                    </div>
+                  </section>
                 );
               })}
             </div>
-          </section>
+          </section>}
         </main>
       </Activity>
 

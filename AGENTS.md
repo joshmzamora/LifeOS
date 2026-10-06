@@ -53,7 +53,7 @@ Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-
 Keep To Do changes in the layer that owns the behavior:
 
 - `apps/web/src/components/simple-todo-view.tsx`: presentation and interaction state only. Do not add persistence-format parsing or sorting rules here.
-- `apps/web/src/components/todo-task-composer.tsx`: per-list drafts, Enter/Shift+Enter, and submission feedback. Keep drafts mounted through tab and empty-class visibility changes.
+- `apps/web/src/components/todo-task-composer.tsx`: one shared add bar, drafts keyed by destination list, Enter/Shift+Enter, and submission feedback. Keep draft state through tab and list changes; do not repeat a composer or keyboard hints under each group.
 - `apps/web/src/lib/todos/todo-draft.ts`: multiline title validation and sequential local queueing. After a partial failure, retain only the unsaved suffix so retry cannot duplicate acknowledged tasks.
 - `apps/web/src/lib/todos/simple-todo-model.ts`: canonical task-list metadata, Personal/Class classification, ordering, and due-state rules.
 - `apps/web/src/lib/todos/simple-todo-persistence.ts`: local UI preferences, custom classes, and the pre-shared-To-Do browser migration format.

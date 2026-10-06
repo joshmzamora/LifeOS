@@ -28,7 +28,7 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => { root.render(createElement(TodoTaskComposer, { label: "Personal", create, inputRef: () => undefined, onFocus: () => undefined })); });
+  await act(async () => { root.render(createElement(TodoTaskComposer, { label: "Personal", create, inputRef: () => undefined })); });
 });
 
 afterEach(async () => {

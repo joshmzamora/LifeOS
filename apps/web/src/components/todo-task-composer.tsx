@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Plus } from "lucide-react";
 import { submitTodoDraft, todoDraftTitles } from "@/lib/todos/todo-draft";
 import styles from "./simple-todo-view.module.css";
 
@@ -9,14 +8,21 @@ interface TodoTaskComposerProps {
   label: string;
   create(title: string): Promise<void>;
   inputRef(node: HTMLTextAreaElement | null): void;
-  onFocus(): void;
+  destination?: {
+    value: string;
+    options: { value: string; label: string }[];
+    onChange(value: string): void;
+  };
 }
 
-export function TodoTaskComposer({ label, create, inputRef, onFocus }: TodoTaskComposerProps) {
-  const hintId = useId();
-  const [draft, setDraft] = useState("");
+export function TodoTaskComposer({ label, create, inputRef, destination }: TodoTaskComposerProps) {
+  const errorId = useId();
+  const draftKey = destination?.value ?? label;
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string | null>>({});
+  const draft = drafts[draftKey] ?? "";
+  const error = errors[draftKey] ?? null;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
   const input = useRef<HTMLTextAreaElement | null>(null);
   const count = todoDraftTitles(draft).length;
@@ -25,13 +31,13 @@ export function TodoTaskComposer({ label, create, inputRef, onFocus }: TodoTaskC
     if (submitting.current || count === 0) return;
     submitting.current = true;
     setBusy(true);
-    setError(null);
+    setErrors(current => ({ ...current, [draftKey]: null }));
     try {
       const result = await submitTodoDraft(draft, create);
-      setDraft(result.remaining);
-      setError(result.error);
+      setDrafts(current => ({ ...current, [draftKey]: result.remaining }));
+      setErrors(current => ({ ...current, [draftKey]: result.error }));
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not add tasks.");
+      setErrors(current => ({ ...current, [draftKey]: error instanceof Error ? error.message : "Could not add tasks." }));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -42,31 +48,31 @@ export function TodoTaskComposer({ label, create, inputRef, onFocus }: TodoTaskC
   return (
     <div className={styles.composer}>
       <form className={styles.addRow} onSubmit={event => { event.preventDefault(); void submit(); }} aria-label={`Add tasks to ${label}`}>
-        <span className={styles.bullet} aria-hidden="true"><Plus size={14} /></span>
+        {destination && <select className={styles.destination} aria-label="Task list" value={destination.value} disabled={busy} onChange={event => destination.onChange(event.target.value)}>
+          {destination.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>}
         <textarea
           ref={node => { input.current = node; inputRef(node); }}
           value={draft}
           rows={Math.min(6, Math.max(1, draft.split("\n").length))}
           disabled={busy}
-          onFocus={onFocus}
-          onChange={event => { setDraft(event.target.value); setError(null); }}
+          onChange={event => { setDrafts(current => ({ ...current, [draftKey]: event.target.value })); setErrors(current => ({ ...current, [draftKey]: null })); }}
           onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               void submit();
             }
           }}
-          placeholder="Add a task or paste several…"
+          placeholder="Add a task…"
           aria-label={`Add task to ${label}`}
-          aria-describedby={hintId}
+          aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
         />
         <button type="submit" disabled={busy || count === 0} aria-label={count > 1 ? `Add ${count} tasks to ${label}` : `Add task to ${label}`}>
           {busy ? "Adding…" : count > 1 ? `Add ${count}` : "Add"}
         </button>
       </form>
-      <small className={styles.composerHint} id={hintId}>Enter to add · Shift+Enter for another task</small>
-      {error && <p className={styles.composerError} role="alert">{error}</p>}
+      {error && <p className={styles.composerError} id={errorId} role="alert">{error}</p>}
     </div>
   );
 }
