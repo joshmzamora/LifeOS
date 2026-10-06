@@ -739,15 +739,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
  * using desktop width for hierarchy and scanning.
  */
 @media (min-width: 900px) {
-
-  /* ------------------------------------------------------------------ */
-  /* Today                                                               */
-  /* ------------------------------------------------------------------ */
-
-  /* One recommendation surface is enough on desktop. */
-
-  /* The desktop page already has Now + Tasks + Timeline. Do not repeat them. */
-
   /* ------------------------------------------------------------------ */
   /* To Do                                                               */
   /* ------------------------------------------------------------------ */
@@ -888,8 +879,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 
   /* Focused utility instead of a page-sized editor. */
 }
-
-/* A wide monitor gets a real desktop Today layout: plan on the left, command on the right. */
 
 @media (min-width: 900px) and (max-width: 1080px) {
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
@@ -1243,10 +1232,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     -webkit-backdrop-filter: blur(4px);
   }
 }
-
-/* Keep Today as one wide reading column on large monitors.
- * Hidden/optional command surfaces should never reserve an empty right rail.
- */
 
 @media (min-width: 900px) and (max-width: 1100px) {
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
