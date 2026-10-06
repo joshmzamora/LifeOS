@@ -22,7 +22,7 @@ body .workspace {
   line-height: 1.45;
 }
 
-body .workspace :is(.view, .unified-campus-view, .unified-more-view, .unified-track-view) {
+body .workspace :is(.view, .unified-campus-view, .unified-more-view) {
   min-width: 0;
   margin-inline: 0 auto;
 }
@@ -413,12 +413,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .unified-more-list small {
   color: var(--ink-soft);
   font-size: 12px;
-}
-
-/* Track: one plain checklist with compact seven-day context. */
-.unified-track-view {
-  width: min(100%, 860px);
-  margin-inline: auto;
 }
 
 .tracker-page,
