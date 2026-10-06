@@ -1275,11 +1275,11 @@
 
 
 
-  .unified-campus-view .four-part-section-heading {
+  .unified-campus-view .utd-campus-section-heading {
     margin-bottom: 9px;
   }
 
-  .unified-campus-view .four-part-section-heading h2 {
+  .unified-campus-view .utd-campus-section-heading h2 {
     margin: 0;
     font-size: 20px;
   }
@@ -1451,8 +1451,8 @@
   }
 
   .unified-campus-view .hours-schedule,
-  .unified-campus-view .four-part-loading,
-  .unified-campus-view .four-part-empty {
+  .unified-campus-view .utd-campus-loading,
+  .unified-campus-view .utd-campus-empty {
     order: 7;
   }
 
