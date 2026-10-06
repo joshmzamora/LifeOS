@@ -4,6 +4,17 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("iPhone layout contract", () => {
+  it("keeps native sheet gestures in typed client code instead of an inline layout script", () => {
+    const layout = read("../app/layout.tsx");
+    const gestures = read("./native-sheet-gestures.tsx");
+
+    expect(layout).toContain("<NativeSheetGestures />");
+    expect(layout).not.toContain("lifeos-native-sheet-gestures");
+    expect(layout).not.toContain("__lifeosNativeSheetGestures");
+    expect(gestures).toContain('document.addEventListener("pointerdown", onPointerDown');
+    expect(gestures).toContain('document.removeEventListener("pointerdown", onPointerDown');
+  });
+
   it("keeps the item editor above the dock and bound to the viewport", () => {
     const css = read("../app/mobile-first.css");
     expect(css).toContain(".app-shell > .sheet-backdrop {");
