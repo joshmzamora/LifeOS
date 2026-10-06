@@ -638,20 +638,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     margin-top: 18px;
   }
 
-  html[data-lifeos-desktop-web="true"] .architecture-notes {
-    gap: 8px;
-    border: 0;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div,
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    min-height: 122px;
-    padding: 14px;
-    border: 1px solid var(--lifeos-desktop-border);
-    border-radius: 14px;
-    background: var(--paper);
-  }
-
   /* ------------------------------------------------------------------- */
   /* Editors: same rounded-sheet language as mobile, centered on desktop */
   /* ------------------------------------------------------------------- */
@@ -1086,28 +1072,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   }
 
-  html[data-lifeos-desktop-web="true"] .architecture-notes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin-top: 18px;
-    padding-top: 8px;
-    border-top: 1px solid var(--lifeos-desktop-border);
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div,
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    min-height: 92px;
-    padding: 14px 16px 8px 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    padding-left: 16px;
-    border-left: 1px solid var(--lifeos-desktop-border);
-  }
-
   /* Focused utility instead of a page-sized editor. */
   html[data-lifeos-desktop-web="true"] .add-sheet {
     width: min(580px, calc(100vw - 56px));
@@ -1130,16 +1094,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] [data-todo-search="true"] {
     width: auto;
     flex: 1 1 auto;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes {
-    grid-template-columns: 1fr;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--lifeos-desktop-border);
   }
 }
 
