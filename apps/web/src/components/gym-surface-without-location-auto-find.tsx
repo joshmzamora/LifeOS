@@ -41,5 +41,5 @@ export function disableGymLocationAutoFind(): void {
  */
 export function GymSurfaceWithoutLocationAutoFind() {
   disableGymLocationAutoFind();
-  return <div className={`${desktopStyles.desktopGym} ${appStyles.gymApp}`}><GymSurface /></div>;
+  return <div className={`${desktopStyles.desktopGym} ${appStyles.gymApp}`}><GymSurface locationSettingsEnabled={false} /></div>;
 }
