@@ -107,10 +107,8 @@ html[data-lifeos-theme="dark"] .day-chip:hover {
 }
 
 html[data-lifeos-theme="dark"] .day-chip[data-selected="true"],
-html[data-lifeos-theme="dark"] .focus-strip,
 html[data-lifeos-theme="dark"] .section-heading,
 html[data-lifeos-theme="dark"] .settings-section,
-html[data-lifeos-theme="dark"] .timeline-item,
 html[data-lifeos-theme="dark"] .task-row {
   border-color: var(--line);
 }
@@ -478,9 +476,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
   }
 
   html[data-lifeos-desktop-web="true"] :is(
-    .focus-strip,
-    .timeline-section,
-    .task-section,
     .settings-section,
     .unified-more-list > button,
     [data-todo-list="true"],
