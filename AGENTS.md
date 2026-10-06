@@ -33,7 +33,7 @@ For UI work, start with the canonical owner below. Do not search or create alter
 - `globals.css`: reset, base tokens, and primitive shell defaults.
 - `shared-presentation.css`: cross-surface presentation shared by desktop and mobile.
 - `mobile-first.css`: canonical phone shell, responsive layout, navigation, density, and cross-surface phone polish.
-- `mobile-compat-*.css`: frozen compatibility baseline preserving historical behavior. Do not add new styling here. If a rule needs active development, migrate that rule to its component module or `mobile-first.css` and remove it from the compatibility bundle.
+- Historical `mobile-compat-*.css` bundles are retired. Do not recreate them. Phone platform, shell, navigation, density, and cross-surface presentation belong in `mobile-first.css`; feature internals belong in component modules.
 - Component `*.module.css`: canonical feature styling for To Do, Calendar internals, UTD, Settings, Gym, and other live feature-specific surfaces.
 - `trackers.css`, `gym-presentation.css`, `calendar-profile-compare.css`, and `todo-mobile.css`: canonical page-level feature owners for cross-component feature presentation that cannot live cleanly in a CSS module.
 - `desktop-web.css`: canonical general desktop shell and desktop presentation.
