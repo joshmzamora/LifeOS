@@ -1829,14 +1829,6 @@ body .workspace .lifeos-filters { gap: 6px; overflow-x: auto; flex-wrap: nowrap;
 body .workspace .lifeos-filters > button { flex-shrink: 0; min-height: 36px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink-soft); font-size: 13px; font-weight: 600; scroll-snap-align: start; }
 body .workspace .lifeos-filters > button[data-active="true"] { color: var(--green); background: var(--green-soft); border-color: transparent; }
 body .workspace :is(.error-banner, .connection-banner) { padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5; box-shadow: none; }
-.plan-day-dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 1px solid var(--line); color: var(--ink); background: var(--surface); overflow-y: auto; }
-.plan-day-dialog::backdrop { background: rgb(0 0 0 / .35); }
-.plan-day-options { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; border: 0; margin: 0; padding: 0; }
-.plan-day-options label { display: grid; min-width: 0; gap: 6px; font-size: 13px; }
-.plan-day-options input { min-width: 0; width: 100%; min-height: 44px; }
-.plan-day-blocks { list-style: none; padding: 0; }
-.plan-day-blocks li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.plan-day-blocks span { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .calendar-key { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 8px 0 12px; color: var(--ink-soft); font-size: 11px; }
 .calendar-key span { display: inline-flex; align-items: center; gap: 5px; }
 .calendar-key span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--category-color); }
@@ -1851,9 +1843,6 @@ body .workspace button[data-category] { border-left: 3px solid var(--category-co
   .sheet-header button, .form-actions button { min-height: 44px; min-width: 44px; }
 }
 @media (max-width: 600px) {
-  .plan-day-dialog { inset: auto 0 0; width: 100%; max-width: none; max-height: 92dvh; margin: 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .plan-day-options { grid-template-columns: 1fr 1fr; }
-  .plan-day-options label:first-child { grid-column: 1 / -1; }
   body .week-native-event-preview { position: fixed !important; inset: auto 0 0 !important; width: 100% !important; max-width: none !important; max-height: 80dvh; overflow-y: auto; border-radius: 20px 20px 0 0 !important; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)) !important; }
   .week-native-event-preview button { min-height: 44px; min-width: 44px; }
   .calendar-key { gap: 10px; }
