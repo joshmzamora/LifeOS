@@ -8,7 +8,7 @@ describe("mobile presentation contract", () => {
     const page = read("../app/page.tsx");
     const globalUi = read("../app/lifeos-ui.css");
 
-    expect(page).toContain('import "./utd-campus-lifeos.css";');
+    expect(page).toContain('import "./utd-campus.css";');
     expect(page).toContain('import "./mobile-first.css";');
     for (const obsolete of [
       "mobile-bugfixes.css",
