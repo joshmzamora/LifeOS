@@ -1,8 +1,7 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import type { Task } from "@lifeos/core";
 import { Bell, BellOff, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { completeRecurringChore } from "@/lib/todos/complete-recurring-chore";
 import {
@@ -12,20 +11,16 @@ import {
   buildChoreNotes,
   choreMeta,
   choreTaskInput as taskInput,
-  dueText,
-  frequencyLabel,
   isChore,
   isChoreDueNow as isDueNow,
   nextChoreDue as nextDue,
-  normalizeChoreView,
   type ChoreAssignee,
   type ChoreFrequency,
   type ChoreMeta,
   type ChoreScope,
   type ChoreView,
 } from "@/lib/todos/chore-model";
-import { ensureNotificationPermission, readNotificationPermission } from "@/lib/permissions/browser-permissions";
-import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { useChoreAlerts } from "@/lib/todos/use-chore-alerts";
 import { ChoreSections } from "./chore-sections";
 import styles from "./chore-board.module.css";
 
@@ -38,24 +33,27 @@ interface ChoreBoardProps {
   onDeleteTask(id: string): Promise<void>;
 }
 
-const CHORE_ALERTS_STORAGE_KEY = "lifeos.chores.alerts.v1";
-const CHORE_VIEW_STORAGE_KEY = "lifeos.chores.view.v1";
-const CHORE_ALERT_SENT_PREFIX = "lifeos.chores.alert-sent.v1";
 
 export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, onEditTask, onDeleteTask }: ChoreBoardProps) {
   const [draft, setDraft] = useState("");
   const [scope, setScope] = useState<ChoreScope>("shared");
   const [frequency, setFrequency] = useState<ChoreFrequency>("weekly");
   const [assignee, setAssignee] = useState<ChoreAssignee>("unassigned");
-  const [activeProfileId, setActiveProfileId] = useState<ChoreAssignee>("josh");
-  const [view, setView] = useState<ChoreView>("mine");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [alertsEnabled, setAlertsEnabled] = useState(false);
-  const [permission, setPermission] = useState(() => readNotificationPermission());
 
   const chores = useMemo(() => tasks.filter(isChore), [tasks]);
+  const choreAlerts = useChoreAlerts(chores, setMessage);
+  const {
+    activeProfileId,
+    view,
+    changeView,
+    dueChores,
+    alertOn,
+    enableAlerts,
+    muteAlerts,
+  } = choreAlerts;
   const visibleChores = useMemo(() => chores.filter((task) => {
     const meta = choreMeta(task);
     if (view === "all") return true;
@@ -64,70 +62,6 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   }), [activeProfileId, chores, view]);
   const personalChores = useMemo(() => visibleChores.filter((task) => choreMeta(task).scope === "personal"), [visibleChores]);
   const sharedChores = useMemo(() => visibleChores.filter((task) => choreMeta(task).scope === "shared"), [visibleChores]);
-  const dueChores = useMemo(() => chores.filter((task) => {
-    const meta = choreMeta(task);
-    return isDueNow(task) && (meta.assignee === "unassigned" || meta.assignee === activeProfileId);
-  }), [activeProfileId, chores]);
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      try {
-        setActiveProfileId((resolvePersonalProfile(profileLocalStorage())?.id as ChoreAssignee | undefined) ?? "josh");
-        setAlertsEnabled(profileLocalStorage().getItem(CHORE_ALERTS_STORAGE_KEY) !== "0");
-        setView(normalizeChoreView(profileLocalStorage().getItem(CHORE_VIEW_STORAGE_KEY)) ?? "mine");
-        setPermission(readNotificationPermission());
-      } catch {
-        setActiveProfileId("josh");
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    if (!alertsEnabled || permission !== "granted" || dueChores.length === 0) return;
-    const notify = async () => {
-      for (const task of dueChores) {
-        const dateKey = new Date().toISOString().slice(0, 10);
-        const storageKey = `${CHORE_ALERT_SENT_PREFIX}.${task.id}.${dateKey}`;
-        try {
-          if (profileLocalStorage().getItem(storageKey) === "1") continue;
-        } catch {
-          // A duplicate alert is preferable to silently missing an overdue chore.
-        }
-        const meta = choreMeta(task);
-        const body = `${assigneeLabel(meta.assignee)} · ${frequencyLabel(meta.frequency)} · ${dueText(task)}`;
-        try {
-          if ("serviceWorker" in navigator) {
-            const registration = await navigator.serviceWorker.ready;
-            await registration.showNotification(`Chore: ${task.title}`, {
-              body,
-              tag: `lifeos-chore-${task.id}`,
-              data: { url: "/?view=roommates" },
-            });
-          } else if (typeof Notification !== "undefined") {
-            new Notification(`Chore: ${task.title}`, { body, tag: `lifeos-chore-${task.id}` });
-          }
-          try { profileLocalStorage().setItem(storageKey, "1"); } catch { /* no-op */ }
-        } catch {
-          // In-app due state remains visible even if the OS rejects a notification.
-        }
-      }
-    };
-    void notify();
-    const timer = window.setInterval(() => void notify(), 30 * 60_000);
-    const onFocus = () => void notify();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [alertsEnabled, dueChores, permission]);
-
-  function changeView(nextView: ChoreView) {
-    setView(nextView);
-    try { profileLocalStorage().setItem(CHORE_VIEW_STORAGE_KEY, nextView); } catch { /* no-op */ }
-  }
-
   async function addChore() {
     const title = draft.trim();
     if (!title || busy) return;
@@ -204,28 +138,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     }
   }
 
-  async function enableAlerts() {
-    const result = await ensureNotificationPermission();
-    setPermission(result);
-    if (result === "granted") {
-      setAlertsEnabled(true);
-      try { profileLocalStorage().setItem(CHORE_ALERTS_STORAGE_KEY, "1"); } catch { /* no-op */ }
-      setMessage("Chore alerts are on for the active profile.");
-    } else if (result === "denied") {
-      setMessage("Notifications are blocked in your browser or system settings.");
-    } else {
-      setMessage("This browser could not enable chore notifications.");
-    }
-  }
-
-  function muteAlerts() {
-    setAlertsEnabled(false);
-    try { profileLocalStorage().setItem(CHORE_ALERTS_STORAGE_KEY, "0"); } catch { /* no-op */ }
-    setMessage("Chore alerts are muted on this device.");
-  }
-
   const currentProfileLabel = assigneeLabel(activeProfileId);
-  const alertOn = alertsEnabled && permission === "granted";
   const viewOptions: Array<{ id: ChoreView; label: string }> = [
     { id: "mine", label: `Mine (${currentProfileLabel})` },
     { id: "all", label: "Everyone" },
