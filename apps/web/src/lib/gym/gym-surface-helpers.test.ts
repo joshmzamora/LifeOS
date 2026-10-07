@@ -12,6 +12,7 @@ function set(overrides: Partial<GymSet> = {}): GymSet {
     id: "set-1",
     weight: 135,
     reps: 8,
+    rpe: null,
     completed: false,
     ...overrides,
   };
@@ -44,6 +45,7 @@ describe("Gym surface helpers", () => {
         id: "exercise-log-1",
         exerciseId: "bench-press",
         name: "Bench Press",
+        notes: "",
         sets: [set({ id: "a", weight: 185, reps: 5, completed: true })],
       }],
     }];
