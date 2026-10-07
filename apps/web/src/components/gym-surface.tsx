@@ -770,14 +770,6 @@ export function GymSurface({
       `${exercise.name} ${exercise.muscle} ${exercise.equipment}`.toLowerCase().includes(query));
   }, [exerciseQuery, library]);
 
-  const latestWeights = state.bodyweight.slice(0, 8).reverse();
-  const weightValues = latestWeights.map((entry) => entry.weight);
-  const weightMin = weightValues.length ? Math.min(...weightValues) : 0;
-  const weightMax = weightValues.length ? Math.max(...weightValues) : 0;
-  const weightRange = Math.max(1, weightMax - weightMin);
-  const latestWeight = state.bodyweight[0]?.weight;
-  const thirtyDayVolume = recentThirty.reduce((total, workout) => total + workoutVolume(workout), 0);
-
   const renderExercisePicker = () => {
     if (!exerciseTarget) return null;
     return (
