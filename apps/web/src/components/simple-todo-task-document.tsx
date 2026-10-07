@@ -1,6 +1,7 @@
 "use client";
 
 import type { Task } from "@lifeos/core";
+import type { DragEvent } from "react";
 import type { TodoCourseSection } from "@/lib/todos/simple-todo-persistence";
 import type { TodoList } from "@/lib/todos/simple-todo-model";
 import {
@@ -54,7 +55,7 @@ export function SimpleTodoTaskDocument({
       ?? courseGroups.find((group) => group.list === selectedList)?.items
       ?? [];
 
-  const dropInto = (event: React.DragEvent<HTMLElement>, list: TodoList) => {
+  const dropInto = (event: DragEvent<HTMLElement>, list: TodoList) => {
     event.preventDefault();
     const id = draggingId ?? event.dataTransfer.getData("text/plain");
     if (id) void onMoveTask(id, list);
