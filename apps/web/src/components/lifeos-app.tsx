@@ -3,14 +3,13 @@ import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } fr
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import dynamic from "next/dynamic";
-import { CalendarClock, ChevronRight, Download, Plus, RefreshCw, Settings, UsersRound } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
-import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { UtdHub } from "@/components/utd-hub";
-import { Navigation, type AppView } from "@/components/navigation";
+import type { AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { SettingsView } from "@/components/settings-view";
@@ -315,27 +314,14 @@ export function LifeOSApp() {
     <main className="app-shell" data-active-view={activeView}>
       <MobileInstallGate />
       <MobileProfilesSurface />
-      <aside className="sidebar">
-        <div className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true">L</span>
-          <strong>LifeOS</strong>
-        </div>
-        <Navigation activeView={activeView} onChange={changeActiveView} />
-        <button className="sidebar-add" type="button" onClick={() => openAdd()}>
-          <Plus aria-hidden="true" size={18} /> New item
-        </button>
-        <AppearanceQuickToggle />
-        <p className="local-note" data-connection={store.connection}>
-          <span />
-          {store.loading
-            ? "Opening saved workspace…"
-            : store.connection === "online"
-            ? "Your workspace is up to date"
-            : store.connection === "cached"
-              ? "Offline · showing your saved plan"
-              : "Workspace unavailable"}
-        </p>
-      </aside>
+      <LifeOSNavigationShell
+        activeView={activeView}
+        onChange={changeActiveView}
+        onAdd={() => openAdd()}
+        loading={store.loading}
+        connection={store.connection}
+      />
+
 
       <section className="workspace">
         {changeError && <div className="error-banner" role="alert">{changeError}</div>}
@@ -386,19 +372,14 @@ export function LifeOSApp() {
             <UtdHub />
           </div>
         </Activity>)}
-        {navigationReady && (activeView === "more" || visited.has("more")) && (<Activity mode={activeView === "more" ? "visible" : "hidden"}>
-          <div className="view unified-more-view">
-            <header className="unified-section-header"><h1>More</h1></header>
-            <nav className="unified-more-list" aria-label="More sections">
-              <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}><UsersRound aria-hidden="true" size={18} /><span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span><ChevronRight aria-hidden="true" size={16} /></button>
-              <button type="button" onClick={() => changeActiveView("upcoming")}><CalendarClock aria-hidden="true" size={18} /><span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span><ChevronRight aria-hidden="true" size={16} /></button>
-              <button type="button" onClick={() => changeActiveView("settings")}>
-                <Settings aria-hidden="true" size={18} /><span><strong>Settings</strong><small>Appearance, routines, and calendar feeds</small></span><ChevronRight aria-hidden="true" size={16} />
-              </button>
-              <button className="mobile-install-action" type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-install"))}><Download aria-hidden="true" size={18} /><span><strong>Install app</strong></span><ChevronRight aria-hidden="true" size={16} /></button>
-            </nav>
-          </div>
-        </Activity>)}
+        {navigationReady && (activeView === "more" || visited.has("more")) && (
+          <Activity mode={activeView === "more" ? "visible" : "hidden"}>
+            <LifeOSMoreView
+              onUpcoming={() => changeActiveView("upcoming")}
+              onSettings={() => changeActiveView("settings")}
+            />
+          </Activity>
+        )}
         {navigationReady && (activeView === "settings" || visited.has("settings")) && (<Activity mode={activeView === "settings" ? "visible" : "hidden"}>
           <SettingsView
             routines={store.data.routines}
@@ -412,9 +393,7 @@ export function LifeOSApp() {
         </Activity>)}
       </section>
 
-      <div className="mobile-nav-wrap">
-        <Navigation activeView={activeView} onChange={changeActiveView} />
-      </div>
+
 
       {sheetOpen && (
         <AddItemSheet

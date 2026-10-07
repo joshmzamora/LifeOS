@@ -1,0 +1,44 @@
+"use client";
+
+import {
+  CalendarClock,
+  ChevronRight,
+  Download,
+  Settings,
+  UsersRound,
+} from "lucide-react";
+
+interface LifeOSMoreViewProps {
+  onUpcoming(): void;
+  onSettings(): void;
+}
+
+export function LifeOSMoreView({ onUpcoming, onSettings }: LifeOSMoreViewProps) {
+  return (
+    <div className="view unified-more-view">
+      <header className="unified-section-header"><h1>More</h1></header>
+      <nav className="unified-more-list" aria-label="More sections">
+        <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}>
+          <UsersRound aria-hidden="true" size={18} />
+          <span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span>
+          <ChevronRight aria-hidden="true" size={16} />
+        </button>
+        <button type="button" onClick={onUpcoming}>
+          <CalendarClock aria-hidden="true" size={18} />
+          <span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span>
+          <ChevronRight aria-hidden="true" size={16} />
+        </button>
+        <button type="button" onClick={onSettings}>
+          <Settings aria-hidden="true" size={18} />
+          <span><strong>Settings</strong><small>Appearance, routines, and calendar feeds</small></span>
+          <ChevronRight aria-hidden="true" size={16} />
+        </button>
+        <button className="mobile-install-action" type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-install"))}>
+          <Download aria-hidden="true" size={18} />
+          <span><strong>Install app</strong></span>
+          <ChevronRight aria-hidden="true" size={16} />
+        </button>
+      </nav>
+    </div>
+  );
+}
