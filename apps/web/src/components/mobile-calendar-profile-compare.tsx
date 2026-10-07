@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { Check, ChevronDown, ChevronLeft, ChevronRight, UsersRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -21,6 +22,8 @@ import {
 import styles from "./mobile-calendar-profile-compare.module.css";
 
 type FreeWindow = { start: Date; end: Date };
+
+const PROFILE_INITIALS: Record<ProfileId, string> = { josh: "J", joel: "Jo", arav: "A" };
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: "numeric", minute: date.getMinutes() ? "2-digit" : undefined });

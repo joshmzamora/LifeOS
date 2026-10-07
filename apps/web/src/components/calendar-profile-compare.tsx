@@ -1,4 +1,5 @@
 "use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import {
   ChevronLeft,
@@ -26,6 +27,8 @@ import {
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";
 import styles from "./calendar-profile-compare.module.css";
+
+const PIXELS_PER_MINUTE = 1.05;
 
 function minutesIntoDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
