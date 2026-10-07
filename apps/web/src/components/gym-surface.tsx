@@ -52,12 +52,9 @@ import {
   numberFromInput,
   previousRoutineLog,
   previousSet,
-  previousSetLabel,
   roundWeight,
   secondsLabel,
-  setBadge,
   setType,
-  setTypeName,
 } from "@/lib/gym/gym-surface-helpers";
 import styles from "./gym-surface.module.css";
 
