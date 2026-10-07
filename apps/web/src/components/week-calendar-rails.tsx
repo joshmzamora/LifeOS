@@ -1,10 +1,9 @@
 "use client";
 
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { Check, Plus, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
-import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { isAllDayLike } from "@/lib/planning/week-calendar-layout";
 import {
   calendarCategory,
@@ -23,19 +22,12 @@ interface WeekCalendarRailsProps {
   classTasksByEntry: Map<string, LifeOSSnapshot["tasks"]>;
   showAllDayRail: boolean;
   expandedAllDayDay: string | null;
-  renderUpcomingInGrid: boolean;
-  showUpcoming: boolean;
-  upcomingByDay: UtdEventCandidate[][];
-  addingUpcomingId: string | null;
-  canAddUpcoming: boolean;
   savingTaskId: string | null;
   canToggleTask: boolean;
   onWeekPointerDown(event: ReactPointerEvent<HTMLDivElement>): void;
   onWeekPointerUp(event: ReactPointerEvent<HTMLDivElement>): void;
   onWeekPointerCancel(): void;
   onSelectDay(index: number): void;
-  onSelectUpcoming(event: UtdEventCandidate): void;
-  onAddUpcoming(event: UtdEventCandidate): Promise<void>;
   onOpenEntry(entry: WeekEntry): void;
   onCompleteTask(id: string): Promise<void>;
   onEditTask?(id: string): void;
@@ -53,19 +45,12 @@ export function WeekCalendarRails({
   classTasksByEntry,
   showAllDayRail,
   expandedAllDayDay,
-  renderUpcomingInGrid,
-  showUpcoming,
-  upcomingByDay,
-  addingUpcomingId,
-  canAddUpcoming,
   savingTaskId,
   canToggleTask,
   onWeekPointerDown,
   onWeekPointerUp,
   onWeekPointerCancel,
   onSelectDay,
-  onSelectUpcoming,
-  onAddUpcoming,
   onOpenEntry,
   onCompleteTask,
   onEditTask,
@@ -136,27 +121,6 @@ export function WeekCalendarRails({
                   data-focused={focusedDayIndex === index || undefined}
                   key={day.toISOString()}
                 >
-                  {renderUpcomingInGrid && showUpcoming && (upcomingByDay[index] ?? [])
-                    .filter((event) => event.allDay)
-                    .slice(0, 1)
-                    .map((event) => (
-                      <div key={`upcoming-all-day-${event.externalId}`} className={styles.upcomingAllDayGhost} title={event.title}>
-                        <button type="button" className={styles.upcomingGhostMain} onClick={() => onSelectUpcoming(event)}>
-                          <Sparkles aria-hidden="true" size={10} />
-                          <strong>{event.title}</strong>
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.upcomingGhostAdd}
-                          aria-label={`Add ${event.title} to Calendar`}
-                          disabled={!canAddUpcoming || addingUpcomingId === event.externalId}
-                          onClick={() => void onAddUpcoming(event)}
-                        >
-                          {addingUpcomingId === event.externalId ? "…" : <Plus aria-hidden="true" size={11} />}
-                        </button>
-                      </div>
-                    ))}
-
                   {visibleEvents.map((entry) => (
                     <button
                       key={entry.key}
