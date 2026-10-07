@@ -21,13 +21,14 @@ import {
   type CalendarEventEntry,
 } from "@/lib/planning/week-view-data";
 import { planningDayHours, type LifeOSPreferences } from "@/lib/preferences/preferences";
-import type { WeekTaskPanelFilter } from "@/components/week-task-panel";
 
 const FULL_DAY_WINDOW = {
   startMinute: 0,
   endMinute: 24 * 60,
   hours: Array.from({ length: 24 }, (_, index) => index),
 };
+
+type WeekTaskPanelFilter = "selected" | "overdue" | "unscheduled";
 
 interface DeriveWeekViewDataInput {
   data: LifeOSSnapshot;
