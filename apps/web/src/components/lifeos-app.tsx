@@ -22,7 +22,7 @@ import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
-import { useLifeOSEditors, type CalendarAddPreset } from "@/lib/hooks/use-lifeos-editors";
+import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import {
   DEFAULT_PREFERENCES,
   PREFERENCES_STORAGE_KEY,
@@ -179,12 +179,7 @@ export function LifeOSApp() {
         changeWeekAnchor(sessionDate);
       }
       changeActiveView("week");
-      if (outcome.kind === "applied") {
-          } else if (outcome.kind === "review") {
-        setNotificationProposal(outcome.proposal);
-      } else if (outcome.kind === "defer") {
-      } else {
-      }
+      if (outcome.kind === "review") setNotificationProposal(outcome.proposal);
     } catch (error) {
       handledNotificationActions.current.delete(signature);
       await refreshStore();
@@ -307,7 +302,7 @@ export function LifeOSApp() {
     try {
       await store.applyLifeChangeProposal(notificationProposal.id);
       setNotificationProposal(null);
-      } catch (error) {
+    } catch (error) {
       await store.refresh();
       setNotificationProposal(null);
       setChangeError(error instanceof Error ? error.message : "LifeOS could not apply that notification proposal.");
