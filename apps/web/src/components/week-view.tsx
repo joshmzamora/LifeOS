@@ -2,10 +2,10 @@
 import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
-import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
+import type { LifeOSSnapshot } from "@lifeos/core";
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
+import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
@@ -43,23 +43,21 @@ import {
   weekTitle,
   type UpcomingFilter,
 } from "@/lib/planning/week-view-presentation";
+import {
+  buildClassTaskAssignments,
+  buildRangeEntries,
+  calendarCategory,
+  isClassEvent,
+  isSleepTargetEvent,
+  sortOpenCalendarTasks,
+  type CalendarEventEntry,
+} from "@/lib/planning/week-view-data";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
 import weekStyles from "./week-view.module.css";
 import workloadStyles from "./week-workload.module.css";
-
-function isSleepTargetEvent(title: string): boolean {
-  return /^sleep\s*[·•-]\s*target$/i.test(title.trim());
-}
-
-function calendarCategory(category: string): string {
-  if (/class|academic|lecture|school|course/i.test(category)) return "class";
-  if (/work|job|study/i.test(category)) return "work";
-  if (/chore|clean|roommate/i.test(category)) return "chores";
-  return "personal";
-}
 
 interface WeekViewProps {
   data: LifeOSSnapshot;
@@ -79,37 +77,6 @@ interface WeekViewProps {
   onRescheduleEvent?(id: string, start: Date, end: Date): Promise<void>;
   preferences: LifeOSPreferences;
 }
-
-type CalendarEventEntry = {
-  kind: "event";
-  key: string;
-  title: string;
-  start: Date;
-  end: Date;
-  schedulingType: SchedulingType;
-  eventId: string;
-  category: string;
-  notes?: string;
-  recurring: boolean;
-};
-
-function isClassEvent(entry: CalendarEventEntry): boolean {
-  return calendarCategory(entry.category) === "class"
-    || /^[A-Z]{2,6}\s+\d[A-Z0-9]{2,3}\b/.test(entry.title.trim());
-}
-
-type WeekEntry =
-  | CalendarEventEntry
-  | {
-      kind: "work";
-      key: string;
-      title: string;
-      start: Date;
-      end: Date;
-      schedulingType: SchedulingType;
-      status: WorkSessionStatus;
-      taskId: string;
-    };
 
 type CalendarScale = "week" | "month";
 
@@ -258,49 +225,8 @@ export function WeekView({
   const monthGridStart = getWeekDays(monthStart, preferences.weekStartsOn)[0];
   const monthDays = Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index));
   const monthGridEnd = addDays(monthGridStart, 42);
-  const monthOccurrences = expandEvents(calendarEvents, monthGridStart, monthGridEnd);
-  const occurrences = expandEvents(calendarEvents, days[0], weekEnd);
-  const tasks = new Map(data.tasks.map((task) => [task.id, task]));
-  const sessions = data.workSessions.filter((session) =>
-    session.status !== "cancelled" &&
-    Date.parse(session.plannedStart) < weekEnd.getTime() &&
-    Date.parse(session.plannedEnd) > days[0].getTime());
-  const monthSessions = data.workSessions.filter((session) =>
-    session.status !== "cancelled" &&
-    Date.parse(session.plannedStart) < monthGridEnd.getTime() &&
-    Date.parse(session.plannedEnd) > monthGridStart.getTime());
-  const monthEntriesByDay = monthDays.map((day) => {
-    const events = monthOccurrences
-      .filter((item) => isSameLocalDay(item.start, day))
-      .map((item): WeekEntry => ({
-        kind: "event",
-        key: item.occurrenceId,
-        title: item.title,
-        start: item.start,
-        end: item.end,
-        schedulingType: item.schedulingType,
-        eventId: item.eventId,
-        category: item.category,
-        notes: item.notes,
-        recurring: Boolean(item.recurrence),
-      }));
-    const work = monthSessions
-      .filter((session) => isSameLocalDay(new Date(session.plannedStart), day))
-      .map((session): WeekEntry => ({
-        kind: "work",
-        key: session.id,
-        title: tasks.get(session.taskId)?.title ?? "Task work session",
-        start: new Date(session.plannedStart),
-        end: new Date(session.plannedEnd),
-        schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
-        status: session.status,
-        taskId: session.taskId,
-      }));
-    return [...events, ...work].sort((left, right) =>
-      left.start.getTime() - right.start.getTime()
-      || left.end.getTime() - right.end.getTime()
-      || left.key.localeCompare(right.key));
-  });
+  const { entriesByDay: monthEntriesByDay } = buildRangeEntries(data, calendarEvents, monthDays, monthGridEnd);
+  const { entriesByDay, sessions } = buildRangeEntries(data, calendarEvents, days, weekEnd);
   const monthDueTasksByDay = monthDays.map((day) => data.tasks.filter((task) => (
     !task.completed
     && task.due
@@ -311,71 +237,11 @@ export function WeekView({
   const baseVisibleWindow = wholeDay
     ? FULL_DAY_WINDOW
     : weekVisibleWindow(preferences.planningDayStart, preferences.planningDayEnd);
-  const entriesByDay = days.map((day) => {
-    const events = occurrences.filter((item) => isSameLocalDay(item.start, day)).map((item): WeekEntry => ({
-      kind: "event",
-      key: item.occurrenceId,
-      title: item.title,
-      start: item.start,
-      end: item.end,
-      schedulingType: item.schedulingType,
-      eventId: item.eventId,
-      category: item.category,
-      notes: item.notes,
-      recurring: Boolean(item.recurrence),
-    }));
-    const work = sessions.filter((session) => isSameLocalDay(new Date(session.plannedStart), day)).map((session): WeekEntry => ({
-      kind: "work",
-      key: session.id,
-      title: tasks.get(session.taskId)?.title ?? "Task work session",
-      start: new Date(session.plannedStart),
-      end: new Date(session.plannedEnd),
-      schedulingType: tasks.get(session.taskId)?.schedulingType ?? "flexible",
-      status: session.status,
-      taskId: session.taskId,
-    }));
-    return [...events, ...work].sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime() || a.key.localeCompare(b.key));
-  });
   const selectedEntries = entriesByDay[Math.min(selectedDayIndex, 6)] ?? [];
   const classEntries = entriesByDay
     .flat()
     .filter((entry): entry is CalendarEventEntry => entry.kind === "event" && isClassEvent(entry));
-  const classTasksByEntry = new Map<string, LifeOSSnapshot["tasks"][number][]>();
-  const attachedClassTaskIds = new Set<string>();
-
-  for (const task of data.tasks) {
-    if (task.completed) continue;
-    const linkedClass = taskClassTitle(task);
-    if (!linkedClass) continue;
-    const candidates = classEntries.filter((entry) => sameCourse(linkedClass, entry.title));
-    if (candidates.length === 0) continue;
-    const due = task.due && Number.isFinite(Date.parse(task.due)) ? new Date(task.due) : candidates[0].start;
-    const dueDay = localDayTimestamp(due);
-    const weekStartDay = localDayTimestamp(days[0]);
-    const weekEndDay = localDayTimestamp(days[6]);
-    if (task.due && (dueDay < weekStartDay || dueDay > weekEndDay)) continue;
-    const chosen = [...candidates].sort((left, right) => {
-      const leftDay = localDayTimestamp(left.start);
-      const rightDay = localDayTimestamp(right.start);
-      const distance = Math.abs(leftDay - dueDay) - Math.abs(rightDay - dueDay);
-      if (distance !== 0) return distance;
-      const leftBefore = leftDay <= dueDay ? 0 : 1;
-      const rightBefore = rightDay <= dueDay ? 0 : 1;
-      if (leftBefore !== rightBefore) return leftBefore - rightBefore;
-      return left.start.getTime() - right.start.getTime();
-    })[0];
-    classTasksByEntry.set(chosen.key, [...(classTasksByEntry.get(chosen.key) ?? []), task]);
-    attachedClassTaskIds.add(task.id);
-  }
-
-  for (const tasksForClass of classTasksByEntry.values()) {
-    tasksForClass.sort((left, right) => {
-      const leftDue = left.due ? Date.parse(left.due) : Number.POSITIVE_INFINITY;
-      const rightDue = right.due ? Date.parse(right.due) : Number.POSITIVE_INFINITY;
-      if (leftDue !== rightDue) return leftDue - rightDue;
-      return left.title.localeCompare(right.title);
-    });
-  }
+  const { classTasksByEntry, attachedClassTaskIds } = buildClassTaskAssignments(data.tasks, classEntries, days);
 
   const selectedDueTasks = data.tasks.filter((task) => (
     !task.completed
@@ -391,15 +257,7 @@ export function WeekView({
     && isSameLocalDay(new Date(task.due), day)
   )));
   const plannedTaskIds = new Set(sessions.map((session) => session.taskId));
-  const openCalendarTasks = data.tasks
-    .filter((task) => !task.completed)
-    .sort((left, right) => {
-      const leftDue = left.due ? Date.parse(left.due) : Number.POSITIVE_INFINITY;
-      const rightDue = right.due ? Date.parse(right.due) : Number.POSITIVE_INFINITY;
-      if (leftDue !== rightDue) return leftDue - rightDue;
-      if (left.priority !== right.priority) return left.priority === "high" ? -1 : right.priority === "high" ? 1 : 0;
-      return left.title.localeCompare(right.title);
-    });
+  const openCalendarTasks = sortOpenCalendarTasks(data.tasks);
   const normalizedCalendarSearch = calendarSearch.trim().toLowerCase();
   const visibleMonthEntriesByDay = normalizedCalendarSearch
     ? monthEntriesByDay.map((entries) => entries.filter((entry) => (
