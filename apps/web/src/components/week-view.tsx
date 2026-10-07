@@ -31,7 +31,6 @@ import {
 import {
   classTaskCalendarLabel,
   hourLabel,
-  hoursLabel,
   matchesUpcomingFilter,
   outlookWeekTitle,
   sameCourse,
@@ -56,6 +55,8 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
+import { WeekMonthView } from "./week-month-view";
+import { WeekWorkloadView } from "./week-workload-view";
 import weekStyles from "./week-view.module.css";
 import workloadStyles from "./week-workload.module.css";
 
@@ -1130,93 +1131,22 @@ export function WeekView({
       </div>
       {mode === "calendar" ? (
         calendarScale === "month" ? (
-          <section className={weekStyles.monthView} aria-label={`${monthStart.toLocaleDateString("en", { month: "long", year: "numeric" })} month calendar`}>
-            <div className={weekStyles.monthWeekdays} aria-hidden="true">
-              {monthDays.slice(0, 7).map((day) => <span key={day.toISOString()}>{day.toLocaleDateString("en", { weekday: "short" })}</span>)}
-            </div>
-            <div className={weekStyles.monthGrid}>
-              {monthDays.map((day, index) => {
-                const entries = visibleMonthEntriesByDay[index] ?? [];
-                const dueTasks = visibleMonthDueTasksByDay[index] ?? [];
-                const items = [
-                  ...entries.map((entry) => ({ kind: "entry" as const, entry, start: entry.start })),
-                  ...dueTasks.map((task) => ({ kind: "task" as const, task, start: new Date(task.due!) })),
-                ].sort((left, right) => left.start.getTime() - right.start.getTime());
-                const visibleItems = items.slice(0, 4);
-                const hiddenCount = Math.max(0, items.length - visibleItems.length);
-                const outsideMonth = day.getMonth() !== monthStart.getMonth();
-                const selected = isSameLocalDay(day, selectedDate ?? selectedDay);
-                return (
-                  <div
-                    className={weekStyles.monthDay}
-                    data-outside-month={outsideMonth || undefined}
-                    data-today={isSameLocalDay(day, now) || undefined}
-                    data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
-                    data-selected={selected || undefined}
-                    key={day.toISOString()}
-                    onDoubleClick={(event) => {
-                      if (event.target !== event.currentTarget) return;
-                      addOnDate(day);
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className={weekStyles.monthDayNumber}
-                      aria-label={`Select ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
-                      onClick={() => {
-                        onSelectDate(day);
-                        if (day.getMonth() !== monthStart.getMonth()) onChangeAnchor(day);
-                      }}
-                    >
-                      <span>{day.getDate()}</span>
-                    </button>
-                    <div className={weekStyles.monthItems}>
-                      {visibleItems.map((item) => item.kind === "entry" ? (
-                        <button
-                          key={`month-entry-${item.entry.key}`}
-                          type="button"
-                          className={weekStyles.monthItem}
-                          data-category={item.entry.kind === "work" ? "work" : calendarCategory(item.entry.category)}
-                          onClick={(event) => item.entry.kind === "event"
-                            ? previewEvent(item.entry, event.currentTarget)
-                            : onEditTask?.(item.entry.taskId)}
-                          title={item.entry.title}
-                        >
-                          <span>{isAllDayLike(item.entry.start, item.entry.end) ? "" : formatTime(item.entry.start, preferences.timeFormat)}</span>
-                          <strong>{item.entry.title}</strong>
-                        </button>
-                      ) : (
-                        <button
-                          key={`month-task-${item.task.id}`}
-                          type="button"
-                          className={weekStyles.monthItem}
-                          data-category="task"
-                          onClick={() => onEditTask?.(item.task.id)}
-                          title={item.task.title}
-                        >
-                          <span>Due</span>
-                          <strong>{item.task.title}</strong>
-                        </button>
-                      ))}
-                      {hiddenCount > 0 && (
-                        <button
-                          type="button"
-                          className={weekStyles.monthMore}
-                          onClick={() => {
-                            onSelectDate(day);
-                            changeCalendarScale("week", day);
-                          }}
-                        >
-                          +{hiddenCount} more
-                        </button>
-                      )}
-                    </div>
-                    <button type="button" className={weekStyles.monthAdd} onClick={() => addOnDate(day)} aria-label={`Add event on ${day.toLocaleDateString("en", { month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={13} /></button>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <WeekMonthView
+            monthStart={monthStart}
+            monthDays={monthDays}
+            entriesByDay={visibleMonthEntriesByDay}
+            dueTasksByDay={visibleMonthDueTasksByDay}
+            selectedDate={selectedDate}
+            selectedDay={selectedDay}
+            now={now}
+            timeFormat={preferences.timeFormat}
+            onSelectDate={onSelectDate}
+            onChangeAnchor={onChangeAnchor}
+            onAddDate={addOnDate}
+            onPreviewEvent={previewEvent}
+            onEditTask={onEditTask}
+            onOpenWeek={(day) => changeCalendarScale("week", day)}
+          />
         ) : (
         <div
           className={weekStyles.calendarWorkspace}
@@ -1767,34 +1697,13 @@ export function WeekView({
         </div>
         )
       ) : (
-        <section className={workloadStyles.workload} aria-label="Weekly workload">
-          <div className={workloadStyles.summaryGrid}>
-            <article><span>Fixed time</span><strong>{hoursLabel(workload.totalFixedMinutes)}</strong><small>classes and commitments</small></article>
-            <article><span>Planned work</span><strong>{hoursLabel(workload.totalPlannedMinutes)}</strong><small>scheduled task sessions</small></article>
-            <article data-alert={workload.openDeadlines > 0}><span>Deadlines</span><strong>{workload.openDeadlines}</strong><small>open this week</small></article>
-            <article data-alert={workload.overloadedDays > 0}><span>Pressure</span><strong>{workload.overloadedDays > 0 ? `${workload.overloadedDays} overloaded` : workload.heavyDays > 0 ? `${workload.heavyDays} heavy` : "Balanced"}</strong><small>days needing attention</small></article>
-          </div>
-          <div className={workloadStyles.dayLoads}>
-            {days.map((day, index) => {
-              const load = workload.days[index];
-              const busyMinutes = (load?.fixedMinutes ?? 0) + (load?.plannedMinutes ?? 0);
-              const percent = Math.min(100, Math.round((busyMinutes / Math.max(1, dailyCapacityMinutes)) * 100));
-              return (
-                <button type="button" className={workloadStyles.dayLoad} data-load={load?.load ?? "light"} data-today={isSameLocalDay(day, now)} key={day.toISOString()} onClick={() => onSelectDate(day)}>
-                  <div className={workloadStyles.dayTop}><div><span>{day.toLocaleDateString("en", { weekday: "short" })}</span><strong>{day.toLocaleDateString("en", { month: "short", day: "numeric" })}</strong></div><em>{load?.load ?? "light"}</em></div>
-                  <div className={workloadStyles.loadBar} aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
-                  <div className={workloadStyles.metrics}>
-                    <span><strong>{hoursLabel(load?.fixedMinutes ?? 0)}</strong> fixed</span>
-                    <span><strong>{hoursLabel(load?.plannedMinutes ?? 0)}</strong> work</span>
-                    <span><strong>{load?.dueTasks ?? 0}</strong> due</span>
-                    <span><strong>{Math.max(0, Math.round((dailyCapacityMinutes - busyMinutes) / 60))}h</strong> capacity</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          <p className={workloadStyles.note}>Workload is a planning signal, not a score. Fixed commitments, planned work, and nearby deadlines raise pressure so LifeOS can move flexible work before a day becomes unrealistic.</p>
-        </section>
+        <WeekWorkloadView
+          workload={workload}
+          days={days}
+          now={now}
+          dailyCapacityMinutes={dailyCapacityMinutes}
+          onSelectDate={onSelectDate}
+        />
       )}
 
       {selectedUpcoming && (
