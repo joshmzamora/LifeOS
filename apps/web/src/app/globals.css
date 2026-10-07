@@ -69,12 +69,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .view,
   .view > * { min-width: 0; }
 
-  /* Generic controls keep a comfortable hit target; phone layout and material
-     styling live exclusively in mobile-first.css or component modules. */
-  .add-button { min-width: 44px; min-height: 44px; }
-  .field :is(input, select, textarea) { width: 100%; min-height: 48px; font-size: 16px; }
-  .form-actions button { min-height: 48px; }
-  button[aria-label^="Manage "] { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width:720px) and (hover:none) and (pointer:coarse) {
