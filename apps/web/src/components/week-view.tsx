@@ -18,7 +18,6 @@ import {
   saveWholeDay,
 } from "@/lib/planning/week-view-preferences";
 import {
-  sessionStatusLabel,
 } from "@/lib/planning/week-view-presentation";
 import {
   isClassEvent,
