@@ -1,8 +1,7 @@
 "use client";
-import { Check, ChevronDown, Minus, Plus, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  beginOutlookCalendarAuthorization,
   completeOutlookCalendarAuthorization,
   disconnectOutlookCalendar,
   fetchSelectedOutlookEvents,
@@ -42,43 +41,17 @@ import {
   saveStudyState,
   saveTrackerState,
 } from "@/lib/trackers/tracker-storage";
+import {
+  AddTrackerDialog,
+  OutlookCalendarDialog,
+  TrackerControl,
+} from "@/components/tracker-dashboard-controls";
 
 type UndoState = {
   label: string;
   trackers: TrackerState;
   study: StudyState;
 };
-
-type TrackerControlProps = {
-  tracker: Tracker;
-  value: number;
-  onValue: (value: number) => void;
-  onDone: () => void;
-};
-
-function TrackerControl({ tracker, value, onValue, onDone }: TrackerControlProps) {
-  const step = tracker.type === "time" ? 0.5 : 1;
-
-  if (tracker.type === "done") {
-    return (
-      <button className="done-control" type="button" data-checked={value >= 1} onClick={() => onValue(value >= 1 ? 0 : 1)} aria-label={`${value >= 1 ? "Unmark" : "Mark"} ${tracker.name}`}>
-        <Check size={18} aria-hidden="true" />
-      </button>
-    );
-  }
-
-  if (tracker.type === "lastDone") {
-    return <button className="last-done-control" type="button" onClick={onDone}><Check size={14} aria-hidden="true" /> Done</button>;
-  }
-
-  return (
-    <div className="stepper-control">
-      <button type="button" onClick={() => onValue(value - step)} aria-label={`Decrease ${tracker.name}`}><Minus size={15} aria-hidden="true" /></button>
-      <input aria-label={`${tracker.name} value`} type="number" inputMode="decimal" min="0" step={step} value={value} onChange={(event) => onValue(Number(event.target.value) || 0)} />
-      <button type="button" onClick={() => onValue(value + step)} aria-label={`Increase ${tracker.name}`}><Plus size={15} aria-hidden="true" /></button>
-    </div>
-  );
-}
 
 function formatEventTime(event: OutlookCalendarEvent): { start: string; end: string } {
   if (event.allDay) return { start: "All day", end: "" };
@@ -557,44 +530,36 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
       {undo && <div className="tracker-undo" role="status"><span>{undo.label}</span><button type="button" onClick={undoLastChange}><Undo2 size={15} aria-hidden="true" /> Undo</button></div>}
 
       {addOpen && (
-        <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setAddOpen(false); }}>
-          <section className="tracker-dialog" role="dialog" aria-modal="true" aria-labelledby="add-tracker-title">
-            <div className="tracker-dialog-heading"><div><p>New tracker</p><h2 id="add-tracker-title">Add tracker</h2></div><button type="button" aria-label="Close" onClick={() => setAddOpen(false)}><X size={18} /></button></div>
-            <label>Name<input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Vacuum, vitamins, club meeting…" /></label>
-            <label>Category<input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Room" /></label>
-            <label>Type<span className="tracker-select-wrap"><select value={type} onChange={(event) => setType(event.target.value as TrackerType)}><option value="done">Done / not done</option><option value="number">Number</option><option value="time">Time</option><option value="lastDone">Last done</option></select><ChevronDown size={16} aria-hidden="true" /></span></label>
-            {(type === "number" || type === "time") && <div className="tracker-dialog-row"><label>Goal<input type="number" min="0" step={type === "time" ? "0.5" : "1"} value={goal} onChange={(event) => setGoal(Number(event.target.value) || 0)} /></label><label>Unit<input value={unit} onChange={(event) => setUnit(event.target.value)} placeholder={type === "time" ? "hr" : "x"} /></label></div>}
-            {type === "lastDone" && <label>Repeat every<span className="tracker-inline-field"><input type="number" min="1" value={intervalDays} onChange={(event) => setIntervalDays(Number(event.target.value) || 1)} /><span>days</span></span></label>}
-            <div className="tracker-dialog-actions"><button type="button" className="secondary" onClick={() => setAddOpen(false)}>Cancel</button><button type="button" className="primary" onClick={addTracker} disabled={!name.trim()}>Add tracker</button></div>
-          </section>
-        </div>
+        <AddTrackerDialog
+          name={name}
+          category={category}
+          type={type}
+          unit={unit}
+          goal={goal}
+          intervalDays={intervalDays}
+          onNameChange={setName}
+          onCategoryChange={setCategory}
+          onTypeChange={setType}
+          onUnitChange={setUnit}
+          onGoalChange={setGoal}
+          onIntervalDaysChange={setIntervalDays}
+          onClose={() => setAddOpen(false)}
+          onAdd={addTracker}
+        />
       )}
 
       {outlookOpen && (
-        <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setOutlookOpen(false); }}>
-          <section className="tracker-dialog outlook-dialog" role="dialog" aria-modal="true" aria-labelledby="outlook-title">
-            <div className="tracker-dialog-heading"><div><p>Study source</p><h2 id="outlook-title">Outlook calendars</h2></div><button type="button" aria-label="Close" onClick={() => setOutlookOpen(false)}><X size={18} /></button></div>
-
-            {!outlook.configured ? (
-              <div className="outlook-setup-copy"><strong>Outlook is not configured yet.</strong><p>LifeOS needs its Microsoft application ID configured once before this button can work.</p></div>
-            ) : !outlook.connected ? (
-              <div className="outlook-connect-copy"><p>Connect only your calendar. LifeOS requests read-only basic calendar access. No email, contacts, or event editing.</p><button className="outlook-connect-button" type="button" onClick={() => void beginOutlookCalendarAuthorization()}>Connect Outlook</button></div>
-            ) : (
-              <>
-                <div className="outlook-account-row"><div><strong>Connected</strong>{outlook.accountLabel && <span>{outlook.accountLabel}</span>}</div><button type="button" onClick={() => void loadOutlookCalendars()} disabled={outlookLoading}><RefreshCw size={14} aria-hidden="true" /> Refresh</button></div>
-                <div className="outlook-permission-note">Choose only the calendars LifeOS should use for Study.</div>
-                <div className="outlook-calendar-list">
-                  {outlookCalendars.map((calendar) => (
-                    <label key={calendar.id}><input type="checkbox" checked={selectedCalendarIds.includes(calendar.id)} onChange={() => toggleCalendar(calendar.id)} /><span>{calendar.name}</span></label>
-                  ))}
-                  {!outlookLoading && outlookCalendars.length === 0 && <p>No calendars found.</p>}
-                </div>
-                {outlookError && <p className="outlook-dialog-error">{outlookError}</p>}
-                <div className="outlook-dialog-footer"><button type="button" className="outlook-disconnect" onClick={handleDisconnect}>Disconnect</button><button type="button" className="outlook-done" onClick={() => setOutlookOpen(false)}>Done</button></div>
-              </>
-            )}
-          </section>
-        </div>
+        <OutlookCalendarDialog
+          outlook={outlook}
+          calendars={outlookCalendars}
+          selectedCalendarIds={selectedCalendarIds}
+          loading={outlookLoading}
+          error={outlookError}
+          onClose={() => setOutlookOpen(false)}
+          onRefresh={() => void loadOutlookCalendars()}
+          onToggleCalendar={toggleCalendar}
+          onDisconnect={handleDisconnect}
+        />
       )}
     </main>
   );
