@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { addDays, getWeekDays } from "@/lib/dates/calendar";
+import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
   readClientViewSnapshot,
@@ -24,7 +24,7 @@ import {
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { layoutUpcomingTimedEvents, type TimedEventOverflow } from "@/lib/planning/upcoming-calendar-layout";
-import { buildUpcomingWeekModel } from "@/lib/planning/upcoming-calendar-data";
+import { buildUpcomingWeekModel, upcomingWeekEvents } from "@/lib/planning/upcoming-calendar-data";
 import {
   restoreUpcomingDisplayMode as restoreDisplayMode,
   saveUpcomingDisplayMode as saveDisplayMode,
@@ -104,9 +104,6 @@ export function UpcomingCalendarView({
   const [message, setMessage] = useState<string | null>(null);
 
   const days = getWeekDays(anchorDate, weekStartsOn);
-  const weekStart = days[0].getTime();
-  const weekEnd = addDays(days[6], 1).getTime();
-
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -174,18 +171,8 @@ export function UpcomingCalendarView({
 
 
   useEffect(() => {
-    const candidates = buildUpcomingWeekModel({
-      officialEvents: response?.events ?? [],
-      aiEvents,
-      calendarEvents,
-      days,
-      filter: "all",
-      query: "",
-      hideAdded: true,
-      freeOnly: false,
-      weekAvailabilityResolved: false,
-      availabilityById: {},
-    }).weekEvents.filter((event) => !eventIsInCalendar(event, calendarEvents));
+    const candidates = upcomingWeekEvents(response?.events ?? [], aiEvents, days)
+      .filter((event) => !eventIsInCalendar(event, calendarEvents));
     let active = true;
 
     if (candidates.length === 0) {
@@ -240,7 +227,7 @@ export function UpcomingCalendarView({
       });
 
     return () => { active = false; };
-  }, [aiEvents, calendarEvents, response, weekEnd, weekStart]);
+  }, [aiEvents, anchorDate, calendarEvents, response, weekStartsOn]);
 
   useEffect(() => {
     const selectedAdded = selected ? eventIsInCalendar(selected, calendarEvents) : false;
@@ -289,7 +276,6 @@ export function UpcomingCalendarView({
   }, [availabilityById, calendarEvents, selected]);
 
   const {
-    weekEvents,
     addedEventIds,
     filtered,
     allDayByDay,

@@ -37,6 +37,26 @@ export interface UpcomingWeekModel {
   conflictCount: number;
 }
 
+export function upcomingWeekEvents(
+  officialEvents: UtdEventCandidate[],
+  aiEvents: UtdEventCandidate[],
+  days: Date[],
+): UtdEventCandidate[] {
+  if (days.length === 0) return [];
+
+  const weekStart = days[0].getTime();
+  const weekEnd = new Date(days[days.length - 1]);
+  weekEnd.setDate(weekEnd.getDate() + 1);
+
+  return mergeDiscoveryEvents(officialEvents, aiEvents)
+    .filter((event) => {
+      const start = Date.parse(event.start);
+      const end = Date.parse(event.end);
+      return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd.getTime();
+    })
+    .sort((left, right) => left.start.localeCompare(right.start));
+}
+
 export function buildUpcomingWeekModel({
   officialEvents,
   aiEvents,
@@ -64,17 +84,7 @@ export function buildUpcomingWeekModel({
     };
   }
 
-  const weekStart = days[0].getTime();
-  const weekEnd = new Date(days[days.length - 1]);
-  weekEnd.setDate(weekEnd.getDate() + 1);
-
-  const weekEvents = mergeDiscoveryEvents(officialEvents, aiEvents)
-    .filter((event) => {
-      const start = Date.parse(event.start);
-      const end = Date.parse(event.end);
-      return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd.getTime();
-    })
-    .sort((left, right) => left.start.localeCompare(right.start));
+  const weekEvents = upcomingWeekEvents(officialEvents, aiEvents, days);
 
   const addedEventIds = new Set(
     weekEvents
