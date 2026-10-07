@@ -1,7 +1,7 @@
 "use client";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import type { Task } from "@lifeos/core";
-import { Bell, BellOff, Check, Plus, Trash2 } from "lucide-react";
+import { Bell, BellOff, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { completeRecurringChore } from "@/lib/todos/complete-recurring-chore";
@@ -28,6 +28,7 @@ import {
 } from "@/lib/todos/chore-model";
 import { ensureNotificationPermission, readNotificationPermission } from "@/lib/permissions/browser-permissions";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { ChoreSections } from "./chore-sections";
 import styles from "./chore-board.module.css";
 
 interface ChoreBoardProps {
@@ -225,56 +226,6 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     setMessage("Chore alerts are muted on this device.");
   }
 
-  function renderChore(task: Task) {
-    const meta = choreMeta(task);
-    const editing = editingId === task.id;
-    return (
-      <li className={styles.chore} key={task.id} data-done={task.completed} data-due={isDueNow(task) || undefined} data-overdue={isOverdue(task) || undefined}>
-        <button className={styles.check} type="button" disabled={busy === task.id} onClick={() => void toggleChore(task)} aria-label={task.completed ? `Restore ${task.title}` : `Complete ${task.title}`}>
-          {task.completed ? <Check aria-hidden="true" size={13} strokeWidth={3} /> : null}
-        </button>
-        <div className={styles.choreBody}>
-          <button className={styles.titleButton} type="button" onClick={() => onEditTask(task.id)}>{task.title}</button>
-          <div className={styles.metaRow}>
-            <span className={styles.assigneeChip} data-unassigned={meta.assignee === "unassigned" || undefined}>{assigneeLabel(meta.assignee)}</span>
-            <span className={styles.metaLine}>{frequencyLabel(meta.frequency)}</span>
-            <span className={styles.dueLabel}>{dueText(task)}</span>
-            {!task.completed && <button className={styles.editDetails} type="button" onClick={() => setEditingId(editing ? null : task.id)}>{editing ? "Done" : "Adjust"}</button>}
-          </div>
-          {!task.completed && editing && (
-            <div className={styles.rowControls}>
-              <label><span>Assigned</span><select value={meta.assignee} disabled={busy === task.id} onChange={(event) => void replaceChore(task, { assignee: event.target.value as ChoreAssignee })}>
-                <option value="unassigned">Unassigned</option>
-                {PROFILES.map((profile) => <option value={profile.id} key={profile.id}>{profile.label}</option>)}
-              </select></label>
-              <label><span>Repeat</span><select value={meta.frequency} disabled={busy === task.id} onChange={(event) => void replaceChore(task, { frequency: event.target.value as ChoreFrequency })}>
-                {FREQUENCIES.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
-              </select></label>
-              <label><span>Type</span><select value={meta.scope} disabled={busy === task.id} onChange={(event) => void replaceChore(task, { scope: event.target.value as ChoreScope })}>
-                <option value="personal">Personal</option>
-                <option value="shared">Shared</option>
-              </select></label>
-            </div>
-          )}
-        </div>
-        <button className={styles.delete} type="button" disabled={busy === task.id} onClick={() => void deleteChore(task)} aria-label={`Delete ${task.title}`}><Trash2 aria-hidden="true" size={15} /></button>
-      </li>
-    );
-  }
-
-  function renderSection(title: string, items: Task[]) {
-    const sorted = sortChores(items);
-    const open = sorted.filter((task) => !task.completed);
-    const completed = sorted.filter((task) => task.completed);
-    return (
-      <section className={styles.section}>
-        <div className={styles.sectionHeading}><h3>{title}</h3><span>{open.length} open</span></div>
-        {open.length > 0 ? <ul className={styles.list}>{open.map(renderChore)}</ul> : <p className={`${styles.empty} lifeos-empty`}>No {title.toLowerCase()} chores yet. Add one above when it becomes real.</p>}
-        {completed.length > 0 && <details className={styles.completed}><summary>Completed <span>{completed.length}</span></summary><ul className={styles.list}>{completed.map(renderChore)}</ul></details>}
-      </section>
-    );
-  }
-
   const currentProfileLabel = assigneeLabel(activeProfileId);
   const alertOn = alertsEnabled && permission === "granted";
   const viewOptions: Array<{ id: ChoreView; label: string }> = [
@@ -330,10 +281,17 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
         </details>
       </div>
 
-      <div className={styles.sectionGrid}>
-        {renderSection("Personal", personalChores)}
-        {renderSection("Shared suite", sharedChores)}
-      </div>
+      <ChoreSections
+        personalChores={personalChores}
+        sharedChores={sharedChores}
+        busyId={busy}
+        editingId={editingId}
+        onToggle={toggleChore}
+        onOpenTask={onEditTask}
+        onEditingChange={setEditingId}
+        onReplace={replaceChore}
+        onDelete={deleteChore}
+      />
     </div>
   );
 }
