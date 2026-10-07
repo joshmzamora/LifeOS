@@ -12,8 +12,6 @@ import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
 import {
   buildTodoTaskModel,
-  todoDueState,
-  todoDueTime,
   todoListMarker,
   todoPlacedNotes,
   todoTaskList,
