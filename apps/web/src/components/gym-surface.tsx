@@ -995,7 +995,17 @@ export function GymSurface({
         })}
       </nav>
 
-      {exerciseTarget && renderExercisePicker()}
+      {exerciseTarget && (
+        <GymExercisePicker
+          query={exerciseQuery}
+          exercises={filteredExercises}
+          library={library}
+          onQuery={setExerciseQuery}
+          onClose={() => setExerciseTarget(null)}
+          onSelect={addExerciseToTarget}
+          onCreate={createCustomExercise}
+        />
+      )}
     </section>
   );
 }
