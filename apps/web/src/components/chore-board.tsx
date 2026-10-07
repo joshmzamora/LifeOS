@@ -1,27 +1,34 @@
 "use client";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
-import { displayDate } from "@/lib/dates/display-date";
-
 import type { Task } from "@lifeos/core";
 import { Bell, BellOff, Check, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { completeRecurringChore } from "@/lib/todos/complete-recurring-chore";
+import {
+  CHORE_FREQUENCIES as FREQUENCIES,
+  CHORE_PROFILES as PROFILES,
+  assigneeLabel,
+  buildChoreNotes,
+  choreMeta,
+  choreTaskInput as taskInput,
+  dueText,
+  frequencyLabel,
+  isChore,
+  isChoreDueNow as isDueNow,
+  isChoreOverdue as isOverdue,
+  nextChoreDue as nextDue,
+  normalizeChoreView,
+  sortChores,
+  type ChoreAssignee,
+  type ChoreFrequency,
+  type ChoreMeta,
+  type ChoreScope,
+  type ChoreView,
+} from "@/lib/todos/chore-model";
 import { ensureNotificationPermission, readNotificationPermission } from "@/lib/permissions/browser-permissions";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import styles from "./chore-board.module.css";
-
-type ChoreFrequency = "daily" | "weekly" | "biweekly" | "monthly";
-type ChoreScope = "personal" | "shared";
-type ChoreAssignee = "josh" | "joel" | "arav" | "unassigned";
-type ChoreView = "mine" | "all" | ChoreAssignee;
-
-type ChoreMeta = {
-  scope: ChoreScope;
-  frequency: ChoreFrequency;
-  assignee: ChoreAssignee;
-  seedId?: string;
-};
 
 interface ChoreBoardProps {
   tasks: Task[];
@@ -32,155 +39,9 @@ interface ChoreBoardProps {
   onDeleteTask(id: string): Promise<void>;
 }
 
-const CHORE_LIST_MARKER = "LifeOS list: chores";
-const CHORE_SCOPE_PREFIX = "LifeOS chore scope: ";
-const CHORE_FREQUENCY_PREFIX = "LifeOS chore frequency: ";
-const CHORE_ASSIGNEE_PREFIX = "LifeOS chore assignee: ";
-const CHORE_SEED_PREFIX = "LifeOS chore seed: ";
 const CHORE_ALERTS_STORAGE_KEY = "lifeos.chores.alerts.v1";
 const CHORE_VIEW_STORAGE_KEY = "lifeos.chores.view.v1";
 const CHORE_ALERT_SENT_PREFIX = "lifeos.chores.alert-sent.v1";
-
-const PROFILES: Array<{ id: Exclude<ChoreAssignee, "unassigned">; label: string }> = [
-  { id: "josh", label: "Josh" },
-  { id: "joel", label: "Joel" },
-  { id: "arav", label: "Arav" },
-];
-
-const FREQUENCIES: Array<{ id: ChoreFrequency; label: string }> = [
-  { id: "daily", label: "Daily" },
-  { id: "weekly", label: "Weekly" },
-  { id: "biweekly", label: "Every 2 weeks" },
-  { id: "monthly", label: "Monthly" },
-];
-
-const RESERVED_NOTE_PREFIXES = [
-  "LifeOS list: ",
-  CHORE_SCOPE_PREFIX,
-  CHORE_FREQUENCY_PREFIX,
-  CHORE_ASSIGNEE_PREFIX,
-  CHORE_SEED_PREFIX,
-];
-
-function isChore(task: Task): boolean {
-  return task.notes?.includes(CHORE_LIST_MARKER) === true;
-}
-
-function readNoteValue(notes: string | undefined, prefix: string): string | undefined {
-  return notes?.split("\n").find((line) => line.startsWith(prefix))?.slice(prefix.length).trim();
-}
-
-function choreMeta(task: Task): ChoreMeta {
-  const rawScope = readNoteValue(task.notes, CHORE_SCOPE_PREFIX);
-  const rawFrequency = readNoteValue(task.notes, CHORE_FREQUENCY_PREFIX);
-  const rawAssignee = readNoteValue(task.notes, CHORE_ASSIGNEE_PREFIX);
-  const scope: ChoreScope = rawScope === "personal" ? "personal" : "shared";
-  const frequency: ChoreFrequency = rawFrequency === "daily" || rawFrequency === "biweekly" || rawFrequency === "monthly"
-    ? rawFrequency
-    : "weekly";
-  const assignee: ChoreAssignee = rawAssignee === "josh" || rawAssignee === "joel" || rawAssignee === "arav"
-    ? rawAssignee
-    : "unassigned";
-  return { scope, frequency, assignee, seedId: readNoteValue(task.notes, CHORE_SEED_PREFIX) };
-}
-
-function userNotes(notes: string | undefined): string | undefined {
-  const value = notes?.split("\n")
-    .filter((line) => !RESERVED_NOTE_PREFIXES.some((prefix) => line.startsWith(prefix)))
-    .join("\n")
-    .trim();
-  return value || undefined;
-}
-
-function buildChoreNotes(meta: ChoreMeta, existingNotes?: string): string {
-  return [
-    CHORE_LIST_MARKER,
-    `${CHORE_SCOPE_PREFIX}${meta.scope}`,
-    `${CHORE_FREQUENCY_PREFIX}${meta.frequency}`,
-    `${CHORE_ASSIGNEE_PREFIX}${meta.assignee}`,
-    meta.seedId ? `${CHORE_SEED_PREFIX}${meta.seedId}` : undefined,
-    userNotes(existingNotes),
-  ].filter(Boolean).join("\n");
-}
-
-function nextDue(frequency: ChoreFrequency, from = new Date()): string {
-  const next = new Date(from);
-  if (!Number.isFinite(next.getTime())) return nextDue(frequency, new Date());
-  if (frequency === "daily") next.setDate(next.getDate() + 1);
-  else if (frequency === "weekly") next.setDate(next.getDate() + 7);
-  else if (frequency === "biweekly") next.setDate(next.getDate() + 14);
-  else next.setMonth(next.getMonth() + 1);
-  next.setHours(20, 0, 0, 0);
-  return next.toISOString();
-}
-
-function frequencyLabel(frequency: ChoreFrequency): string {
-  return FREQUENCIES.find((item) => item.id === frequency)?.label ?? "Weekly";
-}
-
-function assigneeLabel(assignee: ChoreAssignee): string {
-  if (assignee === "unassigned") return "Unassigned";
-  return PROFILES.find((profile) => profile.id === assignee)?.label ?? assignee;
-}
-
-function startOfToday(): number {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return now.getTime();
-}
-
-function isOverdue(task: Task): boolean {
-  if (!task.due || task.completed) return false;
-  const due = Date.parse(task.due);
-  return Number.isFinite(due) && due < startOfToday();
-}
-
-function dueText(task: Task): string {
-  if (!task.due) return "No due date";
-  const due = new Date(task.due);
-  if (!Number.isFinite(due.getTime())) return "No due date";
-  const today = startOfToday();
-  const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
-  if (dueDay < today) return "Overdue";
-  return displayDate(due);
-}
-
-function isDueNow(task: Task): boolean {
-  if (!task.due || task.completed) return false;
-  const due = new Date(task.due);
-  if (!Number.isFinite(due.getTime())) return false;
-  const endOfToday = new Date();
-  endOfToday.setHours(23, 59, 59, 999);
-  return due.getTime() <= endOfToday.getTime();
-}
-
-function sortChores(items: Task[]): Task[] {
-  return [...items].sort((left, right) => {
-    if (left.completed !== right.completed) return left.completed ? 1 : -1;
-    if (isOverdue(left) !== isOverdue(right)) return isOverdue(left) ? -1 : 1;
-    const leftDue = left.due ? Date.parse(left.due) : Number.POSITIVE_INFINITY;
-    const rightDue = right.due ? Date.parse(right.due) : Number.POSITIVE_INFINITY;
-    if (leftDue !== rightDue) return leftDue - rightDue;
-    return left.title.localeCompare(right.title);
-  });
-}
-
-function normalizeChoreView(value: string | null): ChoreView | null {
-  return value === "mine" || value === "all" || value === "josh" || value === "joel" || value === "arav" || value === "unassigned"
-    ? value
-    : null;
-}
-
-function taskInput(task: Task, meta: ChoreMeta, due = task.due): NewTaskInput {
-  return {
-    title: task.title,
-    due,
-    estimatedMinutes: task.estimatedMinutes,
-    priority: task.priority,
-    schedulingType: task.schedulingType,
-    notes: buildChoreNotes(meta, task.notes),
-  };
-}
 
 export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, onEditTask, onDeleteTask }: ChoreBoardProps) {
   const [draft, setDraft] = useState("");
