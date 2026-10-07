@@ -1,5 +1,6 @@
 import type { LifeOSSnapshot, WorkSessionStatus } from "@lifeos/core";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { localDayTimestamp } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 
 export type UpcomingFilter = "all" | "career" | "engineering";
@@ -22,15 +23,11 @@ export function hourLabel(hour: number, preferences: LifeOSPreferences): string 
   return new Intl.DateTimeFormat("en", { hour: "numeric", hour12: true }).format(date).replace(" ", "");
 }
 
-function startOfLocalDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
 export function taskCalendarLabel(task: LifeOSSnapshot["tasks"][number], now: Date): string {
   if (!task.due) return "No date";
   const due = new Date(task.due);
-  const dueDay = startOfLocalDay(due);
-  const today = startOfLocalDay(now);
+  const dueDay = localDayTimestamp(due);
+  const today = localDayTimestamp(now);
   if (dueDay < today) return "Overdue";
   if (dueDay === today) return "Due today";
   return due.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
