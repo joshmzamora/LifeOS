@@ -1,6 +1,4 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import { Check, ChevronDown, Minus, Plus, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -14,289 +12,42 @@ import {
   type OutlookCalendarConnectionState,
   type OutlookCalendarEvent,
 } from "@/lib/integrations/outlook/outlook-calendar-access";
-
-type TrackerType = "done" | "number" | "time" | "lastDone";
-
-type Tracker = {
-  id: string;
-  name: string;
-  category: string;
-  type: TrackerType;
-  unit?: string;
-  goal?: number;
-  intervalDays?: number;
-  scheduleDays?: number[];
-  scheduleDaysOfMonth?: number[];
-  createdAt?: string;
-  logs: Record<string, number>;
-  lastDone?: string;
-  custom?: boolean;
-};
-
-type TrackerState = { trackers: Tracker[]; setupComplete: boolean; version: 2 };
-type StudyState = Record<string, Record<string, number>>;
-
-type DueState = {
-  kind: "not-due" | "due-today" | "overdue";
-  label: string;
-  urgency: number;
-};
+import {
+  CLASS_MEETINGS,
+  COURSES,
+  DEFAULT_TRACKERS,
+  STARTER_TRACKER_IDS,
+  cloneTrackerTemplates as cloneTemplates,
+  courseById,
+  dueLabel,
+  formatTrackerNumber as formatNumber,
+  hasTrackerLog,
+  isDailyTarget,
+  lastDoneLabel,
+  recurringDueState,
+  targetProgress,
+  trackerDayKey as dayKey,
+  trackerNeedsAttention as isAttention,
+  trackerValue,
+  type StudyState,
+  type Tracker,
+  type TrackerState,
+  type TrackerType,
+} from "@/lib/trackers/tracker-model";
+import {
+  readSelectedCalendars,
+  readStudyState,
+  readTrackerState,
+  saveSelectedCalendars,
+  saveStudyState,
+  saveTrackerState,
+} from "@/lib/trackers/tracker-storage";
 
 type UndoState = {
   label: string;
   trackers: TrackerState;
   study: StudyState;
 };
-
-type Course = {
-  id: string;
-  code: string;
-  name: string;
-};
-
-type ClassMeeting = {
-  courseId: string;
-  day: number;
-  start: string;
-  end: string;
-  location: string;
-  label?: string;
-};
-
-const STORAGE_KEY = "lifeos.trackers.v1";
-const STUDY_STORAGE_KEY = "lifeos.study.v1";
-const OUTLOOK_SELECTED_KEY = "lifeos.outlook.study.calendars.v1";
-
-const COURSES: Course[] = [
-  { id: "ecs1210", code: "ECS 1210", name: "Foundations of Engineering and CS I" },
-  { id: "lit1311", code: "LIT 1311", name: "Introduction to Literary Studies" },
-  { id: "entp4v00", code: "ENTP 4V00", name: "Innovation & Entrepreneurship Scholars I" },
-  { id: "engr2300", code: "ENGR 2300", name: "Linear Algebra for Engineers" },
-  { id: "phys2325", code: "PHYS 2325", name: "Mechanics" },
-  { id: "ecs1100", code: "ECS 1100", name: "Introduction to Engineering and CS" },
-  { id: "phys2125", code: "PHYS 2125", name: "Physics Laboratory I" },
-  { id: "hons3199", code: "HONS 3199", name: "Honors College" },
-  { id: "math2415", code: "MATH 2415", name: "Calculus III" },
-];
-
-const CLASS_MEETINGS: ClassMeeting[] = [
-  { courseId: "ecs1210", day: 1, start: "10:00 AM", end: "11:15 AM", location: "ECSS 2.303" },
-  { courseId: "ecs1210", day: 3, start: "10:00 AM", end: "11:15 AM", location: "ECSS 2.303" },
-  { courseId: "lit1311", day: 1, start: "2:30 PM", end: "3:45 PM", location: "Online" },
-  { courseId: "lit1311", day: 3, start: "2:30 PM", end: "3:45 PM", location: "Online" },
-  { courseId: "entp4v00", day: 1, start: "5:00 PM", end: "5:50 PM", location: "JSOM 2.804" },
-  { courseId: "engr2300", day: 2, start: "8:30 AM", end: "9:45 AM", location: "ECSN 2.126" },
-  { courseId: "engr2300", day: 4, start: "8:30 AM", end: "9:45 AM", location: "ECSN 2.126" },
-  { courseId: "phys2325", day: 2, start: "2:30 PM", end: "3:45 PM", location: "SCI 1.220" },
-  { courseId: "phys2325", day: 4, start: "2:30 PM", end: "3:45 PM", location: "SCI 1.220" },
-  { courseId: "engr2300", day: 2, start: "7:00 PM", end: "7:50 PM", location: "ECSN 2.126", label: "Evening meeting" },
-  { courseId: "ecs1100", day: 3, start: "5:30 PM", end: "6:45 PM", location: "ECSW 3.315" },
-  { courseId: "phys2125", day: 4, start: "7:00 PM", end: "9:45 PM", location: "SCI 1.119" },
-  { courseId: "hons3199", day: 5, start: "11:00 AM", end: "11:50 AM", location: "JO 3.536" },
-  { courseId: "phys2325", day: 5, start: "3:30 PM", end: "4:20 PM", location: "SCI 1.210", label: "Friday meeting" },
-];
-
-const DEFAULT_TRACKERS: Tracker[] = [
-  { id: "gym", name: "Gym", category: "Health", type: "done", logs: {} },
-  { id: "water", name: "Water", category: "Health", type: "number", unit: "cups", goal: 8, logs: {} },
-  { id: "sleep", name: "Sleep", category: "Health", type: "time", unit: "hr", goal: 8, logs: {} },
-  { id: "weight", name: "Weight", category: "Health", type: "number", unit: "lb", logs: {} },
-  { id: "shower", name: "Shower", category: "Hygiene", type: "done", logs: {} },
-  { id: "brush", name: "Brush teeth", category: "Hygiene", type: "number", unit: "x", goal: 2, logs: {} },
-  { id: "floss", name: "Floss", category: "Hygiene", type: "done", logs: {} },
-  { id: "skincare", name: "Skincare", category: "Hygiene", type: "done", logs: {} },
-  { id: "laundry", name: "Laundry", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [6], logs: {} },
-  { id: "trash", name: "Take out trash", category: "Room", type: "lastDone", intervalDays: 3, scheduleDays: [1, 4], logs: {} },
-  { id: "dishes", name: "Dishes", category: "Room", type: "lastDone", intervalDays: 1, scheduleDays: [0, 1, 2, 3, 4, 5, 6], logs: {} },
-  { id: "clean-room", name: "Clean room", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [0], logs: {} },
-  { id: "sheets", name: "Wash sheets", category: "Room", type: "lastDone", intervalDays: 14, scheduleDays: [6], logs: {} },
-  { id: "towels", name: "Wash towels", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [3], logs: {} },
-  { id: "bathroom", name: "Clean bathroom", category: "Room", type: "lastDone", intervalDays: 7, scheduleDays: [0], logs: {} },
-  { id: "notes", name: "Review notes", category: "School", type: "done", logs: {} },
-  { id: "bag", name: "Pack bag", category: "School", type: "done", logs: {} },
-  { id: "meals", name: "Meals", category: "Food", type: "number", unit: "meals", goal: 3, logs: {} },
-  { id: "groceries", name: "Groceries", category: "Food", type: "lastDone", intervalDays: 7, scheduleDays: [6], logs: {} },
-  { id: "bottle", name: "Clean water bottle", category: "Food", type: "lastDone", intervalDays: 3, scheduleDays: [1, 4], logs: {} },
-  { id: "devices", name: "Charge devices", category: "Maintenance", type: "done", logs: {} },
-  { id: "desk", name: "Clean desk", category: "Maintenance", type: "lastDone", intervalDays: 4, scheduleDays: [2, 6], logs: {} },
-  { id: "toiletries", name: "Restock toiletries", category: "Maintenance", type: "lastDone", intervalDays: 30, scheduleDaysOfMonth: [1], logs: {} },
-  { id: "call-home", name: "Call home", category: "Life", type: "lastDone", intervalDays: 7, scheduleDays: [0], logs: {} },
-  { id: "reading", name: "Read", category: "Life", type: "time", unit: "hr", goal: 0.5, logs: {} },
-];
-
-const STARTER_TRACKER_IDS = ["gym", "water", "sleep", "brush", "meals"];
-
-function dayKey(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function cloneTemplates(ids: string[]): Tracker[] {
-  const selected = new Set(ids);
-  return DEFAULT_TRACKERS
-    .filter((tracker) => selected.has(tracker.id))
-    .map((tracker) => ({ ...tracker, logs: {} }));
-}
-
-function readTrackerState(): TrackerState {
-  if (typeof window === "undefined") return { trackers: [], setupComplete: false, version: 2 };
-  try {
-    const raw = profileLocalStorage().getItem(STORAGE_KEY);
-    if (!raw) return { trackers: [], setupComplete: false, version: 2 };
-    const parsed = JSON.parse(raw) as Partial<TrackerState>;
-    if (!Array.isArray(parsed.trackers)) return { trackers: [], setupComplete: false, version: 2 };
-    const defaultsById = new Map(DEFAULT_TRACKERS.map((tracker) => [tracker.id, tracker]));
-    const saved = parsed.trackers
-      .filter((tracker) => tracker.id !== "study")
-      .map((tracker) => ({
-        ...defaultsById.get(tracker.id),
-        ...tracker,
-        logs: tracker.logs && typeof tracker.logs === "object" ? tracker.logs : {},
-      }));
-    return { trackers: saved, setupComplete: parsed.setupComplete ?? true, version: 2 };
-  } catch {
-    return { trackers: [], setupComplete: false, version: 2 };
-  }
-}
-
-function readStudyState(): StudyState {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = profileLocalStorage().getItem(STUDY_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) as unknown : null;
-    return parsed && typeof parsed === "object" ? parsed as StudyState : {};
-  } catch {
-    return {};
-  }
-}
-
-function readSelectedCalendars(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = profileLocalStorage().getItem(OUTLOOK_SELECTED_KEY);
-    const parsed = raw ? JSON.parse(raw) as unknown : null;
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function daysSince(value?: string): number | null {
-  if (!value) return null;
-  const then = new Date(`${value}T12:00:00`);
-  const today = new Date(`${dayKey()}T12:00:00`);
-  if (!Number.isFinite(then.getTime())) return null;
-  return Math.max(0, Math.floor((today.getTime() - then.getTime()) / 86_400_000));
-}
-
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-function hasTrackerLog(tracker: Tracker, date: string): boolean {
-  return Object.prototype.hasOwnProperty.call(tracker.logs, date);
-}
-
-function addDays(value: string, amount: number): Date | null {
-  const date = new Date(`${value}T12:00:00`);
-  if (!Number.isFinite(date.getTime())) return null;
-  date.setDate(date.getDate() + amount);
-  return date;
-}
-
-function dayDifference(later: Date, earlier: Date): number {
-  const laterNoon = new Date(later.getFullYear(), later.getMonth(), later.getDate(), 12);
-  const earlierNoon = new Date(earlier.getFullYear(), earlier.getMonth(), earlier.getDate(), 12);
-  return Math.round((laterNoon.getTime() - earlierNoon.getTime()) / 86_400_000);
-}
-
-function scheduledLabel(tracker: Tracker, date: Date): string {
-  if (tracker.scheduleDaysOfMonth?.length) {
-    const target = tracker.scheduleDaysOfMonth[0];
-    return `Scheduled monthly · day ${target}`;
-  }
-  if (tracker.scheduleDays?.length) {
-    let nearest = tracker.scheduleDays[0];
-    let nearestDistance = 8;
-    for (const day of tracker.scheduleDays) {
-      const distance = (day - date.getDay() + 7) % 7;
-      if (distance < nearestDistance) {
-        nearest = day;
-        nearestDistance = distance;
-      }
-    }
-    return nearestDistance === 1 ? "Due tomorrow" : `Scheduled ${DAY_NAMES[nearest]}`;
-  }
-  return "Set a first completion";
-}
-
-export function recurringDueState(tracker: Tracker, date = new Date()): DueState {
-  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  const interval = Math.max(1, tracker.intervalDays ?? 1);
-  const anchor = tracker.lastDone ?? tracker.createdAt;
-  if (anchor) {
-    const due = addDays(anchor, interval);
-    if (due) {
-      const difference = dayDifference(today, due);
-      if (difference > 0) return { kind: "overdue", label: `${difference}d overdue`, urgency: 200 + difference };
-      if (difference === 0) return { kind: "due-today", label: "Due today", urgency: 150 };
-      const remaining = Math.abs(difference);
-      return { kind: "not-due", label: remaining === 1 ? "Due tomorrow" : `Due in ${remaining}d`, urgency: 0 };
-    }
-  }
-
-  const scheduledToday = tracker.scheduleDays?.includes(today.getDay())
-    || tracker.scheduleDaysOfMonth?.includes(today.getDate());
-  if (scheduledToday) return { kind: "due-today", label: "Due today", urgency: 140 };
-  return { kind: "not-due", label: scheduledLabel(tracker, today), urgency: 0 };
-}
-
-function formatNumber(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, "");
-}
-
-function trackerValue(tracker: Tracker, today: string): number {
-  return tracker.logs[today] ?? 0;
-}
-
-function isAttention(tracker: Tracker, today: string): boolean {
-  if (tracker.type === "lastDone") {
-    if (!(tracker.lastDone ?? tracker.createdAt)) return false;
-    return recurringDueState(tracker).kind !== "not-due";
-  }
-  if (tracker.type === "done") return trackerValue(tracker, today) < 1;
-  return tracker.goal !== undefined && trackerValue(tracker, today) < tracker.goal;
-}
-
-function lastDoneLabel(tracker: Tracker): string {
-  const age = daysSince(tracker.lastDone);
-  if (age === null) return "Not logged yet";
-  if (age === 0) return "Today";
-  if (age === 1) return "Yesterday";
-  return `${age} days ago`;
-}
-
-function dueLabel(tracker: Tracker): string {
-  if (!(tracker.lastDone ?? tracker.createdAt)) return "Set a baseline";
-  return recurringDueState(tracker).label;
-}
-
-function isDailyTarget(tracker: Tracker): boolean {
-  return tracker.type === "done" || ((tracker.type === "number" || tracker.type === "time") && tracker.goal !== undefined && tracker.goal > 0);
-}
-
-function targetProgress(tracker: Tracker, date: string): number {
-  const value = trackerValue(tracker, date);
-  if (tracker.type === "done") return value >= 1 ? 1 : 0;
-  if ((tracker.type === "number" || tracker.type === "time") && tracker.goal && tracker.goal > 0) {
-    return Math.min(1, value / tracker.goal);
-  }
-  return 0;
-}
-
-function courseById(id: string): Course | undefined {
-  return COURSES.find((course) => course.id === id);
-}
 
 type TrackerControlProps = {
   tracker: Tracker;
@@ -460,17 +211,17 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
 
   useEffect(() => {
     if (!ready) return;
-    profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
+    saveTrackerState(state);
   }, [ready, state]);
 
   useEffect(() => {
     if (!ready) return;
-    profileLocalStorage().setItem(STUDY_STORAGE_KEY, JSON.stringify(studyState));
+    saveStudyState(studyState);
   }, [ready, studyState]);
 
   useEffect(() => {
     if (!ready) return;
-    profileLocalStorage().setItem(OUTLOOK_SELECTED_KEY, JSON.stringify(selectedCalendarIds));
+    saveSelectedCalendars(selectedCalendarIds);
     const timer = window.setTimeout(() => void refreshOutlookEvents(selectedCalendarIds), 0);
     return () => window.clearTimeout(timer);
   }, [ready, refreshOutlookEvents, selectedCalendarIds]);
