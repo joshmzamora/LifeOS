@@ -214,6 +214,16 @@ export function LifeOSApp() {
     changeWeekAnchor(date);
   }
 
+  const openCalendarAdd = useCallback((date: Date, durationMinutes?: number) => {
+    changeSelectedDate(date);
+    openAdd("event", {
+      start: date,
+      end: durationMinutes === undefined
+        ? undefined
+        : new Date(date.getTime() + durationMinutes * 60_000),
+    });
+  }, [changeSelectedDate, openAdd]);
+
   const applyTrackedMutation = useCallback(async (
     action: () => Promise<ApplyLifeChangeProposalResponse>,
     fallback: string,
