@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmbeddedGymSurface } from "@/components/embedded-gym-surface";
-import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import {
   CAMPUS_STATUS_CACHE,
   DINING_STATUS_CACHE,
@@ -10,13 +9,10 @@ import {
   readClientViewSnapshot,
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdDiningLocation } from "@/lib/integrations/utd/dining";
-import {
-  DhwMenuPanel,
-  RcwGymPanel,
-  UtdHoursPanel,
-  type CampusStatusResponse,
-  type DiningResponse,
-} from "@/components/utd-campus-subviews";
+import { DhwMenuPanel } from "@/components/utd-dining-panel";
+import { RcwGymPanel } from "@/components/utd-gym-panel";
+import { UtdHoursPanel } from "@/components/utd-hours-panel";
+import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
 
 interface UtdCampusPanelProps {
   part: "gym" | "hours" | "dining";
