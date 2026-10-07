@@ -2,7 +2,7 @@
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
 import type { AdaptiveRoutinePolicy, Routine, SchedulingType } from "@lifeos/core";
-import { ArrowLeft, Repeat2, ShieldCheck, Sparkles, X } from "lucide-react";
+import { Repeat2, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { NewRoutineInput } from "@/lib/hooks/use-lifeos-store";
 import {
@@ -17,6 +17,7 @@ import {
   writeFormDraft,
   type FormDraft,
 } from "@/lib/pwa/editor-recovery";
+import { RoutineProposalReview } from "./routine-proposal-review";
 import styles from "./routine-management.module.css";
 
 interface RoutineSheetProps {
@@ -254,51 +255,14 @@ export function RoutineSheet({
 
   if (proposal) {
     return (
-      <div className="sheet-backdrop">
-        <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="routine-proposal-title">
-          <header className="sheet-header">
-            <div>
-              <p className="eyebrow">Review</p>
-              <h2 id="routine-proposal-title">Check routine changes</h2>
-            </div>
-            <button type="button" onClick={closeSheet} aria-label="Close" disabled={applying}>
-              <X aria-hidden="true" size={21} />
-            </button>
-          </header>
-          <div className={styles.proposalReview}>
-            <div className={styles.proposalSafety}>
-              <ShieldCheck aria-hidden="true" size={18} />
-              <span>Nothing has changed yet. LifeOS will apply only what you see here.</span>
-            </div>
-            {proposal.mutations.map((change) => (
-              <div className={styles.proposalChange} key={`${change.entityType}:${change.entityId}`}>
-                <Repeat2 aria-hidden="true" size={18} />
-                <div>
-                  <small>{change.before ? "Update routine" : "New routine"}</small>
-                  <strong>{(() => {
-                    const item = change.after ?? change.before;
-                    return item && "title" in item ? item.title : "Routine change";
-                  })()}</strong>
-                  <p>{change.reason}</p>
-                </div>
-              </div>
-            ))}
-            {formError && <p className={styles.formError} role="alert">{formError}</p>}
-            <div className="form-actions">
-              <button type="button" className="button-secondary" onClick={() => setProposal(null)} disabled={applying}>
-                <ArrowLeft aria-hidden="true" size={15} /> Edit details
-              </button>
-              <span className={styles.spacer} />
-              <button type="button" className="button-secondary" onClick={closeSheet} disabled={applying}>Cancel</button>
-              {proposal.status === "ready_for_review" && (
-                <button type="button" className="button-primary" onClick={() => void handleApply()} disabled={applying}>
-                  {applying ? "Applying…" : "Apply changes"}
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
+      <RoutineProposalReview
+        proposal={proposal}
+        applying={applying}
+        formError={formError}
+        onClose={closeSheet}
+        onEdit={() => setProposal(null)}
+        onApply={() => void handleApply()}
+      />
     );
   }
 
