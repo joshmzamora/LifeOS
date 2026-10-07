@@ -5,9 +5,11 @@ import {
   DEFAULT_TRACKERS,
   dueLabel,
   formatTrackerNumber as formatNumber,
+  hasTrackerLog,
   lastDoneLabel,
   recurringDueState,
   targetProgress,
+  trackerNeedsAttention as isAttention,
   trackerValue,
   type Tracker,
 } from "@/lib/trackers/tracker-model";
@@ -104,7 +106,7 @@ export function TrackerGroups({
                 <article
                   className="tracker-row"
                   key={tracker.id}
-                  data-attention={due?.kind === "overdue" || undefined}
+                  data-attention={isAttention(tracker, today) || undefined}
                   data-complete={targetMet}
                   data-quick-log={(compact && tracker.type === "done") || undefined}
                   onClick={(event) => {
@@ -119,7 +121,7 @@ export function TrackerGroups({
                       <button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => onRemove(tracker)}><X size={13} aria-hidden="true" /></button>
                     </div>
                     {tracker.type === "done" && <p>{value >= 1 ? "Done today" : "Not done yet"}</p>}
-                    {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : tracker.logs[today] !== undefined ? `${formatNumber(value)} ${tracker.unit ?? ""}` : "Not logged"}</p>}
+                    {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : hasTrackerLog(tracker, today) ? `${formatNumber(value)} ${tracker.unit ?? ""}` : "Not logged"}</p>}
                     {tracker.type === "lastDone" && <p>{lastDoneLabel(tracker)} <span data-due={due?.kind}>· {dueLabel(tracker)}</span></p>}
                   </div>
                   <div className="tracker-week" aria-label={`${tracker.name} seven day history`}>
