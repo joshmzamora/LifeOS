@@ -1,13 +1,9 @@
 "use client";
 import {
-  Calculator,
-  Check,
   ChevronRight,
   Clock3,
   Dumbbell,
-  Link2,
   MapPin,
-  MoreHorizontal,
   Plus,
   Trash2,
   Weight,
@@ -47,6 +43,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { GymActiveExerciseCard } from "@/components/gym-active-exercise-card";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
 import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
 import {
@@ -789,91 +786,38 @@ export function GymSurface({
           </div>
 
           <div className={styles.exerciseStack}>
-            {active.exercises.map((exercise, exerciseIndex) => {
-              const groupLabel = supersetLabel(exercise.supersetGroup);
-              return (
-                <article className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} key={exercise.id}>
-                  {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
-                  <header className={styles.exerciseHeader}>
-                    <div>
-                      <span>{exerciseIndex + 1}</span>
-                      <div>
-                        <strong>{exercise.name}</strong>
-                        <small>{library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}</small>
-                      </div>
-                    </div>
-                    <button type="button" onClick={() => setExerciseMenuId(exercise.id)} aria-label={`${exercise.name} actions`}><MoreHorizontal size={18} aria-hidden="true" /></button>
-                  </header>
-
-                  <div className={styles.setHeader} aria-hidden="true">
-                    <span>Set</span><span>Previous</span><span>{state.unit}</span><span>Reps</span><span />
-                  </div>
-                  <div className={styles.setList}>
-                    {exercise.sets.map((set, setIndex) => {
-                      const offset = swipeOffsets[set.id] ?? 0;
-                      const isFocused = focusedSet?.setId === set.id;
-                      return (
-                        <div className={styles.setShell} key={set.id} data-complete={set.completed} data-set-type={setType(set)}>
-                          <div className={styles.swipeBehind} aria-hidden="true"><span><Check size={15} />Done</span><span><Trash2 size={15} />Delete</span></div>
-                          <div
-                            className={styles.setRow}
-                            data-complete={set.completed}
-                            style={{ transform: `translate3d(${offset}px, 0, 0)` }}
-                            onPointerDown={(event) => onSetPointerDown(event, exercise.id, set.id, setIndex)}
-                            onPointerMove={onSetPointerMove}
-                            onPointerUp={finishSetSwipe}
-                            onPointerCancel={finishSetSwipe}
-                          >
-                            <button type="button" className={styles.setNumber} data-set-type={setType(set)} title={setTypeName(setType(set))} onClick={() => cycleSetType(exercise.id, set.id)} aria-label={`${setTypeName(setType(set))}. Tap to change type`}>{setBadge(set, setIndex)}</button>
-                            <button type="button" className={styles.previous} onClick={() => fillPrevious(exercise.id, set.id, setIndex)} aria-label="Copy previous set">{previousSetLabel(state.history, exercise.exerciseId, setIndex)}</button>
-                            <input
-                              ref={(node) => { inputRefs.current[`${set.id}-weight`] = node; }}
-                              aria-label={`${exercise.name} set ${setIndex + 1} weight`}
-                              inputMode="decimal"
-                              enterKeyHint="next"
-                              value={set.weight ?? ""}
-                              placeholder="0"
-                              onFocus={(event) => { setFocusedSet({ exerciseId: exercise.id, setId: set.id, setIndex }); event.currentTarget.select(); }}
-                              onChange={(event) => updateSet(exercise.id, set.id, { weight: numberFromInput(event.target.value) })}
-                              onKeyDown={(event) => onSetInputKey(event, exercise.id, set.id, setIndex, "weight", setIndex === exercise.sets.length - 1)}
-                            />
-                            <input
-                              ref={(node) => { inputRefs.current[`${set.id}-reps`] = node; }}
-                              aria-label={`${exercise.name} set ${setIndex + 1} reps`}
-                              inputMode="numeric"
-                              enterKeyHint={setIndex < exercise.sets.length - 1 ? "next" : "done"}
-                              value={set.reps ?? ""}
-                              placeholder="0"
-                              onFocus={(event) => { setFocusedSet({ exerciseId: exercise.id, setId: set.id, setIndex }); event.currentTarget.select(); }}
-                              onChange={(event) => updateSet(exercise.id, set.id, { reps: numberFromInput(event.target.value) })}
-                              onKeyDown={(event) => onSetInputKey(event, exercise.id, set.id, setIndex, "reps", setIndex === exercise.sets.length - 1)}
-                            />
-                            <button type="button" className={styles.completeSet} data-complete={set.completed} onClick={() => completeSet(exercise.id, set.id, setIndex)} aria-label={set.completed ? "Mark incomplete" : "Complete set"}><Check size={17} aria-hidden="true" /></button>
-                          </div>
-                          {isFocused && (
-                            <div className={styles.quickSetTools}>
-                              <button type="button" onClick={() => adjustWeight(exercise.id, set.id, -weightStep)}>−{weightStep}</button>
-                              <button type="button" onClick={() => fillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
-                              <button type="button" onClick={() => adjustWeight(exercise.id, set.id, weightStep)}>+{weightStep}</button>
-                              <button type="button" onClick={() => openPlateCalculator(exercise.id, set.id)}><Calculator size={14} />Plates</button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <button type="button" className={styles.addSet} onClick={() => addSet(exercise.id)}><Plus size={15} aria-hidden="true" />Add set</button>
-                  <details className={styles.exerciseNotes}>
-                    <summary>Notes</summary>
-                    <textarea value={exercise.notes} placeholder="Add note" onChange={(event) => updateActive((workout) => ({
-                      ...workout,
-                      exercises: workout.exercises.map((item) => item.id === exercise.id ? { ...item, notes: event.target.value } : item),
-                    }))} />
-                  </details>
-                </article>
-              );
-            })}
+            {active.exercises.map((exercise, exerciseIndex) => (
+              <GymActiveExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                exerciseIndex={exerciseIndex}
+                groupLabel={supersetLabel(exercise.supersetGroup)}
+                muscleLabel={library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}
+                unit={state.unit}
+                history={state.history}
+                swipeOffsets={swipeOffsets}
+                focusedSetId={focusedSet?.setId ?? null}
+                weightStep={weightStep}
+                onOpenActions={setExerciseMenuId}
+                onPointerDown={onSetPointerDown}
+                onPointerMove={onSetPointerMove}
+                onPointerFinish={finishSetSwipe}
+                onCycleSetType={cycleSetType}
+                onFillPrevious={fillPrevious}
+                onRegisterInput={(setId, field, node) => { inputRefs.current[`${setId}-${field}`] = node; }}
+                onFocusSet={(setId, setIndex) => setFocusedSet({ exerciseId: exercise.id, setId, setIndex })}
+                onUpdateSet={updateSet}
+                onInputKey={onSetInputKey}
+                onCompleteSet={completeSet}
+                onAdjustWeight={adjustWeight}
+                onOpenPlate={openPlateCalculator}
+                onAddSet={addSet}
+                onNotesChange={(notes) => updateActive((workout) => ({
+                  ...workout,
+                  exercises: workout.exercises.map((item) => item.id === exercise.id ? { ...item, notes } : item),
+                }))}
+              />
+            ))}
           </div>
 
           <button type="button" className={styles.addExercise} onClick={() => openExercisePicker({ kind: "workout" })}><Plus size={18} aria-hidden="true" />Add exercise</button>
