@@ -1,11 +1,8 @@
 "use client";
-import { ModalSheet } from "./modal-sheet";
-import { displayDate } from "@/lib/dates/display-date";
-
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
+import { BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Plus, Search, Sparkles, X } from "lucide-react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
@@ -33,10 +30,8 @@ import {
   hourLabel,
   matchesUpcomingFilter,
   outlookWeekTitle,
-  sameCourse,
   sessionStatusLabel,
   taskCalendarLabel,
-  taskClassTitle,
   upcomingAlreadyAdded,
   weekRangeLabel,
   weekTitle,
@@ -58,6 +53,7 @@ import { planningDayHours } from "@/lib/preferences/preferences";
 import { WeekDayAgenda } from "./week-day-agenda";
 import { WeekDiscoveryPanel } from "./week-discovery-panel";
 import { WeekMonthView } from "./week-month-view";
+import { WeekEventPreviewSheet, WeekUpcomingPreviewSheet } from "./week-preview-sheets";
 import { WeekTaskPanel, type WeekTaskPanelFilter } from "./week-task-panel";
 import { WeekWorkloadView } from "./week-workload-view";
 import weekStyles from "./week-view.module.css";
@@ -129,8 +125,6 @@ type EventDraft = {
 };
 type EventPreview = {
   entry: CalendarEventEntry;
-  left: number;
-  top: number;
 };
 type UpcomingPreviewResponse = {
   events?: UtdEventCandidate[];
@@ -180,8 +174,6 @@ export function WeekView({
   const [slotDraft, setSlotDraft] = useState<SlotDraft | null>(null);
   const [savingEventId, setSavingEventId] = useState<string | null>(null);
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
-  const [classTaskSaving, setClassTaskSaving] = useState(false);
-  const [classTaskError, setClassTaskError] = useState<string | null>(null);
   const [calendarSearch, setCalendarSearch] = useState("");
   const [showUpcoming, setShowUpcoming] = useState(false);
   const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilter>("all");
@@ -214,7 +206,6 @@ export function WeekView({
   const timelineScroll = useRef<HTMLDivElement | null>(null);
   const timelineRoot = useRef<HTMLDivElement | null>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
-  const classTaskInput = useRef<HTMLInputElement | null>(null);
   const dayColumns = useRef<HTMLDivElement | null>(null);
   const autoScrolledWeek = useRef<string | null>(null);
   const swipeWeek = useRef<SwipeWeekGesture | null>(null);
@@ -331,12 +322,6 @@ export function WeekView({
     ? Math.min(96, Math.max(WEEK_HOUR_HEIGHT, timelineViewportHeight / visibleHourCount))
     : WEEK_HOUR_HEIGHT;
   const timelineHeight = visibleHourCount * hourHeight;
-  const previewClassTasks = eventPreview && isClassEvent(eventPreview.entry)
-    ? openCalendarTasks.filter((task) => {
-        const linkedClass = taskClassTitle(task);
-        return Boolean(linkedClass && sameCourse(linkedClass, eventPreview.entry.title));
-      })
-    : [];
   const taskPanelTasks = openCalendarTasks.filter((task) => {
     if (taskPanelFilter === "unscheduled") return !task.due;
     if (!task.due) return false;
@@ -438,15 +423,6 @@ export function WeekView({
     if (eventGesture.current?.timer) window.clearTimeout(eventGesture.current.timer);
     if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
   }, []);
-
-  useEffect(() => {
-    if (!eventPreview || !isClassEvent(eventPreview.entry)) return;
-    const frame = window.requestAnimationFrame(() => {
-      classTaskInput.current?.focus({ preventScroll: true });
-      classTaskInput.current?.select();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [eventPreview]);
 
   useEffect(() => {
     if (!desktopCalendarLayout) return;
@@ -778,7 +754,7 @@ export function WeekView({
     moveWeek(dx < 0 ? 1 : -1);
   }
 
-  function previewEvent(entry: CalendarEventEntry, element?: HTMLElement) {
+  function previewEvent(entry: CalendarEventEntry) {
     if (suppressEventClick.current === entry.eventId) {
       suppressEventClick.current = null;
       return;
@@ -788,21 +764,7 @@ export function WeekView({
       onEditEvent(entry.eventId);
       return;
     }
-    setClassTaskError(null);
-    if (!element) {
-      setEventPreview({ entry, left: 12, top: 12 });
-      return;
-    }
-    const rect = element.getBoundingClientRect();
-    const width = 310;
-    const height = classEvent ? 360 : 236;
-    let left = rect.right + 12;
-    if (left + width > window.innerWidth - 12) left = rect.left - width - 12;
-    setEventPreview({
-      entry,
-      left: clamp(left, 12, Math.max(12, window.innerWidth - width - 12)),
-      top: clamp(rect.top, 12, Math.max(12, window.innerHeight - height - 12)),
-    });
+    setEventPreview({ entry });
   }
 
   function setDraft(next: EventDraft | null) {
@@ -962,28 +924,6 @@ export function WeekView({
     if (gesture.timer) window.clearTimeout(gesture.timer);
     eventGesture.current = null;
     setDraft(null);
-  }
-
-  async function submitClassTask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!eventPreview || !isClassEvent(eventPreview.entry) || !onCreateClassTask || classTaskSaving) return;
-    const form = new FormData(event.currentTarget);
-    const taskTitle = String(form.get("classTaskTitle") ?? "").trim();
-    const dueDate = String(form.get("classTaskDue") ?? "").trim() || toDateInputValue(eventPreview.entry.start);
-    if (!taskTitle) {
-      setClassTaskError("Enter the assignment or thing you need to do.");
-      return;
-    }
-    setClassTaskSaving(true);
-    setClassTaskError(null);
-    try {
-      await onCreateClassTask(eventPreview.entry.title, taskTitle, dueDate);
-      setEventPreview(null);
-    } catch (error) {
-      setClassTaskError(error instanceof Error ? error.message : "LifeOS could not add that class task.");
-    } finally {
-      setClassTaskSaving(false);
-    }
   }
 
   async function addUpcomingCandidate(candidate: UtdEventCandidate) {
@@ -1235,7 +1175,7 @@ export function WeekView({
                           className={weekStyles.allDayEvent}
                           data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
                           data-type={entry.schedulingType}
-                          onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+                          onClick={(event) => entry.kind === "event" ? previewEvent(entry) : onEditTask?.(entry.taskId)}
                         >
                           {entry.title}
                         </button>
@@ -1495,7 +1435,7 @@ export function WeekView({
                               onPointerMove={moveEventGesture}
                               onPointerUp={finishEventGesture}
                               onPointerCancel={cancelEventGesture}
-                              onClick={(event) => entry.kind === "event" ? previewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+                              onClick={(event) => entry.kind === "event" ? previewEvent(entry) : onEditTask?.(entry.taskId)}
                             >
                               <strong>{entry.title}</strong>
                               {showTime && <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>}
@@ -1547,7 +1487,7 @@ export function WeekView({
                                   <button
                                     type="button"
                                     className={weekStyles.classTaskMore}
-                                    onClick={(event) => previewEvent(entry, event.currentTarget)}
+                                    onClick={(event) => previewEvent(entry)}
                                   >
                                     +{hiddenClassTasks} more
                                   </button>
@@ -1633,125 +1573,33 @@ export function WeekView({
       )}
 
       {selectedUpcoming && (
-        <ModalSheet className={weekStyles.upcomingPreviewSheet} label={selectedUpcoming.title} onClose={() => setSelectedUpcoming(null)} busy={Boolean(addingUpcomingId)}>
-          <div className={weekStyles.upcomingPreview}>
-            <header>
-              <div>
-                <span>Upcoming event</span>
-                <h2>{selectedUpcoming.title}</h2>
-              </div>
-              <button type="button" aria-label="Close upcoming event" onClick={() => setSelectedUpcoming(null)} disabled={Boolean(addingUpcomingId)}><X aria-hidden="true" size={16} /></button>
-            </header>
-            <div className={weekStyles.upcomingPreviewWhen}>
-              <strong>{new Date(selectedUpcoming.start).toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}</strong>
-              <span>{selectedUpcoming.allDay ? "All day" : `${formatTime(new Date(selectedUpcoming.start), preferences.timeFormat)}–${formatTime(new Date(selectedUpcoming.end), preferences.timeFormat)}`}</span>
-              {selectedUpcoming.location && <span>{selectedUpcoming.location}</span>}
-            </div>
-            {upcomingError && <p role="alert">{upcomingError}</p>}
-            <button type="button" className={weekStyles.upcomingPreviewAdd} onClick={() => void addUpcomingCandidate(selectedUpcoming)} disabled={!onAddUpcomingEvent || Boolean(addingUpcomingId)}>
-              <Plus aria-hidden="true" size={14} /> {addingUpcomingId === selectedUpcoming.externalId ? "Adding…" : "Add to Calendar"}
-            </button>
-          </div>
-        </ModalSheet>
+        <WeekUpcomingPreviewSheet
+          event={selectedUpcoming}
+          timeFormat={preferences.timeFormat}
+          error={upcomingError}
+          addingEventId={addingUpcomingId}
+          canAdd={Boolean(onAddUpcomingEvent)}
+          onClose={() => setSelectedUpcoming(null)}
+          onAdd={addUpcomingCandidate}
+        />
       )}
 
       {eventPreview && (
-        <ModalSheet
-          className={`week-native-event-preview ${isClassEvent(eventPreview.entry) ? "week-native-class-preview" : ""}`}
-          label={`${eventPreview.entry.title} event details`}
+        <WeekEventPreviewSheet
+          entry={eventPreview.entry}
+          openTasks={openCalendarTasks}
+          now={now}
+          timeFormat={preferences.timeFormat}
+          savingTaskId={savingTaskId}
+          onCreateClassTask={onCreateClassTask}
+          canToggleTask={Boolean(onToggleTask)}
+          onCompleteTask={completeCalendarTask}
+          onEditTask={onEditTask}
+          onOpenTasks={onOpenTasks}
+          canRescheduleEvent={Boolean(onRescheduleEvent)}
+          onEditEvent={onEditEvent}
           onClose={() => setEventPreview(null)}
-          busy={classTaskSaving}
-        >
-            <div className="week-native-event-preview-head">
-              <span data-type={eventPreview.entry.schedulingType} />
-              <div>
-                <small>{eventPreview.entry.category || "Event"}</small>
-                <strong>{eventPreview.entry.title}</strong>
-              </div>
-              <button type="button" onClick={() => setEventPreview(null)} aria-label="Close event preview" disabled={classTaskSaving}><X aria-hidden="true" size={15} /></button>
-            </div>
-            <p className="week-native-event-preview-time">
-              {displayDate(eventPreview.entry.start)}
-              <span>{formatTime(eventPreview.entry.start, preferences.timeFormat)}–{formatTime(eventPreview.entry.end, preferences.timeFormat)}</span>
-            </p>
-            {eventPreview.entry.notes && <p className="week-native-event-preview-notes">{eventPreview.entry.notes}</p>}
-            {!isClassEvent(eventPreview.entry) && (
-              <div className="week-native-event-preview-meta">
-                <span>{eventPreview.entry.schedulingType}</span>
-                {eventPreview.entry.recurring && <span>Repeats weekly</span>}
-              </div>
-            )}
-            {isClassEvent(eventPreview.entry) ? (
-              <section className={weekStyles.classTaskCapture}>
-                <div className={weekStyles.classTaskCaptureHead}>
-                  <div>
-                    <strong>Add to To Do</strong>
-                    <span>{previewClassTasks.length > 0 ? `${previewClassTasks.length} open item${previewClassTasks.length === 1 ? "" : "s"} for this class` : "New work will stay attached to this class on Calendar."}</span>
-                  </div>
-                </div>
-                <form className={weekStyles.classTaskComposer} onSubmit={submitClassTask}>
-                  <label className={weekStyles.classTaskTitle}>
-                    <span>Task</span>
-                    <input
-                      ref={classTaskInput}
-                      name="classTaskTitle"
-                      autoFocus
-                      autoComplete="off"
-                      placeholder="Type an assignment, exam, or reminder…"
-                      disabled={classTaskSaving}
-                    />
-                  </label>
-                  <label className={weekStyles.classTaskDue}>
-                    <span>Due</span>
-                    <input
-                      type="date"
-                      name="classTaskDue"
-                      defaultValue={toDateInputValue(eventPreview.entry.start)}
-                      disabled={classTaskSaving}
-                    />
-                  </label>
-                  {classTaskError && <p role="alert">{classTaskError}</p>}
-                  <button type="submit" disabled={!onCreateClassTask || classTaskSaving}>
-                    <Plus aria-hidden="true" size={14} /> {classTaskSaving ? "Adding…" : "Add"}
-                  </button>
-                </form>
-                {previewClassTasks.length > 0 && (
-                  <div className={weekStyles.classTaskOpenList}>
-                    {previewClassTasks.slice(0, 4).map((task) => (
-                      <div className={weekStyles.classTaskOpenRow} key={task.id}>
-                        <button
-                          type="button"
-                          className={weekStyles.classTaskChildCheck}
-                          disabled={!onToggleTask || savingTaskId === task.id}
-                          onClick={() => void completeCalendarTask(task.id)}
-                          aria-label={`Mark ${task.title} complete`}
-                        >
-                          {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={10} />}
-                        </button>
-                        <button type="button" onClick={() => onEditTask?.(task.id)}>
-                          <strong>{task.title}</strong>
-                          {classTaskCalendarLabel(task, now) && <span>{classTaskCalendarLabel(task, now)}</span>}
-                        </button>
-                      </div>
-                    ))}
-                    {previewClassTasks.length > 4 && onOpenTasks && (
-                      <button type="button" className={weekStyles.classTaskOpenMore} onClick={onOpenTasks}>
-                        View all {previewClassTasks.length}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
-            ) : (
-              <>
-                {!eventPreview.entry.recurring && onRescheduleEvent && <p className="week-native-event-preview-hint">Drag the event to move it. Drag its bottom edge to resize.</p>}
-                {eventPreview.entry.recurring && <p className="week-native-event-preview-hint">Open Edit to change this repeating event safely.</p>}
-                <button className="week-native-event-preview-edit" type="button" onClick={() => { const id = eventPreview.entry.eventId; setEventPreview(null); onEditEvent(id); }}>
-                  <Pencil aria-hidden="true" size={14} /> Edit event
-                </button>
-              </>
-            )}
-        </ModalSheet>
+        />
       )}
     </div>
   );
