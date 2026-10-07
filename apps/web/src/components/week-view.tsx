@@ -3,7 +3,7 @@ import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
+import { BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import {
