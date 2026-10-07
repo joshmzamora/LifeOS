@@ -9,6 +9,7 @@ import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, localDa
 import {
   currentTimeTop,
   isAllDayLike,
+  layoutOverlappingEntries,
   layoutTimedEntry,
   moveCalendarRange,
   resizeCalendarRange,
@@ -160,12 +161,6 @@ type EventPreview = {
   left: number;
   top: number;
 };
-type LaidOutWeekEntry = {
-  entry: WeekEntry;
-  lane: number;
-  laneCount: number;
-};
-
 type UpcomingPreviewResponse = {
   events?: UtdEventCandidate[];
 };
@@ -180,45 +175,6 @@ const FULL_DAY_WINDOW = {
 
 function standaloneApp(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true";
-}
-
-function laneEntries(entries: WeekEntry[]): LaidOutWeekEntry[] {
-  const sorted = [...entries].sort((left, right) => (
-    left.start.getTime() - right.start.getTime()
-    || left.end.getTime() - right.end.getTime()
-    || left.key.localeCompare(right.key)
-  ));
-  const groups: WeekEntry[][] = [];
-  let current: WeekEntry[] = [];
-  let currentEnd = Number.NEGATIVE_INFINITY;
-
-  for (const entry of sorted) {
-    const start = entry.start.getTime();
-    const end = Math.max(start + 60_000, entry.end.getTime());
-    if (current.length === 0 || start < currentEnd) {
-      current.push(entry);
-      currentEnd = Math.max(currentEnd, end);
-      continue;
-    }
-    groups.push(current);
-    current = [entry];
-    currentEnd = end;
-  }
-  if (current.length > 0) groups.push(current);
-
-  return groups.flatMap((group) => {
-    const laneEnds: number[] = [];
-    const assigned = group.map((entry) => {
-      const start = entry.start.getTime();
-      const end = Math.max(start + 60_000, entry.end.getTime());
-      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
-      if (lane < 0) lane = laneEnds.length;
-      laneEnds[lane] = end;
-      return { entry, lane };
-    });
-    const laneCount = Math.max(1, laneEnds.length);
-    return assigned.map(({ entry, lane }) => ({ entry, lane, laneCount }));
-  });
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -1706,7 +1662,7 @@ export function WeekView({
                           </button>
                         );
                       })}
-                      {laneEntries(timedEntries).map(({ entry, lane, laneCount }) => {
+                      {layoutOverlappingEntries(timedEntries).map(({ entry, lane, laneCount }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow, hourHeight);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;
