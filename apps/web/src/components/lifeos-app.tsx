@@ -2,7 +2,6 @@
 import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
-import type { Event as LifeOSEvent, Routine, Task } from "@lifeos/core";
 import dynamic from "next/dynamic";
 import { CalendarClock, ChevronRight, Download, Plus, RefreshCw, Settings, UsersRound } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -23,11 +22,7 @@ import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
-import {
-  clearEditorRecoveryState,
-  readEditorRecoveryState,
-  writeEditorRecoveryState,
-} from "@/lib/pwa/editor-recovery";
+import { useLifeOSEditors, type CalendarAddPreset } from "@/lib/hooks/use-lifeos-editors";
 import {
   DEFAULT_PREFERENCES,
   PREFERENCES_STORAGE_KEY,
@@ -47,13 +42,6 @@ import {
 
 const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
 
-type EditingItem =
-  | { kind: "event"; item: LifeOSEvent }
-  | { kind: "task"; item: Task }
-  | null;
-
-type CalendarAddPreset = { start: Date; end?: Date } | null;
-
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
@@ -71,21 +59,36 @@ export function LifeOSApp() {
   const [visited, setVisited] = useState<Set<AppView>>(new Set());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [initialKind, setInitialKind] = useState<"event" | "task">("event");
-  const [editingItem, setEditingItem] = useState<EditingItem>(null);
-  const [calendarAddPreset, setCalendarAddPreset] = useState<CalendarAddPreset>(null);
-  const [routineSheetOpen, setRoutineSheetOpen] = useState(false);
-  const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
   const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
   const handledNotificationActions = useRef(new Set<string>());
-  const restoredEditorRecovery = useRef(false);
   const store = useLifeOSStore();
   const sharedTodos = useSharedTodos(store.data.tasks);
+  const editors = useLifeOSEditors({
+    loading: store.loading,
+    events: store.data.events,
+    tasks: store.data.tasks,
+    routines: store.data.routines,
+  });
+  const {
+    sheetOpen,
+    initialKind,
+    editingEvent,
+    editingTask,
+    calendarAddPreset,
+    routineSheetOpen,
+    editingRoutine,
+    openAdd,
+    openEditEvent,
+    openEditTask,
+    closeItemSheet,
+    openNewRoutine,
+    openEditRoutine,
+    closeRoutineSheet,
+  } = editors;
   const refreshStore = store.refresh;
   const proposeStoreCommand = store.proposeCommand;
   const applyStoreProposal = store.applyLifeChangeProposal;
@@ -148,56 +151,6 @@ export function LifeOSApp() {
     };
   }, []);
 
-  useEffect(() => {
-    if (store.loading || restoredEditorRecovery.current) return;
-    const frame = window.requestAnimationFrame(() => {
-      if (restoredEditorRecovery.current) return;
-      restoredEditorRecovery.current = true;
-      const recovery = readEditorRecoveryState();
-      if (!recovery) return;
-
-      if (recovery.type === "item") {
-        setInitialKind(recovery.kind);
-        if (!recovery.editingId) {
-          setEditingItem(null);
-          setSheetOpen(true);
-          return;
-        }
-        if (recovery.kind === "event") {
-          const item = store.data.events.find((event) => event.id === recovery.editingId);
-          if (item) {
-            setEditingItem({ kind: "event", item });
-            setSheetOpen(true);
-            return;
-          }
-        } else {
-          const item = store.data.tasks.find((task) => task.id === recovery.editingId);
-          if (item) {
-            setEditingItem({ kind: "task", item });
-            setSheetOpen(true);
-            return;
-          }
-        }
-        clearEditorRecoveryState();
-        return;
-      }
-
-      if (!recovery.editingId) {
-        setEditingRoutine(null);
-        setRoutineSheetOpen(true);
-        return;
-      }
-      const routine = store.data.routines.find((item) => item.id === recovery.editingId);
-      if (routine) {
-        setEditingRoutine(routine);
-        setRoutineSheetOpen(true);
-      } else {
-        clearEditorRecoveryState();
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [store.data, store.loading]);
-
   const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
     setPreferences((current) => {
       const next = normalizePreferences({ ...current, ...patch });
@@ -259,67 +212,6 @@ export function LifeOSApp() {
       navigator.serviceWorker?.removeEventListener("message", receive);
     };
   }, [consumeNotificationAction, preferencesReady]);
-
-  const openAdd = useCallback((kind: "event" | "task" = "event", preset: CalendarAddPreset = null) => {
-    setEditingItem(null);
-    setCalendarAddPreset(preset);
-    setInitialKind(kind);
-    setSheetOpen(true);
-    writeEditorRecoveryState({ type: "item", kind });
-  }, []);
-
-  function openEditEvent(id: string) {
-    const event = store.data.events.find((item) => item.id === id);
-    if (!event) return;
-    setCalendarAddPreset(null);
-    setEditingItem({ kind: "event", item: event });
-    setInitialKind("event");
-    setSheetOpen(true);
-    writeEditorRecoveryState({ type: "item", kind: "event", editingId: id });
-  }
-
-  function openEditTask(id: string) {
-    const task = store.data.tasks.find((item) => item.id === id);
-    if (!task) return;
-    setCalendarAddPreset(null);
-    setEditingItem({ kind: "task", item: task });
-    setInitialKind("task");
-    setSheetOpen(true);
-    writeEditorRecoveryState({ type: "item", kind: "task", editingId: id });
-  }
-
-  function closeItemSheet() {
-    clearEditorRecoveryState();
-    setSheetOpen(false);
-    setEditingItem(null);
-    setCalendarAddPreset(null);
-  }
-
-  function openCalendarAdd(date: Date, durationMinutes?: number) {
-    selectFromWeek(date);
-    openAdd("event", {
-      start: date,
-      end: durationMinutes ? new Date(date.getTime() + durationMinutes * 60_000) : undefined,
-    });
-  }
-
-  function openNewRoutine() {
-    setEditingRoutine(null);
-    setRoutineSheetOpen(true);
-    writeEditorRecoveryState({ type: "routine" });
-  }
-
-  function openEditRoutine(routine: Routine) {
-    setEditingRoutine(routine);
-    setRoutineSheetOpen(true);
-    writeEditorRecoveryState({ type: "routine", editingId: routine.id });
-  }
-
-  function closeRoutineSheet() {
-    clearEditorRecoveryState();
-    setRoutineSheetOpen(false);
-    setEditingRoutine(null);
-  }
 
   function selectFromWeek(date: Date) {
     changeSelectedDate(date);
@@ -423,9 +315,6 @@ export function LifeOSApp() {
       setNotificationProposalBusy(false);
     }
   }
-
-  const editingEvent = editingItem?.kind === "event" ? editingItem.item : null;
-  const editingTask = editingItem?.kind === "task" ? editingItem.item : null;
 
   return (
     <main className="app-shell" data-active-view={activeView}>
