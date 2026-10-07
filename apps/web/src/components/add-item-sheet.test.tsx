@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AddItemSheet, taskDueFromDateInput } from "./add-item-sheet";
+import { taskDueFromDateInput } from "@/lib/items/item-form-defaults";
+import { AddItemSheet } from "./add-item-sheet";
 
 function renderTaskSheet(): string {
   return renderToStaticMarkup(createElement(AddItemSheet, {
