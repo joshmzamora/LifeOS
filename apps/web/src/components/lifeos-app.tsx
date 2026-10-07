@@ -7,6 +7,8 @@ import { RefreshCw } from "lucide-react";
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
+import { LifeOSMoreView } from "@/components/lifeos-more-view";
+import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { UtdHub } from "@/components/utd-hub";
 import type { AppView } from "@/components/navigation";
