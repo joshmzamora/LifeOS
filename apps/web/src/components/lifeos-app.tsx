@@ -2,22 +2,16 @@
 import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
-import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
-import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
-import { LifeOSMoreView } from "@/components/lifeos-more-view";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
+import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
-import { UtdHub } from "@/components/utd-hub";
 import type { AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
-import { SettingsView } from "@/components/settings-view";
-import { SimpleTodoView } from "@/components/simple-todo-view";
-import { UpcomingView } from "@/components/upcoming-view";
-import { WeekView } from "@/components/week-view";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/components/workspace-personal-state-sync";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -40,8 +34,6 @@ import {
   parseNotificationActionHandoff,
   type NotificationActionHandoff,
 } from "@/lib/notifications/notification-actions";
-
-const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
 
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
@@ -344,65 +336,30 @@ export function LifeOSApp() {
           </div>
         )}
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
-        {navigationReady && (activeView === "week" || visited.has("week")) && (<Activity mode={activeView === "week" ? "visible" : "hidden"}>
-          <WeekView
-            data={store.data}
-            anchorDate={weekAnchor}
-            selectedDate={selectedDate}
-            onChangeAnchor={changeWeekAnchor}
-            onSelectDate={selectFromWeek}
-            onAddOnDate={openCalendarAdd}
-            onAddTask={() => openAdd("task")}
-            onCreateClassTask={createClassTask}
-            onAddUpcomingEvent={addUpcomingEvent}
-            onOpenTasks={() => changeActiveView("todo")}
-            onEditEvent={openEditEvent}
-            onEditTask={openEditTask}
-            onToggleTask={(id) => applyTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
-            onDeleteEvent={(id) => applyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
-            onRescheduleEvent={rescheduleWeekEvent}
-            preferences={preferences}
-          />
-        </Activity>)}
-        {navigationReady && (activeView === "upcoming" || visited.has("upcoming")) && (<Activity mode={activeView === "upcoming" ? "visible" : "hidden"}>
-          <UpcomingView calendarEvents={store.data.events} onAddEvent={addUpcomingEvent} />
-        </Activity>)}
-        {navigationReady && (activeView === "todo" || visited.has("todo")) && (<Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView
-            shared={sharedTodos}
-            workSessions={store.data.workSessions}
-            onAddDetailed={() => openAdd("task")}
-          />
-        </Activity>)}
-        {navigationReady && (activeView === "roommates" || visited.has("roommates")) && (<Activity mode={activeView === "roommates" ? "visible" : "hidden"}>
-          <div className="view unified-campus-view">
-            <RoommatesView />
-          </div>
-        </Activity>)}
-        {navigationReady && (activeView === "utd" || visited.has("utd")) && (<Activity mode={activeView === "utd" ? "visible" : "hidden"}>
-          <div className="view unified-campus-view">
-            <UtdHub />
-          </div>
-        </Activity>)}
-        {navigationReady && (activeView === "more" || visited.has("more")) && (
-          <Activity mode={activeView === "more" ? "visible" : "hidden"}>
-            <LifeOSMoreView
-              onUpcoming={() => changeActiveView("upcoming")}
-              onSettings={() => changeActiveView("settings")}
-            />
-          </Activity>
-        )}
-        {navigationReady && (activeView === "settings" || visited.has("settings")) && (<Activity mode={activeView === "settings" ? "visible" : "hidden"}>
-          <SettingsView
-            routines={store.data.routines}
-            preferences={preferences}
-            onChangePreferences={updatePreferences}
-            onAddRoutine={openNewRoutine}
-            onEditRoutine={openEditRoutine}
-            onSetRoutineActive={(id, active) => runTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
-            onDeleteRoutine={(id) => runTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
-          />
-        </Activity>)}
+        <LifeOSWorkspaceViews
+          activeView={activeView}
+          visited={visited}
+          navigationReady={navigationReady}
+          store={store}
+          sharedTodos={sharedTodos}
+          weekAnchor={weekAnchor}
+          selectedDate={selectedDate}
+          preferences={preferences}
+          onChangeWeekAnchor={changeWeekAnchor}
+          onSelectFromWeek={selectFromWeek}
+          onAddOnDate={openCalendarAdd}
+          onCreateClassTask={createClassTask}
+          onAddUpcomingEvent={addUpcomingEvent}
+          onChangeView={changeActiveView}
+          onEditEvent={openEditEvent}
+          onEditTask={openEditTask}
+          onApplyTrackedMutation={applyTrackedMutation}
+          onRescheduleEvent={rescheduleWeekEvent}
+          onChangePreferences={updatePreferences}
+          onAddRoutine={openNewRoutine}
+          onEditRoutine={openEditRoutine}
+          onRunTrackedMutation={runTrackedMutation}
+        />
       </section>
 
 
