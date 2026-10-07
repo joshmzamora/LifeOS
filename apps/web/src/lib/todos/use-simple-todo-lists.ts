@@ -24,7 +24,7 @@ import {
 
 type SetMessage = (text: string | null, transient?: boolean) => void;
 
-export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage) {
+export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearUndo: () => void) {
   const [tab, setTab] = useState<TodoTab>("tasks");
   const [savedPersonalLists, setSavedPersonalLists] = useState<string[]>([]);
   const [newListKind, setNewListKind] = useState<"personal" | "academic">("personal");
@@ -125,12 +125,14 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage) {
       setListDraft("");
       setAddingList(false);
     } catch (error) {
+      clearUndo();
       setMessage(error instanceof Error ? error.message : "Could not save this list. Try again.");
     }
   }
 
   function removeList(list: TodoList, label: string) {
     if (tasks.some((task) => todoTaskList(task) === list)) {
+      clearUndo();
       setMessage(`Move or delete the tasks in ${label} before removing this list.`);
       return;
     }
@@ -146,6 +148,7 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage) {
         setCustomCourses(next);
       }
       if (activeList === list) setActiveList("personal");
+      clearUndo();
       setMessage(`Removed ${label}.`, true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not remove this list.");

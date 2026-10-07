@@ -37,7 +37,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const [notice, setNotice] = useState<{ text: string; transient: boolean } | null>(null);
   const message = notice?.text ?? null;
   const setMessage = useCallback((text: string | null, transient = false) => { setNotice(text ? { text, transient } : null); }, []);
-  const todoLists = useSimpleTodoLists(tasks, setMessage);
+  const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
+  const todoLists = useSimpleTodoLists(tasks, setMessage, () => setUndoDeleteVisible(false));
   const {
     tab,
     changeTab,
@@ -60,7 +61,6 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     addList,
     removeList,
   } = todoLists;
-  const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const deletedTasks = useRef<Task[]>([]);
