@@ -5,9 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   ListFilter,
-  Plus,
   RefreshCw,
   Search,
   Sparkles,
@@ -25,20 +23,13 @@ import {
 } from "@/lib/planning/upcoming-calendar-preferences";
 import {
   UPCOMING_FILTERS as FILTERS,
-  UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
   eventIsInCalendar,
-  upcomingCategoryLabel as categoryLabel,
-  upcomingConflictTime as conflictTime,
-  upcomingEventDay as eventDay,
-  upcomingEventStatus as eventStatus,
-  upcomingEventTime as eventTime,
-  upcomingSourceLabel as sourceLabel,
   upcomingWeekTitle as weekTitle,
   type UpcomingFilterId as FilterId,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
 import { UpcomingAgenda, UpcomingForYou, UpcomingWeekGrid } from "./upcoming-calendar-modes";
-import { ModalSheet } from "./modal-sheet";
+import { UpcomingDaySheet, UpcomingDetailSheet, UpcomingOverflowSheet } from "./upcoming-calendar-sheets";
 import styles from "./upcoming-calendar-view.module.css";
 
 interface UpcomingCalendarViewProps {
@@ -286,79 +277,40 @@ export function UpcomingCalendarView({
       {!loading && filtered.length === 0 && <div className={styles.emptyState}>No Upcoming events match these filters this week.</div>}
 
       {daySheetIndex !== null && daySheetDate && (
-        <ModalSheet label="Day events" onClose={() => setDaySheetIndex(null)} busy={false} className={styles.sheet}>
-          <div className={styles.sheetHeader}>
-            <div><span>Day view</span><h2>{daySheetDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h2></div>
-            <button type="button" aria-label="Close" onClick={() => setDaySheetIndex(null)}><X size={18} /></button>
-          </div>
-          <div className={styles.sheetList}>
-            {daySheetEvents.length === 0 ? <p>No matching events.</p> : daySheetEvents.map((event) => (
-              <button key={`day-${event.externalId}`} type="button" onClick={() => { setDaySheetIndex(null); setSelected(event); }}>
-                <span>{eventTime(event)}</span>
-                <strong>{event.title}</strong>
-                <small>{[categoryLabel(event), event.location].filter(Boolean).join(" · ")}</small>
-              </button>
-            ))}
-          </div>
-        </ModalSheet>
+        <UpcomingDaySheet
+          date={daySheetDate}
+          events={daySheetEvents}
+          onClose={() => setDaySheetIndex(null)}
+          onSelect={(event) => {
+            setDaySheetIndex(null);
+            setSelected(event);
+          }}
+        />
       )}
 
       {overflowEvents && (
-        <ModalSheet label="More events" onClose={() => setOverflowEvents(null)} busy={false} className={styles.sheet}>
-          <div className={styles.sheetHeader}>
-            <div><span>Crowded time</span><h2>{overflowEvents.length} more events</h2></div>
-            <button type="button" aria-label="Close" onClick={() => setOverflowEvents(null)}><X size={18} /></button>
-          </div>
-          <div className={styles.sheetList}>
-            {overflowEvents.map((event) => (
-              <button key={`overflow-${event.externalId}`} type="button" onClick={() => { setOverflowEvents(null); setSelected(event); }}>
-                <span>{eventTime(event)}</span>
-                <strong>{event.title}</strong>
-                <small>{[categoryLabel(event), event.location].filter(Boolean).join(" · ")}</small>
-              </button>
-            ))}
-          </div>
-        </ModalSheet>
+        <UpcomingOverflowSheet
+          events={overflowEvents}
+          onClose={() => setOverflowEvents(null)}
+          onSelect={(event) => {
+            setOverflowEvents(null);
+            setSelected(event);
+          }}
+        />
       )}
 
       {selected && (
-        <ModalSheet label={selected.title} onClose={() => setSelected(null)} busy={adding} className={styles.detailSheet}>
-          <div className={styles.detailHeader}>
-            <div>
-              <span>{categoryLabel(selected)} · {sourceLabel(selected)}</span>
-              <h2>{selected.title}</h2>
-              <div className={styles.detailPills}>
-                {selected.priority && selected.priority !== "skip" && <span data-priority={selected.priority}>{PRIORITY_LABELS[selected.priority]}</span>}
-                {eventStatus(selected, calendarEvents, availabilityById, availabilityLoading) && (
-                  <span data-state={eventStatus(selected, calendarEvents, availabilityById, availabilityLoading)?.state}>
-                    {eventStatus(selected, calendarEvents, availabilityById, availabilityLoading)?.label}
-                  </span>
-                )}
-              </div>
-            </div>
-            <button type="button" aria-label="Close" onClick={() => setSelected(null)}><X size={18} /></button>
-          </div>
-          <div className={styles.detailBody}>
-            <div className={styles.detailWhen}><strong>{eventDay(selected)}</strong><span>{eventTime(selected)}</span>{selected.location && <span>{selected.location}</span>}</div>
-            {!addedEventIds.has(selected.externalId) && (
-              <div className={styles.availabilityBox} data-state={availabilityLoading ? "checking" : availability?.free ? "free" : availability ? "conflict" : "unknown"}>
-                <strong>{availabilityLoading ? "Checking My Calendar…" : availability?.free ? "This fits your schedule" : availability ? "This conflicts with My Calendar" : "Availability unavailable"}</strong>
-                {availability && !availability.free && (
-                  <div>{availability.conflicts.slice(0, 4).map((conflict) => <span key={`${conflict.kind}-${conflict.id}-${conflict.start}`}>{conflict.title} · {conflictTime(conflict.start, conflict.end)}</span>)}</div>
-                )}
-              </div>
-            )}
-            {selected.priorityReason && <div className={styles.reasonBox}><span>Why LifeOS surfaced it</span><p>{selected.priorityReason}</p></div>}
-            {selected.description && <p className={styles.description}>{selected.description}</p>}
-          </div>
-          <div className={styles.detailActions}>
-            <a href={selected.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Official source</a>
-            <button type="button" className={styles.addButton} disabled={adding || addedEventIds.has(selected.externalId)} onClick={() => void addSelected()}>
-              <Plus size={15} />
-              {addedEventIds.has(selected.externalId) ? "Already in My Calendar" : adding ? "Adding…" : availability && !availability.free ? "Add anyway" : "Add to My Calendar"}
-            </button>
-          </div>
-        </ModalSheet>
+        <UpcomingDetailSheet
+          event={selected}
+          calendarEvents={calendarEvents}
+          availabilityById={availabilityById}
+          availability={availability}
+          availabilityLoading={availabilityLoading}
+          alreadyAdded={addedEventIds.has(selected.externalId)}
+          adding={adding}
+          onClose={() => setSelected(null)}
+          onAdd={() => void addSelected()}
+        />
       )}
     </div>
   );
