@@ -43,6 +43,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     tab,
     changeTab,
     courses,
+    customCourses,
     personalLists,
     newListKind,
     setNewListKind,
@@ -137,6 +138,39 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const plannedTaskIds = useMemo(() => new Set(workSessions
     .filter(session => session.status === "planned" || session.status === "in_progress")
     .map(session => session.taskId)), [workSessions]);
+
+  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string, propagate = false) {
+    const dragged = tasksById.get(draggedId);
+    const sourceList = dragged ? todoTaskList(dragged) : null;
+    if (!dragged || !sourceList || dragged.completed) return;
+
+    const sourceItems = todoTasksInList(taskModel, sourceList);
+    const targetItems = todoTasksInList(taskModel, targetList);
+
+    const nextSource = sourceItems.filter(task => task.id !== draggedId);
+    const nextTarget = sourceList === targetList
+      ? [...nextSource]
+      : targetItems.filter(task => task.id !== draggedId);
+    const insertAt = beforeId ? nextTarget.findIndex(task => task.id === beforeId) : nextTarget.length;
+    nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
+
+    const updates = new Map<string, { task: Task; list: TodoList; order: number }>();
+    if (sourceList !== targetList) {
+      nextSource.forEach((task, index) => updates.set(task.id, { task, list: sourceList, order: (index + 1) * 1000 }));
+    }
+    nextTarget.forEach((task, index) => updates.set(task.id, { task, list: targetList, order: (index + 1) * 1000 }));
+
+    try {
+      await Promise.all([...updates.values()].map(({ task, list, order }) =>
+        mutate("update", task.id, { notes: todoPlacedNotes(task, list, order) })));
+    } catch (error) {
+      setUndoDeleteVisible(false);
+      setMessage(error instanceof Error ? error.message : "Could not move task.");
+      if (propagate) throw error;
+    } finally {
+      setDraggingId(null);
+    }
+  }
 
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {

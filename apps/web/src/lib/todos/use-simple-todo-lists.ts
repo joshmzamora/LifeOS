@@ -159,6 +159,7 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
     tab,
     changeTab,
     courses,
+    customCourses,
     personalLists,
     newListKind,
     setNewListKind,
