@@ -1,13 +1,12 @@
 "use client";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
-import { displayDate } from "@/lib/dates/display-date";
-
 import type { Task, WorkSession } from "@lifeos/core";
-import { Check, Clock3, Ellipsis, Plus } from "lucide-react";
+import { Clock3, Ellipsis, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TodoTaskActions } from "@/components/todo-task-actions";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
+import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
@@ -41,14 +40,6 @@ interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;
   workSessions: WorkSession[];
   onAddDetailed(): void;
-}
-
-function dueLabel(task: Task): string | null {
-  const dueAt = todoDueTime(task);
-  if (dueAt === null) return null;
-  const due = new Date(dueAt);
-  if (todoDueState(task) === "overdue") return "Overdue";
-  return displayDate(due);
 }
 
 export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTodoViewProps) {
@@ -324,69 +315,27 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     return () => window.removeEventListener("keydown", handleQuickAdd);
   }, [activeList, tab]);
 
-  function renderTask(task: Task, list?: TodoList) {
-    const due = dueLabel(task);
-    const planned = plannedTaskIds.has(task.id);
-    const dueState = todoDueState(task);
-    const metadata = [due, task.priority === "high" ? "High" : null, task.estimatedMinutes ? `${task.estimatedMinutes}m` : null, planned ? "Planned" : null].filter(Boolean).join(" · ");
-    return (
-      <li
-        className={styles.item}
-        key={task.id}
-        data-done={task.completed}
-        data-lifeos-task-row="true"
-        data-lifeos-task-completed={task.completed}
-        data-completing={completingIds.has(task.id)}
-        data-dragging={draggingId === task.id}
-        data-editing={editingId === task.id}
-        data-due-state={dueState}
-        data-priority={task.priority}
-        draggable={Boolean(list) && !task.completed && editingId !== task.id}
-        onDragStart={event => {
-          if (!list) return;
-          setDraggingId(task.id);
-          event.dataTransfer.effectAllowed = "move";
-          event.dataTransfer.setData("text/plain", task.id);
-        }}
-        onDragEnd={() => setDraggingId(null)}
-        onDragOver={event => {
-          if (!list || !draggingId || draggingId === task.id) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-        }}
-        onDrop={event => {
-          if (!list) return;
-          event.preventDefault();
-          event.stopPropagation();
-          const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
-          if (draggedId && draggedId !== task.id) void moveTask(draggedId, list, task.id);
-        }}
-      >
-        <button className={styles.check} data-lifeos-task-toggle="true" type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
-          {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
-        </button>
-        {editingId === task.id ? <input className={styles.inlineTitle} autoFocus value={editingTitle} maxLength={500} aria-label="Edit task title" onChange={event => setEditingTitle(event.target.value)} onBlur={() => {
-          if (editingTitle.trim() && editingTitle.trim() !== task.title) {
-            void mutate("update", task.id, { title: editingTitle }).then(() => setEditingId(null)).catch(error => {
-              setUndoDeleteVisible(false);
-              setMessage(error.message);
-            });
-          } else setEditingId(null);
-        }} onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); if (event.key === "Escape") setEditingId(null); }} /> : <button className={styles.itemText} data-lifeos-task-edit="true" type="button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }}>
-          <span>{task.title}</span>
-          {metadata && <small>{metadata}</small>}
-        </button>}
-        {editingId !== task.id ? (
-          <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} onClick={() => setSelectedTask(task)}>
-            <Ellipsis aria-hidden="true" size={18} />
-          </button>
-        ) : <span className={styles.rowActionSpacer} aria-hidden="true" />}
-      </li>
-    );
+  function startEditingTask(task: Task) {
+    setEditingId(task.id);
+    setEditingTitle(task.title);
   }
 
-  function renderList(items: Task[], list: TodoList) {
-    return <ul className={styles.list}>{items.map(task => renderTask(task, list))}</ul>;
+  function commitEditingTask(task: Task) {
+    const title = editingTitle.trim();
+    if (!title || title === task.title) {
+      setEditingId(null);
+      return;
+    }
+    void mutate("update", task.id, { title })
+      .then(() => setEditingId(null))
+      .catch((error) => {
+        setUndoDeleteVisible(false);
+        setMessage(error instanceof Error ? error.message : "Could not update task.");
+      });
+  }
+
+  function cancelEditingTask() {
+    setEditingId(null);
   }
 
   const personalTasks = taskModel.personal;
@@ -401,6 +350,21 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const activeListRemovable = selectedList.startsWith("personal:") || customCourses.some(course => `academic:${course.id}` === selectedList);
   const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 && (showAllLists || selectedList === `academic:${course.id}`));
   const actionsTask = selectedTask ? tasksById.get(selectedTask.id) ?? selectedTask : null;
+  const taskListProps = {
+    plannedTaskIds,
+    completingIds,
+    draggingId,
+    editingId,
+    editingTitle,
+    onToggleTask,
+    onDraggingChange: setDraggingId,
+    onMoveTask: moveTask,
+    onStartEdit: startEditingTask,
+    onEditingTitleChange: setEditingTitle,
+    onCommitEdit: commitEditingTask,
+    onCancelEdit: cancelEditingTask,
+    onSelectTask: setSelectedTask,
+  } as const;
   useEffect(() => {
     if (!notice?.transient) return;
     const timer = window.setTimeout(() => { setNotice(null); setUndoDeleteVisible(false); }, 8000);
@@ -480,7 +444,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
               <button className={styles.listHeading} type="button" onClick={() => focusComposer("personal")}>Personal</button>
               <small>{personalTasks.length}</small>
             </div>
-            {renderList(personalTasks, "personal")}
+            <SimpleTodoTaskList items={personalTasks} list="personal" {...taskListProps} />
           </section>}
 
           {personalLists.map(name => {
@@ -498,7 +462,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
                 <div className={styles.groupHeading}>
                   <button className={styles.listHeading} type="button" onClick={() => focusComposer(list)}>{name}</button><small>{items.length}</small>
                 </div>
-                {renderList(items, list)}
+                <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
               </section>
             );
           })}
@@ -533,7 +497,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
                       </button>
                     </div>
                     <div className={styles.nestedList}>
-                      {renderList(courseTasks, list)}
+                      <SimpleTodoTaskList items={courseTasks} list={list} {...taskListProps} />
                     </div>
                   </section>
                 );
@@ -546,7 +510,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
       {tab === "completed" && (
         <main className={`${styles.document} ${styles.completedDocument}`} role="tabpanel">
           {completedTasks.length > 0
-            ? <ul className={styles.list}>{completedTasks.map(task => renderTask(task))}</ul>
+            ? <SimpleTodoTaskList items={completedTasks} {...taskListProps} />
             : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
         </main>
       )}
