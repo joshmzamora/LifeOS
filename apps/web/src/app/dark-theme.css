@@ -27,8 +27,7 @@ html[data-lifeos-theme="light"] {
 
 html[data-lifeos-theme="light"] body,
 html[data-lifeos-theme="light"] .app-shell,
-html[data-lifeos-theme="light"] .workspace,
-html[data-lifeos-theme="light"] .app-loading {
+html[data-lifeos-theme="light"] .workspace{
   background: var(--paper);
   color: var(--ink);
 }
@@ -82,8 +81,7 @@ html[data-lifeos-theme="dark"] {
 
 html[data-lifeos-theme="dark"] body,
 html[data-lifeos-theme="dark"] .app-shell,
-html[data-lifeos-theme="dark"] .workspace,
-html[data-lifeos-theme="dark"] .app-loading {
+html[data-lifeos-theme="dark"] .workspace{
   background: var(--paper);
   color: var(--ink);
 }
@@ -157,16 +155,6 @@ html[data-lifeos-theme="dark"] [role="dialog"] {
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme="dark"] .desktop-web-tools,
-html[data-lifeos-theme="dark"] .desktop-web-tool {
-  border-color: var(--line) !important;
-}
-
-html[data-lifeos-theme="dark"] .desktop-web-tool:not(.desktop-web-tool-primary) {
-  background: var(--surface-raised) !important;
-  color: var(--ink) !important;
-}
-
 html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar="true"] section[aria-label="Week calendar"] {
   border-color: var(--line-dark) !important;
   background: var(--surface) !important;
@@ -204,17 +192,10 @@ html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar
 }
 
 html[data-lifeos-theme="dark"] .lifeos-outlook-calendar-toolbar,
-html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch,
-html[data-lifeos-theme="dark"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] {
+html[data-lifeos-theme="dark"] [data-week-calendar="true"] [role="group"][aria-label="Week view mode"]{
   border-color: var(--line) !important;
   background: var(--surface-raised) !important;
   box-shadow: none !important;
-}
-
-html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button[data-active="true"],
-html[data-lifeos-theme="dark"] .lifeos-outlook-view-switch button:hover {
-  background: color-mix(in srgb, var(--surface-raised) 72%, var(--surface-raised)) !important;
-  color: var(--ink) !important;
 }
 
 html[data-lifeos-theme="dark"] [role="tablist"][aria-label="Calendar type"] button[aria-selected="true"] {
@@ -240,31 +221,6 @@ html[data-lifeos-theme="dark"] [data-week-calendar="true"][data-outlook-calendar
   color: color-mix(in srgb, var(--optional) 72%, var(--ink)) !important;
 }
 
-html[data-lifeos-theme="dark"] .lifeos-calendar-routine {
-  background: color-mix(in srgb, var(--routine-color) 19%, var(--surface-raised)) !important;
-  color: color-mix(in srgb, var(--routine-color) 52%, var(--ink)) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .22) !important;
-}
-
-html[data-lifeos-theme="dark"] .lifeos-calendar-routine[data-exact="true"] {
-  background: color-mix(in srgb, var(--routine-color) 27%, var(--surface-raised)) !important;
-}
-
-html[data-lifeos-theme="dark"] .lifeos-calendar-routine[data-type="optional"] {
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--routine-color) 18%, var(--surface-raised)) 0,
-    color-mix(in srgb, var(--routine-color) 18%, var(--surface-raised)) 7px,
-    color-mix(in srgb, var(--routine-color) 10%, var(--surface-raised)) 7px,
-    color-mix(in srgb, var(--routine-color) 10%, var(--surface-raised)) 14px
-  ) !important;
-}
-
-html[data-lifeos-theme="dark"] .lifeos-outlook-slot-draft {
-  background: color-mix(in srgb, var(--ink) 16%, var(--surface-raised)) !important;
-  color: color-mix(in srgb, var(--ink) 72%, var(--ink)) !important;
-}
-
 html[data-lifeos-theme="dark"] .nowLine,
 html[data-lifeos-theme="dark"] [class*="nowLine"] {
   filter: brightness(1.12);
@@ -287,7 +243,6 @@ html[data-lifeos-theme="dark"] ::selection {
     background: color-mix(in srgb, var(--paper) 88%, transparent) !important;
   }
 }
-
 
 /* Shared chrome should feel native to either palette instead of carrying dark-only paint. */
 html[data-lifeos-theme="light"] .sidebar-theme-toggle,
@@ -440,9 +395,7 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
     color: currentColor;
   }
 
-  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle,
-  html[data-lifeos-desktop-web="true"] .desktop-web-tool,
-  html[data-lifeos-desktop-web="true"] .desktop-web-tool kbd {
+  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle{
     border-color: var(--lifeos-desktop-border) !important;
   }
 
@@ -458,15 +411,9 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
     margin: 0 8px;
   }
 
-  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle:hover,
-  html[data-lifeos-desktop-web="true"] .desktop-web-tool:hover {
+  html[data-lifeos-desktop-web="true"] .sidebar-theme-toggle:hover{
     background: var(--lifeos-desktop-fill) !important;
     color: var(--ink);
-  }
-
-  html[data-lifeos-desktop-web="true"] .desktop-web-tool-icon,
-  html[data-lifeos-desktop-web="true"] .desktop-web-tool kbd {
-    background: var(--surface-raised);
   }
 
   html[data-lifeos-desktop-web="true"] :is(
@@ -594,7 +541,6 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
     scrollbar-color: var(--line-dark) transparent;
   }
 }
-
 
 /* Desktop Calendar light-mode polish ------------------------------------- */
 @media (min-width: 900px) {
