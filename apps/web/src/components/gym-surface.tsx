@@ -19,11 +19,9 @@ import {
   createQuickWorkout,
   createWorkoutExercise,
   createWorkoutFromRoutine,
-  distanceMeters,
   exerciseRecords,
   latestExercisePerformance,
   loadGymState,
-  saveGymState,
   workoutsInLastDays,
   type ActiveGymWorkout,
   type GymExerciseDefinition,
@@ -34,8 +32,9 @@ import {
   type GymUnit,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
-import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
+import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
 import { GymExercisePicker } from "@/components/gym-overlays";
 import {
@@ -49,9 +48,6 @@ import {
 } from "@/lib/gym/gym-surface-helpers";
 import styles from "./gym-surface.module.css";
 
-const OPEN_GYM_EVENT = "lifeos:open-gym";
-const CLOSE_GYM_EVENT = "lifeos:close-gym";
-const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
 type FocusedSet = { exerciseId: string; setId: string; setIndex: number };
@@ -65,34 +61,7 @@ type SwipeState = {
   startY: number;
   active: boolean;
 };
-type WakeLockSentinelLike = {
-  released: boolean;
-  release: () => Promise<void>;
-};
-type NavigatorWithWakeLock = Navigator & {
-  wakeLock?: {
-    request: (type: "screen") => Promise<WakeLockSentinelLike>;
-  };
-};
-
 const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
-
-async function showRestNotification(): Promise<void> {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
-  try {
-    if ("serviceWorker" in navigator) {
-      const registration = await navigator.serviceWorker.ready;
-      await registration.showNotification("Rest complete", {
-        body: "Next set.",
-        tag: "lifeos-gym-rest",
-      });
-      return;
-    }
-    new Notification("Rest complete", { body: "Next set." });
-  } catch {
-    // Vibration and the in-app timer still provide feedback.
-  }
-}
 
 type GymSurfaceProps = {
   locationSettingsEnabled?: boolean;
@@ -107,7 +76,6 @@ export function GymSurface({
   const [view, setView] = useState<GymView>("workout");
   const [state, setState] = useState<GymState>(loadGymState);
   const [prefs, setPrefs] = useState<NativeGymPrefs>(loadNativeGymPrefs);
-  const [clock, setClock] = useState(() => Date.now());
   const [exerciseTarget, setExerciseTarget] = useState<ExerciseTarget | null>(null);
   const [exerciseQuery, setExerciseQuery] = useState("");
   const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
@@ -115,19 +83,25 @@ export function GymSurface({
   const [bodyweightInput, setBodyweightInput] = useState("");
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
-  const [atGym, setAtGym] = useState(false);
   const [notificationStatus, setNotificationStatus] = useState<"idle" | "granted" | "denied">("idle");
   const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
-  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
-  const notifiedRestEnd = useRef<number | null>(null);
   const swipeRef = useRef<SwipeState | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
+  const { clock, atGym, setAtGym } = useGymRuntime({
+    state,
+    prefs,
+    open,
+    locationAutoOpenEnabled,
+    setState,
+    setOpen,
+    setView,
+  });
   const library = useMemo(() => allGymExercises(state), [state]);
   const records = useMemo(() => exerciseRecords(state.history), [state.history]);
   const recentSeven = useMemo(() => workoutsInLastDays(state.history, 7), [state.history]);
@@ -136,138 +110,10 @@ export function GymSurface({
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {
-    saveGymState(state);
-    window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
-  }, [state]);
-
-  useEffect(() => {
-    saveNativeGymPrefs(prefs);
-  }, [prefs]);
-
-  useEffect(() => {
     if (!prToast) return;
     const timer = window.setTimeout(() => setPrToast(null), 2400);
     return () => window.clearTimeout(timer);
   }, [prToast]);
-
-  useEffect(() => {
-    const openGym = (event: Event) => {
-      const nextState = loadGymState();
-      const routineId = (event as CustomEvent<{ routineId?: string }>).detail?.routineId;
-      const requestedRoutine = routineId
-        ? nextState.routines.find((routine) => routine.id === routineId)
-        : undefined;
-      if (requestedRoutine && !nextState.activeWorkout) {
-        nextState.activeWorkout = createWorkoutFromRoutine(
-          requestedRoutine,
-          nextState,
-          previousRoutineLog(nextState, requestedRoutine.id),
-        );
-      }
-      setState(nextState);
-      setOpen(true);
-      setView("workout");
-    };
-    const closeGym = () => setOpen(false);
-    window.addEventListener(OPEN_GYM_EVENT, openGym);
-    window.addEventListener(CLOSE_GYM_EVENT, closeGym);
-    return () => {
-      window.removeEventListener(OPEN_GYM_EVENT, openGym);
-      window.removeEventListener(CLOSE_GYM_EVENT, closeGym);
-    };
-  }, []);
-
-  useEffect(() => {
-    const restEndsAt = active?.restEndsAt;
-    if (!restEndsAt) return;
-    const timer = window.setInterval(() => setClock(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
-  }, [active?.restEndsAt]);
-
-  useEffect(() => {
-    const restEndsAt = active?.restEndsAt;
-    if (!restEndsAt || restEndsAt > clock || notifiedRestEnd.current === restEndsAt) return;
-    notifiedRestEnd.current = restEndsAt;
-    navigator.vibrate?.([140, 60, 140]);
-    if (prefs.restAlerts) void showRestNotification();
-  }, [active?.restEndsAt, clock, prefs.restAlerts]);
-
-  useEffect(() => {
-    const releaseWakeLock = async () => {
-      const current = wakeLockRef.current;
-      wakeLockRef.current = null;
-      if (current && !current.released) {
-        try {
-          await current.release();
-        } catch {
-          // Browser may release it automatically when backgrounded.
-        }
-      }
-    };
-
-    const requestWakeLock = async () => {
-      if (!open || !active || !prefs.keepAwake || document.visibilityState !== "visible") {
-        await releaseWakeLock();
-        return;
-      }
-      if (wakeLockRef.current && !wakeLockRef.current.released) return;
-      const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
-      if (!wakeLock) return;
-      try {
-        wakeLockRef.current = await wakeLock.request("screen");
-      } catch {
-        // Unsupported or blocked wake lock should never interrupt logging.
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void requestWakeLock();
-      else void releaseWakeLock();
-    };
-
-    void requestWakeLock();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      void releaseWakeLock();
-    };
-  }, [active, open, prefs.keepAwake]);
-
-  useEffect(() => {
-    const location = state.location;
-    if (!locationAutoOpenEnabled || !location?.autoOpen || !navigator.geolocation) return;
-
-    const checkLocation = () => {
-      if (document.visibilityState !== "visible") return;
-      navigator.geolocation.getCurrentPosition((position) => {
-        const distance = distanceMeters(position.coords, location);
-        const nearby = distance <= location.radiusMeters;
-        setAtGym(nearby);
-        if (nearby) {
-          setOpen(true);
-          setView("workout");
-        }
-      }, () => undefined, {
-        enableHighAccuracy: false,
-        maximumAge: 5 * 60_000,
-        timeout: 8_000,
-      });
-    };
-
-    const timer = window.setInterval(checkLocation, 3 * 60_000);
-    const initial = window.setTimeout(checkLocation, 250);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") checkLocation();
-    };
-    window.addEventListener("focus", checkLocation);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(initial);
-      window.removeEventListener("focus", checkLocation);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [locationAutoOpenEnabled, state.location]);
 
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
