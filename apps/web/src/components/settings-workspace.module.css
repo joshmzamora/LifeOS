@@ -1,6 +1,7 @@
 .view:global(.settings-view) {
-  width: 100% !important;
-  max-width: none !important;
+  width: min(100%, var(--lifeos-content-width, 1280px)) !important;
+  max-width: var(--lifeos-content-width, 1280px) !important;
+  margin: 0 auto 0 0 !important;
 }
 
 .sectionNav {
@@ -96,8 +97,8 @@
 
 @media (max-width: 960px) {
   .view:global(.settings-view) {
-    width: min(100%, 780px) !important;
-    max-width: 780px !important;
+    width: 100% !important;
+    max-width: var(--lifeos-content-width, 1280px) !important;
   }
 
   .sectionNav {

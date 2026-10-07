@@ -1,5 +1,6 @@
 .view {
-  width: min(100%, 1080px);
+  width: 100%;
+  max-width: none;
   margin: 0;
   padding-bottom: 40px;
 }
@@ -21,8 +22,9 @@
 .header h1 {
   margin: 0 0 5px;
   color: var(--ink);
-  font-size: clamp(36px, 4vw, 46px);
-  font-weight: 740;
+  font-family: var(--sans);
+  font-size: clamp(38px, 4vw, 44px);
+  font-weight: 735;
   line-height: 1;
   letter-spacing: -.05em;
 }
@@ -35,10 +37,12 @@
 
 .tabs {
   display: flex;
-  gap: 6px;
-  margin-bottom: 22px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  gap: 2px;
+  margin-bottom: 16px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .tabs button {
@@ -63,8 +67,8 @@
 }
 
 .tabs button[data-active="true"] {
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--surface-raised);
+  color: var(--ink);
 }
 
 .content {

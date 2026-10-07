@@ -1154,3 +1154,170 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* -------------------------------------------------------------------------- */
+/* Cross-view visual contract                                                  */
+/* Calendar is the desktop reference: every destination shares its canvas,    */
+/* title rhythm, segmented controls, and utility-control geometry.             */
+/* -------------------------------------------------------------------------- */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] {
+    --lifeos-content-width: 1280px;
+    --lifeos-page-title-size: clamp(38px, 4vw, 44px);
+    --lifeos-page-control-height: 44px;
+    --lifeos-page-radius: 12px;
+  }
+
+  html[data-lifeos-desktop-web="true"] .workspace > .view {
+    width: min(100%, var(--lifeos-content-width)) !important;
+    max-width: var(--lifeos-content-width) !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .view-header,
+    [data-week-calendar="true"] > header,
+    [data-simple-todo-view="true"] > header,
+    [data-roommates-view="true"] > header,
+    [data-upcoming-view="true"] > header,
+    .unified-more-view > .unified-section-header,
+    .unified-campus-view [class*="utd-hub_header"]
+  ) {
+    min-height: 82px !important;
+    margin: 0 0 16px !important;
+    padding: 4px 0 12px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-campus-view [class*="utd-hub_header"] {
+    display: block !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .view-header h1,
+    [data-week-calendar="true"] > header h1,
+    [data-simple-todo-view="true"] > header h1,
+    [data-roommates-view="true"] > header h1,
+    [data-upcoming-view="true"] > header h1,
+    .unified-more-view > .unified-section-header h1,
+    .unified-campus-view [class*="utd-hub_header"] h1
+  ) {
+    margin: 0 !important;
+    color: var(--ink) !important;
+    font-family: var(--sans) !important;
+    font-size: var(--lifeos-page-title-size) !important;
+    font-weight: 735 !important;
+    line-height: 1 !important;
+    letter-spacing: -.055em !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+    [data-roommates-view="true"] [role="tablist"][aria-label="Roommates sections"],
+    .unified-campus-view nav[aria-label="UTD sections"],
+    .settings-view nav[aria-label="Settings sections"],
+    [data-upcoming-view="true"] [role="tablist"][aria-label="Calendar type"],
+    [data-upcoming-view="true"] nav[aria-label="Upcoming views"],
+    [data-week-calendar="true"] [aria-label="Week view mode"],
+    [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"]
+  ) {
+    gap: 2px !important;
+    padding: 3px !important;
+    border: 1px solid var(--lifeos-desktop-border, var(--line)) !important;
+    border-radius: var(--lifeos-page-radius) !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+    [data-roommates-view="true"] [role="tablist"][aria-label="Roommates sections"],
+    .unified-campus-view nav[aria-label="UTD sections"],
+    .settings-view nav[aria-label="Settings sections"],
+    [data-upcoming-view="true"] [role="tablist"][aria-label="Calendar type"],
+    [data-upcoming-view="true"] nav[aria-label="Upcoming views"],
+    [data-week-calendar="true"] [aria-label="Week view mode"],
+    [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"]
+  ) > :is(button, a) {
+    min-height: var(--lifeos-page-control-height) !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    [data-simple-todo-view="true"] [role="tablist"] button[data-active="true"],
+    [data-simple-todo-view="true"] [role="tablist"] button[aria-selected="true"],
+    [data-roommates-view="true"] [role="tablist"] button[data-active="true"],
+    [data-roommates-view="true"] [role="tablist"] button[aria-selected="true"],
+    .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"],
+    .unified-campus-view nav[aria-label="UTD sections"] button[aria-selected="true"],
+    [data-upcoming-view="true"] [role="tablist"] button[aria-selected="true"],
+    [data-upcoming-view="true"] nav[aria-label="Upcoming views"] button[data-active="true"],
+    [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"],
+    [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"] button[aria-selected="true"]
+  ) {
+    background: var(--surface-raised) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] :is(
+    .add-button,
+    [data-week-calendar="true"] .week-controls > button,
+    [data-simple-todo-view="true"] [role="toolbar"] button,
+    [data-roommates-view="true"] [role="tabpanel"] > button,
+    [data-upcoming-view="true"] > header button,
+    [data-upcoming-view="true"] > section[aria-label="Upcoming search and filters"] > button
+  ) {
+    min-height: var(--lifeos-page-control-height) !important;
+    border-radius: var(--lifeos-page-radius) !important;
+    font-size: 13px !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view {
+    width: min(100%, var(--lifeos-content-width)) !important;
+    max-width: var(--lifeos-content-width) !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-view > .unified-section-header {
+    display: flex !important;
+    align-items: flex-end !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .unified-more-list > button,
+  html[data-lifeos-desktop-web="true"] [data-roommates-view="true"] [class*="compare"],
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] [class*="recommendationCard"],
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] [class*="summaryStrip"],
+  html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] [class*="compactList"] {
+    border-color: var(--lifeos-desktop-border, var(--line)) !important;
+    border-radius: 14px !important;
+    background: var(--surface) !important;
+    box-shadow: none !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .settings-view {
+    width: min(100%, var(--lifeos-content-width)) !important;
+    max-width: var(--lifeos-content-width) !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] [data-simple-todo-view="true"] {
+    max-height: none !important;
+    overflow: visible !important;
+    scrollbar-gutter: auto !important;
+  }
+}

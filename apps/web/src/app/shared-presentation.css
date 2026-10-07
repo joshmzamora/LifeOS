@@ -8,10 +8,10 @@
   --shadow: none;
   --lifeos-sidebar-width: 196px;
   --lifeos-page-gutter: clamp(20px, 2.5vw, 36px);
-  --lifeos-content-width: 1180px;
-  --lifeos-title-size: 30px;
-  --lifeos-control-height: 36px;
-  --lifeos-radius: 8px;
+  --lifeos-content-width: 1280px;
+  --lifeos-title-size: clamp(38px, 4vw, 44px);
+  --lifeos-control-height: 44px;
+  --lifeos-radius: 12px;
   --lifeos-on-accent: #000;
 }
 
@@ -242,7 +242,8 @@ body,
 }
 
 .view[data-simple-todo-view="true"] {
-  width: min(100%, 840px);
+  width: min(100%, var(--lifeos-content-width));
+  max-width: var(--lifeos-content-width);
   padding: 0 0 70px;
 }
 
@@ -329,8 +330,9 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 /* More is a destination list, not a nested dashboard. */
 .unified-more-view {
-  width: min(100%, 760px);
-  margin-inline: auto;
+  width: min(100%, var(--lifeos-content-width));
+  max-width: var(--lifeos-content-width);
+  margin-inline: 0 auto;
 }
 
 .unified-more-view .unified-section-header {
@@ -566,8 +568,9 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 /* Campus: tabs and factual rows, with no promotional outer header. */
 .unified-campus-view {
-  width: min(100%, 960px);
-  margin-inline: auto;
+  width: min(100%, var(--lifeos-content-width));
+  max-width: var(--lifeos-content-width);
+  margin-inline: 0 auto;
 }
 
 .utd-campus-shell[data-embedded="true"] .utd-campus-main {
@@ -732,8 +735,9 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 
 /* Settings follows the same document width and divided-row grammar. */
 .settings-view {
-  width: min(100%, 840px);
-  margin-inline: auto;
+  width: min(100%, var(--lifeos-content-width));
+  max-width: var(--lifeos-content-width);
+  margin-inline: 0 auto;
 }
 
 .settings-view .view-header {

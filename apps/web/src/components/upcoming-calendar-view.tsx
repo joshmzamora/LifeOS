@@ -156,7 +156,7 @@ export function UpcomingCalendarView({
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={`view ${styles.shell}`} data-upcoming-view="true">
       <header className={styles.topbar}>
         <div className={styles.identity}>
           <div className={styles.calendarTabs} role="tablist" aria-label="Calendar type">

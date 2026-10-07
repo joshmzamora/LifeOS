@@ -1799,3 +1799,133 @@
 }
 
 
+
+
+/* -------------------------------------------------------------------------- */
+/* Cross-view phone visual contract                                            */
+/* One title scale, one segmented-control shape, and one touch-target rhythm.  */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  html body .app-shell {
+    --lifeos-page-title-size: 28px;
+    --lifeos-page-control-height: 44px;
+    --lifeos-page-radius: 12px;
+  }
+
+  html body .app-shell .workspace > .view {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  html body .app-shell :is(
+    .view-header,
+    [data-week-calendar="true"] > header,
+    [data-simple-todo-view="true"] > header,
+    [data-roommates-view="true"] > header,
+    [data-upcoming-view="true"] > header,
+    .unified-more-view > .unified-section-header,
+    .unified-campus-view [class*="utd-hub_header"]
+  ) {
+    min-height: 0 !important;
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html body .app-shell :is(
+    .view-header h1,
+    [data-week-calendar="true"] > header h1,
+    [data-simple-todo-view="true"] > header h1,
+    [data-roommates-view="true"] > header h1,
+    [data-upcoming-view="true"] > header h1,
+    .unified-more-view > .unified-section-header h1,
+    .unified-campus-view [class*="utd-hub_header"] h1
+  ) {
+    margin: 0 !important;
+    color: var(--ink) !important;
+    font-family: var(--sans) !important;
+    font-size: var(--lifeos-page-title-size) !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+    letter-spacing: -.035em !important;
+  }
+
+  html body .app-shell :is(
+    [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+    [data-roommates-view="true"] [role="tablist"][aria-label="Roommates sections"],
+    .unified-campus-view nav[aria-label="UTD sections"],
+    .settings-view nav[aria-label="Settings sections"],
+    [data-upcoming-view="true"] [role="tablist"][aria-label="Calendar type"],
+    [data-upcoming-view="true"] nav[aria-label="Upcoming views"],
+    [data-week-calendar="true"] [aria-label="Week view mode"],
+    [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"]
+  ) {
+    gap: 2px !important;
+    padding: 3px !important;
+    border: 1px solid var(--ios27-glass-border, var(--line)) !important;
+    border-radius: 14px !important;
+    background: var(--ios27-glass, color-mix(in srgb, var(--surface) 78%, transparent)) !important;
+    box-shadow: inset 0 1px 0 var(--ios27-glass-highlight, rgba(255,255,255,.16)) !important;
+  }
+
+  html body .app-shell :is(
+    [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+    [data-roommates-view="true"] [role="tablist"][aria-label="Roommates sections"],
+    .unified-campus-view nav[aria-label="UTD sections"],
+    .settings-view nav[aria-label="Settings sections"],
+    [data-upcoming-view="true"] [role="tablist"][aria-label="Calendar type"],
+    [data-upcoming-view="true"] nav[aria-label="Upcoming views"],
+    [data-week-calendar="true"] [aria-label="Week view mode"],
+    [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"]
+  ) > :is(button, a) {
+    min-height: var(--lifeos-page-control-height) !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    box-shadow: none !important;
+    font-size: 14px !important;
+    font-weight: 620 !important;
+  }
+
+  html body .app-shell :is(
+    [data-simple-todo-view="true"] [role="tablist"] button[data-active="true"],
+    [data-simple-todo-view="true"] [role="tablist"] button[aria-selected="true"],
+    [data-roommates-view="true"] [role="tablist"] button[data-active="true"],
+    [data-roommates-view="true"] [role="tablist"] button[aria-selected="true"],
+    .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"],
+    .unified-campus-view nav[aria-label="UTD sections"] button[aria-selected="true"],
+    [data-upcoming-view="true"] [role="tablist"] button[aria-selected="true"],
+    [data-upcoming-view="true"] nav[aria-label="Upcoming views"] button[data-active="true"],
+    [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"],
+    [data-week-calendar="true"] [role="tablist"][aria-label="Calendar type"] button[aria-selected="true"]
+  ) {
+    background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
+    color: var(--ink) !important;
+    box-shadow: inset 0 1px 0 var(--ios27-glass-highlight, rgba(255,255,255,.16)), 0 2px 8px rgba(0,0,0,.08) !important;
+  }
+
+  html body .app-shell :is(
+    .add-button,
+    [data-simple-todo-view="true"] [role="toolbar"] button,
+    [data-roommates-view="true"] [role="tabpanel"] > button,
+    [data-upcoming-view="true"] > header button,
+    [data-upcoming-view="true"] > section[aria-label="Upcoming search and filters"] > button
+  ) {
+    min-height: var(--lifeos-page-control-height) !important;
+    border-radius: var(--lifeos-page-radius) !important;
+    font-size: 14px !important;
+  }
+
+  html body .app-shell .unified-more-list > button,
+  html body .app-shell [data-roommates-view="true"] [class*="compare"],
+  html body .app-shell [data-upcoming-view="true"] [class*="recommendationCard"],
+  html body .app-shell [data-upcoming-view="true"] [class*="summaryStrip"],
+  html body .app-shell [data-upcoming-view="true"] [class*="compactList"] {
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+}
