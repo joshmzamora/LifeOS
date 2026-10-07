@@ -1,6 +1,4 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,21 +9,14 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { usesMobileCalendarCompare } from "@/lib/calendar-compare-layout";
-import { loadComparePreferences, saveComparePreferences } from "@/lib/personalization/calendar-compare-preferences";
 import {
   PROFILE_IDS,
   PROFILE_LABELS,
   addDays,
-  currentProfileId,
-  emptySchedules,
-  profileEventsForDay,
-  selectedCalendarDate,
-  startOfDay,
   type DayEvent,
-  type DaySchedules,
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";
+import { useCalendarProfileCompare } from "@/lib/hooks/use-calendar-profile-compare";
 import styles from "./calendar-profile-compare.module.css";
 
 const PIXELS_PER_MINUTE = 1.05;
@@ -46,7 +37,6 @@ function locationLabel(notes?: string): string | null {
 }
 
 export function CalendarProfileCompare() {
-  const [open, setOpen] = useState(false);
   const [profilePickerOpen, setProfilePickerOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [date, setDate] = useState(() => startOfDay(new Date()));
@@ -58,77 +48,30 @@ export function CalendarProfileCompare() {
     schedules: DaySchedules;
   }>(() => ({ requestKey: "", schedules: emptySchedules() }));
 
-  useEffect(() => {
-    const openCompare = () => {
-      if (usesMobileCalendarCompare()) return;
-      const current = currentProfileId();
-      setActiveProfile(current);
-      const preferences = loadComparePreferences(profileLocalStorage(), current, [current]);
-      setSelectedProfiles(preferences.profiles);
-      setClassesOnly(preferences.classesOnly);
-      setDate(selectedCalendarDate());
-      setFullscreen(false);
-      setProfilePickerOpen(true);
-      setOpen(true);
-    };
-    window.addEventListener("lifeos:open-calendar-profile-compare", openCompare);
-    return () => window.removeEventListener("lifeos:open-calendar-profile-compare", openCompare);
-  }, []);
-
-  useEffect(() => {
-    if (open) saveComparePreferences(profileLocalStorage(), selectedProfiles, classesOnly);
-  }, [classesOnly, open, selectedProfiles]);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (profilePickerOpen) {
-        setProfilePickerOpen(false);
-      } else if (fullscreen) {
-        setFullscreen(false);
-      } else {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [fullscreen, open, profilePickerOpen]);
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
-    const requestKey = `${date.getTime()}:${requestedProfiles.join(",")}:${activeProfile}`;
-
-    void Promise.all(
-      requestedProfiles.map(async (profileId) => [
-        profileId,
-        await profileEventsForDay(profileId, date, profileId === activeProfile),
-      ] as const),
-    ).then((entries) => {
-      if (cancelled) return;
-      const next = emptySchedules();
-      for (const [profileId, events] of entries) next[profileId] = events;
-      setLoadedSchedules({ requestKey, schedules: next });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeProfile, date, open, selectedProfiles]);
-
-  const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
-  const requestKey = `${date.getTime()}:${requestedProfiles.join(",")}:${activeProfile}`;
-  const loading = open && loadedSchedules.requestKey !== requestKey;
-  const schedules = loadedSchedules.schedules;
-
-  const orderedProfiles = useMemo<ProfileId[]>(() => [
+  const compare = useCalendarProfileCompare("desktop");
+  const {
+    open,
+    setOpen,
+    openVersion,
+    date,
+    setDate,
     activeProfile,
-    ...PROFILE_IDS.filter(
-      (profileId) => profileId !== activeProfile && selectedProfiles.includes(profileId),
-    ),
-  ], [activeProfile, selectedProfiles]);
+    selectedProfiles,
+    classesOnly,
+    setClassesOnly,
+    loading,
+    visibleSchedules,
+    orderedProfiles,
+    allSelected,
+    toggleProfile,
+    toggleAllProfiles,
+  } = compare;
+
+  useEffect(() => {
+    if (!openVersion) return;
+    setFullscreen(false);
+    setProfilePickerOpen(true);
+  }, [openVersion]);
 
   const comparedProfiles = useMemo(
     () => orderedProfiles.filter((profileId) => profileId !== activeProfile),
@@ -164,21 +107,6 @@ export function CalendarProfileCompare() {
     }
     return marks;
   }, [range.endMinute, range.startMinute]);
-
-  const toggleProfile = (profileId: ProfileId) => {
-    if (profileId === activeProfile) return;
-    setSelectedProfiles((current) => {
-      const next = new Set(current);
-      if (next.has(profileId)) next.delete(profileId);
-      else next.add(profileId);
-      next.add(activeProfile);
-      return PROFILE_IDS.filter((id) => next.has(id));
-    });
-  };
-
-  const toggleAllProfiles = () => {
-    setSelectedProfiles(allSelected ? [activeProfile] : PROFILE_IDS);
-  };
 
   if (!open) return null;
 

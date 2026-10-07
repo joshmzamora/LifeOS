@@ -1,24 +1,18 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import { Check, ChevronDown, ChevronLeft, ChevronRight, UsersRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { PHONE_COMPARE_QUERY, usesMobileCalendarCompare } from "@/lib/calendar-compare-layout";
-import { loadComparePreferences, saveComparePreferences } from "@/lib/personalization/calendar-compare-preferences";
 import {
   PROFILE_IDS,
   PROFILE_LABELS,
   addDays,
-  currentProfileId,
   emptySchedules,
-  profileEventsForDay,
-  selectedCalendarDate,
-  startOfDay,
   type DayEvent,
   type DaySchedules,
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";
+import { useCalendarProfileCompare } from "@/lib/hooks/use-calendar-profile-compare";
 import styles from "./mobile-calendar-profile-compare.module.css";
 
 type FreeWindow = { start: Date; end: Date };
@@ -76,13 +70,7 @@ function closeDesktopCompareMirror(): void {
 
 export function MobileCalendarProfileCompare() {
   const [mobile, setMobile] = useState(false);
-  const [open, setOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [date, setDate] = useState(() => startOfDay(new Date()));
-  const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
-  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(() => [...PROFILE_IDS]);
-  const [classesOnly, setClassesOnly] = useState(true);
-  const [loaded, setLoaded] = useState<{ key: string; schedules: DaySchedules }>({ key: "", schedules: emptySchedules() });
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const pickerRef = useRef<HTMLElement>(null);
@@ -108,25 +96,31 @@ export function MobileCalendarProfileCompare() {
     };
   }, []);
 
-  useEffect(() => {
-    const show = () => {
-      if (!usesMobileCalendarCompare()) return;
-      const current = currentProfileId();
-      setActiveProfile(current);
-      const preferences = loadComparePreferences(profileLocalStorage(), current);
-      setSelectedProfiles(preferences.profiles);
-      setClassesOnly(preferences.classesOnly);
-      setDate(selectedCalendarDate());
-      setPickerOpen(false);
-      setOpen(true);
-    };
-    window.addEventListener("lifeos:open-calendar-profile-compare", show);
-    return () => window.removeEventListener("lifeos:open-calendar-profile-compare", show);
-  }, []);
+  const compare = useCalendarProfileCompare("mobile");
+  const {
+    open,
+    setOpen,
+    openVersion,
+    date,
+    setDate,
+    activeProfile,
+    selectedProfiles,
+    setSelectedProfiles,
+    classesOnly,
+    setClassesOnly,
+    loading,
+    schedules,
+    visibleSchedules,
+    orderedProfiles,
+    allSelected,
+    toggleProfile,
+    toggleAllProfiles,
+  } = compare;
 
   useEffect(() => {
-    if (open) saveComparePreferences(profileLocalStorage(), selectedProfiles, classesOnly);
-  }, [classesOnly, open, selectedProfiles]);
+    if (!openVersion) return;
+    setPickerOpen(false);
+  }, [openVersion]);
 
   useEffect(() => {
     if (!open) return;
@@ -172,35 +166,7 @@ export function MobileCalendarProfileCompare() {
   }, [mobile, open, pickerOpen]);
 
 
-  const requestedProfilesKey = (selectedProfiles.length ? selectedProfiles : [activeProfile]).join(",");
-  const requestKey = `${date.getTime()}:${requestedProfilesKey}:${activeProfile}`;
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    const profiles = requestedProfilesKey.split(",").filter(Boolean) as ProfileId[];
-    void Promise.all(profiles.map(async (profileId) => [profileId, await profileEventsForDay(profileId, date, profileId === activeProfile)] as const))
-      .then((entries) => {
-        if (cancelled) return;
-        const schedules = emptySchedules();
-        for (const [profileId, events] of entries) schedules[profileId] = events;
-        setLoaded({ key: requestKey, schedules });
-      });
-    return () => { cancelled = true; };
-  }, [activeProfile, date, open, requestKey, requestedProfilesKey]);
-
-  const visibleSchedules = useMemo<DaySchedules>(() => {
-    if (loaded.key !== requestKey) return emptySchedules();
-    if (!classesOnly) return loaded.schedules;
-    return {
-      josh: loaded.schedules.josh.filter(isClass),
-      joel: loaded.schedules.joel.filter(isClass),
-      arav: loaded.schedules.arav.filter(isClass),
-    };
-  }, [classesOnly, loaded, requestKey]);
-
-  const orderedProfiles = useMemo(() => [activeProfile, ...PROFILE_IDS.filter((profileId) => profileId !== activeProfile && selectedProfiles.includes(profileId))], [activeProfile, selectedProfiles]);
-  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loaded.key === requestKey ? loaded.schedules : emptySchedules(), date).slice(0, 4), [date, loaded, orderedProfiles, requestKey]);
+  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loading ? emptySchedules() : schedules, date).slice(0, 4), [date, loaded, orderedProfiles, requestKey]);
   const loading = open && loaded.key !== requestKey;
   const allEvents = orderedProfiles.flatMap((profileId) => visibleSchedules[profileId]);
   const earliestHour = allEvents.length ? Math.max(6, Math.min(8, Math.floor(Math.min(...allEvents.map((event) => event.start.getHours()))))) : 8;
@@ -212,20 +178,6 @@ export function MobileCalendarProfileCompare() {
     setOpen(false);
     setPickerOpen(false);
     closeDesktopCompareMirror();
-  }
-
-  function toggleProfile(profileId: ProfileId) {
-    if (profileId === activeProfile) return;
-    setSelectedProfiles((current) => {
-      const next = new Set(current);
-      if (next.has(profileId)) next.delete(profileId); else next.add(profileId);
-      next.add(activeProfile);
-      return PROFILE_IDS.filter((id) => next.has(id));
-    });
-  }
-
-  function toggleAll() {
-    setSelectedProfiles(allSelected ? [activeProfile] : PROFILE_IDS);
   }
 
   function startSwipe(event: ReactPointerEvent<HTMLDivElement>) {
