@@ -1,7 +1,7 @@
 "use client";
-import type { Task, WorkSession } from "@lifeos/core";
+import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useEffect } from "react";
 import { TodoTaskActions } from "@/components/todo-task-actions";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
@@ -9,9 +9,7 @@ import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
-  buildTodoTaskModel,
   todoListMarker,
-  todoPlacedNotes,
   todoTaskList,
   todoTasksInList,
   personalTodoList,
@@ -19,6 +17,7 @@ import {
 } from "@/lib/todos/simple-todo-model";
 import { useSimpleTodoTaskCreation } from "@/lib/todos/use-simple-todo-task-creation";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
+import { useSimpleTodoTaskActions } from "@/lib/todos/use-simple-todo-task-actions";
 import styles from "./simple-todo-view.module.css";
 
 interface SimpleTodoViewProps {
@@ -31,14 +30,32 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingTitle, setEditingTitle] = useState("");
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [notice, setNotice] = useState<{ text: string; transient: boolean } | null>(null);
-  const message = notice?.text ?? null;
-  const setMessage = useCallback((text: string | null, transient = false) => { setNotice(text ? { text, transient } : null); }, []);
-  const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
-  const todoLists = useSimpleTodoLists(tasks, setMessage, () => setUndoDeleteVisible(false));
+  const taskActions = useSimpleTodoTaskActions(tasks, workSessions, mutate);
+  const {
+    editingId,
+    editingTitle,
+    setEditingTitle,
+    selectedTask,
+    setSelectedTask,
+    message,
+    setMessage,
+    undoAvailable,
+    clearUndo,
+    completingIds,
+    draggingId,
+    setDraggingId,
+    tasksById,
+    taskModel,
+    plannedTaskIds,
+    onToggleTask,
+    onDeleteTask,
+    undoLastDelete,
+    moveTask,
+    startEditingTask,
+    commitEditingTask,
+    cancelEditingTask,
+  } = taskActions;
+  const todoLists = useSimpleTodoLists(tasks, setMessage, clearUndo);
   const {
     tab,
     changeTab,
@@ -62,170 +79,6 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     addList,
     removeList,
   } = todoLists;
-  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-  const deletedTasks = useRef<Task[]>([]);
-
-  const tasksById = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
-
-  const taskModel = useMemo(() => buildTodoTaskModel(tasks), [tasks]);
-
-  const onToggleTask = useCallback((id: string) => {
-    const task = tasksById.get(id);
-    if (!task) return;
-
-    if (task.completed) {
-      void mutate("update", id, { completed: false }).catch(error => {
-        setUndoDeleteVisible(false);
-        setMessage(error.message);
-      });
-      return;
-    }
-
-    setCompletingIds(current => {
-      if (current.has(id)) return current;
-      const next = new Set(current);
-      next.add(id);
-      return next;
-    });
-
-    window.setTimeout(() => {
-      void mutate("update", id, { completed: true })
-        .catch(error => {
-          setUndoDeleteVisible(false);
-          setMessage(error.message);
-        })
-        .finally(() => setCompletingIds(current => {
-          const next = new Set(current);
-          next.delete(id);
-          return next;
-        }));
-    }, 170);
-  }, [mutate, tasksById, setMessage]);
-
-  const onDeleteTask = useCallback(async (id: string, propagate = false) => {
-    const task = tasksById.get(id);
-    if (!task) return;
-    deletedTasks.current.push(task);
-    try {
-      await mutate("delete", id, {});
-      setUndoDeleteVisible(true);
-      setMessage(`Deleted “${task.title}”`, true);
-    } catch (error) {
-      const latest = deletedTasks.current.at(-1);
-      if (latest?.id === id) deletedTasks.current.pop();
-      setUndoDeleteVisible(false);
-      setMessage(error instanceof Error ? error.message : "Could not delete task.");
-      if (propagate) throw error;
-    }
-  }, [mutate, tasksById, setMessage]);
-
-  const undoLastDelete = useCallback(async () => {
-    const task = deletedTasks.current.pop();
-    if (!task) return;
-    try {
-      // Re-create with a fresh id so undo never depends on a deleted id being reusable server-side.
-      await mutate("create", crypto.randomUUID(), task);
-      setUndoDeleteVisible(false);
-      setMessage(`Restored “${task.title}”`, true);
-    } catch (error) {
-      deletedTasks.current.push(task);
-      setUndoDeleteVisible(true);
-      setMessage(error instanceof Error ? error.message : "Could not restore task.");
-    }
-  }, [mutate, setMessage]);
-
-  const plannedTaskIds = useMemo(() => new Set(workSessions
-    .filter(session => session.status === "planned" || session.status === "in_progress")
-    .map(session => session.taskId)), [workSessions]);
-
-  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string, propagate = false) {
-    const dragged = tasksById.get(draggedId);
-    const sourceList = dragged ? todoTaskList(dragged) : null;
-    if (!dragged || !sourceList || dragged.completed) return;
-
-    const sourceItems = todoTasksInList(taskModel, sourceList);
-    const targetItems = todoTasksInList(taskModel, targetList);
-
-    const nextSource = sourceItems.filter(task => task.id !== draggedId);
-    const nextTarget = sourceList === targetList
-      ? [...nextSource]
-      : targetItems.filter(task => task.id !== draggedId);
-    const insertAt = beforeId ? nextTarget.findIndex(task => task.id === beforeId) : nextTarget.length;
-    nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
-
-    const updates = new Map<string, { task: Task; list: TodoList; order: number }>();
-    if (sourceList !== targetList) {
-      nextSource.forEach((task, index) => updates.set(task.id, { task, list: sourceList, order: (index + 1) * 1000 }));
-    }
-    nextTarget.forEach((task, index) => updates.set(task.id, { task, list: targetList, order: (index + 1) * 1000 }));
-
-    try {
-      await Promise.all([...updates.values()].map(({ task, list, order }) =>
-        mutate("update", task.id, { notes: todoPlacedNotes(task, list, order) })));
-    } catch (error) {
-      setUndoDeleteVisible(false);
-      setMessage(error instanceof Error ? error.message : "Could not move task.");
-      if (propagate) throw error;
-    } finally {
-      setDraggingId(null);
-    }
-  }
-
-  useEffect(() => {
-    function handleUndoDelete(event: KeyboardEvent) {
-      const isUndo = (event.ctrlKey || event.metaKey)
-        && !event.altKey
-        && !event.shiftKey
-        && (event.key.toLowerCase() === "z" || event.code === "KeyZ");
-      if (!isUndo || deletedTasks.current.length === 0) return;
-      event.preventDefault();
-      event.stopPropagation();
-      void undoLastDelete();
-    }
-
-    window.addEventListener("keydown", handleUndoDelete, true);
-    return () => window.removeEventListener("keydown", handleUndoDelete, true);
-  }, [undoLastDelete]);
-
-  useEffect(() => {
-    function handleQuickAdd(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key !== "n" && event.key !== "N") return;
-      const target = event.target;
-      if (target instanceof HTMLElement && target.closest("input, textarea, select, button, [contenteditable='true']")) return;
-      if (tab !== "tasks") return;
-      event.preventDefault();
-      window.requestAnimationFrame(() => draftInputRef.current?.focus());
-    }
-
-    window.addEventListener("keydown", handleQuickAdd);
-    return () => window.removeEventListener("keydown", handleQuickAdd);
-  }, [activeList, tab]);
-
-  function startEditingTask(task: Task) {
-    setEditingId(task.id);
-    setEditingTitle(task.title);
-  }
-
-  function commitEditingTask(task: Task) {
-    const title = editingTitle.trim();
-    if (!title || title === task.title) {
-      setEditingId(null);
-      return;
-    }
-    void mutate("update", task.id, { title })
-      .then(() => setEditingId(null))
-      .catch((error) => {
-        setUndoDeleteVisible(false);
-        setMessage(error instanceof Error ? error.message : "Could not update task.");
-      });
-  }
-
-  function cancelEditingTask() {
-    setEditingId(null);
-  }
-
   const personalTasks = taskModel.personal;
   const completedTasks = taskModel.completed;
   const listOptions = [
@@ -261,13 +114,6 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     onCancelEdit: cancelEditingTask,
     onSelectTask: setSelectedTask,
   } as const;
-  useEffect(() => {
-    if (!notice?.transient) return;
-    const timer = window.setTimeout(() => { setNotice(null); setUndoDeleteVisible(false); }, 8000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-
-  const undoAvailable = undoDeleteVisible;
   const saved = shared.status.startsWith("All changes saved");
 
 
