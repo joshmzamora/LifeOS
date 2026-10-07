@@ -1,6 +1,4 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import {
   ArrowUpRight,
   ChevronDown,
@@ -26,6 +24,15 @@ import {
 } from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningDayId, type UtdDiningDaySchedule, type UtdDiningLocation, type UtdDiningMenuPeriod, type UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
 import { EmbeddedGymSurface } from "@/components/embedded-gym-surface";
+import {
+  campusDateLabel as dateLabel,
+  campusStatusText as statusText,
+  dallasDate,
+  dallasWeekday,
+  liveDiningLocationFor as liveLocationFor,
+  shiftCampusDate as shiftDate,
+} from "@/lib/integrations/utd/campus-presentation";
+import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
 import { matchesCampusPlace } from "@/lib/integrations/utd/place-search";
 import discovery from "./utd-discovery.module.css";
 
@@ -83,80 +90,13 @@ const RCW_FACILITIES_URL = "https://urec.utdallas.edu/urec-facilities/";
 const UTD_DINING_URL = "https://services.utdallas.edu/dining/";
 const DHW_MENU_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
 const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
-const TRACKER_STORAGE_KEY = "lifeos.trackers.v1";
 const OPEN_GYM_EVENT = "lifeos:open-gym";
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 
-function statusText(status: UtdFacilityStatus | null | undefined): string {
-  if (!status || status.open === null) return "Status unavailable";
-  if (status.open) return status.closesAt ? `Open · closes ${status.closesAt}` : "Open now";
-  return status.opensAt ? `Closed · opens ${status.opensAt}` : "Closed now";
-}
-
-function dallasDate(offset = 0): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Chicago",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  const date = new Date(`${values.year}-${values.month}-${values.day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
-
-function shiftDate(value: string, offset: number): string {
-  const date = new Date(`${value}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
-
-function dateLabel(value: string): string {
-  const today = dallasDate();
-  const tomorrow = dallasDate(1);
-  if (value === today) return "Today";
-  if (value === tomorrow) return "Tomorrow";
-  return new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
-    .format(new Date(`${value}T12:00:00Z`));
-}
-
-function dallasWeekday(): UtdDiningDayId {
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "America/Chicago" })
-    .format(new Date())
-    .toLowerCase() as UtdDiningDayId;
-}
-
-function comparableDiningName(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\b(the|utd|university|of|texas|at|dallas)\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function liveLocationFor(item: UtdDiningScheduleItem, locations: UtdDiningLocation[]): UtdDiningLocation | undefined {
-  const venue = comparableDiningName(item.venue);
-  const candidates = locations.filter((location) => comparableDiningName(location.venue) === venue);
-  if (candidates.length < 2) return candidates[0];
-  const area = comparableDiningName(item.area.replace(/\([^)]*\)/g, " "));
-  return candidates.find((location) => comparableDiningName(location.area).includes(area) || area.includes(comparableDiningName(location.area)));
-}
-
 function markGymTrackerComplete(): void {
   try {
-    const parsed = JSON.parse(profileLocalStorage().getItem(TRACKER_STORAGE_KEY) ?? "null") as { trackers?: Array<{ id: string; logs?: Record<string, number> }> } | null;
-    const today = dallasDate();
-    const trackers = parsed?.trackers ?? [{ id: "gym", name: "Gym", category: "Health", type: "done", logs: {} }];
-    const hasGym = trackers.some((tracker) => tracker.id === "gym");
-    const nextTrackers = trackers.map((tracker) => tracker.id === "gym"
-      ? { ...tracker, logs: { ...(tracker.logs ?? {}), [today]: 1 } }
-      : tracker);
-    if (!hasGym) nextTrackers.push({ id: "gym", name: "Gym", category: "Health", type: "done", logs: { [today]: 1 } });
-    profileLocalStorage().setItem(TRACKER_STORAGE_KEY, JSON.stringify({ trackers: nextTrackers }));
+    markTrackerDoneForDate("gym", dallasDate());
     window.dispatchEvent(new Event("lifeos:tracker-updated"));
   } catch {
     // Completing a session should still work if browser storage is temporarily unavailable.
