@@ -5,7 +5,7 @@ import { displayDate } from "@/lib/dates/display-date";
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
+import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
@@ -394,13 +394,13 @@ export function WeekView({
     const candidates = classEntries.filter((entry) => sameCourse(linkedClass, entry.title));
     if (candidates.length === 0) continue;
     const due = task.due && Number.isFinite(Date.parse(task.due)) ? new Date(task.due) : candidates[0].start;
-    const dueDay = startOfLocalDay(due);
-    const weekStartDay = startOfLocalDay(days[0]);
-    const weekEndDay = startOfLocalDay(days[6]);
+    const dueDay = localDayTimestamp(due);
+    const weekStartDay = localDayTimestamp(days[0]);
+    const weekEndDay = localDayTimestamp(days[6]);
     if (task.due && (dueDay < weekStartDay || dueDay > weekEndDay)) continue;
     const chosen = [...candidates].sort((left, right) => {
-      const leftDay = startOfLocalDay(left.start);
-      const rightDay = startOfLocalDay(right.start);
+      const leftDay = localDayTimestamp(left.start);
+      const rightDay = localDayTimestamp(right.start);
       const distance = Math.abs(leftDay - dueDay) - Math.abs(rightDay - dueDay);
       if (distance !== 0) return distance;
       const leftBefore = leftDay <= dueDay ? 0 : 1;
@@ -523,7 +523,7 @@ export function WeekView({
     if (taskPanelFilter === "unscheduled") return !task.due;
     if (!task.due) return false;
     const due = new Date(task.due);
-    if (taskPanelFilter === "overdue") return startOfLocalDay(due) < startOfLocalDay(now);
+    if (taskPanelFilter === "overdue") return localDayTimestamp(due) < localDayTimestamp(now);
     return isSameLocalDay(due, selectedDay);
   });
 
@@ -1337,7 +1337,7 @@ export function WeekView({
                     className={weekStyles.monthDay}
                     data-outside-month={outsideMonth || undefined}
                     data-today={isSameLocalDay(day, now) || undefined}
-                    data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
+                    data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
                     data-selected={selected || undefined}
                     key={day.toISOString()}
                     onDoubleClick={(event) => {
@@ -1430,7 +1430,7 @@ export function WeekView({
                     className={weekStyles.dayTab}
                     data-selected={index === selectedDayIndex}
                     data-today={isSameLocalDay(day, now)}
-                    data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
+                    data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
                     data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                     data-focused={focusedDayIndex === index || undefined}
                     aria-pressed={index === selectedDayIndex}
@@ -1463,7 +1463,7 @@ export function WeekView({
                   const visibleTasks = expanded ? dueTasks : dueTasks.slice(0, remainingSlots);
                   const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
                   return (
-                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
+                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
                       {renderUpcomingInGrid && showUpcoming && (upcomingByDay[index] ?? []).filter((event) => event.allDay).slice(0, 1).map((event) => (
                         <div key={`upcoming-all-day-${event.externalId}`} className={weekStyles.upcomingAllDayGhost} title={event.title}>
                           <button type="button" className={weekStyles.upcomingGhostMain} onClick={() => setSelectedUpcoming(event)}>
@@ -1537,7 +1537,7 @@ export function WeekView({
                       className={weekStyles.dayColumn}
                       data-selected={index === selectedDayIndex}
                       data-today={isSameLocalDay(day, now)}
-                      data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
+                      data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
                       data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                       data-focused={focusedDayIndex === index || undefined}
                       data-upcoming-split={renderUpcomingInGrid && focusedDayIndex === index && showUpcoming && (((upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0) || ((upcomingTimedLayoutByDay[index]?.overflows.length ?? 0) > 0)) || undefined}
