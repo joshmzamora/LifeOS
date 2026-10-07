@@ -53,8 +53,18 @@ describe("Upcoming calendar presentation", () => {
     const highValue = candidate({ priority: "high_value" });
     const optional = candidate({ externalId: "optional", priority: "optional", sourceIds: ["comet-calendar"] });
 
-    expect(upcomingRecommendationScore(highValue, { free: true, conflicts: [] }))
-      .toBeGreaterThan(upcomingRecommendationScore(optional, { free: false, conflicts: [] }));
+    expect(upcomingRecommendationScore(highValue, {
+      free: true,
+      start: highValue.start,
+      end: highValue.end,
+      conflicts: [],
+    }))
+      .toBeGreaterThan(upcomingRecommendationScore(optional, {
+        free: false,
+        start: optional.start,
+        end: optional.end,
+        conflicts: [],
+      }));
   });
 
   it("maps time ranges onto the visible calendar grid", () => {
