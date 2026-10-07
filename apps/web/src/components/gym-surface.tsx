@@ -1,12 +1,8 @@
 "use client";
 import {
   ChevronRight,
-  Clock3,
   Dumbbell,
   MapPin,
-  Plus,
-  Trash2,
-  Weight,
   X,
 } from "lucide-react";
 import {
