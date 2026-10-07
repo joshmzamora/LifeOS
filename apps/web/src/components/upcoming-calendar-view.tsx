@@ -28,7 +28,9 @@ import {
   type UpcomingFilterId as FilterId,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
-import { UpcomingAgenda, UpcomingForYou, UpcomingWeekGrid } from "./upcoming-calendar-modes";
+import { UpcomingAgenda } from "./upcoming-agenda";
+import { UpcomingForYou } from "./upcoming-for-you";
+import { UpcomingWeekGrid } from "./upcoming-week-grid";
 import { UpcomingDaySheet, UpcomingDetailSheet, UpcomingOverflowSheet } from "./upcoming-calendar-sheets";
 import styles from "./upcoming-calendar-view.module.css";
 
