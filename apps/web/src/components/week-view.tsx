@@ -1,12 +1,10 @@
 "use client";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { Check } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
-  layoutOverlappingEntries,
   layoutTimedEntry,
   moveCalendarRange,
   resizeCalendarRange,
@@ -20,13 +18,9 @@ import {
   saveWholeDay,
 } from "@/lib/planning/week-view-preferences";
 import {
-  classTaskCalendarLabel,
-  hourLabel,
   sessionStatusLabel,
-  taskCalendarLabel,
 } from "@/lib/planning/week-view-presentation";
 import {
-  calendarCategory,
   isClassEvent,
   type CalendarEventEntry,
   type WeekEntry,
@@ -37,6 +31,7 @@ import { deriveWeekViewData } from "@/lib/planning/week-view-derived-data";
 import { useWeekUpcomingOverlay } from "@/lib/planning/use-week-upcoming-overlay";
 import { useWeekViewEnvironment } from "@/lib/planning/use-week-view-environment";
 import { WeekCalendarRails } from "./week-calendar-rails";
+import { WeekCalendarTimeline } from "./week-calendar-timeline";
 import { WeekDayAgenda } from "./week-day-agenda";
 import { WeekDiscoveryPanel } from "./week-discovery-panel";
 import { WeekMonthView } from "./week-month-view";
@@ -739,9 +734,6 @@ export function WeekView({
     }
   }
 
-  const todayIndex = days.findIndex((day) => isSameLocalDay(day, now));
-  const nowTopInRail = todayIndex >= 0 ? currentTimeTop(now, visibleWindow, hourHeight) : null;
-
   return (
     <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-phone-calendar-view={phoneCalendarView} data-outlook-calendar="true" data-calendar-scale={calendarScale} data-week-direction={weekDirection ?? undefined}>
       <WeekViewToolbar
@@ -835,193 +827,46 @@ export function WeekView({
             onToggleExpandedDay={(dayKey) => setExpandedAllDayDay((current) => current === dayKey ? null : dayKey)}
           />
 
-          <div ref={timelineScroll} className={weekStyles.timelineScroll} onScroll={() => eventPreview && setEventPreview(null)}>
-            <div ref={timelineRoot} className={weekStyles.timeline} style={{ height: timelineHeight, "--week-hour-height": hourHeight + "px" } as CSSProperties}>
-              <div className={weekStyles.timeRail} aria-hidden="true">
-                {visibleWindow.hours.map((hour, index) => <span key={hour} style={{ top: index * hourHeight }}>{hourLabel(hour, preferences)}</span>)}
-                {nowTopInRail !== null && <strong className={weekStyles.nowTimeLabel} style={{ top: nowTopInRail }}>{formatTime(now, preferences.timeFormat)}</strong>}
-              </div>
-              <div ref={dayColumns} className={weekStyles.dayColumns}>
-                {days.map((day, index) => {
-                  const timedEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
-                  const hiddenEarlierCount = timedEntries.filter((entry) => {
-                    const endMinute = entry.end.toDateString() === entry.start.toDateString()
-                      ? entry.end.getHours() * 60 + entry.end.getMinutes()
-                      : 24 * 60;
-                    return endMinute <= visibleWindow.startMinute;
-                  }).length;
-                  const hiddenLaterCount = timedEntries.filter((entry) => (
-                    entry.start.getHours() * 60 + entry.start.getMinutes() >= visibleWindow.endMinute
-                  )).length;
-                  const nowTop = isSameLocalDay(day, now) ? currentTimeTop(now, visibleWindow, hourHeight) : null;
-                  return (
-                    <div
-                      className={weekStyles.dayColumn}
-                      data-selected={index === selectedDayIndex}
-                      data-today={isSameLocalDay(day, now)}
-                      data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
-                      data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
-                      data-focused={focusedDayIndex === index || undefined}
-                      key={day.toISOString()}
-                      style={{ height: timelineHeight }}
-                      onPointerDown={(event) => startSlotPress(event, day)}
-                      onPointerMove={moveSlotPress}
-                      onPointerUp={finishSlotPress}
-                      onPointerCancel={cancelSlotPress}
-                      onDoubleClick={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        createAtSlot(day, event.currentTarget, event.clientY);
-                      }}
-                      aria-label={`${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })} timeline. Click and drag, double-click, or touch and hold empty time to add an event.`}
-                    >
-                      {hiddenEarlierCount > 0 && (
-                        <button
-                          type="button"
-                          className="lifeos-outlook-overflow-badge"
-                          data-position="earlier"
-                          onPointerDown={(event) => event.stopPropagation()}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setWholeDay(true);
-                            autoScrolledWeek.current = null;
-                          }}
-                          aria-label={`Show ${hiddenEarlierCount} earlier calendar item${hiddenEarlierCount === 1 ? "" : "s"}`}
-                        >
-                          ↑ {hiddenEarlierCount} earlier
-                        </button>
-                      )}
-                      {hiddenLaterCount > 0 && (
-                        <button
-                          type="button"
-                          className="lifeos-outlook-overflow-badge"
-                          data-position="later"
-                          onPointerDown={(event) => event.stopPropagation()}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setWholeDay(true);
-                            autoScrolledWeek.current = null;
-                          }}
-                          aria-label={`Show ${hiddenLaterCount} later calendar item${hiddenLaterCount === 1 ? "" : "s"}`}
-                        >
-                          {hiddenLaterCount} later ↓
-                        </button>
-                      )}
-                      {nowTop !== null && <div className={weekStyles.nowLine} style={{ top: nowTop }} aria-label={`Current time ${formatTime(now, preferences.timeFormat)}`}><span /></div>}
-                      {slotDraft?.dayKey === day.toDateString() && <div className={weekStyles.slotCreateDraft} style={{ top: slotDraft.top, height: slotDraft.height }} aria-live="polite"><strong>New event</strong><span>{formatTime(slotDraft.start, preferences.timeFormat)}–{formatTime(slotDraft.end, preferences.timeFormat)}</span></div>}
-                      {layoutOverlappingEntries(timedEntries).map(({ entry, lane, laneCount }) => {
-                        const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow, hourHeight);
-                        if (!layout) return null;
-                        const laneOffset = Math.min(lane, 3) * 7;
-                        const laneWidth = 100 / laneCount;
-                        const desktopPosition = desktopCalendarLayout && laneCount > 1
-                          ? { left: `calc(${lane * laneWidth}% + 3px)`, width: `calc(${laneWidth}% - 6px)` }
-                          : { left: `${4 + laneOffset}%`, width: `${92 - laneOffset}%` };
-                        const directManipulation = entry.kind === "event" && Boolean(onRescheduleEvent) && !entry.recurring && !isClassEvent(entry);
-                        const showTime = !desktopCalendarLayout || laneCount <= 2 || layout.height >= 80;
-                        const showCategory = layout.height >= 54 && (!desktopCalendarLayout || laneCount === 1);
-                        const classTasks = entry.kind === "event" && isClassEvent(entry) ? classTasksByEntry.get(entry.key) ?? [] : [];
-                        const visibleClassTasks = classTasks.slice(0, 3);
-                        const hiddenClassTasks = Math.max(0, classTasks.length - visibleClassTasks.length);
-                        return (
-                          <Fragment key={entry.key}>
-                            <button
-                              type="button"
-                              className={`${weekStyles.timedEvent} ${entry.kind === "event" ? "week-native-event" : ""}`}
-                              data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
-                              data-calendar-task={entry.kind === "work" || undefined}
-                              data-type={entry.schedulingType}
-                              data-status={entry.kind === "work" ? entry.status : undefined}
-                              data-direct-manipulation={directManipulation || undefined}
-                              data-saving={entry.kind === "event" && savingEventId === entry.eventId || undefined}
-                              data-clipped-start={layout.startsBeforeWindow}
-                              data-clipped-end={layout.endsAfterWindow}
-                              data-has-class-tasks={classTasks.length > 0 || undefined}
-                              style={{ top: layout.top, height: layout.height, ...desktopPosition, zIndex: 2 + lane }}
-                              title={`${entry.title} · ${formatTime(entry.start, preferences.timeFormat)}–${formatTime(entry.end, preferences.timeFormat)}`}
-                              onPointerDown={(event) => entry.kind === "event" && beginEventGesture(event, entry, index, "move")}
-                              onPointerMove={moveEventGesture}
-                              onPointerUp={finishEventGesture}
-                              onPointerCancel={cancelEventGesture}
-                              onClick={(event) => entry.kind === "event" ? previewEvent(entry) : onEditTask?.(entry.taskId)}
-                            >
-                              <strong>{entry.title}</strong>
-                              {showTime && <span>{formatTime(entry.start, preferences.timeFormat)}–{formatTime(entry.end, preferences.timeFormat)}</span>}
-                              {showCategory && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
-                              {directManipulation && (
-                                <i
-                                  className="week-native-resize-handle"
-                                  aria-hidden="true"
-                                  onPointerDown={(event) => {
-                                    event.stopPropagation();
-                                    beginEventGesture(event, entry, index, "resize");
-                                  }}
-                                  onPointerMove={moveEventGesture}
-                                  onPointerUp={finishEventGesture}
-                                  onPointerCancel={cancelEventGesture}
-                                />
-                              )}
-                            </button>
-                            {entry.kind === "event" && classTasks.length > 0 && (
-                              <div
-                                className={weekStyles.classTaskStack}
-                                style={{
-                                  top: layout.top + Math.max(layout.height, 26) + 2,
-                                  ...desktopPosition,
-                                  zIndex: 8 + lane,
-                                }}
-                                data-class-task-count={classTasks.length}
-                                onPointerDown={(event) => event.stopPropagation()}
-                                onDoubleClick={(event) => event.stopPropagation()}
-                              >
-                                {visibleClassTasks.map((task) => (
-                                  <div className={weekStyles.classTaskChild} key={task.id} data-overdue={taskCalendarLabel(task, now) === "Overdue" || undefined}>
-                                    <button
-                                      type="button"
-                                      className={weekStyles.classTaskChildCheck}
-                                      disabled={!onToggleTask || savingTaskId === task.id}
-                                      onClick={() => void completeCalendarTask(task.id)}
-                                      aria-label={`Mark ${task.title} complete`}
-                                    >
-                                      {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={10} />}
-                                    </button>
-                                    <button type="button" className={weekStyles.classTaskChildBody} onClick={() => onEditTask?.(task.id)} title={task.title}>
-                                      <strong>{task.title}</strong>
-                                      {classTaskCalendarLabel(task, now) && <span>{classTaskCalendarLabel(task, now)}</span>}
-                                    </button>
-                                  </div>
-                                ))}
-                                {hiddenClassTasks > 0 && (
-                                  <button
-                                    type="button"
-                                    className={weekStyles.classTaskMore}
-                                    onClick={(event) => previewEvent(entry)}
-                                  >
-                                    +{hiddenClassTasks} more
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </Fragment>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {eventDraft && (
-                <div
-                  className="week-native-drag-ghost"
-                  data-mode={eventDraft.mode}
-                  style={{ left: eventDraft.left, top: eventDraft.top, width: eventDraft.width, height: eventDraft.height }}
-                  aria-live="polite"
-                >
-                  <strong>{eventDraft.title}</strong>
-                  <span>{formatTime(eventDraft.start, preferences.timeFormat)}–{formatTime(eventDraft.end, preferences.timeFormat)}</span>
-                </div>
-              )}
-            </div>
-          </div>
+          <WeekCalendarTimeline
+            timelineScrollRef={timelineScroll}
+            timelineRootRef={timelineRoot}
+            dayColumnsRef={dayColumns}
+            timelineHeight={timelineHeight}
+            hourHeight={hourHeight}
+            visibleWindow={visibleWindow}
+            days={days}
+            now={now}
+            selectedDayIndex={selectedDayIndex}
+            focusedDayIndex={focusedDayIndex}
+            desktopCalendarLayout={desktopCalendarLayout}
+            visibleEntriesByDay={visibleEntriesByDay}
+            classTasksByEntry={classTasksByEntry}
+            slotDraft={slotDraft}
+            eventDraft={eventDraft}
+            savingEventId={savingEventId}
+            savingTaskId={savingTaskId}
+            timeFormat={preferences.timeFormat}
+            preferences={preferences}
+            canToggleTask={Boolean(onToggleTask)}
+            canRescheduleEvent={Boolean(onRescheduleEvent)}
+            onScroll={() => eventPreview && setEventPreview(null)}
+            onSlotPointerDown={startSlotPress}
+            onSlotPointerMove={moveSlotPress}
+            onSlotPointerUp={finishSlotPress}
+            onSlotPointerCancel={cancelSlotPress}
+            onCreateAtSlot={createAtSlot}
+            onShowWholeDay={() => {
+              setWholeDay(true);
+              autoScrolledWeek.current = null;
+            }}
+            onStartEventGesture={beginEventGesture}
+            onMoveEventGesture={moveEventGesture}
+            onFinishEventGesture={finishEventGesture}
+            onCancelEventGesture={cancelEventGesture}
+            onPreviewEvent={previewEvent}
+            onEditTask={onEditTask}
+            onCompleteTask={completeCalendarTask}
+          />
 
           <WeekDayAgenda
             selectedDay={selectedDay}
