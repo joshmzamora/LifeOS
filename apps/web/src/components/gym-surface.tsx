@@ -19,19 +19,15 @@ import {
 } from "react";
 import {
   allGymExercises,
-  completedSetCount,
   createGymSet,
   createQuickWorkout,
   createWorkoutExercise,
   createWorkoutFromRoutine,
   distanceMeters,
   exerciseRecords,
-  formatWorkoutDuration,
   latestExercisePerformance,
   loadGymState,
   saveGymState,
-  workoutDurationMinutes,
-  workoutVolume,
   workoutsInLastDays,
   type ActiveGymWorkout,
   type GymExerciseDefinition,
@@ -43,7 +39,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
-import { GymActiveExerciseCard } from "@/components/gym-active-exercise-card";
+import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
 import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
 import {
@@ -53,7 +49,6 @@ import {
   previousRoutineLog,
   previousSet,
   roundWeight,
-  secondsLabel,
   setType,
 } from "@/lib/gym/gym-surface-helpers";
 import styles from "./gym-surface.module.css";
@@ -765,112 +760,68 @@ export function GymSurface({
 
   if (active) {
     return (
-      <section className={styles.shell} aria-label="Active workout">
-        <header className={styles.sessionTopBar}>
-          <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
-          <div className={styles.sessionTitle}>
-            <input aria-label="Workout name" value={active.name} onChange={(event) => updateActive((workout) => ({ ...workout, name: event.target.value }))} />
-            <span>{formatWorkoutDuration(workoutDurationMinutes(active, clock))} · {completedSetCount(active)} sets</span>
-          </div>
-          <button type="button" className={styles.finishTop} onClick={completeWorkout}>Finish</button>
-        </header>
-
-        <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
-          <div className={styles.sessionMeta}>
-            <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>
-            <span className={styles.swipeHint}>Swipe set → done · ← delete</span>
-            <button type="button" onClick={discardWorkout}><Trash2 size={14} aria-hidden="true" />Discard</button>
-          </div>
-
-          <div className={styles.exerciseStack}>
-            {active.exercises.map((exercise, exerciseIndex) => (
-              <GymActiveExerciseCard
-                key={exercise.id}
-                exercise={exercise}
-                exerciseIndex={exerciseIndex}
-                groupLabel={supersetLabel(exercise.supersetGroup)}
-                muscleLabel={library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}
-                unit={state.unit}
-                history={state.history}
-                swipeOffsets={swipeOffsets}
-                focusedSetId={focusedSet?.setId ?? null}
-                weightStep={weightStep}
-                onOpenActions={setExerciseMenuId}
-                onPointerDown={onSetPointerDown}
-                onPointerMove={onSetPointerMove}
-                onPointerFinish={finishSetSwipe}
-                onCycleSetType={cycleSetType}
-                onFillPrevious={fillPrevious}
-                onRegisterInput={(setId, field, node) => { inputRefs.current[`${setId}-${field}`] = node; }}
-                onFocusSet={(setId, setIndex) => setFocusedSet({ exerciseId: exercise.id, setId, setIndex })}
-                onUpdateSet={updateSet}
-                onInputKey={onSetInputKey}
-                onCompleteSet={completeSet}
-                onAdjustWeight={adjustWeight}
-                onOpenPlate={openPlateCalculator}
-                onAddSet={addSet}
-                onNotesChange={(notes) => updateActive((workout) => ({
-                  ...workout,
-                  exercises: workout.exercises.map((item) => item.id === exercise.id ? { ...item, notes } : item),
-                }))}
-              />
-            ))}
-          </div>
-
-          <button type="button" className={styles.addExercise} onClick={() => openExercisePicker({ kind: "workout" })}><Plus size={18} aria-hidden="true" />Add exercise</button>
-
-          <label className={styles.workoutNotes}>
-            <span>Workout notes</span>
-            <textarea value={active.notes} placeholder="Add note" onChange={(event) => updateActive((workout) => ({ ...workout, notes: event.target.value }))} />
-          </label>
-        </main>
-
-        {active.restEndsAt && (
-          <aside className={styles.restDock} data-done={restRemaining === 0}>
-            <div><Clock3 size={16} aria-hidden="true" /><strong>{restRemaining > 0 ? secondsLabel(restRemaining) : "Ready"}</strong></div>
-            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) - 15_000) }))}>−15</button>
-            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}>Skip</button>
-            <button type="button" onClick={() => updateActive((workout) => ({ ...workout, restEndsAt: (workout.restEndsAt ?? Date.now()) + 15_000 }))}>+15</button>
-          </aside>
-        )}
-
-        {prToast && <div className={styles.prToast}><Trophy size={17} /><span><strong>New PR</strong><small>{prToast}</small></span></div>}
-        {exerciseTarget && (
-          <GymExercisePicker
-            query={exerciseQuery}
-            exercises={filteredExercises}
-            library={library}
-            onQuery={setExerciseQuery}
-            onClose={() => setExerciseTarget(null)}
-            onSelect={addExerciseToTarget}
-            onCreate={createCustomExercise}
-          />
-        )}
-        {active && exerciseMenuId && (
-          <GymExerciseActionSheet
-            active={active}
-            exerciseId={exerciseMenuId}
-            onClose={() => setExerciseMenuId(null)}
-            onMove={moveExercise}
-            onToggleSuperset={toggleSupersetWithNext}
-            onOpenPlate={openPlateForExercise}
-            onRemove={removeWorkoutExercise}
-          />
-        )}
-        {plateCalc && (
-          <GymPlateCalculator
-            value={plateCalc}
-            unit={state.unit}
-            onTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
-            onBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
-            onClose={() => setPlateCalc(null)}
-            onUse={() => {
-              updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
-              setPlateCalc(null);
-            }}
-          />
-        )}
-      </section>
+      <GymActiveWorkoutView
+        active={active}
+        state={state}
+        clock={clock}
+        restRemaining={restRemaining}
+        prToast={prToast}
+        library={library}
+        swipeOffsets={swipeOffsets}
+        focusedSetId={focusedSet?.setId ?? null}
+        weightStep={weightStep}
+        onClose={() => setOpen(false)}
+        onRename={(name) => updateActive((workout) => ({ ...workout, name }))}
+        onFinish={completeWorkout}
+        onDiscard={discardWorkout}
+        onOpenActions={setExerciseMenuId}
+        onPointerDown={onSetPointerDown}
+        onPointerMove={onSetPointerMove}
+        onPointerFinish={finishSetSwipe}
+        onCycleSetType={cycleSetType}
+        onFillPrevious={fillPrevious}
+        onRegisterInput={(setId, field, node) => { inputRefs.current[`${setId}-${field}`] = node; }}
+        onFocusSet={(exerciseId, setId, setIndex) => setFocusedSet({ exerciseId, setId, setIndex })}
+        onUpdateSet={updateSet}
+        onInputKey={onSetInputKey}
+        onCompleteSet={completeSet}
+        onAdjustWeight={adjustWeight}
+        onOpenPlate={openPlateCalculator}
+        onAddSet={addSet}
+        onExerciseNotes={(exerciseId, notes) => updateActive((workout) => ({
+          ...workout,
+          exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item),
+        }))}
+        onAddExercise={() => openExercisePicker({ kind: "workout" })}
+        onWorkoutNotes={(notes) => updateActive((workout) => ({ ...workout, notes }))}
+        onRestAdjust={(seconds) => updateActive((workout) => ({
+          ...workout,
+          restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) + seconds * 1_000),
+        }))}
+        onSkipRest={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}
+        exerciseTarget={exerciseTarget}
+        exerciseQuery={exerciseQuery}
+        filteredExercises={filteredExercises}
+        onExerciseQuery={setExerciseQuery}
+        onCloseExercisePicker={() => setExerciseTarget(null)}
+        onSelectExercise={addExerciseToTarget}
+        onCreateExercise={createCustomExercise}
+        exerciseMenuId={exerciseMenuId}
+        onCloseExerciseMenu={() => setExerciseMenuId(null)}
+        onMoveExercise={moveExercise}
+        onToggleSuperset={toggleSupersetWithNext}
+        onOpenPlateForExercise={openPlateForExercise}
+        onRemoveExercise={removeWorkoutExercise}
+        plateCalc={plateCalc}
+        onPlateTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
+        onPlateBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
+        onClosePlate={() => setPlateCalc(null)}
+        onUsePlate={() => {
+          if (!plateCalc) return;
+          updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
+          setPlateCalc(null);
+        }}
+      />
     );
   }
 
