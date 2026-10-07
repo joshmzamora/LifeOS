@@ -6,6 +6,7 @@ import { Clock3, Ellipsis, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TodoTaskActions } from "@/components/todo-task-actions";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
+import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
@@ -347,6 +348,14 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const activeLabel = listOptions.find(option => option.value === selectedList)!.label;
   const activeListRemovable = selectedList.startsWith("personal:") || customCourses.some(course => `academic:${course.id}` === selectedList);
   const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 && (showAllLists || selectedList === `academic:${course.id}`));
+  const personalGroups = personalLists.map((name) => {
+    const list = personalTodoList(name);
+    return { name, list, items: todoTasksInList(taskModel, list) };
+  });
+  const courseGroups = visibleCourses.map((course) => {
+    const list = `academic:${course.id}` as TodoList;
+    return { course, list, items: taskModel.academic.get(course.id) ?? [] };
+  });
   const actionsTask = selectedTask ? tasksById.get(selectedTask.id) ?? selectedTask : null;
   const taskListProps = {
     plannedTaskIds,
@@ -427,82 +436,18 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
       {message && <div className={styles.message} role="status"><span>{message}</span>{undoAvailable ? <button type="button" onClick={() => void undoLastDelete()}>Undo</button> : null}</div>}
 
       <Activity mode={tab === "tasks" ? "visible" : "hidden"}>
-        <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
-          {todoTasksInList(taskModel, selectedList).length === 0 && !showAllLists && <p className={styles.completedEmpty}>No tasks in {activeLabel}.</p>}
-          {personalTasks.length > 0 && (showAllLists || selectedList === "personal") && <section
-            className={styles.personalSection}
-            onDragOver={event => { if (draggingId) event.preventDefault(); }}
-            onDrop={event => {
-              event.preventDefault();
-              const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
-              if (draggedId) void moveTask(draggedId, "personal");
-            }}
-          >
-            <div className={styles.groupHeading}>
-              <button className={styles.listHeading} type="button" onClick={() => focusComposer("personal")}>Personal</button>
-              <small>{personalTasks.length}</small>
-            </div>
-            <SimpleTodoTaskList items={personalTasks} list="personal" {...taskListProps} />
-          </section>}
-
-          {personalLists.map(name => {
-            const list = personalTodoList(name);
-            const items = todoTasksInList(taskModel, list);
-            if (items.length === 0 || (!showAllLists && selectedList !== list)) return null;
-            return (
-              <section className={styles.personalSection} key={list} aria-label={`${name} list`}
-                onDragOver={event => { if (draggingId) event.preventDefault(); }}
-                onDrop={event => {
-                  event.preventDefault();
-                  const id = draggingId ?? event.dataTransfer.getData("text/plain");
-                  if (id) void moveTask(id, list);
-                }}>
-                <div className={styles.groupHeading}>
-                  <button className={styles.listHeading} type="button" onClick={() => focusComposer(list)}>{name}</button><small>{items.length}</small>
-                </div>
-                <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
-              </section>
-            );
-          })}
-
-          {visibleCourses.length > 0 && <section className={styles.academicBlock}>
-            <div className={styles.academicDocument}>
-              {visibleCourses.map(course => {
-                const list = `academic:${course.id}` as const;
-                const courseTasks = taskModel.academic.get(course.id) ?? [];
-                const remaining = courseTasks.length;
-                const active = activeList === list;
-                return (
-                  <section
-                    key={course.id}
-                    className={styles.section}
-                    data-active={active}
-                    data-empty={remaining === 0}
-                    onDragOver={event => { if (draggingId) event.preventDefault(); }}
-                    onDrop={event => {
-                      event.preventDefault();
-                      const draggedId = draggingId ?? event.dataTransfer.getData("text/plain");
-                      if (draggedId) void moveTask(draggedId, list);
-                    }}
-                  >
-                    <div className={styles.courseHeadingRow}>
-                      <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => focusComposer(list)}>
-                        <span className={styles.courseLabel}>
-                          <strong>{course.code}</strong>
-                          {course.title !== course.code ? <small>{course.title}</small> : null}
-                        </span>
-                        {remaining > 0 ? <span className={styles.sectionCount} aria-label={`${remaining} open tasks`}>{remaining}</span> : null}
-                      </button>
-                    </div>
-                    <div className={styles.nestedList}>
-                      <SimpleTodoTaskList items={courseTasks} list={list} {...taskListProps} />
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          </section>}
-        </main>
+        <SimpleTodoTaskDocument
+          personalTasks={personalTasks}
+          personalGroups={personalGroups}
+          courseGroups={courseGroups}
+          selectedList={selectedList}
+          activeLabel={activeLabel}
+          showAllLists={showAllLists}
+          draggingId={draggingId}
+          onFocusList={focusComposer}
+          onMoveTask={moveTask}
+          taskListProps={taskListProps}
+        />
       </Activity>
 
       {tab === "completed" && (

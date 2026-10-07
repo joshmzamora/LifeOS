@@ -18,7 +18,7 @@ function dueLabel(task: Task): string | null {
   return displayDate(due);
 }
 
-interface SimpleTodoTaskListProps {
+export interface SimpleTodoTaskListProps {
   items: Task[];
   list?: TodoList;
   plannedTaskIds: Set<string>;
