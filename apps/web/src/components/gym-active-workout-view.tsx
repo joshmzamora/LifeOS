@@ -153,7 +153,7 @@ export function GymActiveWorkoutView({
               key={exercise.id}
               exercise={exercise}
               exerciseIndex={exerciseIndex}
-              groupLabel={supersetLabel(exercise.supersetGroup)}
+              groupLabel={supersetLabel(active, exercise.supersetGroup)}
               muscleLabel={library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}
               unit={state.unit}
               history={state.history}

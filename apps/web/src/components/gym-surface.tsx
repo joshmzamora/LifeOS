@@ -41,7 +41,7 @@ import {
 import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
-import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
+import { GymExercisePicker } from "@/components/gym-overlays";
 import {
   convertExercise,
   finishLog,
@@ -508,12 +508,7 @@ export function GymSurface({
     navigator.vibrate?.(30);
   };
 
-  const supersetLabel = (group: string | undefined): string | null => {
-    if (!group || !active) return null;
-    const groups = [...new Set(active.exercises.map((exercise) => exercise.supersetGroup).filter((value): value is string => Boolean(value)))];
-    const index = groups.indexOf(group);
-    return index >= 0 ? `Superset ${String.fromCharCode(65 + index)}` : "Superset";
-  };
+
 
   const openPlateCalculator = (exerciseId: string, setId: string) => {
     const exercise = active?.exercises.find((item) => item.id === exerciseId);
