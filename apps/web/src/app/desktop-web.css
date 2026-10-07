@@ -1298,7 +1298,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   }
 
   html[data-lifeos-desktop-web="true"] .unified-more-list > button,
-  html[data-lifeos-desktop-web="true"] [data-roommates-view="true"] [class*="compare"],
+  html[data-lifeos-desktop-web="true"] [data-roommates-view="true"] > main[role="tabpanel"][class*="compare"],
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] [class*="recommendationCard"],
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] [class*="summaryStrip"],
   html[data-lifeos-desktop-web="true"] [data-upcoming-view="true"] [class*="compactList"] {

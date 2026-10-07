@@ -1921,7 +1921,7 @@
   }
 
   html body .app-shell .unified-more-list > button,
-  html body .app-shell [data-roommates-view="true"] [class*="compare"],
+  html body .app-shell [data-roommates-view="true"] > main[role="tabpanel"][class*="compare"],
   html body .app-shell [data-upcoming-view="true"] [class*="recommendationCard"],
   html body .app-shell [data-upcoming-view="true"] [class*="summaryStrip"],
   html body .app-shell [data-upcoming-view="true"] [class*="compactList"] {

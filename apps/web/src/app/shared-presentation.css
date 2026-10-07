@@ -9,7 +9,7 @@
   --lifeos-sidebar-width: 196px;
   --lifeos-page-gutter: clamp(20px, 2.5vw, 36px);
   --lifeos-content-width: 1280px;
-  --lifeos-title-size: clamp(38px, 4vw, 44px);
+  --lifeos-title-size: 30px;
   --lifeos-control-height: 44px;
   --lifeos-radius: 12px;
   --lifeos-on-accent: #000;
