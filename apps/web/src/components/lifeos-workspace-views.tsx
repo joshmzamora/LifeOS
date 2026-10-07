@@ -29,6 +29,7 @@ interface LifeOSWorkspaceViewsProps {
   onChangeWeekAnchor(date: Date): void;
   onSelectFromWeek(date: Date): void;
   onAddOnDate(date: Date, durationMinutes?: number): void;
+  onAddTask(): void;
   onCreateClassTask(classTitle: string, taskTitle: string, dueDate?: string): Promise<void>;
   onAddUpcomingEvent(event: UtdEventCandidate): Promise<void>;
   onChangeView(view: AppView): void;
@@ -60,6 +61,7 @@ export function LifeOSWorkspaceViews({
   onChangeWeekAnchor,
   onSelectFromWeek,
   onAddOnDate,
+  onAddTask,
   onCreateClassTask,
   onAddUpcomingEvent,
   onChangeView,
@@ -83,7 +85,7 @@ export function LifeOSWorkspaceViews({
             onChangeAnchor={onChangeWeekAnchor}
             onSelectDate={onSelectFromWeek}
             onAddOnDate={onAddOnDate}
-            onAddTask={() => onChangeView("todo")}
+            onAddTask={onAddTask}
             onCreateClassTask={onCreateClassTask}
             onAddUpcomingEvent={onAddUpcomingEvent}
             onOpenTasks={() => onChangeView("todo")}
@@ -105,7 +107,7 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={() => onChangeView("todo")} />
+          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} />
         </Activity>
       )}
 
