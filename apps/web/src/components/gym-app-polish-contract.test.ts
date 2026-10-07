@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("Gym app presentation", () => {
-  it("uses the dedicated all-device gym polish layer", () => {
-    const wrapper = read("./gym-surface-without-location-auto-find.tsx");
+  it("uses the dedicated all-device gym polish layer from the embedded owner", () => {
+    const wrapper = read("./embedded-gym-surface.tsx");
     const css = read("./gym-app-polish.module.css");
 
     expect(wrapper).toContain('import appStyles from "./gym-app-polish.module.css";');

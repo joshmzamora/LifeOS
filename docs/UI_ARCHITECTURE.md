@@ -17,7 +17,7 @@ Visited views use React `Activity` to retain their state while hidden. Do not cr
 - To Do: `simple-todo-view.tsx` owns list navigation and task actions; `todo-task-composer.tsx` owns one shared add bar, per-destination drafts, and submission feedback; `lib/todos/todo-draft.ts` validates multiline input and preserves the unsaved suffix after partial failure. Model, migration, offline storage, and sync remain separate layers documented in the README. Named personal lists use `personal:<encoded name>` task markers and recover populated list names from synced tasks; empty list names are profile-scoped local preferences. Existing Personal and academic markers keep their meaning.
 - Roommates: `roommates-view.tsx`, `chore-board.tsx`, and the Calendar comparison components.
 - UTD: `utd-hub.tsx` owns the Gym/Hours/Dining tabs, history, retained panels, and per-tab scroll positions. `utd-campus-panel.tsx` owns the cached campus data and the feature panels. Dining is the default tab.
-- Gym logging: `gym-surface.tsx` and `lib/gym/`. The location guard preserves saved coordinates while disabling automatic opening.
+- Gym logging: `gym-surface.tsx` and `lib/gym/`. `embedded-gym-surface.tsx` disables location settings and geofence auto-open explicitly for the embedded UTD surface without mutating saved coordinates.
 - Profiles and Settings: `mobile-profiles-surface.tsx` and `settings-view.tsx`.
 
 The old four-part standalone shell, My UTD home, Today, Inbox, Coordinator, Notes, and Plan Day UI are retired. Avoid routing work through their historical names or restoring them as compatibility layers.
@@ -35,7 +35,7 @@ The page imports feature presentation, shared presentation, `mobile-first.css`, 
 - `desktop-calendar-outlook-final.css`: desktop Calendar geometry.
 - `dark-theme.css`: theme tokens and theme-specific paint.
 - Component CSS modules: styles owned by a single component.
-- `trackers.css`, `gym-presentation.css`, `calendar-profile-compare.css`, `todo-mobile.css`, and `utd-campus.css`: cross-component feature presentation. Shared shell rules belong in `lifeos-ui.css`.
+- `trackers.css` and `utd-campus.css`: cross-component feature presentation. Calendar comparison, Gym, and To Do presentation belong in their component modules; shared shell rules belong in `lifeos-ui.css`.
 
 The `utd-campus-*` DOM class names remain in the embedded campus panels so existing live geometry keeps its established cascade. They do not indicate a second navigation implementation.
 
@@ -43,7 +43,7 @@ Before adding global CSS, check the component module and existing feature owner.
 
 ## Native behavior
 
-`layout.tsx` owns standalone detection and the shared sheet drag-dismiss script. `native-app-chrome.tsx` owns keyboard/viewport state and native runtime gestures. Calendar gestures and next-up behavior have their own mounted components.
+`layout.tsx` owns standalone detection and mounts the native interaction components. `native-sheet-gestures.tsx` owns sheet drag-dismiss behavior. `native-app-chrome.tsx` owns keyboard/viewport state and native back/task gestures; their presentation lives in `mobile-first.css`. Calendar gestures and next-up behavior have their own mounted components.
 
 Browser caches are recovery/offline conveniences. Cloudflare Durable Objects remain authoritative. Profile storage keys, import markers, tombstones, and recovery paths must not be renamed or deleted as cosmetic cleanup.
 

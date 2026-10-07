@@ -25,7 +25,7 @@ import {
   readClientViewSnapshot,
 } from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningDayId, type UtdDiningDaySchedule, type UtdDiningLocation, type UtdDiningMenuPeriod, type UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
-import { GymSurfaceWithoutLocationAutoFind } from "@/components/gym-surface-without-location-auto-find";
+import { EmbeddedGymSurface } from "@/components/embedded-gym-surface";
 import { matchesCampusPlace } from "@/lib/integrations/utd/place-search";
 import discovery from "./utd-discovery.module.css";
 
@@ -247,7 +247,7 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
           {part === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
         </section>
       </main>
-      <GymSurfaceWithoutLocationAutoFind />
+      <EmbeddedGymSurface />
     </div>
   );
 }

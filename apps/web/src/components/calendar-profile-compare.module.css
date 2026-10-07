@@ -644,9 +644,9 @@
 
 @media (max-width: 720px) {
   :global(html[data-lifeos-standalone="true"]) .action button {
-    width: 43px;
-    height: 43px;
-    min-height: 43px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -665,176 +665,81 @@
     height: 26px;
     stroke-width: 1.8;
   }
+}
 
-  :global(html[data-lifeos-standalone="true"]) .backdrop {
-    bottom: calc(72px + max(env(safe-area-inset-bottom), 7px));
-    background: rgba(0, 0, 0, .42);
-  }
+/* Comparison layout and touch behavior belong with the comparison component. */
+.panel[data-profile-count="1"] {
+  grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+}
 
-  :global(html[data-lifeos-standalone="true"]) .panel:not([data-fullscreen="true"]) {
-    --compare-bg: #111111;
-    --compare-surface: #1f1f1f;
-    --compare-surface-2: #181818;
-    --compare-ink: #f5f5f5;
-    --compare-muted: #9c9c9c;
-    --compare-line: #343434;
-    --compare-green: #5bd58a;
-    width: calc(100vw - 24px);
-    height: min(78dvh, 760px);
-    inset: auto auto calc(84px + max(env(safe-area-inset-bottom), 7px)) 50%;
-    border: 1px solid var(--compare-line);
-    border-radius: 20px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, .44);
-    transform: translateX(-50%);
-  }
+.panel[data-profile-count="2"],
+.panel[data-profile-count="3"] {
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+}
 
-  .panelHeader {
-    min-height: 82px;
-    padding: 14px 14px 12px;
-  }
+.panel[data-fullscreen="true"] {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
 
-  .panelHeader h2 {
-    font-size: 22px;
-  }
-
-  .panelHeader p {
-    max-width: 52vw;
-    overflow: hidden;
-    font-size: 10px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .fullscreenButton {
-    width: 38px;
-    min-height: 38px;
-    padding: 0;
-  }
-
-  .fullscreenButton span {
-    display: none;
-  }
-
-  .toolbar {
-    min-height: 54px;
-    padding: 8px 10px;
-  }
-
-  .dateControls button {
-    min-width: 34px;
-    min-height: 34px;
-    padding-inline: 8px;
-    font-size: 11px;
-  }
-
-  .peopleButton {
-    width: 36px;
-    min-height: 34px;
-    padding: 0;
-  }
-
-  .peopleButton span {
-    display: none;
-  }
-
-  .filter {
-    min-height: 34px;
-    padding-inline: 10px;
-    font-size: 10px;
-  }
-
-  .profilePicker {
-    position: fixed;
-    top: auto;
-    right: 12px;
-    bottom: calc(96px + max(env(safe-area-inset-bottom), 7px));
-    left: 12px;
-    width: auto;
-    max-height: 64dvh;
-    overflow: auto;
-    border-radius: 18px;
-  }
-
-  .timelineGrid {
-    min-width: 100%;
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-
-  .columns[data-count="1"] {
-    grid-template-columns: minmax(260px, 1fr);
-  }
-
-  .columns[data-count="2"] {
-    grid-template-columns: repeat(2, minmax(220px, 1fr));
-  }
-
-  .columns[data-count="3"] {
-    grid-template-columns: repeat(3, minmax(210px, 1fr));
-  }
-
-  .timeRail > span {
-    padding-right: 7px;
-    font-size: 9px;
-  }
-
-  .profileHeader {
-    height: 58px;
-    gap: 8px;
-    padding: 7px 8px;
-  }
-
-  .avatar {
-    width: 31px;
-    height: 31px;
-    font-size: 12px;
-  }
-
-  .profileHeader strong {
-    font-size: 12px;
-  }
-
-  .profileHeader small {
-    font-size: 8.5px;
-  }
-
-  .event {
-    width: calc(100% - 8px);
-    left: 4px;
-    padding: 5px 6px;
-    border-radius: 6px;
-  }
-
-  .event strong {
-    font-size: 10px;
-  }
-
-  .event span {
-    font-size: 8.5px;
-  }
-
-  .event small {
-    display: none;
+@supports not (height: 100dvh) {
+  .panel[data-fullscreen="true"] {
+    height: 100vh !important;
   }
 }
 
-@media (max-width: 390px) {
-  .toolbar {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 7px;
+.timeRail {
+  box-sizing: content-box;
+  padding-bottom: 64px;
+}
+
+.timeRail > span {
+  transform: translateY(58px) !important;
+}
+
+@media (max-width: 720px) {
+  :global(html[data-lifeos-standalone="true"]) .panel[data-fullscreen="true"] {
+    width: 100vw !important;
+    height: 100dvh !important;
+    inset: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
   }
 
-  .toolbarActions {
-    justify-content: flex-end;
+  .timeRail {
+    padding-bottom: 58px;
   }
 
-  .dateControls {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 36px 1fr 36px;
+  .timeRail > span {
+    transform: translateY(52px) !important;
   }
 
-  .timelineGrid {
-    grid-template-columns: 42px minmax(0, 1fr);
+  :global(html[data-lifeos-standalone="true"]) :is(
+    .action button,
+    .fullscreenButton,
+    .dateControls button,
+    .peopleButton,
+    .filter,
+    .profilePickerHeader > button,
+    .profilePickerFooter button,
+    .selectionHint
+  ) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* The dedicated mobile comparison owns the modal on phone widths.
+     Keep this component mounted only for its shared launcher. */
+  .panel[data-profile-count],
+  .backdrop {
+    display: none !important;
   }
 }

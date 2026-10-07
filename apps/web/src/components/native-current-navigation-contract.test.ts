@@ -28,10 +28,22 @@ describe("current mobile interaction contract", () => {
     expect(chrome).toContain("dataset.lifeosTaskCompleted");
   });
 
-  it("keeps the fallback mobile primary nav at five columns", () => {
-    const globals = read("../app/globals.css");
+  it("keeps the mobile primary nav at five columns in its canonical owner", () => {
+    const navigation = read("./navigation-simple.module.css");
+    const mobile = read("../app/mobile-first.css");
 
-    expect(globals).toContain(".mobile-nav-wrap .primary-nav{grid-template-columns:repeat(5,1fr);gap:2px}");
-    expect(globals).not.toContain(".mobile-nav-wrap .primary-nav{grid-template-columns:repeat(4,1fr);gap:2px}");
+    expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
+    expect(mobile).toContain(".mobile-nav-wrap");
+    expect(mobile).not.toContain("repeat(4, minmax(0, 1fr))");
+  });
+
+  it("keeps native interaction presentation in the mobile stylesheet", () => {
+    const chrome = read("./native-app-chrome.tsx");
+    const mobile = read("../app/mobile-first.css");
+
+    expect(chrome).not.toContain("RUNTIME_NATIVE_STYLES");
+    expect(chrome).not.toContain("data-lifeos-native-runtime");
+    expect(mobile).toContain(".lifeos-edge-back-indicator");
+    expect(mobile).toContain('[data-lifeos-task-row="true"]');
   });
 });

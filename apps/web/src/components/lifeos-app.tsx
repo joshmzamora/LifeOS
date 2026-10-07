@@ -532,12 +532,6 @@ export function LifeOSApp() {
         <Navigation activeView={activeView} onChange={changeActiveView} />
       </div>
 
-      {activeView !== "settings" && activeView !== "utd" && activeView !== "roommates" && activeView !== "more" && (
-        <button className="mobile-quick-add" type="button" aria-label="Add a new item" onClick={() => openAdd(activeView === "todo" ? "task" : "event")}>
-          <Plus aria-hidden="true" size={23} strokeWidth={2} />
-        </button>
-      )}
-
       {sheetOpen && (
         <AddItemSheet
           open

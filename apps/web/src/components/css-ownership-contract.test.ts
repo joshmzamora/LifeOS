@@ -30,9 +30,6 @@ describe("LifeOS CSS ownership", () => {
 
     for (const owner of [
       "trackers.css",
-      "gym-presentation.css",
-      "calendar-profile-compare.css",
-      "todo-mobile.css",
       "utd-campus.css",
     ]) {
       expect(page).toContain(`import "./${owner}";`);
@@ -43,12 +40,15 @@ describe("LifeOS CSS ownership", () => {
       "trackers-outlook.css",
       "gym-location-auto-find-disabled.css",
       "mobile-gym-accessibility.css",
+      "gym-presentation.css",
+      "calendar-profile-compare.css",
       "calendar-profile-compare-fullscreen.css",
       "calendar-profile-compare-time-align.css",
       "mobile-calendar-compare-accessibility.css",
       "mobile-calendar-compare-exclusive.css",
       "mobile-todo-breakpoint.css",
       "todo-minimal-mobile.css",
+      "todo-mobile.css",
       "four-part-lifeos.css",
       "unified-lifeos.css",
     ]) {

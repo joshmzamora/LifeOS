@@ -45,8 +45,7 @@ html[data-lifeos-theme="light"] .sidebar-add:hover {
   color: var(--paper);
 }
 
-html[data-lifeos-theme="light"] .sidebar-add,
-html[data-lifeos-theme="light"] .day-chip:hover {
+html[data-lifeos-theme="light"] .sidebar-add {
   background: var(--surface-raised);
 }
 
@@ -101,17 +100,11 @@ html[data-lifeos-theme="dark"] .sidebar-add:hover {
   color: var(--paper);
 }
 
-html[data-lifeos-theme="dark"] .sidebar-add,
-html[data-lifeos-theme="dark"] .day-chip:hover {
+html[data-lifeos-theme="dark"] .sidebar-add {
   background: var(--surface-raised);
 }
 
-html[data-lifeos-theme="dark"] .day-chip[data-selected="true"],
-html[data-lifeos-theme="dark"] .focus-strip,
-html[data-lifeos-theme="dark"] .section-heading,
-html[data-lifeos-theme="dark"] .settings-section,
-html[data-lifeos-theme="dark"] .timeline-item,
-html[data-lifeos-theme="dark"] .task-row {
+html[data-lifeos-theme="dark"] .settings-section {
   border-color: var(--line);
 }
 
@@ -147,7 +140,6 @@ html[data-lifeos-theme="dark"] [class*="backupActions"] button:not(:first-child)
   color: var(--ink) !important;
 }
 
-html[data-lifeos-theme="dark"] .architecture-notes > div,
 html[data-lifeos-theme="dark"] [class*="routineList"] > li,
 html[data-lifeos-theme="dark"] [class*="routineEmpty"] {
   border-color: var(--line) !important;
@@ -478,9 +470,6 @@ html[data-lifeos-theme="dark"] .dhw-period-tabs {
   }
 
   html[data-lifeos-desktop-web="true"] :is(
-    .focus-strip,
-    .timeline-section,
-    .task-section,
     .settings-section,
     .unified-more-list > button,
     [data-todo-list="true"],

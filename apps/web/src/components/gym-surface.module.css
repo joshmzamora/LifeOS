@@ -475,3 +475,7 @@
   .shell *::before,
   .shell *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+@media (max-width: 720px) {
+  .unitSwitch button { min-height: 44px; }
+}

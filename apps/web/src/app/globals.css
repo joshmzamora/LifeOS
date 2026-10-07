@@ -56,12 +56,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .view-header { min-height:74px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px; }
 .eyebrow { margin:0 0 5px;color:var(--ink-soft);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase; }
-.view-header h1,.onboarding h2,.focus-copy h2,.sheet-header h2,.quiet-empty h2 { margin:0;font-family:var(--display);font-weight:500;letter-spacing:-.035em; }
+.view-header h1,.sheet-header h2 { margin:0;font-family:var(--display);font-weight:500;letter-spacing:-.035em; }
 .view-header h1 { font-size:clamp(32px,4vw,46px);line-height:1; }
 
 /* Existing component styles continue to be supplied by the app's component CSS. */
 
-@media (max-width: 960px) { .sidebar{width:204px}.workspace{margin-left:204px;padding-inline:28px}.week-board{grid-template-columns:repeat(7,120px)}.onboarding{grid-template-columns:1fr;gap:35px}.onboarding-copy>p:last-child{margin-top:14px} }
+@media (max-width: 960px) { .sidebar{width:204px}.workspace{margin-left:204px;padding-inline:28px} }
 
 @media (max-width: 720px) {
   html { scroll-behavior: smooth; }

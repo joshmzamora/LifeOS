@@ -92,12 +92,6 @@
     transform: scale(.98);
   }
 
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
-    background: var(--surface-raised);
-    color: var(--ink);
-    box-shadow: inset 2px 0 0 var(--ink);
-  }
-
   html[data-lifeos-desktop-web="true"] .sidebar-add {
     order: 3;
     display: none;
@@ -286,76 +280,8 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   }
 
   /* ------------------------------------------------------------------- */
-  /* Today: same hierarchy as mobile, just with more breathing room      */
-  /* ------------------------------------------------------------------- */
-
-  html[data-lifeos-desktop-web="true"] .focus-strip,
-  html[data-lifeos-desktop-web="true"] .timeline-section,
-  html[data-lifeos-desktop-web="true"] .task-section {
-    border: 1px solid var(--lifeos-desktop-border);
-    border-radius: 18px;
-    background: var(--surface);
-    box-shadow: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] .focus-strip {
-    grid-template-columns: 82px minmax(0, 1fr);
-    gap: 15px;
-    margin: 0 0 16px;
-    padding: 17px 18px;
-    border-left: 4px solid var(--ink);
-  }
-
-  html[data-lifeos-desktop-web="true"] .focus-copy h2 {
-    color: var(--ink);
-    font-size: clamp(24px, 2.6vw, 31px);
-  }
-
-  html[data-lifeos-desktop-web="true"] .focus-copy p {
-    margin-top: 5px;
-    color: var(--ink-soft);
-    font-size: 11px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .timeline-section,
-  html[data-lifeos-desktop-web="true"] .task-section {
-    overflow: hidden;
-    margin-top: 14px;
-    padding: 16px 17px 10px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .section-heading {
-    margin-bottom: 2px;
-    padding-bottom: 10px;
-    border-color: var(--lifeos-desktop-border);
-  }
-
-  html[data-lifeos-desktop-web="true"] .timeline-item {
-    min-height: 66px;
-    grid-template-columns: 70px 17px minmax(0, 1fr);
-  }
-
-  html[data-lifeos-desktop-web="true"] .timeline-content {
-    min-height: 66px;
-    padding: 11px 4px 11px 12px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .timeline-content h3 {
-    color: var(--ink);
-    font-size: 14px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .task-list li {
-    min-height: 64px;
-  }
-
-  /* ------------------------------------------------------------------- */
   /* To Do: same pills, surfaces, and row treatment as mobile            */
   /* ------------------------------------------------------------------- */
-
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] {
-    max-width: 980px;
-  }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] > header {
     min-height: 82px;
@@ -378,19 +304,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 
   html[data-lifeos-desktop-web="true"] [data-todo-add="true"] > span {
     display: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
-    position: static;
-    display: grid;
-    gap: 10px;
-    margin: 0 0 20px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] {
@@ -420,13 +333,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button::after {
     display: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="filters"] button[data-active="true"] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
-    font-weight: 700;
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="tools"] {
@@ -564,11 +470,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   /* Week: same controls/colors as mobile, desktop width where useful    */
   /* ------------------------------------------------------------------- */
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] {
-    width: min(100%, 1180px);
-    gap: 10px;
-  }
-
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] > header {
     min-height: 82px;
     align-items: center;
@@ -628,43 +529,12 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     color: var(--ink);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="calendarShell"] {
-    overflow: hidden;
-    border: 1px solid var(--lifeos-desktop-border);
-    border-radius: 20px;
-    background: var(--surface);
-    box-shadow: none;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayStrip"] {
-    min-height: 86px;
-    gap: 8px;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--lifeos-desktop-border);
-    background: var(--paper);
-  }
-
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"] {
     min-height: 68px;
     border: 1px solid transparent;
     border-radius: 16px;
     color: var(--ink-soft);
     transition: background 120ms ease, color 120ms ease, border-color 120ms ease, transform 100ms ease;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"]:hover {
-    border-color: var(--lifeos-desktop-border);
-    background: var(--surface);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] * {
-    color: var(--paper);
   }
 
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timelineScroll"] {
@@ -685,10 +555,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     background: var(--surface);
   }
 
-  html[data-lifeos-desktop-web="true"] .settings-view {
-    max-width: 980px;
-  }
-
   html[data-lifeos-desktop-web="true"] .settings-section {
     margin-top: 14px;
     padding: 18px 20px;
@@ -700,20 +566,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 
   html[data-lifeos-desktop-web="true"] .settings-section:first-of-type {
     margin-top: 18px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes {
-    gap: 8px;
-    border: 0;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div,
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    min-height: 122px;
-    padding: 14px;
-    border: 1px solid var(--lifeos-desktop-border);
-    border-radius: 14px;
-    background: var(--paper);
   }
 
   /* ------------------------------------------------------------------- */
@@ -887,34 +739,9 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
  * using desktop width for hierarchy and scanning.
  */
 @media (min-width: 900px) {
-  html[data-lifeos-desktop-web="true"] .workspace {
-    padding: 26px clamp(30px, 3vw, 52px) 64px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .view,
-html[data-lifeos-desktop-web="true"] .error-banner,
-html[data-lifeos-desktop-web="true"] .connection-banner {
-    margin-left: 0;
-    margin-right: auto;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Today                                                               */
-  /* ------------------------------------------------------------------ */
-
-  /* One recommendation surface is enough on desktop. */
-
-  /* The desktop page already has Now + Tasks + Timeline. Do not repeat them. */
-
   /* ------------------------------------------------------------------ */
   /* To Do                                                               */
   /* ------------------------------------------------------------------ */
-
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] {
-    width: min(100%, 980px);
-    margin-left: 0;
-    margin-right: auto;
-  }
 
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
     display: flex;
@@ -968,53 +795,11 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     background: var(--lifeos-desktop-fill);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-todo-search="true"] input {
-    height: 38px;
-    font-size: 13px;
-  }
-
   html[data-lifeos-desktop-web="true"] [data-todo-sort="true"] {
     min-width: 108px;
     min-height: 40px;
     border-color: transparent;
     background: var(--lifeos-desktop-fill);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-list="true"] {
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-group="true"] + [data-todo-group="true"] {
-    margin-top: 22px;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] {
-    min-height: 62px;
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"]:hover {
-    background: color-mix(in srgb, var(--surface) 42%, transparent);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] > button:first-of-type,
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] > button:nth-of-type(2),
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] button[aria-label^="More actions"] {
-    min-height: 60px;
-    height: 60px;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] [class*="taskTitle"] {
-    font-size: 14px;
-    font-weight: 640;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-task="true"] button[aria-label^="More actions"] {
-    opacity: 0;
   }
 
   html[data-lifeos-desktop-web="true"] [data-todo-task="true"]:hover button[aria-label^="More actions"],
@@ -1056,13 +841,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     border-radius: 9px;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="calendarShell"] {
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayStrip"] {
     min-height: 70px;
     gap: 3px;
@@ -1083,65 +861,14 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     background: var(--lifeos-desktop-fill);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
-    border-color: transparent;
-    background: var(--green-soft);
-    color: var(--green);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] * {
-    color: var(--green);
-  }
-
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timelineScroll"],
   html[data-lifeos-desktop-web="true"] [data-week-calendar="true"] [class*="timeRail"] {
     background: transparent;
   }
 
-  html[data-lifeos-desktop-web="true"] .settings-view {
-    width: min(100%, 900px);
-    max-width: 900px;
-    margin-left: 0;
-    margin-right: auto;
-  }
-
   html[data-lifeos-desktop-web="true"] .settings-view > .view-header .eyebrow {
     color: var(--ink-soft);
     font-size: 11px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section,
-  html[data-lifeos-desktop-web="true"] .settings-section:first-of-type {
-    margin-top: 0;
-    padding: 22px 0;
-    border: 0;
-    border-bottom: 1px solid var(--lifeos-desktop-border);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section h2 {
-    margin-top: 0;
-    font-size: 18px;
-    letter-spacing: -.025em;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="routineList"] li {
-    min-height: 64px;
-    padding: 12px 0;
-    border-radius: 0;
-    border-inline: 0;
-    border-top: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceList"],
-  html[data-lifeos-desktop-web="true"] .settings-section [class*="backupPanel"] {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
   }
 
   html[data-lifeos-desktop-web="true"] .settings-section [class*="preferenceRow"] {
@@ -1150,36 +877,8 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   }
 
-  html[data-lifeos-desktop-web="true"] .architecture-notes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin-top: 18px;
-    padding-top: 8px;
-    border-top: 1px solid var(--lifeos-desktop-border);
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div,
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    min-height: 92px;
-    padding: 14px 16px 8px 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    padding-left: 16px;
-    border-left: 1px solid var(--lifeos-desktop-border);
-  }
-
   /* Focused utility instead of a page-sized editor. */
-  html[data-lifeos-desktop-web="true"] .add-sheet {
-    width: min(580px, calc(100vw - 56px));
-    border-radius: 20px;
-  }
 }
-
-/* A wide monitor gets a real desktop Today layout: plan on the left, command on the right. */
 
 @media (min-width: 900px) and (max-width: 1080px) {
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {
@@ -1194,16 +893,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] [data-todo-search="true"] {
     width: auto;
     flex: 1 1 auto;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes {
-    grid-template-columns: 1fr;
-  }
-
-  html[data-lifeos-desktop-web="true"] .architecture-notes > div + div {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px solid var(--lifeos-desktop-border);
   }
 }
 
@@ -1268,12 +957,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     font-size: 11px;
     font-weight: 690;
   }
-
-  /* ------------------------------------------------------------------ */
-  /* Today: date -> capture -> now -> tasks -> schedule.                 */
-  /* ------------------------------------------------------------------ */
-
-  /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
   /* To Do: one strong add action, compact controls, scan-friendly rows. */
   /* ------------------------------------------------------------------ */
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] {
@@ -1548,10 +1232,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     -webkit-backdrop-filter: blur(4px);
   }
 }
-
-/* Keep Today as one wide reading column on large monitors.
- * Hidden/optional command surfaces should never reserve an empty right rail.
- */
 
 @media (min-width: 900px) and (max-width: 1100px) {
   html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="toolbar"] {

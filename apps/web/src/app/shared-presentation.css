@@ -87,21 +87,17 @@ body .workspace .week-view [class*="timedEvent"] strong {
   color: inherit;
 }
 
-body .workspace .week-view [class*="dayStrip"] {
-  background: var(--paper);
-}
-
 body .workspace .week-view [class*="dayTab"][data-today="true"] > strong {
   color: var(--lifeos-on-accent);
   box-shadow: none;
 }
 
-body .workspace :is(.section-heading, .utd-campus-section-heading) {
+body .workspace .utd-campus-section-heading {
   min-height: 32px;
   margin-bottom: 8px;
 }
 
-body .workspace :is(.section-heading, .utd-campus-section-heading) h2 {
+body .workspace .utd-campus-section-heading h2 {
   font-family: var(--sans);
   font-size: 16px;
   font-weight: 650;
@@ -354,8 +350,6 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 .tracker-heading h1 {
   font-family: var(--sans);
 }
-
-/* Today: date, current context, tasks, and schedule on one canvas. */
 
 /* More is a destination list, not a nested dashboard. */
 .unified-more-view {

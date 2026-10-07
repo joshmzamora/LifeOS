@@ -562,10 +562,6 @@
   transform: translateY(-50%);
 }
 
-.mobileDayFooter {
-  display: none;
-}
-
 @media (max-width: 1024px) {
   :global(html[data-lifeos-standalone="true"]) .calendarShell {
     border-radius: 18px;
@@ -784,53 +780,6 @@
 
   :global(html[data-lifeos-standalone="true"]) .timedEvent > span {
     font-size: 9px;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .mobileDayFooter {
-    min-height: 50px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 4px 0;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .mobileDayFooter > div {
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .mobileDayFooter strong {
-    font-size: 14px;
-    font-weight: 760;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .mobileDayFooter span {
-    color: var(--ink-soft);
-    font-size: 11px;
-    font-weight: 590;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .mobileDayFooter button {
-    min-width: 70px;
-    height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    border: 0;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--green) 10%, var(--paper));
-    color: var(--green);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 730;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .mobileDayFooter button:active {
-    transform: scale(.95);
   }
 }
 
@@ -1638,7 +1587,6 @@
   }
 }
 
-
 .classTaskCapture {
   display: grid;
   gap: 8px;
@@ -1774,7 +1722,6 @@
     min-width: 68px;
   }
 }
-
 
 /* Class-linked work belongs to the course, not the all-day rail. */
 .classTaskStack {
@@ -1963,7 +1910,6 @@
   }
 }
 
-
 /* Upcoming is an overlay on the existing calendar, never a separate view. */
 .viewOptions {
   display: flex;
@@ -1991,12 +1937,6 @@
   border-color: color-mix(in srgb, var(--green) 40%, var(--line));
   background: color-mix(in srgb, var(--green) 8%, var(--surface));
   color: var(--green);
-}
-
-.upcomingStatus {
-  margin: -2px 0 2px;
-  color: var(--ink-soft);
-  font-size: 10px;
 }
 
 .upcomingAllDayGhost {
@@ -2236,7 +2176,6 @@
   }
 }
 
-
 /* Desktop day focus: clicking a weekday expands that day into the full calendar canvas. */
 @media (min-width: 900px) {
   .calendarWorkspace[data-day-focus="true"] {
@@ -2292,7 +2231,6 @@
   }
 }
 
-
 /* Upcoming stays lightweight in week view; focused day uses one simple side rail. */
 .upcomingOverflowEvent {
   position: absolute;
@@ -2322,65 +2260,6 @@
   font-size: 8px;
   font-weight: 650;
   line-height: 1;
-}
-
-
-
-.upcomingQuickFilters {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 4px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.upcomingQuickFilters::-webkit-scrollbar {
-  display: none;
-}
-
-.upcomingQuickFilters > button {
-  flex: 0 0 auto;
-  min-height: 27px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 9px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.upcomingQuickFilters > button[data-active="true"] {
-  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
-  background: color-mix(in srgb, var(--green) 8%, var(--surface));
-  color: var(--green);
-}
-
-.upcomingQuickFilters label {
-  flex: 0 0 auto;
-  min-height: 27px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.upcomingQuickFilters input {
-  width: 13px;
-  height: 13px;
-  margin: 0;
-  accent-color: var(--green);
 }
 
 @media (min-width: 900px) {
@@ -2449,7 +2328,6 @@
   }
 }
 
-
 .upcomingSchedulePreview {
   position: absolute;
   display: grid;
@@ -2490,11 +2368,7 @@
   font-weight: 620;
 }
 
-
 @media (min-width: 900px) {
-  .upcomingQuickFilters {
-    display: none;
-  }
 
   .calendarShell[data-day-focus="true"] .upcomingGhostEvent {
     border-radius: 7px;
@@ -2523,7 +2397,6 @@
   }
 }
 
-
 @media (min-width: 900px) {
   .calendarShell[data-day-focus="true"] .allDayColumn[data-focused="true"] {
     position: relative;
@@ -2543,7 +2416,6 @@
     margin-right: 51%;
   }
 }
-
 
 /* Month calendar ------------------------------------------------------ */
 
