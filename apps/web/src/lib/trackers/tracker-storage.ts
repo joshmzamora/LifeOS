@@ -63,3 +63,21 @@ export function readSelectedCalendars(): string[] {
 export function saveSelectedCalendars(calendarIds: string[]): void {
   profileLocalStorage().setItem(OUTLOOK_SELECTED_KEY, JSON.stringify(calendarIds));
 }
+
+export function markTrackerDoneForDate(trackerId: string, date: string): void {
+  const state = readTrackerState();
+  const template = DEFAULT_TRACKERS.find((tracker) => tracker.id === trackerId);
+  const hasTracker = state.trackers.some((tracker) => tracker.id === trackerId);
+  const trackers = state.trackers.map((tracker) => (
+    tracker.id === trackerId
+      ? { ...tracker, logs: { ...tracker.logs, [date]: 1 } }
+      : tracker
+  ));
+
+  if (!hasTracker && template) {
+    trackers.push({ ...template, logs: { [date]: 1 } });
+  }
+
+  saveTrackerState({ ...state, trackers });
+}
+
