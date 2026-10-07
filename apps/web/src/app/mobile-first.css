@@ -2078,24 +2078,8 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
 
   /* Compact labels wrap instead of forcing any live view sideways. */
-  :is(.view, .settings-list > div) {
+  .view {
     min-width: 0;
-  }
-
-  .settings-list > div {
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 390px) {
-  .settings-list > div {
-    align-items: flex-start;
-    padding-block: 10px;
-  }
-
-  .settings-list dd {
-    max-width: 100%;
-    overflow-wrap: anywhere;
   }
 }
 
