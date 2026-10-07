@@ -5,7 +5,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("desktop Gym layout", () => {
   it("uses a PC-specific presentation without changing the mobile Gym stylesheet", () => {
-    const wrapper = read("./gym-surface-without-location-auto-find.tsx");
+    const wrapper = read("./embedded-gym-surface.tsx");
     const desktopCss = read("./gym-surface-desktop.module.css");
 
     expect(wrapper).toContain('import desktopStyles from "./gym-surface-desktop.module.css";');
