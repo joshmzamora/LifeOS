@@ -61,16 +61,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 @media (max-width: 960px) { .sidebar{width:204px}.workspace{margin-left:204px;padding-inline:28px} }
 
-@media (max-width: 720px) {
-  html { scroll-behavior: smooth; }
-  body { overflow-x: hidden; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-  a, button, [role="button"], input, select, textarea { touch-action: manipulation; }
 
-  .view,
-  .view > * { min-width: 0; }
-
-}
-
-@media (max-width:720px) and (hover:none) and (pointer:coarse) {
-  .sidebar-add:hover { border-color: var(--line-dark); color: inherit; }
-}
