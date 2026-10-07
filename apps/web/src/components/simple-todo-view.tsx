@@ -1,6 +1,4 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import type { Task, WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,7 +8,6 @@ import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
-import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
 import {
   buildTodoTaskModel,
   todoListMarker,
@@ -18,21 +15,10 @@ import {
   todoTaskList,
   todoTasksInList,
   personalTodoList,
-  personalTodoListNames,
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
-import {
-  createCustomTodoCourse,
-  readCustomTodoCourses,
-  readTodoTab,
-  readPersonalTodoLists,
-  writePersonalTodoLists,
-  writeCustomTodoCourses,
-  writeTodoTab,
-  type TodoCourseSection,
-  type TodoTab,
-} from "@/lib/todos/simple-todo-persistence";
 import { useSimpleTodoTaskCreation } from "@/lib/todos/use-simple-todo-task-creation";
+import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
 import styles from "./simple-todo-view.module.css";
 
 interface SimpleTodoViewProps {
@@ -47,37 +33,37 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
-  const [tab, setTab] = useState<TodoTab>("tasks");
-  const [savedPersonalLists, setSavedPersonalLists] = useState<string[]>([]);
-  const [newListKind, setNewListKind] = useState<"personal" | "academic">("personal");
-  const [customCourses, setCustomCourses] = useState<TodoCourseSection[]>([]);
-  const [profileCourses, setProfileCourses] = useState<TodoCourseSection[]>([]);
-  const [activeList, setActiveList] = useState<TodoList>("personal");
-  const [showAllLists, setShowAllLists] = useState(true);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [addingList, setAddingList] = useState(false);
-  const [listDraft, setListDraft] = useState("");
   const [notice, setNotice] = useState<{ text: string; transient: boolean } | null>(null);
   const message = notice?.text ?? null;
   const setMessage = useCallback((text: string | null, transient = false) => { setNotice(text ? { text, transient } : null); }, []);
+  const todoLists = useSimpleTodoLists(tasks, setMessage);
+  const {
+    tab,
+    changeTab,
+    courses,
+    personalLists,
+    newListKind,
+    setNewListKind,
+    activeList,
+    setActiveList,
+    showAllLists,
+    setShowAllLists,
+    addingList,
+    setAddingList,
+    listDraft,
+    setListDraft,
+    draftInputRef,
+    listNameInputRef,
+    focusComposer,
+    openListComposer,
+    addList,
+    removeList,
+  } = todoLists;
   const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const deletedTasks = useRef<Task[]>([]);
-  const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
-  const listNameInputRef = useRef<HTMLInputElement | null>(null);
-
-  const courses = useMemo<TodoCourseSection[]>(() => {
-    const known = new Map([...profileCourses, ...customCourses].map(course => [course.id, course]));
-    for (const task of tasks) {
-      const list = todoTaskList(task);
-      if (!list?.startsWith("academic:")) continue;
-      const id = list.slice("academic:".length);
-      if (!known.has(id)) known.set(id, { id, code: id, title: id });
-    }
-    return [...known.values()];
-  }, [customCourses, profileCourses, tasks]);
-  const personalLists = useMemo(() => personalTodoListNames(tasks, savedPersonalLists), [tasks, savedPersonalLists]);
 
   const tasksById = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
 
@@ -148,140 +134,9 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
     }
   }, [mutate, setMessage]);
 
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      try {
-        const storage = profileLocalStorage();
-        const savedTab = readTodoTab(storage);
-        if (savedTab) {
-          setTab(savedTab);
-          writeTodoTab(storage, savedTab);
-        }
-        setCustomCourses(readCustomTodoCourses(storage));
-        setSavedPersonalLists(readPersonalTodoLists(storage));
-        setProfileCourses(loadAcademicWorkspace(profileLocalStorage()).courses.map(({ id, code, title }) => ({ id, code, title })));
-      } catch {
-        // Remembering view state is a convenience; To Do still works without local storage.
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    if (addingList) listNameInputRef.current?.focus();
-  }, [addingList]);
-
   const plannedTaskIds = useMemo(() => new Set(workSessions
     .filter(session => session.status === "planned" || session.status === "in_progress")
     .map(session => session.taskId)), [workSessions]);
-
-  function focusComposer(list: TodoList) {
-    setActiveList(list);
-    setShowAllLists(false);
-    window.requestAnimationFrame(() => draftInputRef.current?.focus());
-  }
-
-  async function moveTask(draggedId: string, targetList: TodoList, beforeId?: string, propagate = false) {
-    const dragged = tasksById.get(draggedId);
-    const sourceList = dragged ? todoTaskList(dragged) : null;
-    if (!dragged || !sourceList || dragged.completed) return;
-
-    const sourceItems = todoTasksInList(taskModel, sourceList);
-    const targetItems = todoTasksInList(taskModel, targetList);
-
-    const nextSource = sourceItems.filter(task => task.id !== draggedId);
-    const nextTarget = sourceList === targetList
-      ? [...nextSource]
-      : targetItems.filter(task => task.id !== draggedId);
-    const insertAt = beforeId ? nextTarget.findIndex(task => task.id === beforeId) : nextTarget.length;
-    nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
-
-    const updates = new Map<string, { task: Task; list: TodoList; order: number }>();
-    if (sourceList !== targetList) {
-      nextSource.forEach((task, index) => updates.set(task.id, { task, list: sourceList, order: (index + 1) * 1000 }));
-    }
-    nextTarget.forEach((task, index) => updates.set(task.id, { task, list: targetList, order: (index + 1) * 1000 }));
-
-    try {
-      await Promise.all([...updates.values()].map(({ task, list, order }) =>
-        mutate("update", task.id, { notes: todoPlacedNotes(task, list, order) })));
-    } catch (error) {
-      setUndoDeleteVisible(false);
-      setMessage(error instanceof Error ? error.message : "Could not move task.");
-      if (propagate) throw error;
-    } finally {
-      setDraggingId(null);
-    }
-  }
-
-  function changeTab(nextTab: TodoTab) {
-    setTab(nextTab);
-    try {
-      writeTodoTab(profileLocalStorage(), nextTab);
-    } catch {
-      // Keep navigation responsive even if storage is unavailable.
-    }
-  }
-
-  function openListComposer() {
-    setListDraft("");
-    setAddingList(true);
-  }
-
-  function addList() {
-    const title = listDraft.trim();
-    if (!title) return;
-    try {
-      if (newListKind === "personal" && title.toLowerCase() === "personal") {
-        focusComposer("personal");
-      } else if (newListKind === "personal") {
-        const existing = personalLists.find(name => name.toLowerCase() === title.toLowerCase());
-        const name = existing ?? title;
-        const next = [...new Set([...personalLists, name])];
-        writePersonalTodoLists(profileLocalStorage(), next);
-        setSavedPersonalLists(next);
-        focusComposer(personalTodoList(name));
-      } else {
-        const existing = courses.find(course => course.code.toLowerCase() === title.toLowerCase());
-        const course = existing ?? createCustomTodoCourse(title);
-        if (!existing) {
-          const next = [...customCourses, course];
-          writeCustomTodoCourses(profileLocalStorage(), next);
-          setCustomCourses(next);
-        }
-        focusComposer(`academic:${course.id}`);
-      }
-      setListDraft("");
-      setAddingList(false);
-    } catch (error) {
-      setUndoDeleteVisible(false);
-      setMessage(error instanceof Error ? error.message : "Could not save this list. Try again.");
-    }
-  }
-
-  function removeList(list: TodoList, label: string) {
-    if (tasks.some(task => todoTaskList(task) === list)) {
-      setUndoDeleteVisible(false);
-      setMessage(`Move or delete the tasks in ${label} before removing this list.`);
-      return;
-    }
-    try {
-      if (list.startsWith("personal:")) {
-        const next = personalLists.filter(name => personalTodoList(name) !== list);
-        writePersonalTodoLists(profileLocalStorage(), next);
-        setSavedPersonalLists(next);
-      } else {
-        const next = customCourses.filter(course => `academic:${course.id}` !== list);
-        writeCustomTodoCourses(profileLocalStorage(), next);
-        setCustomCourses(next);
-      }
-      if (activeList === list) setActiveList("personal");
-      setUndoDeleteVisible(false);
-      setMessage(`Removed ${label}.`, true);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not remove this list.");
-    }
-  }
 
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {

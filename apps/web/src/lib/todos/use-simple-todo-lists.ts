@@ -1,0 +1,177 @@
+"use client";
+
+import type { Task } from "@lifeos/core";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import {
+  personalTodoList,
+  personalTodoListNames,
+  todoTaskList,
+  type TodoList,
+} from "@/lib/todos/simple-todo-model";
+import {
+  createCustomTodoCourse,
+  readCustomTodoCourses,
+  readPersonalTodoLists,
+  readTodoTab,
+  writeCustomTodoCourses,
+  writePersonalTodoLists,
+  writeTodoTab,
+  type TodoCourseSection,
+  type TodoTab,
+} from "@/lib/todos/simple-todo-persistence";
+
+type SetMessage = (text: string | null, transient?: boolean) => void;
+
+export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage) {
+  const [tab, setTab] = useState<TodoTab>("tasks");
+  const [savedPersonalLists, setSavedPersonalLists] = useState<string[]>([]);
+  const [newListKind, setNewListKind] = useState<"personal" | "academic">("personal");
+  const [customCourses, setCustomCourses] = useState<TodoCourseSection[]>([]);
+  const [profileCourses, setProfileCourses] = useState<TodoCourseSection[]>([]);
+  const [activeList, setActiveList] = useState<TodoList>("personal");
+  const [showAllLists, setShowAllLists] = useState(true);
+  const [addingList, setAddingList] = useState(false);
+  const [listDraft, setListDraft] = useState("");
+  const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const listNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const courses = useMemo<TodoCourseSection[]>(() => {
+    const known = new Map([...profileCourses, ...customCourses].map((course) => [course.id, course]));
+    for (const task of tasks) {
+      const list = todoTaskList(task);
+      if (!list?.startsWith("academic:")) continue;
+      const id = list.slice("academic:".length);
+      if (!known.has(id)) known.set(id, { id, code: id, title: id });
+    }
+    return [...known.values()];
+  }, [customCourses, profileCourses, tasks]);
+
+  const personalLists = useMemo(
+    () => personalTodoListNames(tasks, savedPersonalLists),
+    [savedPersonalLists, tasks],
+  );
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const storage = profileLocalStorage();
+        const savedTab = readTodoTab(storage);
+        if (savedTab) {
+          setTab(savedTab);
+          writeTodoTab(storage, savedTab);
+        }
+        setCustomCourses(readCustomTodoCourses(storage));
+        setSavedPersonalLists(readPersonalTodoLists(storage));
+        setProfileCourses(
+          loadAcademicWorkspace(storage).courses.map(({ id, code, title }) => ({ id, code, title })),
+        );
+      } catch {
+        // Remembering view state is optional; To Do still works without local storage.
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (addingList) listNameInputRef.current?.focus();
+  }, [addingList]);
+
+  function focusComposer(list: TodoList) {
+    setActiveList(list);
+    setShowAllLists(false);
+    window.requestAnimationFrame(() => draftInputRef.current?.focus());
+  }
+
+  function changeTab(nextTab: TodoTab) {
+    setTab(nextTab);
+    try {
+      writeTodoTab(profileLocalStorage(), nextTab);
+    } catch {
+      // Keep navigation responsive even if storage is unavailable.
+    }
+  }
+
+  function openListComposer() {
+    setListDraft("");
+    setAddingList(true);
+  }
+
+  function addList() {
+    const title = listDraft.trim();
+    if (!title) return;
+
+    try {
+      if (newListKind === "personal" && title.toLowerCase() === "personal") {
+        focusComposer("personal");
+      } else if (newListKind === "personal") {
+        const existing = personalLists.find((name) => name.toLowerCase() === title.toLowerCase());
+        const name = existing ?? title;
+        const next = [...new Set([...personalLists, name])];
+        writePersonalTodoLists(profileLocalStorage(), next);
+        setSavedPersonalLists(next);
+        focusComposer(personalTodoList(name));
+      } else {
+        const existing = courses.find((course) => course.code.toLowerCase() === title.toLowerCase());
+        const course = existing ?? createCustomTodoCourse(title);
+        if (!existing) {
+          const next = [...customCourses, course];
+          writeCustomTodoCourses(profileLocalStorage(), next);
+          setCustomCourses(next);
+        }
+        focusComposer(`academic:${course.id}`);
+      }
+      setListDraft("");
+      setAddingList(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save this list. Try again.");
+    }
+  }
+
+  function removeList(list: TodoList, label: string) {
+    if (tasks.some((task) => todoTaskList(task) === list)) {
+      setMessage(`Move or delete the tasks in ${label} before removing this list.`);
+      return;
+    }
+
+    try {
+      if (list.startsWith("personal:")) {
+        const next = personalLists.filter((name) => personalTodoList(name) !== list);
+        writePersonalTodoLists(profileLocalStorage(), next);
+        setSavedPersonalLists(next);
+      } else {
+        const next = customCourses.filter((course) => `academic:${course.id}` !== list);
+        writeCustomTodoCourses(profileLocalStorage(), next);
+        setCustomCourses(next);
+      }
+      if (activeList === list) setActiveList("personal");
+      setMessage(`Removed ${label}.`, true);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not remove this list.");
+    }
+  }
+
+  return {
+    tab,
+    changeTab,
+    courses,
+    personalLists,
+    newListKind,
+    setNewListKind,
+    activeList,
+    setActiveList,
+    showAllLists,
+    setShowAllLists,
+    addingList,
+    setAddingList,
+    listDraft,
+    setListDraft,
+    draftInputRef,
+    listNameInputRef,
+    focusComposer,
+    openListComposer,
+    addList,
+    removeList,
+  };
+}
