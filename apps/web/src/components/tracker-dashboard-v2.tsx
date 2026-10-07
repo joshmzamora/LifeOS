@@ -12,6 +12,7 @@ import {
   type OutlookCalendarEvent,
 } from "@/lib/integrations/outlook/outlook-calendar-access";
 import {
+  CLASS_MEETINGS,
   STARTER_TRACKER_IDS,
   cloneTrackerTemplates as cloneTemplates,
   hasTrackerLog,
@@ -255,7 +256,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
   function changeStudy(courseId: string, delta: number) {
     const previous = studyStateRef.current;
     const todayState = previous[today] ?? {};
-      const nextValue = Math.max(0, Math.round(((todayState[courseId] ?? 0) + delta) * 2) / 2);
+    const nextValue = Math.max(0, Math.round(((todayState[courseId] ?? 0) + delta) * 2) / 2);
     const next = { ...previous, [today]: { ...todayState, [courseId]: nextValue } };
     setUndo({ label: "Study time updated", trackers: stateRef.current, study: previous });
     studyStateRef.current = next;
