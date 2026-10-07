@@ -54,6 +54,7 @@ import {
   finishLog,
   numberFromInput,
   previousRoutineLog,
+  previousSet,
   previousSetLabel,
   roundWeight,
   secondsLabel,

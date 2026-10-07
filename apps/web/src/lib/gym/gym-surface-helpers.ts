@@ -50,7 +50,7 @@ export function convertExercise(exercise: GymWorkoutExercise, factor: number): G
   };
 }
 
-function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
+export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
   const previous = latestExercisePerformance(history, exerciseId);
   return previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
 }
