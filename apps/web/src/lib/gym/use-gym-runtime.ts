@@ -208,5 +208,5 @@ export function useGymRuntime({
     };
   }, [locationAutoOpenEnabled, setOpen, setView, state.location]);
 
-  return { clock, atGym, setAtGym };
+  return { clock, atGym, setAtGym, refreshClock: () => setClock(Date.now()) };
 }

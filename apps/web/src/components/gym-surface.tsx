@@ -93,7 +93,7 @@ export function GymSurface({
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
-  const { clock, atGym, setAtGym } = useGymRuntime({
+  const { clock, atGym, setAtGym, refreshClock } = useGymRuntime({
     state,
     prefs,
     open,
@@ -242,7 +242,7 @@ export function GymSurface({
       }),
       restEndsAt: hasLaterSupersetExercise ? workout.restEndsAt : Date.now() + workout.restSeconds * 1_000,
     }));
-    setClock((current) => current + 1);
+    refreshClock();
     if (message) setPrToast(message);
     navigator.vibrate?.(message ? [45, 35, 75] : 35);
   };
