@@ -226,9 +226,13 @@ async function showRestNotification(): Promise<void> {
 
 type GymSurfaceProps = {
   locationSettingsEnabled?: boolean;
+  locationAutoOpenEnabled?: boolean;
 };
 
-export function GymSurface({ locationSettingsEnabled = true }: GymSurfaceProps) {
+export function GymSurface({
+  locationSettingsEnabled = true,
+  locationAutoOpenEnabled = true,
+}: GymSurfaceProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<GymView>("workout");
   const [state, setState] = useState<GymState>(loadGymState);
@@ -365,7 +369,7 @@ export function GymSurface({ locationSettingsEnabled = true }: GymSurfaceProps) 
 
   useEffect(() => {
     const location = state.location;
-    if (!location?.autoOpen || !navigator.geolocation) return;
+    if (!locationAutoOpenEnabled || !location?.autoOpen || !navigator.geolocation) return;
 
     const checkLocation = () => {
       if (document.visibilityState !== "visible") return;
@@ -397,7 +401,7 @@ export function GymSurface({ locationSettingsEnabled = true }: GymSurfaceProps) 
       window.removeEventListener("focus", checkLocation);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [state.location]);
+  }, [locationAutoOpenEnabled, state.location]);
 
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
