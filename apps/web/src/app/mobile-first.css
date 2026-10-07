@@ -2078,7 +2078,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
 
   /* Compact labels wrap instead of forcing any live view sideways. */
-  :is(.view, .timeline-content, .settings-list > div) {
+  :is(.view, .settings-list > div) {
     min-width: 0;
   }
 
