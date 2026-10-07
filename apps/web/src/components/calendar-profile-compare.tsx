@@ -13,6 +13,7 @@ import {
   PROFILE_IDS,
   PROFILE_LABELS,
   addDays,
+  startOfDay,
   type DayEvent,
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";

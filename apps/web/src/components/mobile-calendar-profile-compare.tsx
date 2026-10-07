@@ -8,6 +8,7 @@ import {
   PROFILE_LABELS,
   addDays,
   emptySchedules,
+  startOfDay,
   type DayEvent,
   type DaySchedules,
   type ProfileId,
@@ -105,7 +106,6 @@ export function MobileCalendarProfileCompare() {
     setDate,
     activeProfile,
     selectedProfiles,
-    setSelectedProfiles,
     classesOnly,
     setClassesOnly,
     loading,
@@ -276,7 +276,7 @@ export function MobileCalendarProfileCompare() {
           <section ref={pickerRef} className={styles.picker} role="dialog" aria-modal="true" aria-label="Choose people to compare">
             <div className={styles.pickerHandle} aria-hidden="true" />
             <header><div><span>Compare with</span><h3>People</h3></div><button type="button" aria-label="Close people picker" onClick={() => setPickerOpen(false)}><X aria-hidden="true" size={20} /></button></header>
-            <button type="button" className={styles.selectAll} onClick={toggleAll}><span><strong>Select all</strong><small>Show every profile</small></span>{allSelected ? <Check aria-hidden="true" size={19} /> : null}</button>
+            <button type="button" className={styles.selectAll} onClick={toggleAllProfiles}><span><strong>Select all</strong><small>Show every profile</small></span>{allSelected ? <Check aria-hidden="true" size={19} /> : null}</button>
             <div className={styles.choices}>
               {PROFILE_IDS.map((profileId) => {
                 const current = profileId === activeProfile;
