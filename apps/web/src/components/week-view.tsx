@@ -55,6 +55,7 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
+import { WeekDayAgenda } from "./week-day-agenda";
 import { WeekDiscoveryPanel } from "./week-discovery-panel";
 import { WeekMonthView } from "./week-month-view";
 import { WeekTaskPanel, type WeekTaskPanelFilter } from "./week-task-panel";
@@ -1575,26 +1576,16 @@ export function WeekView({
             </div>
           </div>
 
-          <section className={weekStyles.dayAgenda} aria-label={`Agenda for ${selectedDay.toLocaleDateString()}`}>
-            <header>
-              <div><h2>{displayDate(selectedDay)}</h2></div>
-              <button type="button" onClick={() => addOnDate(selectedDay)}><Plus aria-hidden="true" size={15} /> Add</button>
-            </header>
-            {selectedEntries.length === 0 && selectedAgendaTasks.length === 0 ? (
-              <p className={weekStyles.agendaEmpty}>Nothing scheduled.</p>
-            ) : (
-              <div className={weekStyles.agendaList}>
-                {selectedEntries.map((entry) => <button type="button" key={entry.key} onClick={() => entry.kind === "event" ? (isClassEvent(entry) ? previewEvent(entry) : onEditEvent(entry.eventId)) : onEditTask?.(entry.taskId)}>
-                  <span>{isAllDayLike(entry.start, entry.end) ? "All day" : `${formatTime(entry.start, preferences.timeFormat)}–${formatTime(entry.end, preferences.timeFormat)}`}</span>
-                  <strong>{entry.title}</strong>
-                  <small>{entry.kind === "event" ? entry.category || "Event" : `${sessionStatusLabel(entry.status)} work`}</small>
-                </button>)}
-                {selectedAgendaTasks.map((task) => <button type="button" key={`due-${task.id}`} onClick={() => onEditTask?.(task.id)}>
-                  <span>{task.due ? "Due" : "Task"}</span><strong>{task.title}</strong><small>{task.estimatedMinutes ? `${task.estimatedMinutes} min task` : "Estimate needed"}</small>
-                </button>)}
-              </div>
-            )}
-          </section>
+          <WeekDayAgenda
+            selectedDay={selectedDay}
+            entries={selectedEntries}
+            tasks={selectedAgendaTasks}
+            timeFormat={preferences.timeFormat}
+            onAdd={() => addOnDate(selectedDay)}
+            onPreviewEvent={previewEvent}
+            onEditEvent={onEditEvent}
+            onEditTask={onEditTask}
+          />
         </section>
         {taskPanelOpen && focusedDayIndex === null && (
           <WeekTaskPanel
