@@ -35,7 +35,7 @@ The page imports feature presentation, shared presentation, `mobile-first.css`, 
 - `desktop-calendar-outlook-final.css`: desktop Calendar geometry.
 - `dark-theme.css`: theme tokens and theme-specific paint.
 - Component CSS modules: styles owned by a single component.
-- `trackers.css`, `calendar-profile-compare.css`, and `utd-campus.css`: cross-component feature presentation. Gym presentation belongs in its component modules; To Do phone behavior belongs in `simple-todo-view.module.css`; shared shell rules belong in `lifeos-ui.css`.
+- `trackers.css` and `utd-campus.css`: cross-component feature presentation. Calendar comparison, Gym, and To Do presentation belong in their component modules; shared shell rules belong in `lifeos-ui.css`.
 
 The `utd-campus-*` DOM class names remain in the embedded campus panels so existing live geometry keeps its established cascade. They do not indicate a second navigation implementation.
 
@@ -43,7 +43,7 @@ Before adding global CSS, check the component module and existing feature owner.
 
 ## Native behavior
 
-`layout.tsx` owns standalone detection and the shared sheet drag-dismiss script. `native-app-chrome.tsx` owns keyboard/viewport state and native runtime gestures. Calendar gestures and next-up behavior have their own mounted components.
+`layout.tsx` owns standalone detection and mounts the native interaction components. `native-sheet-gestures.tsx` owns sheet drag-dismiss behavior. `native-app-chrome.tsx` owns keyboard/viewport state and native back/task gestures; their presentation lives in `mobile-first.css`. Calendar gestures and next-up behavior have their own mounted components.
 
 Browser caches are recovery/offline conveniences. Cloudflare Durable Objects remain authoritative. Profile storage keys, import markers, tombstones, and recovery paths must not be renamed or deleted as cosmetic cleanup.
 
