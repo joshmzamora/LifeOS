@@ -1,0 +1,294 @@
+/* -------------------------------------------------------------------------- */
+/* iOS 27 mobile system                                                       */
+/* One material language for controls and presentation chrome. Content stays   */
+/* opaque and readable; glass is reserved for navigation and transient UI.     */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  /* Native segmented controls: one quiet glass rail, no card stack. */
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+  .unified-campus-view nav[aria-label="UTD sections"] {
+    padding: 3px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--ios27-glass-border) !important;
+    border-radius: var(--ios27-control-radius) !important;
+    background: var(--ios27-glass) !important;
+    box-shadow: inset 0 1px 0 var(--ios27-glass-highlight) !important;
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+  }
+
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button,
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button,
+  .unified-campus-view nav[aria-label="UTD sections"] button {
+    min-height: 40px !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ink-soft) !important;
+    font-weight: 620 !important;
+  }
+
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"] button[data-active="true"],
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"] button[aria-selected="true"],
+  .unified-campus-view nav[aria-label="UTD sections"] button[aria-selected="true"],
+  .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"] {
+    background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
+    color: var(--ink) !important;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+      0 2px 8px rgba(0, 0, 0, .08) !important;
+  }
+
+  /* Small utility actions use the same glass vocabulary as the dock. */
+  [data-week-calendar="true"] .week-controls > button[data-lifeos-calendar-add="true"],
+  .add-sheet .sheet-header > button,
+  button[aria-label="Close full dining menu"] {
+    border: 1px solid var(--ios27-glass-border) !important;
+    border-radius: 50% !important;
+    background: var(--ios27-glass) !important;
+    box-shadow: inset 0 1px 0 var(--ios27-glass-highlight) !important;
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
+
+  /* Sheets are solid reading surfaces with glass only where content moves beneath. */
+  .sheet-backdrop,
+  .tracker-dialog-backdrop {
+    background: color-mix(in srgb, #000 28%, transparent);
+    backdrop-filter: blur(8px) saturate(120%);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+  }
+
+  .add-sheet,
+  dialog.lifeos-modal-sheet,
+  .tracker-dialog {
+    border-radius: var(--ios27-sheet-radius) var(--ios27-sheet-radius) 0 0 !important;
+    border-top: 1px solid var(--ios27-glass-border) !important;
+    background: var(--surface) !important;
+    box-shadow: 0 -18px 54px rgba(0, 0, 0, .18) !important;
+  }
+
+  .add-sheet .sheet-header {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    margin-inline: calc(-1 * var(--m-gutter));
+    padding-inline: var(--m-gutter);
+    background: var(--ios27-glass-strong) !important;
+    backdrop-filter: var(--ios27-blur);
+    -webkit-backdrop-filter: var(--ios27-blur);
+  }
+
+  .add-sheet .form-actions {
+    background: var(--ios27-glass-strong) !important;
+    backdrop-filter: var(--ios27-blur);
+    -webkit-backdrop-filter: var(--ios27-blur);
+  }
+
+  .field :is(input, select, textarea),
+  .tracker-dialog :is(input, select, textarea) {
+    border-radius: 13px !important;
+    background: color-mix(in srgb, var(--surface-raised) 88%, var(--surface)) !important;
+  }
+
+  /* Dining keeps all essential choices thumb-safe without a separate stylesheet. */
+  [aria-label="UTD dining"] [role="tablist"] > button,
+  [aria-labelledby="utd-full-menu-title"] [role="tablist"] > button {
+    min-height: 44px;
+  }
+
+  button[aria-label="Close full dining menu"] {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  /* Compact labels wrap instead of forcing any live view sideways. */
+  .view {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .add-button {
+    min-width: var(--m-touch, 44px);
+    min-height: var(--m-touch, 44px);
+  }
+
+  .field :is(input, select, textarea) {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .form-actions button {
+    min-height: 48px;
+  }
+
+  button[aria-label^="Manage "] {
+    min-width: var(--m-touch, 44px);
+    min-height: var(--m-touch, 44px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html body .app-shell .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap,
+  [data-week-calendar="true"] [role="group"][aria-label="Week view mode"],
+  [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
+  .unified-campus-view nav[aria-label="UTD sections"],
+  .add-sheet .sheet-header,
+  .add-sheet .form-actions {
+    background: var(--surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace { scroll-behavior: auto; }
+}
+
+/* Native interaction presentation previously injected by NativeAppChrome. */
+@media (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] .view-header {
+    cursor: default;
+  }
+
+  html[data-lifeos-standalone="true"] .workspace[data-lifeos-scrolled="true"] .view-header :where(h1, .eyebrow) {
+    cursor: pointer;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"] {
+    contain: layout paint;
+  }
+
+  html[data-lifeos-standalone="true"] .sheet-backdrop:has(.add-sheet[data-lifeos-dragging="true"]) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-lifeos-standalone="true"] .add-sheet[data-lifeos-dragging="true"] .sheet-header {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface);
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .sheet-backdrop {
+    padding-bottom: var(--lifeos-keyboard-inset, 0px);
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .add-sheet {
+    height: calc(var(--lifeos-visual-viewport-height, 100dvh) - max(env(safe-area-inset-top), 8px));
+    max-height: calc(var(--lifeos-visual-viewport-height, 100dvh) - max(env(safe-area-inset-top), 8px));
+    scroll-padding-bottom: 84px;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .add-sheet .form-actions {
+    padding-bottom: 12px;
+  }
+
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap {
+    transform: translate3d(0, calc(100% + 36px), 0) scale(.96);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator {
+    width: 38px;
+    height: 38px;
+    position: fixed;
+    top: 50%;
+    left: 7px;
+    z-index: 47;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--ink);
+    box-shadow: 0 8px 22px color-mix(in srgb, #000 14%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    opacity: 0;
+    transform: translate3d(-24px,-50%,0) scale(.82);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateX(2px) rotate(45deg);
+  }
+
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"]) {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    touch-action: pan-y;
+  }
+
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    min-width: 66px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .01em;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0,-50%,0) scale(.84);
+    transition: opacity 80ms ease-out, transform 100ms cubic-bezier(.2,.9,.2,1.08);
+  }
+
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before {
+    content: attr(data-lifeos-swipe-leading-label);
+    left: 8px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 5px 14px color-mix(in srgb, #000 18%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 12%, transparent);
+  }
+
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
+    content: attr(data-lifeos-swipe-trailing-label);
+    right: 8px;
+    border: 1px solid var(--line-dark);
+    background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+    color: var(--ink);
+    box-shadow: 0 5px 14px color-mix(in srgb, #000 12%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-direction="leading"]::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-direction="trailing"]::after {
+    opacity: 1;
+    transform: translate3d(0,-50%,0) scale(1);
+  }
+
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-committing="true"]::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])[data-lifeos-swipe-committing="true"]::after {
+    transform: translate3d(0,-50%,0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-lifeos-standalone="true"][data-lifeos-keyboard="true"] .mobile-nav-wrap,
+  html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::before,
+  html[data-lifeos-standalone="true"] :where([data-lifeos-task-row="true"])::after {
+    transition: none !important;
+  }
+}
