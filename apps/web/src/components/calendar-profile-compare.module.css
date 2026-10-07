@@ -838,3 +838,80 @@
     grid-template-columns: 42px minmax(0, 1fr);
   }
 }
+
+/* Comparison layout and touch behavior belong with the comparison component. */
+.panel[data-profile-count="1"] {
+  grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+}
+
+.panel[data-profile-count="2"],
+.panel[data-profile-count="3"] {
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+}
+
+.panel[data-fullscreen="true"] {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+@supports not (height: 100dvh) {
+  .panel[data-fullscreen="true"] {
+    height: 100vh !important;
+  }
+}
+
+.timeRail {
+  box-sizing: content-box;
+  padding-bottom: 64px;
+}
+
+.timeRail > span {
+  transform: translateY(58px) !important;
+}
+
+@media (max-width: 720px) {
+  :global(html[data-lifeos-standalone="true"]) .panel[data-fullscreen="true"] {
+    width: 100vw !important;
+    height: 100dvh !important;
+    inset: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+
+  .timeRail {
+    padding-bottom: 58px;
+  }
+
+  .timeRail > span {
+    transform: translateY(52px) !important;
+  }
+
+  :global(html[data-lifeos-standalone="true"]) :is(
+    .action button,
+    .fullscreenButton,
+    .dateControls button,
+    .peopleButton,
+    .filter,
+    .profilePickerHeader > button,
+    .profilePickerFooter button,
+    .selectionHint
+  ) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* The dedicated mobile comparison owns the modal on phone widths.
+     Keep this component mounted only for its shared launcher. */
+  .panel[data-profile-count],
+  .backdrop {
+    display: none !important;
+  }
+}
