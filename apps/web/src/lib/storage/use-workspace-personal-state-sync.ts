@@ -1,0 +1,275 @@
+"use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+
+import { useEffect, useRef } from "react";
+import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
+import { loadGymState, type GymState } from "@/lib/gym/gym-model";
+import { loadPreferences, normalizePreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+import {
+  flushPersonalState,
+  hydratePersonalState,
+  queuePersonalStateSync,
+  type PersonalStateNamespace,
+} from "@/lib/storage/personal-state-client";
+
+const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
+  gym: "lifeos.gym.v1",
+  academics: "lifeos.academics.v1",
+  preferences: "lifeos.preferences",
+  todos: "lifeos.simple-todo.v1",
+  trackers: "lifeos.trackers.v1",
+  upcoming: "lifeos.upcoming.v1",
+};
+
+const PERSONAL_STATE_NAMESPACES = Object.keys(STORAGE_KEYS) as PersonalStateNamespace[];
+const LOCAL_CHANGE_SCAN_MS = 5_000;
+const REMOTE_RECONCILE_MS = 60_000;
+
+interface AppliedPersonalStateDetail {
+  namespace: PersonalStateNamespace;
+  payload: unknown;
+}
+
+function currentPayload(namespace: PersonalStateNamespace): unknown {
+  if (namespace === "gym") return loadGymState();
+  if (namespace === "academics") return loadAcademicWorkspace(profileLocalStorage());
+  if (namespace === "todos") {
+    try {
+      const raw = profileLocalStorage().getItem(STORAGE_KEYS.todos);
+      return raw ? JSON.parse(raw) as unknown : { academic: {}, personal: [] };
+    } catch {
+      return { academic: {}, personal: [] };
+    }
+  }
+  if (namespace === "trackers" || namespace === "upcoming") {
+    try {
+      const raw = profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
+      return raw ? JSON.parse(raw) as unknown : namespace === "trackers"
+        ? { trackers: [], setupComplete: false, version: 2 }
+        : { followedSourceIds: [] };
+    } catch {
+      return namespace === "trackers" ? { trackers: [], setupComplete: false, version: 2 } : { followedSourceIds: [] };
+    }
+  }
+  return loadPreferences(profileLocalStorage());
+}
+
+function hasPersistedLocalValue(namespace: PersonalStateNamespace): boolean {
+  try {
+    return profileLocalStorage().getItem(STORAGE_KEYS[namespace]) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unknown): unknown | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  if (namespace === "gym") {
+    const state = payload as Partial<GymState>;
+    if (state.version !== 1 || !Array.isArray(state.routines) || !Array.isArray(state.history) || !Array.isArray(state.bodyweight)) return null;
+    return payload as GymState;
+  }
+  if (namespace === "academics") {
+    const state = payload as {
+      version?: number;
+      courses?: unknown;
+      sections?: unknown;
+      work?: unknown;
+      syllabus?: unknown;
+      grades?: unknown;
+    };
+    if ((state.version !== 1 && state.version !== 2) || !Array.isArray(state.courses) || !Array.isArray(state.work)) return null;
+    return {
+      version: 2,
+      courses: state.courses as AcademicWorkspace["courses"],
+      sections: Array.isArray(state.sections) ? state.sections as AcademicWorkspace["sections"] : [],
+      work: state.work as AcademicWorkspace["work"],
+      syllabus: Array.isArray(state.syllabus) ? state.syllabus as AcademicWorkspace["syllabus"] : [],
+      grades: Array.isArray(state.grades) ? state.grades as AcademicWorkspace["grades"] : [],
+    } satisfies AcademicWorkspace;
+  }
+  if (namespace === "todos") {
+    const state = payload as { academic?: unknown; personal?: unknown };
+    if (!state.academic || typeof state.academic !== "object" || Array.isArray(state.academic) || !Array.isArray(state.personal)) return null;
+    const validItem = (item: unknown) => Boolean(
+      item
+      && typeof item === "object"
+      && typeof (item as { id?: unknown }).id === "string"
+      && typeof (item as { text?: unknown }).text === "string"
+      && typeof (item as { done?: unknown }).done === "boolean",
+    );
+    if (!state.personal.every(validItem)) return null;
+    if (!Object.values(state.academic).every((items) => Array.isArray(items) && items.every(validItem))) return null;
+    return payload;
+  }
+  if (namespace === "trackers") {
+    const state = payload as { trackers?: unknown; setupComplete?: unknown; version?: unknown };
+    if (!Array.isArray(state.trackers) || typeof state.setupComplete !== "boolean" || state.version !== 2) return null;
+    return payload;
+  }
+  if (namespace === "upcoming") {
+    const state = payload as {
+      followedSourceIds?: unknown;
+      followedOrganizers?: unknown;
+      feedbackByEventId?: unknown;
+      smartAlertedEventIds?: unknown;
+      remindedEventIds?: unknown;
+      alertsEnabled?: unknown;
+    };
+    if (!Array.isArray(state.followedSourceIds) || !state.followedSourceIds.every((id) => typeof id === "string")) return null;
+    const stringArray = (value: unknown): string[] => Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+    const feedback = state.feedbackByEventId && typeof state.feedbackByEventId === "object" && !Array.isArray(state.feedbackByEventId)
+      ? Object.fromEntries(Object.entries(state.feedbackByEventId).filter(([, value]) => value === "interested" || value === "not_interested"))
+      : {};
+    return {
+      followedSourceIds: state.followedSourceIds,
+      followedOrganizers: stringArray(state.followedOrganizers),
+      feedbackByEventId: feedback,
+      smartAlertedEventIds: stringArray(state.smartAlertedEventIds),
+      remindedEventIds: stringArray(state.remindedEventIds),
+      alertsEnabled: state.alertsEnabled === true,
+    };
+  }
+  return normalizePreferences(payload) satisfies LifeOSPreferences;
+}
+
+function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boolean {
+  const normalized = normalizedRemotePayload(namespace, payload);
+  if (!normalized) return false;
+  try {
+    profileLocalStorage().setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
+  } catch {
+    return false;
+  }
+
+  if (namespace === "academics") {
+    window.dispatchEvent(new CustomEvent(ACADEMIC_WORKSPACE_CHANGED_EVENT, { detail: normalized }));
+  }
+  if (namespace === "trackers") window.dispatchEvent(new Event("lifeos:tracker-updated"));
+  if (namespace === "upcoming") window.dispatchEvent(new Event("lifeos:upcoming-updated"));
+  window.dispatchEvent(new CustomEvent<AppliedPersonalStateDetail>(PERSONAL_STATE_APPLIED_EVENT, {
+    detail: { namespace, payload: normalized },
+  }));
+  return true;
+}
+
+export function useWorkspacePersonalStateSync() {
+  const fingerprints = useRef(new Map<PersonalStateNamespace, string>());
+  const syncing = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let localScanInterval = 0;
+    let remoteReconcileInterval = 0;
+
+    const initialize = async () => {
+      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
+        if (cancelled) return;
+        try {
+          const local = currentPayload(namespace);
+          const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace));
+          if (cancelled) return;
+          const applied = hydrated.changed ? applyRemote(namespace, hydrated.payload) : true;
+          fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : local));
+        } catch {
+          // A storage/backend failure in one namespace must not disable syncing for the others.
+        }
+      }));
+    };
+
+    const runExclusive = async (work: () => Promise<void>) => {
+      if (cancelled || syncing.current) return;
+      syncing.current = true;
+      try {
+        await work();
+      } finally {
+        syncing.current = false;
+      }
+    };
+
+    const pushLocalChanges = () => runExclusive(async () => {
+      if (document.visibilityState === "hidden") return;
+      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
+        if (cancelled) return;
+        try {
+          const payload = currentPayload(namespace);
+          const nextFingerprint = JSON.stringify(payload);
+          const previous = fingerprints.current.get(namespace);
+          if (previous === undefined) {
+            fingerprints.current.set(namespace, nextFingerprint);
+            return;
+          }
+          if (previous === nextFingerprint) return;
+
+          await queuePersonalStateSync(namespace, payload);
+          fingerprints.current.set(namespace, nextFingerprint);
+          if (navigator.onLine !== false) await flushPersonalState(namespace);
+        } catch {
+          // The queued IndexedDB state is retried on the next focus/online reconciliation.
+        }
+      }));
+    });
+
+    const reconcileRemote = () => runExclusive(async () => {
+      if (navigator.onLine === false) return;
+      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
+        if (cancelled) return;
+        try {
+          const payload = currentPayload(namespace);
+          const nextFingerprint = JSON.stringify(payload);
+          const previous = fingerprints.current.get(namespace);
+          if (previous !== undefined && previous !== nextFingerprint) {
+            await queuePersonalStateSync(namespace, payload);
+            fingerprints.current.set(namespace, nextFingerprint);
+            await flushPersonalState(namespace);
+            return;
+          }
+
+          const hydrated = await hydratePersonalState(
+            namespace,
+            payload,
+            hasPersistedLocalValue(namespace),
+          );
+          if (hydrated.changed) {
+            const applied = applyRemote(namespace, hydrated.payload);
+            fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
+          } else if (previous === undefined) {
+            fingerprints.current.set(namespace, nextFingerprint);
+          }
+        } catch {
+          // Retry this namespace on the next scheduled/focus/online sync.
+        }
+      }));
+    });
+
+    void initialize().then(() => {
+      if (cancelled) return;
+      localScanInterval = window.setInterval(() => void pushLocalChanges(), LOCAL_CHANGE_SCAN_MS);
+      remoteReconcileInterval = window.setInterval(() => {
+        if (document.visibilityState === "visible") void reconcileRemote();
+      }, REMOTE_RECONCILE_MS);
+    });
+
+    const onFocus = () => void reconcileRemote();
+    const onOnline = () => void reconcileRemote();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void reconcileRemote();
+    };
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      if (localScanInterval) window.clearInterval(localScanInterval);
+      if (remoteReconcileInterval) window.clearInterval(remoteReconcileInterval);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+}
