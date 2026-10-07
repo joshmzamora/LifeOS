@@ -201,6 +201,10 @@ function interestWeight(event: UtdEventCandidate): number {
   return score;
 }
 
+export function isUpcomingRecommendationCandidate(event: UtdEventCandidate): boolean {
+  return event.priority !== "skip" && (priorityWeight(event) >= 4 || interestWeight(event) > 0);
+}
+
 export function upcomingRecommendationScore(
   event: UtdEventCandidate,
   availability?: CalendarAvailability,

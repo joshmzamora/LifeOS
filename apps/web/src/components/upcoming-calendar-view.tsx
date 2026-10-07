@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
+import { addDays, getWeekDays } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
   readClientViewSnapshot,
@@ -24,6 +24,7 @@ import {
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { layoutUpcomingTimedEvents, type TimedEventOverflow } from "@/lib/planning/upcoming-calendar-layout";
+import { buildUpcomingWeekModel } from "@/lib/planning/upcoming-calendar-data";
 import {
   restoreUpcomingDisplayMode as restoreDisplayMode,
   saveUpcomingDisplayMode as saveDisplayMode,
@@ -37,15 +38,12 @@ import {
   UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
   UPCOMING_START_HOUR as START_HOUR,
   eventIsInCalendar,
-  mergeDiscoveryEvents,
   upcomingCategoryLabel as categoryLabel,
   upcomingConflictTime as conflictTime,
   upcomingEventDay as eventDay,
   upcomingEventStatus as eventStatus,
   upcomingEventTime as eventTime,
-  upcomingFilterMatches as filterMatches,
   upcomingRangePosition as rangePosition,
-  upcomingRecommendationScore as recommendationScore,
   upcomingSourceLabel as sourceLabel,
   upcomingWeekTitle as weekTitle,
   type UpcomingFilterId as FilterId,
@@ -174,28 +172,20 @@ export function UpcomingCalendarView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const weekEvents = mergeDiscoveryEvents(response?.events ?? [], aiEvents)
-    .filter((event) => {
-      const start = Date.parse(event.start);
-      const end = Date.parse(event.end);
-      return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
-    })
-    .sort((left, right) => left.start.localeCompare(right.start));
-
-  const addedEventIds = new Set<string>();
-  for (const event of weekEvents) {
-    if (eventIsInCalendar(event, calendarEvents)) addedEventIds.add(event.externalId);
-  }
 
   useEffect(() => {
-    const currentWeekEvents = mergeDiscoveryEvents(response?.events ?? [], aiEvents)
-      .filter((event) => {
-        const start = Date.parse(event.start);
-        const end = Date.parse(event.end);
-        return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd;
-      })
-      .sort((left, right) => left.start.localeCompare(right.start));
-    const candidates = currentWeekEvents.filter((event) => !eventIsInCalendar(event, calendarEvents));
+    const candidates = buildUpcomingWeekModel({
+      officialEvents: response?.events ?? [],
+      aiEvents,
+      calendarEvents,
+      days,
+      filter: "all",
+      query: "",
+      hideAdded: true,
+      freeOnly: false,
+      weekAvailabilityResolved: false,
+      availabilityById: {},
+    }).weekEvents.filter((event) => !eventIsInCalendar(event, calendarEvents));
     let active = true;
 
     if (candidates.length === 0) {
@@ -298,33 +288,33 @@ export function UpcomingCalendarView({
     return () => { active = false; };
   }, [availabilityById, calendarEvents, selected]);
 
-  const normalizedQuery = query.trim().toLowerCase();
-  const filtered = weekEvents
-    .filter((event) => filterMatches(event, filter))
-    .filter((event) => !hideAdded || !addedEventIds.has(event.externalId))
-    .filter((event) => !freeOnly || !weekAvailabilityResolved || availabilityById[event.externalId]?.free === true)
-    .filter((event) => !normalizedQuery || `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${event.priorityReason ?? ""}`.toLowerCase().includes(normalizedQuery));
-
-  const allDayByDay = days.map((day) => filtered.filter((event) => event.allDay && isSameLocalDay(new Date(event.start), day)));
-  const timedByDay = days.map((day) => filtered.filter((event) => !event.allDay && isSameLocalDay(new Date(event.start), day)));
-  const agendaByDay = days.map((day) => filtered.filter((event) => isSameLocalDay(new Date(event.start), day)));
+  const {
+    weekEvents,
+    addedEventIds,
+    filtered,
+    allDayByDay,
+    timedByDay,
+    agendaByDay,
+    recommendations,
+    nextEvents,
+    freeCount,
+    conflictCount,
+  } = buildUpcomingWeekModel({
+    officialEvents: response?.events ?? [],
+    aiEvents,
+    calendarEvents,
+    days,
+    filter,
+    query,
+    hideAdded,
+    freeOnly,
+    weekAvailabilityResolved,
+    availabilityById,
+  });
   const hours = Array.from({ length: END_HOUR - START_HOUR }, (_, index) => START_HOUR + index);
   const hourHeight = desktopCalendarLayout ? DESKTOP_HOUR_HEIGHT : MOBILE_HOUR_HEIGHT;
   const dayHeight = (END_HOUR - START_HOUR) * hourHeight;
   const weekLayouts = timedByDay.map((events) => layoutUpcomingTimedEvents(events, desktopCalendarLayout ? 2 : 3));
-
-  const recommendations = filtered
-    .filter((event) => event.priority !== "skip" && (priorityWeight(event) >= 4 || interestWeight(event) > 0))
-    .sort((left, right) => (
-      recommendationScore(right, availabilityById[right.externalId]) - recommendationScore(left, availabilityById[left.externalId])
-      || left.start.localeCompare(right.start)
-    ))
-    .slice(0, 5);
-
-  const recommendationIds = new Set(recommendations.map((event) => event.externalId));
-  const nextEvents = filtered.filter((event) => !recommendationIds.has(event.externalId)).slice(0, 10);
-  const freeCount = filtered.filter((event) => availabilityById[event.externalId]?.free).length;
-  const conflictCount = filtered.filter((event) => availabilityById[event.externalId] && !availabilityById[event.externalId]?.free).length;
   const activeFilterCount = Number(filter !== "all") + Number(freeOnly) + Number(!hideAdded);
   const daySheetEvents = daySheetIndex === null ? [] : agendaByDay[daySheetIndex] ?? [];
   const daySheetDate = daySheetIndex === null ? null : days[daySheetIndex];
