@@ -1,6 +1,6 @@
 "use client";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Plus, Search, Sparkles, X } from "lucide-react";
+import { Check, Plus, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
 import {
@@ -29,12 +29,9 @@ import {
   classTaskCalendarLabel,
   hourLabel,
   matchesUpcomingFilter,
-  outlookWeekTitle,
   sessionStatusLabel,
   taskCalendarLabel,
   upcomingAlreadyAdded,
-  weekRangeLabel,
-  weekTitle,
   type UpcomingFilter,
 } from "@/lib/planning/week-view-presentation";
 import {
@@ -55,9 +52,9 @@ import { WeekDiscoveryPanel } from "./week-discovery-panel";
 import { WeekMonthView } from "./week-month-view";
 import { WeekEventPreviewSheet, WeekUpcomingPreviewSheet } from "./week-preview-sheets";
 import { WeekTaskPanel, type WeekTaskPanelFilter } from "./week-task-panel";
+import { WeekViewToolbar } from "./week-view-toolbar";
 import { WeekWorkloadView } from "./week-workload-view";
 import weekStyles from "./week-view.module.css";
-import workloadStyles from "./week-workload.module.css";
 
 interface WeekViewProps {
   data: LifeOSSnapshot;
@@ -956,122 +953,36 @@ export function WeekView({
 
   return (
     <div className={`view week-view ${weekStyles.root}`} data-week-calendar="true" data-phone-calendar-view={phoneCalendarView} data-outlook-calendar="true" data-calendar-scale={calendarScale} data-week-direction={weekDirection ?? undefined}>
-      <div className="lifeos-outlook-calendar-toolbar" aria-label="Calendar commands">
-        <div className="lifeos-outlook-ribbon" role="toolbar" aria-label="Calendar Home">
-          <button className="lifeos-outlook-new-event" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)}>
-            <Plus aria-hidden="true" size={16} /> New event
-          </button>
-          <span className="lifeos-outlook-toolbar-spacer" aria-hidden="true" />
-          <div className="lifeos-outlook-search" data-active={Boolean(calendarSearch) || undefined}>
-            <Search aria-hidden="true" size={15} />
-            <input
-              ref={searchInput}
-              type="search"
-              value={calendarSearch}
-              onChange={(event) => setCalendarSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setCalendarSearch("");
-                  event.currentTarget.blur();
-                }
-              }}
-              placeholder={calendarScale === "month" ? "Search month" : "Search calendar"}
-              aria-label={calendarScale === "month" ? "Search this month" : "Search this calendar"}
-            />
-            {calendarSearch && <button type="button" onClick={() => setCalendarSearch("")} aria-label="Clear calendar search"><X aria-hidden="true" size={13} /></button>}
-          </div>
-          {calendarScale === "week" && <button className="lifeos-outlook-upcoming-toggle" data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming} title="Upcoming events">
-            <Sparkles aria-hidden="true" size={15} /> Upcoming{showUpcoming && upcomingVisibleCount > 0 ? ` · ${upcomingVisibleCount}` : ""}
-          </button>}
-          {calendarScale === "week" && (
-            <button className="lifeos-outlook-task-toggle" data-active={taskPanelOpen || undefined} type="button" onClick={() => setTaskPanelOpen((open) => { const next = !open; if (next) setShowUpcoming(false); return next; })} aria-pressed={taskPanelOpen} title="Tasks">
-              <ListTodo aria-hidden="true" size={15} /> Tasks
-            </button>
-          )}
-        </div>
-        <div className="lifeos-outlook-datebar" role="toolbar" aria-label={calendarScale === "month" ? "Month navigation" : "Week navigation"}>
-          <button className="lifeos-outlook-today" type="button" onClick={jumpToday}>Today</button>
-          <div className="lifeos-outlook-period-nav" role="group" aria-label={calendarScale === "month" ? "Change month" : "Change week"}>
-            <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(-1)} aria-label={calendarScale === "month" ? "Previous month" : "Previous week"}><ChevronLeft aria-hidden="true" size={17} /></button>
-            <button className="lifeos-outlook-nav-button" type="button" onClick={() => moveCalendarPeriod(1)} aria-label={calendarScale === "month" ? "Next month" : "Next week"}><ChevronRight aria-hidden="true" size={17} /></button>
-          </div>
-          <strong
-            className="lifeos-outlook-date-title"
-            data-week-title={outlookWeekTitle(days)}
-            data-selected-title={selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
-          >
-            {calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : outlookWeekTitle(days)}
-          </strong>
-          <span className="lifeos-outlook-datebar-spacer" aria-hidden="true" />
-          <label className="lifeos-outlook-view-menu-wrap">
-            <select
-              className="lifeos-outlook-view-menu"
-              data-outlook-view-select="true"
-              defaultValue="week"
-              aria-label="Calendar view"
-              onChange={(event) => {
-                const next = event.target.value;
-                if (next === "month") {
-                  changeCalendarScale("month");
-                  return;
-                }
-                changeCalendarScale("week");
-              }}
-            >
-              <option value="day">Day</option>
-              <option value="workweek">Work week</option>
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-            </select>
-            <ChevronDown aria-hidden="true" size={14} />
-          </label>
-        </div>
-      </div>
-
-      <header className={`view-header week-header ${weekStyles.header}`}>
-        <div className={weekStyles.headerCopy}>
-          <p className="eyebrow">Calendar</p>
-          <h1 aria-label={calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : weekTitle(days)}>
-            <span className="week-title-full" aria-hidden="true">{calendarScale === "month" ? monthStart.toLocaleDateString("en", { month: "long", year: "numeric" }) : weekTitle(days)}</span>
-            <span className="week-title-compact" aria-hidden="true">
-              {(calendarScale === "month" ? monthStart : selectedDay).toLocaleDateString("en", { month: "long", year: "numeric" })}
-            </span>
-          </h1>
-          <span className={weekStyles.range}>{calendarScale === "month" ? "Month view" : weekRangeLabel(days)}</span>
-        </div>
-        <div className={`week-controls ${weekStyles.controls}`}>
-          <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(-1) : moveWeek(-1)} aria-label={calendarScale === "month" ? "Previous month" : "Previous week"}><ChevronLeft aria-hidden="true" size={20} /></button>
-          <button className={`today-jump ${weekStyles.todayJump}`} type="button" onClick={jumpToday}>Today</button>
-          <button type="button" onClick={() => calendarScale === "month" ? moveCalendarPeriod(1) : moveWeek(1)} aria-label={calendarScale === "month" ? "Next month" : "Next week"}><ChevronRight aria-hidden="true" size={20} /></button>
-          <button className={weekStyles.headerAdd} data-lifeos-calendar-add="true" type="button" onClick={() => addOnDate(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay)} aria-label={`Add on ${(calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}><Plus aria-hidden="true" size={18} /></button>
-        </div>
-      </header>
-
-      <div className={weekStyles.phoneControls} aria-label="Phone calendar controls">
-        <div role="group" aria-label="Change calendar period">
-          <button type="button" aria-label={calendarScale === "month" ? "Previous month" : "Previous week"} onClick={() => moveCalendarPeriod(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
-          <button type="button" onClick={jumpToday}>Today</button>
-          <button type="button" aria-label={calendarScale === "month" ? "Next month" : "Next week"} onClick={() => moveCalendarPeriod(1)}><ChevronRight size={20} aria-hidden="true" /></button>
-        </div>
-        <select aria-label="Phone calendar view" value={calendarScale === "month" ? "month" : phoneCalendarView} onChange={event => {
-          const value = event.currentTarget.value;
-          changeCalendarScale(value === "month" ? "month" : "week");
-          if (value !== "month") setPhoneCalendarView(value as "agenda" | "timeline");
-        }}><option value="agenda">Schedule</option><option value="timeline">Timeline</option><option value="month">Month</option></select>
-      </div>
-
-      <p className="calendar-key"><span data-category="class">Class</span><span data-category="work">Work</span><span data-category="task">Tasks</span><span data-category="personal">Personal</span><span data-category="chores">Chores</span><small>Open space is available time</small></p>
-      <div className={weekStyles.viewOptions}>
-        <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
-          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && !wholeDay} onClick={() => changeCalendarScale("week")}><CalendarDays aria-hidden="true" size={15} /> Week</button>
-          <button type="button" data-active={mode === "calendar" && calendarScale === "month"} onClick={() => changeCalendarScale("month")}><CalendarDays aria-hidden="true" size={15} /> Month</button>
-          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && wholeDay} onClick={() => changeCalendarRange(true)}><Clock3 aria-hidden="true" size={15} /> Full day</button>
-          <button type="button" data-active={mode === "workload"} onClick={() => changeMode("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
-        </div>
-        {calendarScale === "week" && <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={toggleUpcomingOverlay} aria-pressed={showUpcoming}>
-          <Sparkles aria-hidden="true" size={14} /> Upcoming{showUpcoming && upcomingVisibleCount > 0 ? ` · ${upcomingVisibleCount}` : ""}
-        </button>}
-      </div>
+      <WeekViewToolbar
+        calendarScale={calendarScale}
+        calendarSearch={calendarSearch}
+        searchInputRef={searchInput}
+        showUpcoming={showUpcoming}
+        upcomingVisibleCount={upcomingVisibleCount}
+        taskPanelOpen={taskPanelOpen}
+        days={days}
+        selectedDay={selectedDay}
+        selectedDate={selectedDate}
+        monthStart={monthStart}
+        phoneCalendarView={phoneCalendarView}
+        mode={mode}
+        wholeDay={wholeDay}
+        onCalendarSearch={setCalendarSearch}
+        onToggleUpcoming={toggleUpcomingOverlay}
+        onToggleTasks={() => setTaskPanelOpen((open) => {
+          const next = !open;
+          if (next) setShowUpcoming(false);
+          return next;
+        })}
+        onJumpToday={jumpToday}
+        onMovePeriod={moveCalendarPeriod}
+        onMoveWeek={moveWeek}
+        onChangeScale={(scale) => changeCalendarScale(scale)}
+        onAddDate={addOnDate}
+        onPhoneCalendarView={setPhoneCalendarView}
+        onFullDay={() => changeCalendarRange(true)}
+        onModeChange={changeMode}
+      />
       {mode === "calendar" ? (
         calendarScale === "month" ? (
           <WeekMonthView
