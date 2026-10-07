@@ -933,7 +933,6 @@
   }
 }
 
-
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthView"] {
     min-height: 0;
     flex: 1 1 auto;
@@ -1015,54 +1014,12 @@
   }
 }
 
-
 @media (min-width: 900px) {
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 2px;
-    border: 1px solid var(--outlook-grid-strong);
-    border-radius: 5px;
-    background: var(--outlook-canvas);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > button,
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > label {
-    min-height: 26px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 0 7px;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    color: var(--outlook-muted);
-    font: inherit;
-    font-size: 10px;
-    font-weight: 620;
-    cursor: pointer;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > button[data-active="true"],
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters > label[data-active="true"] {
-    background: color-mix(in srgb, var(--outlook-blue) 8%, var(--outlook-canvas));
-    color: var(--outlook-blue);
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-upcoming-filters input {
-    width: 12px;
-    height: 12px;
-    margin: 0;
-    accent-color: var(--outlook-blue);
-  }
 
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
     width: clamp(150px, 12vw, 210px);
   }
 }
-
 
 /* Desktop item composer ------------------------------------------------- */
 @media (min-width: 900px) {
@@ -1300,9 +1257,7 @@
     min-height: 38px;
   }
 
-
 }
-
 
 @media (min-width: 900px) and (max-width: 1180px) {
   html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-search {
@@ -1330,10 +1285,6 @@
     width: auto;
     min-width: 150px;
     max-width: 220px;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .lifeos-outlook-view-label {
-    min-width: 62px;
   }
 }
 
