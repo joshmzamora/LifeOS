@@ -14,17 +14,10 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
-import {
-  fetchClientViewSnapshot,
-  readClientViewSnapshot,
-  UPCOMING_FULL_CACHE,
-  UPCOMING_PREVIEW_CACHE,
-} from "@/lib/integrations/utd/client-view-cache";
+import { addDays, isSameLocalDay } from "@/lib/dates/calendar";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { layoutUpcomingTimedEvents, type TimedEventOverflow } from "@/lib/planning/upcoming-calendar-layout";
-import { buildUpcomingWeekModel, upcomingWeekEvents } from "@/lib/planning/upcoming-calendar-data";
+import { buildUpcomingWeekModel } from "@/lib/planning/upcoming-calendar-data";
 import {
   restoreUpcomingDisplayMode as restoreDisplayMode,
   saveUpcomingDisplayMode as saveDisplayMode,
@@ -48,19 +41,9 @@ import {
   upcomingWeekTitle as weekTitle,
   type UpcomingFilterId as FilterId,
 } from "@/lib/planning/upcoming-calendar-presentation";
-import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
 import { ModalSheet } from "./modal-sheet";
 import styles from "./upcoming-calendar-view.module.css";
-
-interface UpcomingResponse {
-  events?: UtdEventCandidate[];
-  unavailable?: boolean;
-  message?: string;
-}
-
-interface AvailabilityBatchResponse {
-  results?: Array<CalendarAvailability & { id: string }>;
-}
 
 interface UpcomingCalendarViewProps {
   anchorDate: Date;
@@ -79,10 +62,6 @@ export function UpcomingCalendarView({
   onShowMyCalendar,
   onAddEvent,
 }: UpcomingCalendarViewProps) {
-  const cached = readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
-    ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs);
-  const [response, setResponse] = useState<UpcomingResponse | null>(cached);
-  const [aiEvents, setAiEvents] = useState<UtdEventCandidate[]>([]);
   const [displayMode, setDisplayMode] = useState<DisplayMode>("for-you");
   const [filter, setFilter] = useState<FilterId>("all");
   const [query, setQuery] = useState("");
@@ -93,17 +72,27 @@ export function UpcomingCalendarView({
   const [selected, setSelected] = useState<UtdEventCandidate | null>(null);
   const [overflowEvents, setOverflowEvents] = useState<UtdEventCandidate[] | null>(null);
   const [daySheetIndex, setDaySheetIndex] = useState<number | null>(null);
-  const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
-  const [availabilityById, setAvailabilityById] = useState<Record<string, CalendarAvailability>>({});
-  const [availabilityLoading, setAvailabilityLoading] = useState(false);
-  const [weekAvailabilityLoading, setWeekAvailabilityLoading] = useState(false);
-  const [weekAvailabilityResolved, setWeekAvailabilityResolved] = useState(false);
-  const [loading, setLoading] = useState(!cached);
-  const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  const days = getWeekDays(anchorDate, weekStartsOn);
+  const {
+    days,
+    response,
+    aiEvents,
+    availability,
+    availabilityById,
+    availabilityLoading,
+    weekAvailabilityLoading,
+    weekAvailabilityResolved,
+    loading,
+    refreshing,
+    message,
+    setMessage,
+    load,
+  } = useUpcomingCalendarData({
+    anchorDate,
+    weekStartsOn,
+    calendarEvents,
+    selected,
+  });
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -124,156 +113,6 @@ export function UpcomingCalendarView({
     setDisplayMode(mode);
     saveDisplayMode(mode);
   }
-
-  async function loadAiEvents(): Promise<UtdEventCandidate[]> {
-    const result = await fetch("/api/upcoming/events", {
-      headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
-      cache: "no-store",
-    });
-    if (!result.ok) return [];
-    const payload = await result.json() as UpcomingResponse;
-    return Array.isArray(payload.events) ? payload.events : [];
-  }
-
-  async function load(force = false) {
-    if (force) setRefreshing(true);
-    else setLoading(true);
-    setMessage(null);
-    try {
-      const aiPromise = loadAiEvents();
-      const preview = await fetchClientViewSnapshot<UpcomingResponse>(
-        UPCOMING_PREVIEW_CACHE.key,
-        UPCOMING_PREVIEW_CACHE.url,
-        { ...UPCOMING_PREVIEW_CACHE, force },
-      );
-      setResponse(preview);
-      const full = await fetchClientViewSnapshot<UpcomingResponse>(
-        UPCOMING_FULL_CACHE.key,
-        UPCOMING_FULL_CACHE.url,
-        { ...UPCOMING_FULL_CACHE, force },
-      );
-      setResponse(full);
-      setAiEvents(await aiPromise);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(false), 0);
-    return () => window.clearTimeout(timer);
-    // Caches handle repeat visits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-
-  useEffect(() => {
-    const candidates = upcomingWeekEvents(response?.events ?? [], aiEvents, days)
-      .filter((event) => !eventIsInCalendar(event, calendarEvents));
-    let active = true;
-
-    if (candidates.length === 0) {
-      queueMicrotask(() => {
-        if (!active) return;
-        setAvailabilityById({});
-        setWeekAvailabilityLoading(false);
-        setWeekAvailabilityResolved(true);
-      });
-      return () => { active = false; };
-    }
-
-    queueMicrotask(() => {
-      if (!active) return;
-      setWeekAvailabilityLoading(true);
-      setWeekAvailabilityResolved(false);
-    });
-    const chunks: UtdEventCandidate[][] = [];
-    for (let index = 0; index < candidates.length; index += 100) chunks.push(candidates.slice(index, index + 100));
-
-    void Promise.all(chunks.map(async (chunk) => {
-      const result = await fetch("/api/calendar/availability", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          [WORKSPACE_HEADER]: getWorkspaceId(),
-        },
-        body: JSON.stringify({ ranges: chunk.map((event) => ({ id: event.externalId, start: event.start, end: event.end })) }),
-      });
-      if (!result.ok) throw new Error("Availability unavailable");
-      return result.json() as Promise<AvailabilityBatchResponse>;
-    }))
-      .then((responses) => {
-        if (!active) return;
-        const next: Record<string, CalendarAvailability> = {};
-        for (const response of responses) {
-          for (const item of response.results ?? []) {
-            const { id, ...availabilityResult } = item;
-            next[id] = availabilityResult;
-          }
-        }
-        setAvailabilityById(next);
-        setWeekAvailabilityResolved(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        setAvailabilityById({});
-        setWeekAvailabilityResolved(false);
-      })
-      .finally(() => {
-        if (active) setWeekAvailabilityLoading(false);
-      });
-
-    return () => { active = false; };
-  }, [aiEvents, anchorDate, calendarEvents, response, weekStartsOn]);
-
-  useEffect(() => {
-    const selectedAdded = selected ? eventIsInCalendar(selected, calendarEvents) : false;
-    let active = true;
-
-    if (!selected || selectedAdded) {
-      queueMicrotask(() => {
-        if (!active) return;
-        setAvailability(null);
-        setAvailabilityLoading(false);
-      });
-      return () => { active = false; };
-    }
-
-    const known = availabilityById[selected.externalId];
-    if (known) {
-      queueMicrotask(() => {
-        if (!active) return;
-        setAvailability(known);
-        setAvailabilityLoading(false);
-      });
-      return () => { active = false; };
-    }
-
-    queueMicrotask(() => {
-      if (!active) return;
-      setAvailability(null);
-      setAvailabilityLoading(true);
-    });
-    void fetch("/api/calendar/availability", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        [WORKSPACE_HEADER]: getWorkspaceId(),
-      },
-      body: JSON.stringify({ start: selected.start, end: selected.end }),
-    })
-      .then(async (result) => {
-        if (!result.ok) throw new Error("Availability unavailable");
-        return result.json() as Promise<CalendarAvailability>;
-      })
-      .then((next) => { if (active) setAvailability(next); })
-      .catch(() => { if (active) setAvailability(null); })
-      .finally(() => { if (active) setAvailabilityLoading(false); });
-    return () => { active = false; };
-  }, [availabilityById, calendarEvents, selected]);
 
   const {
     addedEventIds,
