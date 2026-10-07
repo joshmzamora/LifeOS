@@ -1,6 +1,6 @@
 "use client";
 import { Plus, RotateCcw, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CLASS_MEETINGS,
   STARTER_TRACKER_IDS,
