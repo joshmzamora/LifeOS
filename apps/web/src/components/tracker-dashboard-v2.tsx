@@ -2,16 +2,6 @@
 import { Plus, RotateCcw, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  completeOutlookCalendarAuthorization,
-  disconnectOutlookCalendar,
-  fetchSelectedOutlookEvents,
-  getOutlookCalendarConnectionState,
-  listOutlookCalendars,
-  type OutlookCalendarChoice,
-  type OutlookCalendarConnectionState,
-  type OutlookCalendarEvent,
-} from "@/lib/integrations/outlook/outlook-calendar-access";
-import {
   CLASS_MEETINGS,
   STARTER_TRACKER_IDS,
   cloneTrackerTemplates as cloneTemplates,
@@ -27,10 +17,8 @@ import {
   type TrackerType,
 } from "@/lib/trackers/tracker-model";
 import {
-  readSelectedCalendars,
   readStudyState,
   readTrackerState,
-  saveSelectedCalendars,
   saveStudyState,
   saveTrackerState,
 } from "@/lib/trackers/tracker-storage";
@@ -38,6 +26,7 @@ import {
   AddTrackerDialog,
   OutlookCalendarDialog,
 } from "@/components/tracker-dashboard-controls";
+import { useTrackerOutlook } from "@/lib/trackers/use-tracker-outlook";
 import { TrackerStudyPanel } from "@/components/tracker-study-panel";
 import { TrackerGroups, TrackerSetupView } from "@/components/tracker-dashboard-sections";
 
@@ -69,14 +58,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
   const [goal, setGoal] = useState(1);
   const [intervalDays, setIntervalDays] = useState(7);
 
-  const [outlook, setOutlook] = useState<OutlookCalendarConnectionState>({ configured: false, connected: false });
-  const [outlookCalendars, setOutlookCalendars] = useState<OutlookCalendarChoice[]>([]);
-  const [selectedCalendarIds, setSelectedCalendarIds] = useState<string[]>([]);
-  const [outlookEvents, setOutlookEvents] = useState<OutlookCalendarEvent[]>([]);
-  const [outlookOpen, setOutlookOpen] = useState(false);
-  const [outlookLoading, setOutlookLoading] = useState(false);
-  const [outlookError, setOutlookError] = useState("");
-
   const today = dayKey();
   const stateRef = useRef(state);
   const studyStateRef = useRef(studyState);
@@ -89,79 +70,13 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     return () => window.clearTimeout(timer);
   }, [undo]);
 
-  const loadOutlookCalendars = useCallback(async () => {
-    const connection = getOutlookCalendarConnectionState();
-    setOutlook(connection);
-    if (!connection.connected) {
-      setOutlookCalendars([]);
-      setOutlookEvents([]);
-      return;
-    }
-    setOutlookLoading(true);
-    setOutlookError("");
-    try {
-      const calendars = await listOutlookCalendars();
-      setOutlookCalendars(calendars);
-      setSelectedCalendarIds((current) => current.filter((id) => calendars.some((calendar) => calendar.id === id)));
-    } catch (error) {
-      setOutlookError(error instanceof Error ? error.message : "Could not read Outlook calendars.");
-    } finally {
-      setOutlookLoading(false);
-    }
-  }, []);
-
-  const refreshOutlookEvents = useCallback(async (calendarIds: string[]) => {
-    if (calendarIds.length === 0 || !getOutlookCalendarConnectionState().connected) {
-      setOutlookEvents([]);
-      return;
-    }
-    setOutlookLoading(true);
-    setOutlookError("");
-    try {
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
-      setOutlookEvents(await fetchSelectedOutlookEvents(calendarIds, start, end));
-    } catch (error) {
-      setOutlookError(error instanceof Error ? error.message : "Could not refresh Outlook.");
-      setOutlook(getOutlookCalendarConnectionState());
-    } finally {
-      setOutlookLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    let cancelled = false;
-    const boot = async () => {
-      setState(readTrackerState());
-      setStudyState(readStudyState());
-      const savedCalendars = readSelectedCalendars();
-      setSelectedCalendarIds(savedCalendars);
-      const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
-      if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
-      setReady(true);
-
-      try {
-        const justConnected = await completeOutlookCalendarAuthorization();
-        if (cancelled) return;
-        setOutlook(getOutlookCalendarConnectionState());
-        if (getOutlookCalendarConnectionState().connected) {
-          const calendars = await listOutlookCalendars();
-          if (cancelled) return;
-          setOutlookCalendars(calendars);
-          const validSaved = savedCalendars.filter((id) => calendars.some((calendar) => calendar.id === id));
-          setSelectedCalendarIds(validSaved);
-          if (justConnected) setOutlookOpen(true);
-          if (validSaved.length > 0) await refreshOutlookEvents(validSaved);
-        }
-      } catch (error) {
-        if (!cancelled) setOutlookError(error instanceof Error ? error.message : "Outlook connection failed.");
-      }
-    };
-    void boot();
-    return () => { cancelled = true; };
-  }, [refreshOutlookEvents]);
+    setState(readTrackerState());
+    setStudyState(readStudyState());
+    const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
+    if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
     const refreshTrackers = () => setState(readTrackerState());
@@ -179,23 +94,20 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     saveStudyState(studyState);
   }, [ready, studyState]);
 
-  useEffect(() => {
-    if (!ready) return;
-    saveSelectedCalendars(selectedCalendarIds);
-    const timer = window.setTimeout(() => void refreshOutlookEvents(selectedCalendarIds), 0);
-    return () => window.clearTimeout(timer);
-  }, [ready, refreshOutlookEvents, selectedCalendarIds]);
-
-  useEffect(() => {
-    if (!ready || selectedCalendarIds.length === 0 || !outlook.connected) return;
-    const refresh = () => void refreshOutlookEvents(selectedCalendarIds);
-    const interval = window.setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [outlook.connected, ready, refreshOutlookEvents, selectedCalendarIds]);
+  const trackerOutlook = useTrackerOutlook(ready);
+  const {
+    outlook,
+    calendars: outlookCalendars,
+    selectedCalendarIds,
+    events: outlookEvents,
+    open: outlookOpen,
+    loading: outlookLoading,
+    error: outlookError,
+    setOpen: setOutlookOpen,
+    refreshCalendars: loadOutlookCalendars,
+    toggleCalendar,
+    disconnect: handleDisconnect,
+  } = trackerOutlook;
 
   const categories = useMemo(() => Array.from(new Set(state.trackers.map((tracker) => tracker.category))), [state.trackers]);
   const dueById = useMemo(() => new Map(state.trackers
@@ -317,20 +229,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     setState(undo.trackers);
     setStudyState(undo.study);
     setUndo(null);
-  }
-
-  function toggleCalendar(id: string) {
-    setSelectedCalendarIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
-  }
-
-  function handleDisconnect() {
-    disconnectOutlookCalendar();
-    setOutlook(getOutlookCalendarConnectionState());
-    setOutlookCalendars([]);
-    setSelectedCalendarIds([]);
-    setOutlookEvents([]);
-    setOutlookError("");
-    setOutlookOpen(false);
   }
 
   const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
