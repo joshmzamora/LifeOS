@@ -2083,6 +2083,28 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
 }
 
+@media (max-width: 720px) {
+  .add-button {
+    min-width: var(--m-touch, 44px);
+    min-height: var(--m-touch, 44px);
+  }
+
+  .field :is(input, select, textarea) {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .form-actions button {
+    min-height: 48px;
+  }
+
+  button[aria-label^="Manage "] {
+    min-width: var(--m-touch, 44px);
+    min-height: var(--m-touch, 44px);
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   html body .app-shell .mobile-nav-wrap,
   html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap,
