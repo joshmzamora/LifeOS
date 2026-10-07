@@ -3,7 +3,7 @@ import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
@@ -17,13 +17,12 @@ import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
+import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { useNotificationActionHandoff } from "@/lib/notifications/use-notification-action-handoff";
 
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
-const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
-const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 
 function saveStandaloneSessionValue(key: string, value: string): void {
   try {
@@ -36,8 +35,13 @@ function saveStandaloneSessionValue(key: string, value: string): void {
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
   const [visited, setVisited] = useState<Set<AppView>>(new Set());
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-  const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
+  const {
+    selectedDate,
+    weekAnchor,
+    changeSelectedDate,
+    changeWeekAnchor,
+    selectFromWeek,
+  } = useLifeOSCalendarSession();
   const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
   const [changeError, setChangeError] = useState<string | null>(null);
   const store = useLifeOSStore();
@@ -77,29 +81,8 @@ export function LifeOSApp() {
 
   if (navigationReady && !visited.has(activeView)) setVisited(new Set([...visited, activeView]));
 
-  useLayoutEffect(() => {
-    try {
-      const date = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
-      const anchor = profileSessionStorage().getItem(WEEK_ANCHOR_STORAGE_KEY);
-      // Restore browser state before the calendar first paints.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (date && Number.isFinite(Date.parse(date))) setSelectedDate(new Date(date));
-      if (anchor && Number.isFinite(Date.parse(anchor))) setWeekAnchor(new Date(anchor));
-    } catch { /* Optional session memory. */ }
-  }, []);
-
   useEffect(() => {
     warmLifeOSView();
-  }, []);
-
-  const changeSelectedDate = useCallback((date: Date) => {
-    setSelectedDate(date);
-    saveStandaloneSessionValue(SELECTED_DATE_STORAGE_KEY, date.toISOString());
-  }, []);
-
-  const changeWeekAnchor = useCallback((date: Date) => {
-    setWeekAnchor(date);
-    saveStandaloneSessionValue(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
   }, []);
 
   const notificationActions = useNotificationActionHandoff({
@@ -121,11 +104,6 @@ export function LifeOSApp() {
     cancelNotificationProposal,
     applyNotificationProposal,
   } = notificationActions;
-
-  function selectFromWeek(date: Date) {
-    changeSelectedDate(date);
-    changeWeekAnchor(date);
-  }
 
   const openCalendarAdd = useCallback((date: Date, durationMinutes?: number) => {
     changeSelectedDate(date);
