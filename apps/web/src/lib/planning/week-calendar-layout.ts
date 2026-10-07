@@ -164,3 +164,51 @@ export function smartFocusedDayWindow(
 
   return { startMinute, endMinute, hours };
 }
+
+export interface WeekLaneLayout<T> {
+  entry: T;
+  lane: number;
+  laneCount: number;
+}
+
+export function layoutOverlappingEntries<T extends { key: string; start: Date; end: Date }>(
+  entries: T[],
+): WeekLaneLayout<T>[] {
+  const sorted = [...entries].sort((left, right) => (
+    left.start.getTime() - right.start.getTime()
+    || left.end.getTime() - right.end.getTime()
+    || left.key.localeCompare(right.key)
+  ));
+  const groups: T[][] = [];
+  let current: T[] = [];
+  let currentEnd = Number.NEGATIVE_INFINITY;
+
+  for (const entry of sorted) {
+    const start = entry.start.getTime();
+    const end = Math.max(start + 60_000, entry.end.getTime());
+    if (current.length === 0 || start < currentEnd) {
+      current.push(entry);
+      currentEnd = Math.max(currentEnd, end);
+      continue;
+    }
+    groups.push(current);
+    current = [entry];
+    currentEnd = end;
+  }
+  if (current.length > 0) groups.push(current);
+
+  return groups.flatMap((group) => {
+    const laneEnds: number[] = [];
+    const assigned = group.map((entry) => {
+      const start = entry.start.getTime();
+      const end = Math.max(start + 60_000, entry.end.getTime());
+      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
+      if (lane < 0) lane = laneEnds.length;
+      laneEnds[lane] = end;
+      return { entry, lane };
+    });
+    const laneCount = Math.max(1, laneEnds.length);
+    return assigned.map(({ entry, lane }) => ({ entry, lane, laneCount }));
+  });
+}
+
