@@ -1,5 +1,5 @@
 "use client";
-import { Check, Plus, RotateCcw, Undo2, X } from "lucide-react";
+import { Plus, RotateCcw, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   completeOutlookCalendarAuthorization,
@@ -12,19 +12,14 @@ import {
   type OutlookCalendarEvent,
 } from "@/lib/integrations/outlook/outlook-calendar-access";
 import {
-  DEFAULT_TRACKERS,
   STARTER_TRACKER_IDS,
   cloneTrackerTemplates as cloneTemplates,
-  dueLabel,
-  formatTrackerNumber as formatNumber,
   hasTrackerLog,
   isDailyTarget,
-  lastDoneLabel,
   recurringDueState,
   targetProgress,
   trackerDayKey as dayKey,
   trackerNeedsAttention as isAttention,
-  trackerValue,
   type StudyState,
   type Tracker,
   type TrackerState,
@@ -44,6 +39,7 @@ import {
   TrackerControl,
 } from "@/components/tracker-dashboard-controls";
 import { TrackerStudyPanel } from "@/components/tracker-study-panel";
+import { TrackerGroups, TrackerSetupView } from "@/components/tracker-dashboard-sections";
 
 type UndoState = {
   label: string;
@@ -349,39 +345,14 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
 
   if (!ready || !state.setupComplete) {
     return (
-      <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`}>
-        {!embedded && <header className="tracker-topbar"><div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div></header>}
-        <div className="tracker-page">
-          {!ready ? (
-            <section className="tracker-setup tracker-setup-loading" aria-label="Loading trackers"><span /><span /><span /></section>
-          ) : (
-            <section className="tracker-setup" aria-labelledby="tracker-setup-title">
-              <div className="tracker-setup-copy">
-                <span>Start small</span>
-                <h1 id="tracker-setup-title">What is worth tracking?</h1>
-                <p>Pick a few signals that genuinely help. You can add, remove, or change them whenever your routine changes.</p>
-              </div>
-              <div className="tracker-template-grid" role="group" aria-label="Tracker templates">
-                {DEFAULT_TRACKERS.map((tracker) => {
-                  const selected = starterIds.includes(tracker.id);
-                  return (
-                    <button type="button" key={tracker.id} data-selected={selected} aria-pressed={selected} onClick={() => toggleStarter(tracker.id)}>
-                      <span className="tracker-template-check"><Check size={14} aria-hidden="true" /></span>
-                      <strong>{tracker.name}</strong>
-                      <small>{tracker.category}</small>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="tracker-setup-actions">
-                <button type="button" className="tracker-start-empty" onClick={() => finishSetup([])}>Start empty</button>
-                <button type="button" className="tracker-start-selected" onClick={() => finishSetup(starterIds)} disabled={starterIds.length === 0}>Start with {starterIds.length}</button>
-              </div>
-              <p className="tracker-setup-note">Recurring chores will not be marked overdue until you record their first baseline.</p>
-            </section>
-          )}
-        </div>
-      </main>
+      <TrackerSetupView
+        ready={ready}
+        embedded={embedded}
+        compact={compact}
+        starterIds={starterIds}
+        onToggleStarter={toggleStarter}
+        onFinishSetup={finishSetup}
+      />
     );
   }
 
@@ -424,52 +395,19 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           />
         )}
 
-        <div className="tracker-groups">
-          {grouped.map(([group, trackers]) => (
-            <section className="tracker-group" key={group}>
-              <div className="tracker-group-heading"><h2>{group}</h2><span>{trackers.length}</span></div>
-              <div className="tracker-list">
-                {trackers.map((tracker) => {
-                  const value = trackerValue(tracker, today);
-                  const attention = isAttention(tracker, today);
-                  const targetMet = tracker.type === "done" ? value >= 1 : tracker.goal !== undefined && value >= tracker.goal;
-                  return (
-                    <article
-                      className="tracker-row"
-                      key={tracker.id}
-                      data-attention={attention}
-                      data-complete={targetMet}
-                      data-quick-log={(compact && tracker.type === "done") || undefined}
-                      onClick={(event) => {
-                        if (!compact || tracker.type !== "done") return;
-                        if ((event.target as HTMLElement).closest("button, input, select, textarea, a")) return;
-                        setTodayValue(tracker.id, value >= 1 ? 0 : 1);
-                      }}
-                    >
-                      <div className="tracker-row-copy">
-                        <div className="tracker-row-title"><h3>{tracker.name}</h3><button className="tracker-remove" type="button" aria-label={`Remove ${tracker.name}`} onClick={() => commitTrackers(`${tracker.name} removed`, (current) => ({ ...current, trackers: current.trackers.filter((item) => item.id !== tracker.id) }))}><X size={13} aria-hidden="true" /></button></div>
-                        {tracker.type === "done" && <p>{value >= 1 ? "Done today" : "Not done yet"}</p>}
-                        {(tracker.type === "number" || tracker.type === "time") && <p>{tracker.goal !== undefined ? `${formatNumber(value)} / ${formatNumber(tracker.goal)} ${tracker.unit ?? ""}` : hasTrackerLog(tracker, today) ? `${formatNumber(value)} ${tracker.unit ?? ""}` : "Not logged"}</p>}
-                        {tracker.type === "lastDone" && <p>{lastDoneLabel(tracker)} <span data-due={dueById.get(tracker.id)?.kind}>· {dueLabel(tracker)}</span></p>}
-                      </div>
-                      <div className="tracker-week" aria-label={`${tracker.name} seven day history`}>
-                        {recentDays.map((day) => (
-                          <span key={day.key} data-complete={targetProgress(tracker, day.key) >= 1} title={`${day.label} ${targetProgress(tracker, day.key) >= 1 ? "complete" : "not complete"}`}>
-                            {day.label}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="tracker-control">
-                        <TrackerControl tracker={tracker} value={value} onValue={(next) => setTodayValue(tracker.id, next)} onDone={() => markDone(tracker.id)} />
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-          {grouped.length === 0 && <div className="tracker-empty"><strong>Nothing needs attention.</strong><p>You&apos;re caught up.</p></div>}
-        </div>
+        <TrackerGroups
+          grouped={grouped}
+          today={today}
+          recentDays={recentDays}
+          compact={compact}
+          onSetTodayValue={setTodayValue}
+          onMarkDone={markDone}
+          onRemove={(tracker) => commitTrackers(`${tracker.name} removed`, (current) => ({
+            ...current,
+            trackers: current.trackers.filter((item) => item.id !== tracker.id),
+          }))}
+        />
+
       </div>
 
       {undo && <div className="tracker-undo" role="status"><span>{undo.label}</span><button type="button" onClick={undoLastChange}><Undo2 size={15} aria-hidden="true" /> Undo</button></div>}
