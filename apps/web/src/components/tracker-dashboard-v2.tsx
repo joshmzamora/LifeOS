@@ -1,5 +1,5 @@
 "use client";
-import { Check, ChevronDown, Minus, Plus, RotateCcw, Undo2, X } from "lucide-react";
+import { Check, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   completeOutlookCalendarAuthorization,
@@ -12,12 +12,9 @@ import {
   type OutlookCalendarEvent,
 } from "@/lib/integrations/outlook/outlook-calendar-access";
 import {
-  CLASS_MEETINGS,
-  COURSES,
   DEFAULT_TRACKERS,
   STARTER_TRACKER_IDS,
   cloneTrackerTemplates as cloneTemplates,
-  courseById,
   dueLabel,
   formatTrackerNumber as formatNumber,
   hasTrackerLog,
@@ -46,18 +43,13 @@ import {
   OutlookCalendarDialog,
   TrackerControl,
 } from "@/components/tracker-dashboard-controls";
+import { TrackerStudyPanel } from "@/components/tracker-study-panel";
 
 type UndoState = {
   label: string;
   trackers: TrackerState;
   study: StudyState;
 };
-
-function formatEventTime(event: OutlookCalendarEvent): { start: string; end: string } {
-  if (event.allDay) return { start: "All day", end: "" };
-  const formatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-  return { start: formatter.format(new Date(event.start)), end: formatter.format(new Date(event.end)) };
-}
 
 interface TrackerDashboardV2Props {
   embedded?: boolean;
@@ -90,7 +82,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
   const [outlookError, setOutlookError] = useState("");
 
   const today = dayKey();
-  const weekday = new Date().getDay();
   const stateRef = useRef(state);
   const studyStateRef = useRef(studyState);
 
@@ -226,11 +217,9 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
       label: date.toLocaleDateString(undefined, { weekday: "narrow" }),
     };
   }), [today]);
-  const fallbackMeetings = useMemo(() => CLASS_MEETINGS.filter((meeting) => meeting.day === weekday), [weekday]);
   const studyToday = studyState[today] ?? {};
   const studyTotal = Object.values(studyToday).reduce((sum, value) => sum + value, 0);
   const showStudy = showStudyPanel && (filter === "All" || filter === "School");
-  const useLiveOutlook = outlook.connected && selectedCalendarIds.length > 0 && !outlookError;
 
   const visible = useMemo(() => {
     if (filter === "Today") return state.trackers.filter((tracker) => tracker.type !== "lastDone" || dueById.get(tracker.id)?.kind !== "not-due" || hasTrackerLog(tracker, today));
@@ -420,63 +409,19 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
         </nav>
 
         {showStudy && (
-          <section className="study-panel">
-            <div className="section-title-row">
-              <div><h2>Study</h2><p>{useLiveOutlook ? "Using your selected Outlook calendars." : "Using your Fall 2026 schedule."}</p></div>
-              <div className="study-title-actions">
-                <strong>{formatNumber(studyTotal)} hr today</strong>
-                <button className="outlook-source-button" type="button" onClick={() => setOutlookOpen(true)}>
-                  {outlook.connected ? `Outlook · ${selectedCalendarIds.length}` : "Connect Outlook"}
-                </button>
-              </div>
-            </div>
-
-            {outlookError && <div className="outlook-inline-error">Outlook unavailable. Using Fall 2026 fallback. <button type="button" onClick={() => setOutlookOpen(true)}>Details</button></div>}
-
-            <div className="study-layout">
-              <div className="study-schedule">
-                <h3>{useLiveOutlook ? "Today from Outlook" : "Today's classes"}</h3>
-                {useLiveOutlook ? (
-                  outlookEvents.length > 0 ? (
-                    <div className="class-list">
-                      {outlookEvents.map((event) => {
-                        const time = formatEventTime(event);
-                        return (
-                          <div className="class-row" key={`${event.calendarId}-${event.id}`}>
-                            <div className="class-time">{time.start}{time.end && <span>{time.end}</span>}</div>
-                            <div className="class-details"><strong>{event.title}</strong><span>{event.calendarName}</span></div>
-                            <span className="class-location">{event.location || ""}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : <p className="study-empty-note">No events today in the selected Outlook calendars.</p>
-                ) : fallbackMeetings.length > 0 ? (
-                  <div className="class-list">
-                    {fallbackMeetings.map((meeting, index) => {
-                      const course = courseById(meeting.courseId);
-                      if (!course) return null;
-                      return (
-                        <div className="class-row" key={`${meeting.courseId}-${meeting.start}-${index}`}>
-                          <div className="class-time">{meeting.start}<span>{meeting.end}</span></div>
-                          <div className="class-details"><strong>{course.code}</strong><span>{meeting.label ?? course.name}</span></div>
-                          <span className="class-location">{meeting.location}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : <p className="study-empty-note">No scheduled UTD classes today.</p>}
-                {!useLiveOutlook && <div className="online-course-note"><strong>MATH 2415</strong><span>Calculus III · Dallas College online</span></div>}
-              </div>
-
-              <div className="study-log">
-                <h3>Log study time</h3>
-                <label className="study-course-select"><span>Course</span><span className="tracker-select-wrap"><select value={selectedCourseId} onChange={(event) => setSelectedCourseId(event.target.value)}>{COURSES.map((course) => <option value={course.id} key={course.id}>{course.code} · {course.name}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></span></label>
-                <div className="study-log-control"><button type="button" onClick={() => changeStudy(selectedCourseId, -0.5)}><Minus size={16} aria-hidden="true" /> 30m</button><strong>{formatNumber(studyToday[selectedCourseId] ?? 0)} hr</strong><button type="button" onClick={() => changeStudy(selectedCourseId, 0.5)}><Plus size={16} aria-hidden="true" /> 30m</button></div>
-                {studyTotal > 0 && <div className="study-breakdown">{COURSES.filter((course) => (studyToday[course.id] ?? 0) > 0).map((course) => <div key={course.id}><span>{course.code}</span><strong>{formatNumber(studyToday[course.id])} hr</strong></div>)}</div>}
-              </div>
-            </div>
-          </section>
+          <TrackerStudyPanel
+            outlook={outlook}
+            selectedCalendarIds={selectedCalendarIds}
+            outlookError={outlookError}
+            outlookEvents={outlookEvents}
+            selectedCourseId={selectedCourseId}
+            studyToday={studyToday}
+            studyTotal={studyTotal}
+            weekday={new Date().getDay()}
+            onOpenOutlook={() => setOutlookOpen(true)}
+            onSelectedCourseId={setSelectedCourseId}
+            onChangeStudy={changeStudy}
+          />
         )}
 
         <div className="tracker-groups">
