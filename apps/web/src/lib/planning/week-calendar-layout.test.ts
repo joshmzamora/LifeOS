@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   currentTimeTop,
   isAllDayLike,
+  layoutOverlappingEntries,
   layoutTimedEntry,
   moveCalendarRange,
   resizeCalendarRange,
@@ -23,6 +24,22 @@ describe("week calendar layout", () => {
     const window = weekVisibleWindow("21:00", "23:30");
     expect(window.endMinute).toBe(24 * 60);
     expect(window.hours.at(-1)).toBe(23);
+  });
+
+
+  it("assigns overlapping entries to stable side-by-side lanes", () => {
+    const entries = [
+      { key: "a", start: new Date(2026, 7, 19, 9, 0), end: new Date(2026, 7, 19, 10, 0) },
+      { key: "b", start: new Date(2026, 7, 19, 9, 30), end: new Date(2026, 7, 19, 10, 30) },
+      { key: "c", start: new Date(2026, 7, 19, 10, 30), end: new Date(2026, 7, 19, 11, 0) },
+    ];
+    const layout = layoutOverlappingEntries(entries);
+
+    expect(layout.map(({ entry, lane, laneCount }) => [entry.key, lane, laneCount])).toEqual([
+      ["a", 0, 2],
+      ["b", 1, 2],
+      ["c", 0, 1],
+    ]);
   });
 
   it("lays timed entries on an hourly pixel grid", () => {
