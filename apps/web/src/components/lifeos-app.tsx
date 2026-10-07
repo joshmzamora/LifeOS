@@ -1,9 +1,9 @@
 "use client";
 import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
-import type { ApplyLifeChangeProposalResponse, LifeChangeProposal } from "@lifeos/commands";
+import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
@@ -27,13 +27,7 @@ import {
   type LifeOSPreferences,
 } from "@/lib/preferences/preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { handleNotificationAction } from "@/lib/notifications/notification-action-handler";
-import {
-  clearNotificationActionHandoff,
-  notificationActionSignature,
-  parseNotificationActionHandoff,
-  type NotificationActionHandoff,
-} from "@/lib/notifications/notification-actions";
+import { useNotificationActionHandoff } from "@/lib/notifications/use-notification-action-handoff";
 
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
@@ -55,9 +49,6 @@ export function LifeOSApp() {
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
-  const [notificationProposal, setNotificationProposal] = useState<LifeChangeProposal | null>(null);
-  const [notificationProposalBusy, setNotificationProposalBusy] = useState(false);
-  const handledNotificationActions = useRef(new Set<string>());
   const store = useLifeOSStore();
   const sharedTodos = useSharedTodos(store.data.tasks);
   const editors = useLifeOSEditors({
@@ -83,7 +74,6 @@ export function LifeOSApp() {
     closeRoutineSheet,
   } = editors;
   const refreshStore = store.refresh;
-  const proposeStoreCommand = store.proposeCommand;
   const applyStoreProposal = store.applyLifeChangeProposal;
   const proposeTaskStore = store.proposeTask;
 
@@ -144,6 +134,26 @@ export function LifeOSApp() {
     };
   }, []);
 
+  const notificationActions = useNotificationActionHandoff({
+    ready: preferencesReady,
+    preferences,
+    refreshStore,
+    proposeStoreCommand: store.proposeCommand,
+    applyStoreProposal,
+    onSessionDate: (date) => {
+      changeSelectedDate(date);
+      changeWeekAnchor(date);
+    },
+    onOpenWeek: () => changeActiveView("week"),
+    onError: setChangeError,
+  });
+  const {
+    notificationProposal,
+    notificationProposalBusy,
+    cancelNotificationProposal,
+    applyNotificationProposal,
+  } = notificationActions;
+
   const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
     setPreferences((current) => {
       const next = normalizePreferences({ ...current, ...patch });
@@ -151,55 +161,6 @@ export function LifeOSApp() {
       return next;
     });
   }, []);
-
-  const consumeNotificationAction = useCallback(async (handoff: NotificationActionHandoff) => {
-    const signature = notificationActionSignature(handoff);
-    if (handledNotificationActions.current.has(signature)) return;
-    handledNotificationActions.current.add(signature);
-    setChangeError(null);
-    try {
-      const snapshot = await refreshStore();
-      if (!snapshot) throw new Error("LifeOS could not refresh the current schedule for this notification.");
-      const outcome = await handleNotificationAction(handoff, {
-        snapshot,
-        preferences,
-        propose: proposeStoreCommand,
-        apply: applyStoreProposal,
-      });
-      if (outcome.session) {
-        const sessionDate = new Date(outcome.session.plannedStart);
-        changeSelectedDate(sessionDate);
-        changeWeekAnchor(sessionDate);
-      }
-      changeActiveView("week");
-      if (outcome.kind === "review") setNotificationProposal(outcome.proposal);
-    } catch (error) {
-      handledNotificationActions.current.delete(signature);
-      await refreshStore();
-      setChangeError(error instanceof Error ? error.message : "LifeOS could not handle that notification action.");
-      changeActiveView("week");
-    }
-  }, [applyStoreProposal, changeActiveView, changeSelectedDate, changeWeekAnchor, preferences, proposeStoreCommand, refreshStore]);
-
-  useEffect(() => {
-    if (!preferencesReady) return;
-    let initialFrame: number | undefined;
-    const initial = parseNotificationActionHandoff(new URL(window.location.href));
-    if (initial) {
-      const url = clearNotificationActionHandoff(new URL(window.location.href));
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-      initialFrame = window.requestAnimationFrame(() => void consumeNotificationAction(initial));
-    }
-    const receive = (event: MessageEvent<unknown>) => {
-      const handoff = parseNotificationActionHandoff(event.data);
-      if (handoff) void consumeNotificationAction(handoff);
-    };
-    navigator.serviceWorker?.addEventListener("message", receive);
-    return () => {
-      if (initialFrame !== undefined) window.cancelAnimationFrame(initialFrame);
-      navigator.serviceWorker?.removeEventListener("message", receive);
-    };
-  }, [consumeNotificationAction, preferencesReady]);
 
   function selectFromWeek(date: Date) {
     changeSelectedDate(date);
@@ -298,22 +259,6 @@ export function LifeOSApp() {
     setChangeError(null);
   }, [applyStoreProposal, preferences, proposeTaskStore, selectedDate]);
 
-  async function applyNotificationProposal() {
-    if (!notificationProposal) return;
-    setNotificationProposalBusy(true);
-    setChangeError(null);
-    try {
-      await store.applyLifeChangeProposal(notificationProposal.id);
-      setNotificationProposal(null);
-    } catch (error) {
-      await store.refresh();
-      setNotificationProposal(null);
-      setChangeError(error instanceof Error ? error.message : "LifeOS could not apply that notification proposal.");
-    } finally {
-      setNotificationProposalBusy(false);
-    }
-  }
-
   return (
     <main className="app-shell" data-active-view={activeView}>
       <MobileInstallGate />
@@ -404,9 +349,7 @@ export function LifeOSApp() {
         <NotificationActionReview
           proposal={notificationProposal}
           busy={notificationProposalBusy}
-          onCancel={() => {
-            setNotificationProposal(null);
-                  }}
+          onCancel={cancelNotificationProposal}
           onApply={() => void applyNotificationProposal()}
         />
       )}
