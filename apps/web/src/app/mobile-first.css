@@ -31,12 +31,19 @@
     overflow: hidden;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     overscroll-behavior-x: none;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
   }
 
   button, a, input, select, textarea, [role="button"] {
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -73,6 +80,10 @@
     max-width: none;
     margin: 0;
     animation: none;
+  }
+
+  .view > * {
+    min-width: 0;
   }
 
   .view-header, .week-header, .unified-section-header { min-height: 0; margin: 0 0 12px; }
@@ -2078,24 +2089,30 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
 
   /* Compact labels wrap instead of forcing any live view sideways. */
-  :is(.view, .timeline-content, .settings-list > div) {
+  .view {
     min-width: 0;
-  }
-
-  .settings-list > div {
-    flex-wrap: wrap;
   }
 }
 
-@media (max-width: 390px) {
-  .settings-list > div {
-    align-items: flex-start;
-    padding-block: 10px;
+@media (max-width: 720px) {
+  .add-button {
+    min-width: var(--m-touch, 44px);
+    min-height: var(--m-touch, 44px);
   }
 
-  .settings-list dd {
-    max-width: 100%;
-    overflow-wrap: anywhere;
+  .field :is(input, select, textarea) {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .form-actions button {
+    min-height: 48px;
+  }
+
+  button[aria-label^="Manage "] {
+    min-width: var(--m-touch, 44px);
+    min-height: var(--m-touch, 44px);
   }
 }
 

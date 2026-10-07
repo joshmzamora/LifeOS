@@ -1,29 +1,4 @@
-.action {
-  display: flex;
-  align-items: center;
-}
 
-.action button {
-  min-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 12px;
-  border: 1px solid var(--line, #d9d4c7);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--surface, #fbfaf5) 78%, transparent);
-  color: var(--ink, #19201e);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.action button:hover {
-  border-color: var(--green, #173f38);
-  color: var(--green, #173f38);
-}
 
 .backdrop {
   position: fixed;
@@ -643,28 +618,6 @@
 }
 
 @media (max-width: 720px) {
-  :global(html[data-lifeos-standalone="true"]) .action button {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #d7d7d7;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .action button span {
-    display: none;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) .action button svg {
-    width: 26px;
-    height: 26px;
-    stroke-width: 1.8;
-  }
 }
 
 /* Comparison layout and touch behavior belong with the comparison component. */
@@ -720,20 +673,6 @@
 
   .timeRail > span {
     transform: translateY(52px) !important;
-  }
-
-  :global(html[data-lifeos-standalone="true"]) :is(
-    .action button,
-    .fullscreenButton,
-    .dateControls button,
-    .peopleButton,
-    .filter,
-    .profilePickerHeader > button,
-    .profilePickerFooter button,
-    .selectionHint
-  ) {
-    min-width: 44px !important;
-    min-height: 44px !important;
   }
 
   /* The dedicated mobile comparison owns the modal on phone widths.

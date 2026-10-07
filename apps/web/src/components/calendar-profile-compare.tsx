@@ -63,10 +63,6 @@ function weekRoot(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-week-calendar="true"]');
 }
 
-function headerActionsHost(root: HTMLElement): HTMLElement | null {
-  return root.querySelector<HTMLElement>('header [class*="controls"]');
-}
-
 function startOfDay(date: Date): Date {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
@@ -284,7 +280,6 @@ function locationLabel(notes?: string): string | null {
 }
 
 export function CalendarProfileCompare() {
-  const [host, setHost] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [profilePickerOpen, setProfilePickerOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -296,38 +291,6 @@ export function CalendarProfileCompare() {
     requestKey: string;
     schedules: DaySchedules;
   }>(() => ({ requestKey: "", schedules: emptySchedules() }));
-
-  useEffect(() => {
-    let frame = 0;
-    const sync = () => {
-      frame = 0;
-      const root = weekRoot();
-      const nextHost = root ? headerActionsHost(root) : null;
-      setHost((current) => current === nextHost ? current : nextHost);
-      if (!root) {
-        setOpen(false);
-        setProfilePickerOpen(false);
-        setFullscreen(false);
-      }
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(sync);
-    };
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-active-view"],
-    });
-    window.addEventListener("resize", schedule);
-    schedule();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", schedule);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, []);
 
   useEffect(() => {
     const openCompare = () => {
@@ -451,24 +414,7 @@ export function CalendarProfileCompare() {
     setSelectedProfiles(allSelected ? [activeProfile] : PROFILE_IDS);
   };
 
-  if (!host) return null;
-
-  const launcher = createPortal(
-    <div className={styles.action} data-calendar-profile-compare-action="true">
-      <button
-        type="button"
-        aria-label="Compare this day with other profiles"
-        aria-expanded={open}
-        onClick={() => window.dispatchEvent(new Event("lifeos:open-calendar-profile-compare"))}
-      >
-        <UsersRound aria-hidden="true" size={20} />
-        <span>Compare</span>
-      </button>
-    </div>,
-    host,
-  );
-
-  if (!open) return launcher;
+  if (!open) return null;
 
   const renderColumn = (profileId: ProfileId) => {
     const events = visibleSchedules[profileId];
@@ -735,6 +681,6 @@ export function CalendarProfileCompare() {
     document.body,
   );
 
-  return <>{launcher}{comparison}</>;
+  return comparison;
 }
 

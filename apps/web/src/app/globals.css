@@ -28,8 +28,6 @@ body { min-height: 100dvh; margin: 0; background: var(--paper); color: var(--ink
 button,input,select,textarea { color:inherit;font:inherit; }
 button { touch-action:manipulation;-webkit-tap-highlight-color:transparent; }
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid rgba(255,255,255,.72);outline-offset:2px; }
-.app-loading { min-height:100svh;display:grid;place-content:center;justify-items:center;gap:14px;color:var(--ink-soft); }
-.app-loading p { margin:0;font-size:13px;letter-spacing:.04em; }
 .brand-mark { width:34px;height:34px;display:grid;place-items:center;border-radius:10px 10px 10px 2px;background:var(--ink);color:var(--paper);font-family:var(--display);font-size:23px;line-height:1; }
 .app-shell { min-height:100svh; }
 .mobile-nav-wrap { display:none; }
@@ -63,22 +61,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 @media (max-width: 960px) { .sidebar{width:204px}.workspace{margin-left:204px;padding-inline:28px} }
 
-@media (max-width: 720px) {
-  html { scroll-behavior: smooth; }
-  body { overflow-x: hidden; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-  a, button, [role="button"], input, select, textarea { touch-action: manipulation; }
 
-  .view,
-  .view > * { min-width: 0; }
-
-  /* Generic controls keep a comfortable hit target; phone layout and material
-     styling live exclusively in mobile-first.css or component modules. */
-  .add-button { min-width: 44px; min-height: 44px; }
-  .field :is(input, select, textarea) { width: 100%; min-height: 48px; font-size: 16px; }
-  .form-actions button { min-height: 48px; }
-  button[aria-label^="Manage "] { min-width: 44px; min-height: 44px; }
-}
-
-@media (max-width:720px) and (hover:none) and (pointer:coarse) {
-  .sidebar-add:hover { border-color: var(--line-dark); color: inherit; }
-}

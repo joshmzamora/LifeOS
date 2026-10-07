@@ -25,7 +25,8 @@ describe("Roommates top-level navigation", () => {
     expect(chores).not.toContain("CHORE_SEEDS");
     expect(chores).toContain("Add one above when it becomes real.");
     expect(todo).not.toContain('<ChoreBoard');
-    expect(read("../app/lifeos-ui.css")).toContain('[data-calendar-profile-compare-action="true"]');
+    expect(roommates).not.toContain("compareHost");
+    expect(read("../app/lifeos-ui.css")).not.toContain("data-calendar-profile-compare-action");
     expect(read("../app/lifeos-ui.css")).not.toContain('aria-label="To do sections"');
     expect(navCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
   });

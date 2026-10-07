@@ -136,15 +136,6 @@
   font-size: 12px;
 }
 
-.compareHost {
-  width: 0;
-  height: 0;
-  position: fixed;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .backdrop {
   position: fixed;
   inset: 0;

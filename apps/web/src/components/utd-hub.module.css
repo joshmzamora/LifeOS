@@ -81,8 +81,6 @@
 }
 
 .contentHeading { display: none; }
-.panel :global(.four-part-content) { padding-top: 0 !important; }
-
 .header { display: none; }
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   .header { display: block; flex: 0 0 auto; margin-bottom: 12px; }

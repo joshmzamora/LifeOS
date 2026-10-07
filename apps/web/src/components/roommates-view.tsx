@@ -138,10 +138,6 @@ export function RoommatesView() {
         </main>
       )}
 
-      <div className={styles.compareHost} data-week-calendar="true" aria-hidden="true">
-        <header><span className="roommates-compare-controls" /></header>
-      </div>
-
       {editingTask ? (
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setEditingTask(null); }}>
           <section className={styles.editor} role="dialog" aria-modal="true" aria-label="Edit chore name">

@@ -4,24 +4,25 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("calendar profile compare restoration", () => {
-  it("mounts the existing comparison experience and its layout fixes", () => {
-    const page = read("../app/page.tsx");
+  it("mounts comparison from Roommates without a hidden calendar launcher", () => {
     const compare = read("./calendar-profile-compare.tsx");
     const roommates = read("./roommates-view.tsx");
-    const week = read("./week-view.tsx");
+    const moduleCss = read("./calendar-profile-compare.module.css");
+    const page = read("../app/page.tsx");
 
     expect(roommates).toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
     expect(roommates).toContain("<CalendarProfileCompare />");
-    expect(page).toContain('import "./calendar-profile-compare.css";');
-    expect(page).toContain('import "./calendar-profile-compare.css";');
-    expect(page).toContain('import "./calendar-profile-compare.css";');
+    expect(roommates).toContain("lifeos:open-calendar-profile-compare");
+    expect(roommates).not.toContain("compareHost");
+    expect(roommates).not.toContain('data-week-calendar="true"');
 
-    expect(compare).toContain('[data-week-calendar="true"]');
     expect(compare).toContain('lifeos:open-calendar-profile-compare');
     expect(compare).toContain('josh: "Josh"');
     expect(compare).toContain('joel: "Joel"');
     expect(compare).toContain('arav: "Arav"');
-    expect(week).toContain('data-week-calendar="true"');
+    expect(compare).not.toContain("headerActionsHost");
+    expect(compare).not.toContain("data-calendar-profile-compare-action");
+    expect(moduleCss).not.toContain(".action");
+    expect(page).not.toContain("calendar-profile-compare.css");
   });
 });
-

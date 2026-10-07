@@ -86,10 +86,6 @@
   }
 }
 
-[data-calendar-profile-compare-action="true"] {
-  display: none !important;
-}
-
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] .sidebar {
     overflow-y: auto;
@@ -103,10 +99,6 @@
 
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] {
     margin-top: 0 !important;
-  }
-
-  html[data-lifeos-desktop-web="true"] .desktop-web-tools {
-    margin-top: 0;
   }
 
   html[data-lifeos-desktop-web="true"] .local-note {

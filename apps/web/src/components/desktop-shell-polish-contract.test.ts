@@ -82,14 +82,17 @@ describe("desktop LifeOS shell polish", () => {
     expect(read("../app/dark-theme.css")).toContain('html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"]');
   });
 
-  it("avoids hard-coded black and white selected states in shared navigation surfaces", () => {
-    const unified = read("../app/unified-lifeos.css");
-    const native = read("../app/mobile-compat-native-features.css");
+  it("avoids resurrecting retired navigation layers or hard-coded selected states", () => {
+    const page = read("../app/page.tsx");
+    const navigation = read("./navigation-simple.module.css");
+    const mobile = read("../app/mobile-first.css");
     const core = read("../app/desktop-web.css");
-    expect(unified).not.toContain('background: #fff;');
-    expect(unified).not.toContain('color: #000;');
-    expect(native).not.toContain('background: #fff;\n    color: #000;');
-    expect(core).toContain('background: var(--surface-raised);');
-    expect(core).toContain('box-shadow: inset 2px 0 0 var(--ink);');
+
+    expect(page).not.toContain("unified-lifeos.css");
+    expect(page).not.toContain("mobile-compat-native-features.css");
+    expect(navigation).not.toContain("background: #fff;");
+    expect(mobile).not.toContain("background: #fff;\n    color: #000;");
+    expect(core).toContain("background: var(--surface-raised);");
+    expect(core).toContain("box-shadow: inset 2px 0 0 var(--ink);");
   });
 });
