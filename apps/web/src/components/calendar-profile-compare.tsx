@@ -39,15 +39,6 @@ function locationLabel(notes?: string): string | null {
 export function CalendarProfileCompare() {
   const [profilePickerOpen, setProfilePickerOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const [date, setDate] = useState(() => startOfDay(new Date()));
-  const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
-  const [selectedProfiles, setSelectedProfiles] = useState<ProfileId[]>(["josh"]);
-  const [classesOnly, setClassesOnly] = useState(true);
-  const [loadedSchedules, setLoadedSchedules] = useState<{
-    requestKey: string;
-    schedules: DaySchedules;
-  }>(() => ({ requestKey: "", schedules: emptySchedules() }));
-
   const compare = useCalendarProfileCompare("desktop");
   const {
     open,
@@ -77,17 +68,6 @@ export function CalendarProfileCompare() {
     () => orderedProfiles.filter((profileId) => profileId !== activeProfile),
     [activeProfile, orderedProfiles],
   );
-  const allSelected = PROFILE_IDS.every((profileId) => selectedProfiles.includes(profileId));
-
-  const visibleSchedules = useMemo<DaySchedules>(() => {
-    if (!classesOnly) return schedules;
-    return {
-      josh: schedules.josh.filter((event) => event.category === "UT Dallas"),
-      joel: schedules.joel.filter((event) => event.category === "UT Dallas"),
-      arav: schedules.arav.filter((event) => event.category === "UT Dallas"),
-    };
-  }, [classesOnly, schedules]);
-
   const range = useMemo(() => {
     const events = orderedProfiles.flatMap((profileId) => visibleSchedules[profileId]);
     const starts = events.map((event) => minutesIntoDay(event.start));

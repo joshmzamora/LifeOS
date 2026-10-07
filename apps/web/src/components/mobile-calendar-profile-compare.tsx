@@ -166,13 +166,11 @@ export function MobileCalendarProfileCompare() {
   }, [mobile, open, pickerOpen]);
 
 
-  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loading ? emptySchedules() : schedules, date).slice(0, 4), [date, loaded, orderedProfiles, requestKey]);
-  const loading = open && loaded.key !== requestKey;
+  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loading ? emptySchedules() : schedules, date).slice(0, 4), [date, loading, orderedProfiles, schedules]);
   const allEvents = orderedProfiles.flatMap((profileId) => visibleSchedules[profileId]);
   const earliestHour = allEvents.length ? Math.max(6, Math.min(8, Math.floor(Math.min(...allEvents.map((event) => event.start.getHours()))))) : 8;
   const latestHour = allEvents.length ? Math.min(24, Math.max(22, Math.ceil(Math.max(...allEvents.map((event) => event.end.getHours() + event.end.getMinutes() / 60))))) : 22;
   const hours = Array.from({ length: Math.max(1, latestHour - earliestHour) }, (_, index) => earliestHour + index);
-  const allSelected = PROFILE_IDS.every((profileId) => selectedProfiles.includes(profileId));
 
   function closeCompare() {
     setOpen(false);
