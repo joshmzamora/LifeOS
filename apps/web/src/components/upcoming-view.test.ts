@@ -7,26 +7,29 @@ describe("Upcoming calendar view", () => {
   it("keeps Upcoming as a separate discovery calendar under Calendar", () => {
     const view = read("./upcoming-view.tsx");
     const calendar = read("./upcoming-calendar-view.tsx");
+    const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const navigation = read("./navigation.tsx");
     const utdHub = read("./utd-hub.tsx");
 
     expect(view).toContain("UpcomingCalendarView");
     expect(calendar).toContain("UPCOMING_PREVIEW_CACHE");
     expect(calendar).toContain("UPCOMING_FULL_CACHE");
-    expect(calendar).toContain("dedupeUpcomingEvents");
+    expect(presentation).toContain("dedupeUpcomingEvents");
     expect(calendar).toContain("My Calendar");
     expect(calendar).toContain("Upcoming");
     expect(calendar).toContain("Add to My Calendar");
-    expect(calendar).toContain("eventIsInCalendar");
+    expect(presentation).toContain("eventIsInCalendar");
     expect(navigation).toContain('item.id === "week" && activeView === "upcoming"');
     expect(utdHub).not.toContain('id: "upcoming"');
   });
 
   it("uses a decision-first information architecture for dense discovery", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
+    const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
+    const preferences = read("../lib/planning/upcoming-calendar-preferences.ts");
     const css = read("./upcoming-calendar-view.module.css");
 
-    expect(calendar).toContain('DisplayMode = "for-you" | "week" | "agenda"');
+    expect(preferences).toContain('UpcomingDisplayMode = "for-you" | "week" | "agenda"');
     expect(calendar).toContain("For You");
     expect(calendar).toContain("Worth your attention");
     expect(calendar).toContain("More this week");
@@ -34,11 +37,11 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("Hide events already on My Calendar");
     expect(calendar).toContain("layoutUpcomingTimedEvents");
     expect(calendar).toContain("showOverflow");
-    expect(calendar).toContain('id: "career"');
-    expect(calendar).toContain('id: "engineering"');
-    expect(calendar).toContain('id: "research"');
-    expect(calendar).toContain('id: "innovation"');
-    expect(calendar).toContain("recommendationScore");
+    expect(presentation).toContain('id: "career"');
+    expect(presentation).toContain('id: "engineering"');
+    expect(presentation).toContain('id: "research"');
+    expect(presentation).toContain('id: "innovation"');
+    expect(presentation).toContain("upcomingRecommendationScore");
     expect(css).toContain(".recommendationGrid");
     expect(css).toContain(".summaryStrip");
     expect(css).toContain(".weekFrame");
@@ -69,11 +72,12 @@ describe("Upcoming calendar view", () => {
 
   it("loads AI-ingested discovery events separately from My Calendar with batched availability", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
+    const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const route = read("../app/api/upcoming/events/route.ts");
     const worker = read("../worker/lifeos-user-with-calendar-feed.ts");
 
     expect(calendar).toContain('fetch("/api/upcoming/events"');
-    expect(calendar).toContain("mergeDiscoveryEvents");
+    expect(presentation).toContain("mergeDiscoveryEvents");
     expect(route).toContain('"https://lifeos.internal/upcoming-events"');
     expect(route).toContain('"https://lifeos.internal/snapshot"');
     expect(route).toContain("calendarAvailability(snapshot");
