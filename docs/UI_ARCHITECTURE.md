@@ -12,12 +12,14 @@ Visited views use React `Activity` to retain their state while hidden. Do not cr
 
 ## Feature owners
 
-- Calendar: `week-view.tsx`, calendar date/layout helpers, and the shared LifeOS store.
-- Upcoming: `upcoming-view.tsx` and `upcoming-calendar-view.tsx`.
+- Calendar: `week-view.tsx` owns interaction/rendering; `lib/planning/week-view-preferences.ts`, `week-view-presentation.ts`, and `week-calendar-layout.ts` own persisted display state, labels/filtering, and geometry.
+- Upcoming: `upcoming-view.tsx` and `upcoming-calendar-view.tsx` own the screens; `lib/planning/upcoming-calendar-preferences.ts` and `upcoming-calendar-presentation.ts` own display state and pure discovery presentation logic.
 - To Do: `simple-todo-view.tsx` owns list navigation and task actions; `todo-task-composer.tsx` owns one shared add bar, per-destination drafts, and submission feedback; `lib/todos/todo-draft.ts` validates multiline input and preserves the unsaved suffix after partial failure. Model, migration, offline storage, and sync remain separate layers documented in the README. Named personal lists use `personal:<encoded name>` task markers and recover populated list names from synced tasks; empty list names are profile-scoped local preferences. Existing Personal and academic markers keep their meaning.
 - Roommates: `roommates-view.tsx`, `chore-board.tsx`, and the Calendar comparison components.
-- UTD: `utd-hub.tsx` owns the Gym/Hours/Dining tabs, history, retained panels, and per-tab scroll positions. `utd-campus-panel.tsx` owns the cached campus data and the feature panels. Dining is the default tab.
-- Gym logging: `gym-surface.tsx` and `lib/gym/`. `embedded-gym-surface.tsx` disables location settings and geofence auto-open explicitly for the embedded UTD surface without mutating saved coordinates.
+- UTD: `utd-hub.tsx` owns the Gym/Hours/Dining tabs, history, retained panels, and per-tab scroll positions. `utd-campus-panel.tsx` owns cached campus data and feature composition; `lib/integrations/utd/campus-presentation.ts` owns pure date/status/dining matching helpers. Gym completion updates Trackers through `lib/trackers/tracker-storage.ts` instead of writing tracker storage directly. Dining is the default tab.
+- Gym logging: `gym-surface.tsx` owns interaction/rendering; `lib/gym/gym-native-preferences.ts` and `gym-surface-helpers.ts` own persisted native preferences and pure calculations. `embedded-gym-surface.tsx` disables location settings and geofence auto-open explicitly for the embedded UTD surface without mutating saved coordinates.
+- Trackers: `tracker-dashboard-v2.tsx` owns interaction/rendering; `lib/trackers/tracker-model.ts` owns schema/defaults/due-state math and `tracker-storage.ts` owns browser persistence.
+- Item editor: `add-item-sheet.tsx` owns form/proposal interaction; `lib/items/item-form-defaults.ts` owns date/time defaults and conversions.
 - Profiles and Settings: `mobile-profiles-surface.tsx` and `settings-view.tsx`.
 
 The old four-part standalone shell, My UTD home, Today, Inbox, Coordinator, Notes, and Plan Day UI are retired. Avoid routing work through their historical names or restoring them as compatibility layers.

@@ -1,6 +1,4 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import {
   CalendarDays,
@@ -23,10 +21,35 @@ import {
   UPCOMING_FULL_CACHE,
   UPCOMING_PREVIEW_CACHE,
 } from "@/lib/integrations/utd/client-view-cache";
-import type { UtdEventCandidate, UpcomingEventPriority } from "@/lib/integrations/utd/localist";
-import { dedupeUpcomingEvents } from "@/lib/integrations/utd/upcoming-radar";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { layoutUpcomingTimedEvents, type TimedEventOverflow } from "@/lib/planning/upcoming-calendar-layout";
+import {
+  restoreUpcomingDisplayMode as restoreDisplayMode,
+  saveUpcomingDisplayMode as saveDisplayMode,
+  type UpcomingDisplayMode as DisplayMode,
+} from "@/lib/planning/upcoming-calendar-preferences";
+import {
+  UPCOMING_DESKTOP_HOUR_HEIGHT as DESKTOP_HOUR_HEIGHT,
+  UPCOMING_END_HOUR as END_HOUR,
+  UPCOMING_FILTERS as FILTERS,
+  UPCOMING_MOBILE_HOUR_HEIGHT as MOBILE_HOUR_HEIGHT,
+  UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
+  UPCOMING_START_HOUR as START_HOUR,
+  eventIsInCalendar,
+  mergeDiscoveryEvents,
+  upcomingCategoryLabel as categoryLabel,
+  upcomingConflictTime as conflictTime,
+  upcomingEventDay as eventDay,
+  upcomingEventStatus as eventStatus,
+  upcomingEventTime as eventTime,
+  upcomingFilterMatches as filterMatches,
+  upcomingRangePosition as rangePosition,
+  upcomingRecommendationScore as recommendationScore,
+  upcomingSourceLabel as sourceLabel,
+  upcomingWeekTitle as weekTitle,
+  type UpcomingFilterId as FilterId,
+} from "@/lib/planning/upcoming-calendar-presentation";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { ModalSheet } from "./modal-sheet";
 import styles from "./upcoming-calendar-view.module.css";
@@ -48,220 +71,6 @@ interface UpcomingCalendarViewProps {
   onChangeAnchor(date: Date): void;
   onShowMyCalendar(): void;
   onAddEvent(event: UtdEventCandidate): Promise<void>;
-}
-
-type FilterId = "all" | "top" | "career" | "engineering" | "research" | "innovation" | "honors" | "clubs" | "academic" | "sports" | "arts" | "wellness";
-type DisplayMode = "for-you" | "week" | "agenda";
-
-const FILTERS: Array<{ id: FilterId; label: string; sources: string[] }> = [
-  { id: "all", label: "Everything", sources: [] },
-  { id: "top", label: "Top picks", sources: [] },
-  { id: "career", label: "Career", sources: ["career-events"] },
-  { id: "engineering", label: "Engineering", sources: ["ecs-events"] },
-  { id: "research", label: "Research", sources: ["research-events"] },
-  { id: "innovation", label: "Innovation", sources: ["innovation-events"] },
-  { id: "honors", label: "Honors", sources: ["honors-events"] },
-  { id: "clubs", label: "Clubs", sources: ["utd-clubs", "student-organizations"] },
-  { id: "academic", label: "Academic", sources: ["academic-calendar"] },
-  { id: "sports", label: "Sports", sources: ["athletics-events", "urec-events"] },
-  { id: "arts", label: "Arts", sources: ["arts-events", "bass-events"] },
-  { id: "wellness", label: "Wellness", sources: ["health-events"] },
-];
-
-const START_HOUR = 7;
-const END_HOUR = 23;
-const MOBILE_HOUR_HEIGHT = 50;
-const DESKTOP_HOUR_HEIGHT = 64;
-const DISPLAY_MODE_STORAGE_KEY = "lifeos.upcoming-display.v3";
-
-const PRIORITY_LABELS: Record<UpcomingEventPriority, string> = {
-  must_attend: "Must attend",
-  high_value: "High value",
-  optional: "Optional",
-  skip: "Skip",
-};
-
-function restoreDisplayMode(): DisplayMode {
-  try {
-    const saved = profileLocalStorage().getItem(DISPLAY_MODE_STORAGE_KEY);
-    if (saved === "for-you" || saved === "week" || saved === "agenda") return saved;
-  } catch {
-    // Preference is optional.
-  }
-  return "for-you";
-}
-
-function saveDisplayMode(mode: DisplayMode): void {
-  try {
-    profileLocalStorage().setItem(DISPLAY_MODE_STORAGE_KEY, mode);
-  } catch {
-    // Preference is optional.
-  }
-}
-
-function comparableTitle(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-function eventIsInCalendar(candidate: UtdEventCandidate, calendarEvents: LifeOSEvent[]): boolean {
-  const utdMarker = `UTD event ID: ${candidate.externalId}`;
-  const upcomingMarker = `Upcoming event ID: ${candidate.externalId}`;
-  const title = comparableTitle(candidate.title);
-  const start = Date.parse(candidate.start);
-  return calendarEvents.some((event) => (
-    event.notes?.includes(utdMarker)
-    || event.notes?.includes(upcomingMarker)
-    || (comparableTitle(event.title) === title && Math.abs(Date.parse(event.start) - start) < 60_000)
-  ));
-}
-
-function filterMatches(event: UtdEventCandidate, filter: FilterId): boolean {
-  if (filter === "all") return event.priority !== "skip";
-  if (filter === "top") return event.priority === "must_attend" || event.priority === "high_value";
-  const sources = FILTERS.find((item) => item.id === filter)?.sources ?? [];
-  if (event.sourceIds.some((source) => sources.includes(source))) return true;
-  const haystack = `${event.title} ${event.description ?? ""} ${event.organizer ?? ""}`;
-  if (filter === "career") return /career|internship|recruit|employer|network/i.test(haystack);
-  if (filter === "engineering") return /engineering|robot|mechanical|electrical|semiconductor|hardware|embedded|mechatronic|computer science|\becs\b/i.test(haystack);
-  if (filter === "research") return /research|seminar|symposium|lab/i.test(haystack);
-  if (filter === "innovation") return /entrepreneur|innovation|startup|founder|pitch|venture/i.test(haystack);
-  if (filter === "honors") return /honors|hobson|collegium|national merit/i.test(haystack);
-  if (filter === "clubs") return /club|student org|organization/i.test(haystack);
-  if (filter === "academic") return /academic|registrar|class|exam|registration/i.test(haystack);
-  if (filter === "sports") return /sport|basketball|soccer|volleyball|baseball|fitness|intramural/i.test(haystack);
-  if (filter === "arts") return /arts|concert|theatre|theater|gallery|performance/i.test(haystack);
-  if (filter === "wellness") return /health|wellness|counseling/i.test(haystack);
-  return false;
-}
-
-function eventTime(event: UtdEventCandidate): string {
-  if (event.allDay) return "All day";
-  const start = new Date(event.start);
-  const end = new Date(event.end);
-  return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-}
-
-function eventDay(event: UtdEventCandidate): string {
-  return new Date(event.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-}
-
-function conflictTime(startValue: string, endValue: string): string {
-  const start = new Date(startValue);
-  const end = new Date(endValue);
-  return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-}
-
-function rangePosition(startValue: string, endValue: string, hourHeight: number): { top: number; height: number } {
-  const start = new Date(startValue);
-  const end = new Date(endValue);
-  const startMinutes = start.getHours() * 60 + start.getMinutes();
-  const endMinutes = end.getHours() * 60 + end.getMinutes();
-  const visibleStart = START_HOUR * 60;
-  const visibleEnd = END_HOUR * 60;
-  const clippedStart = Math.max(visibleStart, Math.min(visibleEnd, startMinutes));
-  const clippedEnd = Math.max(clippedStart + 15, Math.min(visibleEnd, endMinutes));
-  return {
-    top: ((clippedStart - visibleStart) / 60) * hourHeight,
-    height: Math.max(hourHeight >= DESKTOP_HOUR_HEIGHT ? 30 : 25, ((clippedEnd - clippedStart) / 60) * hourHeight),
-  };
-}
-
-function weekTitle(days: Date[]): string {
-  const first = days[0];
-  const last = days[6];
-  if (first.getMonth() === last.getMonth()) return first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  return `${first.toLocaleDateString(undefined, { month: "short" })} – ${last.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`;
-}
-
-function sourceLabel(event: UtdEventCandidate): string {
-  if (event.organizer) return event.organizer;
-  if (event.ingestionSource === "ai") return "LifeOS discovery";
-  if (event.sourceIds.includes("career-events")) return "Career Center";
-  if (event.sourceIds.includes("ecs-events")) return "ECS";
-  if (event.sourceIds.includes("utd-clubs")) return "UTD Clubs";
-  if (event.sourceIds.includes("athletics-events")) return "Athletics";
-  if (event.sourceIds.includes("honors-events")) return "Honors";
-  if (event.sourceIds.includes("research-events")) return "Research";
-  if (event.sourceIds.includes("innovation-events")) return "Innovation";
-  return "UT Dallas";
-}
-
-function categoryLabel(event: UtdEventCandidate): string {
-  const ordered: Array<[string, string]> = [
-    ["career-events", "Career"],
-    ["ecs-events", "Engineering"],
-    ["research-events", "Research"],
-    ["innovation-events", "Innovation"],
-    ["honors-events", "Honors"],
-    ["utd-clubs", "Clubs"],
-    ["student-organizations", "Clubs"],
-    ["academic-calendar", "Academic"],
-    ["athletics-events", "Sports"],
-    ["urec-events", "Sports"],
-    ["arts-events", "Arts"],
-    ["bass-events", "Arts"],
-    ["health-events", "Wellness"],
-  ];
-  return ordered.find(([source]) => event.sourceIds.includes(source))?.[1] ?? "Campus";
-}
-
-function mergeDiscoveryEvents(officialEvents: UtdEventCandidate[], aiEvents: UtdEventCandidate[]): UtdEventCandidate[] {
-  const merged = new Map<string, UtdEventCandidate>();
-  for (const event of dedupeUpcomingEvents(officialEvents)) merged.set(event.externalId, event);
-  for (const event of aiEvents) {
-    const existing = merged.get(event.externalId);
-    if (!existing) {
-      merged.set(event.externalId, event);
-      continue;
-    }
-    merged.set(event.externalId, {
-      ...existing,
-      ...event,
-      location: event.location || existing.location,
-      description: event.description || existing.description,
-      organizer: event.organizer || existing.organizer,
-      sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])],
-    });
-  }
-  return dedupeUpcomingEvents([...merged.values()]);
-}
-
-function priorityWeight(event: UtdEventCandidate): number {
-  if (event.priority === "must_attend") return 5;
-  if (event.priority === "high_value") return 4;
-  if (event.priority === "optional") return 2;
-  if (event.priority === "skip") return 0;
-  return 1;
-}
-
-function interestWeight(event: UtdEventCandidate): number {
-  let score = 0;
-  if (event.sourceIds.includes("career-events")) score += 30;
-  if (event.sourceIds.includes("ecs-events")) score += 30;
-  if (event.sourceIds.includes("research-events")) score += 25;
-  if (event.sourceIds.includes("innovation-events")) score += 25;
-  if (event.sourceIds.includes("honors-events")) score += 16;
-  return score;
-}
-
-function recommendationScore(event: UtdEventCandidate, availability?: CalendarAvailability): number {
-  const explicit = priorityWeight(event) * 100;
-  const fit = availability?.free ? 18 : availability ? -12 : 0;
-  const ai = event.ingestionSource === "ai" ? 8 : 0;
-  return explicit + interestWeight(event) + fit + ai;
-}
-
-function eventStatus(
-  event: UtdEventCandidate,
-  calendarEvents: LifeOSEvent[],
-  availabilityById: Record<string, CalendarAvailability>,
-  loading: boolean,
-): { label: string; state: "added" | "free" | "conflict" | "checking" } | null {
-  if (eventIsInCalendar(event, calendarEvents)) return { label: "Added", state: "added" };
-  const availability = availabilityById[event.externalId];
-  if (availability?.free) return { label: "Free", state: "free" };
-  if (availability && !availability.free) return { label: "Conflict", state: "conflict" };
-  return loading ? { label: "Checking", state: "checking" } : null;
 }
 
 export function UpcomingCalendarView({

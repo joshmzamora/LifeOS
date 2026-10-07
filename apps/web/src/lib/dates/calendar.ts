@@ -16,6 +16,10 @@ export function endOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
 }
 
+export function localDayTimestamp(date: Date): number {
+  return startOfLocalDay(date).getTime();
+}
+
 export function startOfWeek(date: Date, weekStartsOn: WeekStartsOn = 1): Date {
   const offset = (date.getDay() - weekStartsOn + 7) % 7;
   const result = startOfLocalDay(date);

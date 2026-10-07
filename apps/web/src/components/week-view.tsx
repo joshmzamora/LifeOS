@@ -1,16 +1,15 @@
 "use client";
-import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
-
 import { ModalSheet } from "./modal-sheet";
 import { displayDate } from "@/lib/dates/display-date";
 
 import type { LifeOSSnapshot, SchedulingType, WorkSessionStatus } from "@lifeos/core";
 import { ArrowRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, ListTodo, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
+import { addDays, expandEvents, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
   isAllDayLike,
+  layoutOverlappingEntries,
   layoutTimedEntry,
   moveCalendarRange,
   resizeCalendarRange,
@@ -20,6 +19,30 @@ import {
 } from "@/lib/planning/week-calendar-layout";
 import { layoutUpcomingTimedEvents } from "@/lib/planning/upcoming-calendar-layout";
 import { createWeekWorkloadSummary, type WeekMode } from "@/lib/planning/week-mode";
+import {
+  initialWeekMode,
+  initialWholeDay,
+  loadStoredWeekAnchor,
+  saveAddContext,
+  saveStoredWeekAnchor,
+  saveWeekMode,
+  saveWholeDay,
+} from "@/lib/planning/week-view-preferences";
+import {
+  classTaskCalendarLabel,
+  hourLabel,
+  hoursLabel,
+  matchesUpcomingFilter,
+  outlookWeekTitle,
+  sameCourse,
+  sessionStatusLabel,
+  taskCalendarLabel,
+  taskClassTitle,
+  upcomingAlreadyAdded,
+  weekRangeLabel,
+  weekTitle,
+  type UpcomingFilter,
+} from "@/lib/planning/week-view-presentation";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -138,24 +161,10 @@ type EventPreview = {
   left: number;
   top: number;
 };
-type LaidOutWeekEntry = {
-  entry: WeekEntry;
-  lane: number;
-  laneCount: number;
-};
-
 type UpcomingPreviewResponse = {
   events?: UtdEventCandidate[];
 };
 
-type UpcomingFilter = "all" | "career" | "engineering";
-
-const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
-const WEEK_MODE_STORAGE_KEY = "lifeos.week-mode.v1";
-const WEEK_WHOLE_DAY_STORAGE_KEY = "lifeos.week-whole-day.v1";
-const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
-const SELECTED_DATE_HAS_TIME_KEY = "lifeos.selected-date-has-time.v1";
-const SELECTED_DATE_DURATION_KEY = "lifeos.selected-date-duration-minutes.v1";
 const SLOT_LONG_PRESS_MS = 420;
 const EVENT_DRAG_LONG_PRESS_MS = 280;
 const FULL_DAY_WINDOW = {
@@ -164,215 +173,8 @@ const FULL_DAY_WINDOW = {
   hours: Array.from({ length: 24 }, (_, index) => index),
 };
 
-function sessionStatusLabel(status: WorkSessionStatus): string {
-  if (status === "in_progress") return "In progress";
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 function standaloneApp(): boolean {
   return document.documentElement.dataset.lifeosStandalone === "true";
-}
-
-function loadStoredWeekAnchor(): Date | null {
-  try {
-    const stored = profileSessionStorage().getItem(WEEK_ANCHOR_STORAGE_KEY);
-    if (!stored) return null;
-    const date = new Date(stored);
-    return Number.isFinite(date.getTime()) ? date : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredWeekAnchor(date: Date): void {
-  try {
-    profileSessionStorage().setItem(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
-  } catch {
-    // Week restoration is optional.
-  }
-}
-
-function initialWeekMode(): WeekMode {
-  if (typeof window === "undefined") return "calendar";
-  try {
-    return profileLocalStorage().getItem(WEEK_MODE_STORAGE_KEY) === "workload" ? "workload" : "calendar";
-  } catch {
-    return "calendar";
-  }
-}
-
-function saveWeekMode(mode: WeekMode): void {
-  try {
-    profileLocalStorage().setItem(WEEK_MODE_STORAGE_KEY, mode);
-  } catch {
-    // Display preference only.
-  }
-}
-
-function initialWholeDay(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return profileLocalStorage().getItem(WEEK_WHOLE_DAY_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function saveWholeDay(value: boolean): void {
-  try {
-    profileLocalStorage().setItem(WEEK_WHOLE_DAY_STORAGE_KEY, String(value));
-  } catch {
-    // Display preference only.
-  }
-}
-
-function saveAddContext(date: Date, hasTime: boolean, durationMinutes = 60): void {
-  try {
-    profileSessionStorage().setItem(SELECTED_DATE_STORAGE_KEY, date.toISOString());
-    if (hasTime) {
-      profileSessionStorage().setItem(SELECTED_DATE_HAS_TIME_KEY, "true");
-      profileSessionStorage().setItem(SELECTED_DATE_DURATION_KEY, String(durationMinutes));
-    } else {
-      profileSessionStorage().removeItem(SELECTED_DATE_HAS_TIME_KEY);
-      profileSessionStorage().removeItem(SELECTED_DATE_DURATION_KEY);
-    }
-  } catch {
-    // Add still opens with normal defaults if session storage is unavailable.
-  }
-}
-
-function hoursLabel(minutes: number): string {
-  const hours = minutes / 60;
-  return `${hours.toFixed(hours % 1 === 0 ? 0 : 1)}h`;
-}
-
-function hourLabel(hour: number, preferences: LifeOSPreferences): string {
-  const date = new Date(2000, 0, 1, hour, 0);
-  if (preferences.timeFormat === "24-hour") {
-    return new Intl.DateTimeFormat("en", { hour: "2-digit", hourCycle: "h23" }).format(date);
-  }
-  return new Intl.DateTimeFormat("en", { hour: "numeric", hour12: true }).format(date).replace(" ", "");
-}
-
-function startOfLocalDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
-function taskCalendarLabel(task: LifeOSSnapshot["tasks"][number], now: Date): string {
-  if (!task.due) return "No date";
-  const due = new Date(task.due);
-  const dueDay = startOfLocalDay(due);
-  const today = startOfLocalDay(now);
-  if (dueDay < today) return "Overdue";
-  if (dueDay === today) return "Due today";
-  return due.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
-}
-
-function classTaskCalendarLabel(task: LifeOSSnapshot["tasks"][number], now: Date): string {
-  return task.due ? taskCalendarLabel(task, now) : "";
-}
-
-function taskClassTitle(task: LifeOSSnapshot["tasks"][number]): string | null {
-  const match = task.notes?.match(/(?:^|\n)Class:\s*(.+?)(?:\n|$)/i);
-  return match?.[1]?.trim() || null;
-}
-
-function courseCode(value: string): string | null {
-  return value.trim().match(/^([A-Z]{2,6}\s+\d[A-Z0-9]{2,3})\b/i)?.[1]?.replace(/\s+/g, " ").toUpperCase() ?? null;
-}
-
-function sameCourse(taskClass: string, eventTitle: string): boolean {
-  if (taskClass.trim().toLowerCase() === eventTitle.trim().toLowerCase()) return true;
-  const taskCode = courseCode(taskClass);
-  const eventCode = courseCode(eventTitle);
-  return Boolean(taskCode && eventCode && taskCode === eventCode);
-}
-
-function matchesUpcomingFilter(event: UtdEventCandidate, filter: UpcomingFilter): boolean {
-  if (filter === "all") return true;
-  if (filter === "career") return event.sourceIds.includes("career-events");
-  return event.sourceIds.some((id) => id === "ecs-events" || id === "research-events" || id === "innovation-events");
-}
-
-function comparableCalendarTitle(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-function upcomingAlreadyAdded(candidate: UtdEventCandidate, events: LifeOSSnapshot["events"]): boolean {
-  const marker = `UTD event ID: ${candidate.externalId}`;
-  const title = comparableCalendarTitle(candidate.title);
-  const start = Date.parse(candidate.start);
-  return events.some((event) => (
-    event.notes?.includes(marker)
-    || (comparableCalendarTitle(event.title) === title && Math.abs(Date.parse(event.start) - start) < 60_000)
-  ));
-}
-
-function weekTitle(days: Date[]): string {
-  const first = days[0];
-  const last = days[6];
-  if (first.getFullYear() !== last.getFullYear()) {
-    return `${first.toLocaleDateString("en", { month: "long", year: "numeric" })} – ${last.toLocaleDateString("en", { month: "long", year: "numeric" })}`;
-  }
-  if (first.getMonth() !== last.getMonth()) {
-    return `${first.toLocaleDateString("en", { month: "long" })} – ${last.toLocaleDateString("en", { month: "long", year: "numeric" })}`;
-  }
-  return first.toLocaleDateString("en", { month: "long", year: "numeric" });
-}
-
-function outlookWeekTitle(days: Date[]): string {
-  const first = days[0];
-  const last = days[6];
-  if (first.getFullYear() !== last.getFullYear()) {
-    return `${first.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })} – ${last.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}`;
-  }
-  if (first.getMonth() !== last.getMonth()) {
-    return `${first.toLocaleDateString("en", { month: "short", day: "numeric" })} – ${last.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}`;
-  }
-  return `${first.toLocaleDateString("en", { month: "long" })} ${first.getDate()}–${last.getDate()}, ${last.getFullYear()}`;
-}
-
-function weekRangeLabel(days: Date[]): string {
-  return `${days[0].toLocaleDateString("en", { month: "short", day: "numeric" })}–${days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}`;
-}
-
-function laneEntries(entries: WeekEntry[]): LaidOutWeekEntry[] {
-  const sorted = [...entries].sort((left, right) => (
-    left.start.getTime() - right.start.getTime()
-    || left.end.getTime() - right.end.getTime()
-    || left.key.localeCompare(right.key)
-  ));
-  const groups: WeekEntry[][] = [];
-  let current: WeekEntry[] = [];
-  let currentEnd = Number.NEGATIVE_INFINITY;
-
-  for (const entry of sorted) {
-    const start = entry.start.getTime();
-    const end = Math.max(start + 60_000, entry.end.getTime());
-    if (current.length === 0 || start < currentEnd) {
-      current.push(entry);
-      currentEnd = Math.max(currentEnd, end);
-      continue;
-    }
-    groups.push(current);
-    current = [entry];
-    currentEnd = end;
-  }
-  if (current.length > 0) groups.push(current);
-
-  return groups.flatMap((group) => {
-    const laneEnds: number[] = [];
-    const assigned = group.map((entry) => {
-      const start = entry.start.getTime();
-      const end = Math.max(start + 60_000, entry.end.getTime());
-      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
-      if (lane < 0) lane = laneEnds.length;
-      laneEnds[lane] = end;
-      return { entry, lane };
-    });
-    const laneCount = Math.max(1, laneEnds.length);
-    return assigned.map(({ entry, lane }) => ({ entry, lane, laneCount }));
-  });
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -548,13 +350,13 @@ export function WeekView({
     const candidates = classEntries.filter((entry) => sameCourse(linkedClass, entry.title));
     if (candidates.length === 0) continue;
     const due = task.due && Number.isFinite(Date.parse(task.due)) ? new Date(task.due) : candidates[0].start;
-    const dueDay = startOfLocalDay(due);
-    const weekStartDay = startOfLocalDay(days[0]);
-    const weekEndDay = startOfLocalDay(days[6]);
+    const dueDay = localDayTimestamp(due);
+    const weekStartDay = localDayTimestamp(days[0]);
+    const weekEndDay = localDayTimestamp(days[6]);
     if (task.due && (dueDay < weekStartDay || dueDay > weekEndDay)) continue;
     const chosen = [...candidates].sort((left, right) => {
-      const leftDay = startOfLocalDay(left.start);
-      const rightDay = startOfLocalDay(right.start);
+      const leftDay = localDayTimestamp(left.start);
+      const rightDay = localDayTimestamp(right.start);
       const distance = Math.abs(leftDay - dueDay) - Math.abs(rightDay - dueDay);
       if (distance !== 0) return distance;
       const leftBefore = leftDay <= dueDay ? 0 : 1;
@@ -677,7 +479,7 @@ export function WeekView({
     if (taskPanelFilter === "unscheduled") return !task.due;
     if (!task.due) return false;
     const due = new Date(task.due);
-    if (taskPanelFilter === "overdue") return startOfLocalDay(due) < startOfLocalDay(now);
+    if (taskPanelFilter === "overdue") return localDayTimestamp(due) < localDayTimestamp(now);
     return isSameLocalDay(due, selectedDay);
   });
 
@@ -1491,7 +1293,7 @@ export function WeekView({
                     className={weekStyles.monthDay}
                     data-outside-month={outsideMonth || undefined}
                     data-today={isSameLocalDay(day, now) || undefined}
-                    data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
+                    data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
                     data-selected={selected || undefined}
                     key={day.toISOString()}
                     onDoubleClick={(event) => {
@@ -1584,7 +1386,7 @@ export function WeekView({
                     className={weekStyles.dayTab}
                     data-selected={index === selectedDayIndex}
                     data-today={isSameLocalDay(day, now)}
-                    data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
+                    data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
                     data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                     data-focused={focusedDayIndex === index || undefined}
                     aria-pressed={index === selectedDayIndex}
@@ -1617,7 +1419,7 @@ export function WeekView({
                   const visibleTasks = expanded ? dueTasks : dueTasks.slice(0, remainingSlots);
                   const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
                   return (
-                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
+                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
                       {renderUpcomingInGrid && showUpcoming && (upcomingByDay[index] ?? []).filter((event) => event.allDay).slice(0, 1).map((event) => (
                         <div key={`upcoming-all-day-${event.externalId}`} className={weekStyles.upcomingAllDayGhost} title={event.title}>
                           <button type="button" className={weekStyles.upcomingGhostMain} onClick={() => setSelectedUpcoming(event)}>
@@ -1691,7 +1493,7 @@ export function WeekView({
                       className={weekStyles.dayColumn}
                       data-selected={index === selectedDayIndex}
                       data-today={isSameLocalDay(day, now)}
-                      data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}
+                      data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
                       data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
                       data-focused={focusedDayIndex === index || undefined}
                       data-upcoming-split={renderUpcomingInGrid && focusedDayIndex === index && showUpcoming && (((upcomingTimedLayoutByDay[index]?.layouts.length ?? 0) > 0) || ((upcomingTimedLayoutByDay[index]?.overflows.length ?? 0) > 0)) || undefined}
@@ -1860,7 +1662,7 @@ export function WeekView({
                           </button>
                         );
                       })}
-                      {laneEntries(timedEntries).map(({ entry, lane, laneCount }) => {
+                      {layoutOverlappingEntries(timedEntries).map(({ entry, lane, laneCount }) => {
                         const layout = layoutTimedEntry(entry.start, entry.end, visibleWindow, hourHeight);
                         if (!layout) return null;
                         const laneOffset = Math.min(lane, 3) * 7;

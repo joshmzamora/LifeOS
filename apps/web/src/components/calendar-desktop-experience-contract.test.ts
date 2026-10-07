@@ -286,9 +286,10 @@ describe("Calendar-first desktop flow", () => {
 
   it("uses Outlook week-range titles and weekday-over-date headers", () => {
     const week = read("./week-view.tsx");
+    const presentation = read("../lib/planning/week-view-presentation.ts");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
 
-    expect(week).toContain("function outlookWeekTitle");
+    expect(presentation).toContain("function outlookWeekTitle");
     expect(week).toContain("data-week-title={outlookWeekTitle(days)}");
     expect(desktop).toContain("grid-template-rows: 15px 27px 5px;");
     expect(desktop).toContain("background: var(--outlook-today);");
@@ -308,7 +309,7 @@ describe("Calendar-first desktop flow", () => {
     const moduleCss = read("./week-view.module.css");
     const desktop = read("../app/desktop-calendar-outlook-final.css");
 
-    expect(week).toContain("data-past={startOfLocalDay(day) < startOfLocalDay(now) || undefined}");
+    expect(week).toContain("data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}");
     expect(week).toContain("lifeos-outlook-overflow-badge");
     expect(week).toContain(">All day<");
     expect(moduleCss).toContain(".nowTimeLabel");

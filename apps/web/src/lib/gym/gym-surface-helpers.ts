@@ -1,0 +1,102 @@
+import {
+  latestExercisePerformance,
+  type ActiveGymWorkout,
+  type GymSet,
+  type GymSetType,
+  type GymState,
+  type GymUnit,
+  type GymWorkoutExercise,
+  type GymWorkoutLog,
+} from "@/lib/gym/gym-model";
+
+export function numberFromInput(value: string): number | null {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+export function secondsLabel(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${minutes}:${remainder.toString().padStart(2, "0")}`;
+}
+
+export function finishLog(active: ActiveGymWorkout): GymWorkoutLog {
+  return {
+    id: active.id,
+    routineId: active.routineId,
+    name: active.name,
+    startedAt: active.startedAt,
+    endedAt: new Date().toISOString(),
+    notes: active.notes,
+    restSeconds: active.restSeconds,
+    exercises: active.exercises,
+  };
+}
+
+export function previousRoutineLog(state: GymState, routineId: string): GymWorkoutLog | undefined {
+  return state.history.find((workout) => workout.routineId === routineId);
+}
+
+function convertNumber(value: number | null, factor: number): number | null {
+  if (value === null) return null;
+  return Math.round(value * factor * 10) / 10;
+}
+
+export function convertExercise(exercise: GymWorkoutExercise, factor: number): GymWorkoutExercise {
+  return {
+    ...exercise,
+    sets: exercise.sets.map((set) => ({ ...set, weight: convertNumber(set.weight, factor) })),
+  };
+}
+
+function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
+  const previous = latestExercisePerformance(history, exerciseId);
+  return previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
+}
+
+export function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
+  const set = previousSet(history, exerciseId, setIndex);
+  if (!set || set.weight === null || set.reps === null) return "—";
+  return `${set.weight} × ${set.reps}`;
+}
+
+export function setType(set: GymSet): GymSetType {
+  return set.type ?? "working";
+}
+
+export function setBadge(set: GymSet, index: number): string {
+  if (setType(set) === "warmup") return "W";
+  if (setType(set) === "drop") return "D";
+  if (setType(set) === "failure") return "F";
+  return `${index + 1}`;
+}
+
+export function setTypeName(type: GymSetType): string {
+  if (type === "warmup") return "Warm-up";
+  if (type === "drop") return "Drop set";
+  if (type === "failure") return "To failure";
+  return "Working set";
+}
+
+export function roundWeight(value: number): number {
+  return Math.max(0, Math.round(value * 10) / 10);
+}
+
+export function plateBreakdown(
+  target: number,
+  bar: number,
+  unit: GymUnit,
+): { plates: Array<{ weight: number; count: number }>; remainder: number } {
+  const available = unit === "lb" ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  let perSide = Math.max(0, (target - bar) / 2);
+  const plates: Array<{ weight: number; count: number }> = [];
+  for (const weight of available) {
+    const count = Math.floor((perSide + 0.0001) / weight);
+    if (count > 0) {
+      plates.push({ weight, count });
+      perSide -= count * weight;
+    }
+  }
+  return { plates, remainder: Math.round(perSide * 100) / 100 };
+}

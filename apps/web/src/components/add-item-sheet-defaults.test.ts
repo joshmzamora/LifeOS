@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultEventTimes } from "./add-item-sheet";
+import { defaultEventTimes } from "@/lib/items/item-form-defaults";
 
 describe("event editor defaults", () => {
   it("keeps a date-only quick add on its selected day near midnight", () => {

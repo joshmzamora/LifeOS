@@ -1,6 +1,4 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-
 import {
   BarChart3,
   Bell,
@@ -59,23 +57,30 @@ import {
   type GymSetType,
   type GymState,
   type GymUnit,
-  type GymWorkoutExercise,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
+import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import {
+  convertExercise,
+  finishLog,
+  numberFromInput,
+  plateBreakdown,
+  previousRoutineLog,
+  previousSetLabel,
+  roundWeight,
+  secondsLabel,
+  setBadge,
+  setType,
+  setTypeName,
+} from "@/lib/gym/gym-surface-helpers";
 import styles from "./gym-surface.module.css";
 
 const OPEN_GYM_EVENT = "lifeos:open-gym";
 const CLOSE_GYM_EVENT = "lifeos:close-gym";
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
-const PREFS_KEY = "lifeos.gym.native-prefs.v1";
-
 type GymView = "workout" | "routines" | "history" | "progress";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
-type NativeGymPrefs = {
-  restAlerts: boolean;
-  keepAwake: boolean;
-};
 type FocusedSet = { exerciseId: string; setId: string; setIndex: number };
 type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
 type SwipeState = {
@@ -106,107 +111,6 @@ const TABS: Array<{ id: GymView; label: string; icon: typeof Dumbbell }> = [
 
 const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
 
-function loadNativePrefs(): NativeGymPrefs {
-  if (typeof window === "undefined") return { restAlerts: false, keepAwake: true };
-  try {
-    const parsed = JSON.parse(profileLocalStorage().getItem(PREFS_KEY) ?? "null") as Partial<NativeGymPrefs> | null;
-    return {
-      restAlerts: parsed?.restAlerts === true,
-      keepAwake: parsed?.keepAwake !== false,
-    };
-  } catch {
-    return { restAlerts: false, keepAwake: true };
-  }
-}
-
-function numberFromInput(value: string): number | null {
-  if (!value.trim()) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
-
-function secondsLabel(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
-  return `${minutes}:${remainder.toString().padStart(2, "0")}`;
-}
-
-function finishLog(active: ActiveGymWorkout): GymWorkoutLog {
-  return {
-    id: active.id,
-    routineId: active.routineId,
-    name: active.name,
-    startedAt: active.startedAt,
-    endedAt: new Date().toISOString(),
-    notes: active.notes,
-    restSeconds: active.restSeconds,
-    exercises: active.exercises,
-  };
-}
-
-function previousRoutineLog(state: GymState, routineId: string): GymWorkoutLog | undefined {
-  return state.history.find((workout) => workout.routineId === routineId);
-}
-
-function convertNumber(value: number | null, factor: number): number | null {
-  if (value === null) return null;
-  return Math.round(value * factor * 10) / 10;
-}
-
-function convertExercise(exercise: GymWorkoutExercise, factor: number): GymWorkoutExercise {
-  return {
-    ...exercise,
-    sets: exercise.sets.map((set) => ({ ...set, weight: convertNumber(set.weight, factor) })),
-  };
-}
-
-function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
-  const previous = latestExercisePerformance(history, exerciseId);
-  return previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
-}
-
-function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
-  const set = previousSet(history, exerciseId, setIndex);
-  if (!set || set.weight === null || set.reps === null) return "—";
-  return `${set.weight} × ${set.reps}`;
-}
-
-function setType(set: GymSet): GymSetType {
-  return set.type ?? "working";
-}
-
-function setBadge(set: GymSet, index: number): string {
-  if (setType(set) === "warmup") return "W";
-  if (setType(set) === "drop") return "D";
-  if (setType(set) === "failure") return "F";
-  return `${index + 1}`;
-}
-
-function setTypeName(type: GymSetType): string {
-  if (type === "warmup") return "Warm-up";
-  if (type === "drop") return "Drop set";
-  if (type === "failure") return "To failure";
-  return "Working set";
-}
-
-function roundWeight(value: number): number {
-  return Math.max(0, Math.round(value * 10) / 10);
-}
-
-function plateBreakdown(target: number, bar: number, unit: GymUnit): { plates: Array<{ weight: number; count: number }>; remainder: number } {
-  const available = unit === "lb" ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
-  let perSide = Math.max(0, (target - bar) / 2);
-  const plates: Array<{ weight: number; count: number }> = [];
-  for (const weight of available) {
-    const count = Math.floor((perSide + 0.0001) / weight);
-    if (count > 0) {
-      plates.push({ weight, count });
-      perSide -= count * weight;
-    }
-  }
-  return { plates, remainder: Math.round(perSide * 100) / 100 };
-}
-
 async function showRestNotification(): Promise<void> {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   try {
@@ -236,7 +140,7 @@ export function GymSurface({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<GymView>("workout");
   const [state, setState] = useState<GymState>(loadGymState);
-  const [prefs, setPrefs] = useState<NativeGymPrefs>(loadNativePrefs);
+  const [prefs, setPrefs] = useState<NativeGymPrefs>(loadNativeGymPrefs);
   const [clock, setClock] = useState(() => Date.now());
   const [exerciseTarget, setExerciseTarget] = useState<ExerciseTarget | null>(null);
   const [exerciseQuery, setExerciseQuery] = useState("");
@@ -271,11 +175,7 @@ export function GymSurface({
   }, [state]);
 
   useEffect(() => {
-    try {
-      profileLocalStorage().setItem(PREFS_KEY, JSON.stringify(prefs));
-    } catch {
-      // Preferences are non-critical if storage is unavailable.
-    }
+    saveNativeGymPrefs(prefs);
   }, [prefs]);
 
   useEffect(() => {

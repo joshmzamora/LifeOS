@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recurringDueState } from "./tracker-dashboard-v2";
+import { recurringDueState } from "@/lib/trackers/tracker-model";
 
 type RecurringTracker = Parameters<typeof recurringDueState>[0];
 
