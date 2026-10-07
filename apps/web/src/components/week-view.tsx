@@ -1,6 +1,6 @@
 "use client";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { Check, Plus, Sparkles, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, formatTime, getWeekDays, isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
 import {
