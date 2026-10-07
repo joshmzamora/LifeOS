@@ -55,7 +55,9 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
+import { WeekDiscoveryPanel } from "./week-discovery-panel";
 import { WeekMonthView } from "./week-month-view";
+import { WeekTaskPanel, type WeekTaskPanelFilter } from "./week-task-panel";
 import { WeekWorkloadView } from "./week-workload-view";
 import weekStyles from "./week-view.module.css";
 import workloadStyles from "./week-workload.module.css";
@@ -193,7 +195,7 @@ export function WeekView({
   const [taskPanelOpen, setTaskPanelOpen] = useState(false);
   const [phoneCalendarView, setPhoneCalendarView] = useState<"agenda" | "timeline">("agenda");
   const [focusedDayIndex, setFocusedDayIndex] = useState<number | null>(null);
-  const [taskPanelFilter, setTaskPanelFilter] = useState<"selected" | "overdue" | "unscheduled">("selected");
+  const [taskPanelFilter, setTaskPanelFilter] = useState<WeekTaskPanelFilter>("selected");
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = getWeekDays(anchorDate, preferences.weekStartsOn);
@@ -1595,104 +1597,37 @@ export function WeekView({
           </section>
         </section>
         {taskPanelOpen && focusedDayIndex === null && (
-          <aside className={weekStyles.taskPanel} aria-label="Tasks synced with To Do">
-            <header className={weekStyles.taskPanelHeader}>
-              <div><span><ListTodo aria-hidden="true" size={15} /> Live with To Do</span><h2>Tasks</h2></div>
-              {onAddTask && <button type="button" onClick={onAddTask}><Plus aria-hidden="true" size={15} /> Task</button>}
-            </header>
-            <div className={weekStyles.taskPanelFilters} role="tablist" aria-label="Task context">
-              <button type="button" role="tab" aria-selected={taskPanelFilter === "selected"} data-active={taskPanelFilter === "selected" || undefined} onClick={() => setTaskPanelFilter("selected")}>
-                {selectedDay.toLocaleDateString("en", { weekday: "short", day: "numeric" })}
-              </button>
-              <button type="button" role="tab" aria-selected={taskPanelFilter === "overdue"} data-active={taskPanelFilter === "overdue" || undefined} onClick={() => setTaskPanelFilter("overdue")}>Overdue</button>
-              <button type="button" role="tab" aria-selected={taskPanelFilter === "unscheduled"} data-active={taskPanelFilter === "unscheduled" || undefined} onClick={() => setTaskPanelFilter("unscheduled")}>Unscheduled</button>
-            </div>
-            <p className={weekStyles.taskPanelIntro}>
-              {taskPanelFilter === "selected"
-                ? `Tasks due ${selectedDay.toLocaleDateString("en", { weekday: "long", month: "short", day: "numeric" })}.`
-                : taskPanelFilter === "overdue"
-                  ? "Past-due tasks that still need attention."
-                  : "Open tasks without a due date yet."}
-            </p>
-            {taskPanelTasks.length === 0 ? (
-              <div className={weekStyles.taskPanelEmpty}><Check aria-hidden="true" size={18} /><strong>Nothing here</strong><span>Switch task context or open To Do for the full list.</span></div>
-            ) : (
-              <ul className={weekStyles.taskPanelList}>
-                {taskPanelTasks.slice(0, 6).map((task) => {
-                  const dueLabel = taskCalendarLabel(task, now);
-                  const overdue = dueLabel === "Overdue";
-                  return (
-                    <li key={task.id} data-overdue={overdue || undefined} data-calendar-task="true">
-                      <button type="button" className={weekStyles.taskCheck} disabled={!onToggleTask || savingTaskId === task.id} onClick={() => void completeCalendarTask(task.id)} aria-label={`Mark ${task.title} complete`}>
-                        {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={13} />}
-                      </button>
-                      <button type="button" className={weekStyles.taskPanelTask} onClick={() => onEditTask?.(task.id)}>
-                        <strong>{task.title}</strong>
-                        <span>{dueLabel}{plannedTaskIds.has(task.id) ? " · Planned" : task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ""}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {openCalendarTasks.length > 0 && onOpenTasks && (
-              <button type="button" className={weekStyles.taskPanelFooter} onClick={onOpenTasks}>
-                <span>{openCalendarTasks.length > 6 ? `View all ${openCalendarTasks.length} tasks` : "Open To Do"}</span>
-                <ArrowRight aria-hidden="true" size={15} />
-              </button>
-            )}
-          </aside>
+          <WeekTaskPanel
+            selectedDay={selectedDay}
+            filter={taskPanelFilter}
+            onFilterChange={setTaskPanelFilter}
+            tasks={taskPanelTasks}
+            openTaskCount={openCalendarTasks.length}
+            plannedTaskIds={plannedTaskIds}
+            now={now}
+            savingTaskId={savingTaskId}
+            onAddTask={onAddTask}
+            onCompleteTask={completeCalendarTask}
+            onEditTask={onEditTask}
+            onOpenTasks={onOpenTasks}
+          />
         )}
         {showUpcoming && (
-          <aside className={weekStyles.discoveryPanel} aria-label="Discover events">
-            <header className={weekStyles.discoveryHeader}>
-              <div>
-                <span><Sparkles aria-hidden="true" size={14} /> Optional</span>
-                <h2>Discover</h2>
-                <p>Browse ideas here. Nothing enters your calendar until you add it.</p>
-              </div>
-              <button type="button" onClick={() => setShowUpcoming(false)} aria-label="Close Discover"><X aria-hidden="true" size={16} /></button>
-            </header>
-            <div className={weekStyles.discoveryFilters} role="group" aria-label="Discover filters">
-              {([["all", "All"], ["career", "Career"], ["engineering", "Engineering"]] as const).map(([value, label]) => (
-                <button key={value} type="button" data-active={upcomingFilter === value || undefined} onClick={() => setUpcomingFilter(value)}>{label}</button>
-              ))}
-              <label data-active={upcomingFreeOnly || undefined}>
-                <input type="checkbox" checked={upcomingFreeOnly} onChange={(event) => setUpcomingFreeOnly(event.target.checked)} />
-                <span>Free time</span>
-              </label>
-            </div>
-            {upcomingLoading || upcomingError ? (
-              <p className={weekStyles.discoveryStatus} role={upcomingError ? "alert" : "status"}>{upcomingError ?? "Finding events…"}</p>
-            ) : discoveryEvents.length === 0 ? (
-              <div className={weekStyles.discoveryEmpty}><CalendarDays aria-hidden="true" size={18} /><strong>No suggestions this week</strong><span>Your personal calendar stays exactly as it is.</span></div>
-            ) : (
-              <ol className={weekStyles.discoveryList}>
-                {discoveryEvents.slice(0, 12).map((event) => {
-                  const start = new Date(event.start);
-                  const end = new Date(event.end);
-                  return (
-                    <li key={event.externalId}>
-                      <button type="button" className={weekStyles.discoveryEvent} onClick={() => setSelectedUpcoming(event)}>
-                        <span>{start.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })}</span>
-                        <strong>{event.title}</strong>
-                        <small>{event.allDay ? "All day" : `${formatTime(start, preferences.timeFormat)}–${formatTime(end, preferences.timeFormat)}`}{event.location ? ` · ${event.location}` : ""}</small>
-                      </button>
-                      <button
-                        type="button"
-                        className={weekStyles.discoveryAdd}
-                        aria-label={`Add ${event.title} to Calendar`}
-                        disabled={!onAddUpcomingEvent || addingUpcomingId === event.externalId}
-                        onClick={() => void addUpcomingCandidate(event)}
-                      >
-                        {addingUpcomingId === event.externalId ? "…" : <Plus aria-hidden="true" size={14} />}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </aside>
+          <WeekDiscoveryPanel
+            filter={upcomingFilter}
+            onFilterChange={setUpcomingFilter}
+            freeOnly={upcomingFreeOnly}
+            onFreeOnlyChange={setUpcomingFreeOnly}
+            loading={upcomingLoading}
+            error={upcomingError}
+            events={discoveryEvents}
+            timeFormat={preferences.timeFormat}
+            addingEventId={addingUpcomingId}
+            canAdd={Boolean(onAddUpcomingEvent)}
+            onClose={() => setShowUpcoming(false)}
+            onSelectEvent={setSelectedUpcoming}
+            onAddEvent={addUpcomingCandidate}
+          />
         )}
         </div>
         )
