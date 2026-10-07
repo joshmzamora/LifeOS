@@ -9,6 +9,15 @@ import {
   shouldCommitEdgeBack,
   taskSwipeAction,
 } from "@/lib/pwa/native-touch-gestures";
+import {
+  clearTaskSwipeStyles,
+  finishTaskSwipeGesture,
+  interactiveTarget,
+  latestPointerSample,
+  resetEdgeBackGesture,
+  type EdgeBackGesture,
+  type TaskSwipeGesture,
+} from "@/lib/pwa/native-app-chrome-gestures";
 
 const COMPACT_ENTER_PX = 18;
 const COMPACT_EXIT_PX = 8;
@@ -18,61 +27,8 @@ const VIEW_IDS: readonly AppView[] = ["week", "upcoming", "todo", "roommates", "
 const VIEW_HISTORY_LIMIT = 12;
 
 type NativeView = AppView;
-type CoalescedPointerEvent = PointerEvent & {
-  getCoalescedEvents?: () => PointerEvent[];
-};
-
-interface EdgeBackGesture {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  lastX: number;
-  previousX: number;
-  lastAt: number;
-  previousAt: number;
-  viewportWidth: number;
-  view: HTMLElement;
-  locked: boolean;
-}
-
-interface TaskSwipeGesture {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  lastX: number;
-  previousX: number;
-  lastAt: number;
-  previousAt: number;
-  row: HTMLElement;
-  content: HTMLElement[];
-  locked: boolean;
-}
-
 function nativeView(value: string | undefined): NativeView | null {
   return VIEW_IDS.includes(value as NativeView) ? value as NativeView : null;
-}
-
-function latestPointerSample(event: PointerEvent): PointerEvent {
-  const samples = (event as CoalescedPointerEvent).getCoalescedEvents?.();
-  return samples && samples.length > 0 ? samples[samples.length - 1] : event;
-}
-
-function interactiveTarget(target: EventTarget | null): boolean {
-  return target instanceof Element
-    && Boolean(target.closest("button, a, input, select, textarea, [role='button'], [contenteditable='true']"));
-}
-
-function clearTaskSwipeStyles(gesture: TaskSwipeGesture): void {
-  gesture.content.forEach((element) => {
-    element.style.removeProperty("transform");
-    element.style.removeProperty("transition");
-    element.style.removeProperty("will-change");
-  });
-  delete gesture.row.dataset.lifeosSwipeActive;
-  delete gesture.row.dataset.lifeosSwipeDirection;
-  delete gesture.row.dataset.lifeosSwipeCommitting;
-  delete gesture.row.dataset.lifeosSwipeLeadingLabel;
-  delete gesture.row.dataset.lifeosSwipeTrailingLabel;
 }
 
 export function NativeAppChrome() {
@@ -234,32 +190,6 @@ export function NativeAppChrome() {
       }, 120);
     };
 
-    const resetEdgeBack = (gesture: EdgeBackGesture, animate = true) => {
-      const duration = reducedMotion || !animate ? 0 : 170;
-      gesture.view.style.transition = duration > 0
-        ? "transform 170ms cubic-bezier(.22,.72,.2,1), opacity 140ms ease, box-shadow 140ms ease"
-        : "none";
-      gesture.view.style.transform = "translate3d(0,0,0)";
-      gesture.view.style.opacity = "1";
-      gesture.view.style.boxShadow = "none";
-      if (indicator) {
-        indicator.style.transition = duration > 0
-          ? "transform 150ms cubic-bezier(.22,.72,.2,1), opacity 110ms ease"
-          : "none";
-        indicator.style.opacity = "0";
-        indicator.style.transform = "translate3d(-24px,-50%,0) scale(.82)";
-      }
-      delete root.dataset.lifeosEdgeBack;
-      window.setTimeout(() => {
-        if (!gesture.view.isConnected) return;
-        gesture.view.style.removeProperty("transition");
-        gesture.view.style.removeProperty("transform");
-        gesture.view.style.removeProperty("opacity");
-        gesture.view.style.removeProperty("box-shadow");
-        indicator?.style.removeProperty("transition");
-      }, duration + 12);
-    };
-
     const performBack = () => {
       const target = viewHistory.pop();
       if (!target) {
@@ -269,39 +199,6 @@ export function NativeAppChrome() {
       backTarget = target;
       syncCanGoBack();
       window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: target }));
-    };
-
-    const finishTaskSwipe = (gesture: TaskSwipeGesture, commit: "toggle" | "edit" | null) => {
-      const direction = commit === "toggle" ? 1 : commit === "edit" ? -1 : 0;
-      const duration = reducedMotion ? 0 : commit ? 115 : 170;
-      const targetX = commit ? direction * 96 : 0;
-      gesture.row.dataset.lifeosSwipeCommitting = commit ? "true" : "false";
-      gesture.content.forEach((element) => {
-        element.style.transition = duration > 0
-          ? `transform ${duration}ms cubic-bezier(.22,.72,.2,1)`
-          : "none";
-        element.style.transform = `translate3d(${targetX}px,0,0)`;
-      });
-
-      const actionDelay = commit && !reducedMotion ? 72 : 0;
-      window.setTimeout(() => {
-        if (commit === "toggle") {
-          gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-toggle="true"]')?.click();
-        } else if (commit === "edit") {
-          gesture.row.querySelector<HTMLButtonElement>('[data-lifeos-task-edit="true"], button[aria-label^="Edit "]')?.click();
-        }
-      }, actionDelay);
-
-      window.setTimeout(() => {
-        if (!gesture.row.isConnected) return;
-        gesture.content.forEach((element) => {
-          element.style.transition = reducedMotion ? "none" : "transform 150ms cubic-bezier(.22,.72,.2,1)";
-          element.style.transform = "translate3d(0,0,0)";
-        });
-        window.setTimeout(() => {
-          if (gesture.row.isConnected) clearTaskSwipeStyles(gesture);
-        }, reducedMotion ? 0 : 158);
-      }, commit ? actionDelay + 44 : duration);
     };
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -369,7 +266,7 @@ export function NativeAppChrome() {
           const intent = gestureIntent(dx, dy);
           if (intent === "vertical" || dx < -4) {
             edgeBackGesture = null;
-            resetEdgeBack(gesture, false);
+            resetEdgeBackGesture(gesture, root, indicator, reducedMotion, false);
             return;
           }
           if (intent !== "horizontal") return;
@@ -438,7 +335,7 @@ export function NativeAppChrome() {
         const gesture = edgeBackGesture;
         edgeBackGesture = null;
         if (!gesture.locked) {
-          resetEdgeBack(gesture, false);
+          resetEdgeBackGesture(gesture, root, indicator, reducedMotion, false);
           return;
         }
         const sample = latestPointerSample(event);
@@ -446,7 +343,7 @@ export function NativeAppChrome() {
         const elapsed = Math.max(1, gesture.lastAt - gesture.previousAt);
         const velocityX = (gesture.lastX - gesture.previousX) / elapsed;
         if (!shouldCommitEdgeBack(dx, velocityX, gesture.viewportWidth)) {
-          resetEdgeBack(gesture);
+          resetEdgeBackGesture(gesture, root, indicator, reducedMotion);
           return;
         }
 
@@ -463,7 +360,7 @@ export function NativeAppChrome() {
         }
         window.setTimeout(() => {
           performBack();
-          resetEdgeBack(gesture, false);
+          resetEdgeBackGesture(gesture, root, indicator, reducedMotion, false);
         }, duration);
         return;
       }
@@ -479,19 +376,19 @@ export function NativeAppChrome() {
       const dx = sample.clientX - gesture.startX;
       const elapsed = Math.max(1, gesture.lastAt - gesture.previousAt);
       const velocityX = (gesture.lastX - gesture.previousX) / elapsed;
-      finishTaskSwipe(gesture, taskSwipeAction(dx, velocityX));
+      finishTaskSwipeGesture(gesture, taskSwipeAction(dx, velocityX), reducedMotion);
     };
 
     const handlePointerCancel = (event: PointerEvent) => {
       if (edgeBackGesture?.pointerId === event.pointerId) {
         const gesture = edgeBackGesture;
         edgeBackGesture = null;
-        resetEdgeBack(gesture);
+        resetEdgeBackGesture(gesture, root, indicator, reducedMotion);
       }
       if (taskSwipeGesture?.pointerId === event.pointerId) {
         const gesture = taskSwipeGesture;
         taskSwipeGesture = null;
-        finishTaskSwipe(gesture, null);
+        finishTaskSwipeGesture(gesture, null, reducedMotion);
       }
     };
 
@@ -531,7 +428,7 @@ export function NativeAppChrome() {
       delete root.dataset.lifeosKeyboard;
       delete root.dataset.lifeosCanGoBack;
       delete root.dataset.lifeosEdgeBack;
-      if (edgeBackGesture) resetEdgeBack(edgeBackGesture, false);
+      if (edgeBackGesture) resetEdgeBackGesture(edgeBackGesture, root, indicator, reducedMotion, false);
       if (taskSwipeGesture) clearTaskSwipeStyles(taskSwipeGesture);
     };
   }, []);
