@@ -42,11 +42,13 @@ import {
   isSleepTargetEvent,
   sortOpenCalendarTasks,
   type CalendarEventEntry,
+  type WeekEntry,
 } from "@/lib/planning/week-view-data";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningDayHours } from "@/lib/preferences/preferences";
+import { WeekCalendarRails } from "./week-calendar-rails";
 import { WeekDayAgenda } from "./week-day-agenda";
 import { WeekDiscoveryPanel } from "./week-discovery-panel";
 import { WeekMonthView } from "./week-month-view";
@@ -1014,102 +1016,43 @@ export function WeekView({
           aria-label={focusedDayIndex === null ? "Week calendar" : selectedDay.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }) + " calendar"}
           key={days[0].toISOString()}
         >
-          <div className={weekStyles.dayStrip} onPointerDown={startWeekSwipe} onPointerUp={finishWeekSwipe} onPointerCancel={() => { swipeWeek.current = null; }}>
-            <div className={weekStyles.dayStripSpacer} aria-hidden="true" />
-            {days.map((day, index) => {
-              const entries = visibleEntriesByDay[index] ?? [];
-              const hasFixed = entries.some((entry) => entry.schedulingType === "fixed");
-              const hasFlexible = entries.some((entry) => entry.schedulingType !== "fixed");
-              const hasTasks = visibleDueTasksByDay[index].length > 0
-                || entries.some((entry) => entry.kind === "event" && (classTasksByEntry.get(entry.key)?.length ?? 0) > 0);
-              return (
-                <button
-                    type="button"
-                    className={weekStyles.dayTab}
-                    data-selected={index === selectedDayIndex}
-                    data-today={isSameLocalDay(day, now)}
-                    data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
-                    data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
-                    data-focused={focusedDayIndex === index || undefined}
-                    aria-pressed={index === selectedDayIndex}
-                    aria-label={"Select " + day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
-                    key={day.toISOString()}
-                    onClick={() => selectDay(index)}
-                  >
-                  <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
-                  <strong>{day.getDate()}</strong>
-                  <i className={weekStyles.dayDots} aria-hidden="true">{hasFixed && <b data-type="fixed" />}{hasFlexible && <b data-type="flexible" />}{hasTasks && <b data-type="task" />}</i>
-                </button>
-              );
-            })}
-          </div>
-
-          {(desktopCalendarLayout
-            || entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end)))
-            || dueTasksByDay.some((tasksForDay) => tasksForDay.length > 0)
-            || (renderUpcomingInGrid && showUpcoming && upcomingByDay.some((events) => events.some((event) => event.allDay)))) && (
-            <div className={weekStyles.allDayRail}>
-              <span className={weekStyles.allDayLabel}>All day</span>
-              <div className={weekStyles.allDayColumns}>
-                {days.map((day, index) => {
-                  const dayKey = day.toDateString();
-                  const expanded = expandedAllDayDay === dayKey;
-                  const allDayEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => isAllDayLike(entry.start, entry.end));
-                  const dueTasks = visibleDueTasksByDay[index] ?? [];
-                  const visibleEvents = expanded ? allDayEntries : allDayEntries.slice(0, 3);
-                  const remainingSlots = Math.max(0, 3 - visibleEvents.length);
-                  const visibleTasks = expanded ? dueTasks : dueTasks.slice(0, remainingSlots);
-                  const hiddenCount = Math.max(0, allDayEntries.length + dueTasks.length - visibleEvents.length - visibleTasks.length);
-                  return (
-                    <div className={weekStyles.allDayColumn} data-selected={index === selectedDayIndex} data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined} data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined} data-focused={focusedDayIndex === index || undefined} key={day.toISOString()}>
-                      {renderUpcomingInGrid && showUpcoming && (upcomingByDay[index] ?? []).filter((event) => event.allDay).slice(0, 1).map((event) => (
-                        <div key={`upcoming-all-day-${event.externalId}`} className={weekStyles.upcomingAllDayGhost} title={event.title}>
-                          <button type="button" className={weekStyles.upcomingGhostMain} onClick={() => setSelectedUpcoming(event)}>
-                            <Sparkles aria-hidden="true" size={10} />
-                            <strong>{event.title}</strong>
-                          </button>
-                          <button
-                            type="button"
-                            className={weekStyles.upcomingGhostAdd}
-                            aria-label={`Add ${event.title} to Calendar`}
-                            disabled={!onAddUpcomingEvent || addingUpcomingId === event.externalId}
-                            onClick={() => void addUpcomingCandidate(event)}
-                          >
-                            {addingUpcomingId === event.externalId ? "…" : <Plus aria-hidden="true" size={11} />}
-                          </button>
-                        </div>
-                      ))}
-                      {visibleEvents.map((entry) => (
-                        <button
-                          key={entry.key}
-                          type="button"
-                          className={weekStyles.allDayEvent}
-                          data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
-                          data-type={entry.schedulingType}
-                          onClick={(event) => entry.kind === "event" ? previewEvent(entry) : onEditTask?.(entry.taskId)}
-                        >
-                          {entry.title}
-                        </button>
-                      ))}
-                      {visibleTasks.map((task) => (
-                        <div className={weekStyles.allDayTask} data-calendar-task="true" data-category="task" key={`due-${task.id}`}>
-                          <button type="button" className={weekStyles.taskCheck} disabled={!onToggleTask || savingTaskId === task.id} onClick={() => void completeCalendarTask(task.id)} aria-label={`Mark ${task.title} complete`}>
-                            {savingTaskId === task.id ? <span aria-hidden="true">···</span> : <Check aria-hidden="true" size={12} />}
-                          </button>
-                          <button type="button" className={weekStyles.allDayTaskTitle} onClick={() => onEditTask?.(task.id)} title={task.title}>{task.title}</button>
-                        </div>
-                      ))}
-                      {(hiddenCount > 0 || expanded) && (
-                        <button type="button" className={weekStyles.allDayMore} onClick={() => setExpandedAllDayDay(expanded ? null : dayKey)}>
-                          {expanded ? "Show less" : `+${hiddenCount} more`}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <WeekCalendarRails
+            days={days}
+            now={now}
+            selectedDayIndex={selectedDayIndex}
+            focusedDayIndex={focusedDayIndex}
+            desktopCalendarLayout={desktopCalendarLayout}
+            visibleEntriesByDay={visibleEntriesByDay}
+            visibleDueTasksByDay={visibleDueTasksByDay}
+            classTasksByEntry={classTasksByEntry}
+            showAllDayRail={
+              desktopCalendarLayout
+              || entriesByDay.some((entries) => entries.some((entry) => isAllDayLike(entry.start, entry.end)))
+              || dueTasksByDay.some((tasksForDay) => tasksForDay.length > 0)
+              || (renderUpcomingInGrid && showUpcoming && upcomingByDay.some((events) => events.some((event) => event.allDay)))
+            }
+            expandedAllDayDay={expandedAllDayDay}
+            renderUpcomingInGrid={renderUpcomingInGrid}
+            showUpcoming={showUpcoming}
+            upcomingByDay={upcomingByDay}
+            addingUpcomingId={addingUpcomingId}
+            canAddUpcoming={Boolean(onAddUpcomingEvent)}
+            savingTaskId={savingTaskId}
+            canToggleTask={Boolean(onToggleTask)}
+            onWeekPointerDown={startWeekSwipe}
+            onWeekPointerUp={finishWeekSwipe}
+            onWeekPointerCancel={() => { swipeWeek.current = null; }}
+            onSelectDay={selectDay}
+            onSelectUpcoming={setSelectedUpcoming}
+            onAddUpcoming={addUpcomingCandidate}
+            onOpenEntry={(entry: WeekEntry) => {
+              if (entry.kind === "event") previewEvent(entry);
+              else onEditTask?.(entry.taskId);
+            }}
+            onCompleteTask={completeCalendarTask}
+            onEditTask={onEditTask}
+            onToggleExpandedDay={(dayKey) => setExpandedAllDayDay((current) => current === dayKey ? null : dayKey)}
+          />
 
           <div ref={timelineScroll} className={weekStyles.timelineScroll} onScroll={() => eventPreview && setEventPreview(null)}>
             <div ref={timelineRoot} className={weekStyles.timeline} style={{ height: timelineHeight, "--week-hour-height": hourHeight + "px" } as CSSProperties}>
