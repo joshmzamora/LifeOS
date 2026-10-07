@@ -35,9 +35,9 @@ import {
   type WeekEntry,
 } from "@/lib/planning/week-view-data";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { fetchClientViewSnapshot, readClientViewSnapshot, UPCOMING_PREVIEW_CACHE } from "@/lib/integrations/utd/client-view-cache";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { deriveWeekViewData } from "@/lib/planning/week-view-derived-data";
+import { useWeekUpcomingOverlay } from "@/lib/planning/use-week-upcoming-overlay";
 import { WeekCalendarRails } from "./week-calendar-rails";
 import { WeekDayAgenda } from "./week-day-agenda";
 import { WeekDiscoveryPanel } from "./week-discovery-panel";
@@ -115,10 +115,6 @@ type EventDraft = {
 type EventPreview = {
   entry: CalendarEventEntry;
 };
-type UpcomingPreviewResponse = {
-  events?: UtdEventCandidate[];
-};
-
 const SLOT_LONG_PRESS_MS = 420;
 const EVENT_DRAG_LONG_PRESS_MS = 280;
 
@@ -160,15 +156,22 @@ export function WeekView({
   const [savingEventId, setSavingEventId] = useState<string | null>(null);
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
   const [calendarSearch, setCalendarSearch] = useState("");
-  const [showUpcoming, setShowUpcoming] = useState(false);
-  const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilter>("all");
-  const [upcomingFreeOnly, setUpcomingFreeOnly] = useState(false);
-  const [upcomingEvents, setUpcomingEvents] = useState<UtdEventCandidate[]>(() =>
-    readClientViewSnapshot<UpcomingPreviewResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs)?.events ?? []);
-  const [upcomingLoading, setUpcomingLoading] = useState(false);
-  const [selectedUpcoming, setSelectedUpcoming] = useState<UtdEventCandidate | null>(null);
-  const [addingUpcomingId, setAddingUpcomingId] = useState<string | null>(null);
-  const [upcomingError, setUpcomingError] = useState<string | null>(null);
+  const upcoming = useWeekUpcomingOverlay(onAddUpcomingEvent);
+  const {
+    showUpcoming,
+    setShowUpcoming,
+    upcomingFilter,
+    setUpcomingFilter,
+    upcomingFreeOnly,
+    setUpcomingFreeOnly,
+    upcomingEvents,
+    upcomingLoading,
+    selectedUpcoming,
+    setSelectedUpcoming,
+    addingUpcomingId,
+    upcomingError,
+    addUpcomingCandidate,
+  } = upcoming;
   const [taskPanelOpen, setTaskPanelOpen] = useState(false);
   const [phoneCalendarView, setPhoneCalendarView] = useState<"agenda" | "timeline">("agenda");
   const [focusedDayIndex, setFocusedDayIndex] = useState<number | null>(null);
@@ -239,55 +242,6 @@ export function WeekView({
     focusedDayIndex,
     taskPanelFilter,
   });
-
-  useEffect(() => {
-    let active = true;
-    void fetchClientViewSnapshot<UpcomingPreviewResponse>(
-      UPCOMING_PREVIEW_CACHE.key,
-      UPCOMING_PREVIEW_CACHE.url,
-      UPCOMING_PREVIEW_CACHE,
-    )
-      .then((response) => {
-        if (active) setUpcomingEvents(response.events ?? []);
-      })
-      .catch(() => {
-        // Upcoming is prefetched quietly; surface an error only when the layer is visible.
-      });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    if (!showUpcoming) {
-      queueMicrotask(() => {
-        if (!active) return;
-        setUpcomingLoading(false);
-        setUpcomingError(null);
-      });
-      return () => { active = false; };
-    }
-    if (upcomingEvents.length > 0) return () => { active = false; };
-    queueMicrotask(() => {
-      if (!active) return;
-      setUpcomingLoading(true);
-      setUpcomingError(null);
-    });
-    void fetchClientViewSnapshot<UpcomingPreviewResponse>(
-      UPCOMING_PREVIEW_CACHE.key,
-      UPCOMING_PREVIEW_CACHE.url,
-      { ...UPCOMING_PREVIEW_CACHE, force: true },
-    )
-      .then((response) => {
-        if (active) setUpcomingEvents(response.events ?? []);
-      })
-      .catch(() => {
-        if (active) setUpcomingError("Upcoming events could not be loaded.");
-      })
-      .finally(() => {
-        if (active) setUpcomingLoading(false);
-      });
-    return () => { active = false; };
-  }, [showUpcoming, upcomingEvents.length]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 900px)");
@@ -834,21 +788,6 @@ export function WeekView({
     if (gesture.timer) window.clearTimeout(gesture.timer);
     eventGesture.current = null;
     setDraft(null);
-  }
-
-  async function addUpcomingCandidate(candidate: UtdEventCandidate) {
-    if (!onAddUpcomingEvent || addingUpcomingId) return;
-    setAddingUpcomingId(candidate.externalId);
-    setUpcomingError(null);
-    try {
-      await onAddUpcomingEvent(candidate);
-      setUpcomingEvents((events) => events.filter((event) => event.externalId !== candidate.externalId));
-      setSelectedUpcoming((selected) => selected?.externalId === candidate.externalId ? null : selected);
-    } catch (error) {
-      setUpcomingError(error instanceof Error ? error.message : "That event could not be added.");
-    } finally {
-      setAddingUpcomingId(null);
-    }
   }
 
   async function completeCalendarTask(id: string) {
