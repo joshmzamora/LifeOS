@@ -1,5 +1,5 @@
 "use client";
-import { profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { RefreshCw } from "lucide-react";
@@ -12,20 +12,12 @@ import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import type { AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
 import { RoutineSheet } from "@/components/routine-sheet";
-import { PERSONAL_STATE_APPLIED_EVENT } from "@/components/workspace-personal-state-sync";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
-import {
-  DEFAULT_PREFERENCES,
-  PREFERENCES_STORAGE_KEY,
-  loadPreferences,
-  normalizePreferences,
-  savePreferences,
-  type LifeOSPreferences,
-} from "@/lib/preferences/preferences";
+import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { useNotificationActionHandoff } from "@/lib/notifications/use-notification-action-handoff";
 
@@ -46,8 +38,7 @@ export function LifeOSApp() {
   const [visited, setVisited] = useState<Set<AppView>>(new Set());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
-  const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
-  const [preferencesReady, setPreferencesReady] = useState(false);
+  const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
   const [changeError, setChangeError] = useState<string | null>(null);
   const store = useLifeOSStore();
   const sharedTodos = useSharedTodos(store.data.tasks);
@@ -111,29 +102,6 @@ export function LifeOSApp() {
     saveStandaloneSessionValue(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
   }, []);
 
-  useEffect(() => {
-    const onRemotePreferences = (event: Event) => {
-      const detail = (event as CustomEvent<{ namespace: string; payload: unknown }>).detail;
-      if (detail?.namespace === "preferences") setPreferences(normalizePreferences(detail.payload));
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (profileStorageEventKey(event.key) === PREFERENCES_STORAGE_KEY) {
-        setPreferences(loadPreferences(profileLocalStorage()));
-      }
-    };
-    window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
-    window.addEventListener("storage", onStorage);
-    const frame = window.requestAnimationFrame(() => {
-      setPreferences(loadPreferences(profileLocalStorage()));
-      setPreferencesReady(true);
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
-
   const notificationActions = useNotificationActionHandoff({
     ready: preferencesReady,
     preferences,
@@ -153,14 +121,6 @@ export function LifeOSApp() {
     cancelNotificationProposal,
     applyNotificationProposal,
   } = notificationActions;
-
-  const updatePreferences = useCallback((patch: Partial<LifeOSPreferences>) => {
-    setPreferences((current) => {
-      const next = normalizePreferences({ ...current, ...patch });
-      savePreferences(profileLocalStorage(), next);
-      return next;
-    });
-  }, []);
 
   function selectFromWeek(date: Date) {
     changeSelectedDate(date);

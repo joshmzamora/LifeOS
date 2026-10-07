@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
 import { loadGymState, type GymState } from "@/lib/gym/gym-model";
 import { loadPreferences, normalizePreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   flushPersonalState,
   hydratePersonalState,
@@ -24,8 +25,6 @@ const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
 const PERSONAL_STATE_NAMESPACES = Object.keys(STORAGE_KEYS) as PersonalStateNamespace[];
 const LOCAL_CHANGE_SCAN_MS = 5_000;
 const REMOTE_RECONCILE_MS = 60_000;
-
-export const PERSONAL_STATE_APPLIED_EVENT = "lifeos:personal-state-applied";
 
 interface AppliedPersonalStateDetail {
   namespace: PersonalStateNamespace;
