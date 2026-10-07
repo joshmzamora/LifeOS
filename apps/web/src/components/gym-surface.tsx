@@ -2,18 +2,14 @@
 import {
   Calculator,
   Check,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Clock3,
   Dumbbell,
   Link2,
   MapPin,
   MoreHorizontal,
   Plus,
-  Search,
   Trash2,
-  Unlink,
   Weight,
   X,
 } from "lucide-react";
@@ -52,11 +48,11 @@ import {
 } from "@/lib/gym/gym-model";
 import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
+import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
 import {
   convertExercise,
   finishLog,
   numberFromInput,
-  plateBreakdown,
   previousRoutineLog,
   previousSetLabel,
   roundWeight,
@@ -770,84 +766,6 @@ export function GymSurface({
       `${exercise.name} ${exercise.muscle} ${exercise.equipment}`.toLowerCase().includes(query));
   }, [exerciseQuery, library]);
 
-  const renderExercisePicker = () => {
-    if (!exerciseTarget) return null;
-    return (
-      <div className={styles.pickerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExerciseTarget(null); }}>
-        <section className={styles.picker} role="dialog" aria-modal="true" aria-label="Exercise library">
-          <header>
-            <strong>Add exercise</strong>
-            <button type="button" onClick={() => setExerciseTarget(null)} aria-label="Close"><X size={20} aria-hidden="true" /></button>
-          </header>
-          <label className={styles.search}><Search size={17} aria-hidden="true" /><input autoFocus value={exerciseQuery} placeholder="Search exercises" onChange={(event) => setExerciseQuery(event.target.value)} /></label>
-          <div className={styles.exerciseLibrary}>
-            {filteredExercises.map((exercise) => (
-              <button type="button" key={exercise.id} onClick={() => addExerciseToTarget(exercise)}>
-                <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}</small></span>
-                <Plus size={17} aria-hidden="true" />
-              </button>
-            ))}
-            {exerciseQuery.trim() && !library.some((exercise) => exercise.name.toLowerCase() === exerciseQuery.trim().toLowerCase()) && (
-              <button type="button" className={styles.createExercise} onClick={createCustomExercise}>
-                <span><strong>Create “{exerciseQuery.trim()}”</strong><small>Custom exercise</small></span>
-                <Plus size={17} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </section>
-      </div>
-    );
-  };
-
-  const renderExerciseMenu = () => {
-    if (!active || !exerciseMenuId) return null;
-    const index = active.exercises.findIndex((exercise) => exercise.id === exerciseMenuId);
-    const exercise = active.exercises[index];
-    if (!exercise) return null;
-    return (
-      <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExerciseMenuId(null); }}>
-        <section className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
-          <div className={styles.actionTitle}><strong>{exercise.name}</strong><button type="button" onClick={() => setExerciseMenuId(null)} aria-label="Close"><X size={19} /></button></div>
-          <div className={styles.actionList}>
-            <button type="button" disabled={index === 0} onClick={() => moveExercise(exercise.id, -1)}><ChevronUp size={18} /><span>Move up</span></button>
-            <button type="button" disabled={index === active.exercises.length - 1} onClick={() => moveExercise(exercise.id, 1)}><ChevronDown size={18} /><span>Move down</span></button>
-            <button type="button" disabled={!exercise.supersetGroup && index === active.exercises.length - 1} onClick={() => toggleSupersetWithNext(exercise.id)}>
-              {exercise.supersetGroup ? <Unlink size={18} /> : <Link2 size={18} />}
-              <span>{exercise.supersetGroup ? "Remove superset" : "Superset with next"}</span>
-            </button>
-            <button type="button" onClick={() => openPlateForExercise(exercise.id)}><Calculator size={18} /><span>Plate calculator</span></button>
-            <button type="button" className={styles.destructiveAction} onClick={() => removeWorkoutExercise(exercise.id)}><Trash2 size={18} /><span>Remove exercise</span></button>
-          </div>
-        </section>
-      </div>
-    );
-  };
-
-  const renderPlateCalculator = () => {
-    if (!plateCalc) return null;
-    const breakdown = plateBreakdown(plateCalc.target, plateCalc.bar, state.unit);
-    return (
-      <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPlateCalc(null); }}>
-        <section className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
-          <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={() => setPlateCalc(null)} aria-label="Close"><X size={19} /></button></div>
-          <div className={styles.plateFields}>
-            <label><span>Total</span><input inputMode="decimal" value={plateCalc.target} onChange={(event) => setPlateCalc((current) => current ? { ...current, target: numberFromInput(event.target.value) ?? 0 } : current)} /></label>
-            <label><span>Bar</span><input inputMode="decimal" value={plateCalc.bar} onChange={(event) => setPlateCalc((current) => current ? { ...current, bar: numberFromInput(event.target.value) ?? 0 } : current)} /></label>
-          </div>
-          <div className={styles.plateResult}>
-            <span>Per side</span>
-            <div>{breakdown.plates.length === 0 ? <strong>No plates</strong> : breakdown.plates.map((plate) => <strong key={plate.weight}>{plate.count}×{plate.weight}</strong>)}</div>
-            {breakdown.remainder > 0 && <small>+ {breakdown.remainder} {state.unit} per side unmatched</small>}
-          </div>
-          <button type="button" className={styles.useWeight} onClick={() => {
-            updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
-            setPlateCalc(null);
-          }}>Use {roundWeight(plateCalc.target)} {state.unit}</button>
-        </section>
-      </div>
-    );
-  };
-
   if (!open) return null;
 
   if (active) {
@@ -975,9 +893,41 @@ export function GymSurface({
         )}
 
         {prToast && <div className={styles.prToast}><Trophy size={17} /><span><strong>New PR</strong><small>{prToast}</small></span></div>}
-        {exerciseTarget && renderExercisePicker()}
-        {exerciseMenuId && renderExerciseMenu()}
-        {plateCalc && renderPlateCalculator()}
+        {exerciseTarget && (
+          <GymExercisePicker
+            query={exerciseQuery}
+            exercises={filteredExercises}
+            library={library}
+            onQuery={setExerciseQuery}
+            onClose={() => setExerciseTarget(null)}
+            onSelect={addExerciseToTarget}
+            onCreate={createCustomExercise}
+          />
+        )}
+        {active && exerciseMenuId && (
+          <GymExerciseActionSheet
+            active={active}
+            exerciseId={exerciseMenuId}
+            onClose={() => setExerciseMenuId(null)}
+            onMove={moveExercise}
+            onToggleSuperset={toggleSupersetWithNext}
+            onOpenPlate={openPlateForExercise}
+            onRemove={removeWorkoutExercise}
+          />
+        )}
+        {plateCalc && (
+          <GymPlateCalculator
+            value={plateCalc}
+            unit={state.unit}
+            onTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
+            onBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
+            onClose={() => setPlateCalc(null)}
+            onUse={() => {
+              updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
+              setPlateCalc(null);
+            }}
+          />
+        )}
       </section>
     );
   }
