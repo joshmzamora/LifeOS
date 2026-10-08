@@ -6,7 +6,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 describe("mobile calendar layout contract", () => {
   it("keeps superseded Calendar patch layers out of the runtime cascade", () => {
     const page = read("../app/page.tsx");
-    const globalUi = read("../app/lifeos-ui.css");
+    const globalUi = read("../app/lifeos.css");
 
     for (const obsolete of [
       "mobile-bugfixes.css",
@@ -20,7 +20,7 @@ describe("mobile calendar layout contract", () => {
   });
 
   it("keeps all seven dates visible in the canonical mobile owner", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
 
     expect(css).toContain(".lifeos-outlook-calendar-toolbar");
     expect(css).toContain("display: none !important;");
@@ -32,12 +32,12 @@ describe("mobile calendar layout contract", () => {
   });
 
   it("keeps Calendar geometry in the component module instead of a second global patch stack", () => {
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
-    expect(css).toContain(".allDayColumns");
-    expect(css).toContain(".dayColumns");
+    expect(css).toContain(".week-view_allDayColumns");
+    expect(css).toContain(".week-view_dayColumns");
     expect(css.match(/grid-template-columns: repeat\(7, minmax\(0, 1fr\)\);/g)?.length)
       .toBeGreaterThanOrEqual(2);
-    expect(css).toContain(".timelineScroll");
+    expect(css).toContain(".week-view_timelineScroll");
   });
 });

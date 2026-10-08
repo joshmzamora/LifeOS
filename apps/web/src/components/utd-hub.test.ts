@@ -99,7 +99,7 @@ describe("UTD hub", () => {
   });
 
   it("keeps the five simplified destinations available in the phone navigation", () => {
-    const css = read("./navigation-simple.module.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
     expect(css).not.toContain('.item[data-view="track"]');
   });

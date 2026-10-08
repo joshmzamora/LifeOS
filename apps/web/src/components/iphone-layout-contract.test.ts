@@ -16,7 +16,7 @@ describe("iPhone layout contract", () => {
   });
 
   it("keeps the item editor above the dock and bound to the viewport", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain(".app-shell > .sheet-backdrop {");
     expect(css).toContain("position: fixed;");
     expect(css).toContain(".app-shell:has(> .sheet-backdrop) .mobile-nav-wrap");
@@ -25,7 +25,7 @@ describe("iPhone layout contract", () => {
   });
 
   it("exposes all roommate filters", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain('nav[aria-label="Filter chores by roommate"]');
     expect(css).toContain("flex-wrap: wrap;");
   });
@@ -37,7 +37,7 @@ describe("iPhone layout contract", () => {
   });
 
   it("does not let To Do task-check styles enlarge tracker setup indicators", () => {
-    const css = read("./simple-todo-view.module.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain('button[data-lifeos-task-toggle="true"]');
     expect(css).not.toContain('[class*="check"]');
   });

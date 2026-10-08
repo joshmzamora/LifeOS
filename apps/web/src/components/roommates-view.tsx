@@ -128,22 +128,22 @@ export function RoommatesView() {
           />
         </main>
       ) : (
-        <main className={styles.compare} role="tabpanel">
+        <main className={`lifeos-panel ${styles.compare}`} role="tabpanel">
           <div className={styles.compareIcon}><UsersRound aria-hidden="true" size={24} /></div>
           <div>
             <h2>Compare calendars</h2>
             <p>See Josh, Joel, and Arav side by side and find shared free time.</p>
           </div>
-          <button type="button" onClick={openCompareCalendar}>Open Compare Calendar</button>
+          <button className="lifeos-action" type="button" onClick={openCompareCalendar}>Open Compare Calendar</button>
         </main>
       )}
 
       {editingTask ? (
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setEditingTask(null); }}>
-          <section className={styles.editor} role="dialog" aria-modal="true" aria-label="Edit chore name">
+          <section className={`lifeos-panel ${styles.editor}`} role="dialog" aria-modal="true" aria-label="Edit chore name">
             <header><div><span>Chore</span><h2>Edit name</h2></div><button type="button" aria-label="Close" onClick={() => setEditingTask(null)}><X aria-hidden="true" size={18} /></button></header>
             <input autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveTaskTitle(); }} aria-label="Chore name" />
-            <button className={styles.save} type="button" disabled={!editingTitle.trim() || savingTitle} onClick={() => void saveTaskTitle()}>{savingTitle ? "Saving…" : "Save"}</button>
+            <button className={`lifeos-action ${styles.save}`} type="button" disabled={!editingTitle.trim() || savingTitle} onClick={() => void saveTaskTitle()}>{savingTitle ? "Saving…" : "Save"}</button>
           </section>
         </div>
       ) : null}

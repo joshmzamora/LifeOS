@@ -27,7 +27,7 @@ describe("Upcoming calendar view", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const preferences = read("../lib/planning/upcoming-calendar-preferences.ts");
-    const css = read("./upcoming-calendar-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(preferences).toContain('UpcomingDisplayMode = "for-you" | "week" | "agenda"');
     expect(calendar).toContain("For You");
@@ -42,23 +42,23 @@ describe("Upcoming calendar view", () => {
     expect(presentation).toContain('id: "research"');
     expect(presentation).toContain('id: "innovation"');
     expect(presentation).toContain("upcomingRecommendationScore");
-    expect(css).toContain(".recommendationGrid");
-    expect(css).toContain(".summaryStrip");
-    expect(css).toContain(".weekFrame");
-    expect(css).toContain(".agendaRow");
+    expect(css).toContain(".upcoming-calendar-view_recommendationGrid");
+    expect(css).toContain(".upcoming-calendar-view_summaryStrip");
+    expect(css).toContain(".upcoming-calendar-view_weekFrame");
+    expect(css).toContain(".upcoming-calendar-view_agendaRow");
     expect(css).not.toContain(".dayView");
   });
 
   it("progressively discloses secondary category controls", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
-    const css = read("./upcoming-calendar-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(calendar).toContain("filtersOpen");
     expect(calendar).toContain("Keep the main screen quiet");
     expect(calendar).toContain("categoryGrid");
     expect(calendar).toContain("Reset");
-    expect(css).toContain(".filterPanel");
-    expect(css).toContain(".categoryGrid");
+    expect(css).toContain(".upcoming-calendar-view_filterPanel");
+    expect(css).toContain(".upcoming-calendar-view_categoryGrid");
   });
 
   it("supports slash-to-search without cluttering the visible toolbar", () => {
@@ -108,7 +108,7 @@ describe("Upcoming calendar view", () => {
 
   it("adds density filters to My Calendar without changing the stored schedule", () => {
     const controls = read("./calendar-visibility-controls.tsx");
-    const css = read("./calendar-visibility-controls.module.css");
+    const css = read("../app/lifeos.css");
     const bootstrap = read("./personal-profile-bootstrap.tsx");
 
     expect(controls).toContain('label: "Classes"');

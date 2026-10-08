@@ -5,7 +5,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile add-sheet type switch accessibility", () => {
   it("keeps the standalone type switch buttons at the mobile touch-target floor", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
     const selector = ".add-sheet .kind-switch button {";
     const start = css.indexOf(selector);
     expect(start).toBeGreaterThan(-1);

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 function mobileCss(): string {
-  return read("../app/mobile-first.css");
+  return read("../app/lifeos.css");
 }
 
 describe("LifeOS mobile-first UI", () => {
@@ -18,7 +18,7 @@ describe("LifeOS mobile-first UI", () => {
 
   it("uses one page-level phone entrypoint instead of stacked patch stylesheets", () => {
     const page = read("../app/page.tsx");
-    expect(page).toContain('import "./mobile-first.css"');
+    expect(read("../app/layout.tsx")).toContain('import "./lifeos.css";');
     expect(page).not.toContain('import "./mobile-first/index.css"');
     expect(page).not.toContain("mobile-lifeos-v2.css");
     expect(page).not.toContain("mobile-live-device.css");

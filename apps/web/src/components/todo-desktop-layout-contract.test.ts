@@ -5,7 +5,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("desktop To Do layout", () => {
   it("keeps populated classes in a responsive grid with a single add bar", () => {
-    const css = read("./simple-todo-view.module.css");
+    const css = read("../app/lifeos.css");
     const todo = read("./simple-todo-view.tsx");
     const persistence = read("../lib/todos/simple-todo-persistence.ts");
 

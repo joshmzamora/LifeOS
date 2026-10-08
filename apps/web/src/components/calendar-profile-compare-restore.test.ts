@@ -7,7 +7,7 @@ describe("calendar profile compare restoration", () => {
   it("mounts comparison from Roommates without a hidden calendar launcher", () => {
     const compare = read("./calendar-profile-compare.tsx");
     const roommates = read("./roommates-view.tsx");
-    const moduleCss = read("./calendar-profile-compare.module.css");
+    const moduleCss = read("../app/lifeos.css");
     const page = read("../app/page.tsx");
 
     expect(roommates).toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');

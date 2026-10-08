@@ -18,7 +18,7 @@ describe("Roommates top-level navigation", () => {
     const roommates = read("./roommates-view.tsx");
     const chores = read("./chore-board.tsx");
     const todo = read("./simple-todo-view.tsx");
-    const navCss = read("./navigation-simple.module.css");
+    const navCss = read("../app/lifeos.css");
     expect(roommates).toContain("Chores");
     expect(roommates).toContain("Compare Calendar");
     expect(roommates).toContain("lifeos:open-calendar-profile-compare");
@@ -26,8 +26,8 @@ describe("Roommates top-level navigation", () => {
     expect(chores).toContain("Add one above when it becomes real.");
     expect(todo).not.toContain('<ChoreBoard');
     expect(roommates).not.toContain("compareHost");
-    expect(read("../app/lifeos-ui.css")).not.toContain("data-calendar-profile-compare-action");
-    expect(read("../app/lifeos-ui.css")).not.toContain('aria-label="To do sections"');
+    expect(read("../app/lifeos.css")).not.toContain("data-calendar-profile-compare-action");
+    expect(read("../app/lifeos.css")).not.toContain('aria-label="To do sections"');
     expect(navCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
   });
 });

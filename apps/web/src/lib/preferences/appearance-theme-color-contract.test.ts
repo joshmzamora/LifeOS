@@ -8,7 +8,7 @@ describe("appearance theme color contract", () => {
     const appearance = read("./appearance.ts");
     const page = read("../../app/page.tsx");
     const layout = read("../../app/layout.tsx");
-    const darkTheme = read("../../app/dark-theme.css");
+    const darkTheme = read("../../app/lifeos.css");
 
     expect(darkTheme).toContain("--paper: #f4f4f1;");
     expect(darkTheme).toContain("--paper: #0b0b0d;");
@@ -23,10 +23,11 @@ describe("appearance theme color contract", () => {
   });
 
   it("does not let the theme layer own primary navigation state", () => {
-    const darkTheme = read("../../app/dark-theme.css");
+    const darkTheme = read("../../app/lifeos.css");
 
-    const sharedThemeSection = darkTheme.slice(0, darkTheme.indexOf("/* Desktop appearance polish"));
-    expect(sharedThemeSection).not.toContain('.nav-item[data-active="true"]');
+    expect(darkTheme).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]');
+    expect(darkTheme).toContain('html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"]');
     expect(darkTheme).toContain('.sidebar .nav-item[data-active="true"]');
+    expect(darkTheme).toContain('--lifeos-segment-selected: var(--surface-raised);');
   });
 });

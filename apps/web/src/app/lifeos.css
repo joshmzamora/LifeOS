@@ -60,12 +60,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .view-header h1,.sheet-header h2 { margin:0;font-family:var(--display);font-weight:500;letter-spacing:-.035em; }
 .view-header h1 { font-size:clamp(32px,4vw,46px);line-height:1; }
 
-/* Existing component styles continue to be supplied by the app's component CSS. */
+/* All shared and feature styles are owned by this stylesheet. */
 
 @media (max-width: 960px) { .sidebar{width:204px}.workspace{margin-left:204px;padding-inline:28px} }
-
-
-
 
 
 /* ===== Trackers ===== */
@@ -1455,7 +1452,6 @@ html[data-lifeos-theme="dark"] .outlook-inline-error {
 }
 
 
-
 /* ===== UTD campus surfaces ===== */
 /* Embedded UTD panels inherit the LifeOS workspace instead of standalone-shell geometry. */
 
@@ -2218,8 +2214,6 @@ html[data-lifeos-theme="dark"] .outlook-inline-error {
 .dhw-panel,
 .utd-campus-loading span { animation: none; transition: none; }
 }
-
-
 
 
 /* ===== Shared cross-view presentation ===== */
@@ -4080,7 +4074,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
 }
 
 
-
 /* ===== Phone shell and navigation ===== */
 /* Navigation material is shared by the phone bar and the installed tablet bar. */
 @media (max-width: 1024px) {
@@ -4994,22 +4987,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
   /* ---------------------------------------------------------------------- */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   /* ---------------------------------------------------------------------- */
   /* Roommates                                                              */
   /* ---------------------------------------------------------------------- */
@@ -5384,7 +5361,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
     font-size: 13px;
     white-space: normal;
   }
-
 
 
   .unified-campus-view .utd-campus-section-heading {
@@ -5911,8 +5887,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
 }
 
 
-
-
 /* -------------------------------------------------------------------------- */
 /* Cross-view phone visual contract                                            */
 /* One title scale, one segmented-control shape, and one touch-target rhythm.  */
@@ -6041,7 +6015,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
     box-shadow: none !important;
   }
 }
-
 
 
 /* ===== Phone interaction states ===== */
@@ -6224,9 +6197,6 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   html[data-lifeos-keyboard="true"] body .app-shell > .sheet-backdrop > .add-sheet { height: auto !important; max-height: calc(var(--lifeos-visual-viewport-height, 100dvh) - max(8px, env(safe-area-inset-top))) !important; }
   html[data-lifeos-keyboard="true"] body .add-sheet .form-actions { padding-bottom: 12px; }
 }
-
-
-
 
 
 /* ===== Installed iOS and tablet modes ===== */
@@ -6524,7 +6494,6 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     transition: none !important;
   }
 }
-
 
 
 /* ===== Desktop shell and layout ===== */
@@ -7422,7 +7391,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     scrollbar-gutter: auto !important;
   }
 }
-
 
 
 /* ===== Desktop Calendar ===== */
@@ -8736,7 +8704,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 }
 
 
-
 /* ===== Theme variants ===== */
 html[data-lifeos-theme="light"] {
   --paper: #f7f7f5;
@@ -9402,7 +9369,59 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
 }
 
 
-/* Single compiled LifeOS component styles. Component classes are namespaced. */
+/* Single compiled LifeOS component styles. Existing feature classes stay namespaced.
+   Semantic primitives own shared presentation; feature rules below own geometry. */
+:is(
+  .lifeos-panel,
+  .calendar-feed-settings_card,
+  .roommates-view_compare,
+  .roommates-view_editor,
+  .upcoming-calendar-view_recommendationCard
+) {
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: var(--lifeos-panel-radius);
+  background: var(--lifeos-panel-background);
+}
+
+/* Shared interactive primitives. Use on new feature controls instead of duplicating
+   border, typography and focus treatments in a page-specific section. */
+.lifeos-action {
+  min-height: var(--lifeos-control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lifeos-action:hover {
+  border-color: var(--line-dark);
+  background: var(--surface-raised);
+}
+.lifeos-action:focus-visible,
+.lifeos-field:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.lifeos-field {
+  min-height: var(--lifeos-control-height);
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.lifeos-field::placeholder { color: var(--ink-soft); }
 
 /* ===== appearance-preference component layout and states ===== */
 .appearance-preference_grid {
@@ -9492,14 +9511,10 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
 }
 
 
-
 /* ===== calendar-feed-settings component layout and states ===== */
 .calendar-feed-settings_card {
   margin-top: 18px;
   padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
 }
 
 .calendar-feed-settings_heading {
@@ -9654,7 +9669,6 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
 }
 
 
-
 /* ===== calendar-kind-switcher component layout and states ===== */
 .calendar-kind-switcher_switcher {
   display: inline-flex;
@@ -9701,7 +9715,6 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   .calendar-kind-switcher_desktopLabel { display: none; }
   .calendar-kind-switcher_phoneLabel { display: inline; }
 }
-
 
 
 /* ===== calendar-profile-compare component layout and states ===== */
@@ -10391,7 +10404,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 }
 
 
-
 /* ===== calendar-visibility-controls component layout and states ===== */
 .calendar-visibility-controls_controls {
   display: inline-flex;
@@ -10470,7 +10482,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     font-size: 12px;
   }
 }
-
 
 
 /* ===== chore-board component layout and states ===== */
@@ -11018,7 +11029,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 }
 
 
-
 /* ===== confirm-action-sheet component layout and states ===== */
 .confirm-action-sheet_backdrop {
   position: fixed;
@@ -11257,7 +11267,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     -webkit-backdrop-filter: none !important;
   }
 }
-
 
 
 /* ===== gym-app-polish component layout and states ===== */
@@ -11764,7 +11773,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 }
 
 
-
 /* ===== gym-surface component layout and states ===== */
 .gym-surface_shell {
   position: fixed;
@@ -12249,7 +12257,6 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 }
 
 
-
 /* ===== ios-install-prompt component layout and states ===== */
 .ios-install-prompt_sheet {
   width: min(440px, calc(100% - 32px));
@@ -12316,7 +12323,6 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
     -webkit-backdrop-filter: none !important;
   }
 }
-
 
 
 /* ===== item-management component layout and states ===== */
@@ -12991,7 +12997,6 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 }
 
 
-
 /* ===== mobile-calendar-profile-compare component layout and states ===== */
 .mobile-calendar-profile-compare_panel {
   --mobile-compare-bg: #f5f2e9;
@@ -13634,7 +13639,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
-
 /* ===== mobile-profiles-surface component layout and states ===== */
 .mobile-profiles-surface_surface {
   display: none;
@@ -14217,7 +14221,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
-
 /* ===== navigation-simple component layout and states ===== */
 .navigation-simple_nav {
   display: flex;
@@ -14457,7 +14460,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
-
 /* ===== preferences component layout and states ===== */
 .preferences_preferenceList {
   display: grid;
@@ -14644,9 +14646,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
-
-
-
 .roommates-view_content {
   min-width: 0;
 }
@@ -14658,9 +14657,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   align-items: center;
   gap: 16px;
   padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
 }
 
 .roommates-view_compareIcon {
@@ -14732,9 +14728,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   display: grid;
   gap: 14px;
   padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
   box-shadow: 0 18px 48px rgba(20, 32, 27, .14);
 }
 
@@ -14898,7 +14891,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     -webkit-backdrop-filter: none !important;
   }
 }
-
 
 
 /* ===== routine-management component layout and states ===== */
@@ -15434,7 +15426,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
-
 /* ===== settings-workspace component layout and states ===== */
 .settings-workspace_view.settings-view {
   width: min(100%, var(--lifeos-content-width, 1280px)) !important;
@@ -15607,7 +15598,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
-
 /* ===== simple-todo-view component layout and states ===== */
 .simple-todo-view_view {
   min-height: 0;
@@ -15635,7 +15625,6 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_header > div {
   min-width: 0;
 }
-
 
 
 .simple-todo-view_syncStatus {
@@ -15676,9 +15665,6 @@ body .workspace .simple-todo-view_view {
   position: relative;
   transition: color 100ms ease;
 }
-
-
-
 
 
 .simple-todo-view_tabs button[data-active="true"]::after {
@@ -16809,7 +16795,6 @@ body .workspace .simple-todo-view_view {
 }
 
 
-
 /* ===== upcoming-calendar-view component layout and states ===== */
 .upcoming-calendar-view_shell {
   width: min(100%, var(--lifeos-content-width, 1180px));
@@ -16858,9 +16843,6 @@ body .workspace .simple-todo-view_view {
 }
 
 
-
-
-
 .upcoming-calendar-view_headingRow {
   display: flex;
   align-items: flex-end;
@@ -16868,7 +16850,6 @@ body .workspace .simple-todo-view_view {
   gap: 16px;
   margin-top: 12px;
 }
-
 
 
 .upcoming-calendar-view_headingRow p {
@@ -16925,7 +16906,6 @@ body .workspace .simple-todo-view_view {
   justify-content: center;
   gap: 6px;
 }
-
 
 
 .upcoming-calendar-view_commandBar {
@@ -17243,9 +17223,6 @@ body .workspace .simple-todo-view_view {
   display: flex;
   flex-direction: column;
   padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
@@ -18224,7 +18201,6 @@ body .workspace .simple-todo-view_view {
 }
 
 
-
 /* ===== utd-discovery component layout and states ===== */
 .utd-discovery_shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 0; }
 .utd-discovery_shortcuts button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
@@ -18241,7 +18217,6 @@ body .workspace .simple-todo-view_view {
   body .workspace .utd-discovery_facilities > div { display: grid; grid-template-columns: 1fr; gap: 6px; overflow: visible; }
   body .workspace .utd-discovery_facilities article { min-width: 0; width: 100%; padding: 10px 12px; }
 }
-
 
 
 /* ===== utd-hub component layout and states ===== */
@@ -18330,7 +18305,6 @@ body .workspace .simple-todo-view_view {
   .utd-hub_card strong { font-size: 15px; }
   .utd-hub_card[data-active="true"] { background: var(--surface-raised); color: var(--ink); box-shadow: none; }
 }
-
 
 
 /* ===== week-view component layout and states ===== */
@@ -21053,7 +21027,6 @@ body .workspace .simple-todo-view_view {
   .week-view_phoneControls button { min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0 6px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; }
   .week-view_phoneControls select { min-width: 0; min-height: 44px; max-width: 45%; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 16px; }
 }
-
 
 
 /* ===== week-workload component layout and states ===== */

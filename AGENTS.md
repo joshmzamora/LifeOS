@@ -36,6 +36,10 @@ theme tokens, desktop and iPhone/iPad shells, navigation, and feature presentati
   `.lifeos-segmented` for tab/segmented control surfaces; adjust the shared
   `--lifeos-page-title-*` and `--lifeos-segment-*` tokens to change them
   consistently throughout the application.
+- Use `.lifeos-panel`, `.lifeos-action`, and `.lifeos-field` for reusable
+  panel, button, and input presentation. Their tokens come from the same theme
+  as Calendar, Gym, Settings, and the rest of the product. Do not recreate
+  these visual declarations in each component.
 - Keep feature-specific **layout/geometry** rules in the relevant named section
   *within the same file*. Avoid duplicating typography, border, fill, and selected
   state declarations already covered by shared primitives.

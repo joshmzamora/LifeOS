@@ -8,7 +8,7 @@ function read(relativeUrl: string): string {
 describe("desktop Calendar experience", () => {
   it("uses one calendar scroll surface and a bounded To Do preview", () => {
     const week = read("./week-view.tsx");
-    const css = read("../app/desktop-calendar-outlook-final.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain("taskPanelTasks.slice(0, 6)");
     expect(week).toContain("View all ${openCalendarTasks.length} tasks");
@@ -20,19 +20,19 @@ describe("desktop Calendar experience", () => {
 
   it("keeps dense all-day tasks compact and makes the task rail contextual", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain("allDayEntries.slice(0, 3)");
     expect(week).toContain("hiddenCount");
     expect(week).toContain('"selected" | "overdue" | "unscheduled"');
     expect(week).toContain('data-task-panel={taskPanelOpen ? "open" : "closed"}');
-    expect(css).toContain('.calendarWorkspace[data-task-panel="closed"]');
-    expect(css).toContain(".taskPanelFilters");
+    expect(css).toContain('.week-view_calendarWorkspace[data-task-panel="closed"]');
+    expect(css).toContain(".week-view_taskPanelFilters");
   });
 
   it("adds desktop calendar search and keyboard-first commands", () => {
     const week = read("./week-view.tsx");
-    const css = read("../app/desktop-calendar-outlook-final.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain('placeholder={calendarScale === "month" ? "Search month" : "Search calendar"}');
     expect(week).toContain('if (event.key === "/" && !typing)');
@@ -44,7 +44,7 @@ describe("desktop Calendar experience", () => {
   it("locks class meetings and turns class clicks into quick To Do capture", () => {
     const week = read("./week-view.tsx");
     const app = read("./lifeos-app.tsx");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain('calendarCategory(entry.category) === "class"');
     expect(week).toContain('!entry.recurring && !isClassEvent(entry)');
@@ -56,13 +56,13 @@ describe("desktop Calendar experience", () => {
     expect(week).toContain('|| toDateInputValue(eventPreview.entry.start)');
     expect(app).toContain("onCreateClassTask={createClassTask}");
     expect(app).toContain('notes: `Class: ${classTitle}`');
-    expect(css).toContain(".classTaskComposer");
+    expect(css).toContain(".week-view_classTaskComposer");
   });
 
   it("keeps Event and Task creation on the same desktop composer without stale form state", () => {
     const sheet = read("./add-item-sheet.tsx");
-    const css = read("../app/desktop-calendar-outlook-final.css");
-    const itemCss = read("./item-management.module.css");
+    const css = read("../app/lifeos.css");
+    const itemCss = read("../app/lifeos.css");
 
     expect(sheet).toContain("setDraft(readFormDraft(itemDraftStorageKey(nextKind)))");
     expect(sheet).toContain("setDraftVersion((current) => current + 1)");
@@ -72,13 +72,13 @@ describe("desktop Calendar experience", () => {
     expect(css).toContain("min-height: 38px;");
     expect(css).toContain('.add-sheet[data-editor-kind="task"] [data-task-plan="true"]');
     expect(css).toContain('.add-sheet[data-editor-kind="task"] .scheduling-type');
-    expect(itemCss).toContain(".quickTaskSheet");
+    expect(itemCss).toContain(".item-management_quickTaskSheet");
     expect(itemCss).toContain("grid-template-columns: 1fr 1fr");
   });
 
   it("renders a desktop-native event composer with explicit actions", () => {
     const sheet = read("./add-item-sheet.tsx");
-    const css = read("../app/desktop-calendar-outlook-final.css");
+    const css = read("../app/lifeos.css");
 
     expect(sheet).toContain('data-editor-kind={kind} data-editor-stage="details"');
     expect(sheet).toContain('placeholder={kind === "event" ? "Event title" : "Task title"}');
@@ -113,7 +113,7 @@ describe("Calendar generated targets", () => {
 describe("Class-linked calendar work", () => {
   it("attaches class tasks under the nearest course meeting instead of the all-day rail", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain("taskClassTitle");
     expect(week).toContain("sameCourse");
@@ -122,8 +122,8 @@ describe("Class-linked calendar work", () => {
     expect(week).toContain("!attachedClassTaskIds.has(task.id)");
     expect(week).toContain("classTaskStack");
     expect(week).toContain("classTasks.slice(0, 3)");
-    expect(css).toContain(".classTaskStack");
-    expect(css).toContain(".classTaskChild");
+    expect(css).toContain(".week-view_classTaskStack");
+    expect(css).toContain(".week-view_classTaskChild");
   });
 
   it("turns the class popup into a compact course work hub", () => {
@@ -138,7 +138,7 @@ describe("Class-linked calendar work", () => {
 describe("Class child readability", () => {
   it("keeps attached class work readable and omits empty due labels", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
     expect(week).toContain("classTaskCalendarLabel");
     expect(css).toContain("min-height: 30px;");
     expect(css).toContain("font-size: 11px;");
@@ -151,7 +151,7 @@ describe("Calendar discovery drawer", () => {
   it("keeps optional event discovery outside the personal schedule grid", () => {
     const week = read("./week-view.tsx");
     const mode = read("../lib/planning/week-mode.ts");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(mode).toContain('"calendar" | "workload"');
     expect(mode).not.toContain('"upcoming"');
@@ -164,20 +164,20 @@ describe("Calendar discovery drawer", () => {
     expect(week).toContain("discoveryEvents.slice(0, 12)");
     expect(week).toContain("UPCOMING_PREVIEW_CACHE");
     expect(week).toContain("addUpcomingCandidate(event)");
-    expect(css).toContain(".discoveryPanel");
-    expect(css).toContain('.calendarWorkspace[data-discovery-panel="open"]');
+    expect(css).toContain(".week-view_discoveryPanel");
+    expect(css).toContain('.week-view_calendarWorkspace[data-discovery-panel="open"]');
   });
 
   it("provides compact filters and an explicit add action", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain('aria-label="Discover filters"');
     expect(week).toContain('[["all", "All"], ["career", "Career"], ["engineering", "Engineering"]]');
     expect(week).toContain("Free time");
     expect(week).toContain('aria-label={`Add ${event.title} to Calendar`}');
-    expect(css).toContain(".discoveryFilters");
-    expect(css).toContain(".discoveryAdd");
+    expect(css).toContain(".week-view_discoveryFilters");
+    expect(css).toContain(".week-view_discoveryAdd");
   });
 });
 
@@ -185,7 +185,7 @@ describe("Calendar discovery drawer", () => {
 describe("Calendar month view", () => {
   it("renders a six-week month grid with events, due tasks, navigation, search, and add actions", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
+    const css = read("../app/lifeos.css");
 
     expect(week).toContain('type CalendarScale = "week" | "month"');
     expect(week).toContain('calendarScale === "month"');
@@ -194,8 +194,8 @@ describe("Calendar month view", () => {
     expect(week).toContain("visibleMonthDueTasksByDay");
     expect(week).toContain('} month calendar`}');
     expect(week).toContain('onSelectDate(day);');
-    expect(css).toContain(".monthView");
-    expect(css).toContain(".monthGrid");
+    expect(css).toContain(".week-view_monthView");
+    expect(css).toContain(".week-view_monthGrid");
     expect(css).toContain("grid-template-columns: repeat(7, minmax(0, 1fr));");
     expect(css).toContain("grid-template-rows: repeat(6");
   });
@@ -232,14 +232,14 @@ describe("Calendar-first desktop flow", () => {
     expect(initialState).toContain("setTaskPanelOpen(false)");
     expect(selectDay).not.toContain("setShowUpcoming(true)");
     expect(week).toContain("useState(false)");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
     expect(desktop).toContain('aside[aria-label="Discover events"]');
     expect(desktop).toContain("position: absolute;");
   });
 
   it("keeps desktop weekday selection subtle instead of painting the whole day black", () => {
-    const theme = read("../app/dark-theme.css");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const theme = read("../app/lifeos.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(theme).toContain("Calendar selection should orient, not dominate");
     expect(theme).toContain('background: color-mix(in srgb, var(--ink) 3.5%, transparent) !important;');
@@ -248,7 +248,7 @@ describe("Calendar-first desktop flow", () => {
   });
 
   it("uses a quiet desktop calendar scrollbar without a horizontal rail", () => {
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(desktop).toContain("overflow-x: hidden;");
     expect(desktop).toContain("overflow-y: auto;");
@@ -259,7 +259,7 @@ describe("Calendar-first desktop flow", () => {
 
   it("uses the current Outlook command hierarchy and real desktop view controls", () => {
     const week = read("./week-view.tsx");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(week).toContain("lifeos-outlook-ribbon");
     expect(week).toContain("lifeos-outlook-datebar");
@@ -274,8 +274,8 @@ describe("Calendar-first desktop flow", () => {
 
   it("matches the current Outlook ribbon hierarchy and preserves category color in light mode", () => {
     const week = read("./week-view.tsx");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
-    const theme = read("../app/dark-theme.css");
+    const desktop = read("../app/lifeos.css");
+    const theme = read("../app/lifeos.css");
 
     expect(week).toContain("lifeos-outlook-new-event");
     expect(week).toContain('data-outlook-view-select="true"');
@@ -287,7 +287,7 @@ describe("Calendar-first desktop flow", () => {
   it("uses Outlook week-range titles and weekday-over-date headers", () => {
     const week = read("./week-view.tsx");
     const presentation = read("../lib/planning/week-view-presentation.ts");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(presentation).toContain("function outlookWeekTitle");
     expect(week).toContain("data-week-title={outlookWeekTitle(days)}");
@@ -296,7 +296,7 @@ describe("Calendar-first desktop flow", () => {
   });
 
   it("uses flat Outlook-style task and discovery side panes", () => {
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(desktop).toContain('border-left: 1px solid var(--outlook-grid-strong);');
     expect(desktop).toContain('[class*="taskPanelFilters"] button[data-active="true"]');
@@ -306,20 +306,20 @@ describe("Calendar-first desktop flow", () => {
 
   it("implements Outlook new-look time focus, past-day shading, and hidden-meeting badges", () => {
     const week = read("./week-view.tsx");
-    const moduleCss = read("./week-view.module.css");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const moduleCss = read("../app/lifeos.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(week).toContain("data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}");
     expect(week).toContain("lifeos-outlook-overflow-badge");
     expect(week).toContain(">All day<");
-    expect(moduleCss).toContain(".nowTimeLabel");
+    expect(moduleCss).toContain(".week-view_nowTimeLabel");
     expect(desktop).toContain('[data-past="true"]');
     expect(desktop).toContain(".week-native-event-preview-head");
   });
 
   it("uses the current New Outlook top-right view dropdown", () => {
     const week = read("./week-view.tsx");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(week).toContain('className="lifeos-outlook-view-menu"');
     expect(week).toContain('defaultValue="week"');
@@ -328,7 +328,7 @@ describe("Calendar-first desktop flow", () => {
 
   it("owns the Outlook view-menu chrome and keeps keyboard view switching coherent", () => {
     const week = read("./week-view.tsx");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(week).toContain("ChevronDown");
     expect(week).toContain("lifeos-outlook-view-menu-wrap");
@@ -337,8 +337,8 @@ describe("Calendar-first desktop flow", () => {
 
   it("keeps smart focused-day sizing for the personal schedule", () => {
     const week = read("./week-view.tsx");
-    const css = read("./week-view.module.css");
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
+    const css = read("../app/lifeos.css");
+    const desktop = read("../app/lifeos.css");
     const calendarLayout = read("../lib/planning/week-calendar-layout.ts");
 
     expect(week).toContain("smartFocusedDayWindow");
@@ -369,8 +369,8 @@ describe("Desktop calendar navigation state", () => {
 
 describe("Desktop calendar theme contract", () => {
   it("derives desktop Calendar colors from LifeOS theme tokens", () => {
-    const desktop = read("../app/desktop-calendar-outlook-final.css");
-    const weekCss = read("./week-view.module.css");
+    const desktop = read("../app/lifeos.css");
+    const weekCss = read("../app/lifeos.css");
 
     expect(desktop).toContain("--outlook-canvas: var(--surface);");
     expect(desktop).toContain("--outlook-text: var(--ink);");

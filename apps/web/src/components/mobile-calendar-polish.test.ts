@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile calendar second-pass polish", () => {
-  it("mounts the gesture layer and canonical mobile stylesheet", () => {
+  it("mounts the gesture layer with the single canonical stylesheet", () => {
     const page = read("../app/page.tsx");
-    expect(page).toContain('import "./mobile-first.css"');
+    expect(read("../app/layout.tsx")).toContain('import "./lifeos.css";');
     expect(page).toContain("MobileCalendarGestures");
     expect(page).toContain("<MobileCalendarGestures />");
   });
@@ -38,7 +38,7 @@ describe("mobile calendar second-pass polish", () => {
   });
 
   it("keeps the mobile Next card compact instead of auto-placing grid children", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain('"icon label title"');
     expect(css).toContain('"icon time time"');
     expect(css).toContain(".mobile-calendar-next-up-icon");

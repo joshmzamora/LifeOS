@@ -7,7 +7,7 @@ describe("More navigation contract", () => {
   it("keeps five primary destinations and current secondary destinations in More", () => {
     const app = read("./lifeos-app.tsx");
     const navigation = read("./navigation.tsx");
-    const desktop = read("./navigation-simple.module.css");
+    const desktop = read("../app/lifeos.css");
 
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
@@ -24,7 +24,7 @@ describe("More navigation contract", () => {
     expect(app).toContain('changeActiveView("upcoming")');
     expect(app).toContain('changeActiveView("settings")');
 
-    expect(desktop).toContain('.item[data-view="more"]');
+    expect(desktop).toContain('.navigation-simple_item[data-view="more"]');
     expect(desktop).toContain("margin-top: 0;");
   });
 });

@@ -5,11 +5,11 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile UTD accessibility", () => {
   it("keeps the current UTD shell and feature controls touch-safe", () => {
-    const mobile = read("../app/mobile-first.css");
-    const hub = read("./utd-hub.module.css");
+    const mobile = read("../app/lifeos.css");
+    const hub = read("../app/lifeos.css");
     const shell = read("./utd-campus-panel.tsx");
 
-    expect(hub).toContain(".card:focus-visible");
+    expect(hub).toContain(".utd-hub_card:focus-visible");
     expect(hub).toContain("min-height: 46px;");
     expect(mobile).not.toContain("scroll-snap-type: x mandatory;");
     expect(mobile).toContain("grid-auto-flow: row !important;");

@@ -124,7 +124,7 @@ export function CalendarFeedSettings() {
     return (
       <>
         <OutlookIcsImport />
-        <div className={styles.card}><span className={styles.loading}>Loading calendar link…</span></div>
+        <div className={`lifeos-panel ${styles.card}`}><span className={styles.loading}>Loading calendar link…</span></div>
       </>
     );
   }
@@ -132,7 +132,7 @@ export function CalendarFeedSettings() {
   return (
     <>
       <OutlookIcsImport />
-      <div className={styles.card}>
+      <div className={`lifeos-panel ${styles.card}`}>
         <div className={styles.heading}>
           <div className={styles.icon} aria-hidden="true"><Link2 size={16} /></div>
           <div>
@@ -147,7 +147,7 @@ export function CalendarFeedSettings() {
           <>
             <div className={styles.linkRow}>
               <input aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
-              <button type="button" className={styles.primary} onClick={() => void copy()}>
+              <button type="button" className={`lifeos-action ${styles.primary}`} onClick={() => void copy()}>
                 {copied ? <Check aria-hidden="true" size={15} /> : <Copy aria-hidden="true" size={15} />}
                 {copied ? "Copied" : "Copy link"}
               </button>
@@ -170,7 +170,7 @@ export function CalendarFeedSettings() {
         ) : (
           <div className={styles.enableRow}>
             <p>Create a private subscription URL, then paste it into Outlook once.</p>
-            <button type="button" className={styles.primary} onClick={() => void enable(false)} disabled={busy}>
+            <button type="button" className={`lifeos-action ${styles.primary}`} onClick={() => void enable(false)} disabled={busy}>
               <Link2 aria-hidden="true" size={15} /> {busy ? "Creating…" : "Create .ics link"}
             </button>
           </div>

@@ -14,7 +14,7 @@ describe("mobile calendar refresh", () => {
 
   it("mounts the mobile comparison at the document root so it fills the phone viewport", () => {
     const component = read("./mobile-calendar-profile-compare.tsx");
-    const css = read("./mobile-calendar-profile-compare.module.css");
+    const css = read("../app/lifeos.css");
     expect(component).toContain('import { createPortal } from "react-dom";');
     expect(component).toContain("return createPortal(");
     expect(component).toContain("document.body");
@@ -25,7 +25,7 @@ describe("mobile calendar refresh", () => {
 
   it("uses a side-by-side mobile comparison with shared free-time discovery", () => {
     const component = read("./mobile-calendar-profile-compare.tsx");
-    const css = read("./mobile-calendar-profile-compare.module.css");
+    const css = read("../app/lifeos.css");
     expect(component).toContain("Everyone free");
     expect(component).toContain("sharedFreeWindows");
     expect(component).toContain("styles.lanes");
@@ -34,24 +34,24 @@ describe("mobile calendar refresh", () => {
     expect(component).toContain("loadComparePreferences(profileLocalStorage(), current)");
     expect(component).toContain("setSelectedProfiles(preferences.profiles)");
     expect(component).toContain("lifeos:open-calendar-profile-compare");
-    expect(css).toContain(".lane {");
-    expect(css).toContain('.lanes[data-count="3"]');
+    expect(css).toContain(".mobile-calendar-profile-compare_lane {");
+    expect(css).toContain('.mobile-calendar-profile-compare_lanes[data-count="3"]');
     expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
-    expect(css).not.toContain("min-width: 720px");
+    expect(css.slice(css.indexOf("/* ===== mobile-calendar-profile-compare"), css.indexOf("/* ===== mobile-profiles-surface"))).not.toContain("min-width: 720px");
   });
 
   it("prevents the legacy desktop compare modal from stacking over mobile compare", () => {
     const desktop = read("./calendar-profile-compare.tsx");
-    const css = read("./calendar-profile-compare.module.css");
+    const css = read("../app/lifeos.css");
     expect(desktop).toContain('if (usesMobileCalendarCompare()) return;');
     expect(css).toContain("@media (max-width: 720px)");
-    expect(css).toContain(".panel[data-profile-count]");
-    expect(css).toContain(".backdrop");
+    expect(css).toContain(".calendar-profile-compare_panel[data-profile-count]");
+    expect(css).toContain(".calendar-profile-compare_backdrop");
     expect(css).toContain("display: none !important;");
   });
 
   it("keeps all mobile compare actions at or above a 44px touch target", () => {
-    const css = read("./mobile-calendar-profile-compare.module.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain("min-height: 44px");
     expect(css).toContain("width: 44px");
     expect(css).toContain("height: 44px");

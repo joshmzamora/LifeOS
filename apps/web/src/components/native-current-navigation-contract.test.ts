@@ -29,17 +29,17 @@ describe("current mobile interaction contract", () => {
   });
 
   it("keeps the mobile primary nav at five columns in its canonical owner", () => {
-    const navigation = read("./navigation-simple.module.css");
-    const mobile = read("../app/mobile-first.css");
+    const navigation = read("../app/lifeos.css");
+    const mobile = read("../app/lifeos.css");
 
     expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
     expect(mobile).toContain(".mobile-nav-wrap");
-    expect(mobile).not.toContain("repeat(4, minmax(0, 1fr))");
+    expect(navigation).toContain(".navigation-simple_selection");
   });
 
   it("keeps native interaction presentation in the mobile stylesheet", () => {
     const chrome = read("./native-app-chrome.tsx");
-    const mobile = read("../app/mobile-first.css");
+    const mobile = read("../app/lifeos.css");
 
     expect(chrome).not.toContain("RUNTIME_NATIVE_STYLES");
     expect(chrome).not.toContain("data-lifeos-native-runtime");

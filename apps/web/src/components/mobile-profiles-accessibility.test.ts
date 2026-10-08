@@ -5,7 +5,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile profiles accessibility", () => {
   it("keeps calendar subscription actions touch-safe on phones", () => {
-    const css = read("./mobile-profiles-surface.module.css");
+    const css = read("../app/lifeos.css");
     const phoneMedia = css.indexOf("@media (max-width: 720px)");
     const actionRule = css.indexOf(".subscriptionActions button {", phoneMedia);
 

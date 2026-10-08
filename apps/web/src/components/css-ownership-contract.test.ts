@@ -57,6 +57,21 @@ describe("LifeOS single-stylesheet contract", () => {
     expect(gym).toContain('className="lifeos-page-title"');
   });
 
+  it("uses shared panel and action primitives across features", () => {
+    const css = read("../app/lifeos.css");
+    const roommates = read("./roommates-view.tsx");
+    const calendarFeeds = read("./calendar-feed-settings.tsx");
+    expect(css).toContain(".lifeos-panel,");
+    expect(css).toContain(".lifeos-action {");
+    expect(css).toContain(".lifeos-field {");
+    expect(css).toContain(".lifeos-field:focus-visible");
+    expect(roommates).toContain("lifeos-panel");
+    expect(roommates).toContain("lifeos-action");
+    expect(calendarFeeds).toContain("lifeos-panel");
+    expect(calendarFeeds).toContain("lifeos-action");
+    expect(css).not.toContain("Existing component styles continue");
+  });
+
   it("shares title styling across all seven primary destinations", () => {
     for (const component of [
       "roommates-view",

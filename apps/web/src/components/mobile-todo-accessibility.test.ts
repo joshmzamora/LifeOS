@@ -5,7 +5,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile To Do accessibility", () => {
   it("keeps filter buttons above the 44px touch-target floor in the active mobile owner", () => {
-    const css = read("./simple-todo-view.module.css");
+    const css = read("../app/lifeos.css");
     const start = css.indexOf('button[data-lifeos-task-toggle="true"]');
 
     expect(start).toBeGreaterThan(-1);

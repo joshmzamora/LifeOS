@@ -6,10 +6,10 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 describe("mobile presentation contract", () => {
   it("loads only the canonical responsive and phone presentation owners", () => {
     const page = read("../app/page.tsx");
-    const globalUi = read("../app/lifeos-ui.css");
+    const globalUi = read("../app/lifeos.css");
 
-    expect(page).toContain('import "./utd-campus.css";');
-    expect(page).toContain('import "./mobile-first.css";');
+    expect(read("../app/layout.tsx")).toContain('import "./lifeos.css";');
+    expect(page).not.toContain('import "./mobile-first.css";');
     for (const obsolete of [
       "mobile-bugfixes.css",
       "mobile-calendar-refinement.css",
@@ -30,13 +30,13 @@ describe("mobile presentation contract", () => {
   });
 
   it("keeps the phone primary navigation at five touch-safe destinations", () => {
-    const navigation = read("./navigation-simple.module.css");
+    const navigation = read("../app/lifeos.css");
     expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
     expect(navigation).toContain("min-height: 55px;");
   });
 
   it("keeps Calendar phone-native in the canonical mobile owner", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
 
     expect(css).toContain(".lifeos-outlook-calendar-toolbar");
     expect(css).toContain("display: none !important;");
@@ -46,7 +46,7 @@ describe("mobile presentation contract", () => {
   });
 
   it("keeps mobile add-sheet actions touch-safe in the canonical mobile owner", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
     const cancelButton = css.indexOf(
       'html body .app-shell .add-sheet .sheet-header > button {',
     );

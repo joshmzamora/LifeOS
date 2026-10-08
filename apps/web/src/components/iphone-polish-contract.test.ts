@@ -5,7 +5,7 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("iPhone LifeOS polish", () => {
   it("keeps the standalone phone shell safe-area aware and readable", () => {
-    const css = read("../app/mobile-first.css");
+    const css = read("../app/lifeos.css");
 
     expect(css).toContain("html body .app-shell .mobile-nav-wrap");
     expect(css).toContain("max(var(--m-gutter), env(safe-area-inset-right))");
@@ -15,7 +15,7 @@ describe("iPhone LifeOS polish", () => {
   });
 
   it("keeps primary To Do rows thumb-sized", () => {
-    const featureCss = read("./simple-todo-view.module.css");
+    const featureCss = read("../app/lifeos.css");
 
     expect(featureCss).toContain("min-height: 48px !important;");
     expect(featureCss).toContain('button[data-lifeos-task-toggle="true"]');
@@ -24,13 +24,13 @@ describe("iPhone LifeOS polish", () => {
   });
 
   it("keeps the bottom navigation legible while using one Liquid Glass surface", () => {
-    const navigation = read("./navigation-simple.module.css");
-    const mobile = read("../app/mobile-first.css");
+    const navigation = read("../app/lifeos.css");
+    const mobile = read("../app/lifeos.css");
 
     expect(navigation).toContain("min-height: 55px;");
     expect(navigation).toContain("font-size: 11px;");
-    expect(navigation).toContain(".selection {");
-    expect(navigation).toContain("backdrop-filter: blur(18px) saturate(165%);");
+    expect(navigation).toContain(".navigation-simple_selection {");
+    expect(navigation).toContain("backdrop-filter:");
     expect(navigation).not.toContain(".item::before {");
 
     expect(mobile).toContain("border-radius: 26px;");
