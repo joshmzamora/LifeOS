@@ -194,7 +194,9 @@ export function OutlookIcsImport() {
 
       <input
         ref={inputRef}
-        className={styles.fileInput}
+        className="lifeos-visually-hidden"
+        tabIndex={-1}
+        aria-label="Choose Outlook calendar file"
         type="file"
         accept=".ics,text/calendar"
         onChange={(event) => {
@@ -203,7 +205,7 @@ export function OutlookIcsImport() {
         }}
       />
 
-      <div className={styles.importActions}>
+      <div className={styles.actions}>
         <button type="button" onClick={() => inputRef.current?.click()} disabled={busy}>
           <FileUp aria-hidden="true" size={15} /> {fileName ? "Choose another .ics" : "Choose Outlook .ics"}
         </button>
@@ -216,7 +218,7 @@ export function OutlookIcsImport() {
       </div>
 
       {parsed && (
-        <div className={styles.importPreview}>
+        <div className="lifeos-inline-summary">
           <strong>{fileName}</strong>
           <span>{parsed.sourceEventCount} Outlook entries read</span>
           <span>{counts.create} new · {counts.update} updates · {counts.skip} already in LifeOS</span>

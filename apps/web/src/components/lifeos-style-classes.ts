@@ -1,12 +1,12 @@
 /* Names for classes migrated from CSS Modules into the single LifeOS stylesheet. */
-export const appearancePreferenceStyles: Record<string, string> = {
+export const appearancePreferenceStyles = {
   "check": "appearance-preference_check",
   "copy": "appearance-preference_copy",
   "grid": "appearance-preference_grid",
   "icon": "appearance-preference_icon",
-};
+} as const;
 
-export const calendarFeedSettingsStyles: Record<string, string> = {
+export const calendarFeedSettingsStyles = {
   "actions": "calendar-feed-settings_actions",
   "card": "calendar-feed-settings_card",
   "danger": "calendar-feed-settings_danger",
@@ -18,15 +18,15 @@ export const calendarFeedSettingsStyles: Record<string, string> = {
   "loading": "calendar-feed-settings_loading",
   "message": "calendar-feed-settings_message",
   "primary": "calendar-feed-settings_primary",
-};
+} as const;
 
-export const calendarKindSwitcherStyles: Record<string, string> = {
+export const calendarKindSwitcherStyles = {
   "desktopLabel": "calendar-kind-switcher_desktopLabel",
   "phoneLabel": "calendar-kind-switcher_phoneLabel",
   "switcher": "calendar-kind-switcher_switcher",
-};
+} as const;
 
-export const calendarProfileCompareStyles: Record<string, string> = {
+export const calendarProfileCompareStyles = {
   "avatar": "calendar-profile-compare_avatar",
   "backdrop": "calendar-profile-compare_backdrop",
   "choiceAvatar": "calendar-profile-compare_choiceAvatar",
@@ -62,13 +62,13 @@ export const calendarProfileCompareStyles: Record<string, string> = {
   "timelineScroller": "calendar-profile-compare_timelineScroller",
   "toolbar": "calendar-profile-compare_toolbar",
   "toolbarActions": "calendar-profile-compare_toolbarActions",
-};
+} as const;
 
-export const calendarVisibilityControlsStyles: Record<string, string> = {
+export const calendarVisibilityControlsStyles = {
   "controls": "calendar-visibility-controls_controls",
-};
+} as const;
 
-export const choreBoardStyles: Record<string, string> = {
+export const choreBoardStyles = {
   "alertButton": "chore-board_alertButton",
   "assigneeChip": "chore-board_assigneeChip",
   "board": "chore-board_board",
@@ -95,24 +95,24 @@ export const choreBoardStyles: Record<string, string> = {
   "titleButton": "chore-board_titleButton",
   "topline": "chore-board_topline",
   "viewFilters": "chore-board_viewFilters",
-};
+} as const;
 
-export const confirmActionSheetStyles: Record<string, string> = {
+export const confirmActionSheetStyles = {
   "actions": "confirm-action-sheet_actions",
   "backdrop": "confirm-action-sheet_backdrop",
   "copy": "confirm-action-sheet_copy",
   "destructive": "confirm-action-sheet_destructive",
   "panel": "confirm-action-sheet_panel",
-};
+} as const;
 
-export const gymAppPolishStyles: Record<string, string> = {
+export const gymAppPolishStyles = {
   "gymApp": "gym-app-polish_gymApp",
-};
-export const gymSurfaceDesktopStyles: Record<string, string> = {
+} as const;
+export const gymSurfaceDesktopStyles = {
   "desktopGym": "gym-surface-desktop_desktopGym",
-};
+} as const;
 
-export const gymSurfaceStyles: Record<string, string> = {
+export const gymSurfaceStyles = {
   "actionBackdrop": "gym-surface_actionBackdrop",
   "actionList": "gym-surface_actionList",
   "actionSheet": "gym-surface_actionSheet",
@@ -193,15 +193,15 @@ export const gymSurfaceStyles: Record<string, string> = {
   "weightChart": "gym-surface_weightChart",
   "weightEntry": "gym-surface_weightEntry",
   "workoutNotes": "gym-surface_workoutNotes",
-};
+} as const;
 
-export const iosInstallPromptStyles: Record<string, string> = {
+export const iosInstallPromptStyles = {
   "done": "ios-install-prompt_done",
   "installButton": "ios-install-prompt_installButton",
   "sheet": "ios-install-prompt_sheet",
-};
+} as const;
 
-export const itemManagementStyles: Record<string, string> = {
+export const itemManagementStyles = {
   "deleteButton": "item-management_deleteButton",
   "formError": "item-management_formError",
   "planOption": "item-management_planOption",
@@ -228,9 +228,9 @@ export const itemManagementStyles: Record<string, string> = {
   "quickTaskSecondary": "item-management_quickTaskSecondary",
   "quickTaskSheet": "item-management_quickTaskSheet",
   "spacer": "item-management_spacer",
-};
+} as const;
 
-export const mobileCalendarProfileCompareStyles: Record<string, string> = {
+export const mobileCalendarProfileCompareStyles = {
   "addPersonHint": "mobile-calendar-profile-compare_addPersonHint",
   "busyArea": "mobile-calendar-profile-compare_busyArea",
   "choice": "mobile-calendar-profile-compare_choice",
@@ -257,9 +257,9 @@ export const mobileCalendarProfileCompareStyles: Record<string, string> = {
   "segmented": "mobile-calendar-profile-compare_segmented",
   "selectAll": "mobile-calendar-profile-compare_selectAll",
   "timeline": "mobile-calendar-profile-compare_timeline",
-};
+} as const;
 
-export const mobileProfilesSurfaceStyles: Record<string, string> = {
+export const mobileProfilesSurfaceStyles = {
   "avatar": "mobile-profiles-surface_avatar",
   "check": "mobile-profiles-surface_check",
   "copy": "mobile-profiles-surface_copy",
@@ -281,23 +281,23 @@ export const mobileProfilesSurfaceStyles: Record<string, string> = {
   "subscriptions": "mobile-profiles-surface_subscriptions",
   "subscriptionsHeader": "mobile-profiles-surface_subscriptionsHeader",
   "surface": "mobile-profiles-surface_surface",
-};
+} as const;
 
-export const navigationSimpleStyles: Record<string, string> = {
+export const navigationSimpleStyles = {
   "glyph": "navigation-simple_glyph",
   "item": "navigation-simple_item",
   "label": "navigation-simple_label",
   "nav": "navigation-simple_nav",
   "selection": "navigation-simple_selection",
-};
+} as const;
 
-export const preferencesStyles: Record<string, string> = {
+export const preferencesStyles = {
   "preferenceList": "preferences_preferenceList",
   "preferenceNote": "preferences_preferenceNote",
   "preferenceRow": "preferences_preferenceRow",
   "timeRange": "preferences_timeRange",
-};
-export const roommatesViewStyles: Record<string, string> = {
+} as const;
+export const roommatesViewStyles = {
   "backdrop": "roommates-view_backdrop",
   "compare": "roommates-view_compare",
   "compareIcon": "roommates-view_compareIcon",
@@ -308,9 +308,9 @@ export const roommatesViewStyles: Record<string, string> = {
   "save": "roommates-view_save",
   "tabs": "roommates-view_tabs",
   "view": "roommates-view_view",
-};
+} as const;
 
-export const routineManagementStyles: Record<string, string> = {
+export const routineManagementStyles = {
   "activeToggle": "routine-management_activeToggle",
   "adaptiveFields": "routine-management_adaptiveFields",
   "adaptivePanel": "routine-management_adaptivePanel",
@@ -329,17 +329,17 @@ export const routineManagementStyles: Record<string, string> = {
   "routineTitleRow": "routine-management_routineTitleRow",
   "settingsSectionHeading": "routine-management_settingsSectionHeading",
   "spacer": "routine-management_spacer",
-};
+} as const;
 
-export const settingsWorkspaceStyles: Record<string, string> = {
+export const settingsWorkspaceStyles = {
   "calendarSection": "settings-workspace_calendarSection",
   "sectionNav": "settings-workspace_sectionNav",
   "settingsGrid": "settings-workspace_settingsGrid",
   "subsectionDivider": "settings-workspace_subsectionDivider",
   "view": "settings-workspace_view",
-};
+} as const;
 
-export const simpleTodoViewStyles: Record<string, string> = {
+export const simpleTodoViewStyles = {
   "academicBlock": "simple-todo-view_academicBlock",
   "academicDocument": "simple-todo-view_academicDocument",
   "actionMenu": "simple-todo-view_actionMenu",
@@ -382,9 +382,9 @@ export const simpleTodoViewStyles: Record<string, string> = {
   "taskDelete": "simple-todo-view_taskDelete",
   "tasksDocument": "simple-todo-view_tasksDocument",
   "view": "simple-todo-view_view",
-};
+} as const;
 
-export const upcomingCalendarViewStyles: Record<string, string> = {
+export const upcomingCalendarViewStyles = {
   "addButton": "upcoming-calendar-view_addButton",
   "agenda": "upcoming-calendar-view_agenda",
   "agendaAside": "upcoming-calendar-view_agendaAside",
@@ -450,25 +450,25 @@ export const upcomingCalendarViewStyles: Record<string, string> = {
   "weekEvent": "upcoming-calendar-view_weekEvent",
   "weekFrame": "upcoming-calendar-view_weekFrame",
   "weekNav": "upcoming-calendar-view_weekNav",
-};
+} as const;
 
-export const utdDiscoveryStyles: Record<string, string> = {
+export const utdDiscoveryStyles = {
   "days": "utd-discovery_days",
   "facilities": "utd-discovery_facilities",
   "reset": "utd-discovery_reset",
   "shortcuts": "utd-discovery_shortcuts",
-};
+} as const;
 
-export const utdHubStyles: Record<string, string> = {
+export const utdHubStyles = {
   "card": "utd-hub_card",
   "content": "utd-hub_content",
   "contentHeading": "utd-hub_contentHeading",
   "grid": "utd-hub_grid",
   "header": "utd-hub_header",
   "hub": "utd-hub_hub",
-};
+} as const;
 
-export const weekViewStyles: Record<string, string> = {
+export const weekViewStyles = {
   "agendaEmpty": "week-view_agendaEmpty",
   "agendaList": "week-view_agendaList",
   "allDayColumn": "week-view_allDayColumn",
@@ -554,9 +554,9 @@ export const weekViewStyles: Record<string, string> = {
   "upcomingPreviewWhen": "week-view_upcomingPreviewWhen",
   "upcomingSchedulePreview": "week-view_upcomingSchedulePreview",
   "viewOptions": "week-view_viewOptions",
-};
+} as const;
 
-export const weekWorkloadStyles: Record<string, string> = {
+export const weekWorkloadStyles = {
   "dayLoad": "week-workload_dayLoad",
   "dayLoads": "week-workload_dayLoads",
   "dayTop": "week-workload_dayTop",
@@ -566,4 +566,4 @@ export const weekWorkloadStyles: Record<string, string> = {
   "note": "week-workload_note",
   "summaryGrid": "week-workload_summaryGrid",
   "workload": "week-workload_workload",
-};
+} as const;

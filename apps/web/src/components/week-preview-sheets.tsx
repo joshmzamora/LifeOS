@@ -181,7 +181,7 @@ export function WeekEventPreviewSheet({
                 disabled={saving}
               />
             </label>
-            <label className={styles.classTaskDue}>
+            <label>
               <span>Due</span>
               <input
                 type="date"

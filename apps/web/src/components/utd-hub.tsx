@@ -174,9 +174,9 @@ export function UtdHub() {
         onScroll={() => rememberCurrentScroll()}
       >
         <div className={styles.contentHeading}>{activeLabel}</div>
-        {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className={styles.panel}><UtdCampusPanel part="gym" /></div></Activity>}
+        {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className="lifeos-content-panel"><UtdCampusPanel part="gym" /></div></Activity>}
         {(["hours", "dining"] as const).map(tab => (activeTab === tab || visited.has(tab)) && (
-          <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className={styles.panel}>
+          <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className="lifeos-content-panel">
             <UtdCampusPanel part={tab} onOpenDining={() => chooseTab("dining")} />
           </div></Activity>
         ))}
