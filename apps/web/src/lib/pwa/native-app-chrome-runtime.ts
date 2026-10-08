@@ -28,7 +28,6 @@ function nativeView(value: string | undefined): NativeView | null {
   return VIEW_IDS.includes(value as NativeView) ? value as NativeView : null;
 }
 
-export function NativeAppChrome() {
 export function installNativeAppChrome(): (() => void) | undefined {
     const root = document.documentElement;
     const standalone = root.dataset.lifeosStandalone === "true";
