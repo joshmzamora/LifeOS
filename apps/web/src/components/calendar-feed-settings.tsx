@@ -146,7 +146,7 @@ export function CalendarFeedSettings() {
         {feed.enabled ? (
           <>
             <div className={styles.linkRow}>
-              <input aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
+              <input className="lifeos-field" aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
               <button type="button" className={`lifeos-action ${styles.primary}`} onClick={() => void copy()}>
                 {copied ? <Check aria-hidden="true" size={15} /> : <Copy aria-hidden="true" size={15} />}
                 {copied ? "Copied" : "Copy link"}

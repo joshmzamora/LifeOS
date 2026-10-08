@@ -142,7 +142,7 @@ export function RoommatesView() {
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setEditingTask(null); }}>
           <section className={`lifeos-panel ${styles.editor}`} role="dialog" aria-modal="true" aria-label="Edit chore name">
             <header><div><span>Chore</span><h2>Edit name</h2></div><button type="button" aria-label="Close" onClick={() => setEditingTask(null)}><X aria-hidden="true" size={18} /></button></header>
-            <input autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveTaskTitle(); }} aria-label="Chore name" />
+            <input className="lifeos-field" autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveTaskTitle(); }} aria-label="Chore name" />
             <button className={`lifeos-action ${styles.save}`} type="button" disabled={!editingTitle.trim() || savingTitle} onClick={() => void saveTaskTitle()}>{savingTitle ? "Saving…" : "Save"}</button>
           </section>
         </div>

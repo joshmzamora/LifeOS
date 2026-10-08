@@ -33,10 +33,22 @@ describe("LifeOS single-stylesheet contract", () => {
     expect(cssImports).toEqual(["app/layout.tsx:./lifeos.css"]);
   });
 
+  it("does not read removed stylesheets in any source regression test", () => {
+    const obsoleteReads = filesUnder(sourceDirectory)
+      .filter((path) => path.endsWith(".test.ts") || path.endsWith(".test.tsx"))
+      .flatMap((path) => {
+        const source = readFileSync(path, "utf8");
+        return [...source.matchAll(/\bread\(\s*["']([^"']+[.]css)["']\s*\)/g)]
+          .filter((match) => !match[1].endsWith("/lifeos.css"))
+          .map((match) => sourcePath(path) + ": " + match[1]);
+      });
+    expect(obsoleteReads).toEqual([]);
+  });
+
   it("defines shared page title and segmented navigation styles in lifeos.css", () => {
     const css = read("../app/lifeos.css");
     expect(css).toContain(".app-shell .lifeos-page-title {");
-    expect(css).toContain(".lifeos-segmented {");
+    expect(css).toContain(":is(.lifeos-segmented, .settings-workspace_sectionNav, .week-view_controls) {");
     expect(css).toContain("--lifeos-page-title-size:");
     expect(css).toContain("--lifeos-segment-height:");
     expect(css).toContain("env(safe-area-inset-bottom)");
@@ -69,6 +81,8 @@ describe("LifeOS single-stylesheet contract", () => {
     expect(roommates).toContain("lifeos-action");
     expect(calendarFeeds).toContain("lifeos-panel");
     expect(calendarFeeds).toContain("lifeos-action");
+    expect(calendarFeeds).toContain('className="lifeos-field"');
+    expect(roommates).toContain('className="lifeos-field"');
     expect(css).not.toContain("Existing component styles continue");
   });
 

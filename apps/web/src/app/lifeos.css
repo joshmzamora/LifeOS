@@ -9562,23 +9562,11 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   margin-top: 14px;
 }
 
-.calendar-feed-settings_linkRow input {
-  min-width: 0;
-  height: 40px;
-  padding: 0 11px;
-  border: 1px solid var(--line-dark, var(--line));
-  border-radius: 8px;
-  background: var(--background, var(--surface));
-  color: var(--ink);
-  font: inherit;
-  font-size: 12px;
-}
-
 .calendar-feed-settings_linkRow button,
 .calendar-feed-settings_linkRow a,
 .calendar-feed-settings_actions button,
 .calendar-feed-settings_enableRow button {
-  min-height: 40px;
+  min-height: var(--lifeos-control-height);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -14685,7 +14673,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 .roommates-view_compare > button,
 .roommates-view_save {
-  min-height: 42px;
+  min-height: var(--lifeos-control-height);
   padding: 0 14px;
   border: 0;
   border-radius: 11px;
@@ -14765,18 +14753,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 .roommates-view_editor header button:hover {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.roommates-view_editor input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line-dark);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
 }
 
 .roommates-view_save {
