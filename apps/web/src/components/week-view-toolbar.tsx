@@ -157,7 +157,7 @@ export function WeekViewToolbar({
       <header className={`view-header week-header ${weekStyles.header}`}>
         <div className={weekStyles.headerCopy}>
           <p className="eyebrow">Calendar</p>
-          <h1 aria-label={calendarScale === "month" ? monthTitle : weekTitle(days)}>
+          <h1 className="lifeos-page-title" aria-label={calendarScale === "month" ? monthTitle : weekTitle(days)}>
             <span className="week-title-full" aria-hidden="true">{calendarScale === "month" ? monthTitle : weekTitle(days)}</span>
             <span className="week-title-compact" aria-hidden="true">
               {(calendarScale === "month" ? monthStart : selectedDay).toLocaleDateString("en", { month: "long", year: "numeric" })}

@@ -158,13 +158,13 @@ export function UpcomingCalendarView({
     <div className={`view ${styles.shell}`} data-upcoming-view="true">
       <header className={styles.topbar}>
         <div className={styles.identity}>
-          <div className={styles.calendarTabs} role="tablist" aria-label="Calendar type">
+          <div className={`${styles.calendarTabs} lifeos-segmented`} role="tablist" aria-label="Calendar type">
             <button type="button" role="tab" aria-selected="false" onClick={onShowMyCalendar}>My Calendar</button>
             <button type="button" role="tab" aria-selected="true">Upcoming</button>
           </div>
           <div className={styles.headingRow}>
             <div>
-              <h1>Upcoming</h1>
+              <h1 className="lifeos-page-title">Upcoming</h1>
               <p>{weekTitle(days)} · {filtered.length} visible events</p>
             </div>
             <div className={styles.weekNav}>
@@ -183,7 +183,7 @@ export function UpcomingCalendarView({
         </div>
       </header>
 
-      <nav className={styles.viewNav} aria-label="Upcoming views">
+      <nav className={`${styles.viewNav} lifeos-segmented`} aria-label="Upcoming views">
         <button type="button" data-active={displayMode === "for-you"} onClick={() => changeDisplayMode("for-you")}>
           <Sparkles size={15} /> For You
         </button>

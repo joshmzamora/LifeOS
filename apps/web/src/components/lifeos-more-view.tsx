@@ -16,7 +16,7 @@ interface LifeOSMoreViewProps {
 export function LifeOSMoreView({ onUpcoming, onSettings }: LifeOSMoreViewProps) {
   return (
     <div className="view unified-more-view">
-      <header className="unified-section-header"><h1>More</h1></header>
+      <header className="unified-section-header"><h1 className="lifeos-page-title">More</h1></header>
       <nav className="unified-more-list" aria-label="More sections">
         <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}>
           <UsersRound aria-hidden="true" size={18} />

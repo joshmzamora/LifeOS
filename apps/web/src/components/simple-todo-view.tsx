@@ -120,11 +120,11 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed }: SimpleTo
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab}>
       <header className={styles.header}>
-        <h1>To Do</h1>
+        <h1 className="lifeos-page-title">To Do</h1>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
-      <div className={styles.tabs} role="tablist" aria-label="To do sections">
+      <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="To do sections">
         {(["tasks", "completed", "daily"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "completed" ? "Completed" : "Track"}</button>)}
       </div>
 

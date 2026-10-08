@@ -1,79 +1,71 @@
-import { readSource } from "@/test/read-source";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readSource } from "@/test/read-source";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
+const sourceDirectory = fileURLToPath(new URL("../", import.meta.url));
 
-function cssImports(source: string): string[] {
-  return Array.from(source.matchAll(/(?:import\s+|@import\s+)["']\.\/([^"']+\.css)["']/g), (match) => match[1]);
+function filesUnder(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(folder, entry.name);
+    return entry.isDirectory() ? filesUnder(path) : [path];
+  });
 }
 
-describe("LifeOS CSS ownership", () => {
-  it("keeps legacy mobile compatibility layers out of the global cascade", () => {
-    const globalUi = read("../app/lifeos-ui.css");
+function sourcePath(path: string): string {
+  return relative(sourceDirectory, path).replaceAll("\\", "/");
+}
 
-    expect(cssImports(globalUi)).toEqual([]);
-    expect(globalUi).not.toContain("mobile-compat-");
-    expect(globalUi).not.toContain("mobile-minimal-content.css");
+describe("LifeOS single-stylesheet contract", () => {
+  it("keeps exactly one application stylesheet and imports it from the root layout", () => {
+    const files = filesUnder(sourceDirectory);
+    expect(files.filter((path) => path.endsWith(".css")).map(sourcePath)).toEqual([
+      "app/lifeos.css",
+    ]);
+
+    const cssImports = files.filter((path) => /\.tsx?$/.test(path)).flatMap((path) => {
+      const source = readFileSync(path, "utf8");
+      return [...source.matchAll(/^\s*import\s+(?:[^\n]*?\s+from\s+)?["']([^"']+\.css)["'];?/gm)]
+        .map((match) => `${sourcePath(path)}:${match[1]}`);
+    });
+    expect(cssImports).toEqual(["app/layout.tsx:./lifeos.css"]);
   });
 
-  it("keeps one canonical mobile entrypoint", () => {
-    const page = read("../app/page.tsx");
-    expect(page).toContain('import "./mobile-first.css";');
-    expect(page).not.toContain("mobile-first/index.css");
-    expect(page).not.toContain("refinement.css");
-    expect(page).not.toContain("mobile-polish.css");
-    expect(page).not.toContain("mobile-dining-accessibility.css");
+  it("defines shared page title and segmented navigation styles in lifeos.css", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain(".app-shell .lifeos-page-title {");
+    expect(css).toContain(".lifeos-segmented {");
+    expect(css).toContain("--lifeos-page-title-size:");
+    expect(css).toContain("--lifeos-segment-height:");
+    expect(css).toContain("env(safe-area-inset-bottom)");
+    expect(css).not.toContain(":global(");
+    expect(css).not.toMatch(/@import\s+["'][^"']+\.css/);
   });
 
-  it("keeps page-level feature CSS consolidated by feature", () => {
-    const page = read("../app/page.tsx");
-
-    for (const owner of [
-      "trackers.css",
-      "utd-campus.css",
+  it("shares title styling across all seven primary destinations", () => {
+    for (const component of [
+      "roommates-view",
+      "simple-todo-view",
+      "utd-hub",
+      "upcoming-calendar-view",
+      "settings-view",
+      "lifeos-more-view",
+      "week-view-toolbar",
     ]) {
-      expect(page).toContain(`import "./${owner}";`);
-    }
-
-    for (const obsolete of [
-      "trackers-dark.css",
-      "trackers-outlook.css",
-      "gym-location-auto-find-disabled.css",
-      "mobile-gym-accessibility.css",
-      "gym-presentation.css",
-      "calendar-profile-compare.css",
-      "calendar-profile-compare-fullscreen.css",
-      "calendar-profile-compare-time-align.css",
-      "mobile-calendar-compare-accessibility.css",
-      "mobile-calendar-compare-exclusive.css",
-      "mobile-todo-breakpoint.css",
-      "todo-minimal-mobile.css",
-      "todo-mobile.css",
-      "four-part-lifeos.css",
-      "unified-lifeos.css",
-    ]) {
-      expect(page).not.toContain(obsolete);
+      expect(read(`./${component}.tsx`)).toContain('className="lifeos-page-title"');
     }
   });
 
-  it("keeps desktop and theme ownership out of superseded split layers", () => {
-    const page = read("../app/page.tsx");
-
-    for (const obsolete of [
-      "desktop-web-responsive.css",
-      "desktop-core-refinement.css",
-      "quiet-lifeos.css",
-      "lifeos-ui-legacy.css",
+  it("shares segmented navigation between To Do, Roommates, UTD and Upcoming", () => {
+    for (const component of [
+      "roommates-view",
+      "simple-todo-view",
+      "utd-hub",
+      "upcoming-calendar-view",
     ]) {
-      expect(page).not.toContain(obsolete);
+      expect(read(`./${component}.tsx`)).toContain("lifeos-segmented");
     }
-
-    const desktop = page.indexOf('import "./desktop-web.css";');
-    const calendar = page.indexOf('import "./desktop-calendar-outlook-final.css";');
-    const theme = page.indexOf('import "./dark-theme.css";');
-
-    expect(desktop).toBeGreaterThan(-1);
-    expect(calendar).toBeGreaterThan(desktop);
-    expect(theme).toBeGreaterThan(calendar);
   });
 });

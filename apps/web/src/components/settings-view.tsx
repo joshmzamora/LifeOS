@@ -49,7 +49,7 @@ export function SettingsView({
       <div className={`view settings-view ${layoutStyles.view}`}>
         <header className="view-header">
           <div>
-            <h1>Settings</h1>
+            <h1 className="lifeos-page-title">Settings</h1>
           </div>
         </header>
 

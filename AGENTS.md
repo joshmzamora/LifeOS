@@ -28,19 +28,29 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## CSS ownership
 
-For UI work, start with the canonical owner below. Do not search or create alternate root-level polish layers unless the owner cannot express the requirement.
+**There is exactly one stylesheet**: `apps/web/src/app/lifeos.css`, imported once from
+`apps/web/src/app/layout.tsx`. It owns the entire application: foundation and
+theme tokens, desktop and iPhone/iPad shells, navigation, and feature presentation.
 
-- `globals.css`: reset, base tokens, and primitive shell defaults.
-- `shared-presentation.css`: cross-surface presentation shared by desktop and mobile.
-- `mobile-first.css`: canonical phone shell, responsive layout, navigation, density, and cross-surface phone polish.
-- Historical `mobile-compat-*.css` bundles are retired. Do not recreate them. Phone platform, shell, navigation, density, and cross-surface presentation belong in `mobile-first.css`; feature internals belong in component modules.
-- Component `*.module.css`: canonical feature styling for To Do, Calendar internals, UTD, Settings, Gym, and other live feature-specific surfaces.
-- `trackers.css`: canonical page-level owner for tracker presentation shared across embedded contexts. Calendar comparison, Gym, and To Do presentation belong in their component modules.
-- `desktop-web.css`: canonical general desktop shell and desktop presentation.
-- `desktop-calendar-outlook-final.css`: canonical desktop Calendar geometry and Outlook-style presentation.
-- `dark-theme.css`: theme tokens and genuinely theme-specific paint. Do not use it to take ownership of navigation, layout, or interaction behavior.
-
-Do not reintroduce `desktop-web-responsive.css`, `desktop-core-refinement.css`, `quiet-lifeos.css`, `lifeos-ui-legacy.css`, or nested mobile refinement/polish entrypoints. Adding a new root-level CSS file requires a clear ownership reason and an update to the CSS ownership contract test.
+- Use `.lifeos-page-title` for primary destination headings and
+  `.lifeos-segmented` for tab/segmented control surfaces; adjust the shared
+  `--lifeos-page-title-*` and `--lifeos-segment-*` tokens to change them
+  consistently throughout the application.
+- Keep feature-specific **layout/geometry** rules in the relevant named section
+  *within the same file*. Avoid duplicating typography, border, fill, and selected
+  state declarations already covered by shared primitives.
+- `apps/web/src/components/lifeos-style-classes.ts` contains the TypeScript
+  mappings for existing namespaced component classes. It is not a stylesheet.
+  New shared presentation should generally use clear semantic class names
+  instead of creating new CSS-module-style mappings.
+- Do not create `*.module.css`, per-page CSS files, `@import` chains,
+  CSS-in-JS substitutes, or new global override stacks. Never resurrect
+  `globals.css`, `shared-presentation.css`, `mobile-first.css`,
+  `desktop-web.css`, `desktop-calendar-outlook-final.css`, or
+  `dark-theme.css` as independent files.
+- Keep responsive and reduced-transparency/reduced-motion behavior; don't
+  flatten functional calendar, gym, or task layout merely to share appearance.
+- Update the single-stylesheet contract test when adjusting shared primitives.
 
 ## Live product surface
 

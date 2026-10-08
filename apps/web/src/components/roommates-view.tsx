@@ -102,10 +102,10 @@ export function RoommatesView() {
   return (
     <div className={styles.view} data-roommates-view="true">
       <header className={styles.header}>
-        <h1>Roommates</h1>
+        <h1 className="lifeos-page-title">Roommates</h1>
       </header>
 
-      <div className={styles.tabs} role="tablist" aria-label="Roommates sections">
+      <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="Roommates sections">
         {(["chores", "compare"] as const).map((section) => (
           <button key={section} type="button" role="tab" aria-selected={tab === section} data-active={tab === section} onClick={() => chooseTab(section)}>
             {section === "compare" ? <CalendarRange aria-hidden="true" size={16} /> : <ListChecks aria-hidden="true" size={16} />}
