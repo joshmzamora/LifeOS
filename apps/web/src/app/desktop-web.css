@@ -789,14 +789,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     gap: 10px;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-todo-view="true"] [class*="tools"] {
-    width: 100%;
-  }
-
-  html[data-lifeos-desktop-web="true"] [data-todo-search="true"] {
-    width: auto;
-    flex: 1 1 auto;
-  }
 }
 
 /* -------------------------------------------------------------------------- */
