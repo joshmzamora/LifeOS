@@ -1,0 +1,66 @@
+import { readSource } from "@/test/read-source";
+import { describe, expect, it } from "vitest";
+
+const stylesheet = () => readSource(import.meta.url, "../app/lifeos.css");
+
+function cssSection(source: string, begin: string, end: string): string {
+  const from = source.indexOf(begin);
+  const to = source.indexOf(end, from + begin.length);
+  expect(from, `Missing CSS section: ${begin}`).toBeGreaterThan(-1);
+  expect(to, `Missing end of CSS section: ${end}`).toBeGreaterThan(from);
+  return source.slice(from, to);
+}
+
+describe("LifeOS responsive layout integrity", () => {
+  it("keeps the five-tab iPhone dock readable at 320 and 390px", () => {
+    const css = stylesheet();
+    const nav = cssSection(css, "/* ===== navigation-simple component", "/* ===== preferences component");
+    expect(nav).toContain("@media (max-width: 1024px)");
+    expect(nav).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
+    expect(nav).toContain("min-height: 55px;");
+    expect(nav).toContain("text-overflow: ellipsis;");
+    expect(nav).toContain("@media (max-width: 360px)");
+    expect(nav).toContain("font-size: 10.5px;");
+    expect(nav).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("env(safe-area-inset-bottom)");
+    expect(css).toContain("max(var(--m-gutter), env(safe-area-inset-left))");
+  });
+
+  it("shares the 721px+ Profiles foundation without duplicating tablet and desktop rules", () => {
+    const css = stylesheet();
+    const profiles = cssSection(css, "/* ===== mobile-profiles-surface component", "/* ===== navigation-simple component");
+    const shared = cssSection(profiles, "@media (min-width: 721px) {", "@media (min-width: 721px) and (max-width: 899px)");
+    expect(shared).toContain("position: fixed;");
+    expect(shared).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(shared).toContain("font-size: 11px;");
+    const tablet = cssSection(profiles, "@media (min-width: 721px) and (max-width: 899px)", "@media (min-width: 900px)");
+    const desktop = cssSection(profiles, "@media (min-width: 900px) {", "@media (min-width: 900px) and (max-width: 960px)");
+    expect(tablet).toContain("inset: var(--lifeos-mobile-topbar-height");
+    expect(desktop).toContain("inset: 0 0 0 248px;");
+    expect(tablet).not.toContain("overflow-y: auto;");
+    expect(desktop).not.toContain("overflow-y: auto;");
+  });
+
+  it("keeps narrow-screen Chores buttons and inputs at the shared 44px touch-target floor", () => {
+    const css = stylesheet();
+    expect(css).toContain("--lifeos-control-height: 44px;");
+    const chores = cssSection(css, "/* ===== chore-board component", "/* ===== confirm-action-sheet component");
+    const narrow = cssSection(chores, "@media (max-width: 760px)", "@media (min-width: 1100px)");
+    const compact = cssSection(chores, "@media (max-width: 480px)", "@media (pointer: coarse)");
+    expect(narrow.match(/min-height: var\(--lifeos-control-height\);/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(narrow).not.toContain("min-height: 42px;");
+    expect(compact).toContain("min-height: var(--lifeos-control-height);");
+  });
+
+  it("preserves tablet, desktop, and accessibility presentation owners", () => {
+    const css = stylesheet();
+    expect(css).toContain("@media (min-width: 900px)");
+    expect(css).toContain('html[data-lifeos-desktop-web="true"] .sidebar');
+    expect(css).toContain(".settings-workspace_settingsGrid");
+    expect(css).toContain(".week-view_calendarShell");
+    expect(css).toContain(".gym-surface_shell");
+    expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
+    expect(css).toContain(".lifeos-field:focus-visible");
+    expect(css).not.toContain(":global(");
+  });
+});
