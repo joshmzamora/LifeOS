@@ -44,6 +44,19 @@ describe("LifeOS single-stylesheet contract", () => {
     expect(css).not.toMatch(/@import\s+["'][^"']+\.css/);
   });
 
+  it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
+    const css = read("../app/lifeos.css");
+    const gym = read("./gym-surface.tsx");
+    expect(css).toContain("--lifeos-panel-border: var(--line);");
+    expect(css).toContain("--lifeos-panel-background: var(--surface);");
+    expect(css).toContain("--lifeos-panel-raised: var(--surface-raised);");
+    expect(css).toContain("--lifeos-panel-radius: 12px;");
+    expect(css).toContain("--gym-surface: var(--lifeos-panel-raised);");
+    expect(css).toContain(".week-view_calendarShell {");
+    expect(css).toContain(".settings-workspace_sectionNav {");
+    expect(gym).toContain('className="lifeos-page-title"');
+  });
+
   it("shares title styling across all seven primary destinations", () => {
     for (const component of [
       "roommates-view",

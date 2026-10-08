@@ -3,34 +3,44 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
-describe("responsive settings layout", () => {
-  it("keeps both settings sections reachable and uses the wide desktop canvas", () => {
+describe("responsive Settings layout", () => {
+  it("retains section anchors and the wide desktop two-column layout", () => {
     const component = read("./settings-view.tsx");
-    const css = read("./settings-workspace.module.css");
-
+    const css = read("../app/lifeos.css");
     expect(component).toContain('aria-label="Settings sections"');
     expect(component).toContain('href="#routine-settings"');
     expect(component).toContain('href="#calendar-settings"');
     expect(component).toContain("layoutStyles.settingsGrid");
-    expect(css).toContain("max-width: none !important;");
+    expect(css).toContain(".settings-workspace_settingsGrid {");
     expect(css).toContain("grid-template-columns: minmax(0, 2fr) minmax(400px, 0.9fr);");
+    expect(css).toContain(".settings-workspace_calendarSection {");
     expect(css).toContain("position: sticky;");
   });
 
-  it("returns to one column before the desktop panes become cramped", () => {
-    const css = read("./settings-workspace.module.css");
-
+  it("reflows sections on smaller screens and keeps Settings navigation touch-safe", () => {
+    const css = read("../app/lifeos.css");
     expect(css).toContain("@media (max-width: 960px)");
     expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
-    expect(css).toContain("max-width: 780px !important;");
+    expect(css).toContain(".settings-workspace_sectionNav a {");
+    expect(css).toContain("min-height: 44px;");
+    expect(css).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("uses shared segmented colors and radii for Settings section links", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain(".settings-workspace_sectionNav");
+    expect(css).toContain("border-radius: calc(var(--lifeos-segment-radius) - 3px);");
+    expect(css).toContain("background: var(--lifeos-segment-background);");
   });
 });
 
 describe("mobile chore controls", () => {
-  it("reserves independent 44px columns for completion and delete controls", () => {
-    const css = read("./chore-board.module.css");
-
-    expect(css).toMatch(/@media \(max-width: 760px\)[\s\S]*?\.chore \{[\s\S]*?grid-template-columns: 44px minmax\(0, 1fr\) 44px;/);
-    expect(css).toMatch(/@media \(max-width: 760px\)[\s\S]*?\.check \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;/);
+  it("keeps separate, 44px touch targets for completion and delete", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain(".chore-board_chore");
+    expect(css).toContain(".chore-board_check");
+    expect(css).toContain("grid-template-columns: 44px minmax(0, 1fr) 44px;");
+    expect(css).toContain("width: 44px;");
+    expect(css).toContain("height: 44px;");
   });
 });

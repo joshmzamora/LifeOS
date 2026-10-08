@@ -664,7 +664,7 @@ export function GymSurface({
     <section className={styles.shell} aria-label="Gym">
       <header className={styles.topBar}>
         <div>
-          <h1>{view === "workout" ? "Gym" : GYM_TABS.find((tab) => tab.id === view)?.label}</h1>
+          <h1 className="lifeos-page-title">{view === "workout" ? "Gym" : GYM_TABS.find((tab) => tab.id === view)?.label}</h1>
           {view === "workout" && atGym && <span className={styles.atGym}><MapPin size={11} aria-hidden="true" />At gym</span>}
         </div>
         <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>

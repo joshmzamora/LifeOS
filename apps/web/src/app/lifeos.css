@@ -2249,6 +2249,11 @@ html[data-lifeos-theme="dark"] .outlook-inline-error {
   --lifeos-segment-padding: 3px;
   --lifeos-segment-radius: 12px;
   --lifeos-segment-selected: var(--surface-raised);
+  /* Shared theme-aware presentation for Calendar, Gym and Settings. */
+  --lifeos-panel-border: var(--line);
+  --lifeos-panel-background: var(--surface);
+  --lifeos-panel-raised: var(--surface-raised);
+  --lifeos-panel-radius: 12px;
   --lifeos-on-accent: #000;
 }
 
@@ -9359,7 +9364,7 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   letter-spacing: var(--lifeos-page-title-tracking);
 }
 
-:is(.lifeos-segmented, .settings-workspace_sectionNav) {
+:is(.lifeos-segmented, .settings-workspace_sectionNav, .week-view_controls) {
   gap: var(--lifeos-segment-gap);
   padding: var(--lifeos-segment-padding);
   border: 1px solid var(--line);
@@ -11267,17 +11272,17 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
  */
 .gym-app-polish_gymApp section[aria-label="Gym"],
 .gym-app-polish_gymApp section[aria-label="Active workout"] {
-  --gym-card-radius: 16px;
-  --gym-card-border: rgba(60, 60, 67, .08);
-  --gym-muted: rgba(60, 60, 67, .58);
-  --gym-surface: rgba(255, 255, 255, .96);
+  --gym-card-radius: var(--lifeos-panel-radius);
+  --gym-card-border: var(--lifeos-panel-border);
+  --gym-muted: var(--ink-soft);
+  --gym-surface: var(--lifeos-panel-raised);
   background: var(--surface);
 }
 
 .gym-app-polish_gymApp [class*="gym-surface_topBar"],
 .gym-app-polish_gymApp [class*="gym-surface_sessionTopBar"] {
-  border-bottom-color: rgba(60, 60, 67, .07);
-  background: rgba(10, 10, 10, .94);
+  border-bottom-color: var(--lifeos-panel-border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 
 .gym-app-polish_gymApp [class*="gym-surface_screen"] {
@@ -11381,9 +11386,9 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     gap: 0;
     padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
     border: 0;
-    border-top: 1px solid rgba(60, 60, 67, .1);
+    border-top: 1px solid var(--lifeos-panel-border);
     border-radius: 0;
-    background: rgba(10, 10, 10, .96);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
     box-shadow: 0 -6px 20px rgba(20, 24, 22, .05);
     backdrop-filter: blur(22px) saturate(145%);
     -webkit-backdrop-filter: blur(22px) saturate(145%);
@@ -11477,7 +11482,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     min-height: calc(62px + env(safe-area-inset-bottom));
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
     border: 0;
-    border-top: 1px solid color-mix(in srgb, var(--green) 14%, white);
+    border-top: 1px solid var(--lifeos-panel-border);
     border-radius: 0;
     box-shadow: 0 -7px 24px rgba(20, 24, 22, .08);
   }
@@ -11518,7 +11523,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 @media (min-width: 900px) {
   .gym-app-polish_gymApp section[aria-label="Gym"] > header,
   .gym-app-polish_gymApp section[aria-label="Active workout"] > header {
-    background: rgba(10, 10, 10, .96);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
   }
 
   .gym-app-polish_gymApp section[aria-label="Gym"] > main {
@@ -11536,8 +11541,8 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   }
 
   .gym-app-polish_gymApp nav[aria-label="Gym navigation"] button[data-active="true"] {
-    background: var(--paper);
-    box-shadow: 0 1px 4px rgba(20, 24, 22, .06);
+    background: var(--lifeos-segment-selected);
+    box-shadow: none;
   }
 
   /* The Workout landing screen becomes a two-column training launcher. */
@@ -11670,11 +11675,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     padding: 12px 32px;
   }
 
-  .gym-surface-desktop_desktopGym section[aria-label="Gym"] > header h1 {
-    font-size: 32px;
-    line-height: 1;
-  }
-
   .gym-surface-desktop_desktopGym section[aria-label="Gym"] > main {
     padding: 148px 36px 36px;
   }
@@ -11690,10 +11690,10 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     width: min(720px, calc(100vw - var(--lifeos-sidebar-width, 230px) - 72px));
     min-height: 52px;
     padding: 4px;
-    border-color: rgba(60, 60, 67, .09);
+    border-color: var(--lifeos-panel-border);
     border-radius: 14px;
-    background: rgba(10, 10, 10, .78);
-    box-shadow: 0 8px 24px rgba(20, 24, 22, .08), inset 0 1px 0 rgba(255, 255, 255, .9);
+    background: color-mix(in srgb, var(--lifeos-segment-background) 78%, transparent);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 7%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   }
 
   .gym-surface-desktop_desktopGym nav[aria-label="Gym navigation"] button {
@@ -11705,7 +11705,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   }
 
   .gym-surface-desktop_desktopGym nav[aria-label="Gym navigation"] button[data-active="true"] {
-    background: color-mix(in srgb, var(--green) 8%, var(--paper));
+    background: var(--lifeos-segment-selected);
   }
 
   .gym-surface-desktop_desktopGym nav[aria-label="Gym navigation"] span {
@@ -11773,7 +11773,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  font-family: var(--sans);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -11808,8 +11808,8 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   justify-content: space-between;
   gap: 12px;
   padding: env(safe-area-inset-top) 16px 9px;
-  border-bottom: 1px solid rgba(60,60,67,.08);
-  background: rgba(8, 8, 8,.9);
+  border-bottom: 1px solid var(--lifeos-panel-border);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(24px) saturate(145%);
   -webkit-backdrop-filter: blur(24px) saturate(145%);
 }
@@ -11827,7 +11827,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(118,118,128,.1);
+  background: var(--lifeos-segment-background);
   color: var(--ink);
 }
 
@@ -11884,7 +11884,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 
 .gym-surface_nativeList,
 .gym-surface_settingsList,
-.gym-surface_prList { overflow: hidden; border: 1px solid rgba(60,60,67,.07); border-radius: 10px; background: rgba(10, 10, 10,.9); }
+.gym-surface_prList { overflow: hidden; border: 1px solid var(--lifeos-panel-border); border-radius: var(--lifeos-panel-radius); background: var(--lifeos-panel-background); }
 
 .gym-surface_nativeRow,
 .gym-surface_settingsList > button {
@@ -11896,7 +11896,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   gap: 10px;
   padding: 9px 12px;
   border: 0;
-  border-bottom: 1px solid rgba(60,60,67,.08);
+  border-bottom: 1px solid var(--lifeos-panel-border);
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -11906,22 +11906,22 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 .gym-surface_settingsList > button:last-of-type { border-bottom: 0; }
 .gym-surface_rowIcon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb,var(--green) 9%, var(--paper)); color: var(--green); }
 .gym-surface_rowCopy strong { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.gym-surface_rowCopy small { overflow: hidden; color: rgba(60,60,67,.62); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_rowCopy small { overflow: hidden; color: var(--ink-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_nativeRow > svg, .gym-surface_settingsList > button > svg { color: rgba(60,60,67,.35); }
 
-.gym-surface_lastWorkout { width: 100%; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border: 1px solid rgba(60,60,67,.07); border-radius: 10px; background: rgba(10, 10, 10,.9); color: var(--ink); text-align: left; }
+.gym-surface_lastWorkout { width: 100%; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border: 1px solid var(--lifeos-panel-border); border-radius: var(--lifeos-panel-radius); background: var(--lifeos-panel-background); color: var(--ink); text-align: left; }
 .gym-surface_lastWorkout strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.gym-surface_lastWorkout small { overflow: hidden; color: rgba(60,60,67,.58); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_lastWorkout small { overflow: hidden; color: var(--ink-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_lastWorkout > span:last-child { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; color: var(--green); font-size: 12px; font-weight: 720; }
 
 .gym-surface_miniStats,
 .gym-surface_progressCards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 .gym-surface_miniStats > div,
-.gym-surface_progressCards > div { min-width: 0; min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 9px; border: 1px solid rgba(60,60,67,.06); border-radius: 16px; background: rgba(10, 10, 10,.78); }
+.gym-surface_progressCards > div { min-width: 0; min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 9px; border: 1px solid var(--lifeos-panel-border); border-radius: 16px; background: var(--lifeos-panel-background); }
 .gym-surface_miniStats strong,
 .gym-surface_progressCards strong { max-width: 100%; overflow: hidden; font-size: 20px; font-weight: 760; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_miniStats span,
-.gym-surface_progressCards span { margin-top: 5px; color: rgba(60,60,67,.58); font-size: 12px; white-space: nowrap; }
+.gym-surface_progressCards span { margin-top: 5px; color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
 .gym-surface_progressCards { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .gym-surface_progressCards > div { min-height: 88px; align-items: flex-start; padding: 13px; }
 
@@ -11952,7 +11952,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_createRoutineRow,
 .gym-surface_weightEntry { display: grid; grid-template-columns: minmax(0,1fr) 48px; gap: 7px; }
 .gym-surface_createRoutineRow input,
-.gym-surface_weightEntry input { min-width: 0; min-height: 48px; padding: 0 13px; border: 1px solid rgba(60,60,67,.1); border-radius: 14px; outline: 0; background: rgba(10, 10, 10,.9); color: var(--ink); font-size: 16px; }
+.gym-surface_weightEntry input { min-width: 0; min-height: 48px; padding: 0 13px; border: 1px solid rgba(60,60,67,.1); border-radius: 14px; outline: 0; background: var(--lifeos-panel-background); color: var(--ink); font-size: 16px; }
 .gym-surface_createRoutineRow button,
 .gym-surface_weightEntry button { min-width: 48px; min-height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: var(--green); color: white; font-size: 12px; font-weight: 740; }
 
@@ -11960,7 +11960,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_historyList { display: grid; gap: 9px; }
 .gym-surface_routineCard,
 .gym-surface_historyCard,
-.gym-surface_exerciseCard { overflow: hidden; border: 1px solid rgba(60,60,67,.07); border-radius: 10px; background: rgba(10, 10, 10,.92); }
+.gym-surface_exerciseCard { overflow: hidden; border: 1px solid var(--lifeos-panel-border); border-radius: 10px; background: rgba(10, 10, 10,.92); }
 .gym-surface_routineSummary,
 .gym-surface_historySummary { width: 100%; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border: 0; background: transparent; color: var(--ink); text-align: left; }
 .gym-surface_routineSummary > span,
@@ -11980,13 +11980,13 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_historyActions button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 720; }
 .gym-surface_historyActions button:last-child { color: #b3b3b3; }
 .gym-surface_routineEditor,
-.gym-surface_historyDetails { display: grid; gap: 10px; padding: 12px; border-top: 1px solid rgba(60,60,67,.08); background: rgba(12, 12, 12,.82); }
+.gym-surface_historyDetails { display: grid; gap: 10px; padding: 12px; border-top: 1px solid var(--lifeos-panel-border); background: rgba(12, 12, 12,.82); }
 .gym-surface_routineEditor label { display: grid; gap: 5px; }
-.gym-surface_routineEditor label > span { color: rgba(60,60,67,.58); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.gym-surface_routineEditor label > span { color: var(--ink-soft); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .gym-surface_routineEditor input,
 .gym-surface_routineEditor select { min-height: 44px; padding: 0 11px; border: 1px solid rgba(60,60,67,.1); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 14px; }
-.gym-surface_routineExercises { overflow: hidden; border: 1px solid rgba(60,60,67,.08); border-radius: 13px; background: var(--surface); }
-.gym-surface_routineExercises > div { min-height: 46px; display: grid; grid-template-columns: minmax(0,1fr) 38px; align-items: center; gap: 8px; padding: 4px 7px 4px 11px; border-bottom: 1px solid rgba(60,60,67,.07); }
+.gym-surface_routineExercises { overflow: hidden; border: 1px solid var(--lifeos-panel-border); border-radius: 13px; background: var(--surface); }
+.gym-surface_routineExercises > div { min-height: 46px; display: grid; grid-template-columns: minmax(0,1fr) 38px; align-items: center; gap: 8px; padding: 4px 7px 4px 11px; border-bottom: 1px solid var(--lifeos-panel-border); }
 .gym-surface_routineExercises > div:last-child { border-bottom: 0; }
 .gym-surface_routineExercises strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_routineExercises button { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: rgba(60,60,67,.48); }
@@ -12000,14 +12000,14 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_historyDetails > div > span { overflow: hidden; color: rgba(60,60,67,.56); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 .gym-surface_unitSwitch { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(118,118,128,.08); }
-.gym-surface_unitSwitch button { min-width: 37px; min-height: 30px; border: 0; border-radius: 8px; background: transparent; color: rgba(60,60,67,.58); font-size: 12px; font-weight: 720; }
+.gym-surface_unitSwitch button { min-width: 37px; min-height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 12px; font-weight: 720; }
 .gym-surface_unitSwitch button[data-active="true"] { background: var(--surface); color: var(--green); box-shadow: 0 2px 7px rgba(20,24,22,.06); }
 .gym-surface_weightEntry { grid-template-columns: minmax(0,1fr) 66px; }
 .gym-surface_weightChart { min-height: 104px; display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; padding: 9px 8px 7px; border-radius: 14px; background: rgba(10, 10, 10,.72); }
 .gym-surface_weightChart > div { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
 .gym-surface_weightChart > div > span { width: min(17px,70%); min-height: 8px; border-radius: 999px 999px 4px 4px; background: var(--green); }
 .gym-surface_weightChart small { color: rgba(60,60,67,.52); font-size: 12px; white-space: nowrap; }
-.gym-surface_prList > div { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(60,60,67,.08); }
+.gym-surface_prList > div { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--lifeos-panel-border); }
 .gym-surface_prList > div:last-child { border-bottom: 0; }
 .gym-surface_prList > div > span { min-width: 0; display: grid; gap: 2px; }
 .gym-surface_prList strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
@@ -12020,7 +12020,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_switch i { width: 21px; height: 21px; position: absolute; top: 2px; left: 2px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 4px rgba(20,24,22,.18); transition: transform 140ms ease; }
 .gym-surface_switch[data-on="true"] { background: var(--green); }
 .gym-surface_switch[data-on="true"] i { transform: translateX(18px); }
-.gym-surface_settingSelect { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid rgba(60,60,67,.08); color: var(--ink); font-size: 12px; font-weight: 650; }
+.gym-surface_settingSelect { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--lifeos-panel-border); color: var(--ink); font-size: 12px; font-weight: 650; }
 .gym-surface_settingSelect select { min-height: 36px; padding: 0 8px; border: 1px solid rgba(60,60,67,.1); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; }
 
 /* Active session */
@@ -12041,7 +12041,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_exerciseCard[data-superset="true"] { border-left: 3px solid color-mix(in srgb,var(--green) 72%,white); }
 .gym-surface_supersetTag { min-height: 25px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 0; color: var(--green); font-size: 12px; font-weight: 760; }
 
-.gym-surface_exerciseHeader { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid rgba(60,60,67,.08); }
+.gym-surface_exerciseHeader { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid var(--lifeos-panel-border); }
 .gym-surface_exerciseHeader > div { min-width: 0; display: flex; align-items: center; gap: 9px; }
 .gym-surface_exerciseHeader > div > span { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: color-mix(in srgb,var(--green) 9%, var(--paper)); color: var(--green); font-size: 12px; font-weight: 800; }
 .gym-surface_exerciseHeader > div > div { min-width: 0; display: grid; gap: 2px; }
@@ -12080,10 +12080,10 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 
 .gym-surface_quickSetTools { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 4px 0 2px; }
 .gym-surface_quickSetTools button { min-width: 0; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 730; }
-.gym-surface_quickSetTools button:nth-child(2) { color: rgba(60,60,67,.62); }
+.gym-surface_quickSetTools button:nth-child(2) { color: var(--ink-soft); }
 
 .gym-surface_addSet { width: calc(100% - 16px); min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; }
-.gym-surface_exerciseNotes { margin: 0 8px 8px; border-top: 1px solid rgba(60,60,67,.07); }
+.gym-surface_exerciseNotes { margin: 0 8px 8px; border-top: 1px solid var(--lifeos-panel-border); }
 .gym-surface_exerciseNotes summary { min-height: 38px; display: flex; align-items: center; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 650; list-style: none; }
 .gym-surface_exerciseNotes summary::-webkit-details-marker { display: none; }
 .gym-surface_exerciseNotes textarea,
@@ -12176,12 +12176,12 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-surface_picker > header strong,
 .gym-surface_actionTitle strong { overflow: hidden; font-size: 20px; font-weight: 760; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_picker > header button,
-.gym-surface_actionTitle button { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: rgba(118,118,128,.1); color: var(--ink); }
+.gym-surface_actionTitle button { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--lifeos-segment-background); color: var(--ink); }
 
-.gym-surface_search { min-height: 46px; display: grid; grid-template-columns: 20px minmax(0,1fr); align-items: center; gap: 6px; margin-bottom: 8px; padding: 0 10px; border-radius: 13px; background: rgba(118,118,128,.1); color: rgba(60,60,67,.48); }
+.gym-surface_search { min-height: 46px; display: grid; grid-template-columns: 20px minmax(0,1fr); align-items: center; gap: 6px; margin-bottom: 8px; padding: 0 10px; border-radius: 13px; background: var(--lifeos-segment-background); color: rgba(60,60,67,.48); }
 .gym-surface_search input { min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 16px; }
 .gym-surface_exerciseLibrary { min-height: 0; display: grid; align-content: start; overflow-y: auto; border-radius: 15px; background: var(--surface); -webkit-overflow-scrolling: touch; }
-.gym-surface_exerciseLibrary > button { width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border: 0; border-bottom: 1px solid rgba(60,60,67,.08); background: transparent; color: var(--ink); text-align: left; }
+.gym-surface_exerciseLibrary > button { width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border: 0; border-bottom: 1px solid var(--lifeos-panel-border); background: transparent; color: var(--ink); text-align: left; }
 .gym-surface_exerciseLibrary > button:last-child { border-bottom: 0; }
 .gym-surface_exerciseLibrary > button > span { min-width: 0; display: grid; gap: 2px; }
 .gym-surface_exerciseLibrary strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -12190,7 +12190,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-surface_createExercise { color: var(--green) !important; }
 
 .gym-surface_actionList { display: grid; overflow: hidden; border-radius: 16px; background: var(--surface); }
-.gym-surface_actionList button { width: 100%; min-height: 54px; display: grid; grid-template-columns: 28px minmax(0,1fr); align-items: center; gap: 9px; padding: 7px 13px; border: 0; border-bottom: 1px solid rgba(60,60,67,.08); background: transparent; color: var(--ink); text-align: left; }
+.gym-surface_actionList button { width: 100%; min-height: 54px; display: grid; grid-template-columns: 28px minmax(0,1fr); align-items: center; gap: 9px; padding: 7px 13px; border: 0; border-bottom: 1px solid var(--lifeos-panel-border); background: transparent; color: var(--ink); text-align: left; }
 .gym-surface_actionList button:last-child { border-bottom: 0; }
 .gym-surface_actionList button:disabled { opacity: .35; }
 .gym-surface_actionList button > svg { color: var(--green); }
@@ -15456,14 +15456,15 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   justify-content: space-between;
   gap: 12px;
   padding: 0 13px;
-  border-radius: 10px;
-  color: var(--ink);
+  border-radius: calc(var(--lifeos-segment-radius) - 3px);
+  color: var(--ink-soft);
   text-decoration: none;
 }
 
 .settings-workspace_sectionNav a:hover,
 .settings-workspace_sectionNav a:focus-visible {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
 }
 
 .settings-workspace_sectionNav a:focus-visible {
@@ -15472,8 +15473,8 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 .settings-workspace_sectionNav strong {
-  font-size: 12px;
-  font-weight: 680;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .settings-workspace_sectionNav span {
@@ -15505,7 +15506,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .settings-workspace_subsectionDivider {
   height: 1px;
   margin: 24px 0;
-  background: var(--native-divider, var(--line));
+  background: var(--lifeos-panel-border);
 }
 
 @media (min-width: 961px) {
@@ -18368,9 +18369,9 @@ body .workspace .simple-todo-view_view {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border: 1px solid color-mix(in srgb, var(--line-dark) 55%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: var(--lifeos-segment-radius);
+  background: var(--lifeos-segment-background);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.74), 0 5px 18px rgba(25,32,30,.045);
   backdrop-filter: blur(18px) saturate(145%);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
@@ -18378,7 +18379,7 @@ body .workspace .simple-todo-view_view {
 
 .week-view_controls button {
   min-width: 38px;
-  height: 38px;
+  min-height: var(--lifeos-segment-height);
   display: inline-grid;
   place-items: center;
   padding: 0 10px;
@@ -18416,9 +18417,9 @@ body .workspace .simple-todo-view_view {
   --week-time-width: 54px;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line-dark) 54%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--surface) 94%, var(--paper));
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: var(--lifeos-panel-radius);
+  background: var(--lifeos-panel-background);
   box-shadow: 0 14px 38px rgba(25,32,30,.055), inset 0 1px 0 rgba(255,255,255,.8);
 }
 
@@ -18441,7 +18442,7 @@ body .workspace .simple-todo-view_view {
   position: relative;
   z-index: 8;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  background: color-mix(in srgb, var(--surface) 91%, rgba(10, 10, 10,.7));
+  background: var(--lifeos-panel-background);
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
