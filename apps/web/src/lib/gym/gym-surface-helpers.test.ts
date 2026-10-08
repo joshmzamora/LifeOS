@@ -41,6 +41,7 @@ describe("Gym surface helpers", () => {
       startedAt: "2026-10-01T18:00:00.000Z",
       endedAt: "2026-10-01T19:00:00.000Z",
       restSeconds: 90,
+      notes: "",
       exercises: [{
         id: "exercise-log-1",
         exerciseId: "bench-press",

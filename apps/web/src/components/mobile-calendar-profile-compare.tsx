@@ -30,10 +30,6 @@ function formatRange(start: Date, end: Date): string {
   return `${startText}–${endText}`;
 }
 
-function isClass(event: DayEvent): boolean {
-  return event.category === "UT Dallas";
-}
-
 function sharedFreeWindows(profiles: ProfileId[], schedules: DaySchedules, date: Date): FreeWindow[] {
   if (profiles.length < 2) return [];
   const windowStart = new Date(date);

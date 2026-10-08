@@ -23,7 +23,6 @@ import {
 } from "@/lib/planning/upcoming-calendar-preferences";
 import {
   UPCOMING_FILTERS as FILTERS,
-  eventIsInCalendar,
   upcomingWeekTitle as weekTitle,
   type UpcomingFilterId as FilterId,
 } from "@/lib/planning/upcoming-calendar-presentation";

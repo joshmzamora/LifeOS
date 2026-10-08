@@ -1,7 +1,7 @@
 "use client";
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useEffect } from "react";
+import { Activity } from "react";
 import { TodoTaskActions } from "@/components/todo-task-actions";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
