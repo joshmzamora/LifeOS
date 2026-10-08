@@ -26,7 +26,6 @@ import {
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 import { ItemDetailsForm } from "./item-details-form";
 import { ItemProposalReview } from "./item-proposal-review";
-import styles from "./item-management.module.css";
 
 interface AddItemSheetProps {
   open: boolean;
@@ -272,7 +271,6 @@ export function AddItemSheet({
     }
   }
 
-  const currentEvent = kind === "event" ? editingEvent : null;
   const currentTask = kind === "task" ? editingTask : null;
   const busy = submitting || deleting || applying;
   const deleteLabel = editing?.title ?? `this ${kind}`;

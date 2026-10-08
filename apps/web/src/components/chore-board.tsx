@@ -12,7 +12,6 @@ import {
   choreMeta,
   choreTaskInput as taskInput,
   isChore,
-  isChoreDueNow as isDueNow,
   nextChoreDue as nextDue,
   type ChoreAssignee,
   type ChoreFrequency,

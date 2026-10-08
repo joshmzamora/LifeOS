@@ -57,7 +57,7 @@ interface GymActiveWorkoutViewProps {
   onWorkoutNotes(notes: string): void;
   onRestAdjust(seconds: number): void;
   onSkipRest(): void;
-  exerciseTarget: unknown;
+  exerciseTarget: boolean;
   exerciseQuery: string;
   filteredExercises: GymExerciseDefinition[];
   onExerciseQuery(value: string): void;

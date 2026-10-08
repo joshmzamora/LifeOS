@@ -14,7 +14,6 @@ import {
   PROFILE_LABELS,
   addDays,
   startOfDay,
-  type DayEvent,
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";
 import { useCalendarProfileCompare } from "@/lib/hooks/use-calendar-profile-compare";

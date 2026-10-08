@@ -1,7 +1,5 @@
 "use client";
 import {
-  ChevronRight,
-  Dumbbell,
   MapPin,
   X,
 } from "lucide-react";
@@ -636,7 +634,7 @@ export function GymSurface({
           restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) + seconds * 1_000),
         }))}
         onSkipRest={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}
-        exerciseTarget={exerciseTarget}
+        exerciseTarget={Boolean(exerciseTarget)}
         exerciseQuery={exerciseQuery}
         filteredExercises={filteredExercises}
         onExerciseQuery={setExerciseQuery}
