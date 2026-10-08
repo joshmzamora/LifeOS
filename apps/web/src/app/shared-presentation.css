@@ -5,14 +5,61 @@
 /* Shared product presentation. Geometry for timed events stays in week-view. */
 :root {
   --display: var(--sans);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --shadow: none;
   --lifeos-sidebar-width: 196px;
   --lifeos-page-gutter: clamp(20px, 2.5vw, 36px);
   --lifeos-content-width: 1280px;
-  --lifeos-title-size: 30px;
+  --lifeos-title-size: 28px;
   --lifeos-control-height: 44px;
-  --lifeos-radius: 12px;
+  --lifeos-radius: 8px;
   --lifeos-on-accent: #000;
+}
+
+.unified-section-header {
+  width: min(100%, 1080px);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.unified-section-header span {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.unified-section-header h1 {
+  margin: 7px 0 5px;
+  font-family: var(--display);
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 600;
+  letter-spacing: -.045em;
+  line-height: .98;
+}
+
+.unified-section-header p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.unified-campus-view,
+.unified-more-view {
+  width: min(100%, 1120px);
+}
+
+.unified-more-view > .view,
+.unified-more-view > section {
+  width: 100%;
 }
 
 /* One rhythm across primary and secondary tools. Keep platform navigation and
@@ -188,9 +235,6 @@ body .workspace :is(.hours-controls, .dhw-menu-tools) > label:focus-within {
 
 body .workspace :is(.hours-controls, .dhw-menu-tools) input:focus-visible {
   outline: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
 }
 
 @media (min-width: 721px) {
@@ -1439,7 +1483,9 @@ body .workspace .week-view [class*="dayTab"][data-selected="true"] { background:
 body .workspace .week-view [class*="timedEvent"] { border-radius: 6px; border-top: 0; border-right: 0; border-bottom: 0; }
 body .workspace .week-view [class*="timedEvent"]:hover { filter: brightness(.97); outline: 1px solid var(--calendar-color); outline-offset: -1px; }
 body .workspace .unified-more-list { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
-body .workspace .unified-more-list > button { margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 18px; background: var(--surface); }
+body .workspace .unified-more-list > button { margin: 0; min-height: 72px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; background: transparent; box-shadow: none; }
+body .workspace .unified-more-list > button strong { font-size: 17px; }
+body .workspace .unified-more-list > button small { font-size: 12px; line-height: 1.4; }
 body .workspace .unified-more-list > button:last-child { border-bottom: 0; }
 body .workspace .unified-more-list > button:hover { background: var(--paper); }
 body .add-sheet { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 80px #00000024; }
@@ -1499,13 +1545,6 @@ body .workspace :is(.view, .utd-campus-content, .rcw-panel, .utd-hours-panel, .d
 /* -------------------------------------------------------------------------- */
 
 /* Shared LifeOS presentation. Breakpoints change layout, never palette or control identity. */
-:root {
-  --lifeos-title-size: 28px;
-  --lifeos-control-height: 44px;
-  --lifeos-radius: 8px;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --display: var(--sans);
-}
 html body .workspace {
   font-family: var(--sans);
   background: var(--paper) !important;
@@ -1735,9 +1774,6 @@ html body .workspace [data-roommates-view="true"] [class*="composer"] > * {
 html body .workspace [data-roommates-view="true"] [class*="composer"] > input {
   grid-column: 1 / -1;
 }
-body .workspace .unified-more-list > button { min-height: 72px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
-body .workspace .unified-more-list > button strong { font-size: 17px; }
-body .workspace .unified-more-list > button small { font-size: 12px; line-height: 1.4; }
 body .workspace .add-sheet .form-actions > button { min-height: 48px; border-radius: 12px; }
 
 /* Desktop is a working canvas, not a centered phone column. */

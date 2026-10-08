@@ -29,6 +29,8 @@
   /* ------------------------------------------------------------------- */
 
   html[data-lifeos-desktop-web="true"] .sidebar {
+    overflow-y: auto;
+    overscroll-behavior: contain;
     width: 248px;
     padding: 18px 14px 16px;
     border-right: 1px solid var(--lifeos-desktop-border);
@@ -61,6 +63,8 @@
   }
 
   html[data-lifeos-desktop-web="true"] .sidebar > .primary-nav {
+    flex: 0 0 auto;
+    margin-bottom: 16px;
     width: 100%;
     align-self: stretch;
     order: 2;
@@ -83,6 +87,10 @@
     transition: background 120ms ease, color 120ms ease, transform 100ms ease;
   }
 
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] {
+    margin-top: 0;
+  }
+
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item:hover {
     background: var(--lifeos-desktop-fill);
     color: var(--ink);
@@ -98,6 +106,7 @@
   }
 
   html[data-lifeos-desktop-web="true"] .local-note {
+    flex: 0 0 auto;
     order: 4;
     margin: auto 8px 0;
     padding-top: 14px;
@@ -797,7 +806,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 @media (min-width: 900px) {
   /*
    * Final monitor-scale refinement. This file is the last desktop layer in
-   * lifeos-ui.css, so it owns PC density, hierarchy, and interaction polish.
+   * desktop-web.css, so it owns PC density, hierarchy, and interaction polish.
    */
   html[data-lifeos-desktop-web="true"] {
     --lifeos-desktop-content: 1280px;

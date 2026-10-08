@@ -1,4 +1,35 @@
 /* Embedded UTD panels inherit the LifeOS workspace instead of standalone-shell geometry. */
+
+/*
+ * UTD owns one scroll surface: the active tab body. The workspace and embedded
+ * shells stay fixed to the viewport so wheel, trackpad, touch, and keyboard
+ * scrolling all target the same predictable container.
+ */
+.app-shell[data-active-view="utd"] .workspace {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell[data-active-view="utd"] .unified-campus-view,
+.app-shell[data-active-view="utd"] .utd-campus-shell[data-embedded="true"],
+.app-shell[data-active-view="utd"] .utd-campus-shell[data-embedded="true"] .utd-campus-main,
+.app-shell[data-active-view="utd"] .utd-campus-shell[data-embedded="true"] .utd-campus-content {
+  min-height: 0;
+}
+
+.app-shell[data-active-view="utd"] .unified-campus-view {
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .app-shell[data-active-view="utd"] .workspace {
+    -webkit-overflow-scrolling: auto;
+  }
+}
+
 .utd-campus-shell[data-embedded="true"] {
   min-height: 0;
   background: transparent;

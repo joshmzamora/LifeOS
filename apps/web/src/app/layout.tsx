@@ -6,7 +6,6 @@ import { NativeSheetGestures } from "@/components/native-sheet-gestures";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
 import "./globals.css";
-import "./lifeos-ui.css";
 
 const APPEARANCE_INIT = `(() => {
   try {
