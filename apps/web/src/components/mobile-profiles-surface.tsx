@@ -30,7 +30,7 @@ export function MobileProfilesSurface() {
   return (
     <main className={styles.surface} aria-label="Profiles">
       <header className={styles.header}>
-        <div><span>LifeOS</span><h1>Profiles</h1></div>
+        <div><span>LifeOS</span><h1 className="lifeos-page-title">Profiles</h1></div>
         <div className={styles.headerActions}>
           <UserRound aria-hidden="true" size={27} />
           <button type="button" aria-label="Close profiles" onClick={() => window.dispatchEvent(new Event("lifeos:close-profiles"))}><X size={18} /></button>

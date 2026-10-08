@@ -14,6 +14,7 @@ describe("responsive Settings layout", () => {
     expect(css).toContain(".settings-workspace_settingsGrid {");
     expect(css).toContain("grid-template-columns: minmax(0, 2fr) minmax(400px, 0.9fr);");
     expect(css).toContain(".settings-workspace_calendarSection {");
+    expect(css).toContain("@media (min-width: 1200px)");
     expect(css).toContain("position: sticky;");
   });
 
@@ -24,6 +25,39 @@ describe("responsive Settings layout", () => {
     expect(css).toContain(".settings-workspace_sectionNav a {");
     expect(css).toContain("min-height: 44px;");
     expect(css).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("keeps medium desktop Settings in one column to avoid cramped controls", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* ===== settings-workspace component");
+    const end = css.indexOf("/* ===== simple-todo-view component", start);
+    const settingsCss = css.slice(start, end);
+    const wide = settingsCss.indexOf("@media (min-width: 1200px)");
+    const tablet = settingsCss.indexOf("@media (max-width: 960px)");
+
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    expect(wide).toBeGreaterThan(-1);
+    expect(tablet).toBeGreaterThan(wide);
+    expect(settingsCss.slice(0, wide)).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(settingsCss.slice(0, wide)).not.toContain("minmax(400px, 0.9fr)");
+    expect(settingsCss.slice(wide, tablet)).toContain("grid-template-columns: minmax(0, 2fr) minmax(400px, 0.9fr);");
+  });
+
+  it("scrolls the actual section headings below the sticky glass bar and marks targeted sections", () => {
+    const component = read("./settings-view.tsx");
+    const css = read("../app/lifeos.css");
+    const section = css.slice(css.indexOf("/* ===== settings-workspace component"), css.indexOf("/* ===== simple-todo-view component"));
+
+    for (const sectionId of ["appearance-settings", "routine-settings", "calendar-settings"]) {
+      expect(component).toContain(`href="#${sectionId}"`);
+      expect(component).toContain(`id="${sectionId}"`);
+      expect(section).toContain(`#${sectionId}:target`);
+      expect(section).toContain(`a[href="#${sectionId}"]`);
+    }
+    expect(section).toContain("scroll-margin-top: 86px;");
+    expect(section).toContain("background: var(--lifeos-segment-selected);");
+    expect(section).toContain("@media (prefers-reduced-transparency: reduce)");
   });
 
   it("uses shared segmented colors and radii for Settings section links", () => {
