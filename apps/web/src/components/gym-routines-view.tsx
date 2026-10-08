@@ -2,7 +2,7 @@
 
 import { ChevronDown, Dumbbell, Plus, Settings2, Trash2, X } from "lucide-react";
 import type { GymExerciseDefinition, GymRoutine, GymState } from "@/lib/gym/gym-model";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymRoutinesViewProps {
   state: GymState;

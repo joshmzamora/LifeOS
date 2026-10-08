@@ -5,7 +5,7 @@ import { formatTime } from "@/lib/dates/calendar";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { UpcomingFilter } from "@/lib/planning/week-view-presentation";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
-import styles from "./week-view.module.css";
+import { weekViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface WeekDiscoveryPanelProps {
   filter: UpcomingFilter;

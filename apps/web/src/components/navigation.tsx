@@ -1,7 +1,7 @@
 "use client";
 
 import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
-import styles from "./navigation-simple.module.css";
+import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
 export type AppView =
   | "week"

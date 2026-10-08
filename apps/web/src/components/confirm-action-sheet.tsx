@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import styles from "./confirm-action-sheet.module.css";
+import { confirmActionSheetStyles as styles } from "@/components/lifeos-style-classes";
 
 interface ConfirmActionSheetProps {
   open: boolean;

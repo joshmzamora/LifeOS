@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { submitTodoDraft, todoDraftTitles } from "@/lib/todos/todo-draft";
-import styles from "./simple-todo-view.module.css";
+import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface TodoTaskComposerProps {
   label: string;

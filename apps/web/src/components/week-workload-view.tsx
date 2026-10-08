@@ -3,7 +3,7 @@
 import { isSameLocalDay } from "@/lib/dates/calendar";
 import { hoursLabel } from "@/lib/planning/week-view-presentation";
 import type { WeekWorkloadSummary } from "@/lib/planning/week-mode";
-import styles from "./week-workload.module.css";
+import { weekWorkloadStyles as styles } from "@/components/lifeos-style-classes";
 
 interface WeekWorkloadViewProps {
   workload: WeekWorkloadSummary;

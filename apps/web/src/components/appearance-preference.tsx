@@ -10,7 +10,7 @@ import {
   saveAppearance,
   type LifeOSAppearance,
 } from "@/lib/preferences/appearance";
-import styles from "./appearance-preference.module.css";
+import { appearancePreferenceStyles as styles } from "@/components/lifeos-style-classes";
 
 const OPTIONS: Array<{
   value: LifeOSAppearance;

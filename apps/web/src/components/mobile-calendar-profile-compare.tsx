@@ -14,7 +14,7 @@ import {
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";
 import { useCalendarProfileCompare } from "@/lib/hooks/use-calendar-profile-compare";
-import styles from "./mobile-calendar-profile-compare.module.css";
+import { mobileCalendarProfileCompareStyles as styles } from "@/components/lifeos-style-classes";
 
 type FreeWindow = { start: Date; end: Date };
 

@@ -14,7 +14,7 @@ import {
   upcomingEventTime as eventTime,
   upcomingSourceLabel as sourceLabel,
 } from "@/lib/planning/upcoming-calendar-presentation";
-import styles from "./upcoming-calendar-view.module.css";
+import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface UpcomingDaySheetProps {
   date: Date;

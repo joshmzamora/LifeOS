@@ -18,7 +18,7 @@ import {
 import { useSimpleTodoTaskCreation } from "@/lib/todos/use-simple-todo-task-creation";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
 import { useSimpleTodoTaskActions } from "@/lib/todos/use-simple-todo-task-actions";
-import styles from "./simple-todo-view.module.css";
+import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;

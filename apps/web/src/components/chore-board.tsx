@@ -21,7 +21,7 @@ import {
 } from "@/lib/todos/chore-model";
 import { useChoreAlerts } from "@/lib/todos/use-chore-alerts";
 import { ChoreSections } from "./chore-sections";
-import styles from "./chore-board.module.css";
+import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 
 interface ChoreBoardProps {
   tasks: Task[];

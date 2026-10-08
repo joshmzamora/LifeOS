@@ -18,7 +18,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymActiveExerciseCardProps {
   exercise: GymWorkoutExercise;

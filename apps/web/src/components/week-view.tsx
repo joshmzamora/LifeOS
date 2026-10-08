@@ -38,7 +38,7 @@ import { WeekEventPreviewSheet, WeekUpcomingPreviewSheet } from "./week-preview-
 import { WeekTaskPanel, type WeekTaskPanelFilter } from "./week-task-panel";
 import { WeekViewToolbar } from "./week-view-toolbar";
 import { WeekWorkloadView } from "./week-workload-view";
-import weekStyles from "./week-view.module.css";
+import { weekViewStyles as weekStyles } from "@/components/lifeos-style-classes";
 
 interface WeekViewProps {
   data: LifeOSSnapshot;

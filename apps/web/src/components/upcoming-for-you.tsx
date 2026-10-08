@@ -10,7 +10,7 @@ import {
   upcomingSourceLabel as sourceLabel,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import type { UpcomingModeSharedProps } from "./upcoming-calendar-mode-types";
-import styles from "./upcoming-calendar-view.module.css";
+import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface UpcomingForYouProps extends UpcomingModeSharedProps {
   filteredCount: number;

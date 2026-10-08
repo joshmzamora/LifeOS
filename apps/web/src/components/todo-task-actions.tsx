@@ -4,7 +4,7 @@ import type { Task } from "@lifeos/core";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { TodoList } from "@/lib/todos/simple-todo-model";
-import styles from "./simple-todo-view.module.css";
+import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface TodoTaskActionsProps {
   task: Task;

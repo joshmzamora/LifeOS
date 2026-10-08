@@ -21,7 +21,7 @@ import {
   plateBreakdown,
   roundWeight,
 } from "@/lib/gym/gym-surface-helpers";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymExercisePickerProps {
   query: string;

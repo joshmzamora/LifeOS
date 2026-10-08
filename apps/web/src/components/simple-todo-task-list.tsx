@@ -8,7 +8,7 @@ import {
   todoDueTime,
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
-import styles from "./simple-todo-view.module.css";
+import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
 function dueLabel(task: Task): string | null {
   const dueAt = todoDueTime(task);

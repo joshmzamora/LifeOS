@@ -20,8 +20,7 @@ import {
   weekRangeLabel,
   weekTitle,
 } from "@/lib/planning/week-view-presentation";
-import weekStyles from "./week-view.module.css";
-import workloadStyles from "./week-workload.module.css";
+import { weekViewStyles as weekStyles, weekWorkloadStyles as workloadStyles } from "@/components/lifeos-style-classes";
 
 type CalendarScale = "week" | "month";
 type PhoneCalendarView = "agenda" | "timeline";

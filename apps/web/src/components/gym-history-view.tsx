@@ -11,7 +11,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { setType } from "@/lib/gym/gym-surface-helpers";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHistoryViewProps {
   state: GymState;

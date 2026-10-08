@@ -29,7 +29,7 @@ import {
   type WeekEntry,
 } from "@/lib/planning/week-view-data";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
-import styles from "./week-view.module.css";
+import { weekViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface SlotDraft {
   dayKey: string;

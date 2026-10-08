@@ -20,7 +20,7 @@ import type {
 } from "react";
 import { GymActiveExerciseCard } from "@/components/gym-active-exercise-card";
 import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 type PlateCalc = { exerciseId: string; setId: string; target: number; bar: number };
 

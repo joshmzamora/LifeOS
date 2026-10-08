@@ -8,7 +8,7 @@ import { isAllDayLike } from "@/lib/planning/week-calendar-layout";
 import { isClassEvent, type CalendarEventEntry, type WeekEntry } from "@/lib/planning/week-view-data";
 import { sessionStatusLabel } from "@/lib/planning/week-view-presentation";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
-import styles from "./week-view.module.css";
+import { weekViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface WeekDayAgendaProps {
   selectedDay: Date;

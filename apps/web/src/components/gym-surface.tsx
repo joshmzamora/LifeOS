@@ -44,7 +44,7 @@ import {
   roundWeight,
   setType,
 } from "@/lib/gym/gym-surface-helpers";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };

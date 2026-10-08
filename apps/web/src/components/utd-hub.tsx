@@ -4,7 +4,7 @@ import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profil
 import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
 import { Activity, useId, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import styles from "./utd-hub.module.css";
+import { utdHubStyles as styles } from "@/components/lifeos-style-classes";
 
 const UtdCampusPanel = dynamic(() => import("./utd-campus-panel").then((module) => module.UtdCampusPanel));
 

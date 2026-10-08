@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { OutlookIcsImport } from "./outlook-ics-import";
-import styles from "./calendar-feed-settings.module.css";
+import { calendarFeedSettingsStyles as styles } from "@/components/lifeos-style-classes";
 
 interface DisabledCalendarFeed {
   enabled: false;

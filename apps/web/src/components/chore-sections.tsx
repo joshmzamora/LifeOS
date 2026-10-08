@@ -17,7 +17,7 @@ import {
   type ChoreMeta,
   type ChoreScope,
 } from "@/lib/todos/chore-model";
-import styles from "./chore-board.module.css";
+import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 
 interface ChoreSectionsProps {
   personalChores: Task[];

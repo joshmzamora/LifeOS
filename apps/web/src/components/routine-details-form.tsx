@@ -9,7 +9,7 @@ import {
   draftStrings,
   type FormDraft,
 } from "@/lib/pwa/editor-recovery";
-import styles from "./routine-management.module.css";
+import { routineManagementStyles as styles } from "@/components/lifeos-style-classes";
 
 const DAYS = [
   { value: 0, short: "Sun", long: "Sunday" },

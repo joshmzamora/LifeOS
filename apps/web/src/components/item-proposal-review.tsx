@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { MouseEvent } from "react";
 import { draftString, type FormDraft } from "@/lib/pwa/editor-recovery";
-import styles from "./item-management.module.css";
+import { itemManagementStyles as styles } from "@/components/lifeos-style-classes";
 
 const QUICK_ESTIMATES = [15, 30, 60] as const;
 

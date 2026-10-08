@@ -2,7 +2,7 @@
 
 import type { LifeChangeProposal } from "@lifeos/commands";
 import { ArrowLeft, Repeat2, ShieldCheck, X } from "lucide-react";
-import styles from "./routine-management.module.css";
+import { routineManagementStyles as styles } from "@/components/lifeos-style-classes";
 
 interface RoutineProposalReviewProps {
   proposal: LifeChangeProposal;

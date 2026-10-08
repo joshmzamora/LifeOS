@@ -3,7 +3,7 @@
 import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isAppleMobileDevice } from "@/lib/pwa/ios-install";
-import styles from "./ios-install-prompt.module.css";
+import { iosInstallPromptStyles as styles } from "@/components/lifeos-style-classes";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;

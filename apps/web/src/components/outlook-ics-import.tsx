@@ -16,7 +16,7 @@ import {
 } from "@/lib/integrations/calendar-feed/ics-import";
 import type { EventInput } from "@/lib/items/item-operations";
 import { getWorkspaceId } from "@/lib/storage/workspace";
-import styles from "./calendar-feed-settings.module.css";
+import { calendarFeedSettingsStyles as styles } from "@/components/lifeos-style-classes";
 
 type ImportAction = "create" | "update" | "skip";
 

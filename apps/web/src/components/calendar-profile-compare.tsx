@@ -17,7 +17,7 @@ import {
   type ProfileId,
 } from "@/lib/planning/calendar-profile-compare-data";
 import { useCalendarProfileCompare } from "@/lib/hooks/use-calendar-profile-compare";
-import styles from "./calendar-profile-compare.module.css";
+import { calendarProfileCompareStyles as styles } from "@/components/lifeos-style-classes";
 
 const PIXELS_PER_MINUTE = 1.05;
 

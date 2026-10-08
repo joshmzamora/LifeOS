@@ -3,7 +3,7 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { ArrowRight, Check, ListTodo, Plus } from "lucide-react";
 import { taskCalendarLabel } from "@/lib/planning/week-view-presentation";
-import styles from "./week-view.module.css";
+import { weekViewStyles as styles } from "@/components/lifeos-style-classes";
 
 export type WeekTaskPanelFilter = "selected" | "overdue" | "unscheduled";
 

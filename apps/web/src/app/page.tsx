@@ -1,12 +1,3 @@
-import "./trackers.css";
-import "./utd-campus.css";
-import "./shared-presentation.css";
-import "./mobile-core.css";
-import "./mobile-interactions.css";
-import "./mobile-ios-system.css";
-import "./desktop-web.css";
-import "./desktop-calendar-outlook-final.css";
-import "./dark-theme.css";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";

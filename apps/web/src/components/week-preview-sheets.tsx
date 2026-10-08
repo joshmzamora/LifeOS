@@ -14,7 +14,7 @@ import {
   taskClassTitle,
 } from "@/lib/planning/week-view-presentation";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
-import styles from "./week-view.module.css";
+import { weekViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface WeekUpcomingPreviewSheetProps {
   event: UtdEventCandidate;

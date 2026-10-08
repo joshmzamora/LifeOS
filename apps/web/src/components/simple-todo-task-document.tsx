@@ -8,7 +8,7 @@ import {
   SimpleTodoTaskList,
   type SimpleTodoTaskListProps,
 } from "@/components/simple-todo-task-list";
-import styles from "./simple-todo-view.module.css";
+import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
 type TaskListSharedProps = Omit<SimpleTodoTaskListProps, "items" | "list">;
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { LIFEOS_CORE_NAVIGATE_EVENT } from "./navigation";
-import styles from "./calendar-kind-switcher.module.css";
+import { calendarKindSwitcherStyles as styles } from "@/components/lifeos-style-classes";
 
 const TARGET_SELECTOR = '[data-week-calendar="true"] .week-header > div:first-child';
 

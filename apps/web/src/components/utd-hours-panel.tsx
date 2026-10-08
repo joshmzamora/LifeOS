@@ -11,7 +11,7 @@ import {
 import { matchesCampusPlace } from "@/lib/integrations/utd/place-search";
 import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
 import { UtdCampusLoadingRows } from "@/components/utd-campus-loading";
-import discovery from "./utd-discovery.module.css";
+import { utdDiscoveryStyles as discovery } from "@/components/lifeos-style-classes";
 
 const UREC_URL = "https://urec.utdallas.edu/";
 const UTD_DINING_URL = "https://services.utdallas.edu/dining/";

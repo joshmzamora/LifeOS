@@ -3,7 +3,7 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import styles from "./calendar-visibility-controls.module.css";
+import { calendarVisibilityControlsStyles as styles } from "@/components/lifeos-style-classes";
 
 type CalendarFilter = "all" | "classes" | "events" | "work" | "tasks";
 

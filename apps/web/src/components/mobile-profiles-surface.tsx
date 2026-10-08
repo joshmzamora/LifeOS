@@ -7,7 +7,7 @@ import {
   storedWorkspace,
   useMobileProfilesSurface,
 } from "@/lib/hooks/use-mobile-profiles-surface";
-import styles from "./mobile-profiles-surface.module.css";
+import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 export function MobileProfilesSurface() {
   const profiles = useMobileProfilesSurface();

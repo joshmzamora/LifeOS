@@ -12,7 +12,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import type { GymView } from "@/components/gym-dashboard-views";
-import styles from "./gym-surface.module.css";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHomeViewProps {
   state: GymState;

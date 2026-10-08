@@ -9,7 +9,7 @@ import { ChoreBoard } from "@/components/chore-board";
 import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
-import styles from "./roommates-view.module.css";
+import { roommatesViewStyles as styles } from "@/components/lifeos-style-classes";
 
 type RoommatesTab = "chores" | "compare";
 const TAB_STORAGE_KEY = "lifeos.roommates.tab.v1";

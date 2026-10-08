@@ -31,7 +31,7 @@ import { UpcomingAgenda } from "./upcoming-agenda";
 import { UpcomingForYou } from "./upcoming-for-you";
 import { UpcomingWeekGrid } from "./upcoming-week-grid";
 import { UpcomingDaySheet, UpcomingDetailSheet, UpcomingOverflowSheet } from "./upcoming-calendar-sheets";
-import styles from "./upcoming-calendar-view.module.css";
+import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface UpcomingCalendarViewProps {
   anchorDate: Date;
