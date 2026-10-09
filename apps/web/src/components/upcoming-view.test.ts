@@ -3,10 +3,22 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readUpcomingCalendarViewSource(): string {
+  return [
+    "./upcoming-calendar-view.tsx",
+    "./upcoming-calendar-sheets.tsx",
+    "./upcoming-for-you.tsx",
+    "./upcoming-week-grid.tsx",
+    "./upcoming-agenda.tsx",
+    "../lib/planning/use-upcoming-calendar-data.ts",
+  ].map(read).join("\n");
+}
+
 describe("Upcoming calendar view", () => {
   it("keeps Upcoming as a separate discovery calendar under Calendar", () => {
     const view = read("./upcoming-view.tsx");
-    const calendar = read("./upcoming-calendar-view.tsx");
+    const calendar = readUpcomingCalendarViewSource();
     const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const navigation = read("./navigation.tsx");
     const utdHub = read("./utd-hub.tsx");
@@ -24,7 +36,7 @@ describe("Upcoming calendar view", () => {
   });
 
   it("uses a decision-first information architecture for dense discovery", () => {
-    const calendar = read("./upcoming-calendar-view.tsx");
+    const calendar = readUpcomingCalendarViewSource();
     const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const preferences = read("../lib/planning/upcoming-calendar-preferences.ts");
     const css = read("../app/lifeos.css");
@@ -50,7 +62,7 @@ describe("Upcoming calendar view", () => {
   });
 
   it("progressively discloses secondary category controls", () => {
-    const calendar = read("./upcoming-calendar-view.tsx");
+    const calendar = readUpcomingCalendarViewSource();
     const css = read("../app/lifeos.css");
 
     expect(calendar).toContain("filtersOpen");
@@ -71,7 +83,7 @@ describe("Upcoming calendar view", () => {
   });
 
   it("loads AI-ingested discovery events separately from My Calendar with batched availability", () => {
-    const calendar = read("./upcoming-calendar-view.tsx");
+    const calendar = readUpcomingCalendarViewSource();
     const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const route = read("../app/api/upcoming/events/route.ts");
     const worker = read("../worker/lifeos-user-with-calendar-feed.ts");
@@ -88,7 +100,7 @@ describe("Upcoming calendar view", () => {
   });
 
   it("checks and batches real schedule availability for discovery filtering", () => {
-    const calendar = read("./upcoming-calendar-view.tsx");
+    const calendar = readUpcomingCalendarViewSource();
     const availabilityRoute = read("../app/api/calendar/availability/route.ts");
     const availability = read("../lib/planning/calendar-availability.ts");
 

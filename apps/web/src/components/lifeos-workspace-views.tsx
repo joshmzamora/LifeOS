@@ -79,7 +79,7 @@ export function LifeOSWorkspaceViews({
       {navigationReady && (activeView === "week" || visited.has("week")) && (
         <Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
-            data={store.data}
+            data={{ ...store.data, tasks: sharedTodos.tasks }}
             anchorDate={weekAnchor}
             selectedDate={selectedDate}
             onChangeAnchor={onChangeWeekAnchor}
@@ -91,7 +91,7 @@ export function LifeOSWorkspaceViews({
             onOpenTasks={() => onChangeView("todo")}
             onEditEvent={onEditEvent}
             onEditTask={onEditTask}
-            onToggleTask={(id) => onApplyTrackedMutation(() => store.toggleTask(id), "LifeOS couldn’t update that task.")}
+            onToggleTask={async (id) => { const task = sharedTodos.tasks.find(item => item.id === id); if (task) await sharedTodos.mutate("update", id, { completed: !task.completed }); }}
             onDeleteEvent={(id) => onApplyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
             onRescheduleEvent={onRescheduleEvent}
             preferences={preferences}
@@ -107,7 +107,7 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} />
+          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} />
         </Activity>
       )}
 
@@ -128,6 +128,8 @@ export function LifeOSWorkspaceViews({
           <LifeOSMoreView
             onUpcoming={() => onChangeView("upcoming")}
             onSettings={() => onChangeView("settings")}
+            onRoommates={() => onChangeView("roommates")}
+            onTrack={() => { onChangeView("todo"); requestAnimationFrame(() => window.dispatchEvent(new Event("lifeos:open-track"))); }}
           />
         </Activity>
       )}

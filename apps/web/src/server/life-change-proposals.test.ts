@@ -616,3 +616,44 @@ describe("WorkSession proposal pipeline", () => {
     expect(store.getSnapshot()).toEqual(emptySnapshot());
   });
 });
+
+describe("schedule one existing task", () => {
+  it("reserves full remaining effort around committed routines without creating other routine work", async () => {
+    const snapshot = emptySnapshot();
+    snapshot.tasks = [task("target", { due: "2026-08-12T19:00:00Z" })];
+    const protectedRoutine: Routine = { id: "routine", title: "Reserved routine", active: true, daysOfWeek: [1], estimatedMinutes: 60, preferredWindow: { start: "13:00", end: "14:00" }, schedulingType: "fixed", createdAt: RECEIVED_AT, updatedAt: RECEIVED_AT, planned: [{ blockId: "reserved", start: "2026-08-10T13:00:00Z", end: "2026-08-10T14:00:00Z", planFingerprint: "existing", appliedAt: RECEIVED_AT }] };
+    snapshot.routines = [protectedRoutine];
+    const store = new MemoryProposalStore(snapshot);
+    const { proposal } = await createLifeChangeProposal({ command: command("full-reservation", { kind: "schedule_task", taskId: "target", window: WINDOW, rules: RULES }) }, store);
+    const blocks = proposal.preview!.schedule.blocks;
+    expect(blocks.reduce((sum, block) => sum + (Date.parse(block.end) - Date.parse(block.start)) / 60_000, 0)).toBe(60);
+    expect(blocks.every(block => Date.parse(block.start) >= Date.parse("2026-08-10T14:00:00Z"))).toBe(true);
+    await applyLifeChangeProposal(proposal.id, store);
+    expect(store.snapshot.routines).toEqual(snapshot.routines);
+  });
+  it("reserves time under the original identity without changing other tasks, sessions or events", async () => {
+    const snapshot = emptySnapshot();
+    snapshot.tasks = [task("target"), task("unrelated")];
+    snapshot.events = [fixedEvent()];
+    snapshot.workSessions = [session("other", "unrelated")];
+    const store = new MemoryProposalStore(snapshot);
+    const record = await createLifeChangeProposal({ command: command("reserve-existing", { kind: "schedule_task", taskId: "target", window: WINDOW, rules: RULES }) }, store);
+    const proposal = record.proposal;
+    expect(proposal.status).toBe("ready_for_review");
+    expect(proposal.preview?.schedule.blocks.length).toBeGreaterThan(0);
+    expect(proposal.mutations.every(change => change.entityType === "workSession" && (change.after as WorkSession).taskId === "target")).toBe(true);
+    await applyLifeChangeProposal(proposal.id, store, { now: () => new Date(APPLIED_AT) });
+    expect(store.snapshot.tasks).toEqual(snapshot.tasks);
+    expect(store.snapshot.events).toEqual(snapshot.events);
+    expect(store.snapshot.workSessions.find(item => item.id === "other")).toEqual(snapshot.workSessions[0]);
+    const retry = await createLifeChangeProposal({ command: command("reserve-again", { kind: "schedule_task", taskId: "target", window: WINDOW, rules: RULES }) }, store);
+    expect(retry.proposal.preview?.schedule.blocks).toHaveLength(0);
+  });
+  it("asks for an estimate and rejects completed tasks", async () => {
+    const snapshot = emptySnapshot(); snapshot.tasks = [task("no-estimate", { estimatedMinutes: undefined }), task("done", { completed: true })];
+    const store = new MemoryProposalStore(snapshot);
+    const missing = await createLifeChangeProposal({ command: command("needs-duration", { kind: "schedule_task", taskId: "no-estimate", window: WINDOW, rules: RULES }) }, store);
+    expect(missing.proposal.status).toBe("needs_clarification");
+    await expect(createLifeChangeProposal({ command: command("already-done", { kind: "schedule_task", taskId: "done", window: WINDOW, rules: RULES }) }, store)).rejects.toThrow("Reopen this task");
+  });
+});

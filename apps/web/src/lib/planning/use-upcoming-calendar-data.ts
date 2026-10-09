@@ -1,7 +1,7 @@
 "use client";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getWeekDays } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
@@ -51,7 +51,7 @@ export function useUpcomingCalendarData({
   const [loading, setLoading] = useState(!initialResponse);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const days = getWeekDays(anchorDate, weekStartsOn);
+  const days = useMemo(() => getWeekDays(anchorDate, weekStartsOn), [anchorDate, weekStartsOn]);
 
   const loadAiEvents = useCallback(async (): Promise<UtdEventCandidate[]> => {
     const result = await fetch("/api/upcoming/events", {
@@ -161,7 +161,7 @@ export function useUpcomingCalendarData({
       });
 
     return () => { active = false; };
-  }, [aiEvents, anchorDate, calendarEvents, response, weekStartsOn]);
+  }, [aiEvents, calendarEvents, days, response]);
 
   useEffect(() => {
     const selectedAdded = selected ? eventIsInCalendar(selected, calendarEvents) : false;

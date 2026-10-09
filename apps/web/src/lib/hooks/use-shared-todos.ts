@@ -7,7 +7,6 @@ import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { TODO_PROFILE_HEADER } from "@/lib/storage/profile-todos-routing";
-import { TODO_LEGACY_ID_PREFIX } from "@/lib/todos/simple-todo-model";
 import {
   TODO_QUEUE_STORAGE_PREFIX,
   hasTodoImportMarker,
@@ -52,7 +51,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     return scopeRef.current;
   }, [getStorage]);
   const base = useRef<TodoSnapshot>({ revision: -1, tasks: [] });
-  const running = useRef(false);
+  const syncing = useRef<Promise<void> | null>(null);
   const alive = useRef(true);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [status, setStatus] = useState("Connecting…");
@@ -74,8 +73,9 @@ export function useSharedTodos(legacyTasks: Task[]) {
   }, [getStorage]);
 
   const sync = useCallback(async () => {
-    if (running.current || !alive.current) return;
-    running.current = true;
+    if (syncing.current) return syncing.current;
+    if (!alive.current) return;
+    const run = (async () => {
     const storage = getStorage();
     const scope = getScope();
     try {
@@ -95,7 +95,11 @@ export function useSharedTodos(legacyTasks: Task[]) {
         if (!response.ok) throw new Error(`Sync failed (${response.status}). Changes are saved on this device.`);
         const snapshot = await response.json() as TodoSnapshot;
         if (!Array.isArray(snapshot.tasks) || !Number.isSafeInteger(snapshot.revision)) throw new Error("Invalid sync response.");
-        if (snapshot.revision >= base.current.revision) base.current = snapshot;
+        if (snapshot.revision >= base.current.revision) {
+          const changed = JSON.stringify(base.current.tasks) !== JSON.stringify(snapshot.tasks);
+          base.current = snapshot;
+          if (changed) window.dispatchEvent(new Event("lifeos:tasks-synced"));
+        }
         if (op) removeQueuedTodoOperation(storage, op.id);
         try { writeTodoSnapshotCache(storage, base.current); } catch { /* Queue remains durable. */ }
         redraw();
@@ -106,11 +110,14 @@ export function useSharedTodos(legacyTasks: Task[]) {
     } catch {
       if (alive.current) setStatus(readPendingTodoOperations(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved list");
     } finally {
-      running.current = false;
+      syncing.current = null;
     }
+    })();
+    syncing.current = run;
+    return run;
   }, [getScope, getStorage, redraw]);
 
-  const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: Partial<Task>, id = crypto.randomUUID()) => {
+  const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: TodoOperation["patch"], id = crypto.randomUUID()) => {
     const storage = getStorage();
     const op = parseTodoOperation({ id, taskId, kind, patch, queuedAt: nextQueuedAt() });
     if (!op) throw new Error("Enter a task title under 500 characters.");
@@ -127,7 +134,9 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const scope = getScope();
     const stopLive = connectSharedTodos(snapshot => {
       if (snapshot.revision < base.current.revision) return;
+      const changed = JSON.stringify(base.current.tasks) !== JSON.stringify(snapshot.tasks);
       base.current = snapshot;
+      if (changed) window.dispatchEvent(new Event("lifeos:tasks-synced"));
       try { writeTodoSnapshotCache(storage, snapshot); } catch { /* Optional snapshot cache. */ }
       redraw();
       setStatus(readPendingTodoOperations(storage).length ? "Saving…" : "All changes saved");
@@ -172,9 +181,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
       for (const task of legacyTasks) {
       try {
         if (hasTodoImportMarker(storage, task.id)) continue;
-        const legacyId = task.notes?.split("\n").find(line => line.startsWith(TODO_LEGACY_ID_PREFIX))?.slice(TODO_LEGACY_ID_PREFIX.length);
-        const taskId = legacyId ? `legacy:${legacyId}` : task.id;
-        const op = parseTodoOperation({ id: `import:${task.id}`, taskId, kind: "import", patch: task, queuedAt: nextQueuedAt() });
+        const op = parseTodoOperation({ id: `import:${task.id}`, taskId: task.id, kind: "import", patch: task, queuedAt: nextQueuedAt() });
         if (!op) continue;
         queueTodoOperation(storage, op);
         markTodoImported(storage, task.id);
@@ -186,5 +193,12 @@ export function useSharedTodos(legacyTasks: Task[]) {
     return () => cancelAnimationFrame(migrationFrame);
   }, [getStorage, legacyTasks, redraw, sync]);
 
-  return { tasks, status, mutate, retry: sync };
+  const flush = useCallback(async () => {
+    await sync();
+    if (base.current.revision < 0 || readPendingTodoOperations(getStorage()).length) {
+      throw new Error("Your task is saved on this device. Reconnect before reserving calendar time.");
+    }
+  }, [getStorage, sync]);
+
+  return { tasks, status, mutate, retry: sync, flush };
 }

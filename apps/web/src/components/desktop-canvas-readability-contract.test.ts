@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readChoreBoardSource(): string {
+  return [
+    "./chore-board.tsx",
+    "./chore-sections.tsx",
+  ].map(read).join("\n");
+}
+
 describe("desktop canvas and readability", () => {
   it("lets every primary screen use the available workspace", () => {
     const css = read("../app/lifeos.css");
@@ -35,7 +43,7 @@ describe("desktop canvas and readability", () => {
   it("uses multi-column desktop layouts for campus and chores", () => {
     const sharedCss = read("../app/lifeos.css");
     const choreCss = read("../app/lifeos.css");
-    const choreComponent = read("./chore-board.tsx");
+    const choreComponent = readChoreBoardSource();
     expect(sharedCss).toContain("repeat(auto-fit, minmax(min(100%, 420px), 1fr))");
     expect(choreCss).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
     expect(choreComponent).toContain("styles.sectionGrid");

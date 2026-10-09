@@ -318,12 +318,14 @@ export function useLifeOSStore(): LifeOSStore {
     };
     const reconnect = () => { void syncOfflineMutations(); };
 
+    window.addEventListener("lifeos:tasks-synced", requestResumeRefresh);
     window.addEventListener("online", reconnect);
     window.addEventListener("pageshow", requestResumeRefresh);
     document.addEventListener("visibilitychange", requestResumeRefresh);
     return () => {
       window.cancelAnimationFrame(initialFrame);
       if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
+      window.removeEventListener("lifeos:tasks-synced", requestResumeRefresh);
       window.removeEventListener("online", reconnect);
       window.removeEventListener("pageshow", requestResumeRefresh);
       document.removeEventListener("visibilitychange", requestResumeRefresh);

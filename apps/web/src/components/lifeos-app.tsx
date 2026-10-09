@@ -2,6 +2,7 @@
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
+import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
@@ -11,6 +12,10 @@ import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import type { AppView } from "@/components/navigation";
 import { NotificationActionReview } from "@/components/notification-action-review";
+import { TodoTaskActions } from "@/components/todo-task-actions";
+import { requestManualProposal } from "@/lib/commands/life-change-client";
+import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
+import { planningRulesForPreferences } from "@/lib/preferences/preferences";
 import { RoutineSheet } from "@/components/routine-sheet";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -44,6 +49,8 @@ export function LifeOSApp() {
   } = useLifeOSCalendarSession();
   const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
   const [changeError, setChangeError] = useState<string | null>(null);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
   const store = useLifeOSStore();
   const sharedTodos = useSharedTodos(store.data.tasks);
   const editors = useLifeOSEditors({
@@ -62,7 +69,6 @@ export function LifeOSApp() {
     editingRoutine,
     openAdd,
     openEditEvent,
-    openEditTask,
     closeItemSheet,
     openNewRoutine,
     openEditRoutine,
@@ -197,6 +203,8 @@ export function LifeOSApp() {
     setChangeError(null);
   }, [applyStoreProposal, preferences, proposeTaskStore, selectedDate]);
 
+  const detailTask = sharedTodos.tasks.find(task => task.id === detailTaskId) ?? deletedDetailTask;
+
   return (
     <main className="app-shell" data-active-view={activeView}>
       <MobileInstallGate />
@@ -236,7 +244,7 @@ export function LifeOSApp() {
           onAddUpcomingEvent={addUpcomingEvent}
           onChangeView={changeActiveView}
           onEditEvent={openEditEvent}
-          onEditTask={openEditTask}
+          onEditTask={id => { setDeletedDetailTask(null); setDetailTaskId(id); }}
           onApplyTrackedMutation={applyTrackedMutation}
           onRescheduleEvent={rescheduleWeekEvent}
           onChangePreferences={updatePreferences}
@@ -247,6 +255,20 @@ export function LifeOSApp() {
       </section>
 
 
+
+      {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
+          onSave={patch => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch).then(() => { setDeletedDetailTask(null); })}
+          onToggle={() => sharedTodos.mutate("update", detailTask.id, { completed: !detailTask.completed })}
+          onDelete={async () => {
+            // Keep the sheet mounted when the offline queue removes the row immediately.
+            setDeletedDetailTask(detailTask);
+            try { await sharedTodos.mutate("delete", detailTask.id, {}); }
+            catch (error) { setDeletedDetailTask(null); throw error; }
+          }}
+          onPreview={async date => { await sharedTodos.flush(); return requestManualProposal({ kind: "schedule_task", taskId: detailTask.id, window: planningWindowForDate(date), rules: planningRulesForPreferences(preferences) }, "Reserve time for “" + detailTask.title + "”."); }}
+          onApply={async id => { const result = await store.applyLifeChangeProposal(id); await sharedTodos.retry(); return result; }}
+          onOpenCalendar={date => { changeSelectedDate(date); changeWeekAnchor(date); changeActiveView("week"); }}
+          onClose={() => { setDetailTaskId(null); setDeletedDetailTask(null); }} />}
 
       {sheetOpen && (
         <AddItemSheet

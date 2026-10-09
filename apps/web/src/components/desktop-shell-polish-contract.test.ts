@@ -3,6 +3,17 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readSource(import.meta.url, path);
 
+// Contracts follow the current feature owners after component extraction.
+function readLifeosAppSource(): string {
+  return [
+    "./lifeos-app.tsx",
+    "./lifeos-workspace-views.tsx",
+    "./lifeos-navigation-shell.tsx",
+    "./lifeos-more-view.tsx",
+    "../lib/hooks/use-app-navigation.ts",
+  ].map(read).join("\n");
+}
+
 describe("desktop LifeOS style ownership", () => {
   it("keeps navigation, campus, and task surfaces in the canonical stylesheet", () => {
     const css = read("../app/lifeos.css");
@@ -31,7 +42,7 @@ describe("desktop LifeOS style ownership", () => {
 
   it("retains the live destinations and removes Today", () => {
     const navigation = read("./navigation.tsx");
-    const app = read("./lifeos-app.tsx");
+    const app = readLifeosAppSource();
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
     expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(navigation).not.toContain('{ id: "today"');

@@ -7,7 +7,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   PROFILE_IDS,
@@ -58,11 +58,12 @@ export function CalendarProfileCompare() {
     toggleAllProfiles,
   } = compare;
 
-  useEffect(() => {
-    if (!openVersion) return;
+  const [lastOpenVersion, setLastOpenVersion] = useState(openVersion);
+  if (lastOpenVersion !== openVersion) {
+    setLastOpenVersion(openVersion);
     setFullscreen(false);
     setProfilePickerOpen(true);
-  }, [openVersion]);
+  }
 
   const comparedProfiles = useMemo(
     () => orderedProfiles.filter((profileId) => profileId !== activeProfile),

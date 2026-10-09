@@ -3,9 +3,20 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readLifeosAppSource(): string {
+  return [
+    "./lifeos-app.tsx",
+    "./lifeos-workspace-views.tsx",
+    "./lifeos-navigation-shell.tsx",
+    "./lifeos-more-view.tsx",
+    "../lib/hooks/use-app-navigation.ts",
+  ].map(read).join("\n");
+}
+
 describe("More navigation contract", () => {
   it("keeps five primary destinations and current secondary destinations in More", () => {
-    const app = read("./lifeos-app.tsx");
+    const app = readLifeosAppSource();
     const navigation = read("./navigation.tsx");
     const desktop = read("../app/lifeos.css");
 
@@ -21,8 +32,8 @@ describe("More navigation contract", () => {
     expect(app).toContain("<strong>Settings</strong>");
     expect(app).not.toContain("<strong>Notes</strong>");
     expect(app).toContain('new Event("lifeos:open-profiles")');
-    expect(app).toContain('changeActiveView("upcoming")');
-    expect(app).toContain('changeActiveView("settings")');
+    expect(app).toContain('onChangeView("upcoming")');
+    expect(app).toContain('onChangeView("settings")');
 
     expect(desktop).toContain('.navigation-simple_item[data-view="more"]');
     expect(desktop).toContain("margin-top: 0;");

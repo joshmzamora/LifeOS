@@ -158,6 +158,7 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
   const supported: AtomicLifeOSIntent["kind"][] = [
     "create_task",
     "update_task",
+    "schedule_task",
     "create_event",
     "update_event",
     "create_routine",
@@ -572,6 +573,7 @@ function sessionFromBlock(
 }
 
 interface BoundedReplanOptions {
+  paceTasks?: boolean;
   taskIds?: Set<string>;
   movableSessionIds?: Set<string>;
   notBefore?: string;
@@ -625,9 +627,11 @@ function boundedReplan(
   };
 
   const schedulerSnapshot: LifeOSSnapshot = options.taskIds
-    ? { ...working, tasks: working.tasks.filter((task) => options.taskIds?.has(task.id)), routines: [] }
+    ? { ...working, tasks: working.tasks.filter((task) => options.taskIds?.has(task.id)) }
     : working;
-  const plan = createWorkspaceSchedulePlan(schedulerSnapshot, effectivePlanning);
+  const plan = createWorkspaceSchedulePlan(schedulerSnapshot, effectivePlanning, options.taskIds
+    ? { scheduleRoutines: false, paceTasks: options.paceTasks }
+    : {});
 
   const removedByTask = new Map<string, WorkSession[]>();
   for (const session of movableSessions) {
@@ -861,6 +865,19 @@ function buildChanges(
       schedulerActions.push({ ...result.action, kind: "evaluate" });
     } else {
       changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after: task, reason: "Creates a task using LifeOS-owned defaults." }];
+    }
+  } else if (intent.kind === "schedule_task") {
+    const task = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
+    if (task.completed) throw new ProposalRequestError("invalid_command", "Reopen this task before scheduling it.", 400);
+    if (task.estimatedMinutes === undefined) {
+      addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "An estimate is needed to reserve time.", "How many minutes will this task take?", "duration", "requested_outcome");
+    } else {
+      const result = boundedReplan(snapshot, snapshot, parsePlanning(intent), command, {
+        taskIds: new Set([task.id]), provenanceKind: "scheduler", paceTasks: false,
+      });
+      changes = result.changes;
+      schedule = result.schedule;
+      schedulerActions.push({ ...result.action, kind: "evaluate" });
     }
   } else if (intent.kind === "update_task") {
     const existing = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));

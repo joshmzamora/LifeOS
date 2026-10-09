@@ -3,11 +3,32 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readLifeosAppSource(): string {
+  return [
+    "./lifeos-app.tsx",
+    "./lifeos-workspace-views.tsx",
+    "./lifeos-navigation-shell.tsx",
+    "./lifeos-more-view.tsx",
+    "../lib/hooks/use-app-navigation.ts",
+  ].map(read).join("\n");
+}
+
+function readTrackerDashboardV2Source(): string {
+  return [
+    "./tracker-dashboard-v2.tsx",
+    "./tracker-dashboard-sections.tsx",
+    "./tracker-dashboard-controls.tsx",
+    "../lib/trackers/tracker-storage.ts",
+    "../lib/trackers/tracker-model.ts",
+  ].map(read).join("\n");
+}
+
 describe("unified LifeOS product shell", () => {
   it("keeps the primary destinations direct and makes More a plain phone destination list", () => {
     const page = read("../app/page.tsx");
     const navigation = read("./navigation.tsx");
-    const app = read("./lifeos-app.tsx");
+    const app = readLifeosAppSource();
 
     expect(page).toContain("<LifeOSApp />");
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
@@ -26,18 +47,18 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('activeView === "utd"');
     expect(app).not.toContain('activeView === "track"');
     expect(app).toContain('activeView === "more"');
-    expect(app).toContain('changeActiveView("todo")');
+    expect(app).toContain('onChangeView("todo")');
     expect(app).toContain('lifeos:open-profiles');
     expect(app).toContain('<div className="mobile-nav-wrap">');
-    expect(app).toContain("<Navigation activeView={activeView} onChange={changeActiveView} />");
-    expect(app).toContain('changeActiveView("settings")');
+    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} />");
+    expect(app).toContain('onChangeView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
     expect(navigation).toContain('const SECONDARY_VIEWS: AppView[] = ["settings"]');
   });
 
   it("keeps tracking checklist-first without scores or levels", () => {
-    const tracker = read("./tracker-dashboard-v2.tsx");
+    const tracker = readTrackerDashboardV2Source();
 
     expect(tracker).toContain('className="tracker-week"');
     expect(tracker).not.toContain("Highest-impact actions");
@@ -46,7 +67,7 @@ describe("unified LifeOS product shell", () => {
   });
 
   it("starts fresh tracker installs calmly and preserves existing saved trackers", () => {
-    const tracker = read("./tracker-dashboard-v2.tsx");
+    const tracker = readTrackerDashboardV2Source();
 
     expect(tracker).toContain('if (!raw) return { trackers: [], setupComplete: false, version: 2 }');
     expect(tracker).toContain('setupComplete: parsed.setupComplete ?? true');

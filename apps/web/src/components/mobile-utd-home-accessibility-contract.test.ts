@@ -3,11 +3,21 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readUtdCampusPanelSource(): string {
+  return [
+    "./utd-campus-panel.tsx",
+    "./utd-dining-panel.tsx",
+    "./utd-gym-panel.tsx",
+    "./utd-hours-panel.tsx",
+  ].map(read).join("\n");
+}
+
 describe("mobile UTD accessibility", () => {
   it("keeps the current UTD shell and feature controls touch-safe", () => {
     const mobile = read("../app/lifeos.css");
     const hub = read("../app/lifeos.css");
-    const shell = read("./utd-campus-panel.tsx");
+    const shell = readUtdCampusPanelSource();
 
     expect(hub).toContain(".utd-hub_card:focus-visible");
     expect(hub).toContain("min-height: 46px;");

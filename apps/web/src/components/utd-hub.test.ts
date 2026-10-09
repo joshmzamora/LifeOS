@@ -6,6 +6,33 @@ import { UtdHub } from "./utd-hub";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readLifeosAppSource(): string {
+  return [
+    "./lifeos-app.tsx",
+    "./lifeos-workspace-views.tsx",
+    "./lifeos-navigation-shell.tsx",
+    "./lifeos-more-view.tsx",
+    "../lib/hooks/use-app-navigation.ts",
+  ].map(read).join("\n");
+}
+
+function readUtdCampusPanelSource(): string {
+  return [
+    "./utd-campus-panel.tsx",
+    "./utd-dining-panel.tsx",
+    "./utd-gym-panel.tsx",
+    "./utd-hours-panel.tsx",
+  ].map(read).join("\n");
+}
+
+function readGymSurfaceSource(): string {
+  return [
+    "./gym-surface.tsx",
+    "../lib/gym/use-gym-runtime.ts",
+  ].map(read).join("\n");
+}
+
 describe("UTD hub", () => {
   it("renders three accessible tabs with Dining selected by default", () => {
     const html = renderToStaticMarkup(createElement(UtdHub));
@@ -19,9 +46,9 @@ describe("UTD hub", () => {
 
   it("routes the current app directly to Roommates and the three-tab UTD hub", () => {
     const page = read("../app/page.tsx");
-    const app = read("./lifeos-app.tsx");
+    const app = readLifeosAppSource();
     const shell = read("./utd-hub.tsx");
-    const legacy = read("./utd-campus-panel.tsx");
+    const legacy = readUtdCampusPanelSource();
 
     expect(page).toContain("<LifeOSApp />");
     expect(app).toContain('<RoommatesView />');
@@ -39,7 +66,7 @@ describe("UTD hub", () => {
   });
 
   it("uses live UTD endpoints and keeps a verified Dining Hall West menu fallback", () => {
-    const shell = read("./utd-campus-panel.tsx");
+    const shell = readUtdCampusPanelSource();
     const cache = read("../lib/integrations/utd/client-view-cache.ts");
     expect(shell).toContain("CAMPUS_STATUS_CACHE");
     expect(shell).toContain("DINING_STATUS_CACHE");
@@ -53,7 +80,7 @@ describe("UTD hub", () => {
   });
 
   it("shows the official weekly dining schedule with selectable days and split hours", () => {
-    const shell = read("./utd-campus-panel.tsx");
+    const shell = readUtdCampusPanelSource();
     expect(shell).toContain("dining?.schedule");
     expect(shell).toContain("hours-day-strip");
     expect(shell).toContain("item.windows.map");
@@ -61,8 +88,8 @@ describe("UTD hub", () => {
   });
 
   it("uses a real upper-lower split and opens the full workout logger", () => {
-    const shell = read("./utd-campus-panel.tsx");
-    const gym = read("./gym-surface.tsx");
+    const shell = readUtdCampusPanelSource();
+    const gym = readGymSurfaceSource();
     expect(shell).toContain('"upper-a"');
     expect(shell).toContain('"lower-a"');
     expect(shell).toContain('"upper-b"');
@@ -77,7 +104,7 @@ describe("UTD hub", () => {
   });
 
   it("makes hours an open-now decision surface with direct dining access", () => {
-    const shell = read("./utd-campus-panel.tsx");
+    const shell = readUtdCampusPanelSource();
     expect(shell).toContain('["open", "Open now"]');
     expect(shell).toContain('className="hours-overview"');
     expect(shell).toContain("openDiningCount");
@@ -88,7 +115,7 @@ describe("UTD hub", () => {
   });
 
   it("supports meal counts, menu search, and dietary filters", () => {
-    const shell = read("./utd-campus-panel.tsx");
+    const shell = readUtdCampusPanelSource();
     expect(shell).toContain("Search Dining Hall West menu");
     expect(shell).toContain("DINING_FILTERS");
     expect(shell).toContain("Gluten-friendly");

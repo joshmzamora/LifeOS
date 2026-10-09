@@ -97,6 +97,7 @@ export interface ScheduleRequest {
 export type AtomicLifeOSIntent =
   | { kind: "create_task"; task: TaskDraft; schedule?: ScheduleRequest }
   | { kind: "update_task"; taskId: string; patch: TaskPatch }
+  | ({ kind: "schedule_task"; taskId: string } & ScheduleRequest)
   | { kind: "create_event"; event: EventDraft }
   | { kind: "update_event"; eventId: string; patch: EventPatch }
   | { kind: "create_routine"; routine: RoutineDraft }

@@ -7,7 +7,7 @@ const TODO_LIST_PREFIX = "LifeOS list: ";
 const TODO_ORDER_PREFIX = "LifeOS order: ";
 export const TODO_LEGACY_ID_PREFIX = "Legacy To Do ID: ";
 
-const DAY_MS = 24 * 60 * 60 * 1_000;
+export type TodoFocusFilter = "all" | "today" | "upcoming" | "overdue";
 const PRIORITY_WEIGHT: Record<Task["priority"], number> = {
   high: 0,
   normal: 1,
@@ -97,8 +97,29 @@ export function todoDueState(task: Task, now = Date.now()): TodoDueState {
 
   const today = startOfDay(now);
   if (due < today) return "overdue";
-  if (due < today + DAY_MS) return "today";
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (due < tomorrow.getTime()) return "today";
   return "upcoming";
+}
+
+export function todoMatchesFocus(task: Task, filter: TodoFocusFilter, now = Date.now()): boolean {
+  return !task.completed && (filter === "all" || todoDueState(task, now) === filter);
+}
+
+/** Keep storage metadata out of editable human notes. */
+export function todoHumanNotes(task: Task): string {
+  return (task.notes ?? "").split("\n").filter(line => !line.startsWith(TODO_LIST_PREFIX) && !line.startsWith(TODO_ORDER_PREFIX) && !line.startsWith(TODO_LEGACY_ID_PREFIX)).join("\n").trim();
+}
+
+export function todoDetailNotes(task: Task, list: TodoList, notes: string): string {
+  const rest = (task.notes ?? "").split("\n").filter(line => !line.startsWith(TODO_LIST_PREFIX));
+  return todoNotesWithDetails({ ...task, notes: [todoListMarker(list), ...rest].join("\n") }, notes);
+}
+
+export function todoNotesWithDetails(task: Task, notes: string): string {
+  const metadata = (task.notes ?? "").split("\n").filter(line => line.startsWith(TODO_LIST_PREFIX) || line.startsWith(TODO_ORDER_PREFIX) || line.startsWith(TODO_LEGACY_ID_PREFIX));
+  return [...metadata, notes.trim()].filter(Boolean).join("\n");
 }
 
 function compareTodoTasks(left: Task, right: Task): number {
