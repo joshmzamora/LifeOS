@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatTime, toDateInputValue } from "@/lib/dates/calendar";
 import { taskDueFromDateInput } from "@/lib/items/item-form-defaults";
 import type { TodoTaskPatch } from "@/lib/storage/shared-todos";
-import { personalTodoList, todoHumanNotes, todoDetailNotes, todoTaskList, type TodoList } from "@/lib/todos/simple-todo-model";
+import { personalTodoList, todoHumanNotes, todoDetailNotes, todoSavedList } from "@/lib/todos/simple-todo-model";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -38,7 +38,7 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
   const [minutes, setMinutes] = useState(task.estimatedMinutes?.toString() ?? "");
   const [priority, setPriority] = useState(task.priority);
   const [notes, setNotes] = useState(todoHumanNotes(task));
-  const [list, setList] = useState<TodoList>(todoTaskList(task) ?? "personal");
+  const [list, setList] = useState(() => todoSavedList(task));
   const [date, setDate] = useState(() => toDateInputValue(new Date()));
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
   const [deleted, setDeleted] = useState(false);
@@ -48,7 +48,7 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
     ...personalLists.map(name => ({ value: personalTodoList(name), label: name })),
     ...courses.map(course => ({ value: "academic:" + course.id, label: course.code })),
   ];
-  if (!options.some(option => option.value === list)) options.push({ value: list, label: list });
+  if (!options.some(option => option.value === list)) options.push({ value: list, label: list || "Saved list" });
   const activeSessions = sessions.filter(session => session.taskId === task.id && (session.status === "planned" || session.status === "in_progress"));
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
           <div className="task-detail-footer"><button className="lifeos-action" type="button" disabled={busy} onClick={() => setProposal(null)}>Back to details</button><button className="lifeos-action task-detail-primary" type="button" disabled={busy || !blocks.length} onClick={() => void run(async () => { await onApply(proposal.id); onOpenCalendar(new Date(blocks[0].start)); onClose(); })}>{busy ? "Saving…" : "Reserve time"}</button></div>
         </div> : <form onSubmit={event => { event.preventDefault(); void run(async () => { await save(); setNotice("Task saved."); }); }}>
           <div className="task-detail-body"><label>Title<input disabled={busy} className="lifeos-field" aria-label="Task title" value={title} maxLength={500} onChange={event => setTitle(event.target.value)} required /></label>
-            <label>List<select disabled={busy} value={list} aria-label="Task list" onChange={event => setList(event.target.value as TodoList)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+            <label>List<select disabled={busy} value={list} aria-label="Task list" onChange={event => setList(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <div className="task-detail-fields"><label>Due date<input disabled={busy} className="lifeos-field" type="date" aria-label="Task due date" value={due} onInput={event => setDue(event.currentTarget.value)} /></label><label>Minutes<input disabled={busy} className="lifeos-field" type="number" aria-label="Estimated minutes" min={1} max={10080} value={minutes} placeholder="e.g. 30" onChange={event => setMinutes(event.target.value)} /></label></div>
             <label>Priority<select disabled={busy} aria-label="Task priority" value={priority} onChange={event => setPriority(event.target.value as Task["priority"])}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
             <label>Notes<textarea disabled={busy} className="lifeos-field" aria-label="Task notes" value={notes} maxLength={18000} rows={3} onChange={event => setNotes(event.target.value)} /></label>

@@ -39,6 +39,14 @@ beforeEach(async () => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 describe("shared task detail sheet", () => {
+  it("preserves an unfamiliar saved list when editing details from Calendar", async () => {
+    const legacyTask = { ...task, notes: "LifeOS list: legacy-calendar\nAsk about the visit" };
+    await act(async () => root.render(createElement(TodoTaskActions, { task: legacyTask, tasks: [legacyTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onOpenCalendar: openCalendar, onClose: close, key: "legacy" })));
+    const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
+    expect(list.value).toBe("legacy-calendar");
+    await click("Save details");
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ notes: "LifeOS list: legacy-calendar\nAsk about the visit" }));
+  });
   it("moves lists and clears optional details while preserving ordering and legacy identity metadata", async () => {
     expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')?.value).toBe("Ask about the visit");
     await fill("Task due date", ""); await fill("Estimated minutes", ""); await fill("Task notes", "New notes");
