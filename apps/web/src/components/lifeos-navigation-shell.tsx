@@ -24,8 +24,9 @@ export function LifeOSNavigationShell({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key.toLowerCase() !== "n" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (!window.matchMedia("(min-width: 721px)").matches || document.documentElement.dataset.lifeosStandalone === "true") return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable], [role='textbox'], dialog, [aria-modal='true']")) return;
+      const target = event.target;
+      if (document.querySelector('dialog[open], [aria-modal="true"], .sheet-backdrop')) return;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable], [role='textbox']")) return;
       event.preventDefault();
       onAdd();
     }
