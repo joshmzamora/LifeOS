@@ -21542,3 +21542,20 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   html body .app-shell .mobile-quick-add,
   html body .app-shell .sidebar .sidebar-add { transition: none; }
 }
+
+/* Keep floating creation chrome out of the way of the iOS keyboard and editors.
+   The mobile dock already hides for the keyboard; both must behave as one shell. */
+html[data-lifeos-keyboard="true"] body .app-shell .mobile-quick-add,
+html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
+  display: none !important;
+}
+
+/* The larger iPad PWA dock needs the same focus and touch constraints as iPhone. */
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap {
+    width: calc(100% - 36px);
+  }
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap .navigation-simple_item {
+    min-height: 55px;
+  }
+}
