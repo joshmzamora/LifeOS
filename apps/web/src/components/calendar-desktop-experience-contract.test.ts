@@ -45,6 +45,17 @@ function readAddItemSheetSource(): string {
 }
 
 describe("desktop Calendar experience", () => {
+  it("only presents implemented calendar scales and reflects external month/week changes", () => {
+    const toolbar = read("./week-view-toolbar.tsx");
+    expect(toolbar).toContain("value={calendarScale}");
+    expect(toolbar).not.toContain('defaultValue="week"');
+    expect(toolbar).toContain('<option value="week">Week</option>');
+    expect(toolbar).toContain('<option value="month">Month</option>');
+    expect(toolbar).not.toContain('<option value="workweek">');
+    expect(toolbar).not.toContain('<option value="day">');
+    expect(toolbar).toContain('aria-pressed={mode === "workload"}');
+  });
+
   it("uses one calendar scroll surface and a bounded To Do preview", () => {
     const week = readWeekViewSource();
     const css = read("../app/lifeos.css");

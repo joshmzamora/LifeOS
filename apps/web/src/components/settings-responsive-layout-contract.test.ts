@@ -4,6 +4,13 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("responsive Settings layout", () => {
+  it("keeps the sticky iPhone section links clear of the status bar", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain("top: calc(env(safe-area-inset-top) + 6px);");
+    expect(css).toContain(".settings-workspace_sectionNav a:focus-visible");
+    expect(css).toContain("outline: 2px solid var(--ink);");
+  });
+
   it("retains section anchors and the wide desktop two-column layout", () => {
     const component = read("./settings-view.tsx");
     const css = read("../app/lifeos.css");

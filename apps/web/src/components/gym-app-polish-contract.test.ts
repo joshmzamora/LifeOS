@@ -4,6 +4,19 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("Gym app presentation", () => {
+  it("isolates the Gym overlay from the LifeOS dock and supports keyboard gym navigation", () => {
+    const gym = read("./gym-surface.tsx");
+    const css = read("../app/lifeos.css");
+    expect(gym).toContain('data-gym-tab={tab.id}');
+    expect(gym).toContain('aria-current={view === tab.id ? "page" : undefined}');
+    expect(gym).toContain('onKeyDown={onGymTabKeyDown}');
+    expect(gym).toContain('event.key === "ArrowRight"');
+    expect(css).toContain(".app-shell:has(.gym-surface_shell) .mobile-nav-wrap");
+    expect(css).toContain(".app-shell:has(.gym-surface_shell) .mobile-quick-add");
+    expect(css).toContain("background: var(--lifeos-nav-fill,");
+    expect(css).toContain("color: var(--ink-soft); cursor: pointer;");
+  });
+
   it("uses one canonical stylesheet, preserving phone, tablet and desktop layouts", () => {
     const wrapper = read("./embedded-gym-surface.tsx");
     const css = read("../app/lifeos.css");

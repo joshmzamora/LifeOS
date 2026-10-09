@@ -11929,17 +11929,21 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   grid-template-columns: repeat(4,minmax(0,1fr));
   gap: 2px;
   padding: 5px;
-  border: 1px solid rgba(255,255,255,.7);
+  border: 1px solid var(--lifeos-nav-stroke, var(--lifeos-panel-border));
   border-radius: 23px;
-  background: rgba(12, 12, 12,.86);
-  box-shadow: 0 12px 34px rgba(20,24,22,.15), inset 0 1px 0 rgba(255,255,255,.85);
+  background: var(--lifeos-nav-fill, color-mix(in srgb, var(--surface-raised) 86%, transparent));
+  box-shadow: var(--lifeos-nav-shadow, 0 12px 34px rgba(0, 0, 0, .16)), inset 0 1px 0 color-mix(in srgb, var(--ink) 11%, transparent);
   backdrop-filter: blur(26px) saturate(145%);
   -webkit-backdrop-filter: blur(26px) saturate(145%);
   transition: opacity 150ms ease, transform 160ms ease;
 }
-.gym-surface_bottomTabs button { min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 1px; border: 0; border-radius: 17px; background: transparent; color: rgba(60,60,67,.55); }
-.gym-surface_bottomTabs button[data-active="true"] { color: var(--green); }
+.gym-surface_bottomTabs button { min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 1px; border: 0; border-radius: 17px; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.gym-surface_bottomTabs button[data-active="true"] { color: var(--ink); background: var(--lifeos-nav-lens, var(--lifeos-segment-selected)); }
 .gym-surface_bottomTabs span { overflow: hidden; font-size: 12px; font-weight: 690; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_bottomTabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .gym-surface_bottomTabs button:not([data-active="true"]):hover { color: var(--ink); background: var(--lifeos-shell-hover); }
+}
 html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-events: none; transform: translateY(18px); }
 
 .gym-surface_createRoutineRow,
@@ -15407,7 +15411,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 .settings-workspace_sectionNav a:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 
@@ -15522,7 +15526,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 @media (max-width: 520px) {
   .settings-workspace_sectionNav {
-    top: 6px;
+    top: calc(env(safe-area-inset-top) + 6px);
     gap: 4px;
     padding: 3px;
     border-radius: 12px;
@@ -21541,6 +21545,12 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   html body .app-shell .sidebar .nav-item,
   html body .app-shell .mobile-quick-add,
   html body .app-shell .sidebar .sidebar-add { transition: none; }
+}
+
+/* Gym is a full-screen destination; never stack the global dock or quick-create above its own controls. */
+html body .app-shell:has(.gym-surface_shell) .mobile-nav-wrap,
+html body .app-shell:has(.gym-surface_shell) .mobile-quick-add {
+  display: none !important;
 }
 
 /* Keep floating creation chrome out of the way of the iOS keyboard and editors.

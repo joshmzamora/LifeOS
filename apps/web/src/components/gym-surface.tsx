@@ -591,6 +591,21 @@ export function GymSurface({
       `${exercise.name} ${exercise.muscle} ${exercise.equipment}`.toLowerCase().includes(query));
   }, [exerciseQuery, library]);
 
+  const onGymTabKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    const currentButton = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-gym-tab]");
+    if (!currentButton) return;
+    const currentIndex = GYM_TABS.findIndex((tab) => tab.id === currentButton.dataset.gymTab);
+    if (currentIndex < 0) return;
+    const nextIndex = event.key === "Home" ? 0
+      : event.key === "End" ? GYM_TABS.length - 1
+        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + GYM_TABS.length) % GYM_TABS.length;
+    event.preventDefault();
+    const nextTab = GYM_TABS[nextIndex];
+    setView(nextTab.id);
+    event.currentTarget.querySelector<HTMLButtonElement>(`button[data-gym-tab="${nextTab.id}"]`)?.focus();
+  };
+
   if (!open) return null;
 
   if (active) {
@@ -711,11 +726,11 @@ export function GymSurface({
         />
       </main>
 
-      <nav className={styles.bottomTabs} aria-label="Gym navigation">
+      <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
         {GYM_TABS.map((tab) => {
           const Icon = tab.icon;
           return (
-            <button type="button" key={tab.id} data-active={view === tab.id} onClick={() => setView(tab.id)}>
+            <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => setView(tab.id)}>
               <Icon size={20} strokeWidth={view === tab.id ? 2.2 : 1.8} aria-hidden="true" />
               <span>{tab.label}</span>
             </button>

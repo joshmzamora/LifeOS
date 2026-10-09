@@ -140,12 +140,10 @@ export function WeekViewToolbar({
             <select
               className="lifeos-outlook-view-menu"
               data-outlook-view-select="true"
-              defaultValue="week"
+              value={calendarScale}
               aria-label="Calendar view"
-              onChange={(event) => onChangeScale(event.target.value === "month" ? "month" : "week")}
+              onChange={(event) => onChangeScale(event.currentTarget.value === "month" ? "month" : "week")}
             >
-              <option value="day">Day</option>
-              <option value="workweek">Work week</option>
               <option value="week">Week</option>
               <option value="month">Month</option>
             </select>
@@ -202,10 +200,10 @@ export function WeekViewToolbar({
 
       <div className={weekStyles.viewOptions}>
         <div className={workloadStyles.modeSwitch} role="group" aria-label="Week view mode">
-          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && !wholeDay} onClick={() => onChangeScale("week")}><CalendarDays aria-hidden="true" size={15} /> Week</button>
-          <button type="button" data-active={mode === "calendar" && calendarScale === "month"} onClick={() => onChangeScale("month")}><CalendarDays aria-hidden="true" size={15} /> Month</button>
-          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && wholeDay} onClick={onFullDay}><Clock3 aria-hidden="true" size={15} /> Full day</button>
-          <button type="button" data-active={mode === "workload"} onClick={() => onModeChange("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
+          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && !wholeDay} aria-pressed={mode === "calendar" && calendarScale === "week" && !wholeDay} onClick={() => onChangeScale("week")}><CalendarDays aria-hidden="true" size={15} /> Week</button>
+          <button type="button" data-active={mode === "calendar" && calendarScale === "month"} aria-pressed={mode === "calendar" && calendarScale === "month"} onClick={() => onChangeScale("month")}><CalendarDays aria-hidden="true" size={15} /> Month</button>
+          <button type="button" data-active={mode === "calendar" && calendarScale === "week" && wholeDay} aria-pressed={mode === "calendar" && calendarScale === "week" && wholeDay} onClick={onFullDay}><Clock3 aria-hidden="true" size={15} /> Full day</button>
+          <button type="button" data-active={mode === "workload"} aria-pressed={mode === "workload"} onClick={() => onModeChange("workload")}><BarChart3 aria-hidden="true" size={15} /> Workload</button>
         </div>
         {calendarScale === "week" && (
           <button className={weekStyles.upcomingInlineToggle} data-active={showUpcoming || undefined} type="button" onClick={onToggleUpcoming} aria-pressed={showUpcoming}>
