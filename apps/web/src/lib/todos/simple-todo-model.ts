@@ -28,11 +28,13 @@ export function todoListMarker(list: TodoList): string {
   return `${TODO_LIST_PREFIX}${list}`;
 }
 
-export function todoTaskList(task: Task): TodoList | null {
+export function todoSavedList(task: Task): string {
   const line = task.notes?.split("\n").find(value => value.startsWith(TODO_LIST_PREFIX));
-  if (!line) return "personal";
+  return line ? line.slice(TODO_LIST_PREFIX.length).trim() : "personal";
+}
 
-  const value = line.slice(TODO_LIST_PREFIX.length).trim();
+export function todoTaskList(task: Task): TodoList | null {
+  const value = todoSavedList(task);
   if (value === "personal") return "personal";
   if (/^(academic|personal):.+$/.test(value)) return value as TodoList;
   return null;
@@ -104,7 +106,7 @@ export function todoDueState(task: Task, now = Date.now()): TodoDueState {
 }
 
 export function todoMatchesFocus(task: Task, filter: TodoFocusFilter, now = Date.now()): boolean {
-  return !task.completed && (filter === "all" || todoDueState(task, now) === filter);
+  return !task.completed && todoTaskList(task) !== null && (filter === "all" || todoDueState(task, now) === filter);
 }
 
 /** Keep storage metadata out of editable human notes. */
@@ -112,9 +114,9 @@ export function todoHumanNotes(task: Task): string {
   return (task.notes ?? "").split("\n").filter(line => !line.startsWith(TODO_LIST_PREFIX) && !line.startsWith(TODO_ORDER_PREFIX) && !line.startsWith(TODO_LEGACY_ID_PREFIX)).join("\n").trim();
 }
 
-export function todoDetailNotes(task: Task, list: TodoList, notes: string): string {
+export function todoDetailNotes(task: Task, list: string, notes: string): string {
   const rest = (task.notes ?? "").split("\n").filter(line => !line.startsWith(TODO_LIST_PREFIX));
-  return todoNotesWithDetails({ ...task, notes: [todoListMarker(list), ...rest].join("\n") }, notes);
+  return todoNotesWithDetails({ ...task, notes: [`${TODO_LIST_PREFIX}${list}`, ...rest].join("\n") }, notes);
 }
 
 export function todoNotesWithDetails(task: Task, notes: string): string {

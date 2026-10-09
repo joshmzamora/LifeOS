@@ -4,6 +4,7 @@ import {
   buildTodoTaskModel,
   todoDueState,
   todoListMarker,
+  todoMatchesFocus,
   todoPlacedNotes,
   todoTaskList,
   personalTodoList,
@@ -25,6 +26,19 @@ function task(id: string, patch: Partial<Task> = {}): Task {
 }
 
 describe("simple todo model", () => {
+  it("counts deadline filters in the same task scope as the rendered lists", () => {
+    const now = new Date(2026, 9, 8, 12).getTime();
+    const due = new Date(2026, 9, 7, 12).toISOString();
+    const tasks = [
+      task("personal", { due }),
+      task("class", { due, notes: todoListMarker("academic:old-class") }),
+      task("unknown", { due, notes: "LifeOS list: legacy-calendar" }),
+      task("done", { due, completed: true }),
+    ];
+    expect(tasks.filter(item => todoMatchesFocus(item, "all", now)).length).toBe(buildTodoTaskModel(tasks).openCount);
+    expect(tasks.filter(item => todoMatchesFocus(item, "overdue", now)).map(item => item.id)).toEqual(["personal", "class"]);
+    expect(todoTaskList(tasks[2])).toBeNull();
+  });
   it("keeps named personal lists separate and recovers their names from synced tasks", () => {
     const list = personalTodoList("  Work & research 🛠  ");
     const tasks = [task("default"), task("work", { notes: todoListMarker(list) }), task("done", { notes: todoListMarker(list), completed: true })];
