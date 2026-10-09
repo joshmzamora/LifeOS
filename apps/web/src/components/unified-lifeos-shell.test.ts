@@ -25,6 +25,24 @@ function readTrackerDashboardV2Source(): string {
 }
 
 describe("unified LifeOS product shell", () => {
+  it("keeps dock swipe, accessible keyboard navigation and both quick-create surfaces wired", () => {
+    const navigation = read("./navigation.tsx");
+    const shell = read("./lifeos-navigation-shell.tsx");
+    const css = read("../app/lifeos.css");
+
+    expect(navigation).toContain('data-swipe-navigation="true"');
+    expect(navigation).toContain("onPointerDown={onPointerDown}");
+    expect(navigation).toContain("onPointerUp={onPointerUp}");
+    expect(navigation).toContain("onClickCapture={onClickCapture}");
+    expect(navigation).toContain('case "ArrowRight":');
+    expect(shell).toContain('className="mobile-quick-add"');
+    expect(shell).toContain('aria-label="New item"');
+    expect(shell).toContain('window.addEventListener("keydown", onKeyDown)');
+    expect(css).toContain("--lifeos-shell-sidebar: 224px;");
+    expect(css).toContain("touch-action: pan-y;");
+    expect(css).toContain("bottom: calc(86px + env(safe-area-inset-bottom));");
+  });
+
   it("keeps the primary destinations direct and makes More a plain phone destination list", () => {
     const page = read("../app/page.tsx");
     const navigation = read("./navigation.tsx");

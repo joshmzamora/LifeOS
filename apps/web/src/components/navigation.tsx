@@ -1,6 +1,7 @@
 "use client";
 
 import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -29,8 +30,71 @@ interface NavigationProps { activeView: AppView; onChange(view: AppView): void; 
 export function Navigation({ activeView, onChange }: NavigationProps) {
   const { sections } = useOptionalSections();
   const items = ITEMS.filter(item => item.id !== "roommates" || sections.roommates);
+  const start = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const suppressClick = useRef(false);
+
+  // The dock supports short horizontal swipes without intercepting vertical page scrolling.
+  function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (event.pointerType !== "touch" || !event.currentTarget.closest(".mobile-nav-wrap")) return;
+    start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  }
+
+  function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    const origin = start.current;
+    start.current = null;
+    if (!origin || origin.pointerId !== event.pointerId) return;
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    if (Math.abs(dx) < 48 || Math.abs(dy) > 30 || Math.abs(dy) > Math.abs(dx) * .55) return;
+    const current = activeView === "upcoming" ? "week" : activeView === "settings" ? "more" : activeView;
+    const index = items.findIndex(item => item.id === current);
+    const next = items[index + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    suppressClick.current = true;
+    onChange(next.id);
+    // A swipe can synthesize a click on the originally touched tab in iOS Safari.
+    window.setTimeout(() => { suppressClick.current = false; }, 350);
+  }
+
+  function onClickCapture(event: ReactMouseEvent<HTMLElement>) {
+    if (!suppressClick.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick.current = false;
+  }
+
+  function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-view]"));
+    const target = (event.target as HTMLElement).closest("button[data-view]");
+    const index = buttons.findIndex(button => button === target);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        next = (index + 1) % buttons.length;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = (index - 1 + buttons.length) % buttons.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = buttons.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    buttons[next].focus();
+  }
+
   return (
-    <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView} data-destination-count={items.length}>
+    <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView} data-destination-count={items.length} data-swipe-navigation="true"
+      onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { start.current = null; }}
+      onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
       {items.map((item, index) => {
         const Icon = item.icon;
         const active = item.id === activeView

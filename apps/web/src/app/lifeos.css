@@ -6108,20 +6108,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   html body .workspace [data-roommates-view="true"] [class*="section"] + [class*="section"] { margin-top: 0; }
   html body .workspace [data-roommates-view="true"] [class*="empty"] { min-height: 0 !important; padding: 8px 0 !important; border: 0 !important; background: transparent !important; font-size: 14px; }
   html body .workspace :is(h1, h2, h3) { font-family: inherit !important; }
-  html body .app-shell .mobile-nav-wrap .nav-item > span { font-family: inherit !important; }
-  html body .app-shell .mobile-nav-wrap .primary-nav::before,
-  html body .app-shell .mobile-nav-wrap .nav-item::before { display: none !important; }
-  html body .app-shell .mobile-nav-wrap .nav-item {
-    background: transparent !important;
-    color: var(--ink-soft) !important;
-    font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
-    font-size: 11px !important;
-  }
-  html body .app-shell .mobile-nav-wrap .nav-item:hover { background: transparent !important; }
-  html body .app-shell .mobile-nav-wrap .nav-item[data-active="true"] {
-    background: transparent !important;
-    color: var(--ink) !important;
-  }
+  /* Navigation selection and labels are owned by navigation-simple below. */
   html body .workspace [data-roommates-view="true"] [class*="titleButton"] { font-size: 16px; }
 
   html body .workspace .unified-more-list > button { min-height: 64px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
@@ -6601,7 +6588,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
 
   html[data-lifeos-desktop-web="true"] .sidebar-add {
     order: 3;
-    display: none;
+    display: flex;
   }
 
   html[data-lifeos-desktop-web="true"] .local-note {
@@ -21388,3 +21375,170 @@ body .workspace .simple-todo-view_view {
   }
 }
 
+/* ===== Responsive shell ownership: all destinations share these tokens =====
+   Feature-specific grids stay independent; navigation, page chrome and actions do not. */
+:root {
+  --lifeos-shell-sidebar: 224px;
+  --lifeos-shell-gutter: clamp(20px, 2.4vw, 36px);
+  --lifeos-shell-page-max: 1280px;
+  --lifeos-shell-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --lifeos-shell-focus: var(--ink);
+  --lifeos-shell-transition: 160ms cubic-bezier(.2, .8, .2, 1);
+}
+
+html body .app-shell .lifeos-page-title {
+  font-family: var(--sans);
+  font-size: var(--lifeos-page-title-size) !important;
+  font-weight: var(--lifeos-page-title-weight) !important;
+  line-height: var(--lifeos-page-title-line-height) !important;
+  letter-spacing: var(--lifeos-page-title-tracking) !important;
+}
+
+html body .app-shell .mobile-quick-add { display: none; }
+.sidebar-shortcut {
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 1px solid var(--line-dark);
+  border-radius: 5px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
+  outline: 2px solid var(--lifeos-shell-focus);
+  outline-offset: 3px;
+}
+
+/* Browser desktops keep a compact fixed rail with a single content canvas. */
+@media (min-width: 721px) {
+  :root {
+    --lifeos-sidebar-width: var(--lifeos-shell-sidebar);
+    --lifeos-page-gutter: var(--lifeos-shell-gutter);
+    --lifeos-page-title-size: clamp(30px, 3vw, 36px);
+    --lifeos-segment-height: 42px;
+  }
+  html body .app-shell .sidebar {
+    display: flex;
+    width: var(--lifeos-sidebar-width);
+    padding: 20px 12px 16px;
+    border-right: 1px solid var(--line);
+    background: var(--paper-deep);
+  }
+  html body .app-shell .workspace,
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace {
+    width: auto;
+    min-height: 100svh;
+    margin: 0 0 0 var(--lifeos-sidebar-width);
+    padding: 24px var(--lifeos-page-gutter) 48px;
+    border: 0;
+    border-radius: 0;
+    background: var(--paper);
+  }
+  html body .app-shell .workspace > :is(.view, .unified-campus-view, .unified-more-view) {
+    max-width: var(--lifeos-shell-page-max);
+    margin-inline: auto;
+  }
+  html body .app-shell .sidebar .nav-item {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 12px;
+    border-radius: 10px;
+    color: var(--ink-soft);
+    transition: background var(--lifeos-shell-transition), color var(--lifeos-shell-transition), transform var(--lifeos-shell-transition);
+  }
+  html body .app-shell .sidebar .nav-item[data-active="true"] {
+    background: var(--surface-raised) !important;
+    color: var(--ink) !important;
+    box-shadow: inset 2px 0 0 var(--ink) !important;
+  }
+  html body .app-shell .sidebar .sidebar-add {
+    display: flex;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding-inline: 12px;
+    gap: 10px;
+    margin-top: 14px;
+    border: 1px solid var(--line-dark);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  html body .app-shell .sidebar .sidebar-add:hover {
+    border-color: var(--ink-soft);
+    background: var(--surface-raised);
+  }
+  html body .app-shell .sidebar .sidebar-add:active { transform: scale(.985); }
+}
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+  html body .app-shell .sidebar .nav-item:not([data-active="true"]):hover {
+    background: var(--lifeos-shell-hover);
+    color: var(--ink);
+    transform: translateX(2px);
+  }
+}
+
+/* Installed tablets use the phone dock instead of the desktop rail. */
+@media (min-width: 721px) and (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] body .app-shell .sidebar { display: none; }
+  html[data-lifeos-standalone="true"] body .app-shell .workspace {
+    margin-left: 0;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  html[data-lifeos-standalone="true"] body .app-shell .mobile-quick-add { display: grid; }
+}
+
+/* iPhone PWA / narrow browser: a tactile quick-create action over the glass dock.
+   Safe-area insets are respected even with a translucent status bar. */
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  :root { --lifeos-page-title-size: 28px; }
+  html body .app-shell .sidebar { display: none !important; }
+  html body .app-shell[data-active-view] .workspace {
+    margin-left: 0;
+    padding-bottom: calc(var(--m-bottom) + 94px);
+    scroll-padding-bottom: calc(var(--m-bottom) + 94px);
+  }
+  html body .app-shell .mobile-quick-add { display: grid; }
+}
+@media (max-width: 1024px) {
+  html body .app-shell .mobile-quick-add {
+    position: fixed;
+    z-index: 101;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--lifeos-nav-stroke);
+    border-radius: 19px;
+    background: var(--lifeos-nav-fill);
+    color: var(--ink);
+    box-shadow: var(--lifeos-nav-shadow), inset 0 1px 0 var(--lifeos-nav-specular);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--lifeos-shell-transition), background var(--lifeos-shell-transition);
+  }
+  html body .app-shell .mobile-quick-add:active { transform: scale(.93); }
+  html body .app-shell:has(> .sheet-backdrop) .mobile-quick-add { display: none; }
+  .mobile-nav-wrap .navigation-simple_nav,
+  .mobile-nav-wrap .navigation-simple_item {
+    touch-action: pan-y; /* Keep vertical page scroll; deliver horizontal dock swipes. */
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html body .app-shell .mobile-quick-add {
+    background: var(--surface-raised);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .app-shell .sidebar .nav-item,
+  html body .app-shell .mobile-quick-add,
+  html body .app-shell .sidebar .sidebar-add { transition: none; }
+}

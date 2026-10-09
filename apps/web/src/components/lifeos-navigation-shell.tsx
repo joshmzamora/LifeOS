@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView } from "@/components/navigation";
 
@@ -19,6 +20,19 @@ export function LifeOSNavigationShell({
   loading,
   connection,
 }: LifeOSNavigationShellProps) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== "n" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (!window.matchMedia("(min-width: 721px)").matches || document.documentElement.dataset.lifeosStandalone === "true") return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable], [role='textbox'], dialog, [aria-modal='true']")) return;
+      event.preventDefault();
+      onAdd();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onAdd]);
+
   return (
     <>
       <aside className="sidebar">
@@ -28,7 +42,7 @@ export function LifeOSNavigationShell({
         </div>
         <Navigation activeView={activeView} onChange={onChange} />
         <button className="sidebar-add" type="button" onClick={onAdd}>
-          <Plus aria-hidden="true" size={18} /> New item
+          <Plus aria-hidden="true" size={18} /> <span>New item</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
         </button>
         <AppearanceQuickToggle />
         <p className="local-note" data-connection={connection}>
@@ -46,6 +60,9 @@ export function LifeOSNavigationShell({
       <div className="mobile-nav-wrap">
         <Navigation activeView={activeView} onChange={onChange} />
       </div>
+      <button className="mobile-quick-add" type="button" aria-label="New item" onClick={onAdd}>
+        <Plus aria-hidden="true" size={22} />
+      </button>
     </>
   );
 }
