@@ -18,9 +18,6 @@ export function useSimpleTodoTaskActions(
   workSessions: WorkSession[],
   mutate: TodoMutate,
 ) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingTitle, setEditingTitle] = useState("");
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [notice, setNotice] = useState<{ text: string; transient: boolean } | null>(null);
   const [undoDeleteVisible, setUndoDeleteVisible] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
@@ -97,7 +94,7 @@ export function useSimpleTodoTaskActions(
     const task = deletedTasks.current.pop();
     if (!task) return;
     try {
-      await mutate("create", crypto.randomUUID(), task);
+      await mutate("restore", task.id, task);
       clearUndo();
       setMessage(`Restored “${task.title}”`, true);
     } catch (error) {
@@ -144,29 +141,6 @@ export function useSimpleTodoTaskActions(
     }
   }, [clearUndo, mutate, setMessage, taskModel, tasksById]);
 
-  const startEditingTask = useCallback((task: Task) => {
-    setEditingId(task.id);
-    setEditingTitle(task.title);
-  }, []);
-
-  const commitEditingTask = useCallback((task: Task) => {
-    const title = editingTitle.trim();
-    if (!title || title === task.title) {
-      setEditingId(null);
-      return;
-    }
-    void mutate("update", task.id, { title })
-      .then(() => setEditingId(null))
-      .catch((error) => {
-        clearUndo();
-        setMessage(error instanceof Error ? error.message : "Could not update task.");
-      });
-  }, [clearUndo, editingTitle, mutate, setMessage]);
-
-  const cancelEditingTask = useCallback(() => {
-    setEditingId(null);
-  }, []);
-
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {
       const isUndo = (event.ctrlKey || event.metaKey)
@@ -192,11 +166,6 @@ export function useSimpleTodoTaskActions(
   }, [clearUndo, notice]);
 
   return {
-    editingId,
-    editingTitle,
-    setEditingTitle,
-    selectedTask,
-    setSelectedTask,
     message: notice?.text ?? null,
     setMessage,
     undoAvailable: undoDeleteVisible,
@@ -211,8 +180,5 @@ export function useSimpleTodoTaskActions(
     onDeleteTask,
     undoLastDelete,
     moveTask,
-    startEditingTask,
-    commitEditingTask,
-    cancelEditingTask,
   };
 }

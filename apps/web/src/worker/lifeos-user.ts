@@ -227,13 +227,15 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     return 0;
   }
 
-  private setWorkspaceRevision(revision: number): void {
+  protected setWorkspaceRevision(revision: number): void {
     this.ctx.storage.sql.exec(
       `INSERT INTO metadata (key, value) VALUES ('workspace_revision', ?)
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       String(revision),
     );
   }
+
+  protected persistTaskSnapshot(): void {}
 
   getLifeChangeProposal(id: string): StoredLifeChangeProposal | undefined {
     const rows = this.ctx.storage.sql.exec<PayloadRow>(
@@ -311,6 +313,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
         JSON.stringify(changeSet),
       );
       this.setWorkspaceRevision(changeSet.revisionAfter);
+      if (changeSet.changes.some(change => change.entityType === "task")) this.persistTaskSnapshot();
       return true;
     });
     return committed;
@@ -377,12 +380,13 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
         JSON.stringify(undoneChangeSet),
       );
       this.setWorkspaceRevision(nextRevision);
+      if (changeSet.changes.some(change => change.entityType === "task")) this.persistTaskSnapshot();
       return nextRevision;
     });
     return revision;
   }
 
-  private upsertEntity(
+  protected upsertEntity(
     entityType: EntityType,
     entity: Event | Task | Routine | WorkSession,
   ): void {
@@ -433,7 +437,7 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     return undefined;
   }
 
-  private deleteEntity(entityType: EntityType, entityId: string): void {
+  protected deleteEntity(entityType: EntityType, entityId: string): void {
     if (entityType === "workSession") {
       this.ctx.storage.sql.exec("DELETE FROM work_sessions WHERE id = ?", entityId);
       return;
@@ -519,13 +523,13 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     return this.saveNotificationState(active, now);
   }
 
-  private async reconcileNotificationCoordination(): Promise<NotificationCoordinatorState> {
+  protected async reconcileNotificationCoordination(): Promise<NotificationCoordinatorState> {
     const now = new Date().toISOString();
     const state = reconcileNotificationState(this.getSnapshot(), this.getNotificationState(), now);
     return this.persistNotificationCoordination(state, now);
   }
 
-  private async recordNotificationReconciliationFailure(error: unknown): Promise<void> {
+  protected async recordNotificationReconciliationFailure(error: unknown): Promise<void> {
     const now = new Date().toISOString();
     const retryAt = Date.now() + 30_000;
     const current = this.getNotificationState();

@@ -72,27 +72,6 @@ export function MobileCalendarProfileCompare() {
   const panelRef = useRef<HTMLElement>(null);
   const pickerRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    const query = window.matchMedia(PHONE_COMPARE_QUERY);
-    const sync = () => {
-      const phone = usesMobileCalendarCompare();
-      setMobile(phone);
-      if (!phone) {
-        setOpen(false);
-        setPickerOpen(false);
-        closeDesktopCompareMirror();
-      }
-    };
-    const frame = window.requestAnimationFrame(sync);
-    query.addEventListener?.("change", sync);
-    window.addEventListener("resize", sync);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      query.removeEventListener?.("change", sync);
-      window.removeEventListener("resize", sync);
-    };
-  }, []);
-
   const compare = useCalendarProfileCompare("mobile");
   const {
     open,
@@ -114,9 +93,31 @@ export function MobileCalendarProfileCompare() {
   } = compare;
 
   useEffect(() => {
-    if (!openVersion) return;
+    const query = window.matchMedia(PHONE_COMPARE_QUERY);
+    const sync = () => {
+      const phone = usesMobileCalendarCompare();
+      setMobile(phone);
+      if (!phone) {
+        setOpen(false);
+        setPickerOpen(false);
+        closeDesktopCompareMirror();
+      }
+    };
+    const frame = window.requestAnimationFrame(sync);
+    query.addEventListener?.("change", sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      query.removeEventListener?.("change", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [setOpen]);
+
+  const [lastOpenVersion, setLastOpenVersion] = useState(openVersion);
+  if (lastOpenVersion !== openVersion) {
+    setLastOpenVersion(openVersion);
     setPickerOpen(false);
-  }, [openVersion]);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -159,7 +160,7 @@ export function MobileCalendarProfileCompare() {
       backgrounds.forEach((element, index) => { element.inert = wasInert[index]; });
       previous?.focus({ preventScroll: true });
     };
-  }, [mobile, open, pickerOpen]);
+  }, [mobile, open, pickerOpen, setOpen]);
 
 
   const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loading ? emptySchedules() : schedules, date).slice(0, 4), [date, loading, orderedProfiles, schedules]);

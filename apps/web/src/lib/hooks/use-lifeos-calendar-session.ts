@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
@@ -18,15 +18,18 @@ export function useLifeOSCalendarSession() {
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [weekAnchor, setWeekAnchor] = useState<Date>(() => new Date());
 
-  useLayoutEffect(() => {
-    try {
-      const date = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
-      const anchor = profileSessionStorage().getItem(WEEK_ANCHOR_STORAGE_KEY);
-      if (date && Number.isFinite(Date.parse(date))) setSelectedDate(new Date(date));
-      if (anchor && Number.isFinite(Date.parse(anchor))) setWeekAnchor(new Date(anchor));
-    } catch {
-      // Optional session memory.
-    }
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const date = profileSessionStorage().getItem(SELECTED_DATE_STORAGE_KEY);
+        const anchor = profileSessionStorage().getItem(WEEK_ANCHOR_STORAGE_KEY);
+        if (date && Number.isFinite(Date.parse(date))) setSelectedDate(new Date(date));
+        if (anchor && Number.isFinite(Date.parse(anchor))) setWeekAnchor(new Date(anchor));
+      } catch {
+        // Optional session memory.
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   const changeSelectedDate = useCallback((date: Date) => {

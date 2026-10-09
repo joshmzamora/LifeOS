@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import type { TodoTaskPatch } from "@/lib/storage/shared-todos";
 import type { Task } from "@lifeos/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SimpleTodoView } from "./simple-todo-view";
@@ -11,11 +12,12 @@ vi.mock("@/lib/academics/academic-workspace", () => ({ loadAcademicWorkspace: ()
 
 let host: HTMLDivElement;
 let root: Root;
-const mutate = vi.fn<(operation: string, id: string, input: Partial<Task>) => Promise<void>>(async () => undefined);
+const mutate = vi.fn<(operation: string, id: string, input: TodoTaskPatch) => Promise<void>>(async () => undefined);
 const retry = vi.fn(async () => undefined);
+const openTask = vi.fn();
 
 async function render(tasks: Task[] = []) {
-  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry }, workSessions: [], onAddDetailed: () => undefined })); });
+  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask })); });
 }
 
 async function click(text: string) {
@@ -54,6 +56,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
   localStorage.clear();
   mutate.mockClear();
+  openTask.mockClear();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -120,31 +123,16 @@ describe("To Do list workflows", () => {
     expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
   });
 
-  it("moves a task to an empty list using its options without dragging", async () => {
+  it("hands task options to the shared detail sheet", async () => {
     await render([{ id: "move", title: "Call home", completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
     await newList("Calls");
     await click("All lists");
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options for Call home"]')!.click());
-    expect(host.querySelector("dialog")?.open).toBe(true);
-    const select = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Move Call home to list")!;
-    await act(async () => { select.value = personalTodoList("Calls"); select.dispatchEvent(new Event("change", { bubbles: true })); });
-    const call = mutate.mock.calls[0] as unknown as [string, string, Partial<Task>];
-    expect(call[1]).toBe("move");
-    expect(call[2].notes).toContain(todoListMarker(personalTodoList("Calls")));
+    expect(openTask).toHaveBeenCalledWith("move");
+    expect(mutate).not.toHaveBeenCalled();
     expect(host.querySelector("dialog")).toBeNull();
   });
 
-  it("keeps failed task actions open so the user can retry", async () => {
-    await render([{ id: "delete", title: "Call home", completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options for Call home"]')!.click());
-    mutate.mockRejectedValueOnce(new Error("Storage full"));
-    await click("Delete task");
-    expect(host.querySelector("dialog")?.open).toBe(true);
-    expect(host.querySelector('dialog [role="alert"]')?.textContent).toBe("Storage full");
-    await click("Delete task");
-    expect(host.querySelector("dialog")).toBeNull();
-    expect(host.textContent).toContain("Undo");
-  });
 
   it("keeps list browsing from opening the task keyboard", async () => {
     await render();
@@ -154,20 +142,6 @@ describe("To Do list workflows", () => {
     expect(document.activeElement).toBe(select);
   });
 
-  it("expires success feedback but keeps failed actions available", async () => {
-    await render([{ id: "delete", title: "Call home", completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
-    vi.useFakeTimers();
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options for Call home"]')!.click());
-    mutate.mockRejectedValueOnce(new Error("Storage full"));
-    await click("Delete task");
-    await act(async () => { vi.advanceTimersByTime(9000); });
-    expect(host.querySelector('dialog [role="alert"]')?.textContent).toBe("Storage full");
-    await click("Delete task");
-    expect(host.textContent).toContain("Undo");
-    await act(async () => { vi.advanceTimersByTime(8000); });
-    expect(host.textContent).not.toContain("Deleted “Call home”");
-    expect([...host.querySelectorAll("button")].some(button => button.textContent === "Undo")).toBe(false);
-  });
 
   it("retains a draft while visiting Completed and returning to Tasks", async () => {
     await render();
@@ -232,5 +206,27 @@ describe("To Do list workflows", () => {
     setItem.mockRestore();
     await click("Create list");
     expect(host.querySelector('textarea[aria-label="Add task to Keep this name"]')).toBeTruthy();
+  });
+});
+
+describe("task detail handoff and deadline filters", () => {
+  it("opens the same task identity from the row title and its options", async () => {
+    const base = { id: "detail", title: "Assignment", completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    await render([base]);
+    await click("Assignment");
+    expect(openTask).toHaveBeenCalledWith("detail");
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options for Assignment"]')!.click());
+    expect(openTask).toHaveBeenCalledTimes(2);
+  });
+  it("filters deadlines across personal and academic lists and excludes completed work", async () => {
+    const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    const today = new Date(); today.setHours(23, 59, 0, 0);
+    await render([{ ...base, id: "today", title: "Due today", due: today.toISOString() }, { ...base, id: "old", title: "Old assignment", due: "2020-01-01T12:00:00Z", notes: todoListMarker("academic:phys") }, { ...base, id: "done", title: "Finished", completed: true, due: today.toISOString() }]);
+    await act(async () => host.querySelector<HTMLButtonElement>('.todo-focus-filters button:nth-child(2)')!.click());
+    expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(1);
+    expect(host.querySelector('[data-lifeos-task-row="true"]')?.textContent).toContain("Due today");
+    await act(async () => host.querySelector<HTMLButtonElement>('.todo-focus-filters button:nth-child(4)')!.click());
+    expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(1);
+    expect(host.querySelector('[data-lifeos-task-row="true"]')?.textContent).toContain("Old assignment");
   });
 });

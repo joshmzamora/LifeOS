@@ -44,11 +44,14 @@ export function useTrackerDashboardState() {
   }, [undo]);
 
   useEffect(() => {
-    setState(readTrackerState());
-    setStudyState(readStudyState());
-    const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
-    if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
-    setReady(true);
+    const frame = requestAnimationFrame(() => {
+      setState(readTrackerState());
+      setStudyState(readStudyState());
+      const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
+      if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
+      setReady(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {

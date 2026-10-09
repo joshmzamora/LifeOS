@@ -18,8 +18,6 @@ import {
   saveWholeDay,
 } from "@/lib/planning/week-view-preferences";
 import {
-} from "@/lib/planning/week-view-presentation";
-import {
   isClassEvent,
   type CalendarEventEntry,
   type WeekEntry,
@@ -250,7 +248,7 @@ export function WeekView({
     setWholeDay(false);
     saveWeekMode("calendar");
     autoScrolledWeek.current = null;
-  }, [desktopCalendarLayout, selectedDayIndex]);
+  }, [desktopCalendarLayout, selectedDayIndex, setShowUpcoming]);
 
   useEffect(() => () => {
     if (slotGesture.current) window.clearTimeout(slotGesture.current.timer);

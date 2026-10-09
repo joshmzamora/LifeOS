@@ -25,6 +25,11 @@ export interface PlanningRequestBody {
 
 export type SnapshotLoader = () => LifeOSSnapshot | Promise<LifeOSSnapshot>;
 
+interface PlanningOptions {
+  paceTasks?: boolean;
+  scheduleRoutines?: boolean;
+}
+
 export class PlanningInputError extends Error {
   constructor(
     readonly code: PlanningErrorCode,
@@ -265,6 +270,7 @@ function routineForWindow(
 export function buildSchedulerInput(
   snapshot: LifeOSSnapshot,
   body: PlanningRequestBody,
+  options: PlanningOptions = {},
 ): SchedulerInput {
   const rules: SchedulerRules = {
     ...DEFAULT_SCHEDULER_RULES,
@@ -284,8 +290,8 @@ export function buildSchedulerInput(
       ...committedAsEvents(snapshot, body.window),
       ...transitionEvents,
     ],
-    tasks: paceTasksForPlanning(snapshot, body.window, rules.timeZone),
-    routines: snapshot.routines
+    tasks: options.paceTasks === false ? snapshot.tasks : paceTasksForPlanning(snapshot, body.window, rules.timeZone),
+    routines: options.scheduleRoutines === false ? [] : snapshot.routines
       .filter((routine) => routine.active)
       .map((routine) => routineForWindow(routine, body.window, rules.timeZone))
       .filter((routine): routine is Routine => Boolean(routine)),
@@ -317,13 +323,15 @@ function fingerprint(value: unknown): string {
 export function createWorkspaceSchedulePlan(
   snapshot: LifeOSSnapshot,
   body: PlanningRequestBody,
+  options: PlanningOptions = {},
 ): SchedulePlan {
-  const plan = createSchedulePlan(buildSchedulerInput(snapshot, body));
+  const plan = createSchedulePlan(buildSchedulerInput(snapshot, body, options));
   return {
     ...plan,
     inputFingerprint: fingerprint({
       snapshot,
       planning: { window: body.window, rules: body.rules },
+      ...(Object.keys(options).length ? { options } : {}),
     }),
   };
 }

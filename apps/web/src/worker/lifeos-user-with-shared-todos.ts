@@ -1,5 +1,10 @@
 import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
+import type { Task } from "@lifeos/core";
+import { TODO_LEGACY_ID_PREFIX } from "../lib/todos/simple-todo-model";
 import { parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
+import { prepareEntitySave } from "../server/entity-mutation-invalidation";
+import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
+import { completeAuthoritativeMutationResponse } from "../lib/notifications/notification-coordinator";
 import { LEGACY_TODO_IMPORT_HEADER } from "../lib/storage/profile-todos-routing";
 
 const SHARED_TODOS_PATH = "/shared-todos";
@@ -22,7 +27,70 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       CREATE TABLE IF NOT EXISTS shared_todo_snapshot (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS shared_todo_migrations (id TEXT PRIMARY KEY);`);
   }
+  private migrateTaskStorage(): void {
+    if (this.hasTodoMigration("workspace-tasks-v1")) return;
+    this.todoStorage.transactionSync(() => {
+      const old = this.readStoredTodos();
+      const existing = new Map(super.getSnapshot().tasks.map(task => [task.id, task]));
+      for (const task of old.tasks) {
+        const current = existing.get(task.id);
+        if (!current || task.updatedAt >= current.updatedAt) this.upsertEntity("task", task);
+      }
+      for (const task of this.mergeLegacyTaskCopies(super.getSnapshot().tasks)) this.upsertEntity("task", task);
+      for (const row of this.todoStorage.sql.exec<{ id: string }>("SELECT id FROM shared_todo_deleted")) this.deleteEntity("task", row.id);
+      this.persistTaskSnapshot();
+      this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
+      this.todoStorage.sql.exec("INSERT INTO shared_todo_migrations (id) VALUES (?)", "workspace-tasks-v1");
+    });
+  }
+
+  /** Old browser imports used a legacy ID while Calendar retained its original ID.
+   * Merge only explicitly linked copies, preserving the latest edit and work history. */
+  private mergeLegacyTaskCopies(tasks: Task[]): Task[] {
+    const byId = new Map(tasks.map(task => [task.id, task]));
+    const sessions = super.getSnapshot().workSessions;
+    for (const task of tasks) {
+      const legacy = task.notes?.split("\n").find(line => line.startsWith(TODO_LEGACY_ID_PREFIX))?.slice(TODO_LEGACY_ID_PREFIX.length);
+      if (!legacy) continue;
+      const targetId = `legacy:${legacy}`;
+      if (task.id === targetId) continue;
+      const target = byId.get(targetId);
+      const deleted = [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", targetId)].length > 0;
+      if (!target && !deleted) continue;
+      if (target && !deleted) {
+        byId.set(targetId, task.updatedAt > target.updatedAt ? { ...task, id: targetId, createdAt: target.createdAt } : target);
+        for (const session of sessions.filter(item => item.taskId === task.id)) this.upsertEntity("workSession", { ...session, taskId: targetId });
+      }
+      byId.delete(task.id);
+      this.deleteEntity("task", task.id);
+      this.todoStorage.sql.exec("INSERT OR IGNORE INTO shared_todo_deleted (id) VALUES (?)", task.id);
+    }
+    return [...byId.values()];
+  }
+
+  protected persistTaskSnapshot(): void {
+    const previous = this.readStoredTodos();
+    const tasks = super.getSnapshot().tasks;
+    const ids = new Set(tasks.map(task => task.id));
+    for (const task of previous.tasks) {
+      if (!ids.has(task.id)) this.todoStorage.sql.exec("INSERT OR IGNORE INTO shared_todo_deleted (id) VALUES (?)", task.id);
+    }
+    for (const task of tasks) this.todoStorage.sql.exec("DELETE FROM shared_todo_deleted WHERE id = ?", task.id);
+    this.todoStorage.sql.exec("INSERT OR REPLACE INTO shared_todo_snapshot (id, payload) VALUES (1, ?)", JSON.stringify({ revision: previous.revision + 1, tasks }));
+  }
+
+  private broadcastTodos(snapshot = this.readTodos()): void {
+    const message = JSON.stringify(snapshot);
+    for (const socket of this.todoState.getWebSockets()) {
+      try { socket.send(message); } catch { /* Disconnected readers cannot fail a committed edit. */ }
+    }
+  }
+
   private readTodos(): TodoSnapshot {
+    return { revision: this.readStoredTodos().revision, tasks: super.getSnapshot().tasks };
+  }
+
+  private readStoredTodos(): TodoSnapshot {
     const row = [...this.todoStorage.sql.exec<{ payload: string }>("SELECT payload FROM shared_todo_snapshot WHERE id = 1")][0];
     return row ? JSON.parse(row.payload) as TodoSnapshot : { revision: 0, tasks: [] };
   }
@@ -52,12 +120,16 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
         }
       }
       tasks = tasks.filter(task => ![...sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", task.id)].length);
-      sql.exec("INSERT OR REPLACE INTO shared_todo_snapshot (id, payload) VALUES (1, ?)", JSON.stringify({ revision: current.revision + 1, tasks }));
+      for (const task of this.mergeLegacyTaskCopies(tasks)) this.upsertEntity("task", task);
+      for (const row of sql.exec<{ id: string }>("SELECT id FROM shared_todo_deleted")) this.deleteEntity("task", row.id);
+      this.persistTaskSnapshot();
+      this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
       sql.exec("INSERT INTO shared_todo_migrations (id) VALUES (?)", LEGACY_JOSH_MIGRATION_ID);
     });
   }
 
   async fetch(request: Request): Promise<Response> {
+    this.migrateTaskStorage();
     const path = new URL(request.url).pathname;
     if (path === SHARED_TODOS_MIGRATION_PATH && request.method === "GET") {
       return Response.json({ snapshot: this.readTodos(), deleted: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted")], operations: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_ops")] });
@@ -80,7 +152,11 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       pair[1].send(JSON.stringify(this.readTodos()));
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
-    if (path !== SHARED_TODOS_PATH) return super.fetch(request);
+    if (path !== SHARED_TODOS_PATH) {
+      const response = await super.fetch(request);
+      if (response.ok && request.method === "POST" && /\/(apply|undo)$/.test(path)) this.broadcastTodos();
+      return response;
+    }
     const headers = { "cache-control": "no-store" };
     if (request.method === "GET") {
       return Response.json(this.readTodos(), { headers });
@@ -95,6 +171,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     const result = this.todoStorage.transactionSync(() => {
       const txn = this.todoStorage;
       const snapshot = this.readTodos();
+      const workspace = super.getSnapshot();
       if ([...txn.sql.exec("SELECT id FROM shared_todo_ops WHERE id = ?", op.id)].length) return snapshot;
       const deleted = [...txn.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", op.taskId)].length > 0;
       let tasks = snapshot.tasks;
@@ -106,15 +183,30 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       }
       if (op.kind === "delete") txn.sql.exec("INSERT OR IGNORE INTO shared_todo_deleted (id) VALUES (?)", op.taskId);
       txn.sql.exec("INSERT INTO shared_todo_ops (id) VALUES (?)", op.id);
-      const next = { revision: snapshot.revision + 1, tasks };
-      txn.sql.exec("INSERT OR REPLACE INTO shared_todo_snapshot (id, payload) VALUES (1, ?)", JSON.stringify(next));
-      return next;
+      const before = workspace.tasks.find(task => task.id === op.taskId);
+      const after = tasks.find(task => task.id === op.taskId);
+      const now = new Date().toISOString();
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        if (after) {
+          this.upsertEntity("task", after);
+          for (const change of prepareEntitySave(workspace, "task", after, now).invalidated) this.upsertEntity(change.entityType, change.entity);
+        } else this.deleteEntity("task", op.taskId);
+        if (!after || after.completed) {
+          for (const session of workspace.workSessions.filter(session => session.taskId === op.taskId && session.status === "planned")) {
+            this.upsertEntity("workSession", cancelWorkSessionEntity(session, now, after ? "Task completed." : "Task deleted."));
+          }
+        }
+        this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
+      }
+      this.persistTaskSnapshot();
+      return this.readTodos();
     });
-    const message = JSON.stringify(result);
-    for (const socket of this.todoState.getWebSockets()) {
-      try { socket.send(message); } catch { /* A disconnected reader must not fail a committed edit. */ }
-    }
-    return Response.json(result, { headers });
+    this.broadcastTodos(result);
+    return completeAuthoritativeMutationResponse(
+      Response.json(result, { headers }),
+      () => this.reconcileNotificationCoordination(),
+      error => this.recordNotificationReconciliationFailure(error),
+    );
   }
 
   webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {

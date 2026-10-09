@@ -56,7 +56,7 @@ export function useCalendarProfileCompare(mode: CompareMode) {
     if (open) saveComparePreferences(profileLocalStorage(), selectedProfiles, classesOnly);
   }, [classesOnly, open, selectedProfiles]);
 
-  const requestedProfiles = selectedProfiles.length ? selectedProfiles : [activeProfile];
+  const requestedProfiles = useMemo(() => selectedProfiles.length ? selectedProfiles : [activeProfile], [activeProfile, selectedProfiles]);
   const requestedProfilesKey = requestedProfiles.join(",");
   const requestKey = `${date.getTime()}:${requestedProfilesKey}:${activeProfile}`;
 
@@ -77,7 +77,7 @@ export function useCalendarProfileCompare(mode: CompareMode) {
     });
 
     return () => { cancelled = true; };
-  }, [activeProfile, date, open, requestKey, requestedProfilesKey]);
+  }, [activeProfile, date, open, requestKey, requestedProfiles]);
 
   const loading = open && loaded.key !== requestKey;
   const schedules = mode === "mobile" && loading ? emptySchedules() : loaded.schedules;

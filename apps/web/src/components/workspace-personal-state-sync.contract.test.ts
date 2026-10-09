@@ -3,9 +3,17 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readWorkspacePersonalStateSyncSource(): string {
+  return [
+    "./workspace-personal-state-sync.tsx",
+    "../lib/storage/use-workspace-personal-state-sync.ts",
+  ].map(read).join("\n");
+}
+
 describe("workspace personal-state sync", () => {
   it("does not fingerprint unapplied remote state as local state", () => {
-    const source = read("./workspace-personal-state-sync.tsx");
+    const source = readWorkspacePersonalStateSyncSource();
 
     expect(source).toContain("function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boolean");
     expect(source).toContain("return false;");
@@ -19,7 +27,7 @@ describe("workspace personal-state sync", () => {
   });
 
   it("includes the simple To Do document in workspace sync", () => {
-    const source = read("./workspace-personal-state-sync.tsx");
+    const source = readWorkspacePersonalStateSyncSource();
 
     expect(source).toContain('todos: "lifeos.simple-todo.v1"');
     expect(source).toContain('detail: { namespace, payload: normalized }');

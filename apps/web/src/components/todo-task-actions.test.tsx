@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import type { Task } from "@lifeos/core";
+import type { LifeChangeProposal } from "@lifeos/commands";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TodoTaskActions } from "./todo-task-actions";
+
+vi.mock("@/lib/todos/use-simple-todo-lists", () => ({ useSimpleTodoLists: () => ({ courses: [], personalLists: ["Calls"] }) }));
+const task: Task = { id: "original", title: "Call home", due: "2026-10-12T23:59:00Z", estimatedMinutes: 30, completed: false, priority: "normal", schedulingType: "flexible", notes: "LifeOS list: personal\nLifeOS order: 1000\nLegacy To Do ID: old-id\nAsk about the visit", createdAt: "2026-10-01T12:00:00Z", updatedAt: "2026-10-01T12:00:00Z" };
+let host: HTMLDivElement;
+let root: Root;
+const save = vi.fn(async () => undefined);
+const preview = vi.fn<() => Promise<LifeChangeProposal>>();
+const apply = vi.fn(async () => ({}) as never);
+const remove = vi.fn(async () => undefined);
+const close = vi.fn();
+const openCalendar = vi.fn();
+async function click(text: string) {
+  const button = [...host.querySelectorAll("button")].find(item => item.textContent?.trim() === text)!;
+  expect(button).toBeDefined();
+  await act(async () => button.click());
+}
+async function fill(label: string, value: string) {
+  const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[aria-label="${label}"]`)!;
+  const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.resetAllMocks();
+  HTMLDialogElement.prototype.showModal = vi.fn(function(this: HTMLDialogElement) { this.open = true; });
+  HTMLDialogElement.prototype.close = vi.fn(function(this: HTMLDialogElement) { this.open = false; });
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  await act(async () => root.render(createElement(TodoTaskActions, { task, tasks: [task], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onOpenCalendar: openCalendar, onClose: close })));
+});
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+describe("shared task detail sheet", () => {
+  it("moves lists and clears optional details while preserving ordering and legacy identity metadata", async () => {
+    expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')?.value).toBe("Ask about the visit");
+    await fill("Task due date", ""); await fill("Estimated minutes", ""); await fill("Task notes", "New notes");
+    const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
+    await act(async () => { list.value = "personal:Calls"; list.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("Save details");
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ due: null, estimatedMinutes: null, notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nLegacy To Do ID: old-id\nNew notes" }));
+    expect(host.textContent).toContain("Task saved.");
+  });
+  it("retains edits and offers retry after a save fails", async () => {
+    save.mockRejectedValueOnce(new Error("Storage full"));
+    await fill("Task title", "Call family"); await click("Save details");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Storage full");
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Task title"]')?.value).toBe("Call family");
+    await click("Save details"); expect(save).toHaveBeenCalledTimes(2);
+  });
+  it("keeps deletion reversible under the original identity", async () => {
+    await click("Delete task"); expect(remove).toHaveBeenCalledOnce();
+    await click("Undo delete"); expect(save).toHaveBeenCalledWith(task);
+    expect(host.textContent).toContain("Task restored.");
+  });
+  it("saves details before preview and only reserves time after review", async () => {
+    preview.mockResolvedValue({ id: "review", status: "ready_for_review", preview: { schedule: { blocks: [{ id: "block", start: "2026-10-12T14:00:00Z", end: "2026-10-12T14:30:00Z" }], unscheduled: [] } } } as unknown as LifeChangeProposal);
+    await click("Find available time");
+    expect(save.mock.invocationCallOrder.at(-1)).toBeLessThan(preview.mock.invocationCallOrder[0]);
+    expect(apply).not.toHaveBeenCalled(); expect(host.textContent).toContain("Reserve calendar time");
+    await click("Reserve time"); expect(apply).toHaveBeenCalledWith("review"); expect(openCalendar).toHaveBeenCalledWith(new Date("2026-10-12T14:00:00Z")); expect(close).toHaveBeenCalledOnce();
+  });
+});

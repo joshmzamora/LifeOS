@@ -3,6 +3,21 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readMobileCalendarProfileCompareSource(): string {
+  return [
+    "./mobile-calendar-profile-compare.tsx",
+    "../lib/hooks/use-calendar-profile-compare.ts",
+  ].map(read).join("\n");
+}
+
+function readCalendarProfileCompareSource(): string {
+  return [
+    "./calendar-profile-compare.tsx",
+    "../lib/hooks/use-calendar-profile-compare.ts",
+  ].map(read).join("\n");
+}
+
 describe("mobile calendar refresh", () => {
   it("mounts the mobile day and comparison enhancements", () => {
     const page = read("../app/page.tsx");
@@ -13,7 +28,7 @@ describe("mobile calendar refresh", () => {
   });
 
   it("mounts the mobile comparison at the document root so it fills the phone viewport", () => {
-    const component = read("./mobile-calendar-profile-compare.tsx");
+    const component = readMobileCalendarProfileCompareSource();
     const css = read("../app/lifeos.css");
     expect(component).toContain('import { createPortal } from "react-dom";');
     expect(component).toContain("return createPortal(");
@@ -24,7 +39,7 @@ describe("mobile calendar refresh", () => {
   });
 
   it("uses a side-by-side mobile comparison with shared free-time discovery", () => {
-    const component = read("./mobile-calendar-profile-compare.tsx");
+    const component = readMobileCalendarProfileCompareSource();
     const css = read("../app/lifeos.css");
     expect(component).toContain("Everyone free");
     expect(component).toContain("sharedFreeWindows");
@@ -41,9 +56,9 @@ describe("mobile calendar refresh", () => {
   });
 
   it("prevents the legacy desktop compare modal from stacking over mobile compare", () => {
-    const desktop = read("./calendar-profile-compare.tsx");
+    const desktop = readCalendarProfileCompareSource();
     const css = read("../app/lifeos.css");
-    expect(desktop).toContain('if (usesMobileCalendarCompare()) return;');
+    expect(desktop).toContain('if ((mode === "mobile") !== mobile) return;');
     expect(css).toContain("@media (max-width: 720px)");
     expect(css).toContain(".calendar-profile-compare_panel[data-profile-count]");
     expect(css).toContain(".calendar-profile-compare_backdrop");

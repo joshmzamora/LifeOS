@@ -3,9 +3,25 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
+// Contracts follow the current feature owners after component extraction.
+function readNativeAppChromeSource(): string {
+  return [
+    "./native-app-chrome.tsx",
+    "../lib/pwa/native-app-chrome-runtime.ts",
+    "../lib/pwa/native-app-chrome-gestures.ts",
+  ].map(read).join("\n");
+}
+
+function readSimpleTodoViewSource(): string {
+  return [
+    "./simple-todo-view.tsx",
+    "./simple-todo-task-list.tsx",
+  ].map(read).join("\n");
+}
+
 describe("current mobile interaction contract", () => {
   it("tracks the current LifeOS navigation model for native back gestures", () => {
-    const chrome = read("./native-app-chrome.tsx");
+    const chrome = readNativeAppChromeSource();
 
     expect(chrome).toContain('["week", "upcoming", "todo", "roommates", "utd", "more", "settings"]');
     expect(chrome).not.toContain('["today", "week"');
@@ -15,8 +31,8 @@ describe("current mobile interaction contract", () => {
   });
 
   it("binds task swipe actions to stable task hooks instead of generated CSS classes", () => {
-    const chrome = read("./native-app-chrome.tsx");
-    const todo = read("./simple-todo-view.tsx") + read("./todo-task-actions.tsx");
+    const chrome = readNativeAppChromeSource();
+    const todo = readSimpleTodoViewSource() + read("./todo-task-actions.tsx");
 
     expect(todo).toContain('data-lifeos-task-row="true"');
     expect(todo).toContain('data-lifeos-task-toggle="true"');
@@ -38,7 +54,7 @@ describe("current mobile interaction contract", () => {
   });
 
   it("keeps native interaction presentation in the mobile stylesheet", () => {
-    const chrome = read("./native-app-chrome.tsx");
+    const chrome = readNativeAppChromeSource();
     const mobile = read("../app/lifeos.css");
 
     expect(chrome).not.toContain("RUNTIME_NATIVE_STYLES");

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
+import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
 import { AppearancePreference } from "./appearance-preference";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -39,6 +40,7 @@ export function SettingsView({
   onSetRoutineActive,
   onDeleteRoutine,
 }: SettingsViewProps) {
+  const { sections, update: updateSections } = useOptionalSections();
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
@@ -67,6 +69,13 @@ export function SettingsView({
             <span>Planning + feeds</span>
           </a>
         </nav>
+
+        <section className="settings-section optional-sections" aria-labelledby="optional-sections-title">
+          <h2 id="optional-sections-title">Your navigation</h2>
+          <p>Keep the sections you use close. Hidden sections remain available in More.</p>
+          <label><span>Roommates in navigation</span><input type="checkbox" checked={sections.roommates} onChange={event => updateSections("roommates", event.target.checked)} /></label>
+          <label><span>Track in To Do</span><input type="checkbox" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
+        </section>
 
         <div className={layoutStyles.settingsGrid}>
           <section className="settings-section" aria-labelledby="routine-settings">

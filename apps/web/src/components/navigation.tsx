@@ -1,6 +1,7 @@
 "use client";
 
 import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
+import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
 export type AppView =
@@ -26,13 +27,15 @@ const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = 
 const SECONDARY_VIEWS: AppView[] = ["settings"];
 interface NavigationProps { activeView: AppView; onChange(view: AppView): void; }
 export function Navigation({ activeView, onChange }: NavigationProps) {
+  const { sections } = useOptionalSections();
+  const items = ITEMS.filter(item => item.id !== "roommates" || sections.roommates);
   return (
-    <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView}>
-      {ITEMS.map((item, index) => {
+    <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView} data-destination-count={items.length}>
+      {items.map((item, index) => {
         const Icon = item.icon;
         const active = item.id === activeView
           || (item.id === "week" && activeView === "upcoming")
-          || (item.id === "more" && SECONDARY_VIEWS.includes(activeView));
+          || (item.id === "more" && (SECONDARY_VIEWS.includes(activeView) || (activeView === "roommates" && !sections.roommates)));
         return (
           <button
             key={item.id}
