@@ -5906,7 +5906,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
   html body .app-shell :is(
     .view-header,
     [data-week-calendar="true"] > header,
-    [data-simple-todo-view="true"] > header,
     [data-roommates-view="true"] > header,
     [data-upcoming-view="true"] > header,
     .unified-more-view > .unified-section-header,
@@ -5995,7 +5994,6 @@ body .workspace .add-sheet .form-actions > button { min-height: 48px; border-rad
 
   html body .app-shell :is(
     .add-button,
-    [data-simple-todo-view="true"] [role="toolbar"] button,
     [data-roommates-view="true"] [role="tabpanel"] > button,
     [data-upcoming-view="true"] > header button,
     [data-upcoming-view="true"] > section[aria-label="Upcoming search and filters"] > button
@@ -7235,7 +7233,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] :is(
     .view-header,
     [data-week-calendar="true"] > header,
-    [data-simple-todo-view="true"] > header,
     [data-roommates-view="true"] > header,
     [data-upcoming-view="true"] > header,
     .unified-more-view > .unified-section-header,
@@ -7331,7 +7328,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] :is(
     .add-button,
     [data-week-calendar="true"] .week-controls > button,
-    [data-simple-todo-view="true"] [role="toolbar"] button,
     [data-roommates-view="true"] [role="tabpanel"] > button,
     [data-upcoming-view="true"] > header button,
     [data-upcoming-view="true"] > section[aria-label="Upcoming search and filters"] > button
@@ -15584,11 +15580,11 @@ body .workspace .simple-todo-view_view {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 8px;
 }
 .simple-todo-view_syncStatus {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 32px;
   align-items: center;
   gap: 6px;
   padding: 0;
@@ -15608,7 +15604,7 @@ body .workspace .simple-todo-view_view {
   grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
-  padding: 6px;
+  padding: 2px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: transparent;
@@ -15617,7 +15613,7 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_destination {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 4px;
   border: 0;
   background: transparent;
@@ -15629,8 +15625,8 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_addRow textarea, .simple-todo-view_listComposer input {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 10px 0;
+  min-height: 32px;
+  padding: 6px 0;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -15644,7 +15640,7 @@ body .workspace .simple-todo-view_view {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 10px;
   border: 0;
   border-radius: 6px;
@@ -15659,36 +15655,36 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_docToolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .simple-todo-view_listTools { display: flex; align-items: center; gap: 4px; }
 .simple-todo-view_moreActions { position: relative; }
-.simple-todo-view_moreActions summary { width: 44px; min-height: 44px; display: grid; place-items: center; color: var(--ink-soft); cursor: pointer; list-style: none; }
+.simple-todo-view_moreActions summary { width: 32px; min-height: 32px; display: grid; place-items: center; color: var(--ink-soft); cursor: pointer; list-style: none; }
 .simple-todo-view_moreActions summary::-webkit-details-marker { display: none; }
 .simple-todo-view_actionMenu { position: absolute; right: 0; top: 100%; z-index: 10; display: grid; min-width: 160px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .simple-todo-view_actionMenu button { justify-content: flex-start; white-space: nowrap; }
 .simple-todo-view_listComposer { display: grid; grid-template-columns: minmax(100px, auto) minmax(0, 1fr) auto auto; align-items: center; gap: 8px; margin-block: 12px; }
 .simple-todo-view_listComposer select { min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
-.simple-todo-view_tasksDocument { display: flex; flex-direction: column; width: 100%; gap: 28px; padding: 20px 0 32px; }
+.simple-todo-view_tasksDocument { display: flex; flex-direction: column; width: 100%; gap: 8px; padding: 8px 0 16px; }
 .simple-todo-view_section { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; }
-.simple-todo-view_groupHeading { margin: 0 0 6px; font-size: 18px; font-weight: 650; line-height: 1.5; }
-.simple-todo-view_listHeading { min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.simple-todo-view_groupHeading { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.5; }
+.simple-todo-view_listHeading { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .simple-todo-view_list { display: flex; flex-direction: column; gap: 0; padding: 0; margin: 0; list-style: none; }
-.simple-todo-view_item { display: grid; width: 100%; min-width: 0; grid-template-columns: 36px minmax(0, 1fr) 44px; align-items: start; gap: 4px; min-height: 44px; border-radius: 4px; }
+.simple-todo-view_item { display: grid; width: 100%; min-width: 0; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: start; gap: 4px; min-height: 28px; border-radius: 4px; }
 .simple-todo-view_item:hover, .simple-todo-view_item:focus-within { background: color-mix(in srgb, var(--ink) 3%, transparent); }
-.simple-todo-view_check { position: relative; display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--paper); cursor: pointer; }
+.simple-todo-view_check { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--paper); cursor: pointer; }
 .simple-todo-view_check::before { content: ""; position: absolute; width: 16px; height: 16px; border: 1px solid var(--ink-soft); border-radius: 3px; }
 .simple-todo-view_check svg { position: relative; }
 .simple-todo-view_item[data-done="true"] .simple-todo-view_check::before { background: var(--ink-soft); border-color: var(--ink-soft); }
 .todo-task-copy { min-width: 0; }
-.simple-todo-view_itemText { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 10px 2px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; text-align: left; overflow-wrap: anywhere; cursor: text; }
+.simple-todo-view_itemText { display: block; width: 100%; min-width: 0; min-height: 28px; padding: 4px 2px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; line-height: 20px; text-align: left; overflow-wrap: anywhere; cursor: text; }
 .simple-todo-view_item[data-done="true"] .simple-todo-view_itemText { color: var(--ink-soft); text-decoration: line-through; }
-.simple-todo-view_inlineTitle { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 9px 2px; border: 1px solid var(--line-dark); border-radius: 4px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; resize: none; }
+.simple-todo-view_inlineTitle { display: block; width: 100%; min-width: 0; min-height: 28px; padding: 3px 2px; border: 1px solid var(--line-dark); border-radius: 4px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; line-height: 20px; resize: none; }
 .todo-title-editor { min-width: 0; }
 .todo-title-editor p, .simple-todo-view_composerError { margin: 4px 0; color: var(--red, #b42318); font-size: 13px; }
 .todo-task-due { display: block; margin: -6px 2px 8px; color: var(--ink-soft); font-size: 12px; }
 .simple-todo-view_item[data-due-state="overdue"] .todo-task-due { color: var(--red, #b42318); }
-.simple-todo-view_rowOptions { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.simple-todo-view_rowOptions { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; }
 .simple-todo-view_item[data-dragging="true"] { opacity: .4; }
 .simple-todo-view_item[data-completing="true"] { pointer-events: none; opacity: .4; }
-.simple-todo-view_completedDocument { border-top: 1px solid var(--line); padding-block: 16px; }
-.simple-todo-view_completedDocument > summary { min-height: 44px; padding-block: 10px; color: var(--ink-soft); font-size: 14px; cursor: pointer; }
+.simple-todo-view_completedDocument { border-top: 1px solid var(--line); padding-block: 8px; }
+.simple-todo-view_completedDocument > summary { min-height: 32px; padding-block: 6px; color: var(--ink-soft); font-size: 14px; cursor: pointer; }
 .simple-todo-view_completedEmpty { margin-block: 8px; color: var(--ink-soft); font-size: 14px; }
 .simple-todo-view_dailyIntro { display: flex; align-items: center; gap: 8px; margin-block: 16px; color: var(--ink-soft); font-size: 14px; }
 .simple-todo-view_message { position: fixed; right: 24px; bottom: 24px; z-index: 80; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 14px; }
@@ -15701,8 +15697,13 @@ body .workspace .simple-todo-view_view {
 @media (max-width: 700px) {
   .simple-todo-view_syncStatus > span[role="status"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .simple-todo-view_syncStatus { width: 44px; justify-content: center; }
-  .simple-todo-view_addRow { grid-template-columns: minmax(0, 1fr) auto; }
-  .simple-todo-view_destination { grid-column: 1 / -1; font-size: 16px; }
+  .simple-todo-view_addRow { grid-template-columns: minmax(76px, 100px) minmax(0, 1fr) auto; gap: 4px; }
+  .simple-todo-view_addRow :is(textarea, select, button), .simple-todo-view_docToolbar button { min-height: 44px; }
+  .simple-todo-view_addRow textarea { padding-block: 10px; }
+  .simple-todo-view_moreActions summary { width: 44px; min-height: 44px; }
+  .simple-todo-view_rowOptions { width: 44px; height: 48px; }
+  .simple-todo-view_inlineTitle { min-height: 48px; font-size: 16px; padding-block: 12px; }
+  .simple-todo-view_destination { font-size: 16px; }
   .simple-todo-view_listComposer { grid-template-columns: minmax(0, 1fr) auto; }
   .simple-todo-view_listComposer input { grid-column: 1 / -1; grid-row: 1; }
   .simple-todo-view_message { left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); max-width: none; }
