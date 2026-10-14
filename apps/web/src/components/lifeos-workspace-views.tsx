@@ -4,10 +4,6 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
 import { Activity } from "react";
 import { LifeOSMoreView } from "@/components/lifeos-more-view";
-import { SettingsView } from "@/components/settings-view";
-import { SimpleTodoView } from "@/components/simple-todo-view";
-import { UpcomingView } from "@/components/upcoming-view";
-import { UtdHub } from "@/components/utd-hub";
 import { WeekView } from "@/components/week-view";
 import type { AppView } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -15,7 +11,12 @@ import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 
+// Keep the main Week experience ready immediately; load secondary workspaces on demand.
+const UpcomingView = dynamic(() => import("@/components/upcoming-view").then((module) => module.UpcomingView));
+const SimpleTodoView = dynamic(() => import("@/components/simple-todo-view").then((module) => module.SimpleTodoView));
 const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
+const UtdHub = dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub));
+const SettingsView = dynamic(() => import("@/components/settings-view").then((module) => module.SettingsView));
 
 interface LifeOSWorkspaceViewsProps {
   activeView: AppView;

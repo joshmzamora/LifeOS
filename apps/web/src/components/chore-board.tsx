@@ -1,6 +1,6 @@
 "use client";
 import type { Task } from "@lifeos/core";
-import { Bell, BellOff, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { completeRecurringChore } from "@/lib/todos/complete-recurring-chore";
@@ -19,7 +19,7 @@ import {
   type ChoreScope,
   type ChoreView,
 } from "@/lib/todos/chore-model";
-import { useChoreAlerts } from "@/lib/todos/use-chore-alerts";
+import { useChoreView } from "@/lib/todos/use-chore-alerts";
 import { ChoreSections } from "./chore-sections";
 import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -43,16 +43,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   const [message, setMessage] = useState<string | null>(null);
 
   const chores = useMemo(() => tasks.filter(isChore), [tasks]);
-  const choreAlerts = useChoreAlerts(chores, setMessage);
-  const {
-    activeProfileId,
-    view,
-    changeView,
-    dueChores,
-    alertOn,
-    enableAlerts,
-    muteAlerts,
-  } = choreAlerts;
+  const { activeProfileId, view, changeView } = useChoreView();
   const visibleChores = useMemo(() => chores.filter((task) => {
     const meta = choreMeta(task);
     if (view === "all") return true;
@@ -149,13 +140,8 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     <div className={styles.board}>
       <div className={styles.topline}>
         <div><h2>Chores</h2><p>Recurring personal and suite chores. Completing one automatically creates its next occurrence.</p></div>
-        <button className={styles.alertButton} type="button" onClick={() => alertOn ? muteAlerts() : void enableAlerts()}>
-          {alertOn ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />}
-          {alertOn ? "Alerts on" : "Enable alerts"}
-        </button>
       </div>
 
-      {dueChores.length > 0 && <div className={styles.dueBanner} role="status"><strong>{dueChores.length} chore{dueChores.length === 1 ? "" : "s"} due for {currentProfileLabel}</strong><span>{dueChores.slice(0, 3).map((task) => task.title).join(" · ")}{dueChores.length > 3 ? ` · +${dueChores.length - 3} more` : ""}</span></div>}
       {message && <p className={styles.message} role="status">{message}</p>}
 
       <label className={styles.mobileFilter}>
