@@ -4,14 +4,13 @@ import { profileSessionStorage } from "@/lib/storage/profile-storage";
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import type { AppView } from "@/components/navigation";
-import { NotificationActionReview } from "@/components/notification-action-review";
 import { TodoTaskActions } from "@/components/todo-task-actions";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
@@ -25,7 +24,6 @@ import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { useNotificationActionHandoff } from "@/lib/notifications/use-notification-action-handoff";
 
 const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
 
@@ -47,7 +45,7 @@ export function LifeOSApp() {
     changeWeekAnchor,
     selectFromWeek,
   } = useLifeOSCalendarSession();
-  const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
+  const { preferences, updatePreferences } = useLifeOSPreferences();
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
@@ -74,42 +72,16 @@ export function LifeOSApp() {
     openEditRoutine,
     closeRoutineSheet,
   } = editors;
-  const refreshStore = store.refresh;
-  const applyStoreProposal = store.applyLifeChangeProposal;
   const proposeTaskStore = store.proposeTask;
 
   const changeActiveView = useCallback((view: AppView) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
-    if (view === "upcoming" || view === "utd" || view === "roommates") warmLifeOSView(view === "roommates" ? "gym" : view);
+    if (view === "upcoming" || view === "utd") warmLifeOSView(view);
     navigate(view);
     saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
   }, [navigate]);
 
   if (navigationReady && !visited.has(activeView)) setVisited(new Set([...visited, activeView]));
-
-  useEffect(() => {
-    warmLifeOSView();
-  }, []);
-
-  const notificationActions = useNotificationActionHandoff({
-    ready: preferencesReady,
-    preferences,
-    refreshStore,
-    proposeStoreCommand: store.proposeCommand,
-    applyStoreProposal,
-    onSessionDate: (date) => {
-      changeSelectedDate(date);
-      changeWeekAnchor(date);
-    },
-    onOpenWeek: () => changeActiveView("week"),
-    onError: setChangeError,
-  });
-  const {
-    notificationProposal,
-    notificationProposalBusy,
-    cancelNotificationProposal,
-    applyNotificationProposal,
-  } = notificationActions;
 
   const openCalendarAdd = useCallback((date: Date, durationMinutes?: number) => {
     changeSelectedDate(date);
@@ -305,14 +277,6 @@ export function LifeOSApp() {
         />
       )}
 
-      {notificationProposal && (
-        <NotificationActionReview
-          proposal={notificationProposal}
-          busy={notificationProposalBusy}
-          onCancel={cancelNotificationProposal}
-          onApply={() => void applyNotificationProposal()}
-        />
-      )}
     </main>
   );
 }

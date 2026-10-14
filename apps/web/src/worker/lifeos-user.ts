@@ -10,7 +10,6 @@ import {
   MAX_PUSH_INSTALLATIONS,
   canInstallationSyncTimeZone,
   canRegisterPushInstallation,
-  completeAuthoritativeMutationResponse,
   mergeNotificationAlarmResult,
   nextNotificationAlarm,
   notificationDeliveryPolicy,
@@ -76,6 +75,8 @@ function boundedString(value: unknown, maximum: number): string | undefined {
 }
 
 export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChangeProposalStore {
+  // Keep legacy reminder records readable, but never allow their scheduled delivery.
+  private readonly notificationsRetired: boolean = true;
   private readonly notificationAlarmRunGuard = new NotificationAlarmRunGuard();
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
@@ -162,27 +163,20 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     }
 
     if (request.method === "POST" && url.pathname === "/notification-coordination") {
-      return this.handleNotificationCoordination(request);
+      await this.ctx.storage.deleteAlarm();
+      return json({ error: "LifeOS notifications have been removed." }, 410);
     }
 
     const applyProposal = /^\/proposals\/([^/]+)\/apply$/.exec(url.pathname);
     if (request.method === "POST" && applyProposal) {
       const response = await handleApplyLifeChangeProposalRequest(request, decodeURIComponent(applyProposal[1]), this);
-      return completeAuthoritativeMutationResponse(
-        response,
-        () => this.reconcileNotificationCoordination(),
-        (error) => this.recordNotificationReconciliationFailure(error),
-      );
+      return response;
     }
 
     const undoChangeSet = /^\/change-sets\/([^/]+)\/undo$/.exec(url.pathname);
     if (request.method === "POST" && undoChangeSet) {
       const response = await handleUndoChangeSetRequest(request, decodeURIComponent(undoChangeSet[1]), this);
-      return completeAuthoritativeMutationResponse(
-        response,
-        () => this.reconcileNotificationCoordination(),
-        (error) => this.recordNotificationReconciliationFailure(error),
-      );
+      return response;
     }
 
     return json({ error: "Not found" }, 404);
@@ -461,9 +455,14 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       try {
         const parsed = JSON.parse(row.payload) as Partial<NotificationCoordinatorState>;
         return {
-          preferences: normalizeStoredNotificationPreferences(parsed.preferences),
-          subscriptions: sanitizeStoredWebPushSubscriptions(parsed.subscriptions, MAX_PUSH_INSTALLATIONS),
-          deliveries: Array.isArray(parsed.deliveries) ? parsed.deliveries : [],
+          preferences: {
+            ...normalizeStoredNotificationPreferences(parsed.preferences),
+            enabled: false,
+            morningBriefingEnabled: false,
+            eveningBriefingEnabled: false,
+          },
+          subscriptions: [],
+          deliveries: [],
           health: parsed.health && typeof parsed.health === "object"
             ? { ...parsed.health, consecutiveFailures: parsed.health.consecutiveFailures ?? 0 }
             : { consecutiveFailures: 0 },
@@ -669,6 +668,11 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
   }
 
   async alarm(alarmInfo?: { retryCount: number; isRetry: boolean }): Promise<void> {
+    // Retired feature: existing Durable Object alarms must never send a push.
+    if (this.notificationsRetired) {
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
     if (!this.notificationAlarmRunGuard.tryStart()) {
       await this.ctx.storage.setAlarm(Date.now() + 30_000);
       return;
