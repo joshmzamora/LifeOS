@@ -71,6 +71,31 @@ afterEach(async () => {
 });
 
 describe("To Do list workflows", () => {
+  it("keeps class headings visible after their final task is completed or removed", async () => {
+    const task: Task = { id: "last-class-task", title: "Finish lab", notes: todoListMarker("academic:phys"), completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    await render([task]);
+    await render([{ ...task, completed: true }]);
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"] [data-lifeos-task-row]')).toBeNull();
+    await render([]);
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
+    await click("PHYS 2325");
+    expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBe(document.activeElement);
+    await fill('textarea[aria-label="Add task to PHYS 2325"]', "Next assignment");
+    await act(async () => host.querySelector('form[aria-label="Add tasks to PHYS 2325"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(mutate.mock.calls[0][2].notes).toBe(todoListMarker("academic:phys"));
+  });
+
+  it("shows empty saved lists and classes in All lists", async () => {
+    await render();
+    await newList("Research seminar", "academic");
+    await newList("Shopping");
+    await click("All lists");
+    expect(host.querySelector('section[aria-label="Research seminar list"]')).toBeTruthy();
+    expect(host.querySelector('section[aria-label="Shopping list"]')).toBeTruthy();
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
+  });
+
   it("uses exactly one add field and preserves separate drafts when switching lists", async () => {
     await render();
     expect(host.querySelectorAll("textarea")).toHaveLength(1);

@@ -59,7 +59,7 @@ export function SimpleTodoTaskDocument({
     { name: "Personal", list: "personal" as TodoList, items: personalTasks },
     ...personalGroups,
     ...courseGroups.map(({ course, list, items }) => ({ name: course.code, list, items })),
-  ].filter(group => group.items.length > 0 && (showAllLists || selectedList === group.list));
+  ].filter(group => showAllLists || selectedList === group.list);
 
   return (
     <main className={`${styles.document} ${styles.tasksDocument}`} aria-label="Tasks">

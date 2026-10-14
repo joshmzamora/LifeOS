@@ -82,15 +82,14 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   const selectedList = listOptions.find(option => option.value === activeList)?.value ?? "personal";
   const activeLabel = listOptions.find(option => option.value === selectedList)!.label;
   const activeListRemovable = selectedList.startsWith("personal:") || customCourses.some(course => `academic:${course.id}` === selectedList);
-  const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 && (showAllLists || selectedList === `academic:${course.id}`));
   const personalGroups = personalLists.map((name) => {
     const list = personalTodoList(name);
     return { name, list, items: todoTasksInList(taskModel, list) };
   });
-  const courseGroups = visibleCourses.map((course) => {
+  const courseGroups = courses.map((course) => {
     const list = `academic:${course.id}` as TodoList;
     return { course, list, items: taskModel.academic.get(course.id) ?? [] };
-  }).filter(group => group.items.length > 0);
+  });
   const taskListProps = {
     completingIds,
     draggingId,
