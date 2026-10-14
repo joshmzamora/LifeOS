@@ -1,7 +1,7 @@
 "use client";
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useEffect } from "react";
+import { Activity, useEffect, useState } from "react";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
@@ -28,6 +28,7 @@ interface SimpleTodoViewProps {
 
 export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
+  const [mobileCompleted, setMobileCompleted] = useState(false);
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
@@ -108,13 +109,34 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
 
 
   return (
-    <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab} data-track-visible={sections.track || tab === "daily"}>
+    <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab} data-mobile-completed={mobileCompleted || undefined} data-track-visible={sections.track || tab === "daily"}>
       <header className={styles.header}>
         <h1 className="lifeos-page-title">To Do</h1>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
       {tab === "daily" && <button className="lifeos-action" type="button" onClick={() => changeTab("tasks")}>Back to tasks</button>}
+
+      {tab !== "daily" && (
+        <nav className="todo-mobile-menu" aria-label="To do lists">
+          <button type="button" aria-pressed={showAllLists && !mobileCompleted} data-active={showAllLists && !mobileCompleted} onClick={() => {
+            setActiveList("personal");
+            setShowAllLists(true);
+            setMobileCompleted(false);
+          }}>All</button>
+          {listOptions.map((option) => {
+            const count = todoTasksInList(taskModel, option.value).length;
+            const active = !showAllLists && !mobileCompleted && selectedList === option.value;
+            return <button type="button" key={option.value} aria-pressed={active} data-active={active} onClick={() => {
+              setActiveList(option.value);
+              setShowAllLists(false);
+              setMobileCompleted(false);
+            }}>{option.label}<span aria-hidden="true"> · {count}</span></button>;
+          })}
+          <button type="button" aria-pressed={mobileCompleted} data-active={mobileCompleted} onClick={() => setMobileCompleted(true)}>Completed<span aria-hidden="true"> · {completedTasks.length}</span></button>
+          <button type="button" className="todo-mobile-new-list" onClick={openListComposer}><Plus size={14} aria-hidden="true" /> List</button>
+        </nav>
+      )}
 
       <Activity mode={tab !== "daily" ? "visible" : "hidden"}>
         <div className={styles.commandBar}
@@ -125,6 +147,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
             event.preventDefault();
             void moveTask(draggingId, selectedList);
           }}>
+          <span className="todo-mobile-composer-target">Add to {activeLabel}</span>
           <TodoTaskComposer
             label={activeLabel}
             destination={{ value: selectedList, options: listOptions, onChange: value => { setActiveList(value as TodoList); setShowAllLists(false); } }}
@@ -147,6 +170,10 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
 
       {tab !== "daily" && addingList && (
         <form className={styles.listComposer} onSubmit={event => { event.preventDefault(); addList(); }} aria-label="New to do list">
+          <div className="todo-mobile-list-kind" role="group" aria-label="List type">
+            <button type="button" aria-pressed={newListKind === "personal"} onClick={() => setNewListKind("personal")}>Personal</button>
+            <button type="button" aria-pressed={newListKind === "academic"} onClick={() => setNewListKind("academic")}>Class</button>
+          </div>
           <select aria-label="List type" value={newListKind} onChange={event => setNewListKind(event.target.value as "personal" | "academic")}>
             <option value="personal">Personal list</option>
             <option value="academic">Class list</option>
@@ -172,6 +199,12 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           onMoveTask={moveTask}
           taskListProps={taskListProps}
         />
+        {mobileCompleted && <section className="todo-mobile-completed" aria-label="Completed tasks">
+          <h2>Completed</h2>
+          {completedTasks.length > 0
+            ? <SimpleTodoTaskList items={completedTasks} {...taskListProps} />
+            : <p className={styles.completedEmpty}>No completed tasks</p>}
+        </section>}
         <details className={`${styles.document} ${styles.completedDocument}`}>
           <summary>Completed{completedTasks.length > 0 ? ` (${completedTasks.length})` : ""}</summary>
           {completedTasks.length > 0

@@ -15886,6 +15886,139 @@ body .workspace .simple-todo-view_view {
 }
 
 
+
+/* To Do on phones is a plain document with one flat list menu.
+   No dropdowns, nested cards, or separate composers for each class. */
+.todo-mobile-menu, .todo-mobile-composer-target, .todo-mobile-completed, .todo-mobile-list-kind { display: none; }
+@media (max-width: 720px) {
+  .simple-todo-view_view .todo-mobile-menu {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow-x: auto;
+    width: 100%;
+    padding: 0 0 4px;
+    margin: 2px 0 14px;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .todo-mobile-menu::-webkit-scrollbar { display: none; }
+  .simple-todo-view_view .todo-mobile-menu button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 0 7px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .simple-todo-view_view .todo-mobile-menu button[data-active="true"] {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .simple-todo-view_view .todo-mobile-menu button span { color: var(--ink-soft); font-size: 12px; font-weight: 450; }
+  .simple-todo-view_view .todo-mobile-menu .todo-mobile-new-list {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  .simple-todo-view_view[data-mobile-completed="true"] .simple-todo-view_commandBar { display: none; }
+  .simple-todo-view_view .todo-mobile-list-kind {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+  .simple-todo-view_view .todo-mobile-list-kind button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 14px;
+  }
+  .simple-todo-view_view .todo-mobile-list-kind button[aria-pressed="true"] {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .simple-todo-view_view .simple-todo-view_listComposer > select { display: none; }
+  .simple-todo-view_view .todo-mobile-composer-target {
+    display: block;
+    margin: 0 0 2px;
+    color: var(--ink-soft);
+    font-size: 12px;
+  }
+  .simple-todo-view_view .simple-todo-view_destination { display: none; }
+  .simple-todo-view_view .simple-todo-view_addRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 0 0 4px;
+    gap: 8px;
+  }
+  .simple-todo-view_view .simple-todo-view_addRow textarea {
+    min-height: 44px;
+    padding: 10px 0;
+    font-size: 16px;
+  }
+  .simple-todo-view_view .simple-todo-view_addRow button {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-weight: 650;
+  }
+  .simple-todo-view_view .simple-todo-view_docToolbar { display: none; }
+  .simple-todo-view_view .simple-todo-view_tasksDocument { gap: 0; padding: 6px 0 12px; }
+  .simple-todo-view_view .simple-todo-view_section {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 8px 0 12px;
+    background: transparent;
+  }
+  .simple-todo-view_view .simple-todo-view_groupHeading { margin: 0 0 4px; font-size: 15px; }
+  .simple-todo-view_view .simple-todo-view_listHeading {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .simple-todo-view_view .simple-todo-view_item {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .simple-todo-view_view .simple-todo-view_completedDocument { display: none; }
+  .simple-todo-view_view[data-mobile-completed="true"] .simple-todo-view_tasksDocument { display: none; }
+  .simple-todo-view_view .todo-mobile-completed { display: none; }
+  .simple-todo-view_view[data-mobile-completed="true"] .todo-mobile-completed {
+    display: block;
+    padding-top: 10px;
+  }
+  .simple-todo-view_view .todo-mobile-completed h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
 /* ===== upcoming-calendar-view component layout and states ===== */
 .upcoming-calendar-view_shell {
   width: min(100%, var(--lifeos-content-width, 1180px));
