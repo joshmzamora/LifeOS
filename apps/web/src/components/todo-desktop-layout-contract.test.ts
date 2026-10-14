@@ -3,23 +3,19 @@ import { describe, expect, it } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
-describe("desktop To Do layout", () => {
-  it("keeps populated classes in a responsive grid with a single add bar", () => {
+describe("document To Do layout", () => {
+  it("uses one reading column and one shared add bar without dashboard filters", () => {
     const css = read("../app/lifeos.css");
     const todo = read("./simple-todo-view.tsx");
-    const persistence = read("../lib/todos/simple-todo-persistence.ts");
-
-    expect(css).toContain("width: 100%;");
-    expect(css).toContain("max-width: none;");
-    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
-    expect(css).toContain("width: min(650px, 100%);");
-    expect(css).toContain("grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto;");
-    expect(css.slice(css.indexOf("@media (max-width: 700px)"))).toContain("grid-template-columns: minmax(0, 1fr);");
-    expect(css).not.toContain("grid-template-columns: repeat(3, minmax(360px, 1fr));");
-    expect(css).toContain("border-top: 1px solid var(--line);");
-    expect(persistence).toContain('export type TodoTab = "tasks" | "completed" | "daily"');
-    expect(todo).toContain('{(["tasks", "completed", "daily"] as const)');
-    expect(todo).not.toContain("No class work pending");
+    const document = read("./simple-todo-task-document.tsx");
+    const section = css.slice(css.indexOf("/* ===== simple-todo-view component"), css.indexOf(".simple-todo-view_taskActions {"));
+    expect(section).toContain("width: min(760px, 100%);");
+    expect(section).toContain(".simple-todo-view_tasksDocument { display: flex; flex-direction: column;");
+    expect(section).not.toContain("repeat(2, minmax(0, 1fr))");
+    expect(document).not.toContain("styles.academicDocument");
+    expect(todo).not.toContain("todo-focus-filters");
+    expect(todo).not.toContain('role="tablist"');
+    expect(todo).toContain("<details className={`${styles.document} ${styles.completedDocument}`}>");
     expect(todo.match(/<TodoTaskComposer/g)).toHaveLength(1);
   });
 });

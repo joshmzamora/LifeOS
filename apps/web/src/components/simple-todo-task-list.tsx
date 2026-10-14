@@ -2,6 +2,7 @@
 
 import type { Task } from "@lifeos/core";
 import { Check, Ellipsis } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { displayDate } from "@/lib/dates/display-date";
 import {
   todoDueState,
@@ -21,38 +22,82 @@ function dueLabel(task: Task): string | null {
 export interface SimpleTodoTaskListProps {
   items: Task[];
   list?: TodoList;
-  plannedTaskIds: Set<string>;
   completingIds: Set<string>;
   draggingId: string | null;
   onToggleTask(id: string): void;
   onDraggingChange(id: string | null): void;
   onMoveTask(draggedId: string, targetList: TodoList, beforeId?: string): Promise<void>;
   onSelectTask(task: Task): void;
+  onRenameTask(id: string, title: string): Promise<void>;
+}
+
+function EditableTaskTitle({ task, rename }: { task: Task; rename(id: string, title: string): Promise<void> }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const cancelled = useRef(false);
+  const titleButton = useRef<HTMLButtonElement | null>(null);
+  const errorId = useId();
+
+  async function save(returnFocus = false) {
+    if (draft === null || saving.current || cancelled.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      await rename(task.id, draft);
+      setDraft(null);
+      setError(null);
+      if (returnFocus) requestAnimationFrame(() => titleButton.current?.focus());
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not save. Your edit is still here.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} onClick={() => { cancelled.current = false; setDraft(task.title); }}><span>{task.title}</span></button>;
+
+  return <div className="todo-title-editor">
+    <textarea
+      className={styles.inlineTitle}
+      aria-label="Task name"
+      aria-describedby={error ? errorId : undefined}
+      aria-invalid={Boolean(error)}
+      aria-busy={busy}
+      readOnly={busy}
+      autoFocus
+      value={draft}
+      ref={node => { if (node) { node.style.height = "auto"; node.style.height = `${node.scrollHeight}px`; } }}
+      onChange={event => { setDraft(event.target.value); setError(null); }}
+      onBlur={() => void save()}
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing || busy) return;
+        if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void save(true); }
+        if (event.key === "Escape") { event.preventDefault(); cancelled.current = true; setDraft(null); setError(null); requestAnimationFrame(() => titleButton.current?.focus()); }
+      }}
+    />
+    {error && <p id={errorId} role="alert">{error}</p>}
+  </div>;
 }
 
 export function SimpleTodoTaskList({
   items,
   list,
-  plannedTaskIds,
   completingIds,
   draggingId,
   onToggleTask,
   onDraggingChange,
   onMoveTask,
   onSelectTask,
+  onRenameTask,
 }: SimpleTodoTaskListProps) {
   return (
     <ul className={styles.list}>
       {items.map((task) => {
         const due = dueLabel(task);
-        const planned = plannedTaskIds.has(task.id);
         const dueState = todoDueState(task);
-        const metadata = [
-          due,
-          task.priority === "high" ? "High" : null,
-          task.estimatedMinutes ? `${task.estimatedMinutes}m` : null,
-          planned ? "Planned" : null,
-        ].filter(Boolean).join(" · ");
 
         return (
           <li
@@ -67,6 +112,7 @@ export function SimpleTodoTaskList({
             data-priority={task.priority}
             draggable={Boolean(list) && !task.completed}
             onDragStart={(event) => {
+              if ((event.target as HTMLElement).closest(".todo-title-editor")) { event.preventDefault(); return; }
               if (!list) return;
               onDraggingChange(task.id);
               event.dataTransfer.effectAllowed = "move";
@@ -86,14 +132,14 @@ export function SimpleTodoTaskList({
               if (draggedId && draggedId !== task.id) void onMoveTask(draggedId, list, task.id);
             }}
           >
-            <button className={styles.check} data-lifeos-task-toggle="true" type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"}>
+            <button className={styles.check} data-lifeos-task-toggle="true" type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"} aria-pressed={task.completed}>
               {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
             </button>
 
-              <button className={styles.itemText} data-lifeos-task-edit="true" type="button" onClick={() => onSelectTask(task)}>
-                <span>{task.title}</span>
-                {metadata && <small>{metadata}</small>}
-              </button>
+              <div className="todo-task-copy">
+                <EditableTaskTitle task={task} rename={onRenameTask} />
+                {due && !task.completed && <small className="todo-task-due">{due}</small>}
+              </div>
 
 
               <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} onClick={() => onSelectTask(task)}>

@@ -100,10 +100,9 @@ describe("LifeOS single-stylesheet contract", () => {
     }
   });
 
-  it("shares segmented navigation between To Do, Roommates, UTD and Upcoming", () => {
+  it("shares segmented navigation between Roommates, UTD and Upcoming", () => {
     for (const component of [
       "roommates-view",
-      "simple-todo-view",
       "utd-hub",
       "upcoming-calendar-view",
     ]) {

@@ -49,87 +49,35 @@ export function SimpleTodoTaskDocument({
   onMoveTask,
   taskListProps,
 }: SimpleTodoTaskDocumentProps) {
-  const selectedItems = selectedList === "personal"
-    ? personalTasks
-    : personalGroups.find((group) => group.list === selectedList)?.items
-      ?? courseGroups.find((group) => group.list === selectedList)?.items
-      ?? [];
-
   const dropInto = (event: DragEvent<HTMLElement>, list: TodoList) => {
     event.preventDefault();
     const id = draggingId ?? event.dataTransfer.getData("text/plain");
     if (id) void onMoveTask(id, list);
   };
 
+  const groups = [
+    { name: "Personal", list: "personal" as TodoList, items: personalTasks },
+    ...personalGroups,
+    ...courseGroups.map(({ course, list, items }) => ({ name: course.code, list, items })),
+  ].filter(group => group.items.length > 0 && (showAllLists || selectedList === group.list));
+
   return (
-    <main className={`${styles.document} ${styles.tasksDocument}`} role="tabpanel">
-      {selectedItems.length === 0 && !showAllLists && <p className={styles.completedEmpty}>No tasks in {activeLabel}.</p>}
-
-      {personalTasks.length > 0 && (showAllLists || selectedList === "personal") && (
+    <main className={`${styles.document} ${styles.tasksDocument}`} aria-label="Tasks">
+      {groups.length === 0 && <p className={styles.completedEmpty}>{showAllLists ? "Nothing to do. Add a task above." : `No tasks in ${activeLabel}.`}</p>}
+      {groups.map(({ name, list, items }) => (
         <section
-          className={styles.personalSection}
-          onDragOver={(event) => { if (draggingId) event.preventDefault(); }}
-          onDrop={(event) => dropInto(event, "personal")}
+          className={styles.section}
+          key={list}
+          aria-label={`${name} list`}
+          onDragOver={event => { if (draggingId) event.preventDefault(); }}
+          onDrop={event => dropInto(event, list)}
         >
-          <div className={styles.groupHeading}>
-            <button className={styles.listHeading} type="button" onClick={() => onFocusList("personal")}>Personal</button>
-            <small>{personalTasks.length}</small>
-          </div>
-          <SimpleTodoTaskList items={personalTasks} list="personal" {...taskListProps} />
+          <h2 className={styles.groupHeading}>
+            <button className={styles.listHeading} type="button" onClick={() => onFocusList(list)}>{name}</button>
+          </h2>
+          <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
         </section>
-      )}
-
-      {personalGroups.map(({ name, list, items }) => {
-        if (items.length === 0 || (!showAllLists && selectedList !== list)) return null;
-        return (
-          <section
-            className={styles.personalSection}
-            key={list}
-            aria-label={`${name} list`}
-            onDragOver={(event) => { if (draggingId) event.preventDefault(); }}
-            onDrop={(event) => dropInto(event, list)}
-          >
-            <div className={styles.groupHeading}>
-              <button className={styles.listHeading} type="button" onClick={() => onFocusList(list)}>{name}</button>
-              <small>{items.length}</small>
-            </div>
-            <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
-          </section>
-        );
-      })}
-
-      {courseGroups.length > 0 && (
-        <section className={styles.academicBlock}>
-          <div className={styles.academicDocument}>
-            {courseGroups.map(({ course, list, items }) => {
-              const active = selectedList === list;
-              return (
-                <section
-                  key={course.id}
-                  className={styles.section}
-                  data-active={active}
-                  data-empty={items.length === 0}
-                  onDragOver={(event) => { if (draggingId) event.preventDefault(); }}
-                  onDrop={(event) => dropInto(event, list)}
-                >
-                  <div className={styles.courseHeadingRow}>
-                    <button className={styles.courseHeading} type="button" data-active={active} title={course.title} onClick={() => onFocusList(list)}>
-                      <span className={styles.courseLabel}>
-                        <strong>{course.code}</strong>
-                        {course.title !== course.code ? <small>{course.title}</small> : null}
-                      </span>
-                      {items.length > 0 ? <span className={styles.sectionCount} aria-label={`${items.length} open tasks`}>{items.length}</span> : null}
-                    </button>
-                  </div>
-                  <div className={styles.nestedList}>
-                    <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      ))}
     </main>
   );
 }
