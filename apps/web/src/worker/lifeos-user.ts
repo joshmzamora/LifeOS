@@ -1,3 +1,7 @@
+/**
+ * Authoritative SQLite Durable Object; maintain revisions, migrations and retired notification alarms.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import type { AppliedChangeSet } from "@lifeos/commands";
 import type { EntityType, Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";

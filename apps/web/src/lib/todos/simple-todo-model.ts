@@ -1,3 +1,7 @@
+/**
+ * Canonical task list markers and sort rules; unmarked tasks remain Personal, unknown markers stay unknown.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import type { Task } from "@lifeos/core";
 
 export type TodoList = "personal" | `personal:${string}` | `academic:${string}`;

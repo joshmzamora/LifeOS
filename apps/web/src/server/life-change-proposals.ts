@@ -1,3 +1,7 @@
+/**
+ * Validated server commands and life-change proposals; deterministic and revision safe.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 import type {
   AppliedChangeSet,
   ApplyLifeChangeProposalResponse,

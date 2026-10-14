@@ -1,3 +1,7 @@
+/**
+ * Cloudflare entrypoint for OpenNext and workspace Durable Objects; preserve routing and bindings.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 // The OpenNext worker is generated at build time.
 // @ts-expect-error Generated module is not present before the Cloudflare build.
 import handler from "./.open-next/worker.js";

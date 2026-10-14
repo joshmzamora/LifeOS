@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Registers offline worker and retires push subscriptions; never request notifications.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import { useEffect } from "react";
 
 // One-time migration: disconnect legacy push endpoints and dismiss old notices.

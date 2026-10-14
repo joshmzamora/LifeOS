@@ -1,4 +1,9 @@
 "use client";
+
+/**
+ * Owns document-like To Do UI; phone menu is flat buttons, no dropdowns, one shared task composer.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
 import { Activity, useEffect, useState } from "react";

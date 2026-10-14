@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## LifeOS instructions
+
+Keep the generated Next.js block above. Inherit `../../AGENTS.md`, read `../../docs/AI_HANDOFF.md` and the nearest `src/**/AGENTS.md` before edits. App CSS exists only in `src/app/lifeos.css`. No automatic deployments, no automatic CI, no push notifications.

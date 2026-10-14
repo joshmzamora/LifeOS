@@ -48,7 +48,7 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 
 ### To Do
 
-- Use one shared multiline add bar. Choosing a list filters the task document; All lists restores the overview. Browse lists without automatically opening the keyboard.
+- Use one shared multiline add bar. Mobile To Do has a **flat menu of buttons**, not dropdowns: All, Personal, classes/lists, Completed. Choosing a list filters the task document; All restores the overview. Browse without auto-opening the keyboard.
 - Every task has a tappable options sheet with Move to list and Delete. Empty destinations remain available. Keep Undo briefly after deletion and retain errors until addressed.
 - Course headings should consume little vertical space when no tasks exist.
 - Secondary planning/detail actions should not overwhelm the task list.
@@ -86,17 +86,13 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 ### UTD Dining
 
 - Meal periods must remain fully selectable on the phone viewport.
-- Dietary filters may wrap instead of clipping.
+- Dietary filters may scroll horizontally as a secondary control; essential labels stay readable.
 - Menu items are dense list content; avoid oversized nested cards.
 - Menu type, station, and item names must stay comfortably legible on a phone.
 
 ## CSS ownership
 
-`apps/web/src/app/mobile-first.css` is the single phone presentation entrypoint imported by `page.tsx`. It owns the phone shell, responsive reflow, safe areas, density, Liquid Glass control material, and cross-surface phone behavior.
-
-Component CSS Modules own feature internals. The historical `mobile-compat-*.css` and `mobile-minimal-content.css` layers are retired and must not be recreated.
-
-Do not add another page-level mobile fix/refinement stylesheet or a one-import wrapper. See `UI_ARCHITECTURE.md` and `AGENTS.md` for the complete cascade and ownership contract.
+`apps/web/src/app/lifeos.css` is the **only application stylesheet**, imported by `app/layout.tsx`. It owns all phone and desktop layout, theme tokens and feature presentation. Component CSS Modules and `mobile-first.css` were retired. Do not recreate them or add a second refinement stylesheet. See `UI_ARCHITECTURE.md` and `AGENTS.md`.
 
 ## iPhone shell and verification matrix
 
@@ -114,4 +110,4 @@ Safari and the installed Home Screen app share the same phone layout. Installati
 
 Local browser verification uses Chromium with iPhone viewport/touch emulation and fixture API responses. Real Safari/WebKit, physical keyboard animation, actual home-indicator insets and live Cloudflare synchronization require device/deployment checks; viewport emulation does not prove those behaviors.
 
-Verified with fixture data in light/dark browser and standalone modes at the widths above, including calendar revisits after the comparison control mounts, explicit comparison opening/closing, and a simulated visual-viewport keyboard resize. Production validation uses Node 22 and America/Chicago for date-dependent tests.
+Historical fixture checks do not prove today's production UI. Reverify affected paths and actual iOS standalone behavior when possible. Use Node 22 and an explicit time zone for date-dependent tests.

@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Owns desktop sidebar/mobile dock; floating + is Calendar/Upcoming-only after navigation restore.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import { Plus } from "lucide-react";
 import { useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";

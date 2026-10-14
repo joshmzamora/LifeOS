@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * One composer for all lists; preserve per-list drafts, multiline input and unsaved suffix after errors.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import { useId, useRef, useState } from "react";
 import { submitTodoDraft, todoDraftTitles } from "@/lib/todos/todo-draft";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";

@@ -1,3 +1,7 @@
+/**
+ * Shared entity shapes and persistence contracts; preserve serialized compatibility.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 export type SchedulingType = "fixed" | "flexible" | "optional";
 
 export type EntityType = "event" | "task" | "routine" | "workSession";

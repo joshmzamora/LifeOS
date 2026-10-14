@@ -1,4 +1,9 @@
 "use client";
+
+/**
+ * Owns shell/store/editor composition; preserve independent navigation and cached workspace readiness.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";

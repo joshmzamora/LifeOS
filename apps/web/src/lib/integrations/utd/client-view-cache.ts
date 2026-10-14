@@ -1,3 +1,7 @@
+/**
+ * UTD source snapshots; daily menu cache is venue/date keyed, stale-first and independently refreshed.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 const STORAGE_PREFIX = "lifeos.view-cache.v1:";
 

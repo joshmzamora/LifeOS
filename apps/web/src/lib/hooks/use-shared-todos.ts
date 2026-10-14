@@ -1,4 +1,9 @@
 "use client";
+
+/**
+ * Profile/workspace-scoped live To Do with local optimistic operations; keep legacy IDs and durable pending queue.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 import type { Task } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";

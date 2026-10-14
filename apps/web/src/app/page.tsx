@@ -1,3 +1,7 @@
+/**
+ * Root component mount and PWA helper composition; avoid slow sequential startup requests.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";

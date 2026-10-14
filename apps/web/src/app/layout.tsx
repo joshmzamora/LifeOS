@@ -1,3 +1,7 @@
+/**
+ * Only root stylesheet importer, early theme/standalone detection and metadata owner.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";

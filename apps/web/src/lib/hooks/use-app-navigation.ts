@@ -1,4 +1,9 @@
 "use client";
+
+/**
+ * Only owner of route/history/scroll restoration; do not duplicate navigation state in UI.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";

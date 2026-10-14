@@ -1,3 +1,7 @@
+/**
+ * Multiline task draft validation; after partial failure retain only unsaved tasks.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 /** A newline is a task boundary. Preserve repeated titles: they may be intentional. */
 export function todoDraftTitles(draft: string): string[] {
   return draft.split(/\r?\n/)

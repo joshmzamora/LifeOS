@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Entity store, cached snapshots and offline queue; never lose unacknowledged changes or overwrite newer remote state.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
+
 import type {
   ApplyLifeChangeProposalResponse,
   AtomicLifeOSIntent,

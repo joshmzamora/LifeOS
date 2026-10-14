@@ -1,0 +1,3 @@
+# To Do domain scope
+
+Follow root `AGENTS.md` To Do ownership section. `simple-todo-model.ts` owns markers, task classification and ordering; `simple-todo-persistence.ts` owns list preferences/migration; `todo-local-store.ts` owns local queue/cache; `todo-draft.ts` owns multiline create and partial-failure recovery. Preserve legacy Personal defaults, named `personal:<encoded name>` markers, academic IDs, unknown-list safety, task tombstones and existing drafts. UI uses one add composer and flat phone menu, not dropdowns. Do not add push/chore alerts or new task storage paths. Test sync, failure, migration and profile isolation.

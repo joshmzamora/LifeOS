@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Canonical top-level nav IDs and button gestures; URL and history are owned elsewhere.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
+
 import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useOptionalSections } from "@/lib/preferences/use-optional-sections";

@@ -8,7 +8,7 @@ LifeOS treats UT Dallas as an opt-in external campus source.
 - The UTD tab owns campus discovery, Dining information, official campus tools, student portals and per-source controls.
 - External campus events remain candidates until the user explicitly selects **Add to LifeOS**.
 - Only after that action does the event become a fixed LifeOS calendar commitment and affect deterministic planning.
-- Dining is informational only and never creates calendar commitments.
+- Dining is informational only and never creates calendar commitments. It is the default UTD tab and fetches the menu independently of campus/open-status feeds. Cached menu for the *same day* is shown immediately while revalidating (normal 30-minute freshness; up to 24-hour same-day stale display).
 - Comet Calendar is read through Localist's public read-only API and normalized before reaching the client.
 - Comet Calendar and UTD Dining Services are fetched independently so one upstream failure cannot take down the rest of the campus hub.
 - Public-source failures degrade to neutral unavailable states with official-source shortcuts rather than exposing upstream HTTP failures as broken LifeOS UI.

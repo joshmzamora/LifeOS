@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Daily Dining menu must show same-date cache immediately and revalidate without erasing data.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search, UtensilsCrossed } from "lucide-react";
 import { useEffect, useState } from "react";
 import {

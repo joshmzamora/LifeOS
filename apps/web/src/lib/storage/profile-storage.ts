@@ -1,3 +1,7 @@
+/**
+ * Profile-scoped browser storage and compatibility keys; avoid cross-profile leaks and render-time browser APIs.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "../personalization/personal-profile";
 import { readProfileWorkspaceBridge } from "./profile-workspace-bridge";
 
