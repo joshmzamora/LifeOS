@@ -1,4 +1,4 @@
-const CACHE_NAME = "lifeos-shell-v27";
+const CACHE_NAME = "lifeos-shell-v28";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
