@@ -1,0 +1,23 @@
+# LifeOS Durable Object chain
+
+**Authoritative server state.** Read `AGENTS.md` here and `docs/STATE_COMPATIBILITY.md` before changing any storage or routing. `apps/web/custom-worker.ts` exports `LifeOSUserWithSharedTodos` as the binding named `LifeOSUser`.
+
+Inheritance chain:
+
+```text
+LifeOSUser (lifeos-user.ts): base workspace entities, change sets and alarms
+    ↓
+LifeOSUserWithNotes (lifeos-user-with-notes.ts): note and audio endpoints
+    ↓
+LifeOSUserWithPersonalState (lifeos-user-with-personal-state.ts): namespaced personal state
+    ↓
+LifeOSUserWithCalendarFeed (lifeos-user-with-calendar-feed.ts): feeds, event discovery, availability
+    ↓
+LifeOSUserWithSharedTodos (lifeos-user-with-shared-todos.ts): shared task ops, migration, WebSocket fan-out
+```
+
+Every subclass can override `fetch` and delegate to `super.fetch`. Route behavior is therefore not fully described by one file. Do not bypass the profile/workspace routing in `custom-worker.ts` or introduce a second Durable Object for the same logical task state. Preserve SQLite revisions, tombstones, migration flags and idempotent operation IDs.
+
+Legacy push coordination functions exist in base code for compatibility, but notification delivery is retired. The old alarm and API entrypoints must not become active again.
+
+Tests near this directory include `shared-todos.test.ts` and worker contract tests; also see `lib/storage/`, `lib/hooks/`, and `server/` tests.

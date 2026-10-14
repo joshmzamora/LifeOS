@@ -73,7 +73,7 @@ npm run build
 npm run build:worker
 ```
 
-**CI is manual-only**: `.github/workflows/ci.yml` uses `workflow_dispatch`, not automatic push/PR triggers. Run checks explicitly and report anything not run.
+**CI is manual-only**: `.github/workflows/ci.yml` uses `workflow_dispatch`, not automatic push/PR triggers. Run checks explicitly and report anything not run. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
 
 ## PWA behavior
 
@@ -108,7 +108,7 @@ Node.js 22 is pinned in `.node-version`.
 - Keep imports/recovery paths explicit and backward-compatible where persisted user data depends on them.
 - Add regression tests for real contracts and root causes, not source-string snapshots of old implementations.
 
-AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Manual deployment only.
+AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. For bug diagnosis see `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence/migrations see `docs/STATE_COMPATIBILITY.md`; for checks and manual deployment see `docs/VALIDATION_AND_RELEASE.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Manual deployment only.
 
 ## Roadmap
 

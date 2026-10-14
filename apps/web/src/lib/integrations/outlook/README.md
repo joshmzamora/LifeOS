@@ -22,7 +22,7 @@ LifeOS treats Outlook as an opt-in external source for calendar commitments and 
 - The local mail index contains only message ID, sender, subject, received time, read state, importance, attachment presence, and the Outlook web link.
 - Message bodies, body previews, attachment contents, drafts, Sent Items, Deleted Items, and write actions are outside the integration boundary.
 - Message IDs are requested with `Prefer: IdType="ImmutableId"` so a message moving between folders does not normally break its cached identity.
-- The Inbox UI shows up to the 12 most recent synced messages and opens the original message in Outlook when selected.
+- Historical UI implementations displayed up to 12 recent synced messages in an Inbox view. The standalone LifeOS Inbox destination is **retired**; verify a current mounted integration surface before adding mail display.
 - The mail index is browser-local. It is not written into the LifeOS Durable Object or command model.
 - Disconnecting Outlook clears the browser's Microsoft token cache and the cached mail index. Already imported LifeOS calendar events remain in place.
 
@@ -56,4 +56,4 @@ A browser that connected Outlook before email sync was added may still hold a to
 
 Outlook calendar is a source of fixed commitments, not a scheduler. The calendar integration does not call LifeOS persistence endpoints directly; each imported change uses the same proposal/apply boundary as other external integrations. The calendar sync button is the explicit approval point for applying Outlook event changes.
 
-Outlook email is context only. It does not create tasks or schedule work automatically, it does not ingest message content, and it has no permission to send, edit, move, mark read, or delete mail. The user explicitly triggers each mail refresh from Settings or the LifeOS Inbox.
+Outlook email is context only. It does not create tasks or schedule work automatically, it does not ingest message content, and it has no permission to send, edit, move, mark read, or delete mail. Any active email refresh must be explicitly user-triggered from a supported integration surface. Do not restore the retired LifeOS Inbox as a side effect of an Outlook change.

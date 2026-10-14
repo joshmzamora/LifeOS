@@ -1,6 +1,6 @@
 # LifeOS agent workflow
 
-**Every AI session starts here.** Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
+**Every AI session starts here.** Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For bugs, follow `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence changes, `docs/STATE_COMPATIBILITY.md`; for verification/release, `docs/VALIDATION_AND_RELEASE.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
 
 **No deployment or workflow runs unless explicitly requested.** GitHub CI is manual-only (`workflow_dispatch`); do not claim validation that was not run.
 
@@ -109,7 +109,7 @@ Important compatibility rules:
 
 ## Documentation maintenance
 
-Maintain `docs/FILE_INDEX.md` for new or moved files (`npm run docs:index`, review descriptions, then `npm run docs:check`). Add small module comments explaining non-obvious contracts, not repetitive syntax. Update `docs/CURRENT_PRODUCT_CONTRACT.md` for UX changes and `docs/RUNTIME_DATA_FLOW.md` for storage, network or scheduling changes. Old research docs do not authorize restoring retired features. See `docs/DOCUMENTATION_MAINTENANCE.md`.
+Maintain `docs/FILE_INDEX.md` for newly **staged** or moved files (`git add` first; then `npm run docs:index`, review provisional descriptions, `npm run docs:check`; use `npm run docs:test` when changing the index generator). The index uses Git-tracked paths only, not scratch files. Add small module comments explaining non-obvious contracts, not repetitive syntax. Update `docs/CURRENT_PRODUCT_CONTRACT.md` for UX changes and `docs/RUNTIME_DATA_FLOW.md` for storage, network or scheduling changes. Old research docs do not authorize restoring retired features. See `docs/DOCUMENTATION_MAINTENANCE.md`.
 
 ## Completion
 
