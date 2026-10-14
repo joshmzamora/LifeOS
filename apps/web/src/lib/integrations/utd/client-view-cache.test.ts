@@ -24,10 +24,11 @@ describe("LifeOS client view cache", () => {
     expect(readClientViewSnapshot(key, 60_000)).toEqual({ events: [{ id: "one" }] });
   });
 
-  it("does not reuse an expired persistent snapshot", () => {
+  it("lets dining display same-day stale data without treating it as fresh", () => {
     const key = `expired-${Date.now()}`;
     const values = new Map<string, string>();
     values.set(`lifeos.view-cache.v1:${key}`, JSON.stringify({ savedAt: Date.now() - 10_000, value: { stale: true } }));
+    values.set("lifeos.personal-profile.v1", "josh");
     vi.stubGlobal("window", {
       localStorage: {
         getItem: (name: string) => values.get(name) ?? null,
@@ -35,5 +36,6 @@ describe("LifeOS client view cache", () => {
     });
 
     expect(readClientViewSnapshot(key, 1_000)).toBeNull();
+    expect(readClientViewSnapshot(key, 24 * 60 * 60_000)).toEqual({ stale: true });
   });
 });

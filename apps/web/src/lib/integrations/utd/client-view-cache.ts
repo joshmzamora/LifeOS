@@ -38,8 +38,11 @@ export const UPCOMING_FULL_CACHE = {
   maxAgeMs: 12 * 60 * 60_000,
 } as const;
 
-const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
+export const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
 const MENU_MAX_AGE_MS = 30 * 60_000;
+// Keep a previously fetched menu for its *own* day while a fresh copy loads.
+// Never fall back to another date's dishes.
+export const DINING_MENU_STALE_MAX_AGE_MS = 24 * 60 * 60_000;
 
 function browserStorage(): Storage | null {
   if (typeof window === "undefined") return null;
@@ -128,11 +131,6 @@ export function diningMenuCache(locationId: string, date: string) {
   } as const;
 }
 
-type DiningPrefetchResponse = {
-  date?: string;
-  locations?: Array<{ id?: string; venue?: string }>;
-};
-
 export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all"): void {
   if (view === "upcoming" || view === "all") {
     void fetchClientViewSnapshot(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.url, UPCOMING_PREVIEW_CACHE)
@@ -140,18 +138,18 @@ export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all")
       .catch(() => undefined);
   }
 
-  if (view === "utd" || view === "gym" || view === "all") {
+  if (view === "gym" || view === "all") {
     void fetchClientViewSnapshot(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.url, CAMPUS_STATUS_CACHE)
       .catch(() => undefined);
   }
 
   if (view === "utd" || view === "all") {
-    void fetchClientViewSnapshot<DiningPrefetchResponse>(DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.url, DINING_STATUS_CACHE)
-      .then((dining) => {
-        const locationId = dining.locations?.find((location) => /dining\s+hall\s+west/i.test(location.venue ?? ""))?.id ?? DHW_LOCATION_ID;
-        const menu = diningMenuCache(locationId, dining.date ?? dallasDate());
-        return fetchClientViewSnapshot(menu.key, menu.url, menu);
-      })
-      .catch(() => undefined);
+    // Preload today's known DHW menu in parallel. Dining status can be slow and
+    // is only needed for the open/closed label, never for obtaining the menu.
+    const menu = diningMenuCache(DHW_LOCATION_ID, dallasDate());
+    void fetchClientViewSnapshot(menu.key, menu.url, menu).catch(() => undefined);
+    void fetchClientViewSnapshot(
+      DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.url, DINING_STATUS_CACHE,
+    ).catch(() => undefined);
   }
 }

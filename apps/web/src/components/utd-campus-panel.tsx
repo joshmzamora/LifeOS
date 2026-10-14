@@ -1,18 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EmbeddedGymSurface } from "@/components/embedded-gym-surface";
+import dynamic from "next/dynamic";
 import {
   CAMPUS_STATUS_CACHE,
   DINING_STATUS_CACHE,
   fetchClientViewSnapshot,
   readClientViewSnapshot,
+  DHW_LOCATION_ID,
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdDiningLocation } from "@/lib/integrations/utd/dining";
 import { DhwMenuPanel } from "@/components/utd-dining-panel";
-import { RcwGymPanel } from "@/components/utd-gym-panel";
-import { UtdHoursPanel } from "@/components/utd-hours-panel";
 import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
+
+// Menu is the default destination. Defer gym and hours code until those tabs open.
+const EmbeddedGymSurface = dynamic(() => import("@/components/embedded-gym-surface").then((m) => m.EmbeddedGymSurface));
+const RcwGymPanel = dynamic(() => import("@/components/utd-gym-panel").then((m) => m.RcwGymPanel));
+const UtdHoursPanel = dynamic(() => import("@/components/utd-hours-panel").then((m) => m.UtdHoursPanel));
 
 interface UtdCampusPanelProps {
   part: "gym" | "hours" | "dining";
@@ -20,22 +24,21 @@ interface UtdCampusPanelProps {
 }
 
 const DHW_MENU_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
-const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
 
 export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanelProps) {
-  const [initialCampus] = useState(() => readClientViewSnapshot<CampusStatusResponse>(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.maxAgeMs));
+  const [initialCampus] = useState(() => part === "dining" ? null : readClientViewSnapshot<CampusStatusResponse>(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.maxAgeMs));
   const [initialDining] = useState(() => part === "gym" ? null : readClientViewSnapshot<DiningResponse>(DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.maxAgeMs));
   const [campus, setCampus] = useState<CampusStatusResponse | null>(initialCampus);
   const [dining, setDining] = useState<DiningResponse | null>(initialDining);
-  const [loading, setLoading] = useState(() => !initialCampus && (part === "gym" || !initialDining));
+  const [loading, setLoading] = useState(() => part === "dining" ? !initialDining : !initialCampus && (part === "gym" || !initialDining));
   const [error, setError] = useState("");
-  const initialLoadIsQuiet = useRef(Boolean(initialCampus && (part === "gym" || initialDining)));
+  const initialLoadIsQuiet = useRef(Boolean(part === "dining" ? initialDining : initialCampus && (part === "gym" || initialDining)));
 
   const loadCampus = useCallback(async (quiet = false, force = quiet) => {
     if (!quiet) setLoading(true);
     setError("");
     try {
-      const tasks: Array<Promise<unknown>> = [
+      const tasks: Array<Promise<unknown>> = part === "dining" ? [] : [
         fetchClientViewSnapshot<CampusStatusResponse>(
           CAMPUS_STATUS_CACHE.key,
           CAMPUS_STATUS_CACHE.url,
@@ -52,7 +55,9 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
       const results = await Promise.allSettled(tasks);
       if (results.every((result) => result.status === "rejected")) throw new Error("Live UTD status could not be loaded.");
     } catch (loadError) {
-      if (!quiet) setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
+      // The food menu is independent of the hours feed. Don't obscure saved
+      // dishes with a status-service error.
+      if (!quiet && part !== "dining") setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -74,19 +79,17 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
   }, [loadCampus]);
 
   const rcw = campus?.recreation.find((facility) => /rec\s*center\s*west/i.test(facility.name));
-  const diningHallWest = dining
-    ? dining.locations.find((location) => /dining\s*hall\s*west/i.test(location.venue)) ?? {
-      id: DHW_LOCATION_ID,
-      area: "Dining Hall West",
-      venue: "Dining Hall West",
-      hours: "Status unavailable",
-      closingSoon: false,
-      boost: false,
-      deliveryRobot: false,
-      sourceIds: ["dine-on-campus"],
-      menuUrl: DHW_MENU_URL,
-    } satisfies UtdDiningLocation
-    : undefined;
+  const diningHallWest = dining?.locations.find((location) => /dining\s*hall\s*west/i.test(location.venue)) ?? {
+    id: DHW_LOCATION_ID,
+    area: "Dining Hall West",
+    venue: "Dining Hall West",
+    hours: "Hours updating",
+    closingSoon: false,
+    boost: false,
+    deliveryRobot: false,
+    sourceIds: ["dine-on-campus"],
+    menuUrl: DHW_MENU_URL,
+  } satisfies UtdDiningLocation;
   const contentLoading = loading && !campus && (part === "gym" || !dining);
 
   return (
@@ -99,7 +102,7 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
           {part === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
         </section>
       </main>
-      <EmbeddedGymSurface />
+      {part === "gym" && <EmbeddedGymSurface />}
     </div>
   );
 }

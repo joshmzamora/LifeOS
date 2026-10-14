@@ -75,7 +75,7 @@ describe("UTD hub", () => {
     expect(cache).toContain('url: "/api/integrations/utd/campus-status"');
     expect(cache).toContain('url: "/api/integrations/utd/dining"');
     expect(cache).toContain("/api/integrations/utd/dining/menu?locationId=");
-    expect(shell).toContain('const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b"');
+    expect(cache).toContain('export const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b"');
     expect(shell).not.toMatch(/crowd(?:ed|ing)?\s*(?:level|score|estimate)/i);
   });
 
@@ -122,6 +122,11 @@ describe("UTD hub", () => {
     expect(shell).toContain("matching dishes");
     expect(shell).toContain('className="dhw-location-summary"');
     expect(shell).toContain("collapsedCategories");
+    expect(shell).toContain("orderedDiningCategories");
+    expect(shell).toContain("DINING_MENU_STALE_MAX_AGE_MS");
+    expect(shell).toContain('setLoading(!saved)');
+    expect(shell).not.toContain("loadingLocations || loading");
+    expect(cache).toContain("const menu = diningMenuCache(DHW_LOCATION_ID, dallasDate())");
     expect(shell).toContain("aria-expanded={!collapsed}");
   });
 

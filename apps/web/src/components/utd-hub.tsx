@@ -1,12 +1,13 @@
 "use client";
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
-import dynamic from "next/dynamic";
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";
 import { Activity, useId, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { utdHubStyles as styles } from "@/components/lifeos-style-classes";
 
-const UtdCampusPanel = dynamic(() => import("./utd-campus-panel").then((module) => module.UtdCampusPanel));
+// The UTD destination is already lazy-loaded by the app. Don't add another
+// asynchronous bundle boundary between the tab switch and its menu.
+import { UtdCampusPanel } from "./utd-campus-panel";
 
 type UtdTab = "gym" | "hours" | "dining";
 
