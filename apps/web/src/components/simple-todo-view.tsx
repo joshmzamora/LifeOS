@@ -1,7 +1,7 @@
 "use client";
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useEffect, useState } from "react";
+import { Activity, useEffect } from "react";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
@@ -9,8 +9,6 @@ import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   todoListMarker,
-  todoMatchesFocus,
-  type TodoFocusFilter,
   todoTasksInList,
   personalTodoList,
   type TodoList,
@@ -31,12 +29,6 @@ interface SimpleTodoViewProps {
 export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
   const tasks = shared.tasks;
-  const [focus, setFocus] = useState<TodoFocusFilter>("all");
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
   const mutate = shared.mutate;
   const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
   const taskActions = useSimpleTodoTaskActions(tasks, workSessions, mutate);
@@ -51,8 +43,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     setDraggingId,
 
     taskModel,
-    plannedTaskIds,
     onToggleTask,
+    renameTask,
     undoLastDelete,
     moveTask,
   } = taskActions;
@@ -80,8 +72,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     addList,
     removeList,
   } = todoLists;
-  const filterTasks = (items: typeof tasks) => items.filter(task => todoMatchesFocus(task, focus, now));
-  const personalTasks = filterTasks(taskModel.personal);
+  const personalTasks = taskModel.personal;
   const completedTasks = taskModel.completed;
   const listOptions = [
     { value: "personal" as TodoList, label: "Personal" },
@@ -94,18 +85,17 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   const visibleCourses = courses.filter(course => (taskModel.academic.get(course.id)?.length ?? 0) > 0 && (showAllLists || selectedList === `academic:${course.id}`));
   const personalGroups = personalLists.map((name) => {
     const list = personalTodoList(name);
-    return { name, list, items: filterTasks(todoTasksInList(taskModel, list)) };
+    return { name, list, items: todoTasksInList(taskModel, list) };
   });
   const courseGroups = visibleCourses.map((course) => {
     const list = `academic:${course.id}` as TodoList;
-    return { course, list, items: filterTasks(taskModel.academic.get(course.id) ?? []) };
+    return { course, list, items: taskModel.academic.get(course.id) ?? [] };
   }).filter(group => group.items.length > 0);
-  const visibleCount = tasks.filter(task => todoMatchesFocus(task, focus, now)).length;
   const taskListProps = {
-    plannedTaskIds,
     completingIds,
     draggingId,
     onToggleTask,
+    onRenameTask: renameTask,
     onDraggingChange: setDraggingId,
     onMoveTask: moveTask,
     onSelectTask: (task: typeof tasks[number]) => onOpenTask(task.id),
@@ -125,11 +115,9 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
-      <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="To do sections">
-        {(["tasks", "completed", "daily"] as const).filter(item => item !== "daily" || sections.track || tab === "daily").map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} data-active={tab === item} onClick={() => changeTab(item)}>{item === "tasks" ? "Tasks" : item === "completed" ? "Completed" : "Track"}</button>)}
-      </div>
+      {tab === "daily" && <button className="lifeos-action" type="button" onClick={() => changeTab("tasks")}>Back to tasks</button>}
 
-      <Activity mode={tab === "tasks" ? "visible" : "hidden"}>
+      <Activity mode={tab !== "daily" ? "visible" : "hidden"}>
         <div className={styles.commandBar}
           data-drop-target={Boolean(draggingId)}
           onDragOver={event => { if (draggingId) event.preventDefault(); }}
@@ -150,6 +138,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
               <summary aria-label="Task options"><Ellipsis size={18} aria-hidden="true" /></summary>
               <div className={styles.actionMenu}>
                 <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onAddDetailed(); }}>Task details</button>
+                {sections.track && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); changeTab("daily"); }}>Track</button>}
                 {activeListRemovable && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); removeList(selectedList, activeLabel); }} aria-label={`Remove ${activeLabel}`}>Remove list</button>}
               </div>
             </details>
@@ -157,13 +146,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
         </div>
       </Activity>
 
-      {tab === "tasks" && <div className="todo-focus-filters" role="group" aria-label="Task deadlines">
-        {(["all", "today", "upcoming", "overdue"] as const).map(value => <button key={value} className="lifeos-action" type="button" aria-pressed={focus === value} onClick={() => { setFocus(value); setShowAllLists(true); }}>{value === "all" ? "All tasks" : value[0].toUpperCase() + value.slice(1)}<span>{tasks.filter(task => todoMatchesFocus(task, value, now)).length}</span></button>)}
-      </div>}
-
-      {tab === "tasks" && visibleCount === 0 && <p className="todo-focus-empty" role="status">{focus === "all" ? "No open tasks. Add something to build your week." : focus === "today" ? "Nothing due today." : focus === "overdue" ? "No overdue tasks." : "No upcoming deadlines."}</p>}
-
-      {tab === "tasks" && addingList && (
+      {tab !== "daily" && addingList && (
         <form className={styles.listComposer} onSubmit={event => { event.preventDefault(); addList(); }} aria-label="New to do list">
           <select aria-label="List type" value={newListKind} onChange={event => setNewListKind(event.target.value as "personal" | "academic")}>
             <option value="personal">Personal list</option>
@@ -177,7 +160,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
 
       {message && <div className={styles.message} role="status"><span>{message}</span>{undoAvailable ? <button type="button" onClick={() => void undoLastDelete()}>Undo</button> : null}</div>}
 
-      <Activity mode={tab === "tasks" ? "visible" : "hidden"}>
+      <Activity mode={tab !== "daily" ? "visible" : "hidden"}>
         <SimpleTodoTaskDocument
           personalTasks={personalTasks}
           personalGroups={personalGroups}
@@ -190,15 +173,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           onMoveTask={moveTask}
           taskListProps={taskListProps}
         />
-      </Activity>
-
-      {tab === "completed" && (
-        <main className={`${styles.document} ${styles.completedDocument}`} role="tabpanel">
+        <details className={`${styles.document} ${styles.completedDocument}`}>
+          <summary>Completed{completedTasks.length > 0 ? ` (${completedTasks.length})` : ""}</summary>
           {completedTasks.length > 0
             ? <SimpleTodoTaskList items={completedTasks} {...taskListProps} />
             : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
-        </main>
-      )}
+        </details>
+      </Activity>
 
 
       {tab === "daily" && <main className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></main>}

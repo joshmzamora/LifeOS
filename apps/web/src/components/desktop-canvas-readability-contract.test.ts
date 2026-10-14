@@ -12,10 +12,10 @@ function readChoreBoardSource(): string {
 }
 
 describe("desktop canvas and readability", () => {
-  it("lets every primary screen use the available workspace", () => {
+  it("keeps canvas views wide and To Do at a readable document width", () => {
     const css = read("../app/lifeos.css");
     expect(css).toContain(".week-view,");
-    expect(css).toContain('[data-simple-todo-view="true"],');
+    expect(css).toContain("width: min(760px, 100%);");
     expect(css).toContain(".unified-campus-view,");
     expect(css).toContain(".unified-more-view,");
     expect(css).toContain(".settings-view");

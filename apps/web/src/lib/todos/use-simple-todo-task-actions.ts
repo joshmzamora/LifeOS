@@ -40,6 +40,14 @@ export function useSimpleTodoTaskActions(
     setUndoDeleteVisible(false);
   }, []);
 
+  const renameTask = useCallback(async (id: string, value: string) => {
+    const title = value.trim();
+    if (!title) throw new Error("Give this task a name.");
+    if (title.length > 500) throw new Error("Keep the task under 500 characters.");
+    if (tasksById.get(id)?.title === title) return;
+    await mutate("update", id, { title });
+  }, [mutate, tasksById]);
+
   const onToggleTask = useCallback((id: string) => {
     const task = tasksById.get(id);
     if (!task) return;
@@ -143,6 +151,8 @@ export function useSimpleTodoTaskActions(
 
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
       const isUndo = (event.ctrlKey || event.metaKey)
         && !event.altKey
         && !event.shiftKey
@@ -177,6 +187,7 @@ export function useSimpleTodoTaskActions(
     taskModel,
     plannedTaskIds,
     onToggleTask,
+    renameTask,
     onDeleteTask,
     undoLastDelete,
     moveTask,

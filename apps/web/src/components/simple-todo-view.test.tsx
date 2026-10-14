@@ -146,8 +146,7 @@ describe("To Do list workflows", () => {
   it("retains a draft while visiting Completed and returning to Tasks", async () => {
     await render();
     await fill('textarea[aria-label="Add task to Personal"]', "Keep my draft");
-    await click("Completed");
-    await click("Tasks");
+    await act(async () => host.querySelector<HTMLElement>(".simple-todo-view_completedDocument summary")!.click());
     expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')?.value).toBe("Keep my draft");
   });
 
@@ -209,24 +208,67 @@ describe("To Do list workflows", () => {
   });
 });
 
-describe("task detail handoff and deadline filters", () => {
-  it("opens the same task identity from the row title and its options", async () => {
-    const base = { id: "detail", title: "Assignment", completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+describe("document checklist editing", () => {
+  const base = { id: "detail", title: "Assignment", completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+
+  it("edits text directly and saves once on Enter without changing other fields", async () => {
+    await render([{ ...base, notes: todoListMarker("academic:phys"), due: "2027-01-01T12:00:00Z" }]);
+    await click("Assignment");
+    expect(openTask).not.toHaveBeenCalled();
+    await fill('textarea[aria-label="Task name"]', "Finish assignment");
+    await act(async () => host.querySelector('textarea[aria-label="Task name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    expect(mutate.mock.calls).toEqual([["update", "detail", { title: "Finish assignment" }]]);
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options for Assignment"]')!.click());
+    expect(openTask).toHaveBeenCalledWith("detail");
+  });
+
+  it("cancels an edit with Escape and saves a changed name on blur", async () => {
     await render([base]);
     await click("Assignment");
-    expect(openTask).toHaveBeenCalledWith("detail");
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options for Assignment"]')!.click());
-    expect(openTask).toHaveBeenCalledTimes(2);
+    await fill('textarea[aria-label="Task name"]', "Cancelled title");
+    await act(async () => host.querySelector('textarea[aria-label="Task name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(mutate).not.toHaveBeenCalled();
+    await click("Assignment");
+    await fill('textarea[aria-label="Task name"]', "Saved on blur");
+    await act(async () => host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!.blur());
+    expect(mutate).toHaveBeenCalledWith("update", "detail", { title: "Saved on blur" });
   });
-  it("filters deadlines across personal and academic lists and excludes completed work", async () => {
-    const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
-    const today = new Date(); today.setHours(23, 59, 0, 0);
-    await render([{ ...base, id: "today", title: "Due today", due: today.toISOString() }, { ...base, id: "old", title: "Old assignment", due: "2020-01-01T12:00:00Z", notes: todoListMarker("academic:phys") }, { ...base, id: "done", title: "Finished", completed: true, due: today.toISOString() }]);
-    await act(async () => host.querySelector<HTMLButtonElement>('.todo-focus-filters button:nth-child(2)')!.click());
-    expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(1);
-    expect(host.querySelector('[data-lifeos-task-row="true"]')?.textContent).toContain("Due today");
-    await act(async () => host.querySelector<HTMLButtonElement>('.todo-focus-filters button:nth-child(4)')!.click());
-    expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(1);
-    expect(host.querySelector('[data-lifeos-task-row="true"]')?.textContent).toContain("Old assignment");
+
+  it("retains unsaved text after an error and retries without duplicating a task", async () => {
+    await render([base]);
+    mutate.mockRejectedValueOnce(new Error("Storage full"));
+    await click("Assignment");
+    await fill('textarea[aria-label="Task name"]', "Keep this edit");
+    const enter = () => host.querySelector('textarea[aria-label="Task name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await act(async () => { enter(); });
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!.value).toBe("Keep this edit");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Storage full");
+    await act(async () => { enter(); });
+    expect(mutate.mock.calls).toEqual([["update", "detail", { title: "Keep this edit" }], ["update", "detail", { title: "Keep this edit" }]]);
+  });
+
+  it("rejects blank titles and does not save unchanged titles", async () => {
+    await render([base]);
+    await click("Assignment");
+    await fill('textarea[aria-label="Task name"]', "  ");
+    await act(async () => host.querySelector('textarea[aria-label="Task name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Give this task a name");
+    expect(mutate).not.toHaveBeenCalled();
+    await fill('textarea[aria-label="Task name"]', "Assignment");
+    await act(async () => host.querySelector('textarea[aria-label="Task name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(host.querySelector('textarea[aria-label="Task name"]')).toBeNull();
+  });
+
+  it("shows open tasks together and keeps completed tasks in a collapsed disclosure", async () => {
+    await render([base, { ...base, id: "old", title: "Old assignment", due: "2020-01-01T12:00:00Z", notes: todoListMarker("academic:phys") }, { ...base, id: "done", title: "Finished", completed: true }]);
+    const document = host.querySelector('main[aria-label="Tasks"]')!;
+    expect(document.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
+    expect(document.textContent).not.toContain("Finished");
+    const completed = host.querySelector<HTMLDetailsElement>(".simple-todo-view_completedDocument")!;
+    expect(completed.open).toBe(false);
+    expect(completed.querySelector("summary")?.textContent).toBe("Completed (1)");
+    expect(host.querySelector('[aria-label="Task deadlines"]')).toBeNull();
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
   });
 });
