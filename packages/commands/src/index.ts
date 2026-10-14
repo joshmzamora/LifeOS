@@ -1,3 +1,7 @@
+/**
+ * Shared typed commands and proposal contracts; preserve consumer compatibility.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 import type {
   AdaptiveRoutinePolicy,
   EntityType,

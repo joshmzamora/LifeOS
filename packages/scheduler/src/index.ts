@@ -1,3 +1,7 @@
+/**
+ * Deterministic scheduling logic; no UI or network side effects.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 import {
   taskEffortSummary,
   type Event,

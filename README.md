@@ -31,7 +31,7 @@ Tasks describe intent, deadline, priority, estimate, completion, and To Do list 
 
 ### To Do
 
-The current To Do stack is intentionally split by responsibility:
+The current To Do stack is intentionally split by responsibility. Mobile To Do uses one composer, a flat button menu (not dropdowns), and a document-style checklist:
 
 - `apps/web/src/components/simple-todo-view.tsx` — UI and interaction state.
 - `apps/web/src/lib/todos/simple-todo-model.ts` — list classification, ordering, and due-state rules.
@@ -73,7 +73,7 @@ npm run build
 npm run build:worker
 ```
 
-CI runs the same validation path on pushes.
+**CI is manual-only**: `.github/workflows/ci.yml` uses `workflow_dispatch`, not automatic push/PR triggers. Run checks explicitly and report anything not run.
 
 ## PWA behavior
 
@@ -108,7 +108,7 @@ Node.js 22 is pinned in `.node-version`.
 - Keep imports/recovery paths explicit and backward-compatible where persisted user data depends on them.
 - Add regression tests for real contracts and root causes, not source-string snapshots of old implementations.
 
-See `AGENTS.md` for the repository-specific coding-agent workflow and ownership rules.
+AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Manual deployment only.
 
 ## Roadmap
 

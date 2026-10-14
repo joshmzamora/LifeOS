@@ -1,3 +1,7 @@
+/**
+ * Task operation queue and local snapshot/import markers; do not drop data during sync.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import {
   parseTodoOperation,
   type TodoOperation,

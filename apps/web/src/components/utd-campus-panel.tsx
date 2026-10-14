@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Menu data and status are independent; never block Dining on Gym/campus feeds.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {

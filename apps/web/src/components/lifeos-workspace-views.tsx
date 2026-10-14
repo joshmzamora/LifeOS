@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Owns React Activity retained screens and lazy imports; Week stays eager and secondary screens load on demand.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
 import { Activity } from "react";

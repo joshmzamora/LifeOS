@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "npm run dev --workspace @lifeos/web",
     "dev:ui": "npm run dev:ui --workspace @lifeos/web",
+    "docs:index": "node scripts/update-file-index.mjs",
+    "docs:check": "node scripts/update-file-index.mjs --check",
     "build": "npm run build --workspace @lifeos/web",
     "build:worker": "npm run build:worker --workspace @lifeos/web",
     "deploy": "npm run deploy --workspace @lifeos/web",

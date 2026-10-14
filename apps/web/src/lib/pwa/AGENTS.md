@@ -1,0 +1,3 @@
+# PWA/native interaction scope
+
+Follow root `AGENTS.md` and `docs/CURRENT_PRODUCT_CONTRACT.md`. Installed standalone mode and Safari browser mode differ. Preserve top/bottom safe areas, visual viewport/keyboard logic, reduced-motion support and offline fallback. Mobile launch overlay is intentionally brief and fail-open; **never impose a minimum artificial delay**. `public/sw.js` and `service-worker-registrar.tsx` must not re-enable push delivery. Bump service worker cache revision only when necessary, once per coherent task. Test actual phone if available; emulator is not full iOS verification.

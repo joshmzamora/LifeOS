@@ -1,4 +1,9 @@
 "use client";
+
+/**
+ * Owns UTD Gym/Hours/Dining tab state and scroll; Dining is default.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { Clock3, Dumbbell, UtensilsCrossed } from "lucide-react";

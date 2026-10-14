@@ -1,5 +1,11 @@
 # LifeOS agent workflow
 
+**Every AI session starts here.** Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
+
+**No deployment or workflow runs unless explicitly requested.** GitHub CI is manual-only (`workflow_dispatch`); do not claim validation that was not run.
+
+Agent entrypoints: root `CLAUDE.md` imports this for Claude, `GEMINI.md` links here, and `.github/copilot-instructions.md` links here for Copilot. AI tools vary in whether they auto-read these files; explicitly open them at session start.
+
 This file is the persistent working contract for Codex and other coding agents in this repository. The goal is high-quality changes with minimal repeated context, tool calls, and implementation churn.
 
 ## Default operating mode
@@ -100,6 +106,10 @@ Important compatibility rules:
 - Treat service-worker/cache invalidation separately from feature logic.
 - Do not bump cache/version identifiers repeatedly during one task. Make the implementation stable first, then perform the required final cache/version update once.
 - When debugging production-only behavior, distinguish "wrong code served" from "current code is wrong" before patching.
+
+## Documentation maintenance
+
+Maintain `docs/FILE_INDEX.md` for new or moved files (`npm run docs:index`, review descriptions, then `npm run docs:check`). Add small module comments explaining non-obvious contracts, not repetitive syntax. Update `docs/CURRENT_PRODUCT_CONTRACT.md` for UX changes and `docs/RUNTIME_DATA_FLOW.md` for storage, network or scheduling changes. Old research docs do not authorize restoring retired features. See `docs/DOCUMENTATION_MAINTENANCE.md`.
 
 ## Completion
 

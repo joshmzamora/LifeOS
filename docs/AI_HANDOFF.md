@@ -1,0 +1,51 @@
+# LifeOS: start here for every AI coding session
+
+Updated 2026-10-14. This is an orientation document, not a substitute for reading current source code.
+
+## First five minutes
+
+1. Read `/AGENTS.md` (workflow and safety) and the nearest scoped `AGENTS.md` for files you plan to edit.
+2. Read `README.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, and `docs/RUNTIME_DATA_FLOW.md`; use `docs/FILE_INDEX.md` to locate ownership quickly.
+3. Verify the actual checked-out branch and current implementation. **Docs explain intent; code and tests decide what is currently true.**
+4. Read existing tests and canonical CSS owner before editing. Do not invent a second UI generation.
+5. Make the smallest coherent change, run available focused checks, document any unverified test/device behavior, and report the exact commit and deployment status.
+
+## Product in one paragraph
+
+LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. The web UI has Calendar, To Do, Roommates, UTD, More, with Upcoming and Settings accessible within the navigation. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace; do not hardcode personal information into shared UI.
+
+## Recent design decisions that must survive future edits
+
+- **2026-10-14: Notifications removed.** No permission prompts, push notifications, chore alerts, or automatic morning/evening reminders. Some legacy notification source files still exist for data compatibility; do not turn them back on or resurrect their routes.
+- **2026-10-14: Performance first.** Show cached content immediately and refresh quietly. Secondary workspaces load on demand. Do not block Dining on gym/campus status, force unnecessary page reloads, or add new startup waterfalls.
+- **2026-10-14: UTD Dining.** Dining is the default UTD tab. Dining Hall West uses a known ID and independently requested daily menu. Same-day cached menu may be displayed up to 24 hours old while the normal 30-minute refresh window is revalidated. Do not show another date's dishes. Put prepared-food stations above condiments. Compact iPhone list layout.
+- **2026-10-14: Mobile To Do.** A flat, horizontally scrollable **button menu** for All, Personal, classes, and Completed. **No dropdown menu on mobile To Do.** One composer, simple document-like checklist, tap-to-edit, completed view as a direct menu choice. Desktop advanced actions may remain.
+- **2026-10-14: Floating +.** Only rendered for Calendar (Week and Upcoming) after navigation restoration, opens an event for the selected day. Never display that global button on To Do, UTD, Roommates, More, or Settings. Preserve the desktop sidebar action.
+- **2026-10-14: PWA startup.** A minimal LifeOS splash is limited to installed mobile/tablet standalone mode; disappears when the workspace is ready (including cached data), no artificial minimum, seven-second fail-open fallback, reduced-motion support.
+- **Long-running UI preference.** Native-feeling installed iPhone PWA, compact content-first hierarchy, readable labels, 44px hit targets, 16px text inputs, light/dark and safe-area correctness. Desktop uses sidebar, denser interactions, keyboard/hover. Avoid over-designed nested cards, generic marketing prose, or excessive whitespace.
+- **Delivery constraint.** **Manual deployment only.** Do not call Vercel, Cloudflare deploy, Wrangler deploy, or trigger CI without explicit request. The GitHub Actions CI workflow is manual `workflow_dispatch` only; never claim checks passed without actually running them.
+- **Execution constraint.** Prefer editing existing owners, avoid unrelated refactors, excessive CI runs, and chains of micro-commits. Document new durable behavior in this file and the most specific contract.
+
+## Decision precedence
+
+The latest explicit request beats historical proposals. Many older `docs/*research*.md` files and old code generations are design explorations, not current requirements. Especially: Outlook/AI Inbox and notification systems existed historically but are not authorization to restore them. A newly edited feature must preserve currently supported data formats even if the corresponding old UI is gone.
+
+## Important places to go next
+
+| Change | Source owner | Further reading |
+| --- | --- | --- |
+| App shell, mobile bottom navigation, + | `components/lifeos-app.tsx`, `lifeos-navigation-shell.tsx`, `navigation.tsx`, `lib/hooks/use-app-navigation.ts` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
+| Week / Upcoming Calendar | `components/week-view.tsx`, `upcoming-view.tsx`, `lib/planning/` | `docs/RUNTIME_DATA_FLOW.md` |
+| To Do | `components/simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
+| UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |
+| PWA splash/offline/gestures | `components/mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `public/sw.js`, `lib/pwa/` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
+| Persistent entities/commands | `src/worker/`, `src/server/`, `packages/core/`, `packages/commands/` | `docs/RUNTIME_DATA_FLOW.md` |
+| Styling | **`apps/web/src/app/lifeos.css` only** | `docs/UI_ARCHITECTURE.md` |
+
+## End-of-session handoff template
+
+In PR or completion summary: user request; important behavior kept; exact changed files and ownership; migrations/storage implications; tests actually executed (or **not run**); visual/device checks actually executed (or **not run**); remaining issue; GitHub commit/PR; **not deployed** unless separately authorized. If design intent changed, update relevant docs as part of the same change.
+
+## What this documentation does not guarantee
+
+Agent file conventions differ across Codex, Claude and Copilot. Root entrypoints and scoped guidance make these instructions discoverable, but no repository file forces every possible AI tool to read it. Require the next agent to start with `AGENTS.md` if the tool does not discover it automatically.

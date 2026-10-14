@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Standalone mobile startup only; no minimum delay, 7-second fail-open timeout.
+ * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
+ */
+
 import { useEffect, useState } from "react";
 
 // The server-rendered splash covers the brief wait for hydration and cached data.

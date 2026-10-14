@@ -1,3 +1,7 @@
+/**
+ * PWA offline/static shell cache only; legacy push delivery must stay disabled.
+ * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
+ */
 const CACHE_NAME = "lifeos-shell-v29";
 const APP_SHELL = [
   "/",

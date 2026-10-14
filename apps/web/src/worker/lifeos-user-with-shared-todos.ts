@@ -1,3 +1,7 @@
+/**
+ * Authoritative shared tasks, tombstones, legacy recovery and WebSocket updates; preserve idempotency.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
 import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
 import type { Task } from "@lifeos/core";
 import { TODO_LEGACY_ID_PREFIX } from "../lib/todos/simple-todo-model";
