@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
+import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import type { AppView } from "@/components/navigation";
@@ -179,12 +180,15 @@ export function LifeOSApp() {
 
   return (
     <main className="app-shell" data-active-view={activeView}>
+      <MobilePwaLaunchScreen ready={navigationReady && !store.loading} />
       <MobileInstallGate />
       <MobileProfilesSurface />
       <LifeOSNavigationShell
         activeView={activeView}
+        navigationReady={navigationReady}
         onChange={changeActiveView}
         onAdd={() => openAdd()}
+        onCalendarAdd={() => openCalendarAdd(selectedDate)}
         loading={store.loading}
         connection={store.connection}
       />

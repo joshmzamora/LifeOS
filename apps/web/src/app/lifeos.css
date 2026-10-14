@@ -14129,8 +14129,8 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   }
 
   .mobile-profiles-surface_avatar {
-    width: 54px;
-    height: 54px;
+    width: 48px;
+    height: 48px;
     font-size: 20px;
   }
 
@@ -20697,9 +20697,12 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   html[data-lifeos-standalone="true"] body .app-shell .sidebar { display: none; }
   html[data-lifeos-standalone="true"] body .app-shell .workspace {
     margin-left: 0;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  html[data-lifeos-standalone="true"] body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .workspace {
     padding-bottom: calc(110px + env(safe-area-inset-bottom));
   }
-  html[data-lifeos-standalone="true"] body .app-shell .mobile-quick-add { display: grid; }
+  html[data-lifeos-standalone="true"] body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .mobile-quick-add { display: grid; }
 }
 
 /* iPhone PWA / narrow browser: a tactile quick-create action over the glass dock.
@@ -20709,10 +20712,15 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   html body .app-shell .sidebar { display: none !important; }
   html body .app-shell[data-active-view] .workspace {
     margin-left: 0;
+    padding-bottom: calc(var(--m-bottom) + 24px);
+    scroll-padding-bottom: calc(var(--m-bottom) + 24px);
+  }
+  /* Only Calendar needs room for the floating create action. */
+  html body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .workspace {
     padding-bottom: calc(var(--m-bottom) + 94px);
     scroll-padding-bottom: calc(var(--m-bottom) + 94px);
   }
-  html body .app-shell .mobile-quick-add { display: grid; }
+  html body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .mobile-quick-add { display: grid; }
 }
 @media (max-width: 1024px) {
   html body .app-shell .mobile-quick-add {
@@ -20725,7 +20733,7 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     place-items: center;
     padding: 0;
     border: 1px solid var(--lifeos-nav-stroke);
-    border-radius: 19px;
+    border-radius: 16px;
     background: var(--lifeos-nav-fill);
     color: var(--ink);
     box-shadow: var(--lifeos-nav-shadow), inset 0 1px 0 var(--lifeos-nav-specular);
@@ -20776,4 +20784,82 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
   html[data-lifeos-standalone="true"] body .app-shell .mobile-nav-wrap .navigation-simple_item {
     min-height: 55px;
   }
+}
+
+
+/* App launch: visible only for an installed mobile PWA while workspace data
+   is being restored. The first frame is server-rendered; no artificial delay. */
+.lifeos-launch-screen { display: none; }
+@media (max-width: 1024px) {
+  html[data-lifeos-standalone="true"] body .lifeos-launch-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 28px max(24px, env(safe-area-inset-bottom));
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+  }
+  .lifeos-launch-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    transform: translateY(-25px);
+  }
+  .lifeos-launch-mark {
+    display: grid;
+    place-items: center;
+    width: 66px;
+    height: 66px;
+    border: 1.5px solid var(--ink);
+    border-radius: 18px;
+    font-size: 39px;
+    font-weight: 800;
+    letter-spacing: -.07em;
+    line-height: 1;
+  }
+  .lifeos-launch-identity strong {
+    font-size: 30px;
+    font-weight: 720;
+    letter-spacing: -.055em;
+    line-height: 1;
+  }
+  .lifeos-launch-bottom {
+    position: absolute;
+    right: 28px;
+    bottom: max(40px, calc(env(safe-area-inset-bottom) + 28px));
+    left: 28px;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 550;
+    letter-spacing: .025em;
+  }
+  .lifeos-launch-progress {
+    width: min(144px, 60vw);
+    height: 2px;
+    overflow: hidden;
+    background: var(--line);
+  }
+  .lifeos-launch-progress i {
+    display: block;
+    width: 38%;
+    height: 100%;
+    background: var(--ink);
+    animation: lifeos-launch-loading 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes lifeos-launch-loading {
+  from { transform: translateX(0); }
+  to { transform: translateX(165%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lifeos-launch-progress i { animation: none; width: 100%; }
 }
