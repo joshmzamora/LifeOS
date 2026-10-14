@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 450 files in 45 sections (including this index).
+**Coverage:** 457 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -21,6 +21,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## GitHub automation and agent config
 
 - `.github/AGENTS.md` — Scoped coding-agent instructions for .github.
+- `.github/PULL_REQUEST_TEMPLATE.md` — PR checklist for compatibility, docs maintenance, real test evidence and user-controlled deployment.
 - `.github/copilot-instructions.md` — GitHub Copilot repository-wide agent instructions.
 - `.github/instructions/state.instructions.md` — GitHub Copilot path-specific Worker/storage/shared package safety instructions.
 - `.github/instructions/ui.instructions.md` — GitHub Copilot path-specific UI instructions.
@@ -71,8 +72,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/commands/proposals/route.ts` — API route for commands/proposals; inspect forwarding/scope.
 - `apps/web/src/app/api/data/route.ts` — API route for data; inspect forwarding/scope.
 - `apps/web/src/app/api/integrations/utd/campus-status/route.ts` — API route for integrations/utd/campus status; inspect forwarding/scope.
-- `apps/web/src/app/api/integrations/utd/dining/menu/route.ts` — API route for integrations/utd/dining/menu; inspect forwarding/scope.
-- `apps/web/src/app/api/integrations/utd/dining/route.ts` — API route for integrations/utd/dining; inspect forwarding/scope.
+- `apps/web/src/app/api/integrations/utd/dining/menu/route.ts` — Server route for venue/date-specific UTD Dining menu data.
+- `apps/web/src/app/api/integrations/utd/dining/route.ts` — Server route for UTD Dining live/status data independent of menus.
 - `apps/web/src/app/api/integrations/utd/events/route.ts` — API route for integrations/utd/events; inspect forwarding/scope.
 - `apps/web/src/app/api/integrations/utd/transit/route.ts` — API route for integrations/utd/transit; inspect forwarding/scope.
 - `apps/web/src/app/api/notes/[id]/audio/route.ts` — API route for notes/[id]/audio; inspect forwarding/scope.
@@ -83,7 +84,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/personal-state/[namespace]/route.ts` — API route for personal state/[namespace]; inspect forwarding/scope.
 - `apps/web/src/app/api/plan/route.ts` — API route for plan; inspect forwarding/scope.
 - `apps/web/src/app/api/proposals/[id]/apply/route.ts` — API route for proposals/[id]/apply; inspect forwarding/scope.
-- `apps/web/src/app/api/shared-todos/route.ts` — API route for shared todos; inspect forwarding/scope.
+- `apps/web/src/app/api/shared-todos/route.ts` — Scoped API forwarding for shared To Do GET/POST requests.
 - `apps/web/src/app/api/upcoming/events/route.ts` — API route for upcoming/events; inspect forwarding/scope.
 
 ## apps/web/src/components
@@ -137,7 +138,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/lifeos-workspace-views.tsx` — Retained React Activity screens and on-demand imports.
 - `apps/web/src/components/mobile-add-sheet-kind-switch-accessibility-contract.test.ts` — Regression tests for mobile add sheet kind switch accessibility contract.
 - `apps/web/src/components/mobile-calendar-compare-accessibility-contract.test.ts` — Regression tests for mobile calendar compare accessibility contract.
-- `apps/web/src/components/mobile-calendar-gestures.tsx` — UI module: mobile calendar gestures; style in app/lifeos.css.
+- `apps/web/src/components/mobile-calendar-gestures.tsx` — Mobile Calendar gesture coordination and native touch behavior.
 - `apps/web/src/components/mobile-calendar-layout-contract.test.ts` — Regression tests for mobile calendar layout contract.
 - `apps/web/src/components/mobile-calendar-next-up.tsx` — UI module: mobile calendar next up; style in app/lifeos.css.
 - `apps/web/src/components/mobile-calendar-polish.test.ts` — Regression tests for mobile calendar polish.
@@ -157,7 +158,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/mobile-utd-home-accessibility-contract.test.ts` — Regression tests for mobile utd home accessibility contract.
 - `apps/web/src/components/modal-sheet.tsx` — UI module: modal sheet; style in app/lifeos.css.
 - `apps/web/src/components/more-navigation-contract.test.ts` — Regression tests for more navigation contract.
-- `apps/web/src/components/native-app-chrome.tsx` — UI module: native app chrome; style in app/lifeos.css.
+- `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.
 - `apps/web/src/components/native-current-navigation-contract.test.ts` — Regression tests for native current navigation contract.
 - `apps/web/src/components/native-sheet-gestures.tsx` — UI module: native sheet gestures; style in app/lifeos.css.
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
@@ -198,15 +199,15 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/upcoming-calendar-view.tsx` — UI module: upcoming calendar view; style in app/lifeos.css.
 - `apps/web/src/components/upcoming-for-you.tsx` — UI module: upcoming for you; style in app/lifeos.css.
 - `apps/web/src/components/upcoming-view.test.ts` — Regression tests for upcoming view.
-- `apps/web/src/components/upcoming-view.tsx` — UI module: upcoming view; style in app/lifeos.css.
+- `apps/web/src/components/upcoming-view.tsx` — Upcoming event discovery screen; events remain suggestions until explicitly added.
 - `apps/web/src/components/upcoming-week-grid.tsx` — UI module: upcoming week grid; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-loading.tsx` — UI module: utd campus loading; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-panel.tsx` — Independent UTD source loading, campus and dining composition.
 - `apps/web/src/components/utd-campus-types.ts` — UI module: utd campus types; style in app/lifeos.css.
 - `apps/web/src/components/utd-dining-fast.test.ts` — Regression tests for utd dining fast.
 - `apps/web/src/components/utd-dining-panel.tsx` — Dining menu cached first paint, background refresh, station ordering.
-- `apps/web/src/components/utd-gym-panel.tsx` — UI module: utd gym panel; style in app/lifeos.css.
-- `apps/web/src/components/utd-hours-panel.tsx` — UI module: utd hours panel; style in app/lifeos.css.
+- `apps/web/src/components/utd-gym-panel.tsx` — UTD Gym presentation and entry to embedded workout surface.
+- `apps/web/src/components/utd-hours-panel.tsx` — UTD Hours UI with facility/day lookup and fallback states.
 - `apps/web/src/components/utd-hub.test.ts` — Regression tests for utd hub.
 - `apps/web/src/components/utd-hub.tsx` — UTD tabs, default Dining selection, retained tab state.
 - `apps/web/src/components/week-calendar-rails.tsx` — UI module: week calendar rails; style in app/lifeos.css.
@@ -218,7 +219,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/week-preview-sheets.tsx` — UI module: week preview sheets; style in app/lifeos.css.
 - `apps/web/src/components/week-task-panel.tsx` — UI module: week task panel; style in app/lifeos.css.
 - `apps/web/src/components/week-view-toolbar.tsx` — UI module: week view toolbar; style in app/lifeos.css.
-- `apps/web/src/components/week-view.tsx` — UI module: week view; style in app/lifeos.css.
+- `apps/web/src/components/week-view.tsx` — Calendar Week surface, day selection, event changes and related sections.
 - `apps/web/src/components/week-workload-view.tsx` — UI module: week workload view; style in app/lifeos.css.
 - `apps/web/src/components/workspace-personal-state-sync.contract.test.ts` — Regression tests for workspace personal state sync contract.
 - `apps/web/src/components/workspace-personal-state-sync.tsx` — UI module: workspace personal state sync; style in app/lifeos.css.
@@ -421,7 +422,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/ios-install.test.ts` — Regression tests for ios install.
 - `apps/web/src/lib/pwa/ios-install.ts` — Reusable pwa module: ios install.
 - `apps/web/src/lib/pwa/native-app-chrome-gestures.ts` — Reusable pwa module: native app chrome gestures.
-- `apps/web/src/lib/pwa/native-app-chrome-runtime.ts` — Reusable pwa module: native app chrome runtime.
+- `apps/web/src/lib/pwa/native-app-chrome-runtime.ts` — Installed app keyboard, viewport and native gesture lifecycle.
 - `apps/web/src/lib/pwa/native-touch-gestures.test.ts` — Regression tests for native touch gestures.
 - `apps/web/src/lib/pwa/native-touch-gestures.ts` — Reusable pwa module: native touch gestures.
 - `apps/web/src/lib/pwa/service-worker-contract.test.ts` — Regression tests for service worker contract.
@@ -435,27 +436,28 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/storage
 
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
-- `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Reusable storage module: indexed db snapshot cache.
+- `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Offline entity snapshots and mutation cache backed by IndexedDB.
 - `apps/web/src/lib/storage/personal-state-client.ts` — Reusable storage module: personal state client.
 - `apps/web/src/lib/storage/personal-state-workspace-scope-contract.test.ts` — Regression tests for personal state workspace scope contract.
 - `apps/web/src/lib/storage/profile-storage.test.ts` — Regression tests for profile storage.
 - `apps/web/src/lib/storage/profile-storage.ts` — Profile-scoped browser storage API and compatibility prefixes.
 - `apps/web/src/lib/storage/profile-todos-routing.test.ts` — Regression tests for profile todos routing.
-- `apps/web/src/lib/storage/profile-todos-routing.ts` — Reusable storage module: profile todos routing.
+- `apps/web/src/lib/storage/profile-todos-routing.ts` — Validate shared-To-Do profile/workspace routing headers and allowed profile IDs.
 - `apps/web/src/lib/storage/profile-workspace-bridge.ts` — Reusable storage module: profile workspace bridge.
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
-- `apps/web/src/lib/storage/shared-todos.ts` — Reusable storage module: shared todos.
+- `apps/web/src/lib/storage/shared-todos.ts` — Validate and project shared To Do operations onto task snapshots.
 - `apps/web/src/lib/storage/use-workspace-personal-state-sync.ts` — Reusable storage module: use workspace personal state sync.
 - `apps/web/src/lib/storage/worker-repository.test.ts` — Regression tests for worker repository.
 - `apps/web/src/lib/storage/worker-repository.ts` — Reusable storage module: worker repository.
-- `apps/web/src/lib/storage/workspace-identity.ts` — Reusable storage module: workspace identity.
+- `apps/web/src/lib/storage/workspace-identity.ts` — Workspace identifier and header validation contract.
 - `apps/web/src/lib/storage/workspace.test.ts` — Regression tests for workspace.
-- `apps/web/src/lib/storage/workspace.ts` — Reusable storage module: workspace.
+- `apps/web/src/lib/storage/workspace.ts` — Resolve and persist profile-specific workspace ID and bridge cookie.
 
 ## apps/web/src/lib/todos
 
 - `apps/web/src/lib/todos/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/todos.
+- `apps/web/src/lib/todos/README.md` — To Do model, composer, optimistic queue, migration and UI ownership flow.
 - `apps/web/src/lib/todos/chore-model.ts` — Reusable todos module: chore model.
 - `apps/web/src/lib/todos/complete-recurring-chore.test.ts` — Regression tests for complete recurring chore.
 - `apps/web/src/lib/todos/complete-recurring-chore.ts` — Reusable todos module: complete recurring chore.
@@ -468,9 +470,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/todo-local-store.test.ts` — Regression tests for todo local store.
 - `apps/web/src/lib/todos/todo-local-store.ts` — To Do local queue, snapshot cache, and migration markers.
 - `apps/web/src/lib/todos/use-chore-alerts.ts` — Reusable todos module: use chore alerts.
-- `apps/web/src/lib/todos/use-simple-todo-lists.ts` — Reusable todos module: use simple todo lists.
+- `apps/web/src/lib/todos/use-simple-todo-lists.ts` — To Do selected list and list creation/removal presentation state.
 - `apps/web/src/lib/todos/use-simple-todo-task-actions.ts` — Reusable todos module: use simple todo task actions.
-- `apps/web/src/lib/todos/use-simple-todo-task-creation.ts` — Reusable todos module: use simple todo task creation.
+- `apps/web/src/lib/todos/use-simple-todo-task-creation.ts` — Task creation and migration, preserving drafts across errors.
 
 ## apps/web/src/lib/trackers
 
@@ -500,7 +502,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/server/routine-planning.test.ts` — Regression tests for routine planning.
 - `apps/web/src/server/transition-reservations.test.ts` — Regression tests for transition reservations.
 - `apps/web/src/server/transition-reservations.ts` — Server-side module: transition reservations.
-- `apps/web/src/server/workspace-forward.ts` — Forward API requests to scoped Cloudflare workspace state.
+- `apps/web/src/server/workspace-forward.ts` — Forward scoped API requests to authoritative Durable Object.
 
 ## apps/web/src/test
 
@@ -513,12 +515,13 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/worker
 
 - `apps/web/src/worker/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/worker.
+- `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
 - `apps/web/src/worker/custom-worker-neural-voice-contract.test.ts` — Regression tests for custom worker neural voice contract.
 - `apps/web/src/worker/lifeos-calendar-feed.ts` — Cloudflare Worker module: lifeos calendar feed; data compatible.
-- `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Worker extension for feed-related behavior.
+- `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.
 - `apps/web/src/worker/lifeos-user-with-notes-contract.test.ts` — Regression tests for lifeos user with notes contract.
-- `apps/web/src/worker/lifeos-user-with-notes.ts` — Cloudflare Worker module: lifeos user with notes; data compatible.
-- `apps/web/src/worker/lifeos-user-with-personal-state.ts` — Cloudflare Worker module: lifeos user with personal state; data compatible.
+- `apps/web/src/worker/lifeos-user-with-notes.ts` — Inherited Durable Object routes for notes and note audio (legacy UI paths may remain).
+- `apps/web/src/worker/lifeos-user-with-personal-state.ts` — Inherited Durable Object routes for versioned personal-state namespaces.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.
@@ -526,14 +529,17 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## Documentation
 
 - `docs/AGENTS.md` — Scoped coding-agent instructions for docs.
+- `docs/AI_DEBUGGING_RUNBOOK.md` — Symptom-to-owner diagnosis and safe regression troubleshooting playbooks.
 - `docs/AI_HANDOFF.md` — Documentation: AI HANDOFF. Check currency against current product.
 - `docs/APPLE_LIQUID_GLASS.md` — Documentation: APPLE LIQUID GLASS. Check currency against current product.
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — Documentation: CURRENT PRODUCT CONTRACT. Check currency against current product.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — Documentation: DOCUMENTATION MAINTENANCE. Check currency against current product.
 - `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
 - `docs/RUNTIME_DATA_FLOW.md` — Documentation: RUNTIME DATA FLOW. Check currency against current product.
+- `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Documentation: UI ARCHITECTURE. Check currency against current product.
 - `docs/UPCOMING_UI_RESEARCH_V2.md` — Documentation: UPCOMING UI RESEARCH V2. Check currency against current product.
+- `docs/VALIDATION_AND_RELEASE.md` — What verification to run and how to report manual-only release status.
 - `docs/mobile-first-ui.md` — Documentation: mobile first ui. Check currency against current product.
 - `docs/mobile-visual-audit.md` — Documentation: mobile visual audit. Check currency against current product.
 - `docs/upcoming-ui-product-contract.md` — Documentation: upcoming ui product contract. Check currency against current product.
@@ -544,48 +550,31 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `packages/AGENTS.md` — Scoped coding-agent instructions for packages.
 
-## packages/commands/package.json
+## packages/commands
 
 - `packages/commands/package.json` — package configuration or tooling metadata.
-
-## packages/commands/src
-
 - `packages/commands/src/index.ts` — Typed commands, proposals, mutations and serialized contracts.
-
-## packages/commands/tsconfig.json
-
 - `packages/commands/tsconfig.json` — tsconfig configuration or tooling metadata.
 
-## packages/core/package.json
+## packages/core
 
 - `packages/core/package.json` — package configuration or tooling metadata.
-
-## packages/core/src
-
 - `packages/core/src/index.test.ts` — Regression tests for index.
 - `packages/core/src/index.ts` — Shared domain entities and persistence contracts.
-
-## packages/core/tsconfig.json
-
 - `packages/core/tsconfig.json` — tsconfig configuration or tooling metadata.
 
-## packages/scheduler/package.json
+## packages/scheduler
 
 - `packages/scheduler/package.json` — package configuration or tooling metadata.
-
-## packages/scheduler/src
-
 - `packages/scheduler/src/adaptive-routine-policy.test.ts` — Regression tests for adaptive routine policy.
 - `packages/scheduler/src/adaptive-routine-policy.ts` — Shared package file: adaptive routine policy.
 - `packages/scheduler/src/index.test.ts` — Regression tests for index.
 - `packages/scheduler/src/index.ts` — Deterministic schedule planning engine.
 - `packages/scheduler/src/recurring-overlap-regression.test.ts` — Regression tests for recurring overlap regression.
-
-## packages/scheduler/tsconfig.json
-
 - `packages/scheduler/tsconfig.json` — tsconfig configuration or tooling metadata.
 
 ## Developer tooling
 
 - `scripts/update-file-index.mjs` — Update index of all source/config/test/assets and preserve authored descriptions; --check validates staleness.
+- `scripts/update-file-index.test.mjs` — Node built-in test fixture suite for tracked-file index correctness, placeholder failure and stable regeneration.
 

@@ -5,10 +5,10 @@ Updated 2026-10-14. This is an orientation document, not a substitute for readin
 ## First five minutes
 
 1. Read `/AGENTS.md` (workflow and safety) and the nearest scoped `AGENTS.md` for files you plan to edit.
-2. Read `README.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, and `docs/RUNTIME_DATA_FLOW.md`; use `docs/FILE_INDEX.md` to locate ownership quickly.
+2. Read `README.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, and `docs/RUNTIME_DATA_FLOW.md`; use `docs/FILE_INDEX.md` to locate ownership quickly. For a regression, use `docs/AI_DEBUGGING_RUNBOOK.md`; for persisted data or migrations, use `docs/STATE_COMPATIBILITY.md`.
 3. Verify the actual checked-out branch and current implementation. **Docs explain intent; code and tests decide what is currently true.**
 4. Read existing tests and canonical CSS owner before editing. Do not invent a second UI generation.
-5. Make the smallest coherent change, run available focused checks, document any unverified test/device behavior, and report the exact commit and deployment status.
+5. Make the smallest coherent change, run available focused checks (see `docs/VALIDATION_AND_RELEASE.md`), document any unverified test/device behavior, and report the exact commit and deployment status.
 
 ## Product in one paragraph
 

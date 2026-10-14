@@ -1,0 +1,46 @@
+# Persistence, identity and migration safety
+
+Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`, `apps/web/src/worker/AGENTS.md`, and current code/tests. Storage compatibility takes precedence over removing "unused"-looking history.
+
+## Authority: which copy wins?
+
+- **Server workspace snapshot:** SQLite Durable Object (`worker/lifeos-user.ts` and subclasses). Do not invent a new browser-only source of truth.
+- **Entity cache:** `lib/hooks/use-lifeos-store.ts` with `lib/storage/indexed-db-snapshot-cache.ts`. Cached/offline state improves first paint; the server still resolves the current revision. Unsynced user actions must be projected instead of discarded.
+- **Shared To Do:** `lib/hooks/use-shared-todos.ts` queues optimistic operations in `lib/todos/todo-local-store.ts`. `lib/storage/shared-todos.ts` validates and projects operations. `worker/lifeos-user-with-shared-todos.ts` owns authoritative state, idempotency, tombstones, migration and live fan-out.
+- **Personal state:** `worker/lifeos-user-with-personal-state.ts` keeps namespaced state separate from generic event/task entities. `lib/storage/profile-storage.ts` scopes browser-side preferences and recovery snapshots.
+
+## Workspace and profile scope
+
+`lib/storage/workspace.ts` resolves the workspace ID and bridge cookie. `lib/storage/profile-todos-routing.ts` requires an allowed profile (`josh`, `joel`, `arav`, `none`) with a valid workspace identifier for shared To Do routing. A legacy physical key containing `shared-josh-todos` does **not** mean all profiles should use Josh's data. Profile switches intentionally remount/reload scoped clients. Do not lift browser storage reads into module initialization or server rendering.
+
+## Explicitly preserve
+
+- Historical physical storage keys and namespaced profile mappings.
+- To Do task markers: unmarked = Personal; `personal:<encoded name>` = named Personal list; academic markers have separate meaning; unknown markers must remain unknown.
+- Offline queue records, optimistic operation IDs, import markers and tombstones; deduplication depends on them.
+- WorkSessions, event/task references and revision checks during migrations.
+- SQLite schema and idempotent one-time migration flags; never delete tables to "reset" a failing view.
+- Cached snapshots as fallback but not a license to overwrite later authoritative data.
+
+## Worker inheritance map
+
+`worker/lifeos-user.ts` (base entity/Durable Object)
+→ `worker/lifeos-user-with-notes.ts`
+→ `worker/lifeos-user-with-personal-state.ts`
+→ `worker/lifeos-user-with-calendar-feed.ts`
+→ `worker/lifeos-user-with-shared-todos.ts`.
+
+`custom-worker.ts` exports the most derived class as `LifeOSUser`, so read the entire fetch-override chain when changing a route; `super.fetch(request)` may handle paths in an ancestor. A file retained for historical notes/notifications is not evidence that its old UI still exists.
+
+## Safe change protocol
+
+1. Record the exact affected storage key, SQL table, data shape, and last-known consumers.
+2. Determine whether it is authoritative, derived, cache, migration, or archival-only; do not guess from filename.
+3. Read existing tests for offline recovery, profile separation, duplicate writes and migration.
+4. Add backwards-compatible read / versioned migration before new write behavior; never mutate past user state silently.
+5. Test old-data → new-data, interrupted migration, duplicate retry, offline edits, cross-profile isolation, and no-loss fallback.
+6. Explain why old code remains or can be deleted. Removing notification delivery must not delete unrelated persisted entities.
+
+## Red flags for agents
+
+A "faster" fix that ignores optimistic state, a UI refactor that renames list markers, a new client-side copy of the authoritative DB, or a CSS change that triggers storage reset is not acceptable. Review server and client together before merging those changes.

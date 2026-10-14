@@ -1,0 +1,47 @@
+# AI debugging runbook: follow the state, not the symptom
+
+Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This is a practical routing guide, not permission to change unrelated code. No CI dispatch or deployment without explicit authorization.
+
+## Triage before editing
+
+1. Reproduce or trace the reported path. Record view, device class, Safari/PWA vs browser, theme, online/offline, and whether the error is first launch, tab revisit, or only after deployment.
+2. Confirm branch/commit in source and compare with the actually deployed revision when relevant. Old service-worker assets can make correct code appear broken. Do **not** repeatedly increment service-worker cache versions to hide a stale deployment.
+3. Determine the real owner: **UI state, local cache, API/network, worker persistence, or remote public source**. Read nearest scoped `AGENTS.md` and owner tests.
+4. State an expected behavior and a failure hypothesis. Change the canonical owner once; avoid adding competing CSS overrides, duplicate hooks or a second persistence path.
+5. Verify success **and failure** behavior, especially profile switching, offline, date boundaries, and long content. Note any checks you could not run.
+
+## Symptoms → owners → checks
+
+| Symptom | Start at | Before changing |
+| --- | --- | --- |
+| Mobile + appears on To Do / UTD | `components/lifeos-navigation-shell.tsx`, `lib/hooks/use-app-navigation.ts` | Check restored view; + should be Calendar/Upcoming only; test first-frame flash |
+| PWA waits forever | `components/mobile-pwa-launch-screen.tsx`, `lib/hooks/use-lifeos-store.ts` | Distinguish cached-ready from live refresh; preserve seven-second fail-open |
+| Old UI still appears after merge | deployed revision, `public/sw.js`, `components/service-worker-registrar.tsx` | Confirm actual device is serving current build; do not assume code regression |
+| To Do draft disappears/duplicates | `todo-task-composer.tsx`, `lib/todos/todo-draft.ts`, `lib/hooks/use-shared-todos.ts` | Trace queue-before-ack; preserve unsaved suffix and profile scope |
+| To Do shows wrong list | `lib/todos/simple-todo-model.ts`, `use-simple-todo-lists.ts` | Check Personal/class markers and unknown list preservation |
+| Dining blank/spinning | `utd-dining-panel.tsx`, `utd-campus-panel.tsx`, `lib/integrations/utd/client-view-cache.ts` | Check date+venue key, same-day saved menu, independent status fetch |
+| Event not persisted or lost offline | `lib/hooks/use-lifeos-store.ts`, `lib/storage/indexed-db-snapshot-cache.ts`, Worker | Check optimistic queue vs remote revision before changing UI |
+| Profile data crosses users | `lib/storage/profile-storage.ts`, `workspace.ts`, `profile-todos-routing.ts`, worker | Trace both profile and workspace identifiers through the request |
+| Wrong date / DST / schedule | `lib/dates/`, `lib/planning/`, `packages/scheduler/` | Use explicit timezone; test spring/fall DST, overnight and recurring cases |
+| Floating nav/editor overlaps keyboard | `app/lifeos.css`, `lib/pwa/native-app-chrome-runtime.ts` | Verify visual viewport, safe-area, keyboard and sheet active states |
+| AI proposes changing stored content | `lib/commands/`, `server/life-change-proposals.ts`, `packages/commands/` | Validate explicit approval, revision and exact command scope |
+
+## Scenario: fix slow or blank UTD Dining
+
+Follow `utd-hub.tsx` → `utd-campus-panel.tsx` → `utd-dining-panel.tsx` → `client-view-cache.ts` → `app/api/integrations/utd/dining/menu/route.ts`. A menu fetch must not depend on completed gym/campus-status requests. Cache keys include local dining date and location ID; never display stale dishes from another date. If a cached same-day menu exists, display it while the background refresh runs; a failed update must not erase the visible menu. Distinguish "official source unavailable" from a true absence of dishes.
+
+## Scenario: fix a To Do sync bug
+
+Follow UI composer/list → `use-simple-todo-task-creation.ts` → `use-shared-todos.ts` → `lib/storage/shared-todos.ts` → `app/api/shared-todos/route.ts` → `worker/lifeos-user-with-shared-todos.ts`. Confirm the correct profile/workspace scope, operation ID, local snapshot revision, queued changes and tombstones. If a request fails after partially saving multiline input, retain the exact unsaved suffix. Never clear the queue or rewrite old keys as a cosmetic repair.
+
+## Scenario: change mobile presentation
+
+Find canonical selectors in `app/lifeos.css` and inspect *later* declarations; a file-wide search is important because this stylesheet contains historical layered rules. Mobile PWA and ordinary browser use different viewport/standalone modes. Keep minimum 44px hit areas and 16px text fields without making every visible element enormous. Inspect both themes and the safe-area/keyboard combination. If request is "simpler", remove chrome and duplicate controls instead of nesting more cards.
+
+## Scenario: release appears unchanged
+
+A merged PR is **not deployed**. GitHub Actions is manual-only; it does not verify or publish changes automatically. First check Git commit, target deployment, the installed service worker/cache, and network responses. Only after comparing revisions should you change code or bump cache version. Ask before any deployment.
+
+## How to report
+
+Use: **Root cause → exact paths changed → preserved behaviors → commands actually run → checks not run → remaining device/production uncertainty → PR/commit → not deployed (unless separately requested).**

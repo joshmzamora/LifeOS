@@ -1,5 +1,8 @@
 # Upcoming UI research notes
 
+> **Historical research / audit, not current implementation instructions.** Use [Current product contract](./CURRENT_PRODUCT_CONTRACT.md) and [UI architecture](./UI_ARCHITECTURE.md) for today's behavior. Read this file for design rationale, not to reintroduce removed UI.
+
+
 The Upcoming redesign treats discovery differently from a normal personal calendar.
 
 ## Principles applied
