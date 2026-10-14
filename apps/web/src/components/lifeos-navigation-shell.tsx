@@ -7,16 +7,20 @@ import { Navigation, type AppView } from "@/components/navigation";
 
 interface LifeOSNavigationShellProps {
   activeView: AppView;
+  navigationReady: boolean;
   onChange(view: AppView): void;
   onAdd(): void;
+  onCalendarAdd(): void;
   loading: boolean;
   connection: string;
 }
 
 export function LifeOSNavigationShell({
   activeView,
+  navigationReady,
   onChange,
   onAdd,
+  onCalendarAdd,
   loading,
   connection,
 }: LifeOSNavigationShellProps) {
@@ -61,9 +65,11 @@ export function LifeOSNavigationShell({
       <div className="mobile-nav-wrap">
         <Navigation activeView={activeView} onChange={onChange} />
       </div>
-      <button className="mobile-quick-add" type="button" aria-label="New item" onClick={onAdd}>
-        <Plus aria-hidden="true" size={22} />
-      </button>
+      {navigationReady && (activeView === "week" || activeView === "upcoming") && (
+        <button className="mobile-quick-add" type="button" aria-label="Add calendar event" onClick={onCalendarAdd}>
+          <Plus aria-hidden="true" size={20} />
+        </button>
+      )}
     </>
   );
 }
