@@ -78,7 +78,7 @@ test("drops deleted paths and is stable when rerun", t => {
     "New file: document its purpose and owner before merging.",
     "Documented tracked fixture file.",
   ));
-  execFileSync("git", ["-C", f.root, "rm", "-q", "src/example.ts"]);
+  execFileSync("git", ["-C", f.root, "rm", "-f", "-q", "src/example.ts"]);
   assert.equal(f.run("--check").status, 1);
   assert.equal(f.run().status, 0);
   assert.ok(!f.index().includes("src/example.ts"));
