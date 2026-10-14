@@ -233,6 +233,34 @@ describe("To Do list workflows", () => {
   });
 });
 
+
+  it("offers a flat mobile list menu without dropdowns and preserves one task composer", async () => {
+    await render();
+    const menu = host.querySelector('nav[aria-label="To do lists"]')!;
+    expect(menu).toBeTruthy();
+    expect(menu.querySelectorAll("button").length).toBeGreaterThan(2);
+    expect(menu.querySelector("select, details, summary")).toBeNull();
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+    const course = [...menu.querySelectorAll("button")].find(button => button.textContent?.startsWith("PHYS 2325"))!;
+    await act(async () => course.click());
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
+    expect(host.querySelector('section[aria-label="Personal list"]')).toBeNull();
+    expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
+  });
+
+  it("switches to completed through the menu rather than a dropdown", async () => {
+    const base = { id: "completed-test", title: "Finished lab", completed: true, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    await render([base]);
+    const menu = host.querySelector('nav[aria-label="To do lists"]')!;
+    const completed = [...menu.querySelectorAll("button")].find(button => button.textContent?.startsWith("Completed"))!;
+    await act(async () => completed.click());
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeTruthy();
+    expect(host.querySelector('.todo-mobile-completed')?.textContent).toContain("Finished lab");
+    const all = [...menu.querySelectorAll("button")].find(button => button.textContent?.trim() === "All")!;
+    await act(async () => all.click());
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeNull();
+  });
+
 describe("document checklist editing", () => {
   const base = { id: "detail", title: "Assignment", completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
 
