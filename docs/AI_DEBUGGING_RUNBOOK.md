@@ -40,8 +40,8 @@ Find canonical selectors in `app/lifeos.css` and inspect *later* declarations; a
 
 ## Scenario: release appears unchanged
 
-A merged PR is **not deployed**. GitHub Actions is manual-only; it does not verify or publish changes automatically. First check Git commit, target deployment, the installed service worker/cache, and network responses. Only after comparing revisions should you change code or bump cache version. Ask before any deployment.
+Cloudflare Workers Builds **automatically builds and deploys `main` when the build succeeds**; GitHub Actions CI remains manual-only and independent. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
 
 ## How to report
 
-Use: **Root cause → exact paths changed → preserved behaviors → commands actually run → checks not run → remaining device/production uncertainty → PR/commit → not deployed (unless separately requested).**
+Use: **Root cause → exact paths changed → preserved behaviors → checks actually run → checks not run → remaining device/production uncertainty → PR/commit → verified Cloudflare build/deployment status (if available).**

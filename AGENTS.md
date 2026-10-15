@@ -2,7 +2,7 @@
 
 **Every AI session starts here.** Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For bugs, follow `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence changes, `docs/STATE_COMPATIBILITY.md`; for verification/release, `docs/VALIDATION_AND_RELEASE.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
 
-**No deployment or workflow runs unless explicitly requested.** GitHub CI is manual-only (`workflow_dispatch`); do not claim validation that was not run.
+**Do not manually initiate deployments or GitHub workflows unless explicitly requested.** GitHub Actions CI is manual-only (`workflow_dispatch`). Independently, Cloudflare Workers Builds is connected to this repository and automatically builds/deploys `main` on successful pushes. Verify the commit's **Workers Builds: lifeos** check and the live site before claiming a version is published; do not claim local tests were run when they were not.
 
 Agent entrypoints: root `CLAUDE.md` imports this for Claude, `GEMINI.md` links here, and `.github/copilot-instructions.md` links here for Copilot. AI tools vary in whether they auto-read these files; explicitly open them at session start.
 

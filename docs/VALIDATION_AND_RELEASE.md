@@ -1,6 +1,6 @@
-# Verification and manual release guide
+# Verification and release guide
 
-No automatic deployment, no Vercel integration, and no automatic CI jobs. The user authorizes deployment separately from a code change. A commit/PR merge does not mean the live PWA has changed.
+Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to production `main`. This is **not** the GitHub Actions CI workflow, which remains manual-only (`workflow_dispatch`). Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. The agent must not manually invoke Cloudflare, Wrangler, or CI without an explicit request. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
 
 ## Which checks matter?
 
@@ -30,16 +30,18 @@ npm run build:worker
 ## Code review checklist
 
 - Are file ownership and changes inside the agreed scope? Did the PR update relevant docs and `docs/FILE_INDEX.md`?
-- Did we avoid regressions to retired UI generations, notifications, automatic CI, and manual deploy policy?
+- Did we avoid regressions to retired UI generations, notifications, and the manual GitHub CI / agent-triggered deployment policy?
 - Did new selectors land in the sole `apps/web/src/app/lifeos.css` rather than another stylesheet?
 - Are live vs cached states correctly labeled? Does any source failure erase useful saved content?
 - Are offline edits, per-profile data, legacy markers/tombstones, and validation preserved?
 - Are keyboard and screen-reader semantics intact? Are iPhone input text and tap targets comfortable?
 - Does the PR distinguish static/source review from tests **actually executed**, and record unresolved device/production checks?
 
-## Manual deployment (only when explicitly requested)
+## Automatic Cloudflare deployment and manual recovery
 
-The repo's `README.md` has current Wrangler/OpenNext commands. The coding agent should not run them during ordinary editing. If user authorizes a release: verify target revision, run appropriate checks, deploy to the user-specified environment, confirm actual PWA serving revision, and verify offline/cache changes on the real device. If access is unavailable, report that deployment is unverified rather than claiming success.
+Cloudflare Workers Builds is configured outside this repository in the Cloudflare dashboard. Production branch: `main`; build command: `npm run build:worker`; expected deploy command: `npm run deploy --workspace @lifeos/web` from repository root. Confirm current dashboard settings when diagnosing a failed deployment. Successful build checks identify the published Worker version, but verifying what an individual device renders still requires a browser/PWA check. Do not add a redundant GitHub Actions push-deploy workflow.
+
+The `README.md` includes manual OpenNext commands for an explicitly requested recovery deploy. Agents must not execute those commands during normal code editing. If access to the deployment dashboard is unavailable, report that limitation rather than asserting the deployment is missing.
 
 ## Stale-client checklist
 
@@ -47,4 +49,4 @@ When merged code is not visible: compare main SHA vs deployed build → inspect 
 
 ## Completion report
 
-Provide commit/PR, file paths, user-visible behavior, actual commands/outcomes (and unrun checks), preservation of data, manual deployment status, and any remaining follow-up. A source-string assertion alone does not establish runtime correctness.
+Provide commit/PR, file paths, user-visible behavior, actual checks and unrun checks, preservation of data, Cloudflare build/deployment evidence (or lack of it), and any remaining follow-up. A source-string assertion alone does not establish runtime correctness.

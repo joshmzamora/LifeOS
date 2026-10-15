@@ -47,4 +47,4 @@ Check 320/375/390/430px portrait, phone landscape, tablet, desktop; light/dark; 
 
 ## Validation and delivery
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run build:worker` are available. Running them or deployment is a separate action from editing documentation. GitHub Actions is manual-only. Never say a test was run simply because it was added. **Do not deploy** without an explicit instruction.
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run build:worker` are available. Running them or deployment is a separate action from editing documentation. GitHub Actions CI is manual-only, but Cloudflare Workers Builds independently auto-builds/deploys successful production `main` pushes. Never say a test was run simply because it was added. **Do not manually trigger a deployment** without an explicit instruction; verify Cloudflare's check before claiming the live site is updated.

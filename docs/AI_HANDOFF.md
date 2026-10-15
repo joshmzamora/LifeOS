@@ -23,7 +23,7 @@ LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 
 - **2026-10-14: Floating +.** Only rendered for Calendar (Week and Upcoming) after navigation restoration, opens an event for the selected day. Never display that global button on To Do, UTD, Roommates, More, or Settings. Preserve the desktop sidebar action.
 - **2026-10-14: PWA startup.** A minimal LifeOS splash is limited to installed mobile/tablet standalone mode; disappears when the workspace is ready (including cached data), no artificial minimum, seven-second fail-open fallback, reduced-motion support.
 - **Long-running UI preference.** Native-feeling installed iPhone PWA, compact content-first hierarchy, readable labels, 44px hit targets, 16px text inputs, light/dark and safe-area correctness. Desktop uses sidebar, denser interactions, keyboard/hover. Avoid over-designed nested cards, generic marketing prose, or excessive whitespace.
-- **Delivery constraint.** **Manual deployment only.** Do not call Vercel, Cloudflare deploy, Wrangler deploy, or trigger CI without explicit request. The GitHub Actions CI workflow is manual `workflow_dispatch` only; never claim checks passed without actually running them.
+- **Delivery constraint.** Cloudflare Workers Builds, independently of GitHub Actions, automatically builds/deploys successful `main` pushes; the GitHub Actions CI workflow is manual `workflow_dispatch` only. Agents must not manually call Vercel, Cloudflare deploy, Wrangler deploy, or trigger CI without explicit request. Confirm the Cloudflare build check and served revision before claiming the live app is updated; never claim tests passed without actually running them.
 - **Execution constraint.** Prefer editing existing owners, avoid unrelated refactors, excessive CI runs, and chains of micro-commits. Document new durable behavior in this file and the most specific contract.
 
 ## Decision precedence
@@ -44,7 +44,7 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 
 ## End-of-session handoff template
 
-In PR or completion summary: user request; important behavior kept; exact changed files and ownership; migrations/storage implications; tests actually executed (or **not run**); visual/device checks actually executed (or **not run**); remaining issue; GitHub commit/PR; **not deployed** unless separately authorized. If design intent changed, update relevant docs as part of the same change.
+In PR or completion summary: user request; important behavior kept; exact changed files and ownership; migrations/storage implications; tests actually executed (or **not run**); visual/device checks actually executed (or **not run**); remaining issue; GitHub commit/PR; Cloudflare build/deploy check status and whether the live device version was actually verified. If design intent changed, update relevant docs as part of the same change.
 
 ## What this documentation does not guarantee
 
