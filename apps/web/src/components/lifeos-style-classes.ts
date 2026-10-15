@@ -355,7 +355,6 @@ export const simpleTodoViewStyles = {
   "courseLabel": "simple-todo-view_courseLabel",
   "daily": "simple-todo-view_daily",
   "dailyIntro": "simple-todo-view_dailyIntro",
-  "destination": "simple-todo-view_destination",
   "docToolbar": "simple-todo-view_docToolbar",
   "document": "simple-todo-view_document",
   "groupHeading": "simple-todo-view_groupHeading",
