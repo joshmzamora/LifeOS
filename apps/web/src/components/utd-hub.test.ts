@@ -116,6 +116,7 @@ describe("UTD hub", () => {
 
   it("supports meal counts, menu search, and dietary filters", () => {
     const shell = readUtdCampusPanelSource();
+    const cache = read("../lib/integrations/utd/client-view-cache.ts");
     expect(shell).toContain("Search Dining Hall West menu");
     expect(shell).toContain("DINING_FILTERS");
     expect(shell).toContain("Gluten-friendly");

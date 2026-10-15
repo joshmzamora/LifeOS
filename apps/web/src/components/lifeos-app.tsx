@@ -79,6 +79,7 @@ export function LifeOSApp() {
     closeRoutineSheet,
   } = editors;
   const proposeTaskStore = store.proposeTask;
+  const applyStoreProposal = store.applyLifeChangeProposal;
 
   const changeActiveView = useCallback((view: AppView) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
