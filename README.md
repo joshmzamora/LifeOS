@@ -83,13 +83,17 @@ The browser keeps a workspace identifier and last-known-good local state where n
 
 ## Deployment
 
+**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. The previously reported TypeScript build failure prevented the new version from publishing; a successful check (as on commit `9a89b7a` on 2026-10-15) means the Cloudflare production build completed successfully. This is separate from the deliberately manual-only GitHub Actions CI workflow. Older already-open browser/PWA sessions may need to reload to receive new UI.
+
+Cloudflare production Build settings should target `joshmzamora/LifeOS` → `main`, with build command `npm run build:worker` and deploy command `npm run deploy --workspace @lifeos/web` from the repository root. The default `wrangler deploy` command should not replace the OpenNext deploy command.
+
 To exercise the production Worker bundle locally:
 
 ```bash
 npm run preview --workspace @lifeos/web
 ```
 
-For a manual Cloudflare deployment:
+For an explicitly requested manual Cloudflare deployment (e.g., to recover from a Git integration issue):
 
 ```bash
 npx wrangler login
@@ -108,7 +112,7 @@ Node.js 22 is pinned in `.node-version`.
 - Keep imports/recovery paths explicit and backward-compatible where persisted user data depends on them.
 - Add regression tests for real contracts and root causes, not source-string snapshots of old implementations.
 
-AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. For bug diagnosis see `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence/migrations see `docs/STATE_COMPATIBILITY.md`; for checks and manual deployment see `docs/VALIDATION_AND_RELEASE.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Manual deployment only.
+AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. For bug diagnosis see `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence/migrations see `docs/STATE_COMPATIBILITY.md`; for checks and release verification see `docs/VALIDATION_AND_RELEASE.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Cloudflare Builds deploys successful `main` commits automatically; manual agent-triggered deployments still require authorization.
 
 ## Roadmap
 
