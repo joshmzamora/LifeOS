@@ -78,7 +78,7 @@ function DeviceSyncSettings() {
         await navigator.share({ title: "LifeOS To Do", text: "Open this private link on your other device to merge To Do lists.", url: shareUrl });
       } else {
         await navigator.clipboard.writeText(shareUrl);
-        setMessage("Sync link copied. Open it on your other device to merge tasks automatically.");
+        setMessage("Sync link copied. Open it on your other device, then confirm Merge and connect.");
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -147,7 +147,7 @@ function DeviceSyncSettings() {
     } finally { setBusy(false); }
   }, [busy]);
 
-  // Opening a shared link starts the existing lossless merge without entering a code.
+  // Opening a shared link prepares the existing guarded merge without typing a code.
   // Remove the bearer link from the address immediately to avoid retaining it in history.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -156,8 +156,8 @@ function DeviceSyncSettings() {
     url.searchParams.delete(TODO_SYNC_LINK_PARAM);
     window.history.replaceState(window.history.state, "", url.toString());
     setEnteredCode(sharedCode);
-    void connectDevice(sharedCode);
-  }, [connectDevice]);
+    setMessage("This device is ready to sync. Tap Merge and connect to approve sharing its tasks with the linked workspace.");
+  }, []);
 
   async function connectFromClipboard() {
     try {
@@ -186,7 +186,7 @@ function DeviceSyncSettings() {
   return (
     <section className="settings-section lifeos-device-sync" aria-labelledby="device-sync-settings">
       <h2 id="device-sync-settings">Sync To Do across devices</h2>
-      <p>Share a private sync link once. Opening it on your other device automatically merges both lists, then every new To Do change syncs online. No account or password needed.</p>
+      <p>Share a private sync link once. Open it on your other device and confirm Merge and connect; then every new To Do change syncs online automatically. No account or password needed.</p>
       <div className="lifeos-device-sync-actions">
         <button type="button" className="lifeos-action" disabled={!shareUrl} onClick={() => void shareLink()}>Share sync link</button>
         {shareUrl && <input aria-label="Private To Do sync link" readOnly value={shareUrl} onFocus={event => event.currentTarget.select()} />}

@@ -470,9 +470,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/todo-draft.test.ts` — Regression tests for todo draft.
 - `apps/web/src/lib/todos/todo-draft.ts` — Multiline draft parsing, validation and partial-failure preservation.
 - `apps/web/src/lib/todos/todo-local-store.test.ts` — Regression tests for todo local store.
+- `apps/web/src/lib/todos/todo-local-store.ts` — To Do local queue, snapshot cache, and migration markers.
 - `apps/web/src/lib/todos/todo-sync-link.test.ts` — Private sync-link generation, origin checks, and invalid-link regression tests.
 - `apps/web/src/lib/todos/todo-sync-link.ts` — Build and parse no-login LifeOS To Do capability links.
-- `apps/web/src/lib/todos/todo-local-store.ts` — To Do local queue, snapshot cache, and migration markers.
 - `apps/web/src/lib/todos/use-chore-alerts.ts` — Reusable todos module: use chore alerts.
 - `apps/web/src/lib/todos/use-simple-todo-lists.ts` — To Do selected list and list creation/removal presentation state.
 - `apps/web/src/lib/todos/use-simple-todo-task-actions.ts` — Reusable todos module: use simple todo task actions.
