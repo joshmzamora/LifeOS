@@ -4,11 +4,13 @@ import type { Routine } from "@lifeos/core";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
-import { readOfflineMutations } from "@/lib/storage/indexed-db-snapshot-cache";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
-import { getWorkspaceId, setWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
-import { TODO_PROFILE_HEADER, makeTodoDeviceLinkCode, parseTodoDeviceLinkCode } from "@/lib/storage/profile-todos-routing";
+import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { LINKED_TODO_WORKSPACE_KEY, TODO_PROFILE_HEADER, activeTodoWorkspaceId, makeTodoDeviceLinkCode, parseTodoDeviceLinkCode } from "@/lib/storage/profile-todos-routing";
 import { readTodoSnapshotCache, TODO_QUEUE_STORAGE_PREFIX } from "@/lib/todos/todo-local-store";
+import { planTodoDeviceMerge, verifyTodoDeviceMerge, todoDeviceImportOperation } from "@/lib/todos/todo-device-merge";
+import { TODO_LEGACY_ID_PREFIX } from "@/lib/todos/simple-todo-model";
+import type { TodoSnapshot } from "@/lib/storage/shared-todos";
 import { legacyTodoCandidates, readLegacyTodoState } from "@/lib/todos/simple-todo-persistence";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -33,94 +35,125 @@ function DeviceSyncSettings() {
   const [enteredCode, setEnteredCode] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linked, setLinked] = useState(false);
 
   useEffect(() => {
-    // Resolve browser profile/workspace after mount, never during server pre-render.
     try {
-      const profile = resolvePersonalProfile(profileLocalStorage())?.id ?? "none";
-      setThisDeviceCode(makeTodoDeviceLinkCode(profile, getWorkspaceId()));
+      const storage = profileLocalStorage();
+      const profile = resolvePersonalProfile(storage)?.id ?? "none";
+      const workspace = getWorkspaceId();
+      setLinked(activeTodoWorkspaceId(storage, workspace) !== workspace);
+      setThisDeviceCode(makeTodoDeviceLinkCode(profile, activeTodoWorkspaceId(storage, workspace)));
     } catch { setThisDeviceCode(null); }
   }, []);
+
+  function ensureNoPendingTasks(storage: Storage) {
+    for (let index = 0; index < storage.length; index++) {
+      // Even a malformed or unparseable queued operation must be retained on its original workspace.
+      if (storage.key(index)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) {
+        throw new Error("This device has unsent To Do changes. Open To Do, wait for All saved, then retry.");
+      }
+    }
+  }
 
   async function copyCode() {
     if (!thisDeviceCode) return;
     try {
       await navigator.clipboard.writeText(thisDeviceCode);
-      setMessage("Device code copied. Paste it into Settings on your other device.");
-    } catch {
-      setMessage("Clipboard unavailable. Select and copy the code shown below.");
+      setMessage("Code copied. Enter it in Settings on your other device.");
+    } catch { setMessage("Select and copy the code displayed below."); }
+  }
+
+  async function readTasks(workspace: string, profile: string): Promise<TodoSnapshot> {
+    const response = await fetch("/api/shared-todos", {
+      method: "GET", cache: "no-store", signal: AbortSignal.timeout(10_000),
+      headers: { [WORKSPACE_HEADER]: workspace, [TODO_PROFILE_HEADER]: profile },
+    });
+    if (!response.ok) throw new Error(`Unable to load the To Do list (${response.status}). Retry when both devices are online.`);
+    const snapshot = await response.json() as TodoSnapshot;
+    if (!Number.isSafeInteger(snapshot.revision) || !Array.isArray(snapshot.tasks)) {
+      throw new Error("Invalid task data from the server. No workspace changes were made.");
     }
+    return snapshot;
   }
 
   async function connectDevice() {
     if (busy) return;
     setBusy(true);
-    setMessage(null);
+    setMessage("Checking both task lists…");
     try {
       const storage = profileLocalStorage();
       const profile = resolvePersonalProfile(storage)?.id ?? "none";
-      const workspaceId = parseTodoDeviceLinkCode(enteredCode, profile);
-      if (!workspaceId) throw new Error("That code is invalid or belongs to a different profile.");
-      const previousWorkspaceId = getWorkspaceId();
-      if (workspaceId === previousWorkspaceId) {
-        setMessage("This device is already connected to that workspace.");
+      const targetWorkspace = parseTodoDeviceLinkCode(enteredCode, profile);
+      if (!targetWorkspace) throw new Error("Invalid device code or different profile. Choose the same profile on both devices.");
+      const sourceWorkspace = activeTodoWorkspaceId(storage, getWorkspaceId());
+      if (targetWorkspace === sourceWorkspace) {
+        setMessage("These devices are already using the same To Do list.");
         return;
       }
-      if (navigator.onLine === false) throw new Error("Connect to the internet before linking devices.");
-
-      // A queue item from the old workspace must never be posted to the linked workspace.
-      // Include malformed queue entries: those must remain recoverable.
-      for (let index = 0; index < storage.length; index++) {
-        if (storage.key(index)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) {
-          throw new Error("This device has unsent To Do changes. Wait for sync or recover those edits before linking.");
-        }
-      }
+      if (navigator.onLine === false) throw new Error("Connect to the internet before linking.");
+      ensureNoPendingTasks(storage);
+      const [source, target] = await Promise.all([
+        readTasks(sourceWorkspace, profile), readTasks(targetWorkspace, profile),
+      ]);
+      // Block if local cache or old browser tasks are not yet represented on the server.
       const cached = readTodoSnapshotCache(storage);
+      if (cached?.tasks.some(task => !source.tasks.some(saved => saved.id === task.id))) {
+        throw new Error("This device has locally saved tasks that have not reached the server. Open To Do and sync them before linking.");
+      }
       const legacy = readLegacyTodoState(storage);
-      if (cached?.tasks.length || (legacy && legacyTodoCandidates(legacy).length)) {
-        throw new Error("This device has its own saved To Do tasks. Linking is blocked to avoid hiding them. Save or move those tasks first.");
+      if (legacy && legacyTodoCandidates(legacy).some(({ item }) =>
+        !source.tasks.some(task => task.id === `legacy:${item.id}` || task.notes?.includes(`${TODO_LEGACY_ID_PREFIX}${item.id}`)))) {
+        throw new Error("This device has older To Do tasks still waiting to migrate. Open To Do and wait for them to save.");
       }
-      const offline = await readOfflineMutations(previousWorkspaceId);
-      if (offline.some(item => item.status !== "synced")) {
-        throw new Error("This device has pending calendar or routine edits. Sync or resolve them before linking.");
-      }
-
-      const readTasks = async (id: string): Promise<unknown[]> => {
+      const missing = planTodoDeviceMerge(source, target);
+      if (missing.length) setMessage(`Importing ${missing.length} task${missing.length === 1 ? "" : "s"} without changing the existing computer list…`);
+      for (const task of missing) {
+        const operation = await todoDeviceImportOperation(task, sourceWorkspace);
         const response = await fetch("/api/shared-todos", {
-          cache: "no-store",
-          signal: AbortSignal.timeout(10_000),
-          headers: { [WORKSPACE_HEADER]: id, [TODO_PROFILE_HEADER]: profile },
+          method: "POST", cache: "no-store", signal: AbortSignal.timeout(10_000),
+          headers: { [WORKSPACE_HEADER]: targetWorkspace, [TODO_PROFILE_HEADER]: profile, "content-type": "application/json" },
+          body: JSON.stringify(operation),
         });
-        if (!response.ok) throw new Error("Could not verify the workspace. Try again when both devices are online.");
-        const snapshot = await response.json() as { revision?: unknown; tasks?: unknown };
-        if (typeof snapshot.revision !== "number" || !Number.isSafeInteger(snapshot.revision) || !Array.isArray(snapshot.tasks)) {
-          throw new Error("Could not verify the workspace's task data.");
-        }
-        return snapshot.tasks;
-      };
-      if ((await readTasks(previousWorkspaceId)).length > 0) {
-        throw new Error("This device already has tasks on its own workspace. Linking is blocked to avoid hiding them.");
+        if (!response.ok) throw new Error(`Import stopped (${response.status}). Original tasks are safe. Retry to resume.`);
       }
-      await readTasks(workspaceId);
-
-      // Keep a recovery reference even after linking; no server data is deleted.
-      storage.setItem("lifeos.previous-workspace.v1", previousWorkspaceId);
-      setWorkspaceId(workspaceId);
-      if (storage.getItem(`lifeos.profile-workspace.${profile}.v1`) !== workspaceId) {
-        throw new Error("Browser storage blocked the connection. Enable storage and retry.");
+      // Detect newly edited tasks, tombstones or mid-merge conflicts before linking.
+      const [finalSource, finalTarget] = await Promise.all([
+        readTasks(sourceWorkspace, profile), readTasks(targetWorkspace, profile),
+      ]);
+      verifyTodoDeviceMerge(finalSource, finalTarget);
+      ensureNoPendingTasks(storage);
+      // Only To Do changes workspace. Calendar, routines and personal state remain on this device.
+      storage.setItem("lifeos.previous-todo-workspace.v1", sourceWorkspace);
+      storage.setItem(LINKED_TODO_WORKSPACE_KEY, targetWorkspace);
+      if (storage.getItem(LINKED_TODO_WORKSPACE_KEY) !== targetWorkspace) {
+        throw new Error("Could not persist the link. Check browser storage and retry.");
       }
-      // Safe to clear only because this device was verified to have no existing tasks.
+      // Old server tasks are retained; the cache is recreated from the new task workspace.
       storage.removeItem("lifeos.shared-josh-todos.cache.v1");
       window.location.reload();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not link these devices.");
+      setMessage(error instanceof Error ? error.message : "Could not safely merge these lists.");
     } finally { setBusy(false); }
+  }
+
+  function disconnect() {
+    if (busy) return;
+    try {
+      const storage = profileLocalStorage();
+      ensureNoPendingTasks(storage);
+      storage.removeItem(LINKED_TODO_WORKSPACE_KEY);
+      storage.removeItem("lifeos.shared-josh-todos.cache.v1");
+      window.location.reload();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not restore this device's original list.");
+    }
   }
 
   return (
     <section className="settings-section lifeos-device-sync" aria-labelledby="device-sync-settings">
-      <h2 id="device-sync-settings">Sync across devices</h2>
-      <p>Use the same profile and workspace on your phone and computer to keep To Do and Calendar together. On the device with your tasks, copy its code. On the other device, paste it below.</p>
+      <h2 id="device-sync-settings">Sync To Do across devices</h2>
+      <p>On your computer, copy its code. On your phone, use the same profile, paste the code, and choose Merge and connect. Tasks from both lists are kept together. Existing tasks are never replaced.</p>
       <div className="lifeos-device-sync-actions">
         <button type="button" className="lifeos-action" disabled={!thisDeviceCode} onClick={() => void copyCode()}>Copy this device's code</button>
         {thisDeviceCode && <input aria-label="This device's code" readOnly value={thisDeviceCode} onFocus={event => event.currentTarget.select()} />}
@@ -128,9 +161,10 @@ function DeviceSyncSettings() {
       <label htmlFor="device-sync-code">Code from your other device</label>
       <div className="lifeos-device-sync-actions">
         <input id="device-sync-code" value={enteredCode} autoComplete="off" spellCheck={false} onChange={event => setEnteredCode(event.target.value)} placeholder="Paste device code" />
-        <button type="button" className="lifeos-action" disabled={busy || !enteredCode.trim()} onClick={() => void connectDevice()}>{busy ? "Checking…" : "Connect"}</button>
+        <button type="button" className="lifeos-action" disabled={busy || !enteredCode.trim()} onClick={() => void connectDevice()}>{busy ? "Merging…" : "Merge and connect"}</button>
+        {linked && <button type="button" className="lifeos-action" disabled={busy} onClick={disconnect}>Return to original list</button>}
       </div>
-      <p className="lifeos-device-sync-note">Connecting changes this device's workspace, including its calendar. Existing workspaces are not deleted. A device with its own saved tasks or unsent changes cannot be switched automatically. Keep this code private.</p>
+      <p className="lifeos-device-sync-note">Only To Do is linked. Your Calendar, routines and other saved data remain separate. Tasks linked across different calendars may need scheduling again. Your original lists stay stored for recovery. Keep device codes private.</p>
       {message && <p role="status" className="lifeos-device-sync-message">{message}</p>}
     </section>
   );
