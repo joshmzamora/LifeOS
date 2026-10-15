@@ -74,6 +74,64 @@ describe("shared profile tasks", () => {
     await target.worker.fetch(new Request("https://test/shared-todos", { headers: { "x-lifeos-import-josh-todos": "1" } }));
     expect((await target.read()).tasks[0]).toEqual(original);
   });
+  it("automatically restores separate phone and desktop task lists into Josh's original global list", async () => {
+    const phone = service();
+    const desktop = service();
+    await phone.send("phone-a", "phone-task", "create", { title: "Phone homework" });
+    await desktop.send("desktop-a", "desktop-task", "create", { title: "Desktop job shift" });
+    const sources = new Map([["phone-source", phone], ["desktop-source", desktop]]);
+    const env = { LIFEOS_USERS: { idFromName: (name: string) => name, get: (name: string) => ({
+      fetch: (url: string) => sources.get(name)!.worker.fetch(new Request(url)),
+    }) } } as unknown as CloudflareEnv;
+    const global = service([], env);
+    const readFrom = (source: string) => global.worker.fetch(new Request("https://test/shared-todos", {
+      headers: { "x-lifeos-todo-source-workspace": source },
+    }));
+    expect((await readFrom("phone-source")).status).toBe(200);
+    expect((await readFrom("desktop-source")).status).toBe(200);
+    expect((await global.read()).tasks.map(task => task.title).sort()).toEqual(["Desktop job shift", "Phone homework"]);
+    expect((await readFrom("phone-source")).status).toBe(200);
+    expect((await global.read()).tasks).toHaveLength(2);
+    expect((await phone.read()).tasks).toHaveLength(1);
+    expect((await desktop.read()).tasks).toHaveLength(1);
+  });
+
+  it("preserves divergent same-ID edits as separate recovered copies", async () => {
+    const desktop = service();
+    await desktop.send("desktop-a", "same-task", "create", { title: "Updated on desktop" });
+    const phone = service();
+    await phone.send("phone-a", "same-task", "create", { title: "Updated on phone" });
+    const env = { LIFEOS_USERS: { idFromName: (name: string) => name, get: () => ({
+      fetch: (url: string) => phone.worker.fetch(new Request(url)),
+    }) } } as unknown as CloudflareEnv;
+    const global = service([], env);
+    await global.send("global-a", "same-task", "create", { title: "Updated on desktop" });
+    const response = await global.worker.fetch(new Request("https://test/shared-todos", {
+      headers: { "x-lifeos-todo-source-workspace": "phone-source" },
+    }));
+    expect(response.status).toBe(200);
+    const tasks = (await global.read()).tasks;
+    expect(tasks.map(task => task.title).sort()).toEqual(["Updated on desktop", "Updated on phone"]);
+    expect(tasks.find(task => task.title === "Updated on phone")?.id).toMatch(/^recovered:[a-f0-9]{64}$/);
+  });
+
+  it("does not discard old tasks when a source is unavailable, and retries on the next request", async () => {
+    const phone = service();
+    await phone.send("phone-a", "phone-task", "create", { title: "Phone homework" });
+    const fetchPrevious = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockImplementation(
+      (url: string) => phone.worker.fetch(new Request(url)),
+    );
+    const env = { LIFEOS_USERS: { idFromName: (name: string) => name, get: () => ({ fetch: fetchPrevious }) } } as unknown as CloudflareEnv;
+    const global = service([], env);
+    const request = () => global.worker.fetch(new Request("https://test/shared-todos", {
+      headers: { "x-lifeos-todo-source-workspace": "phone-source" },
+    }));
+    expect((await request()).status).toBe(503);
+    expect((await global.read()).tasks).toEqual([]);
+    expect((await request()).status).toBe(200);
+    expect((await global.read()).tasks.map(task => task.title)).toEqual(["Phone homework"]);
+  });
+
   it("pushes the committed snapshot to every connected reader before the write returns", async () => {
     const first = { send: vi.fn() };
     const second = { send: vi.fn() };
