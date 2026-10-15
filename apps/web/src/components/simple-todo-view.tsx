@@ -155,7 +155,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           <span className="todo-mobile-composer-target">Add to {activeLabel}</span>
           <TodoTaskComposer
             label={activeLabel}
-            destination={{ value: selectedList, options: listOptions, onChange: value => { setActiveList(value as TodoList); setShowAllLists(false); } }}
+            destination={{ value: selectedList }}
             inputRef={node => { draftInputRef.current = node; }}
             create={title => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(selectedList) })}
           />

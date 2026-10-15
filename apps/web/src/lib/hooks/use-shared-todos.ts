@@ -158,9 +158,20 @@ export function useSharedTodos(legacyTasks: Task[]) {
       channel.current = new BroadcastChannel(`lifeos-todos:${scope.workspaceId}`);
       channel.current.onmessage = () => { void sync(); };
     }
-    const resume = () => { if (document.visibilityState === "visible") { redraw(); void sync(); } };
+    // A socket can stay open even when an update was missed. Periodically reconcile
+    // the authoritative snapshot without waiting for a disconnect or another edit.
+    let lastPollAt = Date.now();
+    const resume = () => {
+      if (document.visibilityState !== "visible") return;
+      lastPollAt = Date.now();
+      redraw();
+      void sync();
+    };
     const onStorage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
-    const timer = window.setInterval(() => { if (!live.current || readPendingTodoOperations(storage).length) resume(); }, 2000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || navigator.onLine === false) return;
+      if (!live.current || readPendingTodoOperations(storage).length || Date.now() - lastPollAt >= 60_000) resume();
+    }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
     window.addEventListener("storage", onStorage);
