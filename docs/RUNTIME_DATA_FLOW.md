@@ -16,7 +16,7 @@ Read alongside `README.md` and `docs/FILE_INDEX.md`. Paths are relative to repos
 
 - **Cloudflare Durable Objects:** authoritative workspace/event/task/routine state. `src/worker/lifeos-user.ts` and inherited worker classes implement server behavior; SQL Durable Object state and migrations are sensitive.
 - **Client entity store:** `lib/hooks/use-lifeos-store.ts`, `lib/storage/worker-repository.ts` and IndexedDB caches restore last known data, then reconcile. Offline mutations remain queued until confirmed; never discard user edits as a UI cleanup.
-- **Shared To Do:** `lib/hooks/use-shared-todos.ts` uses profile/workspace scoped requests, live transport, a local optimistic queue and browser cache. API: `app/api/shared-todos/route.ts`; authoritative server: `worker/lifeos-user-with-shared-todos.ts`.
+- **Shared To Do:** `lib/hooks/use-shared-todos.ts` uses profile/workspace scoped requests, live transport, a local optimistic queue and browser cache. API: `app/api/shared-todos/route.ts`; authoritative server: `worker/lifeos-user-with-shared-todos.ts`. Settings offers explicit device linking by copying a profile-qualified workspace code and reusing the same Durable Object on the other device. Linking checks the local task queue, cached/legacy tasks, IndexedDB offline mutations, and authoritative tasks; it refuses to hide existing tasks and retains the old workspace ID for recovery.
 - **Profiles:** `lib/storage/profile-storage.ts`, `lib/personalization/`, personal-state sync. Storage keys with `shared-josh-todos`, old task IDs, import markers and tombstones are compatibility structures; they cannot be renamed casually.
 
 ## Mutation paths
