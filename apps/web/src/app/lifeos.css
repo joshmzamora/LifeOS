@@ -15646,7 +15646,7 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_composer { width: 100%; }
 .simple-todo-view_addRow {
   display: grid;
-  grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
   padding: 2px;
@@ -15655,18 +15655,6 @@ body .workspace .simple-todo-view_view {
   background: transparent;
 }
 .simple-todo-view_addRow:focus-within, .simple-todo-view_commandBar[data-drop-target="true"] .simple-todo-view_addRow { border-color: var(--ink-soft); }
-.simple-todo-view_destination {
-  width: 100%;
-  min-width: 0;
-  min-height: 32px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: 14px;
-  text-overflow: ellipsis;
-}
 .simple-todo-view_addRow textarea, .simple-todo-view_listComposer input {
   width: 100%;
   min-width: 0;
@@ -15742,13 +15730,12 @@ body .workspace .simple-todo-view_view {
 @media (max-width: 700px) {
   .simple-todo-view_syncStatus > span[role="status"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .simple-todo-view_syncStatus { width: 44px; justify-content: center; }
-  .simple-todo-view_addRow { grid-template-columns: minmax(76px, 100px) minmax(0, 1fr) auto; gap: 4px; }
+  .simple-todo-view_addRow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
   .simple-todo-view_addRow :is(textarea, select, button), .simple-todo-view_docToolbar button { min-height: 44px; }
   .simple-todo-view_addRow textarea { padding-block: 10px; }
   .simple-todo-view_moreActions summary { width: 44px; min-height: 44px; }
   .simple-todo-view_rowOptions { width: 44px; height: 48px; }
   .simple-todo-view_inlineTitle { min-height: 48px; font-size: 16px; padding-block: 12px; }
-  .simple-todo-view_destination { font-size: 16px; }
   .simple-todo-view_listComposer { grid-template-columns: minmax(0, 1fr) auto; }
   .simple-todo-view_listComposer input { grid-column: 1 / -1; grid-row: 1; }
   .simple-todo-view_message { left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); max-width: none; }
@@ -15964,7 +15951,6 @@ body .workspace .simple-todo-view_view {
     color: var(--ink-soft);
     font-size: 12px;
   }
-  .simple-todo-view_view .simple-todo-view_destination { display: none; }
   .simple-todo-view_view .simple-todo-view_addRow {
     grid-template-columns: minmax(0, 1fr) auto;
     border: 0;

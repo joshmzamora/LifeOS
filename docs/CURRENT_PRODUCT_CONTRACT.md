@@ -19,10 +19,10 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 ## Mobile To Do: document, not dashboard
 
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.
-- One shared add-task field. Enter submits, Shift+Enter multiline; errors retain unsaved input. List switching preserves separate unsent drafts.
+- One shared add-task field without a redundant destination dropdown on desktop or mobile. Choose lists from their headings or the phone's flat menu. Enter submits, Shift+Enter multiline; errors retain unsaved input. List switching preserves separate unsent drafts.
 - Tasks appear as plain editable checklists with minimal chrome. Tap text to rename; checkbox toggles completion; secondary options open task details.
 - Completed is a menu destination on mobile, not an expandable dropdown; desktop continues to support advanced toolbar and completed disclosure.
-- Existing list markers, task ordering, profile-scoped storage and offline queue must survive UI changes. Do not convert unknown task markers to Personal.
+- Existing list markers, task ordering, profile-scoped storage and offline queue must survive UI changes. Do not convert unknown task markers to Personal. Live To Do uses WebSocket updates plus a bounded 60-second HTTP reconciliation while visible, so missed messages eventually recover within the same workspace; different workspace IDs are intentionally isolated.
 
 ## UTD
 

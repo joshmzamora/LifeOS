@@ -13,11 +13,7 @@ interface TodoTaskComposerProps {
   label: string;
   create(title: string): Promise<void>;
   inputRef(node: HTMLTextAreaElement | null): void;
-  destination?: {
-    value: string;
-    options: { value: string; label: string }[];
-    onChange(value: string): void;
-  };
+  destination?: { value: string };
 }
 
 export function TodoTaskComposer({ label, create, inputRef, destination }: TodoTaskComposerProps) {
@@ -53,9 +49,6 @@ export function TodoTaskComposer({ label, create, inputRef, destination }: TodoT
   return (
     <div className={styles.composer}>
       <form className={styles.addRow} onSubmit={event => { event.preventDefault(); void submit(); }} aria-label={`Add tasks to ${label}`}>
-        {destination && <select className={styles.destination} aria-label="Task list" value={destination.value} disabled={busy} onChange={event => destination.onChange(event.target.value)}>
-          {destination.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>}
         <textarea
           ref={node => { input.current = node; inputRef(node); }}
           value={draft}

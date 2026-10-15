@@ -36,8 +36,13 @@ async function fill(selector: string, value: string) {
 }
 
 async function chooseList(value: string) {
-  const select = [...host.querySelectorAll("select")].find(select => select.getAttribute("aria-label") === "Task list")!;
-  await act(async () => { select.value = value; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  const label = value === "personal" ? "Personal"
+    : value === "academic:phys" ? "PHYS 2325"
+    : value.startsWith("personal:") ? decodeURIComponent(value.slice("personal:".length)) : value;
+  await click("All lists");
+  const section = [...host.querySelectorAll("section[aria-label]")].find(element => element.getAttribute("aria-label") === `${label} list`);
+  expect(section).toBeTruthy();
+  await act(async () => section!.querySelector<HTMLButtonElement>("h2 button")!.click());
 }
 
 async function newList(name: string, kind = "personal") {
@@ -115,7 +120,7 @@ describe("To Do list workflows", () => {
     await render([{ id: "last", title: "Lab QC", notes: todoListMarker(personalTodoList("Research")), completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
     await chooseList(personalTodoList("Research"));
     await render([]);
-    expect(host.querySelector("select")?.value).toBe("personal");
+    expect(host.querySelector('textarea[aria-label="Add task to Personal"]')).toBeTruthy();
     await fill('textarea[aria-label="Add task to Personal"]', "Call home");
     await act(async () => host.querySelector('form[aria-label="Add tasks to Personal"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     const call = mutate.mock.calls[0] as unknown as [string, string, Partial<Task>];
@@ -161,10 +166,11 @@ describe("To Do list workflows", () => {
 
   it("keeps list browsing from opening the task keyboard", async () => {
     await render();
-    const select = host.querySelector('select[aria-label="Task list"]') as unknown as HTMLSelectElement;
-    select.focus();
-    await chooseList("academic:phys");
-    expect(document.activeElement).toBe(select);
+    const menu = host.querySelector('nav[aria-label="To do lists"]')!;
+    const course = [...menu.querySelectorAll("button")].find(button => button.textContent?.startsWith("PHYS 2325"))!;
+    await act(async () => course.click());
+    expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
+    expect(document.activeElement).not.toBe(host.querySelector("textarea"));
   });
 
 
@@ -180,9 +186,10 @@ describe("To Do list workflows", () => {
     await newList("Work");
     await newList("Shopping");
     expect(host.querySelectorAll("textarea")).toHaveLength(1);
-    expect(host.querySelectorAll('select[aria-label="Task list"] option')).toHaveLength(4);
+    expect(host.querySelector('select[aria-label="Task list"]')).toBeNull();
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
     await newList("work");
-    expect(host.querySelectorAll('select[aria-label="Task list"] option[value="personal:Work"]')).toHaveLength(1);
+    expect([...host.querySelectorAll('nav[aria-label="To do lists"] button')].filter(button => button.textContent?.startsWith("Work"))).toHaveLength(1);
     await fill('textarea[aria-label="Add task to Work"]', "Inspect robots\nCall Seth");
     await act(async () => host.querySelector('form[aria-label="Add tasks to Work"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     expect(mutate.mock.calls).toHaveLength(2);
