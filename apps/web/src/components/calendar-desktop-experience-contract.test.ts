@@ -261,8 +261,8 @@ describe("Calendar day selection", () => {
     expect(week).toContain("moveCalendarPeriod");
     expect(selectDay).toContain("setSelectedDayIndex(index)");
     expect(selectDay).toContain("setFocusedDayIndex(null)");
-    expect(week).toContain('<option value="day">Day</option>');
     expect(week).toContain('<option value="week">Week</option>');
+    expect(week).toContain('<option value="month">Month</option>');
   });
 });
 
@@ -314,8 +314,8 @@ describe("Calendar-first desktop flow", () => {
     expect(week).toContain("lifeos-outlook-ribbon");
     expect(week).toContain("lifeos-outlook-datebar");
     expect(week).toContain('data-outlook-view-select="true"');
-    expect(week).toContain('<option value="day">Day</option>');
-    expect(week).toContain('<option value="workweek">Work week</option>');
+    expect(week).not.toContain('<option value="day">Day</option>');
+    expect(week).not.toContain('<option value="workweek">Work week</option>');
     expect(week).toContain('<option value="week">Week</option>');
     expect(week).toContain('<option value="month">Month</option>');
     expect(desktop).toContain("--outlook-blue: #0f6cbd;");
@@ -372,7 +372,7 @@ describe("Calendar-first desktop flow", () => {
     const desktop = read("../app/lifeos.css");
 
     expect(week).toContain('className="lifeos-outlook-view-menu"');
-    expect(week).toContain('defaultValue="week"');
+    expect(week).toContain("value={calendarScale}");
     expect(desktop).toContain(".lifeos-outlook-datebar-spacer");
   });
 
@@ -404,6 +404,22 @@ describe("Calendar-first desktop flow", () => {
 
 
 describe("Desktop calendar navigation state", () => {
+  it("switches views around the browsed anchor, not a stale selected date", () => {
+    const week = read("./week-view.tsx");
+    const scale = week.slice(week.indexOf("function changeCalendarScale"), week.indexOf("function toggleUpcomingOverlay"));
+    expect(scale).toContain("const target = targetDate ?? anchorDate;");
+    expect(scale).not.toContain("targetDate ?? selectedDate");
+    expect(scale).toContain("onChangeAnchor(target)");
+  });
+
+  it("does not repopulate a discovered event after the last suggestion is added", () => {
+    const overlay = read("../lib/planning/use-week-upcoming-overlay.ts");
+    expect(overlay).toContain("if (upcomingLoaded || upcomingEvents.length > 0)");
+    expect(overlay).toContain("addedUpcomingIds.current.add(candidate.externalId)");
+    expect(overlay).toContain("!addedUpcomingIds.current.has(event.externalId)");
+    expect(overlay).toContain("addingUpcomingIdRef.current");
+  });
+
   it("lets Today leave month mode and lets Week leave focused-day mode", () => {
     const week = readWeekViewSource();
     const today = week.slice(week.indexOf("function jumpToday()"), week.indexOf("function selectDay("));
@@ -441,7 +457,7 @@ describe("Desktop calendar mode ownership", () => {
 
     expect(template).not.toContain("DesktopCalendarDayWindow");
     expect(template).not.toContain("desktop-calendar-day-window");
-    expect(week).toContain('onChangeScale(event.target.value === "month" ? "month" : "week")');
+    expect(week).toContain('onChangeScale(event.currentTarget.value === "month" ? "month" : "week")');
     expect(week).toContain('onClick={onJumpToday}');
   });
 });

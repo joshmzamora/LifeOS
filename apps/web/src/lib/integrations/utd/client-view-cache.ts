@@ -71,7 +71,15 @@ function parseEntry<T>(value: string | null): CacheEntry<T> | null {
 
 export function readClientViewSnapshot<T>(key: string, maxAgeMs: number): T | null {
   const memoryEntry = memoryCache.get(key) as CacheEntry<T> | undefined;
-  const entry = memoryEntry ?? parseEntry<T>(browserStorage()?.getItem(`${STORAGE_PREFIX}${key}`) ?? null);
+  let entry: CacheEntry<T> | null | undefined = memoryEntry;
+  if (!entry) {
+    try {
+      entry = parseEntry<T>(browserStorage()?.getItem(`${STORAGE_PREFIX}${key}`) ?? null);
+    } catch {
+      // A storage adapter can throw on individual reads even when it is available.
+      // A cache miss must not prevent a normal network request.
+    }
+  }
   if (!entry || Date.now() - entry.savedAt > maxAgeMs) return null;
   memoryCache.set(key, entry);
   return entry.value;

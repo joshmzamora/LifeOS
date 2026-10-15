@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   fetchClientViewSnapshot,
   readClientViewSnapshot,
@@ -26,6 +26,9 @@ export function useWeekUpcomingOverlay(
     )?.events ?? [],
   );
   const [upcomingLoading, setUpcomingLoading] = useState(false);
+  const [upcomingLoaded, setUpcomingLoaded] = useState(false);
+  const addedUpcomingIds = useRef(new Set<string>());
+  const addingUpcomingIdRef = useRef<string | null>(null);
   const [selectedUpcoming, setSelectedUpcoming] = useState<UtdEventCandidate | null>(null);
   const [addingUpcomingId, setAddingUpcomingId] = useState<string | null>(null);
   const [upcomingError, setUpcomingError] = useState<string | null>(null);
@@ -38,7 +41,10 @@ export function useWeekUpcomingOverlay(
       UPCOMING_PREVIEW_CACHE,
     )
       .then((response) => {
-        if (active) setUpcomingEvents(response.events ?? []);
+        if (active) {
+          setUpcomingEvents((response.events ?? []).filter((event) => !addedUpcomingIds.current.has(event.externalId)));
+          setUpcomingLoaded(true);
+        }
       })
       .catch(() => {
         // Prefetch stays quiet until the layer is opened.
@@ -56,7 +62,7 @@ export function useWeekUpcomingOverlay(
       });
       return () => { active = false; };
     }
-    if (upcomingEvents.length > 0) return () => { active = false; };
+    if (upcomingLoaded || upcomingEvents.length > 0) return () => { active = false; };
 
     queueMicrotask(() => {
       if (!active) return;
@@ -70,7 +76,10 @@ export function useWeekUpcomingOverlay(
       { ...UPCOMING_PREVIEW_CACHE, force: true },
     )
       .then((response) => {
-        if (active) setUpcomingEvents(response.events ?? []);
+        if (active) {
+          setUpcomingEvents((response.events ?? []).filter((event) => !addedUpcomingIds.current.has(event.externalId)));
+          setUpcomingLoaded(true);
+        }
       })
       .catch(() => {
         if (active) setUpcomingError("Upcoming events could not be loaded.");
@@ -80,19 +89,22 @@ export function useWeekUpcomingOverlay(
       });
 
     return () => { active = false; };
-  }, [showUpcoming, upcomingEvents.length]);
+  }, [showUpcoming, upcomingLoaded, upcomingEvents.length]);
 
   async function addUpcomingCandidate(candidate: UtdEventCandidate) {
-    if (!onAddUpcomingEvent || addingUpcomingId) return;
+    if (!onAddUpcomingEvent || addingUpcomingIdRef.current || addedUpcomingIds.current.has(candidate.externalId)) return;
+    addingUpcomingIdRef.current = candidate.externalId;
     setAddingUpcomingId(candidate.externalId);
     setUpcomingError(null);
     try {
       await onAddUpcomingEvent(candidate);
+      addedUpcomingIds.current.add(candidate.externalId);
       setUpcomingEvents((events) => events.filter((event) => event.externalId !== candidate.externalId));
       setSelectedUpcoming((selected) => selected?.externalId === candidate.externalId ? null : selected);
     } catch (error) {
       setUpcomingError(error instanceof Error ? error.message : "That event could not be added.");
     } finally {
+      addingUpcomingIdRef.current = null;
       setAddingUpcomingId(null);
     }
   }

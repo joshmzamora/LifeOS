@@ -296,7 +296,8 @@ export function WeekView({
     setSlotDraft(null);
     autoScrolledWeek.current = null;
 
-    const target = targetDate ?? selectedDate ?? selectedDay ?? anchorDate;
+    // Navigation follows the browsed period; selectedDate may still be in an older week.
+    const target = targetDate ?? anchorDate;
     onChangeAnchor(target);
 
     if (nextScale === "month") {

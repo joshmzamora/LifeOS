@@ -38,4 +38,18 @@ describe("LifeOS client view cache", () => {
     expect(readClientViewSnapshot(key, 1_000)).toBeNull();
     expect(readClientViewSnapshot(key, 24 * 60 * 60_000)).toEqual({ stale: true });
   });
+
+  it("treats denied browser storage reads as a cache miss", () => {
+    const key = `denied-${Date.now()}`;
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem(name: string) {
+          if (name === "lifeos.personal-profile.v1") return "josh";
+          throw new Error("Storage denied");
+        },
+      },
+    });
+
+    expect(readClientViewSnapshot(key, 60_000)).toBeNull();
+  });
 });
