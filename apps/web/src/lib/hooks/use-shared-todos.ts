@@ -11,7 +11,7 @@ import { parseTodoOperation, projectTodo, type TodoOperation, type TodoSnapshot 
 import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
-import { TODO_PROFILE_HEADER, activeTodoWorkspaceId } from "@/lib/storage/profile-todos-routing";
+import { TODO_PROFILE_HEADER, activeTodoWorkspaceId, sharedTodoWorkspaceForProfile } from "@/lib/storage/profile-todos-routing";
 import {
   TODO_QUEUE_STORAGE_PREFIX,
   hasTodoImportMarker,
@@ -25,6 +25,7 @@ import {
 
 interface TodoSyncScope {
   workspaceId: string;
+  sourceWorkspaceId: string;
   profileId: string;
 }
 
@@ -36,10 +37,9 @@ function nextQueuedAt(): number {
 }
 
 function activeTodoSyncScope(storage: Storage): TodoSyncScope {
-  return {
-    workspaceId: activeTodoWorkspaceId(storage, getWorkspaceId()),
-    profileId: resolvePersonalProfile(storage)?.id ?? "none",
-  };
+  const profileId = resolvePersonalProfile(storage)?.id ?? "none";
+  const sourceWorkspaceId = activeTodoWorkspaceId(storage, getWorkspaceId());
+  return { workspaceId: sharedTodoWorkspaceForProfile(profileId, sourceWorkspaceId), sourceWorkspaceId, profileId };
 }
 
 export function useSharedTodos(legacyTasks: Task[]) {
@@ -62,6 +62,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
   const [status, setStatus] = useState("Connecting…");
   const channel = useRef<BroadcastChannel | null>(null);
   const rendered = useRef("");
+  const cacheScopeKey = "lifeos.shared-todo-cache-scope.v1";
   const live = useRef(false);
   const redraw = useCallback(() => {
     if (!alive.current) return;
@@ -91,7 +92,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
           cache: "no-store",
           signal: AbortSignal.timeout(8000),
           headers: {
-            [WORKSPACE_HEADER]: scope.workspaceId,
+            [WORKSPACE_HEADER]: scope.sourceWorkspaceId,
             [TODO_PROFILE_HEADER]: scope.profileId,
             "content-type": "application/json",
           },
@@ -106,7 +107,10 @@ export function useSharedTodos(legacyTasks: Task[]) {
           if (changed) window.dispatchEvent(new Event("lifeos:tasks-synced"));
         }
         if (op) removeQueuedTodoOperation(storage, op.id);
-        try { writeTodoSnapshotCache(storage, base.current); } catch { /* Queue remains durable. */ }
+        try {
+          writeTodoSnapshotCache(storage, base.current);
+          storage.setItem(cacheScopeKey, scope.workspaceId);
+        } catch { /* Queue remains durable. */ }
         redraw();
         if (!op && !readPendingTodoOperations(storage).length) break;
         channel.current?.postMessage("changed");
@@ -142,14 +146,22 @@ export function useSharedTodos(legacyTasks: Task[]) {
       const changed = JSON.stringify(base.current.tasks) !== JSON.stringify(snapshot.tasks);
       base.current = snapshot;
       if (changed) window.dispatchEvent(new Event("lifeos:tasks-synced"));
-      try { writeTodoSnapshotCache(storage, snapshot); } catch { /* Optional snapshot cache. */ }
+      try {
+        writeTodoSnapshotCache(storage, snapshot);
+        storage.setItem(cacheScopeKey, scope.workspaceId);
+      } catch { /* Optional snapshot cache. */ }
       redraw();
       setStatus(readPendingTodoOperations(storage).length ? "Saving…" : "All changes saved");
-    }, connected => { live.current = connected; }, scope.workspaceId, scope.profileId);
+    }, connected => { live.current = connected; }, scope.sourceWorkspaceId, scope.profileId);
     const initialFrame = requestAnimationFrame(() => {
     try {
       const cached = readTodoSnapshotCache(storage);
-      if (cached && cached.revision >= base.current.revision) base.current = cached;
+      if (cached && cached.revision >= base.current.revision) {
+        // A pre-restore cache can have a revision higher than the shared server.
+        // Keep its offline tasks visible but always accept the first shared snapshot.
+        const matching = storage.getItem(cacheScopeKey) === scope.workspaceId;
+        base.current = matching || scope.profileId !== "josh" ? cached : { ...cached, revision: -1 };
+      }
       redraw();
     } catch { /* The server can still load a fresh list. */ }
     void sync();

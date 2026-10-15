@@ -79,7 +79,7 @@ Keep To Do changes in the layer that owns the behavior:
 - `apps/web/src/lib/todos/simple-todo-persistence.ts`: local UI preferences, custom classes, and the pre-shared-To-Do browser migration format.
 - `apps/web/src/lib/todos/todo-local-store.ts`: profile-scoped offline queue, snapshot cache, and import markers. Physical legacy key names stay stable here.
 - `apps/web/src/lib/todos/use-simple-todo-task-creation.ts`: task creation plus migration from the old simple-To-Do browser state.
-- `apps/web/src/lib/hooks/use-shared-todos.ts`: synchronization orchestration, live updates, and profile/workspace network scope. Browser storage must be resolved lazily, never during React render.
+- `apps/web/src/lib/hooks/use-shared-todos.ts`: synchronization orchestration and live updates. Josh uses the original known shared task workspace on all devices (intentionally without login); other profiles remain isolated. The server restores newer per-device Josh lists before accepting a shared read/write. Browser storage must be resolved lazily, never during React render.
 - `apps/web/src/lib/storage/shared-todos.ts`: validated shared-operation format and deterministic projection of operations onto task snapshots.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts`: authoritative Durable Object persistence, tombstones, WebSocket fan-out, and one-time legacy Josh-list recovery.
 

@@ -6,7 +6,7 @@
 // @ts-expect-error Generated module is not present before the Cloudflare build.
 import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
-import { LEGACY_TODO_IMPORT_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
+import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
 
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 export { LifeOSUserWithSharedTodos as LifeOSUser } from "./src/worker/lifeos-user-with-shared-todos";
@@ -112,7 +112,8 @@ export default {
       const id = env.LIFEOS_USERS.idFromName(route.workspaceId);
       const internal = new Request("https://lifeos.internal/shared-todos/live", request);
       internal.headers.delete(LEGACY_TODO_IMPORT_HEADER);
-      if (route.importJosh) internal.headers.set(LEGACY_TODO_IMPORT_HEADER, "1");
+      internal.headers.delete(TODO_SOURCE_WORKSPACE_HEADER);
+      if (route.sourceWorkspaceId) internal.headers.set(TODO_SOURCE_WORKSPACE_HEADER, route.sourceWorkspaceId);
       return env.LIFEOS_USERS.get(id).fetch(internal);
     }
     if (url.pathname === "/api/neural-voice") {

@@ -9,13 +9,13 @@ import { parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/stora
 import { prepareEntitySave } from "../server/entity-mutation-invalidation";
 import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
 import { completeAuthoritativeMutationResponse } from "../lib/notifications/notification-coordinator";
-import { LEGACY_TODO_IMPORT_HEADER } from "../lib/storage/profile-todos-routing";
+import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, JOSH_SHARED_TODO_WORKSPACE } from "../lib/storage/profile-todos-routing";
 
 const SHARED_TODOS_PATH = "/shared-todos";
 const SHARED_TODOS_LIVE_PATH = "/shared-todos/live";
 const SHARED_TODOS_MIGRATION_PATH = "/shared-todos/migration";
 const LEGACY_JOSH_MIGRATION_ID = "josh-v1";
-const LEGACY_JOSH_TODO_WORKSPACE = "lifeos-shared-josh-todos-v1";
+const LEGACY_JOSH_TODO_WORKSPACE = JOSH_SHARED_TODO_WORKSPACE;
 
 export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private readonly todoStorage: DurableObjectStorage;
@@ -132,9 +132,74 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     });
   }
 
+  /** One-time, insert-only recovery of a device's post-October private list.
+   * The original Josh shared Durable Object is the destination again. Source data stays intact.
+   * Failed recovery prevents new requests from silently writing to the wrong list.
+   */
+  private async restoreDeviceTodos(sourceWorkspaceId: string): Promise<void> {
+    const marker = `original-josh-list-v1:${sourceWorkspaceId}`;
+    if (this.hasTodoMigration(marker)) return;
+    const origin = this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(sourceWorkspaceId));
+    const response = await origin.fetch("https://lifeos.internal/shared-todos/migration");
+    if (!response.ok) throw new Error("Could not read the original device tasks.");
+    const data = await response.json() as { snapshot?: TodoSnapshot };
+    if (!data.snapshot || !Number.isSafeInteger(data.snapshot.revision) || !Array.isArray(data.snapshot.tasks)) {
+      throw new Error("Invalid task backup from device workspace.");
+    }
+    const additions: { task: Task; recoveredId: string }[] = [];
+    const content = (task: Task) => JSON.stringify({
+      title: task.title, notes: task.notes ?? null, completed: task.completed,
+      completedAt: task.completedAt ?? null, due: task.due ?? null,
+      estimatedMinutes: task.estimatedMinutes ?? null, priority: task.priority,
+      schedulingType: task.schedulingType, createdAt: task.createdAt,
+    });
+    for (const task of data.snapshot.tasks) {
+      const parsed = parseTodoOperation({ id: "restore-check", taskId: task.id, kind: "import", patch: task });
+      if (!parsed || parsed.patch.title !== task.title || parsed.patch.notes !== task.notes
+        || parsed.patch.completed !== task.completed || parsed.patch.priority !== task.priority
+        || parsed.patch.schedulingType !== task.schedulingType || parsed.patch.due !== task.due
+        || parsed.patch.createdAt !== task.createdAt || parsed.patch.completedAt !== task.completedAt
+        || parsed.patch.estimatedMinutes !== task.estimatedMinutes) {
+        throw new Error("A prior device task could not be restored without losing its fields.");
+      }
+      // Precompute recovered IDs outside the transaction so concurrent migrations cannot
+      // collide or discard differing edits that arrived during the source fetch.
+      const input = new TextEncoder().encode(`${sourceWorkspaceId}:${task.id}`);
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", input)))
+        .map(byte => byte.toString(16).padStart(2, "0")).join("");
+      additions.push({ task, recoveredId: `recovered:${hash}` });
+    }
+    let imported = 0;
+    this.todoStorage.transactionSync(() => {
+      if (this.hasTodoMigration(marker)) return;
+      for (const { task, recoveredId } of additions) {
+        // The original shared list's delete tombstones always win.
+        if ([...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", task.id)].length) continue;
+        const current = super.getSnapshot().tasks.find(existing => existing.id === task.id);
+        if (current && content(current) === content(task)) continue;
+        const candidate = current ? { ...task, id: recoveredId } : task;
+        if ([...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", candidate.id)].length) continue;
+        if (super.getSnapshot().tasks.some(existing => existing.id === candidate.id)) continue;
+        this.upsertEntity("task", candidate);
+        imported++;
+      }
+      if (imported) {
+        this.persistTaskSnapshot();
+        this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
+      }
+      this.todoStorage.sql.exec("INSERT OR IGNORE INTO shared_todo_migrations (id) VALUES (?)", marker);
+    });
+    if (imported) this.broadcastTodos();
+  }
+
   async fetch(request: Request): Promise<Response> {
     this.migrateTaskStorage();
     const path = new URL(request.url).pathname;
+    const restoreFrom = request.headers.get(TODO_SOURCE_WORKSPACE_HEADER);
+    if (restoreFrom && (path === SHARED_TODOS_PATH || path === SHARED_TODOS_LIVE_PATH)) {
+      try { await this.restoreDeviceTodos(restoreFrom); }
+      catch { return Response.json({ error: "Previous To Do tasks could not be recovered. Your original device list is intact; retry sync." }, { status: 503 }); }
+    }
     if (path === SHARED_TODOS_MIGRATION_PATH && request.method === "GET") {
       return Response.json({ snapshot: this.readTodos(), deleted: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted")], operations: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_ops")] });
     }

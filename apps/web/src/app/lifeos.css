@@ -15747,13 +15747,6 @@ body .workspace .simple-todo-view_view {
 @media (max-width: 1024px) {
   .mobile-nav-wrap .primary-nav[data-destination-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 }
-.lifeos-device-sync { margin-block: 20px; display: grid; gap: 10px; }
-.lifeos-device-sync > p { margin: 0; max-width: 64ch; color: var(--ink-soft); font-size: 14px; }
-.lifeos-device-sync > label { font-size: 14px; font-weight: 600; }
-.lifeos-device-sync-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.lifeos-device-sync-actions input { flex: 1 1 240px; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
-.lifeos-device-sync-actions button { min-height: 44px; }
-.lifeos-device-sync .lifeos-device-sync-message { color: var(--ink); }
 .optional-sections { margin-block: 20px; }
 .optional-sections > p { color: var(--ink-soft); font-size: 14px; }
 .optional-sections label { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
