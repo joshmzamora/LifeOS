@@ -94,7 +94,7 @@ function DeviceSyncSettings() {
         if (!response.ok) throw new Error("Could not verify the workspace. Try again when both devices are online.");
         const snapshot = await response.json() as { revision?: unknown; tasks?: unknown };
         if (typeof snapshot.revision !== "number" || !Number.isSafeInteger(snapshot.revision) || !Array.isArray(snapshot.tasks)) {
-          throw new Error("Could not verify the workspace\'s task data.");
+          throw new Error("Could not verify the workspace's task data.");
         }
         return snapshot.tasks;
       };
@@ -122,15 +122,15 @@ function DeviceSyncSettings() {
       <h2 id="device-sync-settings">Sync across devices</h2>
       <p>Use the same profile and workspace on your phone and computer to keep To Do and Calendar together. On the device with your tasks, copy its code. On the other device, paste it below.</p>
       <div className="lifeos-device-sync-actions">
-        <button type="button" className="lifeos-action" disabled={!thisDeviceCode} onClick={() => void copyCode()}>Copy this device\'s code</button>
-        {thisDeviceCode && <input aria-label="This device\'s code" readOnly value={thisDeviceCode} onFocus={event => event.currentTarget.select()} />}
+        <button type="button" className="lifeos-action" disabled={!thisDeviceCode} onClick={() => void copyCode()}>Copy this device's code</button>
+        {thisDeviceCode && <input aria-label="This device's code" readOnly value={thisDeviceCode} onFocus={event => event.currentTarget.select()} />}
       </div>
       <label htmlFor="device-sync-code">Code from your other device</label>
       <div className="lifeos-device-sync-actions">
         <input id="device-sync-code" value={enteredCode} autoComplete="off" spellCheck={false} onChange={event => setEnteredCode(event.target.value)} placeholder="Paste device code" />
         <button type="button" className="lifeos-action" disabled={busy || !enteredCode.trim()} onClick={() => void connectDevice()}>{busy ? "Checking…" : "Connect"}</button>
       </div>
-      <p className="lifeos-device-sync-note">Connecting changes this device\'s workspace, including its calendar. Existing workspaces are not deleted. A device with its own saved tasks or unsent changes cannot be switched automatically. Keep this code private.</p>
+      <p className="lifeos-device-sync-note">Connecting changes this device's workspace, including its calendar. Existing workspaces are not deleted. A device with its own saved tasks or unsent changes cannot be switched automatically. Keep this code private.</p>
       {message && <p role="status" className="lifeos-device-sync-message">{message}</p>}
     </section>
   );
