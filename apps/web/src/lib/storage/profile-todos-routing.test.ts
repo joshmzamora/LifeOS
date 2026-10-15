@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { profileTodoRoute } from "./profile-todos-routing";
+import { makeTodoDeviceLinkCode, parseTodoDeviceLinkCode, profileTodoRoute } from "./profile-todos-routing";
 describe("profile task routing", () => {
+  it("requires a matching profile and valid workspace for device linking", () => {
+    const code = makeTodoDeviceLinkCode("josh", "workspace_12345678");
+    expect(code).toBe("lifeos1:josh:workspace_12345678");
+    expect(parseTodoDeviceLinkCode(code!, "josh")).toBe("workspace_12345678");
+    expect(parseTodoDeviceLinkCode(code!, "joel")).toBeNull();
+    expect(parseTodoDeviceLinkCode("lifeos1:josh:short", "josh")).toBeNull();
+    expect(parseTodoDeviceLinkCode("lifeos1:josh:workspace_12345678?x", "josh")).toBeNull();
+    expect(makeTodoDeviceLinkCode("none", "workspace_12345678")).toBeNull();
+  });
+
   it("routes HTTP and WebSocket traffic to the same profile workspace", () => {
     for (const profile of ["josh", "joel", "arav"]) {
       const workspace = `${profile}_workspace_12345678`;

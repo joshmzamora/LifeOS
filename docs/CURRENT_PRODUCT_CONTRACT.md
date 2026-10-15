@@ -24,6 +24,8 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - Completed is a menu destination on mobile, not an expandable dropdown; desktop continues to support advanced toolbar and completed disclosure.
 - Existing list markers, task ordering, profile-scoped storage and offline queue must survive UI changes. Do not convert unknown task markers to Personal. Live To Do uses WebSocket updates plus a bounded 60-second HTTP reconciliation while visible, so missed messages eventually recover within the same workspace; different workspace IDs are intentionally isolated.
 
+- Settings supports explicit cross-device workspace linking: copy the code from the device holding your tasks and paste it on an empty device using the same profile. Existing tasks or pending edits on the receiving device block linking rather than being overwritten. Linking switches the entire workspace, including Calendar; keep codes private.
+
 ## UTD
 
 - UTD tabs: Gym, Hours, **Dining default**. Tabs retain state/scroll. Do not preload unrelated Gym for Dining.

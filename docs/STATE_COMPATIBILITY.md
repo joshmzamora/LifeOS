@@ -13,6 +13,8 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 
 `lib/storage/workspace.ts` resolves the workspace ID and bridge cookie. `lib/storage/profile-todos-routing.ts` requires an allowed profile (`josh`, `joel`, `arav`, `none`) with a valid workspace identifier for shared To Do routing. A legacy physical key containing `shared-josh-todos` does **not** mean all profiles should use Josh's data. Profile switches intentionally remount/reload scoped clients. Do not lift browser storage reads into module initialization or server rendering.
 
+- Device linking keeps the previous workspace identity under the existing profile as `lifeos.previous-workspace.v1`; it does not delete Durable Object data. Never carry an offline queue to a different workspace; only discard a verified-empty To Do snapshot cache when linking succeeds.
+
 ## Explicitly preserve
 
 - Historical physical storage keys and namespaced profile mappings.
