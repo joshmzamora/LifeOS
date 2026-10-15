@@ -11,7 +11,7 @@ import { parseTodoOperation, projectTodo, type TodoOperation, type TodoSnapshot 
 import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
-import { TODO_PROFILE_HEADER } from "@/lib/storage/profile-todos-routing";
+import { TODO_PROFILE_HEADER, activeTodoWorkspaceId } from "@/lib/storage/profile-todos-routing";
 import {
   TODO_QUEUE_STORAGE_PREFIX,
   hasTodoImportMarker,
@@ -37,7 +37,7 @@ function nextQueuedAt(): number {
 
 function activeTodoSyncScope(storage: Storage): TodoSyncScope {
   return {
-    workspaceId: getWorkspaceId(),
+    workspaceId: activeTodoWorkspaceId(storage, getWorkspaceId()),
     profileId: resolvePersonalProfile(storage)?.id ?? "none",
   };
 }

@@ -18,5 +18,6 @@ describe("useSharedTodos server rendering", () => {
     expect(source).toContain("Date.now() - lastPollAt >= 60_000");
     expect(source).toContain("navigator.onLine === false");
     expect(source).toContain("readPendingTodoOperations(storage).length");
+    expect(source).toContain("activeTodoWorkspaceId(storage, getWorkspaceId())");
   });
 });
