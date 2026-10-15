@@ -465,6 +465,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/simple-todo-model.ts` — Task list markers, ordering, due dates, and classification.
 - `apps/web/src/lib/todos/simple-todo-persistence.test.ts` — Regression tests for simple todo persistence.
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — Reusable todos module: simple todo persistence.
+- `apps/web/src/lib/todos/todo-device-merge.test.ts` — Cross-device To Do merge planning, conflict, and idempotent import regression tests.
+- `apps/web/src/lib/todos/todo-device-merge.ts` — Preserve task details across linked-device merge and retries.
 - `apps/web/src/lib/todos/todo-draft.test.ts` — Regression tests for todo draft.
 - `apps/web/src/lib/todos/todo-draft.ts` — Multiline draft parsing, validation and partial-failure preservation.
 - `apps/web/src/lib/todos/todo-local-store.test.ts` — Regression tests for todo local store.
