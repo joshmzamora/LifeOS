@@ -1,6 +1,16 @@
 import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
 export const TODO_PROFILE_HEADER = "x-lifeos-profile";
 export const LEGACY_TODO_IMPORT_HEADER = "x-lifeos-import-josh-todos";
+export const LINKED_TODO_WORKSPACE_KEY = "lifeos.todo-linked-workspace.v1";
+
+/** A manually linked To Do scope never changes Calendar or personal-state scope. */
+export function activeTodoWorkspaceId(storage: Pick<Storage, "getItem">, calendarWorkspaceId: string): string {
+  try {
+    const linked = storage.getItem(LINKED_TODO_WORKSPACE_KEY);
+    return linked && WORKSPACE_ID_PATTERN.test(linked) ? linked : calendarWorkspaceId;
+  } catch { return calendarWorkspaceId; }
+}
+
 
 /** Device linking is an explicit workspace handoff, not an authentication mechanism. */
 export function makeTodoDeviceLinkCode(profile: string, workspaceId: string): string | null {

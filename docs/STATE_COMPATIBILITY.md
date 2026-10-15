@@ -13,7 +13,7 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 
 `lib/storage/workspace.ts` resolves the workspace ID and bridge cookie. `lib/storage/profile-todos-routing.ts` requires an allowed profile (`josh`, `joel`, `arav`, `none`) with a valid workspace identifier for shared To Do routing. A legacy physical key containing `shared-josh-todos` does **not** mean all profiles should use Josh's data. Profile switches intentionally remount/reload scoped clients. Do not lift browser storage reads into module initialization or server rendering.
 
-- Device linking keeps the previous workspace identity under the existing profile as `lifeos.previous-workspace.v1`; it does not delete Durable Object data. Never carry an offline queue to a different workspace; only discard a verified-empty To Do snapshot cache when linking succeeds.
+- To Do linking stores `lifeos.todo-linked-workspace.v1` and `lifeos.previous-todo-workspace.v1` under the selected profile, without changing the original Calendar workspace ID. Missing tasks are imported with stable idempotent operation IDs. Cross-device link must check the existing To Do operation queue, legacy migration, locally cached unsynced tasks, and conflicting server task IDs; only replace the old To Do cache after verification. Both old Durable Object task stores remain intact for recovery. Calendar task scheduling remains scoped to each device’s original workspace.
 
 ## Explicitly preserve
 
