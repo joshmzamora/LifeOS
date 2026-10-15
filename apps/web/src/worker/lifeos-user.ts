@@ -8,35 +8,19 @@ import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
 import * as webpush from "web-push";
 import {
-  DEFAULT_NOTIFICATION_PREFERENCES,
   EMPTY_NOTIFICATION_COORDINATOR_STATE,
   NotificationAlarmRunGuard,
-  MAX_PUSH_INSTALLATIONS,
-  canInstallationSyncTimeZone,
-  canRegisterPushInstallation,
   mergeNotificationAlarmResult,
   nextNotificationAlarm,
   notificationDeliveryPolicy,
-  normalizeNotificationPreferences,
   normalizeStoredNotificationPreferences,
   processNotificationAlarm,
-  queueTestNotification,
   reconcileNotificationState,
-  removePushInstallation,
-  isTestNotificationCoolingDown,
   releaseNotificationClaimsForProcessing,
   stampDueNotificationIssuance,
-  upsertPushSubscription,
   withNextAlarmHealth,
   type NotificationCoordinatorState,
-  type NotificationPreferences,
-  type StoredPushSubscription,
 } from "../lib/notifications/notification-coordinator";
-import { publicNotificationCoordinatorState } from "../lib/notifications/notification-coordination-response";
-import {
-  sanitizeStoredWebPushSubscriptions,
-  validateWebPushSubscription,
-} from "../lib/notifications/web-push-subscription-validation";
 import { handlePlanningRequest } from "../server/planning";
 import {
   handleApplyLifeChangeProposalRequest,
@@ -70,12 +54,6 @@ function json(data: unknown, status = 200): Response {
     status,
     headers: { "cache-control": "no-store" },
   });
-}
-
-function boundedString(value: unknown, maximum: number): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const normalized = value.trim();
-  return normalized.length > 0 && normalized.length <= maximum ? normalized : undefined;
 }
 
 export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChangeProposalStore {
@@ -563,112 +541,6 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
       }, now);
       throw scheduleError;
     }
-  }
-
-  private normalizedPreferences(value: unknown): NotificationPreferences {
-    return normalizeNotificationPreferences(value, DEFAULT_NOTIFICATION_PREFERENCES);
-  }
-
-  private notificationResponse(
-    state: NotificationCoordinatorState,
-    currentInstallationId?: string,
-  ): Response {
-    const env = this.notificationEnv();
-    const configured = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
-    return json({
-      configured,
-      ...(env.VAPID_PUBLIC_KEY ? { publicKey: env.VAPID_PUBLIC_KEY } : {}),
-      operational: configured && state.preferences.enabled && state.subscriptions.length > 0,
-      state: publicNotificationCoordinatorState(state, currentInstallationId),
-    });
-  }
-
-  private async handleNotificationCoordination(request: Request): Promise<Response> {
-    let body: Record<string, unknown>;
-    try {
-      body = await request.json() as Record<string, unknown>;
-    } catch {
-      return json({ error: "Notification request must be valid JSON." }, 400);
-    }
-    const action = body.action;
-    let responseInstallationId = boundedString(body.installationId, 128);
-    let state = this.getNotificationState();
-    const now = new Date().toISOString();
-    if (action === "get") {
-      if (
-        typeof body.timeZone === "string"
-        && canInstallationSyncTimeZone(state, responseInstallationId)
-      ) {
-        state = {
-          ...state,
-          preferences: this.normalizedPreferences({ ...state.preferences, timeZone: body.timeZone }),
-        };
-      }
-      state = reconcileNotificationState(this.getSnapshot(), state, now);
-      state = await this.persistNotificationCoordination(state, now);
-      return this.notificationResponse(state, responseInstallationId);
-    }
-    if (action === "preferences") {
-      state = { ...state, preferences: this.normalizedPreferences(body.preferences) };
-    } else if (action === "subscribe") {
-      const input = body.subscription as Partial<StoredPushSubscription> | undefined;
-      const validated = validateWebPushSubscription(input);
-      const installationId = input?.installationId === undefined
-        ? undefined
-        : boundedString(input.installationId, 128);
-      if (!validated.ok) {
-        return json({ code: validated.code, error: validated.message }, 400);
-      }
-      if (!input || (input.installationId !== undefined && !installationId)) {
-        return json({ code: "invalid_installation", error: "A valid browser installation identifier is required." }, 400);
-      }
-      const { endpoint, expirationTime, keys } = validated.value;
-      const existing = state.subscriptions.find((item) =>
-        item.endpoint === endpoint || (installationId && item.installationId === installationId));
-      if (!canRegisterPushInstallation(state.subscriptions, endpoint, installationId)) {
-        return json({
-          code: "installation_limit",
-          error: `LifeOS supports up to ${MAX_PUSH_INSTALLATIONS} connected installations for this workspace. Disconnect one before adding another.`,
-        }, 429);
-      }
-      const subscription: StoredPushSubscription = {
-        id: existing?.id ?? crypto.randomUUID(),
-        installationId: installationId ?? existing?.installationId,
-        endpoint,
-        expirationTime,
-        keys,
-        userAgent: boundedString(input.userAgent, 512),
-        createdAt: existing?.createdAt ?? now,
-        updatedAt: now,
-      };
-      state = {
-        ...state,
-        preferences: this.normalizedPreferences(body.preferences ?? { ...state.preferences, enabled: true }),
-        subscriptions: upsertPushSubscription(state.subscriptions, subscription),
-      };
-      responseInstallationId ??= installationId;
-    } else if (action === "unsubscribe") {
-      const endpoint = typeof body.endpoint === "string" ? body.endpoint : "";
-      const installationId = responseInstallationId ?? "";
-      state = removePushInstallation(state, endpoint, installationId);
-    } else if (action === "test") {
-      const env = this.notificationEnv();
-      if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
-        return json({ error: "Background delivery is not configured on this Worker." }, 503);
-      }
-      if (!state.preferences.enabled || state.subscriptions.length === 0) {
-        return json({ error: "Enable notifications on this installed app before sending a test." }, 409);
-      }
-      if (isTestNotificationCoolingDown(state, now)) {
-        return json({ error: "A test notification was already queued recently. Wait a minute before trying again." }, 429);
-      }
-      state = queueTestNotification(state, now, crypto.randomUUID());
-    } else if (action !== "reconcile") {
-      return json({ error: "Unknown notification coordination action." }, 400);
-    }
-    state = reconcileNotificationState(this.getSnapshot(), state, now);
-    state = await this.persistNotificationCoordination(state, now);
-    return this.notificationResponse(state, responseInstallationId);
   }
 
   async alarm(alarmInfo?: { retryCount: number; isRetry: boolean }): Promise<void> {
