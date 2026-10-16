@@ -1,6 +1,6 @@
 # Verification and release guide
 
-Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to production `main`. This is separate from GitHub Actions validation, which currently runs automatically for `clean-main` pushes and pull requests and can also be dispatched manually. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
+Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to production `main`. This is separate from GitHub Actions validation, which runs automatically for pushes and pull requests on both `clean-main` and `main` and can also be dispatched manually when explicitly requested. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
 
 ## Which checks matter?
 
@@ -31,7 +31,7 @@ npm run build:worker
 
 - Are file ownership and changes inside the agreed scope? Did the PR update relevant docs and `docs/FILE_INDEX.md`?
 - Did we avoid regressions to retired UI generations and notifications, and keep production deployment scoped to Cloudflare's `main` pipeline?
-- Did new selectors land in the sole `apps/web/src/app/lifeos.css` rather than another stylesheet?
+- Did new selectors land in the correct ordered layer under `apps/web/src/app/styles/`, with `apps/web/src/app/lifeos.css` remaining the single root entrypoint and no ad-hoc override stylesheet added?
 - Are live vs cached states correctly labeled? Does any source failure erase useful saved content?
 - Are offline edits, per-profile data, legacy markers/tombstones, and validation preserved?
 - Are keyboard and screen-reader semantics intact? Are iPhone input text and tap targets comfortable?
