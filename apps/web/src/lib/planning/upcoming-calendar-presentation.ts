@@ -96,15 +96,20 @@ export function upcomingConflictTime(startValue: string, endValue: string): stri
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
+function sourceLocalMinutes(value: string): number {
+  const match = value.match(/T(\d{2}):(\d{2})/);
+  if (match) return Number(match[1]) * 60 + Number(match[2]);
+  const date = new Date(value);
+  return date.getHours() * 60 + date.getMinutes();
+}
+
 export function upcomingRangePosition(
   startValue: string,
   endValue: string,
   hourHeight: number,
 ): { top: number; height: number } {
-  const start = new Date(startValue);
-  const end = new Date(endValue);
-  const startMinutes = start.getHours() * 60 + start.getMinutes();
-  const endMinutes = end.getHours() * 60 + end.getMinutes();
+  const startMinutes = sourceLocalMinutes(startValue);
+  const endMinutes = sourceLocalMinutes(endValue);
   const visibleStart = UPCOMING_START_HOUR * 60;
   const visibleEnd = UPCOMING_END_HOUR * 60;
   const clippedStart = Math.max(visibleStart, Math.min(visibleEnd, startMinutes));
