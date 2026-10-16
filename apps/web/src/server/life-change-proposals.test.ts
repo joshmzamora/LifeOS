@@ -178,16 +178,25 @@ function notificationCommand(
   intent: AtomicLifeOSIntent,
   receivedAt = RECEIVED_AT,
 ): LifeOSCommand {
+  const deliveryId = `delivery:${action}`;
   return {
-    ...command(`legacy-notification:delivery:${action}`, intent, {
-      clientId: "retired-notification-action",
-      clientKind: "lifeos_ui",
-      implementation: "legacy-test-fixture",
-    }),
+    schemaVersion: 1,
+    id: ["notification", deliveryId, receivedAt, action, "target"].join(":"),
     receivedAt,
+    input: { modality: "external" },
+    source: {
+      clientId: "lifeos-pwa-notification",
+      clientKind: "integration",
+      implementation: "pwa-notification-action",
+    },
+    intent,
     interpretation: {
       summary: `Handle ${action} from a retired notification fixture.`,
-      extracted: [],
+      extracted: [
+        { path: "notification.action", value: action },
+        { path: "workSession.id", value: "target" },
+        { path: "notification.deliveryId", value: deliveryId },
+      ],
       missing: [],
       clarifications: [],
     },
