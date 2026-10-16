@@ -1,0 +1,112 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { readSource } from "@/test/read-source";
+
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
+const sourceDirectory = fileURLToPath(new URL("../", import.meta.url));
+
+function filesUnder(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(folder, entry.name);
+    return entry.isDirectory() ? filesUnder(path) : [path];
+  });
+}
+
+function sourcePath(path: string): string {
+  return relative(sourceDirectory, path).replaceAll("\\", "/");
+}
+
+describe("LifeOS single-stylesheet contract", () => {
+  it("keeps exactly one application stylesheet and imports it from the root layout", () => {
+    const files = filesUnder(sourceDirectory);
+    expect(files.filter((path) => path.endsWith(".css")).map(sourcePath)).toEqual([
+      "app/lifeos.css",
+    ]);
+
+    const cssImports = files.filter((path) => /\.tsx?$/.test(path)).flatMap((path) => {
+      const source = readFileSync(path, "utf8");
+      return [...source.matchAll(/^\s*import\s+(?:[^\n]*?\s+from\s+)?["']([^"']+\.css)["'];?/gm)]
+        .map((match) => `${sourcePath(path)}:${match[1]}`);
+    });
+    expect(cssImports).toEqual(["app/layout.tsx:./lifeos.css"]);
+  });
+
+  it("does not read removed stylesheets in any source regression test", () => {
+    const obsoleteReads = filesUnder(sourceDirectory)
+      .filter((path) => path.endsWith(".test.ts") || path.endsWith(".test.tsx"))
+      .flatMap((path) => {
+        const source = readFileSync(path, "utf8");
+        return [...source.matchAll(/\bread\(\s*["']([^"']+[.]css)["']\s*\)/g)]
+          .filter((match) => !match[1].endsWith("/lifeos.css"))
+          .map((match) => sourcePath(path) + ": " + match[1]);
+      });
+    expect(obsoleteReads).toEqual([]);
+  });
+
+  it("defines shared page title and segmented navigation styles in lifeos.css", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain(".app-shell .lifeos-page-title {");
+    expect(css).toContain(":is(.lifeos-segmented, .settings-workspace_sectionNav, .week-view_controls) {");
+    expect(css).toContain("--lifeos-page-title-size:");
+    expect(css).toContain("--lifeos-segment-height:");
+    expect(css).toContain("env(safe-area-inset-bottom)");
+    expect(css).not.toContain(":global(");
+    expect(css).not.toMatch(/@import\s+["'][^"']+\.css/);
+  });
+
+  it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
+    const css = read("../app/lifeos.css");
+    const gym = read("./gym-surface.tsx");
+    expect(css).toContain("--lifeos-panel-border: var(--line);");
+    expect(css).toContain("--lifeos-panel-background: var(--surface);");
+    expect(css).toContain("--lifeos-panel-raised: var(--surface-raised);");
+    expect(css).toContain("--lifeos-panel-radius: 12px;");
+    expect(css).toContain("--gym-surface: var(--lifeos-panel-raised);");
+    expect(css).toContain(".week-view_calendarShell {");
+    expect(css).toContain(".settings-workspace_sectionNav {");
+    expect(gym).toContain('className="lifeos-page-title"');
+  });
+
+  it("uses shared panel and action primitives across features", () => {
+    const css = read("../app/lifeos.css");
+    const roommates = read("./roommates-view.tsx");
+    const calendarFeeds = read("./calendar-feed-settings.tsx");
+    expect(css).toContain(".lifeos-panel,");
+    expect(css).toContain(".lifeos-action {");
+    expect(css).toContain(".lifeos-field {");
+    expect(css).toContain(".lifeos-field:focus-visible");
+    expect(roommates).toContain("lifeos-panel");
+    expect(roommates).toContain("lifeos-action");
+    expect(calendarFeeds).toContain("lifeos-panel");
+    expect(calendarFeeds).toContain("lifeos-action");
+    expect(calendarFeeds).toContain('className="lifeos-field"');
+    expect(roommates).toContain('className="lifeos-field"');
+    expect(css).not.toContain("Existing component styles continue");
+  });
+
+  it("shares title styling across all seven primary destinations", () => {
+    for (const component of [
+      "roommates-view",
+      "simple-todo-view",
+      "utd-hub",
+      "upcoming-calendar-view",
+      "settings-view",
+      "lifeos-more-view",
+      "week-view-toolbar",
+    ]) {
+      expect(read(`./${component}.tsx`)).toContain('className="lifeos-page-title"');
+    }
+  });
+
+  it("shares segmented navigation between Roommates, UTD and Upcoming", () => {
+    for (const component of [
+      "roommates-view",
+      "utd-hub",
+      "upcoming-calendar-view",
+    ]) {
+      expect(read(`./${component}.tsx`)).toContain("lifeos-segmented");
+    }
+  });
+});

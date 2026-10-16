@@ -1,0 +1,29 @@
+{
+  "name": "lifeos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An AI-independent personal scheduling system.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @lifeos/web",
+    "dev:ui": "npm run dev:ui --workspace @lifeos/web",
+    "docs:index": "node scripts/update-file-index.mjs",
+    "docs:check": "node scripts/update-file-index.mjs --check",
+    "docs:test": "node --test scripts/update-file-index.test.mjs",
+    "build": "npm run build --workspace @lifeos/web",
+    "build:worker": "npm run build:worker --workspace @lifeos/web",
+    "deploy": "npm run deploy --workspace @lifeos/web",
+    "lint": "npm run lint --workspace @lifeos/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.7"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

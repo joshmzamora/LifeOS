@@ -1,0 +1,3 @@
+# LifeOS repository instructions for GitHub Copilot
+
+Start with `AGENTS.md`, `docs/AI_HANDOFF.md`, and the closest scoped `AGENTS.md`; use `docs/FILE_INDEX.md` to locate ownership. Keep the current mobile-first product contracts in `docs/CURRENT_PRODUCT_CONTRACT.md`: flat mobile To Do without dropdowns; UTD Dining cached-first; no notifications; floating mobile + only in Calendar; minimal PWA startup. All app CSS belongs in `apps/web/src/app/lifeos.css`. Never suggest Vercel or deploy automatically. GitHub Actions CI runs only on manual `workflow_dispatch`; do not say checks passed without running them. Update relevant docs with code changes, preserving local storage/schema migrations and accessibility.

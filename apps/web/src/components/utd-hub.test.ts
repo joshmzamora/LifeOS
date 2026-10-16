@@ -1,0 +1,139 @@
+import { readSource } from "@/test/read-source";
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { UtdHub } from "./utd-hub";
+
+const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
+
+// Contracts follow the current feature owners after component extraction.
+function readLifeosAppSource(): string {
+  return [
+    "./lifeos-app.tsx",
+    "./lifeos-workspace-views.tsx",
+    "./lifeos-navigation-shell.tsx",
+    "./lifeos-more-view.tsx",
+    "../lib/hooks/use-app-navigation.ts",
+  ].map(read).join("\n");
+}
+
+function readUtdCampusPanelSource(): string {
+  return [
+    "./utd-campus-panel.tsx",
+    "./utd-dining-panel.tsx",
+    "./utd-gym-panel.tsx",
+    "./utd-hours-panel.tsx",
+  ].map(read).join("\n");
+}
+
+function readGymSurfaceSource(): string {
+  return [
+    "./gym-surface.tsx",
+    "../lib/gym/use-gym-runtime.ts",
+  ].map(read).join("\n");
+}
+
+describe("UTD hub", () => {
+  it("renders three accessible tabs with Dining selected by default", () => {
+    const html = renderToStaticMarkup(createElement(UtdHub));
+    const selectedTab = html.match(/<button[^>]*aria-selected="true"[^>]*>([\s\S]*?)<\/button>/)?.[1];
+
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html).toContain('aria-label="UTD sections"');
+    expect(selectedTab).toContain("Dining");
+    expect(html).toContain('role="tabpanel"');
+  });
+
+  it("routes the current app directly to Roommates and the three-tab UTD hub", () => {
+    const page = read("../app/page.tsx");
+    const app = readLifeosAppSource();
+    const shell = read("./utd-hub.tsx");
+    const legacy = readUtdCampusPanelSource();
+
+    expect(page).toContain("<LifeOSApp />");
+    expect(app).toContain('<RoommatesView />');
+    expect(app).toContain('<UtdHub />');
+    expect(shell).not.toContain('id: "tracker", label: "Tracker"');
+    expect(shell).toContain('id: "gym", label: "Gym"');
+    expect(shell).toContain('id: "hours", label: "Hours"');
+    expect(shell).toContain('id: "dining", label: "Dining"');
+    expect(shell.match(/id: "(?:gym|hours|dining)", label:/g)).toHaveLength(3);
+    expect(shell).toContain('<UtdCampusPanel part="gym" />');
+    expect(shell).toContain('<UtdCampusPanel part={tab}');
+    expect(shell).toContain('aria-label="UTD sections"');
+    expect(shell).toContain('profileSessionStorage().getItem("lifeos.utd-scroll.v1")');
+    expect(legacy).not.toContain("TrackerDashboardV2");
+  });
+
+  it("uses live UTD endpoints and keeps a verified Dining Hall West menu fallback", () => {
+    const shell = readUtdCampusPanelSource();
+    const cache = read("../lib/integrations/utd/client-view-cache.ts");
+    expect(shell).toContain("CAMPUS_STATUS_CACHE");
+    expect(shell).toContain("DINING_STATUS_CACHE");
+    expect(shell).toContain("diningMenuCache");
+    expect(shell).toContain("readClientViewSnapshot");
+    expect(cache).toContain('url: "/api/integrations/utd/campus-status"');
+    expect(cache).toContain('url: "/api/integrations/utd/dining"');
+    expect(cache).toContain("/api/integrations/utd/dining/menu?locationId=");
+    expect(cache).toContain('export const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b"');
+    expect(shell).not.toMatch(/crowd(?:ed|ing)?\s*(?:level|score|estimate)/i);
+  });
+
+  it("shows the official weekly dining schedule with selectable days and split hours", () => {
+    const shell = readUtdCampusPanelSource();
+    expect(shell).toContain("dining?.schedule");
+    expect(shell).toContain("hours-day-strip");
+    expect(shell).toContain("item.windows.map");
+    expect(shell).toContain("Official schedule");
+  });
+
+  it("uses a real upper-lower split and opens the full workout logger", () => {
+    const shell = readUtdCampusPanelSource();
+    const gym = readGymSurfaceSource();
+    expect(shell).toContain('"upper-a"');
+    expect(shell).toContain('"lower-a"');
+    expect(shell).toContain('"upper-b"');
+    expect(shell).toContain('"lower-b"');
+    expect(shell).toContain("Upper / lower · 4 days");
+    expect(shell).toContain("recommendNextGymRoutine");
+    expect(shell).toContain("new CustomEvent(OPEN_GYM_EVENT");
+    expect(gym).toContain("detail?.routineId");
+    expect(gym).toContain("createWorkoutFromRoutine");
+    expect(shell).toContain("Facility details");
+    expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/");
+  });
+
+  it("makes hours an open-now decision surface with direct dining access", () => {
+    const shell = readUtdCampusPanelSource();
+    expect(shell).toContain('["open", "Open now"]');
+    expect(shell).toContain('className="hours-overview"');
+    expect(shell).toContain("openDiningCount");
+    expect(shell).toContain("openFacilityCount");
+    expect(shell).toContain("hours-facility-rail");
+    expect(shell).toContain("onOpenDining");
+    expect(shell).toContain("View menu");
+  });
+
+  it("supports meal counts, menu search, and dietary filters", () => {
+    const shell = readUtdCampusPanelSource();
+    const cache = read("../lib/integrations/utd/client-view-cache.ts");
+    expect(shell).toContain("Search Dining Hall West menu");
+    expect(shell).toContain("DINING_FILTERS");
+    expect(shell).toContain("Gluten-friendly");
+    expect(shell).toContain("matching dishes");
+    expect(shell).toContain('className="dhw-location-summary"');
+    expect(shell).toContain("collapsedCategories");
+    expect(shell).toContain("orderedDiningCategories");
+    expect(shell).toContain("DINING_MENU_STALE_MAX_AGE_MS");
+    expect(shell).toContain('setLoading(!saved)');
+    expect(shell).not.toContain("loadingLocations || loading");
+    expect(cache).toContain("const menu = diningMenuCache(DHW_LOCATION_ID, dallasDate())");
+    expect(shell).toContain("aria-expanded={!collapsed}");
+  });
+
+  it("keeps the five simplified destinations available in the phone navigation", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(css).not.toContain('.item[data-view="track"]');
+  });
+});

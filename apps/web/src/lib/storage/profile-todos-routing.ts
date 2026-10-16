@@ -1,0 +1,29 @@
+import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
+export const TODO_PROFILE_HEADER = "x-lifeos-profile";
+export const LEGACY_TODO_IMPORT_HEADER = "x-lifeos-import-josh-todos";
+export const TODO_SOURCE_WORKSPACE_HEADER = "x-lifeos-todo-source-workspace";
+// This is the original September 2026 shared Josh list. It has no account authentication.
+export const JOSH_SHARED_TODO_WORKSPACE = "lifeos-shared-josh-todos-v1";
+// Keep reading any previous pairing override as a recovery source until its tasks migrate.
+export const LINKED_TODO_WORKSPACE_KEY = "lifeos.todo-linked-workspace.v1";
+
+export function activeTodoWorkspaceId(storage: Pick<Storage, "getItem">, calendarWorkspaceId: string): string {
+  try {
+    const linked = storage.getItem(LINKED_TODO_WORKSPACE_KEY);
+    return linked && WORKSPACE_ID_PATTERN.test(linked) ? linked : calendarWorkspaceId;
+  } catch { return calendarWorkspaceId; }
+}
+
+export function sharedTodoWorkspaceForProfile(profile: string, sourceWorkspaceId: string): string {
+  return profile === "josh" ? JOSH_SHARED_TODO_WORKSPACE : sourceWorkspaceId;
+}
+
+/** Browser workspace is used only as a migration source for Josh; all his devices share one target. */
+export function profileTodoRoute(request: Request, live = false): { workspaceId: string; sourceWorkspaceId: string | null; importJosh: boolean } | null {
+  const url = new URL(request.url);
+  const source = live ? url.searchParams.get("workspace") : request.headers.get(WORKSPACE_HEADER);
+  const profile = live ? url.searchParams.get("profile") : request.headers.get(TODO_PROFILE_HEADER);
+  if (!source || !WORKSPACE_ID_PATTERN.test(source) || !["josh", "joel", "arav", "none"].includes(profile ?? "")) return null;
+  const workspaceId = sharedTodoWorkspaceForProfile(profile!, source);
+  return { workspaceId, sourceWorkspaceId: profile === "josh" && source !== workspaceId ? source : null, importJosh: false };
+}

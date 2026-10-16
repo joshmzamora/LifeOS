@@ -1,0 +1,163 @@
+"use client";
+
+import {
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  Link2,
+  Plus,
+  Search,
+  Trash2,
+  Unlink,
+  X,
+} from "lucide-react";
+import type {
+  ActiveGymWorkout,
+  GymExerciseDefinition,
+  GymUnit,
+} from "@/lib/gym/gym-model";
+import {
+  numberFromInput,
+  plateBreakdown,
+  roundWeight,
+} from "@/lib/gym/gym-surface-helpers";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+
+interface GymExercisePickerProps {
+  query: string;
+  exercises: GymExerciseDefinition[];
+  library: GymExerciseDefinition[];
+  onQuery(value: string): void;
+  onClose(): void;
+  onSelect(exercise: GymExerciseDefinition): void;
+  onCreate(): void;
+}
+
+export function GymExercisePicker({
+  query,
+  exercises,
+  library,
+  onQuery,
+  onClose,
+  onSelect,
+  onCreate,
+}: GymExercisePickerProps) {
+  const trimmed = query.trim();
+  const canCreate = Boolean(trimmed)
+    && !library.some((exercise) => exercise.name.toLowerCase() === trimmed.toLowerCase());
+
+  return (
+    <div className={styles.pickerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className={styles.picker} role="dialog" aria-modal="true" aria-label="Exercise library">
+        <header>
+          <strong>Add exercise</strong>
+          <button type="button" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button>
+        </header>
+        <label className={styles.search}>
+          <Search size={17} aria-hidden="true" />
+          <input autoFocus value={query} placeholder="Search exercises" onChange={(event) => onQuery(event.target.value)} />
+        </label>
+        <div className={styles.exerciseLibrary}>
+          {exercises.map((exercise) => (
+            <button type="button" key={exercise.id} onClick={() => onSelect(exercise)}>
+              <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}</small></span>
+              <Plus size={17} aria-hidden="true" />
+            </button>
+          ))}
+          {canCreate && (
+            <button type="button" className={styles.createExercise} onClick={onCreate}>
+              <span><strong>Create “{trimmed}”</strong><small>Custom exercise</small></span>
+              <Plus size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface GymExerciseActionSheetProps {
+  active: ActiveGymWorkout;
+  exerciseId: string;
+  onClose(): void;
+  onMove(exerciseId: string, direction: -1 | 1): void;
+  onToggleSuperset(exerciseId: string): void;
+  onOpenPlate(exerciseId: string): void;
+  onRemove(exerciseId: string): void;
+}
+
+export function GymExerciseActionSheet({
+  active,
+  exerciseId,
+  onClose,
+  onMove,
+  onToggleSuperset,
+  onOpenPlate,
+  onRemove,
+}: GymExerciseActionSheetProps) {
+  const index = active.exercises.findIndex((exercise) => exercise.id === exerciseId);
+  const exercise = active.exercises[index];
+  if (!exercise) return null;
+
+  return (
+    <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
+        <div className={styles.actionTitle}><strong>{exercise.name}</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
+        <div className={styles.actionList}>
+          <button type="button" disabled={index === 0} onClick={() => onMove(exercise.id, -1)}><ChevronUp size={18} /><span>Move up</span></button>
+          <button type="button" disabled={index === active.exercises.length - 1} onClick={() => onMove(exercise.id, 1)}><ChevronDown size={18} /><span>Move down</span></button>
+          <button type="button" disabled={!exercise.supersetGroup && index === active.exercises.length - 1} onClick={() => onToggleSuperset(exercise.id)}>
+            {exercise.supersetGroup ? <Unlink size={18} /> : <Link2 size={18} />}
+            <span>{exercise.supersetGroup ? "Remove superset" : "Superset with next"}</span>
+          </button>
+          <button type="button" onClick={() => onOpenPlate(exercise.id)}><Calculator size={18} /><span>Plate calculator</span></button>
+          <button type="button" className={styles.destructiveAction} onClick={() => onRemove(exercise.id)}><Trash2 size={18} /><span>Remove exercise</span></button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface GymPlateCalculatorProps {
+  value: {
+    exerciseId: string;
+    setId: string;
+    target: number;
+    bar: number;
+  };
+  unit: GymUnit;
+  onTarget(value: number): void;
+  onBar(value: number): void;
+  onClose(): void;
+  onUse(): void;
+}
+
+export function GymPlateCalculator({
+  value,
+  unit,
+  onTarget,
+  onBar,
+  onClose,
+  onUse,
+}: GymPlateCalculatorProps) {
+  const breakdown = plateBreakdown(value.target, value.bar, unit);
+  const roundedTarget = roundWeight(value.target);
+
+  return (
+    <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
+        <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
+        <div className={styles.plateFields}>
+          <label><span>Total</span><input inputMode="decimal" value={value.target} onChange={(event) => onTarget(numberFromInput(event.target.value) ?? 0)} /></label>
+          <label><span>Bar</span><input inputMode="decimal" value={value.bar} onChange={(event) => onBar(numberFromInput(event.target.value) ?? 0)} /></label>
+        </div>
+        <div className={styles.plateResult}>
+          <span>Per side</span>
+          <div>{breakdown.plates.length === 0 ? <strong>No plates</strong> : breakdown.plates.map((plate) => <strong key={plate.weight}>{plate.count}×{plate.weight}</strong>)}</div>
+          {breakdown.remainder > 0 && <small>+ {breakdown.remainder} {unit} per side unmatched</small>}
+        </div>
+        <button type="button" className={styles.useWeight} onClick={onUse}>Use {roundedTarget} {unit}</button>
+      </section>
+    </div>
+  );
+}

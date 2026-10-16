@@ -1,0 +1,130 @@
+"use client";
+
+import { BarChart3, Dumbbell, History, RotateCcw } from "lucide-react";
+import type {
+  ExerciseRecord,
+  GymExerciseDefinition,
+  GymRoutine,
+  GymState,
+  GymUnit,
+  GymWorkoutLog,
+} from "@/lib/gym/gym-model";
+import type { NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { GymHistoryView } from "@/components/gym-history-view";
+import { GymHomeView } from "@/components/gym-home-view";
+import { GymProgressView } from "@/components/gym-progress-view";
+import { GymRoutinesView } from "@/components/gym-routines-view";
+
+export type GymView = "workout" | "routines" | "history" | "progress";
+
+export const GYM_TABS: Array<{ id: GymView; label: string; icon: typeof Dumbbell }> = [
+  { id: "workout", label: "Workout", icon: Dumbbell },
+  { id: "routines", label: "Routines", icon: RotateCcw },
+  { id: "history", label: "History", icon: History },
+  { id: "progress", label: "Progress", icon: BarChart3 },
+];
+
+interface GymDashboardViewsProps {
+  view: GymView;
+  state: GymState;
+  prefs: NativeGymPrefs;
+  library: GymExerciseDefinition[];
+  records: ExerciseRecord[];
+  recentSeven: GymWorkoutLog[];
+  recentThirty: GymWorkoutLog[];
+  editingRoutineId: string | null;
+  newRoutineName: string;
+  bodyweightInput: string;
+  expandedHistoryId: string | null;
+  notificationStatus: "idle" | "granted" | "denied";
+  locationStatus: string | null;
+  locationSettingsEnabled: boolean;
+  onViewChange(view: GymView): void;
+  onStartQuickWorkout(): void;
+  onStartRoutine(routine: GymRoutine): void;
+  onRepeatWorkout(workout: GymWorkoutLog): void;
+  onEditingRoutineId(id: string | null): void;
+  onNewRoutineName(value: string): void;
+  onAddRoutine(): void;
+  onUpdateRoutine(id: string, patch: Partial<GymRoutine>): void;
+  onRemoveRoutineExercise(routineId: string, exerciseId: string): void;
+  onOpenRoutineExercisePicker(routineId: string): void;
+  onDeleteRoutine(id: string): void;
+  onExpandedHistoryId(id: string | null): void;
+  onDeleteHistory(id: string): void;
+  onSwitchUnit(unit: GymUnit): void;
+  onBodyweightInput(value: string): void;
+  onAddBodyweight(): void;
+  onToggleRestAlerts(): void;
+  onToggleKeepAwake(): void;
+  onSetCurrentGymLocation(): void;
+  onLocationRadius(radiusMeters: number): void;
+}
+
+export function GymDashboardViews(props: GymDashboardViewsProps) {
+  if (props.view === "workout") {
+    return (
+      <GymHomeView
+        state={props.state}
+        records={props.records}
+        recentSeven={props.recentSeven}
+        onViewChange={props.onViewChange}
+        onStartQuickWorkout={props.onStartQuickWorkout}
+        onStartRoutine={props.onStartRoutine}
+        onRepeatWorkout={props.onRepeatWorkout}
+      />
+    );
+  }
+
+  if (props.view === "routines") {
+    return (
+      <GymRoutinesView
+        state={props.state}
+        library={props.library}
+        editingRoutineId={props.editingRoutineId}
+        newRoutineName={props.newRoutineName}
+        onStartRoutine={props.onStartRoutine}
+        onEditingRoutineId={props.onEditingRoutineId}
+        onNewRoutineName={props.onNewRoutineName}
+        onAddRoutine={props.onAddRoutine}
+        onUpdateRoutine={props.onUpdateRoutine}
+        onRemoveRoutineExercise={props.onRemoveRoutineExercise}
+        onOpenRoutineExercisePicker={props.onOpenRoutineExercisePicker}
+        onDeleteRoutine={props.onDeleteRoutine}
+      />
+    );
+  }
+
+  if (props.view === "history") {
+    return (
+      <GymHistoryView
+        state={props.state}
+        expandedHistoryId={props.expandedHistoryId}
+        onExpandedHistoryId={props.onExpandedHistoryId}
+        onRepeatWorkout={props.onRepeatWorkout}
+        onDeleteHistory={props.onDeleteHistory}
+      />
+    );
+  }
+
+  return (
+    <GymProgressView
+      state={props.state}
+      prefs={props.prefs}
+      records={props.records}
+      recentSeven={props.recentSeven}
+      recentThirty={props.recentThirty}
+      bodyweightInput={props.bodyweightInput}
+      notificationStatus={props.notificationStatus}
+      locationStatus={props.locationStatus}
+      locationSettingsEnabled={props.locationSettingsEnabled}
+      onSwitchUnit={props.onSwitchUnit}
+      onBodyweightInput={props.onBodyweightInput}
+      onAddBodyweight={props.onAddBodyweight}
+      onToggleRestAlerts={props.onToggleRestAlerts}
+      onToggleKeepAwake={props.onToggleKeepAwake}
+      onSetCurrentGymLocation={props.onSetCurrentGymLocation}
+      onLocationRadius={props.onLocationRadius}
+    />
+  );
+}

@@ -1,0 +1,3 @@
+# Persistence and offline scope
+
+Follow root `AGENTS.md` and `docs/RUNTIME_DATA_FLOW.md`. Profile-scoped storage, workspace routing, browser cache, IndexedDB offline mutations and shared-To-Do queues are compatibility-sensitive. Read migration tests before changing any keys or identity. `shared-josh-todos` strings are legacy physical keys, NOT permission to share data across profiles. Persist optimistic operations before claiming success; preserve unacknowledged drafts and failed actions. Durable Objects are authoritative; local snapshots must not overwrite newer server revisions. Test offline, cross-profile and reconciliation cases.

@@ -1,0 +1,3 @@
+# Cloudflare Durable Object scope
+
+Follow root `AGENTS.md` and `docs/RUNTIME_DATA_FLOW.md`. This is authoritative SQLite-backed workspace state. Preserve Durable Object binding names, table compatibility, import markers, tombstones, revisions, transaction boundaries, idempotency and profile routing. Avoid destructive migrations, global mutable cross-profile state and implicit schema resets. Shared-To-Do WebSocket/live sync may never override offline unacknowledged edits. Notification delivery is retired: do not revive scheduled alarms or push endpoints. Add tests for migrations, concurrent requests and recovery before altering server state.

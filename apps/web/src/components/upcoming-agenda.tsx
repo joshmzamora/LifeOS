@@ -1,0 +1,55 @@
+"use client";
+
+import { isSameLocalDay } from "@/lib/dates/calendar";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import {
+  UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
+  upcomingCategoryLabel as categoryLabel,
+  upcomingEventStatus as eventStatus,
+  upcomingEventTime as eventTime,
+  upcomingSourceLabel as sourceLabel,
+} from "@/lib/planning/upcoming-calendar-presentation";
+import type { UpcomingModeSharedProps } from "./upcoming-calendar-mode-types";
+import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
+
+interface UpcomingAgendaProps extends UpcomingModeSharedProps {
+  days: Date[];
+  agendaByDay: UtdEventCandidate[][];
+}
+
+export function UpcomingAgenda({
+  days,
+  agendaByDay,
+  calendarEvents,
+  availabilityById,
+  weekAvailabilityLoading,
+  onSelect,
+}: UpcomingAgendaProps) {
+  return (
+    <section className={styles.agenda} aria-label="Upcoming agenda">
+      {agendaByDay.map((events, index) => events.length > 0 ? (
+        <section className={styles.agendaDay} key={days[index].toISOString()}>
+          <header data-today={isSameLocalDay(days[index], new Date())}>
+            <div><strong>{days[index].toLocaleDateString(undefined, { weekday: "long" })}</strong><span>{days[index].toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></div>
+            <small>{events.length} {events.length === 1 ? "event" : "events"}</small>
+          </header>
+          <div>
+            {events.map((event) => {
+              const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
+              return (
+                <button key={event.externalId} type="button" className={styles.agendaRow} data-priority={event.priority} onClick={() => onSelect(event)}>
+                  <span className={styles.agendaTime}>{eventTime(event)}</span>
+                  <span className={styles.agendaMain}><strong>{event.title}</strong><small>{[categoryLabel(event), event.location, sourceLabel(event)].filter(Boolean).join(" · ")}</small></span>
+                  <span className={styles.agendaAside}>
+                    {event.priority && (event.priority === "must_attend" || event.priority === "high_value") && <span className={styles.priorityPill} data-priority={event.priority}>{PRIORITY_LABELS[event.priority]}</span>}
+                    {status && <span className={styles.statusPill} data-state={status.state}>{status.label}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null)}
+    </section>
+  );
+}

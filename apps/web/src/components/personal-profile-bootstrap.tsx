@@ -1,0 +1,121 @@
+"use client";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+
+import { useEffect, useRef } from "react";
+import { requestApplyLifeChangeProposal, requestManualProposal } from "@/lib/commands/life-change-client";
+import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { getWorkspaceId } from "@/lib/storage/workspace";
+import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
+import { CalendarKindSwitcher } from "./calendar-kind-switcher";
+import { CalendarVisibilityControls } from "./calendar-visibility-controls";
+
+function seedStorageKey(workspaceId: string, profileId: string, version: number): string {
+  return `lifeos.personal-profile.seed.${workspaceId}.${profileId}.v${version}`;
+}
+
+function readSeedComplete(key: string): boolean {
+  try {
+    return profileLocalStorage().getItem(key) === "done";
+  } catch {
+    return false;
+  }
+}
+
+function writeSeedComplete(key: string): void {
+  try {
+    profileLocalStorage().setItem(key, "done");
+  } catch {
+    // Entity-title checks keep the bootstrap idempotent when local storage is unavailable.
+  }
+}
+
+export function PersonalProfileBootstrap() {
+  const running = useRef(false);
+
+  useEffect(() => {
+    // Reload other open tabs too; their repositories and in-flight writes retain their original scope.
+    const changed = (event: StorageEvent) => {
+      if (event.key === PERSONAL_PROFILE_STORAGE_KEY && event.newValue !== event.oldValue) window.location.reload();
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+
+  useEffect(() => {
+    if (running.current) return;
+
+    const profile = (() => {
+      try {
+        return resolvePersonalProfile(profileLocalStorage());
+      } catch {
+        return resolvePersonalProfile();
+      }
+    })();
+    if (!profile) return;
+
+    const workspaceId = getWorkspaceId();
+    const storageKey = seedStorageKey(workspaceId, profile.id, profile.version);
+    if (readSeedComplete(storageKey)) return;
+
+    running.current = true;
+    const repository = new WorkerLifeOSRepository();
+
+    void (async () => {
+      const snapshot = await repository.getSnapshot();
+      const existingEventsByTitle = new Map(snapshot.events.map((event) => [event.title, event]));
+      const existingEventTitles = new Set(existingEventsByTitle.keys());
+      const existingRoutineTitles = new Set(snapshot.routines.map((routine) => routine.title));
+
+      for (const event of profile.events) {
+        const existing = existingEventsByTitle.get(event.title);
+        if (existing) {
+          if (profile.id === "josh" && event.category === "UT Dallas") {
+            const proposal = await requestManualProposal(
+              { kind: "update_event", eventId: existing.id, patch: event },
+              `Sync “${event.title}” to the current ${profile.label} class schedule.`,
+              { workspaceId },
+            );
+            await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+          }
+          continue;
+        }
+        if (existingEventTitles.has(event.title)) continue;
+
+        const proposal = await requestManualProposal(
+          { kind: "create_event", event },
+          `Add “${event.title}” from the ${profile.label} profile.`,
+          { workspaceId },
+        );
+        await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+        existingEventTitles.add(event.title);
+      }
+
+      for (const routine of profile.routines) {
+        if (existingRoutineTitles.has(routine.title)) continue;
+        const proposal = await requestManualProposal(
+          { kind: "create_routine", routine },
+          `Add routine “${routine.title}” from the ${profile.label} profile.`,
+          { workspaceId },
+        );
+        await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+        existingRoutineTitles.add(routine.title);
+      }
+
+      writeSeedComplete(storageKey);
+      window.dispatchEvent(new Event("pageshow"));
+    })()
+      .catch((error) => {
+        console.warn(`LifeOS could not finish the ${profile.label} profile bootstrap.`, error);
+      })
+      .finally(() => {
+        running.current = false;
+      });
+  }, []);
+
+  return (
+    <>
+      <CalendarKindSwitcher />
+      <CalendarVisibilityControls />
+    </>
+  );
+}

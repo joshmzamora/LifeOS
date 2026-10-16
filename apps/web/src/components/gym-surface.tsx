@@ -1,0 +1,754 @@
+"use client";
+import {
+  MapPin,
+  X,
+} from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  allGymExercises,
+  createGymSet,
+  createQuickWorkout,
+  createWorkoutExercise,
+  createWorkoutFromRoutine,
+  exerciseRecords,
+  latestExercisePerformance,
+  loadGymState,
+  workoutsInLastDays,
+  type ActiveGymWorkout,
+  type GymExerciseDefinition,
+  type GymRoutine,
+  type GymSet,
+  type GymSetType,
+  type GymState,
+  type GymUnit,
+  type GymWorkoutLog,
+} from "@/lib/gym/gym-model";
+import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
+import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
+import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
+import { GymExercisePicker } from "@/components/gym-overlays";
+import {
+  convertExercise,
+  finishLog,
+  numberFromInput,
+  previousRoutineLog,
+  previousSet,
+  roundWeight,
+  setType,
+} from "@/lib/gym/gym-surface-helpers";
+import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+
+const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
+type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
+type FocusedSet = { exerciseId: string; setId: string; setIndex: number };
+type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
+type SwipeState = {
+  pointerId: number;
+  exerciseId: string;
+  setId: string;
+  setIndex: number;
+  startX: number;
+  startY: number;
+  active: boolean;
+};
+const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
+
+type GymSurfaceProps = {
+  locationSettingsEnabled?: boolean;
+  locationAutoOpenEnabled?: boolean;
+};
+
+export function GymSurface({
+  locationSettingsEnabled = true,
+  locationAutoOpenEnabled = true,
+}: GymSurfaceProps) {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<GymView>("workout");
+  const [state, setState] = useState<GymState>(loadGymState);
+  const [prefs, setPrefs] = useState<NativeGymPrefs>(loadNativeGymPrefs);
+  const [exerciseTarget, setExerciseTarget] = useState<ExerciseTarget | null>(null);
+  const [exerciseQuery, setExerciseQuery] = useState("");
+  const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
+  const [newRoutineName, setNewRoutineName] = useState("");
+  const [bodyweightInput, setBodyweightInput] = useState("");
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+  const [locationStatus, setLocationStatus] = useState<string | null>(null);
+  const [notificationStatus, setNotificationStatus] = useState<"idle" | "granted" | "denied">("idle");
+  const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
+  const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
+  const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
+  const [prToast, setPrToast] = useState<string | null>(null);
+  const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
+  const swipeRef = useRef<SwipeState | null>(null);
+  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const active = state.activeWorkout;
+  const { clock, atGym, setAtGym, refreshClock } = useGymRuntime({
+    state,
+    prefs,
+    open,
+    locationAutoOpenEnabled,
+    setState,
+    setOpen,
+    setView,
+  });
+  const library = useMemo(() => allGymExercises(state), [state]);
+  const records = useMemo(() => exerciseRecords(state.history), [state.history]);
+  const recentSeven = useMemo(() => workoutsInLastDays(state.history, 7), [state.history]);
+  const recentThirty = useMemo(() => workoutsInLastDays(state.history, 30), [state.history]);
+  const restRemaining = active?.restEndsAt ? Math.max(0, Math.ceil((active.restEndsAt - clock) / 1_000)) : 0;
+  const weightStep = state.unit === "lb" ? 5 : 2.5;
+
+  useEffect(() => {
+    if (!prToast) return;
+    const timer = window.setTimeout(() => setPrToast(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [prToast]);
+
+  const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
+    setState((current) => current.activeWorkout
+      ? { ...current, activeWorkout: change(current.activeWorkout) }
+      : current);
+  };
+
+  const switchUnit = (nextUnit: GymUnit) => {
+    setState((current) => {
+      if (current.unit === nextUnit) return current;
+      const factor = current.unit === "lb" ? 0.45359237 : 2.2046226218;
+      return {
+        ...current,
+        unit: nextUnit,
+        activeWorkout: current.activeWorkout ? {
+          ...current.activeWorkout,
+          exercises: current.activeWorkout.exercises.map((exercise) => convertExercise(exercise, factor)),
+        } : null,
+        history: current.history.map((workout) => ({
+          ...workout,
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+        })),
+        bodyweight: current.bodyweight.map((entry) => ({
+          ...entry,
+          weight: Math.round(entry.weight * factor * 10) / 10,
+        })),
+      };
+    });
+  };
+
+  const startRoutine = (routine: GymRoutine) => {
+    setState((current) => ({
+      ...current,
+      activeWorkout: createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)),
+    }));
+    setView("workout");
+    navigator.vibrate?.(45);
+  };
+
+  const startQuickWorkout = () => {
+    setState((current) => ({ ...current, activeWorkout: createQuickWorkout() }));
+    setView("workout");
+    navigator.vibrate?.(45);
+  };
+
+  const discardWorkout = () => {
+    if (!active || !window.confirm("Discard workout?")) return;
+    setState((current) => ({ ...current, activeWorkout: null }));
+  };
+
+  const completeWorkout = () => {
+    if (!active) return;
+    const log = finishLog(active);
+    setState((current) => ({
+      ...current,
+      activeWorkout: null,
+      history: [log, ...current.history],
+    }));
+    setExpandedHistoryId(log.id);
+    setView("history");
+    window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
+    navigator.vibrate?.([80, 50, 120]);
+  };
+
+  const updateSet = (exerciseId: string, setId: string, patch: Partial<GymSet>) => {
+    updateActive((workout) => ({
+      ...workout,
+      exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
+        ...exercise,
+        sets: exercise.sets.map((set) => set.id === setId ? { ...set, ...patch } : set),
+      }),
+    }));
+  };
+
+  const historicalPr = (exerciseId: string, weight: number | null, reps: number | null, type: GymSetType): string | null => {
+    if (type === "warmup" || weight === null || reps === null) return null;
+    let bestWeight = 0;
+    let bestVolume = 0;
+    for (const workout of state.history) {
+      const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
+      if (!exercise) continue;
+      for (const set of exercise.sets) {
+        if (!set.completed || setType(set) === "warmup") continue;
+        const oldWeight = set.weight ?? 0;
+        const oldReps = set.reps ?? 0;
+        bestWeight = Math.max(bestWeight, oldWeight);
+        bestVolume = Math.max(bestVolume, oldWeight * oldReps);
+      }
+    }
+    if (bestWeight <= 0) return null;
+    if (weight > bestWeight) return `Weight PR · ${weight} ${state.unit} × ${reps}`;
+    if (weight * reps > bestVolume) return `Set PR · ${weight} ${state.unit} × ${reps}`;
+    return null;
+  };
+
+  const completeSet = (exerciseId: string, setId: string, setIndex: number) => {
+    if (!active) return;
+    const exerciseIndex = active.exercises.findIndex((item) => item.id === exerciseId);
+    const exercise = active.exercises[exerciseIndex];
+    const currentSet = exercise?.sets.find((set) => set.id === setId);
+    if (!exercise || !currentSet) return;
+
+    if (currentSet.completed) {
+      updateSet(exerciseId, setId, { completed: false });
+      navigator.vibrate?.(25);
+      return;
+    }
+
+    const previous = previousSet(state.history, exercise.exerciseId, setIndex);
+    const resolvedWeight = currentSet.weight ?? previous?.weight ?? null;
+    const resolvedReps = currentSet.reps ?? previous?.reps ?? null;
+    const group = exercise.supersetGroup;
+    const hasLaterSupersetExercise = Boolean(group && active.exercises.slice(exerciseIndex + 1).some((item) => item.supersetGroup === group));
+    const message = historicalPr(exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
+
+    updateActive((workout) => ({
+      ...workout,
+      exercises: workout.exercises.map((item) => item.id !== exerciseId ? item : {
+        ...item,
+        sets: item.sets.map((set) => set.id === setId ? {
+          ...set,
+          weight: resolvedWeight,
+          reps: resolvedReps,
+          completed: true,
+        } : set),
+      }),
+      restEndsAt: hasLaterSupersetExercise ? workout.restEndsAt : Date.now() + workout.restSeconds * 1_000,
+    }));
+    refreshClock();
+    if (message) setPrToast(message);
+    navigator.vibrate?.(message ? [45, 35, 75] : 35);
+  };
+
+  const addSet = (exerciseId: string) => {
+    updateActive((workout) => ({
+      ...workout,
+      exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
+        ...exercise,
+        sets: [...exercise.sets, createGymSet(exercise.sets[exercise.sets.length - 1])],
+      }),
+    }));
+  };
+
+  const removeSet = (exerciseId: string, setId: string) => {
+    updateActive((workout) => ({
+      ...workout,
+      exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
+        ...exercise,
+        sets: exercise.sets.length <= 1 ? exercise.sets : exercise.sets.filter((set) => set.id !== setId),
+      }),
+    }));
+  };
+
+  const cycleSetType = (exerciseId: string, setId: string) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const current = exercise?.sets.find((set) => set.id === setId);
+    if (!current) return;
+    const index = SET_TYPES.indexOf(setType(current));
+    const next = SET_TYPES[(index + 1) % SET_TYPES.length];
+    updateSet(exerciseId, setId, { type: next });
+    navigator.vibrate?.(20);
+  };
+
+  const adjustWeight = (exerciseId: string, setId: string, delta: number) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const current = exercise?.sets.find((set) => set.id === setId);
+    if (!current) return;
+    updateSet(exerciseId, setId, { weight: roundWeight((current.weight ?? 0) + delta) });
+    navigator.vibrate?.(12);
+  };
+
+  const fillPrevious = (exerciseId: string, setId: string, setIndex: number) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    if (!exercise) return;
+    const previous = previousSet(state.history, exercise.exerciseId, setIndex);
+    if (!previous) return;
+    updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps });
+    window.setTimeout(() => inputRefs.current[`${setId}-reps`]?.focus(), 0);
+    navigator.vibrate?.(20);
+  };
+
+  const removeWorkoutExercise = (exerciseId: string) => {
+    updateActive((workout) => {
+      const removed = workout.exercises.find((exercise) => exercise.id === exerciseId);
+      const group = removed?.supersetGroup;
+      return {
+        ...workout,
+        exercises: workout.exercises
+          .filter((exercise) => exercise.id !== exerciseId)
+          .map((exercise) => group && exercise.supersetGroup === group ? { ...exercise, supersetGroup: undefined } : exercise),
+      };
+    });
+    setExerciseMenuId(null);
+  };
+
+  const moveExercise = (exerciseId: string, direction: -1 | 1) => {
+    updateActive((workout) => {
+      const index = workout.exercises.findIndex((exercise) => exercise.id === exerciseId);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= workout.exercises.length) return workout;
+      const exercises = [...workout.exercises];
+      [exercises[index], exercises[nextIndex]] = [exercises[nextIndex], exercises[index]];
+      return { ...workout, exercises };
+    });
+    navigator.vibrate?.(20);
+  };
+
+  const toggleSupersetWithNext = (exerciseId: string) => {
+    updateActive((workout) => {
+      const index = workout.exercises.findIndex((exercise) => exercise.id === exerciseId);
+      if (index < 0) return workout;
+      const current = workout.exercises[index];
+      const next = workout.exercises[index + 1];
+      if (current.supersetGroup) {
+        const group = current.supersetGroup;
+        return {
+          ...workout,
+          exercises: workout.exercises.map((exercise) => exercise.supersetGroup === group ? { ...exercise, supersetGroup: undefined } : exercise),
+        };
+      }
+      if (!next) return workout;
+      const groupsToClear = new Set([current.supersetGroup, next.supersetGroup].filter((value): value is string => Boolean(value)));
+      const group = `superset-${crypto.randomUUID()}`;
+      return {
+        ...workout,
+        exercises: workout.exercises.map((exercise, exerciseIndex) => {
+          if (exerciseIndex === index || exerciseIndex === index + 1) return { ...exercise, supersetGroup: group };
+          if (exercise.supersetGroup && groupsToClear.has(exercise.supersetGroup)) return { ...exercise, supersetGroup: undefined };
+          return exercise;
+        }),
+      };
+    });
+    setExerciseMenuId(null);
+    navigator.vibrate?.(30);
+  };
+
+
+
+  const openPlateCalculator = (exerciseId: string, setId: string) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const set = exercise?.sets.find((item) => item.id === setId);
+    const target = set?.weight ?? (state.unit === "lb" ? 135 : 60);
+    setPlateCalc({
+      exerciseId,
+      setId,
+      target,
+      bar: state.unit === "lb" ? 45 : 20,
+    });
+    setExerciseMenuId(null);
+  };
+
+  const openPlateForExercise = (exerciseId: string) => {
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const set = exercise?.sets.find((item) => !item.completed) ?? exercise?.sets[0];
+    if (set) openPlateCalculator(exerciseId, set.id);
+  };
+
+  const onSetPointerDown = (event: ReactPointerEvent<HTMLDivElement>, exerciseId: string, setId: string, setIndex: number) => {
+    const target = event.target as Element;
+    if (target.closest("input, button, textarea, select")) return;
+    swipeRef.current = {
+      pointerId: event.pointerId,
+      exerciseId,
+      setId,
+      setIndex,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const onSetPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe = swipeRef.current;
+    if (!swipe || swipe.pointerId !== event.pointerId) return;
+    const dx = event.clientX - swipe.startX;
+    const dy = event.clientY - swipe.startY;
+    if (!swipe.active && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) swipe.active = true;
+    if (!swipe.active) return;
+    const offset = Math.max(-92, Math.min(92, dx));
+    setSwipeOffsets((current) => ({ ...current, [swipe.setId]: offset }));
+  };
+
+  const finishSetSwipe = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe = swipeRef.current;
+    if (!swipe || swipe.pointerId !== event.pointerId) return;
+    const offset = swipeOffsets[swipe.setId] ?? 0;
+    swipeRef.current = null;
+    if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex);
+    if (offset < -62) removeSet(swipe.exerciseId, swipe.setId);
+    setSwipeOffsets((current) => ({ ...current, [swipe.setId]: 0 }));
+  };
+
+  const onSetInputKey = (event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps", lastSet: boolean) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (field === "weight") {
+      inputRefs.current[`${setId}-reps`]?.focus();
+      return;
+    }
+    completeSet(exerciseId, setId, setIndex);
+    const exercise = active?.exercises.find((item) => item.id === exerciseId);
+    const next = exercise?.sets[setIndex + 1];
+    if (next) window.setTimeout(() => inputRefs.current[`${next.id}-weight`]?.focus(), 0);
+    else if (lastSet) event.currentTarget.blur();
+  };
+
+  const openExercisePicker = (target: ExerciseTarget) => {
+    setExerciseTarget(target);
+    setExerciseQuery("");
+  };
+
+  const addExerciseToTarget = (definition: GymExerciseDefinition) => {
+    if (!exerciseTarget) return;
+    if (exerciseTarget.kind === "workout") {
+      setState((current) => {
+        if (!current.activeWorkout) return current;
+        const previous = latestExercisePerformance(current.history, definition.id);
+        return {
+          ...current,
+          activeWorkout: {
+            ...current.activeWorkout,
+            exercises: [...current.activeWorkout.exercises, createWorkoutExercise(definition, previous)],
+          },
+        };
+      });
+    } else {
+      const routineId = exerciseTarget.routineId;
+      setState((current) => ({
+        ...current,
+        routines: current.routines.map((routine) => routine.id !== routineId || routine.exerciseIds.includes(definition.id)
+          ? routine
+          : { ...routine, exerciseIds: [...routine.exerciseIds, definition.id] }),
+      }));
+    }
+    setExerciseTarget(null);
+  };
+
+  const createCustomExercise = () => {
+    const name = exerciseQuery.trim();
+    if (!name || !exerciseTarget) return;
+    const definition: GymExerciseDefinition = {
+      id: `custom-${crypto.randomUUID()}`,
+      name,
+      muscle: "Other",
+      equipment: "Other",
+    };
+    setState((current) => ({ ...current, customExercises: [...current.customExercises, definition] }));
+    addExerciseToTarget(definition);
+  };
+
+  const addRoutine = () => {
+    const name = newRoutineName.trim();
+    if (!name) return;
+    const routine: GymRoutine = {
+      id: `routine-${crypto.randomUUID()}`,
+      name,
+      exerciseIds: [],
+      restSeconds: 90,
+    };
+    setState((current) => ({ ...current, routines: [...current.routines, routine] }));
+    setEditingRoutineId(routine.id);
+    setNewRoutineName("");
+  };
+
+  const updateRoutine = (routineId: string, patch: Partial<GymRoutine>) => {
+    setState((current) => ({
+      ...current,
+      routines: current.routines.map((routine) => routine.id === routineId ? { ...routine, ...patch } : routine),
+    }));
+  };
+
+  const removeRoutineExercise = (routineId: string, exerciseId: string) => {
+    setState((current) => ({
+      ...current,
+      routines: current.routines.map((routine) => routine.id === routineId
+        ? { ...routine, exerciseIds: routine.exerciseIds.filter((id) => id !== exerciseId) }
+        : routine),
+    }));
+  };
+
+  const deleteRoutine = (routineId: string) => {
+    if (!window.confirm("Delete routine?")) return;
+    setState((current) => ({ ...current, routines: current.routines.filter((routine) => routine.id !== routineId) }));
+    setEditingRoutineId(null);
+  };
+
+  const repeatWorkout = (log: GymWorkoutLog) => {
+    const routine = log.routineId ? state.routines.find((item) => item.id === log.routineId) : undefined;
+    if (routine) {
+      startRoutine(routine);
+      return;
+    }
+    const next = createQuickWorkout();
+    next.name = log.name;
+    next.exercises = log.exercises.map((exercise) => {
+      const definition = library.find((item) => item.id === exercise.exerciseId) ?? {
+        id: exercise.exerciseId,
+        name: exercise.name,
+        muscle: "Other",
+        equipment: "Other",
+      };
+      return createWorkoutExercise(definition, exercise);
+    });
+    setState((current) => ({ ...current, activeWorkout: next }));
+    setView("workout");
+  };
+
+  const deleteHistory = (id: string) => {
+    if (!window.confirm("Delete workout?")) return;
+    setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
+  };
+
+  const addBodyweight = () => {
+    const weight = numberFromInput(bodyweightInput);
+    if (!weight || weight <= 0) return;
+    setState((current) => ({
+      ...current,
+      bodyweight: [
+        { id: `weight-${crypto.randomUUID()}`, date: new Date().toISOString(), weight },
+        ...current.bodyweight,
+      ].slice(0, 120),
+    }));
+    setBodyweightInput("");
+  };
+
+  const requestRestAlerts = async () => {
+    if (!("Notification" in window)) {
+      setNotificationStatus("denied");
+      return;
+    }
+    if (Notification.permission === "granted") {
+      setPrefs((current) => ({ ...current, restAlerts: true }));
+      setNotificationStatus("granted");
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      const granted = permission === "granted";
+      setPrefs((current) => ({ ...current, restAlerts: granted }));
+      setNotificationStatus(granted ? "granted" : "denied");
+    } catch {
+      setNotificationStatus("denied");
+    }
+  };
+
+  const setCurrentGymLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus("Location unavailable");
+      return;
+    }
+    setLocationStatus("Locating…");
+    navigator.geolocation.getCurrentPosition((position) => {
+      setState((current) => ({
+        ...current,
+        location: {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          radiusMeters: current.location?.radiusMeters ?? 180,
+          label: "My gym",
+          autoOpen: true,
+        },
+      }));
+      setAtGym(true);
+      setLocationStatus("Gym saved");
+    }, () => setLocationStatus("Location permission needed"), {
+      enableHighAccuracy: true,
+      timeout: 12_000,
+      maximumAge: 30_000,
+    });
+  };
+
+  const filteredExercises = useMemo(() => {
+    const query = exerciseQuery.trim().toLowerCase();
+    if (!query) return library;
+    return library.filter((exercise) =>
+      `${exercise.name} ${exercise.muscle} ${exercise.equipment}`.toLowerCase().includes(query));
+  }, [exerciseQuery, library]);
+
+  const onGymTabKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    const currentButton = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-gym-tab]");
+    if (!currentButton) return;
+    const currentIndex = GYM_TABS.findIndex((tab) => tab.id === currentButton.dataset.gymTab);
+    if (currentIndex < 0) return;
+    const nextIndex = event.key === "Home" ? 0
+      : event.key === "End" ? GYM_TABS.length - 1
+        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + GYM_TABS.length) % GYM_TABS.length;
+    event.preventDefault();
+    const nextTab = GYM_TABS[nextIndex];
+    setView(nextTab.id);
+    event.currentTarget.querySelector<HTMLButtonElement>(`button[data-gym-tab="${nextTab.id}"]`)?.focus();
+  };
+
+  if (!open) return null;
+
+  if (active) {
+    return (
+      <GymActiveWorkoutView
+        active={active}
+        state={state}
+        clock={clock}
+        restRemaining={restRemaining}
+        prToast={prToast}
+        library={library}
+        swipeOffsets={swipeOffsets}
+        focusedSetId={focusedSet?.setId ?? null}
+        weightStep={weightStep}
+        onClose={() => setOpen(false)}
+        onRename={(name) => updateActive((workout) => ({ ...workout, name }))}
+        onFinish={completeWorkout}
+        onDiscard={discardWorkout}
+        onOpenActions={setExerciseMenuId}
+        onPointerDown={onSetPointerDown}
+        onPointerMove={onSetPointerMove}
+        onPointerFinish={finishSetSwipe}
+        onCycleSetType={cycleSetType}
+        onFillPrevious={fillPrevious}
+        onRegisterInput={(setId, field, node) => { inputRefs.current[`${setId}-${field}`] = node; }}
+        onFocusSet={(exerciseId, setId, setIndex) => setFocusedSet({ exerciseId, setId, setIndex })}
+        onUpdateSet={updateSet}
+        onInputKey={onSetInputKey}
+        onCompleteSet={completeSet}
+        onAdjustWeight={adjustWeight}
+        onOpenPlate={openPlateCalculator}
+        onAddSet={addSet}
+        onExerciseNotes={(exerciseId, notes) => updateActive((workout) => ({
+          ...workout,
+          exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item),
+        }))}
+        onAddExercise={() => openExercisePicker({ kind: "workout" })}
+        onWorkoutNotes={(notes) => updateActive((workout) => ({ ...workout, notes }))}
+        onRestAdjust={(seconds) => updateActive((workout) => ({
+          ...workout,
+          restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) + seconds * 1_000),
+        }))}
+        onSkipRest={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}
+        exerciseTarget={Boolean(exerciseTarget)}
+        exerciseQuery={exerciseQuery}
+        filteredExercises={filteredExercises}
+        onExerciseQuery={setExerciseQuery}
+        onCloseExercisePicker={() => setExerciseTarget(null)}
+        onSelectExercise={addExerciseToTarget}
+        onCreateExercise={createCustomExercise}
+        exerciseMenuId={exerciseMenuId}
+        onCloseExerciseMenu={() => setExerciseMenuId(null)}
+        onMoveExercise={moveExercise}
+        onToggleSuperset={toggleSupersetWithNext}
+        onOpenPlateForExercise={openPlateForExercise}
+        onRemoveExercise={removeWorkoutExercise}
+        plateCalc={plateCalc}
+        onPlateTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
+        onPlateBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
+        onClosePlate={() => setPlateCalc(null)}
+        onUsePlate={() => {
+          if (!plateCalc) return;
+          updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
+          setPlateCalc(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <section className={styles.shell} aria-label="Gym">
+      <header className={styles.topBar}>
+        <div>
+          <h1 className="lifeos-page-title">{view === "workout" ? "Gym" : GYM_TABS.find((tab) => tab.id === view)?.label}</h1>
+          {view === "workout" && atGym && <span className={styles.atGym}><MapPin size={11} aria-hidden="true" />At gym</span>}
+        </div>
+        <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
+      </header>
+
+      <main className={styles.mainScroll}>
+        <GymDashboardViews
+          view={view}
+          state={state}
+          prefs={prefs}
+          library={library}
+          records={records}
+          recentSeven={recentSeven}
+          recentThirty={recentThirty}
+          editingRoutineId={editingRoutineId}
+          newRoutineName={newRoutineName}
+          bodyweightInput={bodyweightInput}
+          expandedHistoryId={expandedHistoryId}
+          notificationStatus={notificationStatus}
+          locationStatus={locationStatus}
+          locationSettingsEnabled={locationSettingsEnabled}
+          onViewChange={setView}
+          onStartQuickWorkout={startQuickWorkout}
+          onStartRoutine={startRoutine}
+          onRepeatWorkout={repeatWorkout}
+          onEditingRoutineId={setEditingRoutineId}
+          onNewRoutineName={setNewRoutineName}
+          onAddRoutine={addRoutine}
+          onUpdateRoutine={updateRoutine}
+          onRemoveRoutineExercise={removeRoutineExercise}
+          onOpenRoutineExercisePicker={(routineId) => openExercisePicker({ kind: "routine", routineId })}
+          onDeleteRoutine={deleteRoutine}
+          onExpandedHistoryId={setExpandedHistoryId}
+          onDeleteHistory={deleteHistory}
+          onSwitchUnit={switchUnit}
+          onBodyweightInput={setBodyweightInput}
+          onAddBodyweight={addBodyweight}
+          onToggleRestAlerts={() => prefs.restAlerts ? setPrefs((current) => ({ ...current, restAlerts: false })) : void requestRestAlerts()}
+          onToggleKeepAwake={() => setPrefs((current) => ({ ...current, keepAwake: !current.keepAwake }))}
+          onSetCurrentGymLocation={setCurrentGymLocation}
+          onLocationRadius={(radiusMeters) => setState((current) => current.location
+            ? { ...current, location: { ...current.location, radiusMeters } }
+            : current)}
+        />
+      </main>
+
+      <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
+        {GYM_TABS.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => setView(tab.id)}>
+              <Icon size={20} strokeWidth={view === tab.id ? 2.2 : 1.8} aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {exerciseTarget && (
+        <GymExercisePicker
+          query={exerciseQuery}
+          exercises={filteredExercises}
+          library={library}
+          onQuery={setExerciseQuery}
+          onClose={() => setExerciseTarget(null)}
+          onSelect={addExerciseToTarget}
+          onCreate={createCustomExercise}
+        />
+      )}
+    </section>
+  );
+}

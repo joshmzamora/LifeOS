@@ -1,0 +1,167 @@
+/**
+ * UTD source snapshots; daily menu cache is venue/date keyed, stale-first and independently refreshed.
+ * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
+ */
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+const STORAGE_PREFIX = "lifeos.view-cache.v1:";
+
+type CacheEntry<T> = {
+  savedAt: number;
+  value: T;
+};
+
+type FetchOptions = {
+  force?: boolean;
+  maxAgeMs: number;
+};
+
+const memoryCache = new Map<string, CacheEntry<unknown>>();
+const inFlight = new Map<string, Promise<unknown>>();
+
+export const CAMPUS_STATUS_CACHE = {
+  key: "utd-campus-status",
+  url: "/api/integrations/utd/campus-status",
+  maxAgeMs: 5 * 60_000,
+} as const;
+
+export const DINING_STATUS_CACHE = {
+  key: "utd-dining-status",
+  url: "/api/integrations/utd/dining",
+  maxAgeMs: 5 * 60_000,
+} as const;
+
+export const UPCOMING_PREVIEW_CACHE = {
+  key: "utd-upcoming-preview",
+  url: "/api/integrations/utd/events?days=60&pages=1",
+  maxAgeMs: 12 * 60 * 60_000,
+} as const;
+
+export const UPCOMING_FULL_CACHE = {
+  key: "utd-upcoming-full",
+  url: "/api/integrations/utd/events?days=60",
+  maxAgeMs: 12 * 60 * 60_000,
+} as const;
+
+export const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
+const MENU_MAX_AGE_MS = 30 * 60_000;
+// Keep a previously fetched menu for its *own* day while a fresh copy loads.
+// Never fall back to another date's dishes.
+export const DINING_MENU_STALE_MAX_AGE_MS = 24 * 60 * 60_000;
+
+function browserStorage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return profileLocalStorage();
+  } catch {
+    return null;
+  }
+}
+
+function parseEntry<T>(value: string | null): CacheEntry<T> | null {
+  if (!value) return null;
+  try {
+    const entry = JSON.parse(value) as Partial<CacheEntry<T>>;
+    return typeof entry.savedAt === "number" && entry.value !== undefined
+      ? { savedAt: entry.savedAt, value: entry.value }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readClientViewSnapshot<T>(key: string, maxAgeMs: number): T | null {
+  const memoryEntry = memoryCache.get(key) as CacheEntry<T> | undefined;
+  let entry: CacheEntry<T> | null | undefined = memoryEntry;
+  if (!entry) {
+    try {
+      entry = parseEntry<T>(browserStorage()?.getItem(`${STORAGE_PREFIX}${key}`) ?? null);
+    } catch {
+      // A storage adapter can throw on individual reads even when it is available.
+      // A cache miss must not prevent a normal network request.
+    }
+  }
+  if (!entry || Date.now() - entry.savedAt > maxAgeMs) return null;
+  memoryCache.set(key, entry);
+  return entry.value;
+}
+
+function writeClientViewSnapshot<T>(key: string, value: T): void {
+  const entry: CacheEntry<T> = { savedAt: Date.now(), value };
+  memoryCache.set(key, entry);
+  const storage = browserStorage();
+  if (!storage) return;
+  window.setTimeout(() => {
+    try {
+      storage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(entry));
+    } catch {
+      // In-memory sharing still makes tab switches instant when storage is full or unavailable.
+    }
+  }, 0);
+}
+
+export async function fetchClientViewSnapshot<T>(
+  key: string,
+  url: string,
+  { force = false, maxAgeMs }: FetchOptions,
+): Promise<T> {
+  if (!force) {
+    const cached = readClientViewSnapshot<T>(key, maxAgeMs);
+    if (cached) return cached;
+  }
+
+  const existing = inFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+
+  const request = fetch(url, { cache: force ? "no-cache" : "default" })
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`LifeOS data request failed (${response.status}).`);
+      const value = await response.json() as T;
+      writeClientViewSnapshot(key, value);
+      return value;
+    })
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
+}
+
+function dallasDate(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+export function diningMenuCache(locationId: string, date: string) {
+  return {
+    key: `utd-menu:${locationId}:${date}`,
+    url: `/api/integrations/utd/dining/menu?locationId=${encodeURIComponent(locationId)}&date=${date}`,
+    maxAgeMs: MENU_MAX_AGE_MS,
+  } as const;
+}
+
+export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all"): void {
+  if (view === "upcoming" || view === "all") {
+    void fetchClientViewSnapshot(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.url, UPCOMING_PREVIEW_CACHE)
+      .then(() => fetchClientViewSnapshot(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url, UPCOMING_FULL_CACHE))
+      .catch(() => undefined);
+  }
+
+  if (view === "gym" || view === "all") {
+    void fetchClientViewSnapshot(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.url, CAMPUS_STATUS_CACHE)
+      .catch(() => undefined);
+  }
+
+  if (view === "utd" || view === "all") {
+    // Preload today's known DHW menu in parallel. Dining status can be slow and
+    // is only needed for the open/closed label, never for obtaining the menu.
+    const menu = diningMenuCache(DHW_LOCATION_ID, dallasDate());
+    void fetchClientViewSnapshot(menu.key, menu.url, menu).catch(() => undefined);
+    void fetchClientViewSnapshot(
+      DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.url, DINING_STATUS_CACHE,
+    ).catch(() => undefined);
+  }
+}

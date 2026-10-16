@@ -1,0 +1,405 @@
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+export type GymUnit = "lb" | "kg";
+export type GymSetType = "working" | "warmup" | "drop" | "failure";
+
+export interface GymCardioMetrics {
+  durationSeconds: number | null;
+  distanceKm: number | null;
+  inclinePercent?: number | null;
+  level?: number | null;
+  calories?: number | null;
+}
+
+export interface GymExerciseDefinition {
+  id: string;
+  name: string;
+  muscle: string;
+  equipment: string;
+}
+
+export interface GymSet {
+  id: string;
+  weight: number | null;
+  reps: number | null;
+  rpe: number | null;
+  completed: boolean;
+  type?: GymSetType;
+  cardio?: GymCardioMetrics;
+}
+
+export interface GymWorkoutExercise {
+  id: string;
+  exerciseId: string;
+  name: string;
+  notes: string;
+  sets: GymSet[];
+  supersetGroup?: string;
+}
+
+export interface GymRoutine {
+  id: string;
+  name: string;
+  exerciseIds: string[];
+  restSeconds: number;
+}
+
+export interface ActiveGymWorkout {
+  id: string;
+  routineId?: string;
+  name: string;
+  startedAt: string;
+  notes: string;
+  restSeconds: number;
+  restEndsAt?: number;
+  exercises: GymWorkoutExercise[];
+}
+
+export interface GymWorkoutLog extends Omit<ActiveGymWorkout, "restEndsAt"> {
+  endedAt: string;
+}
+
+export interface BodyweightEntry {
+  id: string;
+  date: string;
+  weight: number;
+}
+
+export interface GymLocation {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  label: string;
+  autoOpen: boolean;
+}
+
+export interface GymState {
+  version: 1;
+  unit: GymUnit;
+  routines: GymRoutine[];
+  customExercises: GymExerciseDefinition[];
+  activeWorkout: ActiveGymWorkout | null;
+  history: GymWorkoutLog[];
+  bodyweight: BodyweightEntry[];
+  location: GymLocation | null;
+}
+
+export interface ExerciseRecord {
+  exerciseId: string;
+  name: string;
+  heaviestWeight: number;
+  bestSetVolume: number;
+  lastPerformedAt: string;
+}
+
+export interface GymCardioSummary {
+  completedIntervals: number;
+  durationSeconds: number;
+  distanceKm: number;
+  calories: number;
+}
+
+const STORAGE_KEY = "lifeos.gym.v1";
+
+export const EXERCISE_LIBRARY: GymExerciseDefinition[] = [
+  { id: "smith-bench", name: "Smith Bench Press", muscle: "Chest", equipment: "Smith machine" },
+  { id: "incline-db-press", name: "Incline Dumbbell Press", muscle: "Chest", equipment: "Dumbbells" },
+  { id: "pec-deck", name: "Pec Deck", muscle: "Chest", equipment: "Machine" },
+  { id: "lat-pulldown", name: "Lat Pulldown", muscle: "Back", equipment: "Cable" },
+  { id: "assisted-pullup", name: "Assisted Pull-Up", muscle: "Back", equipment: "Machine" },
+  { id: "seated-cable-row", name: "Seated Cable Row", muscle: "Back", equipment: "Cable" },
+  { id: "chest-supported-row", name: "Chest-Supported Row", muscle: "Back", equipment: "Machine" },
+  { id: "machine-shoulder-press", name: "Machine Shoulder Press", muscle: "Shoulders", equipment: "Machine" },
+  { id: "lateral-raise", name: "Lateral Raise", muscle: "Shoulders", equipment: "Dumbbells" },
+  { id: "reverse-pec-deck", name: "Reverse Pec Deck", muscle: "Shoulders", equipment: "Machine" },
+  { id: "triceps-pressdown", name: "Triceps Pressdown", muscle: "Triceps", equipment: "Cable" },
+  { id: "overhead-triceps", name: "Overhead Cable Triceps Extension", muscle: "Triceps", equipment: "Cable" },
+  { id: "db-curl", name: "Dumbbell Curl", muscle: "Biceps", equipment: "Dumbbells" },
+  { id: "hammer-curl", name: "Hammer Curl", muscle: "Biceps", equipment: "Dumbbells" },
+  { id: "smith-squat", name: "Smith Squat", muscle: "Quads", equipment: "Smith machine" },
+  { id: "leg-press", name: "Leg Press", muscle: "Quads", equipment: "Machine" },
+  { id: "bulgarian-split-squat", name: "Bulgarian Split Squat", muscle: "Quads", equipment: "Dumbbells" },
+  { id: "leg-extension", name: "Leg Extension", muscle: "Quads", equipment: "Machine" },
+  { id: "smith-rdl", name: "Smith Romanian Deadlift", muscle: "Hamstrings", equipment: "Smith machine" },
+  { id: "db-rdl", name: "Dumbbell Romanian Deadlift", muscle: "Hamstrings", equipment: "Dumbbells" },
+  { id: "seated-leg-curl", name: "Seated Leg Curl", muscle: "Hamstrings", equipment: "Machine" },
+  { id: "lying-leg-curl", name: "Lying Leg Curl", muscle: "Hamstrings", equipment: "Machine" },
+  { id: "hip-abduction", name: "Hip Abduction", muscle: "Glutes", equipment: "Machine" },
+  { id: "hip-thrust", name: "Hip Thrust", muscle: "Glutes", equipment: "Smith machine" },
+  { id: "calf-raise", name: "Calf Raise", muscle: "Calves", equipment: "Machine" },
+  { id: "cable-crunch", name: "Cable Crunch", muscle: "Core", equipment: "Cable" },
+  { id: "hanging-knee-raise", name: "Hanging Knee Raise", muscle: "Core", equipment: "Bodyweight" },
+  { id: "plank", name: "Plank", muscle: "Core", equipment: "Bodyweight" },
+  { id: "treadmill", name: "Treadmill", muscle: "Cardio", equipment: "Cardio" },
+  { id: "stair-climber", name: "Stair Climber", muscle: "Cardio", equipment: "Cardio" },
+];
+
+const DEFAULT_ROUTINES: GymRoutine[] = [
+  {
+    id: "upper-a",
+    name: "Upper A",
+    exerciseIds: ["smith-bench", "lat-pulldown", "seated-cable-row", "machine-shoulder-press", "lateral-raise", "triceps-pressdown", "db-curl"],
+    restSeconds: 90,
+  },
+  {
+    id: "lower-a",
+    name: "Lower A",
+    exerciseIds: ["smith-squat", "db-rdl", "leg-press", "seated-leg-curl", "calf-raise", "cable-crunch"],
+    restSeconds: 90,
+  },
+  {
+    id: "upper-b",
+    name: "Upper B",
+    exerciseIds: ["incline-db-press", "assisted-pullup", "chest-supported-row", "pec-deck", "lateral-raise", "hammer-curl", "overhead-triceps"],
+    restSeconds: 90,
+  },
+  {
+    id: "lower-b",
+    name: "Lower B",
+    exerciseIds: ["smith-rdl", "bulgarian-split-squat", "leg-extension", "lying-leg-curl", "hip-abduction", "calf-raise", "hanging-knee-raise"],
+    restSeconds: 90,
+  },
+];
+
+function freshId(prefix: string): string {
+  const random = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}-${random}`;
+}
+
+function blankSet(): GymSet {
+  return { id: freshId("set"), weight: null, reps: null, rpe: null, completed: false, type: "working" };
+}
+
+function defaultState(): GymState {
+  return {
+    version: 1,
+    unit: "lb",
+    routines: DEFAULT_ROUTINES.map((routine) => ({ ...routine, exerciseIds: [...routine.exerciseIds] })),
+    customExercises: [],
+    activeWorkout: null,
+    history: [],
+    bodyweight: [],
+    location: null,
+  };
+}
+
+function isGymState(value: unknown): value is GymState {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<GymState>;
+  return candidate.version === 1
+    && (candidate.unit === "lb" || candidate.unit === "kg")
+    && Array.isArray(candidate.routines)
+    && Array.isArray(candidate.customExercises)
+    && Array.isArray(candidate.history)
+    && Array.isArray(candidate.bodyweight);
+}
+
+export function loadGymState(): GymState {
+  if (typeof window === "undefined") return defaultState();
+  try {
+    const parsed = JSON.parse(profileLocalStorage().getItem(STORAGE_KEY) ?? "null") as unknown;
+    if (!isGymState(parsed)) return defaultState();
+    return {
+      ...defaultState(),
+      ...parsed,
+      routines: parsed.routines.length > 0 ? parsed.routines : DEFAULT_ROUTINES,
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+export function saveGymState(state: GymState): void {
+  if (typeof window === "undefined") return;
+  try {
+    profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Gym logging remains usable in memory if the browser temporarily denies storage.
+  }
+}
+
+export function allGymExercises(state: GymState): GymExerciseDefinition[] {
+  const seen = new Set<string>();
+  return [...EXERCISE_LIBRARY, ...state.customExercises].filter((exercise) => {
+    if (seen.has(exercise.id)) return false;
+    seen.add(exercise.id);
+    return true;
+  });
+}
+
+export function isCardioExerciseDefinition(exercise: GymExerciseDefinition): boolean {
+  return exercise.muscle.toLowerCase() === "cardio" || exercise.equipment.toLowerCase() === "cardio";
+}
+
+export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
+  const completedSets = previous?.sets.filter((set) => set.completed && set.type !== "warmup") ?? [];
+  const previousSet = completedSets[completedSets.length - 1] ?? previous?.sets[previous.sets.length - 1];
+  const firstSet = blankSet();
+  if (previousSet) {
+    firstSet.weight = previousSet.weight;
+    firstSet.reps = previousSet.reps;
+    firstSet.cardio = previousSet.cardio ? { ...previousSet.cardio } : undefined;
+  }
+  return {
+    id: freshId("exercise"),
+    exerciseId: exercise.id,
+    name: exercise.name,
+    notes: previous?.notes ?? "",
+    sets: [firstSet],
+  };
+}
+
+export function createWorkoutFromRoutine(
+  routine: GymRoutine,
+  state: GymState,
+  previousLog?: GymWorkoutLog,
+): ActiveGymWorkout {
+  const library = allGymExercises(state);
+  const exercises = routine.exerciseIds
+    .map((id) => library.find((exercise) => exercise.id === id))
+    .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise))
+    .map((exercise) => createWorkoutExercise(
+      exercise,
+      previousLog?.exercises.find((item) => item.exerciseId === exercise.id),
+    ));
+  return {
+    id: freshId("workout"),
+    routineId: routine.id,
+    name: routine.name,
+    startedAt: new Date().toISOString(),
+    notes: "",
+    restSeconds: routine.restSeconds,
+    exercises,
+  };
+}
+
+export function createQuickWorkout(): ActiveGymWorkout {
+  return {
+    id: freshId("workout"),
+    name: "Quick workout",
+    startedAt: new Date().toISOString(),
+    notes: "",
+    restSeconds: 90,
+    exercises: [],
+  };
+}
+
+export function createGymSet(previous?: GymSet): GymSet {
+  return {
+    ...blankSet(),
+    weight: previous?.weight ?? null,
+    reps: previous?.reps ?? null,
+    cardio: previous?.cardio ? { ...previous.cardio } : undefined,
+  };
+}
+
+export function workoutVolume(workout: Pick<ActiveGymWorkout, "exercises">): number {
+  return workout.exercises.reduce((total, exercise) => total + exercise.sets.reduce((setTotal, set) => {
+    if (!set.completed || set.type === "warmup" || !set.weight || !set.reps) return setTotal;
+    return setTotal + set.weight * set.reps;
+  }, 0), 0);
+}
+
+export function completedSetCount(workout: Pick<ActiveGymWorkout, "exercises">): number {
+  return workout.exercises.reduce(
+    (total, exercise) => total + exercise.sets.filter((set) => set.completed).length,
+    0,
+  );
+}
+
+export function workoutCardioSummary(workout: Pick<ActiveGymWorkout, "exercises">): GymCardioSummary {
+  let completedIntervals = 0;
+  let durationSeconds = 0;
+  let distanceKm = 0;
+  let calories = 0;
+  for (const exercise of workout.exercises) {
+    for (const set of exercise.sets) {
+      if (!set.completed || !set.cardio) continue;
+      completedIntervals += 1;
+      durationSeconds += Math.max(0, set.cardio.durationSeconds ?? 0);
+      distanceKm += Math.max(0, set.cardio.distanceKm ?? 0);
+      calories += Math.max(0, set.cardio.calories ?? 0);
+    }
+  }
+  return {
+    completedIntervals,
+    durationSeconds,
+    distanceKm: Math.round(distanceKm * 1_000) / 1_000,
+    calories: Math.round(calories),
+  };
+}
+
+export function workoutDurationMinutes(workout: GymWorkoutLog | ActiveGymWorkout, now = Date.now()): number {
+  const start = Date.parse(workout.startedAt);
+  const end = "endedAt" in workout ? Date.parse(workout.endedAt) : now;
+  return Math.max(0, Math.round((end - start) / 60_000));
+}
+
+export function exerciseRecords(history: GymWorkoutLog[]): ExerciseRecord[] {
+  const records = new Map<string, ExerciseRecord>();
+  for (const workout of history) {
+    for (const exercise of workout.exercises) {
+      const existing = records.get(exercise.exerciseId) ?? {
+        exerciseId: exercise.exerciseId,
+        name: exercise.name,
+        heaviestWeight: 0,
+        bestSetVolume: 0,
+        lastPerformedAt: workout.endedAt,
+      };
+      for (const set of exercise.sets) {
+        if (!set.completed || set.type === "warmup") continue;
+        const weight = set.weight ?? 0;
+        const reps = set.reps ?? 0;
+        existing.heaviestWeight = Math.max(existing.heaviestWeight, weight);
+        existing.bestSetVolume = Math.max(existing.bestSetVolume, weight * reps);
+      }
+      if (Date.parse(workout.endedAt) > Date.parse(existing.lastPerformedAt)) {
+        existing.lastPerformedAt = workout.endedAt;
+      }
+      records.set(exercise.exerciseId, existing);
+    }
+  }
+  return [...records.values()].sort((left, right) => right.heaviestWeight - left.heaviestWeight || left.name.localeCompare(right.name));
+}
+
+export function latestExercisePerformance(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise | undefined {
+  for (const workout of history) {
+    const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
+    if (exercise) return exercise;
+  }
+  return undefined;
+}
+
+export function workoutsInLastDays(history: GymWorkoutLog[], days: number): GymWorkoutLog[] {
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  return history.filter((workout) => Date.parse(workout.endedAt) >= cutoff);
+}
+
+export function distanceMeters(
+  first: Pick<GeolocationCoordinates, "latitude" | "longitude">,
+  second: Pick<GeolocationCoordinates, "latitude" | "longitude">,
+): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const earthRadius = 6_371_000;
+  const lat1 = radians(first.latitude);
+  const lat2 = radians(second.latitude);
+  const deltaLat = radians(second.latitude - first.latitude);
+  const deltaLon = radians(second.longitude - first.longitude);
+  const a = Math.sin(deltaLat / 2) ** 2
+    + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2;
+  return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function formatWorkoutDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+}
+
+export function formatGymDate(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: new Date(value).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  }).format(new Date(value));
+}

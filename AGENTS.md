@@ -1,0 +1,124 @@
+# LifeOS agent workflow
+
+**Every AI session starts here.** Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For bugs, follow `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence changes, `docs/STATE_COMPATIBILITY.md`; for verification/release, `docs/VALIDATION_AND_RELEASE.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
+
+**Do not manually initiate deployments or GitHub workflows unless explicitly requested.** GitHub Actions CI is manual-only (`workflow_dispatch`). Independently, Cloudflare Workers Builds is connected to this repository and automatically builds/deploys `main` on successful pushes. Verify the commit's **Workers Builds: lifeos** check and the live site before claiming a version is published; do not claim local tests were run when they were not.
+
+Agent entrypoints: root `CLAUDE.md` imports this for Claude, `GEMINI.md` links here, and `.github/copilot-instructions.md` links here for Copilot. AI tools vary in whether they auto-read these files; explicitly open them at session start.
+
+This file is the persistent working contract for Codex and other coding agents in this repository. The goal is high-quality changes with minimal repeated context, tool calls, and implementation churn.
+
+## Default operating mode
+
+- Prefer one coherent investigation and implementation pass over many micro-iterations.
+- Keep scope tied to the user's requested outcome. Do not opportunistically refactor unrelated surfaces.
+- Treat "keep fixing bugs" or similar broad follow-ups as one bounded regression pass over the surfaces affected by the current change.
+- Preserve quality: efficiency comes from batching and better diagnosis, not from skipping necessary reasoning or validation.
+
+## Before editing
+
+- Read only the files needed to understand the requested surface and its direct dependencies.
+- For behavioral bugs, reproduce or trace the failing path before changing code. Follow the event/state/data flow until there is a concrete root-cause hypothesis.
+- For visual/CSS work, identify the canonical owner of the affected styles and inspect relevant import/cascade order before editing.
+- Do not create a new override/refinement stylesheet when an existing canonical owner can express the change.
+- If a deployed/PWA issue is reported after a fix, verify that the browser is actually serving the expected revision before making another code change. Check service-worker/cache/version mismatch as a delivery problem, not automatically as an application bug.
+
+## Implementation
+
+- Batch logically related edits in the working tree. Do not commit intermediate attempts, partial fixes, wiring steps, or cache-refresh-only stages unless they are independently valuable changes.
+- Aim for 1-3 logical commits per user goal. A single UI improvement should not become a chain of tiny "polish", "wire", "load", or "refresh" commits.
+- Prefer fixing the canonical implementation over adding another compatibility shim or CSS layer.
+- Remove obsolete ownership/override code when the new fix makes it unnecessary, but avoid broad cleanup unrelated to the task.
+- For a bug, fix the root cause before polishing symptoms around it.
+- Do not repeatedly reread or re-search files already understood unless new evidence invalidates the current diagnosis.
+
+## CSS ownership
+
+**There is exactly one stylesheet**: `apps/web/src/app/lifeos.css`, imported once from
+`apps/web/src/app/layout.tsx`. It owns the entire application: foundation and
+theme tokens, desktop and iPhone/iPad shells, navigation, and feature presentation.
+
+- Use `.lifeos-page-title` for primary destination headings and
+  `.lifeos-segmented` for tab/segmented control surfaces; adjust the shared
+  `--lifeos-page-title-*` and `--lifeos-segment-*` tokens to change them
+  consistently throughout the application.
+- Use `.lifeos-panel`, `.lifeos-action`, and `.lifeos-field` for reusable
+  panel, button, and input presentation. Their tokens come from the same theme
+  as Calendar, Gym, Settings, and the rest of the product. Do not recreate
+  these visual declarations in each component.
+- Keep feature-specific **layout/geometry** rules in the relevant named section
+  *within the same file*. Avoid duplicating typography, border, fill, and selected
+  state declarations already covered by shared primitives.
+- `apps/web/src/components/lifeos-style-classes.ts` contains the TypeScript
+  mappings for existing namespaced component classes. It is not a stylesheet.
+  New shared presentation should generally use clear semantic class names
+  instead of creating new CSS-module-style mappings.
+- Do not create `*.module.css`, per-page CSS files, `@import` chains,
+  CSS-in-JS substitutes, or new global override stacks. Never resurrect
+  `globals.css`, `shared-presentation.css`, `mobile-first.css`,
+  `desktop-web.css`, `desktop-calendar-outlook-final.css`, or
+  `dark-theme.css` as independent files.
+- Keep responsive and reduced-transparency/reduced-motion behavior; don't
+  flatten functional calendar, gym, or task layout merely to share appearance.
+- Update the single-stylesheet contract test when adjusting shared primitives.
+
+## Live product surface
+
+The current top-level views are `week`, `upcoming`, `todo`, `roommates`, `utd`, `more`, and `settings`.
+
+Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-bridge, alternate mobile-navigation, or backup UI generations unless the product explicitly chooses to restore one. If a new feature replaces an existing surface, remove the old owner and its contract tests/styles in the same change instead of leaving parallel implementations.
+
+## To Do architecture
+
+Keep To Do changes in the layer that owns the behavior:
+
+- `apps/web/src/components/simple-todo-view.tsx`: presentation and interaction state only. Do not add persistence-format parsing or sorting rules here.
+- `apps/web/src/components/todo-task-composer.tsx`: one shared add bar, drafts keyed by destination list, Enter/Shift+Enter, and submission feedback. Keep draft state through tab and list changes; do not repeat a composer or keyboard hints under each group.
+- `apps/web/src/lib/todos/todo-draft.ts`: multiline title validation and sequential local queueing. After a partial failure, retain only the unsaved suffix so retry cannot duplicate acknowledged tasks.
+- `apps/web/src/lib/todos/simple-todo-model.ts`: canonical task-list metadata, Personal/Class classification, ordering, and due-state rules.
+- `apps/web/src/lib/todos/simple-todo-persistence.ts`: local UI preferences, custom classes, and the pre-shared-To-Do browser migration format.
+- `apps/web/src/lib/todos/todo-local-store.ts`: profile-scoped offline queue, snapshot cache, and import markers. Physical legacy key names stay stable here.
+- `apps/web/src/lib/todos/use-simple-todo-task-creation.ts`: task creation plus migration from the old simple-To-Do browser state.
+- `apps/web/src/lib/hooks/use-shared-todos.ts`: synchronization orchestration and live updates. Josh uses the original known shared task workspace on all devices (intentionally without login); other profiles remain isolated. The server restores newer per-device Josh lists before accepting a shared read/write. Browser storage must be resolved lazily, never during React render.
+- `apps/web/src/lib/storage/shared-todos.ts`: validated shared-operation format and deterministic projection of operations onto task snapshots.
+- `apps/web/src/worker/lifeos-user-with-shared-todos.ts`: authoritative Durable Object persistence, tombstones, WebSocket fan-out, and one-time legacy Josh-list recovery.
+
+Important compatibility rules:
+
+- Tasks without a list marker remain Personal for backward compatibility.
+- Named personal lists use `personal:<encoded name>` markers. Recover populated list names from synced tasks; empty list preferences stay profile-scoped. Do not change existing Personal or academic markers.
+- Unknown list markers must not be silently reassigned to Personal.
+- The physical browser keys containing `shared-josh-todos` are legacy key names and must remain stable unless a deliberate storage migration is added.
+- Profile switches reload the app, so a mounted shared-To-Do hook intentionally keeps one fixed profile/workspace scope.
+- Legacy Josh-list recovery is best-effort. Recovery failure must never block reads or writes to the current Personal list.
+- The removed `TodoView`, `TodoSurface`, Today task-list stack, and `PlanDaySheet` are obsolete generations. Do not recreate or route new work through them.
+
+## Validation
+
+- Turn the request into a small acceptance matrix before implementation: relevant views/surfaces, themes, breakpoints, and critical interactions.
+- Run focused tests/checks for the affected area while developing. Run broader checks once at the end when the size or risk of the change warrants them.
+- For UI work, perform one integrated browser verification pass after the batched implementation rather than a browser roundtrip after every declaration.
+- If the first implementation appears not to work in a deployed build, verify revision/cache/service-worker state before editing the implementation again.
+- Add or update regression tests for the root cause and important contracts, not for every intermediate implementation step.
+
+## PWA and cache discipline
+
+- Treat service-worker/cache invalidation separately from feature logic.
+- Do not bump cache/version identifiers repeatedly during one task. Make the implementation stable first, then perform the required final cache/version update once.
+- When debugging production-only behavior, distinguish "wrong code served" from "current code is wrong" before patching.
+
+## Documentation maintenance
+
+Maintain `docs/FILE_INDEX.md` for newly **staged** or moved files (`git add` first; then `npm run docs:index`, review provisional descriptions, `npm run docs:check`; use `npm run docs:test` when changing the index generator). The index uses Git-tracked paths only, not scratch files. Add small module comments explaining non-obvious contracts, not repetitive syntax. Update `docs/CURRENT_PRODUCT_CONTRACT.md` for UX changes and `docs/RUNTIME_DATA_FLOW.md` for storage, network or scheduling changes. Old research docs do not authorize restoring retired features. See `docs/DOCUMENTATION_MAINTENANCE.md`.
+
+## Completion
+
+Before finishing a task:
+
+1. Review the final diff as one coherent change.
+2. Confirm the acceptance matrix is satisfied.
+3. Confirm there are no accidental unrelated edits.
+4. Commit the completed logical change(s), not the agent's investigation history.
+5. Report remaining uncertainty only when it is real and actionable.
+
+When a task is genuinely tiny, keep this process tiny too. Do not create process overhead for a one-line, low-risk fix.

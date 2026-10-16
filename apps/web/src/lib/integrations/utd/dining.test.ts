@@ -1,0 +1,228 @@
+import { describe, expect, it } from "vitest";
+import {
+  dineOnCampusMenuUrl,
+  mergeDiningMenuPeriods,
+  mergeUtdDiningLocations,
+  normalizeDineOnCampusLocations,
+  normalizeDineOnCampusMenu,
+  officialUtdDiningScheduleFallback,
+  parseUtdDiningOpenNow,
+  parseUtdDiningSchedule,
+  preferredDiningMenuPeriodId,
+} from "./dining";
+
+const HTML = `
+<h3>Now Open</h3>
+<table>
+  <tr><th>Location</th><th></th><th>Hours</th></tr>
+  <tr><td>Student Union (SU)</td><td>Chick-Fil-A</td><td>9:00 a.m.</td><td>-</td><td>3:00 p.m.</td></tr>
+  <tr><td></td><td>Starbucks *** <span>Delivery robot orders available.</span></td><td>8:00 a.m.</td><td>-</td><td>3:00 p.m.</td></tr>
+  <tr><td>Andromeda Hall (RHA)</td><td>Dining Hall West ** <span>Boost mobile orders available.</span></td><td>11:00 a.m.</td><td>-</td><td>2:00 p.m. Closing Soon</td></tr>
+</table>
+<h3>Full Schedule</h3>
+`;
+
+const FULL_SCHEDULE_HTML = `
+<div class="accordion_three_hold" id="saturday">
+  <h4><span id="link_saturday">Saturday, Aug&#160;29</span></h4>
+  <div><table summary="Saturday Schedule">
+    <tr><th>Location</th><th></th><th colspan="3">Hours</th></tr>
+    <tr><td>Activity Center Bookstore &#040;<a>ACB</a>&#041;</td><td>Bookstore Coffee Shop</td><td colspan="3"><em>closed</em></td></tr>
+    <tr><td>Andromeda Hall &#040;<a>RHA</a>&#041;</td><td>Comet Pi</td><td>3:00 p.m.</td><td>&#045;</td><td>10:00 p.m.</td></tr>
+    <tr><td>&#160;</td><td>Dining Hall West</td><td>10:30 a.m.</td><td>&#045;</td><td>3:00 p.m.</td></tr>
+    <tr><td>&#160;</td><td>&#160;</td><td>4:30 p.m.</td><td>&#045;</td><td>7:30 p.m.</td></tr>
+    <tr><td>&#160;</td><td>The Market</td><td>3:00 p.m.</td><td>&#045;</td><td>10:00 p.m.</td></tr>
+    <tr><td>Student Union &#040;<a>SU</a>&#041;</td><td>Kalachandji&#8217;s Express</td><td colspan="3"><em>closed</em></td></tr>
+  </table></div>
+</div>
+<div class="accordion_three_hold" id="sunday">
+  <h4><span id="link_sunday">Sunday, Aug&#160;30</span></h4>
+  <div><table summary="Sunday Schedule">
+    <tr><th>Location</th><th></th><th colspan="3">Hours</th></tr>
+    <tr><td>Andromeda Hall &#040;<a>RHA</a>&#041;</td><td>Dining Hall West</td><td>10:30 a.m.</td><td>&#045;</td><td>7:30 p.m.</td></tr>
+  </table></div>
+</div>
+`;
+
+const DINE_ON_CAMPUS = {
+  status: "success",
+  records: 2,
+  locations: [
+    {
+      id: "5b50c589f3eeb609b36a87eb",
+      name: "Comet Pi - The Market DHW",
+      open: true,
+      status: { label: "open", message: "Open until 8:00 PM", color: "green" },
+      address: { metadata: "Dining Hall West" },
+    },
+    {
+      id: "market-su",
+      name: "The Market",
+      open: false,
+      status: { label: "closed", message: "Closed until 10:00 AM", color: "red" },
+      address: { metadata: "Student Union" },
+    },
+  ],
+};
+
+const MENU = {
+  status: "success",
+  menu: {
+    periods: {
+      id: "every-day",
+      name: "Every Day",
+      categories: [
+        {
+          id: "pizza",
+          name: "Pizza",
+          items: [
+            {
+              id: "cheese",
+              name: "Cheese Pizza",
+              desc: "Whole-milk mozzarella and tomato sauce",
+              calories: "290",
+              filters: [{ name: "Vegetarian" }],
+            },
+          ],
+        },
+      ],
+    },
+  },
+};
+
+describe("UTD dining parser", () => {
+  it("extracts open venues and carries a location across grouped rows", () => {
+    const venues = parseUtdDiningOpenNow(HTML);
+    expect(venues).toHaveLength(3);
+    expect(venues[1]).toMatchObject({
+      area: "Student Union (SU)",
+      venue: "Starbucks",
+      deliveryRobot: true,
+      sourceIds: ["utd-auxiliary"],
+    });
+  });
+
+  it("preserves ordering and closing-soon signals", () => {
+    const venues = parseUtdDiningOpenNow(HTML);
+    expect(venues[2]).toMatchObject({
+      venue: "Dining Hall West",
+      boost: true,
+      closingSoon: true,
+    });
+  });
+
+  it("extracts daily schedules with closed venues and split service windows", () => {
+    const schedules = parseUtdDiningSchedule(FULL_SCHEDULE_HTML);
+    expect(schedules).toHaveLength(2);
+    expect(schedules[0]).toMatchObject({ id: "saturday", label: "Saturday, Aug 29" });
+    expect(schedules[0].items[0]).toEqual({
+      area: "Activity Center Bookstore (ACB)",
+      venue: "Bookstore Coffee Shop",
+      windows: [],
+      closed: true,
+    });
+    expect(schedules[0].items[2]).toEqual({
+      area: "Andromeda Hall (RHA)",
+      venue: "Dining Hall West",
+      windows: ["10:30 a.m. – 3:00 p.m.", "4:30 p.m. – 7:30 p.m."],
+      closed: false,
+    });
+    expect(schedules[0].items[4].venue).toBe("Kalachandji’s Express");
+    expect(schedules[1].items[0].area).toBe("Andromeda Hall (RHA)");
+  });
+
+  it("keeps an official dated schedule available when the UTD certificate chain is rejected upstream", () => {
+    const schedules = officialUtdDiningScheduleFallback(new Date("2026-08-29T17:00:00Z"));
+    expect(schedules).toHaveLength(7);
+    expect(schedules.every((day) => day.items.length === 21)).toBe(true);
+    expect(schedules[0]).toMatchObject({ id: "saturday", label: "Saturday, Aug 29" });
+    expect(schedules[0].items.find((item) => item.venue === "Dining Hall West")).toEqual({
+      area: "Andromeda Hall (RHA)",
+      venue: "Dining Hall West",
+      windows: ["10:30 a.m. – 3:00 p.m.", "4:30 p.m. – 7:30 p.m."],
+      closed: false,
+    });
+  });
+
+  it("normalizes live Dine On Campus location status and menu links", () => {
+    const locations = normalizeDineOnCampusLocations(DINE_ON_CAMPUS, "2026-08-11");
+    expect(locations).toHaveLength(2);
+    expect(locations[0]).toMatchObject({
+      id: "5b50c589f3eeb609b36a87eb",
+      venue: "Comet Pi - The Market DHW",
+      area: "Dining Hall West",
+      open: true,
+      hours: "Open until 8:00 PM",
+      sourceIds: ["dine-on-campus"],
+      menuUrl: "https://dineoncampus.com/utdallasdining/whats-on-the-menu/comet-pi-the-market-dhw/2026-08-11/every-day",
+    });
+    expect(locations[1].open).toBe(false);
+  });
+
+  it("builds the exact Dine On Campus route shape for a location and date", () => {
+    expect(dineOnCampusMenuUrl("Comet Pi - The Market DHW", "2026-08-11"))
+      .toBe("https://dineoncampus.com/utdallasdining/whats-on-the-menu/comet-pi-the-market-dhw/2026-08-11/every-day");
+  });
+
+  it("merges duplicate locations while retaining source-specific capabilities", () => {
+    const auxiliary = parseUtdDiningOpenNow(HTML);
+    const dine = normalizeDineOnCampusLocations({
+      status: "success",
+      locations: [{
+        id: "starbucks-su",
+        name: "Starbucks",
+        open: true,
+        status: { label: "open", message: "Open until 3:00 PM" },
+        address: { metadata: "Student Union (SU)" },
+      }],
+    }, "2026-08-11");
+    const merged = mergeUtdDiningLocations(auxiliary, dine);
+    const starbucks = merged.find((item) => item.venue === "Starbucks");
+    expect(starbucks).toMatchObject({
+      id: "starbucks-su",
+      hours: "Open until 3:00 PM",
+      deliveryRobot: true,
+    });
+    expect(starbucks?.sourceIds).toEqual(expect.arrayContaining(["utd-auxiliary", "dine-on-campus"]));
+  });
+
+  it("normalizes Dine On Campus period/category/item menu data", () => {
+    const periods = normalizeDineOnCampusMenu(MENU);
+    expect(periods).toHaveLength(1);
+    expect(periods[0]).toMatchObject({
+      id: "every-day",
+      name: "Every Day",
+      categories: [{
+        id: "pizza",
+        name: "Pizza",
+        items: [{
+          id: "cheese",
+          name: "Cheese Pizza",
+          calories: "290",
+          labels: ["Vegetarian"],
+        }],
+      }],
+    });
+  });
+
+  it("merges menu period details without duplicating repeated items", () => {
+    const first = normalizeDineOnCampusMenu(MENU);
+    const second = normalizeDineOnCampusMenu(MENU);
+    const merged = mergeDiningMenuPeriods(first, second);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].categories[0].items).toHaveLength(1);
+  });
+
+  it("selects the current Dallas meal period instead of always showing breakfast", () => {
+    const periods = ["Breakfast", "Lunch", "Dinner"].map((name) => ({
+      id: name.toLowerCase(),
+      name,
+      categories: [],
+    }));
+
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-04", new Date("2026-09-04T14:00:00Z"))).toBe("breakfast");
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-04", new Date("2026-09-04T17:30:00Z"))).toBe("lunch");
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-04", new Date("2026-09-04T23:35:00Z"))).toBe("dinner");
+    expect(preferredDiningMenuPeriodId(periods, "2026-09-05", new Date("2026-09-04T23:35:00Z"))).toBe("breakfast");
+  });
+});

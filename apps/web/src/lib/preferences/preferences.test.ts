@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_PREFERENCES,
+  loadPreferences,
+  normalizePreferences,
+  planningDayHours,
+  planningRulesForPreferences,
+  PREFERENCES_STORAGE_KEY,
+  savePreferences,
+} from "./preferences";
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, next: string) => { values.set(key, next); },
+  };
+}
+
+describe("LifeOS preferences", () => {
+  it("normalizes invalid persisted values back to stable defaults", () => {
+    expect(normalizePreferences({
+      weekStartsOn: 4,
+      planningDayStart: "99:00",
+      planningDayEnd: "later",
+      timeFormat: "military",
+    })).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("starts full weeks on Sunday by default", () => {
+    expect(DEFAULT_PREFERENCES.weekStartsOn).toBe(0);
+  });
+
+  it("migrates an existing Monday-start calendar to Sunday once", () => {
+    const storage = memoryStorage({
+      [PREFERENCES_STORAGE_KEY]: JSON.stringify({
+        ...DEFAULT_PREFERENCES,
+        weekStartsOn: 1,
+      }),
+    });
+
+    expect(loadPreferences(storage).weekStartsOn).toBe(0);
+
+    const mondayPreferences = { ...DEFAULT_PREFERENCES, weekStartsOn: 1 as const };
+    savePreferences(storage, mondayPreferences);
+    expect(loadPreferences(storage)).toEqual(mondayPreferences);
+  });
+
+  it("does not re-run the Sunday migration over an explicitly saved Monday preference", () => {
+    const storage = memoryStorage();
+    const mondayPreferences = { ...DEFAULT_PREFERENCES, weekStartsOn: 1 as const };
+
+    savePreferences(storage, mondayPreferences);
+
+    expect(loadPreferences(storage)).toEqual(mondayPreferences);
+  });
+
+  it("preserves loaded preferences when the migration marker cannot be read", () => {
+    const preferences = {
+      ...DEFAULT_PREFERENCES,
+      weekStartsOn: 1 as const,
+      planningDayStart: "06:30",
+    };
+    const storage = {
+      getItem: (key: string) => {
+        if (key === PREFERENCES_STORAGE_KEY) return JSON.stringify(preferences);
+        throw new Error("marker read blocked");
+      },
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+
+    expect(loadPreferences(storage)).toEqual(preferences);
+  });
+
+  it("round-trips editable calendar preferences through storage", () => {
+    const storage = memoryStorage();
+    const preferences = {
+      weekStartsOn: 0 as const,
+      planningDayStart: "06:30",
+      planningDayEnd: "23:15",
+      timeFormat: "24-hour" as const,
+    };
+
+    savePreferences(storage, preferences);
+    expect(loadPreferences(storage)).toEqual(preferences);
+  });
+
+  it("falls back to defaults when preference storage cannot be read", () => {
+    const storage = {
+      getItem: () => { throw new Error("storage blocked"); },
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+
+    expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("keeps preferences usable when persistence writes are blocked", () => {
+    const preferences = {
+      weekStartsOn: 1 as const,
+      planningDayStart: "06:30",
+      planningDayEnd: "23:15",
+      timeFormat: "24-hour" as const,
+    };
+    const storage = {
+      getItem: (key: string) => key === PREFERENCES_STORAGE_KEY ? JSON.stringify(preferences) : "true",
+      setItem: () => { throw new Error("storage blocked"); },
+    };
+
+    expect(() => savePreferences(storage, preferences)).not.toThrow();
+    expect(loadPreferences(storage)).toEqual(preferences);
+  });
+
+  it("maps planning-day preferences to scheduler rules", () => {
+    const preferences = { ...DEFAULT_PREFERENCES, planningDayStart: "08:15", planningDayEnd: "17:45" };
+    expect(planningRulesForPreferences(preferences)).toEqual({
+      dayStartsAt: "08:15",
+      dayEndsAt: "17:45",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    });
+    expect(planningDayHours(preferences)).toBe(9.5);
+  });
+
+  it("supports planning windows that cross midnight", () => {
+    expect(planningDayHours({
+      ...DEFAULT_PREFERENCES,
+      planningDayStart: "22:00",
+      planningDayEnd: "06:00",
+    })).toBe(8);
+  });
+});
