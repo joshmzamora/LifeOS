@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { releaseProfilePushSubscription } from "@/lib/notifications/notification-client";
 import {
   resolvePersonalProfile,
   setPersonalProfileOverride,
@@ -21,6 +20,13 @@ export interface CalendarFeedStatus {
   token?: string;
   profileLabel?: string;
   updatedAt?: string;
+}
+
+async function releaseLegacyPushSubscription(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (subscription) await subscription.unsubscribe().catch(() => false);
 }
 
 export const PROFILES: Array<{ id: ProfileId; label: string; initial: string }> = [
@@ -168,7 +174,7 @@ export function useMobileProfilesSurface() {
     try {
       rememberCurrentWorkspace(activeProfile);
       const nextWorkspace = workspaceFor(profileId);
-      await releaseProfilePushSubscription().catch(() => undefined);
+      await releaseLegacyPushSubscription().catch(() => undefined);
       setPersonalProfileOverride(profileLocalStorage(), profileId);
       setWorkspaceId(nextWorkspace);
       window.location.reload();
