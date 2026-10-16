@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 426 files in 39 sections (including this index).
+**Coverage:** 424 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -327,8 +327,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/permissions
 
-- `apps/web/src/lib/permissions/browser-permissions.test.ts` — Regression tests for browser permissions.
-- `apps/web/src/lib/permissions/browser-permissions.ts` — Reusable permissions module: browser permissions.
 
 ## apps/web/src/lib/personalization
 
