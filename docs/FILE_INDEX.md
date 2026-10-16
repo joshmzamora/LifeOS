@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 435 files in 39 sections (including this index).
+**Coverage:** 426 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -108,9 +108,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
 - `apps/web/src/components/css-ownership-contract.test.ts` — Regression tests for css ownership contract.
-- `apps/web/src/components/desktop-canvas-readability-contract.test.ts` — Regression tests for desktop canvas readability contract.
 - `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
-- `apps/web/src/components/desktop-shell-polish-contract.test.ts` — Regression tests for desktop shell polish contract.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
 - `apps/web/src/components/gym-active-exercise-card.tsx` — UI module: gym active exercise card; style in app/lifeos.css.
 - `apps/web/src/components/gym-active-workout-view.tsx` — UI module: gym active workout view; style in app/lifeos.css.
@@ -125,8 +123,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
 - `apps/web/src/components/ios-install-prompt.test.tsx` — Regression tests for ios install prompt.
 - `apps/web/src/components/ios-install-prompt.tsx` — UI module: ios install prompt; style in app/lifeos.css.
-- `apps/web/src/components/iphone-layout-contract.test.ts` — Regression tests for iphone layout contract.
-- `apps/web/src/components/iphone-polish-contract.test.ts` — Regression tests for iphone polish contract.
 - `apps/web/src/components/item-details-form.tsx` — UI module: item details form; style in app/lifeos.css.
 - `apps/web/src/components/item-proposal-review.tsx` — UI module: item proposal review; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-app-task-detail.test.tsx` — Regression tests for lifeos app task detail.
@@ -139,13 +135,11 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/mobile-add-sheet-kind-switch-accessibility-contract.test.ts` — Regression tests for mobile add sheet kind switch accessibility contract.
 - `apps/web/src/components/mobile-calendar-compare-accessibility-contract.test.ts` — Regression tests for mobile calendar compare accessibility contract.
 - `apps/web/src/components/mobile-calendar-gestures.tsx` — Mobile Calendar gesture coordination and native touch behavior.
-- `apps/web/src/components/mobile-calendar-layout-contract.test.ts` — Regression tests for mobile calendar layout contract.
 - `apps/web/src/components/mobile-calendar-next-up.tsx` — UI module: mobile calendar next up; style in app/lifeos.css.
 - `apps/web/src/components/mobile-calendar-polish.test.ts` — Regression tests for mobile calendar polish.
 - `apps/web/src/components/mobile-calendar-profile-compare.tsx` — UI module: mobile calendar profile compare; style in app/lifeos.css.
 - `apps/web/src/components/mobile-calendar-refresh.test.ts` — Regression tests for mobile calendar refresh.
 - `apps/web/src/components/mobile-connection-banner-contract.test.ts` — Regression tests for mobile connection banner contract.
-- `apps/web/src/components/mobile-first-contract.test.ts` — Regression tests for mobile first contract.
 - `apps/web/src/components/mobile-gym-accessibility-contract.test.ts` — Regression tests for mobile gym accessibility contract.
 - `apps/web/src/components/mobile-nav-safe-area-contract.test.ts` — Regression tests for mobile nav safe area contract.
 - `apps/web/src/components/mobile-profiles-accessibility.test.ts` — Regression tests for mobile profiles accessibility.
@@ -153,7 +147,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/mobile-pwa-launch-screen.test.tsx` — Regression tests for mobile pwa launch screen.
 - `apps/web/src/components/mobile-pwa-launch-screen.tsx` — Standalone-only branded startup with readiness and fallback.
 - `apps/web/src/components/mobile-routine-accessibility-contract.test.ts` — Regression tests for mobile routine accessibility contract.
-- `apps/web/src/components/mobile-system-contract.test.ts` — Regression tests for mobile system contract.
 - `apps/web/src/components/mobile-todo-accessibility.test.ts` — Regression tests for mobile todo accessibility.
 - `apps/web/src/components/mobile-utd-home-accessibility-contract.test.ts` — Regression tests for mobile utd home accessibility contract.
 - `apps/web/src/components/modal-sheet.tsx` — UI module: modal sheet; style in app/lifeos.css.
@@ -173,14 +166,12 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/routine-sheet.tsx` — UI module: routine sheet; style in app/lifeos.css.
 - `apps/web/src/components/service-worker-registrar.test.ts` — Regression tests for service worker registrar.
 - `apps/web/src/components/service-worker-registrar.tsx` — PWA service-worker registration and legacy push retirement.
-- `apps/web/src/components/settings-responsive-layout-contract.test.ts` — Regression tests for settings responsive layout contract.
 - `apps/web/src/components/settings-routines.test.tsx` — Regression tests for settings routines.
 - `apps/web/src/components/settings-view.tsx` — UI module: settings view; style in app/lifeos.css.
 - `apps/web/src/components/simple-todo-task-document.tsx` — UI module: simple todo task document; style in app/lifeos.css.
 - `apps/web/src/components/simple-todo-task-list.tsx` — Editable task rows, checkboxes, drag support, task details.
 - `apps/web/src/components/simple-todo-view.test.tsx` — Regression tests for simple todo view.
 - `apps/web/src/components/simple-todo-view.tsx` — To Do UI, flat mobile menu, composer connection, Completed state.
-- `apps/web/src/components/todo-desktop-layout-contract.test.ts` — Regression tests for todo desktop layout contract.
 - `apps/web/src/components/todo-task-actions.test.tsx` — Regression tests for todo task actions.
 - `apps/web/src/components/todo-task-actions.tsx` — UI module: todo task actions; style in app/lifeos.css.
 - `apps/web/src/components/todo-task-composer.test.tsx` — Regression tests for todo task composer.
