@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 457 files in 39 sections (including this index).
+**Coverage:** 435 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -80,9 +80,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/integrations/utd/dining/route.ts` — Server route for UTD Dining live/status data independent of menus.
 - `apps/web/src/app/api/integrations/utd/events/route.ts` — API route for integrations/utd/events; inspect forwarding/scope.
 - `apps/web/src/app/api/integrations/utd/transit/route.ts` — API route for integrations/utd/transit; inspect forwarding/scope.
-- `apps/web/src/app/api/notes/[id]/audio/route.ts` — API route for notes/[id]/audio; inspect forwarding/scope.
-- `apps/web/src/app/api/notes/[id]/route.ts` — API route for notes/[id]; inspect forwarding/scope.
-- `apps/web/src/app/api/notes/route.ts` — API route for notes; inspect forwarding/scope.
 - `apps/web/src/app/api/outlook/ics/route.ts` — API route for outlook/ics; inspect forwarding/scope.
 - `apps/web/src/app/api/personal-state/[namespace]/route.ts` — API route for personal state/[namespace]; inspect forwarding/scope.
 - `apps/web/src/app/api/plan/route.ts` — API route for plan; inspect forwarding/scope.
@@ -499,8 +496,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
 - `apps/web/src/worker/lifeos-calendar-feed.ts` — Cloudflare Worker module: lifeos calendar feed; data compatible.
 - `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.
-- `apps/web/src/worker/lifeos-user-with-notes-contract.test.ts` — Regression tests for lifeos user with notes contract.
-- `apps/web/src/worker/lifeos-user-with-notes.ts` — Inherited Durable Object routes for notes and note audio (legacy UI paths may remain).
 - `apps/web/src/worker/lifeos-user-with-personal-state.ts` — Inherited Durable Object routes for versioned personal-state namespaces.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.

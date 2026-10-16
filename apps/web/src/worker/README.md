@@ -5,9 +5,7 @@
 Inheritance chain:
 
 ```text
-LifeOSUser (lifeos-user.ts): base workspace entities, change sets and alarms
-    ↓
-LifeOSUserWithNotes (lifeos-user-with-notes.ts): note and audio endpoints
+LifeOSUser (lifeos-user.ts): base workspace entities, change sets and retired-alarm cleanup
     ↓
 LifeOSUserWithPersonalState (lifeos-user-with-personal-state.ts): namespaced personal state
     ↓
@@ -18,6 +16,6 @@ LifeOSUserWithSharedTodos (lifeos-user-with-shared-todos.ts): shared task ops, m
 
 Every subclass can override `fetch` and delegate to `super.fetch`. Route behavior is therefore not fully described by one file. Do not bypass the profile/workspace routing in `custom-worker.ts` or introduce a second Durable Object for the same logical task state. Preserve SQLite revisions, tombstones, migration flags and idempotent operation IDs.
 
-Notification delivery and coordination code is retired and removed. The base Durable Object keeps only a delete-only alarm hook so older stored alarms cannot reactivate delivery.
+Notification delivery/coordination and Notes APIs are retired and removed. The base Durable Object keeps only a delete-only alarm hook so older stored alarms cannot reactivate delivery. Existing historical note/audio rows are not deleted by this cleanup.
 
 Tests near this directory include `shared-todos.test.ts` and worker contract tests; also see `lib/storage/`, `lib/hooks/`, and `server/` tests.

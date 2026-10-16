@@ -27,12 +27,11 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 ## Worker inheritance map
 
 `worker/lifeos-user.ts` (base entity/Durable Object)
-→ `worker/lifeos-user-with-notes.ts`
 → `worker/lifeos-user-with-personal-state.ts`
 → `worker/lifeos-user-with-calendar-feed.ts`
 → `worker/lifeos-user-with-shared-todos.ts`.
 
-`custom-worker.ts` exports the most derived class as `LifeOSUser`, so read the entire fetch-override chain when changing a route; `super.fetch(request)` may handle paths in an ancestor. A file retained for historical notes/notifications is not evidence that its old UI still exists.
+`custom-worker.ts` exports the most derived class as `LifeOSUser`, so read the entire fetch-override chain when changing a route; `super.fetch(request)` may handle paths in an ancestor. Notes and notifications are retired and their routes are removed. Existing legacy SQL/KV rows are left untouched rather than deleted; `legacy/main` preserves the historical implementation if recovery is ever required.
 
 ## Safe change protocol
 
@@ -41,7 +40,7 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 3. Read existing tests for offline recovery, profile separation, duplicate writes and migration.
 4. Add backwards-compatible read / versioned migration before new write behavior; never mutate past user state silently.
 5. Test old-data → new-data, interrupted migration, duplicate retry, offline edits, cross-profile isolation, and no-loss fallback.
-6. Explain why old code remains or can be deleted. Removing notification delivery must not delete unrelated persisted entities.
+6. Explain why old code remains or can be deleted. Removing retired feature code must not delete unrelated persisted entities or archival rows.
 
 ## Red flags for agents
 

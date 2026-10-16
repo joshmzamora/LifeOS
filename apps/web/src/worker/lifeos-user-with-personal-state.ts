@@ -1,4 +1,4 @@
-import { LifeOSUserWithNotes } from "./lifeos-user-with-notes";
+import { LifeOSUser as BaseLifeOSUser } from "./lifeos-user";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
@@ -61,7 +61,7 @@ function parseWrite(text: string): PersonalStateWrite | null {
   return { baseRevision: baseRevision as number | null, payload };
 }
 
-export class LifeOSUserWithPersonalState extends LifeOSUserWithNotes {
+export class LifeOSUserWithPersonalState extends BaseLifeOSUser {
   private readonly personalStateStorage: DurableObjectStorage;
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
