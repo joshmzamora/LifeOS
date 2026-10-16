@@ -35,6 +35,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Check docs index
+        run: npm run docs:check
+
+      - name: Test docs index tooling
+        run: npm run docs:test
+
       - name: Lint
         run: npm run lint
 
