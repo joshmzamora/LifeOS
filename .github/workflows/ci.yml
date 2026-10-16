@@ -5,9 +5,11 @@ on:
   push:
     branches:
       - clean-main
+      - main
   pull_request:
     branches:
       - clean-main
+      - main
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
