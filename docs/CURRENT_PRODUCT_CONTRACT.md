@@ -39,7 +39,7 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - Service worker handles shell/static caching and offline fallback; it must not register push-delivery listeners.
 - Startup overlay is visible in installed mobile/tablet standalone mode, not regular desktop/browser. It resolves when navigation and cached/live workspace are ready; 7-second fail-open timeout ensures it cannot block the app indefinitely.
 - No fabricated loading delay or full-screen animation on each internal tab navigation. Support reduced motion and both themes.
-- Do not request notification permission, show push reminders, or resurrect notification actions. Legacy data/schemas may remain for compatibility only.
+- Do not request notification permission, show push reminders, or resurrect notification actions. Legacy persisted reminder rows may remain inert in existing Durable Objects, but notification runtime modules and routes are removed.
 
 ## Design quality checks for every UI PR
 
@@ -47,4 +47,4 @@ Check 320/375/390/430px portrait, phone landscape, tablet, desktop; light/dark; 
 
 ## Validation and delivery
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run build:worker` are available. Running them or deployment is a separate action from editing documentation. GitHub Actions CI is manual-only, but Cloudflare Workers Builds independently auto-builds/deploys successful production `main` pushes. Never say a test was run simply because it was added. **Do not manually trigger a deployment** without an explicit instruction; verify Cloudflare's check before claiming the live site is updated.
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run build:worker` are available. Running them or deployment is a separate action from editing documentation. GitHub Actions automatically validates the cleanup branch, while Cloudflare Workers Builds independently auto-builds/deploys successful production `main` pushes. Never say a test was run simply because it was added. **Do not manually trigger a deployment** without an explicit instruction; verify Cloudflare's check before claiming the live site is updated.

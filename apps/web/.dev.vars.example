@@ -1,3 +1,0 @@
-VAPID_PUBLIC_KEY=replace-with-generated-public-key
-VAPID_PRIVATE_KEY=replace-with-generated-private-key
-VAPID_SUBJECT=mailto:you@example.com

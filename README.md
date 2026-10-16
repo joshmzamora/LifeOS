@@ -73,7 +73,7 @@ npm run build
 npm run build:worker
 ```
 
-**CI is manual-only**: `.github/workflows/ci.yml` uses `workflow_dispatch`, not automatic push/PR triggers. Run checks explicitly and report anything not run. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
+**CI on the cleanup branch is automatic**: `.github/workflows/ci.yml` runs on pushes and pull requests targeting `clean-main`, plus manual `workflow_dispatch`. The production `main` branch remains unchanged during cleanup. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
 
 ## PWA behavior
 
@@ -83,7 +83,7 @@ The browser keeps a workspace identifier and last-known-good local state where n
 
 ## Deployment
 
-**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. The previously reported TypeScript build failure prevented the new version from publishing; a successful check (as on commit `9a89b7a` on 2026-10-15) means the Cloudflare production build completed successfully. This is separate from the deliberately manual-only GitHub Actions CI workflow. Older already-open browser/PWA sessions may need to reload to receive new UI.
+**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. The previously reported TypeScript build failure prevented the new version from publishing; a successful check (as on commit `9a89b7a` on 2026-10-15) means the Cloudflare production build completed successfully. This is separate from GitHub Actions validation on the cleanup branch. Older already-open browser/PWA sessions may need to reload to receive new UI.
 
 Cloudflare production Build settings should target `joshmzamora/LifeOS` → `main`, with build command `npm run build:worker` and deploy command `npm run deploy --workspace @lifeos/web` from the repository root. The default `wrangler deploy` command should not replace the OpenNext deploy command.
 

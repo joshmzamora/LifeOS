@@ -29,9 +29,9 @@ Entity changes typically travel client proposal helper -> API route -> Worker Du
 - **Outlook:** `lib/integrations/outlook`, `app/api/outlook/ics/`, Calendar feed routes. Permissions, opt-in and read-only external boundaries are documented in the integration README. Do not reinstate a separate Inbox UI because legacy integrations mention it.
 - **Upcoming:** external event discovery is candidate data until explicitly added as a Calendar event.
 
-## PWA, caching and push retirement
+## PWA, caching and retired push cleanup
 
-`public/sw.js` owns shell/cache fetch handling. `components/service-worker-registrar.tsx` unsubscribes legacy pushes. `components/mobile-pwa-launch-screen.tsx` controls temporary startup presentation. Worker push coordination returns retired/unavailable, and scheduled alarms do not send notifications. Old notification modules may still compile for schema and history; they are not active product features.
+`public/sw.js` owns shell/cache fetch handling. `components/service-worker-registrar.tsx` unsubscribes legacy browser push subscriptions and dismisses old notices. `components/mobile-pwa-launch-screen.tsx` controls temporary startup presentation. The Durable Object alarm hook only deletes alarms left by older deployments. Notification coordination/client/action/delivery modules and the browser notification API route have been removed.
 
 ## Common failure diagnosis
 
