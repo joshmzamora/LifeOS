@@ -7,10 +7,6 @@ import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/
 import { taskEffortSummary } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import {
-  createNotificationActionCommand,
-  type NotificationAction,
-} from "@/lib/notifications/notification-actions";
-import {
   applyLifeChangeProposal,
   createLifeChangeProposal,
   stableStringify,
@@ -175,19 +171,27 @@ function fixedEvent(): Event {
   };
 }
 
+type LegacyNotificationAction = "start" | "complete" | "skip" | "replan";
+
 function notificationCommand(
-  action: NotificationAction,
+  action: LegacyNotificationAction,
   intent: AtomicLifeOSIntent,
   receivedAt = RECEIVED_AT,
 ): LifeOSCommand {
-  return createNotificationActionCommand({
-    schemaVersion: 1,
-    action,
-    workSessionId: "target",
-    deliveryId: `delivery:${action}`,
-    notificationKind: action === "complete" ? "session_running_late" : "session_upcoming",
-    notificationIssuedAt: receivedAt,
-  }, intent, `Handle ${action} from a notification.`, receivedAt);
+  return {
+    ...command(`legacy-notification:delivery:${action}`, intent, {
+      clientId: "retired-notification-action",
+      clientKind: "lifeos_ui",
+      implementation: "legacy-test-fixture",
+    }),
+    receivedAt,
+    interpretation: {
+      summary: `Handle ${action} from a retired notification fixture.`,
+      extracted: [],
+      missing: [],
+      clarifications: [],
+    },
+  };
 }
 
 describe("WorkSession proposal pipeline", () => {
