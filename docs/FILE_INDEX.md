@@ -436,7 +436,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/todo-draft.ts` — Multiline draft parsing, validation and partial-failure preservation.
 - `apps/web/src/lib/todos/todo-local-store.test.ts` — Regression tests for todo local store.
 - `apps/web/src/lib/todos/todo-local-store.ts` — To Do local queue, snapshot cache, and migration markers.
-- `apps/web/src/lib/todos/use-chore-alerts.ts` — Reusable todos module: use chore alerts.
+- `apps/web/src/lib/todos/use-chore-view.ts` — Persist the active Chores filter/view for the current profile.
 - `apps/web/src/lib/todos/use-simple-todo-lists.ts` — To Do selected list and list creation/removal presentation state.
 - `apps/web/src/lib/todos/use-simple-todo-task-actions.ts` — Reusable todos module: use simple todo task actions.
 - `apps/web/src/lib/todos/use-simple-todo-task-creation.ts` — Task creation and migration, preserving drafts across errors.

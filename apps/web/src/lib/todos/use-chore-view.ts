@@ -7,7 +7,7 @@ import { normalizeChoreView, type ChoreAssignee, type ChoreView } from "@/lib/to
 
 const CHORE_VIEW_STORAGE_KEY = "lifeos.chores.view.v1";
 
-// Filtering stays local and immediate. LifeOS no longer requests notification permission.
+// Chore filtering stays local and immediate.
 export function useChoreView() {
   const [activeProfileId, setActiveProfileId] = useState<ChoreAssignee>("josh");
   const [view, setView] = useState<ChoreView>("mine");

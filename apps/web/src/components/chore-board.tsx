@@ -19,7 +19,7 @@ import {
   type ChoreScope,
   type ChoreView,
 } from "@/lib/todos/chore-model";
-import { useChoreView } from "@/lib/todos/use-chore-alerts";
+import { useChoreView } from "@/lib/todos/use-chore-view";
 import { ChoreSections } from "./chore-sections";
 import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 
