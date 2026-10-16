@@ -59,13 +59,13 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/app.
 - `apps/web/src/app/layout.tsx` — Root metadata, early theme/PWA mode, and canonical CSS import.
 - `apps/web/src/app/lifeos.css` — Root stylesheet entrypoint; imports ordered application style layers.
-- `apps/web/src/app/styles/foundation.css` — Foundation tokens, shared cross-view rules, and base presentation.
-- `apps/web/src/app/styles/mobile.css` — Phone, installed-mobile, and tablet presentation layer.
-- `apps/web/src/app/styles/desktop.css` — Desktop shell, calendar, and theme presentation layer.
-- `apps/web/src/app/styles/components.css` — Shared component-family presentation layer.
-- `apps/web/src/app/styles/product.css` — Late product/view-specific presentation and responsive rules.
 - `apps/web/src/app/manifest.ts` — Installed PWA name, scope, appearance, and icons.
 - `apps/web/src/app/page.tsx` — Application mount, bootstrap, gestures, and service worker registration.
+- `apps/web/src/app/styles/components.css` — Shared component-family presentation layer.
+- `apps/web/src/app/styles/desktop.css` — Desktop shell, calendar, and theme presentation layer.
+- `apps/web/src/app/styles/foundation.css` — Foundation tokens, shared cross-view rules, and base presentation.
+- `apps/web/src/app/styles/mobile.css` — Phone, installed-mobile, and tablet presentation layer.
+- `apps/web/src/app/styles/product.css` — Late product/view-specific presentation and responsive rules.
 - `apps/web/src/app/template.tsx` — template project file.
 
 ## apps/web/src/app/api
@@ -324,7 +324,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/offline/offline-mutation-queue.ts` — Reusable offline module: offline mutation queue.
 - `apps/web/src/lib/offline/offline-mutation-rollback.test.ts` — Regression tests for offline mutation rollback.
 - `apps/web/src/lib/offline/offline-mutation-rollback.ts` — Reusable offline module: offline mutation rollback.
-
 
 ## apps/web/src/lib/personalization
 
