@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 424 files in 39 sections (including this index).
+**Coverage:** 424 files in 37 sections (including this index).
 
 ## Repository root
 
@@ -25,7 +25,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `.github/copilot-instructions.md` — GitHub Copilot repository-wide agent instructions.
 - `.github/instructions/state.instructions.md` — GitHub Copilot path-specific Worker/storage/shared package safety instructions.
 - `.github/instructions/ui.instructions.md` — GitHub Copilot path-specific UI instructions.
-- `.github/workflows/ci.yml` — Automatic validation for `clean-main` pushes/PRs plus manual dispatch.
+- `.github/workflows/ci.yml` — Automatic validation for `main` and retained `clean-main`, including docs consistency, lint, typecheck, tests, and Worker build.
 
 ## apps/web and tooling
 
@@ -325,8 +325,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/offline/offline-mutation-rollback.test.ts` — Regression tests for offline mutation rollback.
 - `apps/web/src/lib/offline/offline-mutation-rollback.ts` — Reusable offline module: offline mutation rollback.
 
-## apps/web/src/lib/permissions
-
 
 ## apps/web/src/lib/personalization
 
@@ -503,7 +501,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Documentation: UI ARCHITECTURE. Check currency against current product.
 - `docs/UPCOMING_UI_RESEARCH_V2.md` — Documentation: UPCOMING UI RESEARCH V2. Check currency against current product.
-- `docs/VALIDATION_AND_RELEASE.md` — What verification to run and how to report manual-only release status.
+- `docs/VALIDATION_AND_RELEASE.md` — Verification, automatic CI, Cloudflare release, stale-client, and completion-report guidance.
 - `docs/mobile-first-ui.md` — Documentation: mobile first ui. Check currency against current product.
 - `docs/mobile-visual-audit.md` — Documentation: mobile visual audit. Check currency against current product.
 - `docs/upcoming-ui-product-contract.md` — Documentation: upcoming ui product contract. Check currency against current product.
