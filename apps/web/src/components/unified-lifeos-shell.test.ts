@@ -36,7 +36,9 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).toContain("onClickCapture={onClickCapture}");
     expect(navigation).toContain('case "ArrowRight":');
     expect(shell).toContain('className="mobile-quick-add"');
-    expect(shell).toContain('aria-label="New item"');
+    expect(shell).toContain('aria-label="Add calendar event"');
+    expect(shell).toContain('onClick={onCalendarAdd}');
+    expect(shell).toContain('activeView === "week" || activeView === "upcoming"');
     expect(shell).toContain('window.addEventListener("keydown", onKeyDown)');
     expect(shell).toContain('if (!window.matchMedia("(min-width: 721px)").matches) return;');
     expect(shell).not.toContain('dataset.lifeosStandalone === "true") return;');
