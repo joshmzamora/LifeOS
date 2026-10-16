@@ -8,7 +8,6 @@ import { TODO_LEGACY_ID_PREFIX } from "../lib/todos/simple-todo-model";
 import { parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
 import { prepareEntitySave } from "../server/entity-mutation-invalidation";
 import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
-import { completeAuthoritativeMutationResponse } from "../lib/notifications/notification-coordinator";
 import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, JOSH_SHARED_TODO_WORKSPACE } from "../lib/storage/profile-todos-routing";
 
 const SHARED_TODOS_PATH = "/shared-todos";
@@ -271,11 +270,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       return this.readTodos();
     });
     this.broadcastTodos(result);
-    return completeAuthoritativeMutationResponse(
-      Response.json(result, { headers }),
-      () => this.reconcileNotificationCoordination(),
-      error => this.recordNotificationReconciliationFailure(error),
-    );
+    return Response.json(result, { headers });
   }
 
   webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {

@@ -6,21 +6,6 @@ import type { AppliedChangeSet } from "@lifeos/commands";
 import type { EntityType, Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
-import * as webpush from "web-push";
-import {
-  EMPTY_NOTIFICATION_COORDINATOR_STATE,
-  NotificationAlarmRunGuard,
-  mergeNotificationAlarmResult,
-  nextNotificationAlarm,
-  notificationDeliveryPolicy,
-  normalizeStoredNotificationPreferences,
-  processNotificationAlarm,
-  reconcileNotificationState,
-  releaseNotificationClaimsForProcessing,
-  stampDueNotificationIssuance,
-  withNextAlarmHealth,
-  type NotificationCoordinatorState,
-} from "../lib/notifications/notification-coordinator";
 import { handlePlanningRequest } from "../server/planning";
 import {
   handleApplyLifeChangeProposalRequest,
@@ -43,12 +28,6 @@ interface RevisionRow extends Record<string, SqlStorageValue> {
   value: string;
 }
 
-interface NotificationEnv {
-  VAPID_PUBLIC_KEY?: string;
-  VAPID_PRIVATE_KEY?: string;
-  VAPID_SUBJECT?: string;
-}
-
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
     status,
@@ -57,10 +36,6 @@ function json(data: unknown, status = 200): Response {
 }
 
 export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChangeProposalStore {
-  // Keep legacy reminder records readable, but never allow their scheduled delivery.
-  private readonly notificationsRetired: boolean = true;
-  private readonly notificationAlarmRunGuard = new NotificationAlarmRunGuard();
-
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
 
@@ -425,194 +400,9 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     );
   }
 
-  private notificationEnv(): NotificationEnv {
-    return this.env as CloudflareEnv & NotificationEnv;
-  }
-
-  private getNotificationState(): NotificationCoordinatorState {
-    const rows = this.ctx.storage.sql.exec<PayloadRow>(
-      "SELECT payload FROM system_state WHERE namespace = 'reminders' LIMIT 1",
-    );
-    for (const row of rows) {
-      try {
-        const parsed = JSON.parse(row.payload) as Partial<NotificationCoordinatorState>;
-        return {
-          preferences: {
-            ...normalizeStoredNotificationPreferences(parsed.preferences),
-            enabled: false,
-            morningBriefingEnabled: false,
-            eveningBriefingEnabled: false,
-          },
-          subscriptions: [],
-          deliveries: [],
-          health: parsed.health && typeof parsed.health === "object"
-            ? { ...parsed.health, consecutiveFailures: parsed.health.consecutiveFailures ?? 0 }
-            : { consecutiveFailures: 0 },
-          reconciledAt: parsed.reconciledAt,
-          revision: typeof parsed.revision === "number" && Number.isSafeInteger(parsed.revision)
-            ? Math.max(0, parsed.revision)
-            : 0,
-        };
-      } catch {
-        return EMPTY_NOTIFICATION_COORDINATOR_STATE;
-      }
-    }
-    return EMPTY_NOTIFICATION_COORDINATOR_STATE;
-  }
-
-  private saveNotificationState(state: NotificationCoordinatorState, now: string): NotificationCoordinatorState {
-    const currentRevision = this.getNotificationState().revision ?? 0;
-    const saved = {
-      ...state,
-      revision: Math.max(currentRevision, state.revision ?? 0) + 1,
-    };
-    this.ctx.storage.sql.exec(
-      `INSERT INTO system_state (namespace, payload, updated_at)
-       VALUES ('reminders', ?, ?)
-       ON CONFLICT (namespace) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`,
-      JSON.stringify(saved),
-      now,
-    );
-    return saved;
-  }
-
-  private async persistNotificationCoordination(
-    state: NotificationCoordinatorState,
-    now: string,
-  ): Promise<NotificationCoordinatorState> {
-    const env = this.notificationEnv();
-    if (
-      !state.preferences.enabled ||
-      state.subscriptions.length === 0 ||
-      !env.VAPID_PUBLIC_KEY ||
-      !env.VAPID_PRIVATE_KEY ||
-      !env.VAPID_SUBJECT
-    ) {
-      await this.ctx.storage.deleteAlarm();
-      const stopped = withNextAlarmHealth(state, undefined);
-      return this.saveNotificationState(stopped, now);
-    }
-    const next = nextNotificationAlarm(state);
-    if (next === undefined) {
-      await this.ctx.storage.deleteAlarm();
-      const idle = withNextAlarmHealth(state, undefined);
-      return this.saveNotificationState(idle, now);
-    }
-    const scheduled = Math.max(Date.now() + 1_000, next);
-    await this.ctx.storage.setAlarm(scheduled);
-    const active = withNextAlarmHealth(state, scheduled);
-    return this.saveNotificationState(active, now);
-  }
-
-  protected async reconcileNotificationCoordination(): Promise<NotificationCoordinatorState> {
-    const now = new Date().toISOString();
-    const state = reconcileNotificationState(this.getSnapshot(), this.getNotificationState(), now);
-    return this.persistNotificationCoordination(state, now);
-  }
-
-  protected async recordNotificationReconciliationFailure(error: unknown): Promise<void> {
-    const now = new Date().toISOString();
-    const retryAt = Date.now() + 30_000;
-    const current = this.getNotificationState();
-    const message = error instanceof Error ? error.message : "Background reminder reconciliation failed.";
-    const degraded = this.saveNotificationState({
-      ...current,
-      health: {
-        ...current.health,
-        lastFailureAt: now,
-        lastError: message,
-        consecutiveFailures: (current.health.consecutiveFailures ?? 0) + 1,
-        nextAlarmAt: new Date(retryAt).toISOString(),
-      },
-    }, now);
-    try {
-      await this.ctx.storage.setAlarm(retryAt);
-    } catch (scheduleError) {
-      const scheduleMessage = scheduleError instanceof Error
-        ? scheduleError.message
-        : "The retry alarm could not be scheduled.";
-      this.saveNotificationState({
-        ...degraded,
-        health: {
-          ...degraded.health,
-          lastError: `${message} Retry scheduling also failed: ${scheduleMessage}`,
-          nextAlarmAt: undefined,
-        },
-      }, now);
-      throw scheduleError;
-    }
-  }
-
-  async alarm(alarmInfo?: { retryCount: number; isRetry: boolean }): Promise<void> {
-    // Retired feature: existing Durable Object alarms must never send a push.
-    if (this.notificationsRetired) {
-      await this.ctx.storage.deleteAlarm();
-      return;
-    }
-    if (!this.notificationAlarmRunGuard.tryStart()) {
-      await this.ctx.storage.setAlarm(Date.now() + 30_000);
-      return;
-    }
-    try {
-      const env = this.notificationEnv();
-      const snapshot = this.getSnapshot();
-      const now = new Date().toISOString();
-      const storedState = this.getNotificationState();
-      let baseline = reconcileNotificationState(snapshot, storedState, now);
-      let state = baseline;
-      if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT || !state.preferences.enabled) {
-        await this.persistNotificationCoordination(state, now);
-        return;
-      }
-      const prepared = stampDueNotificationIssuance(baseline, now);
-      if (prepared !== baseline) {
-        baseline = await this.persistNotificationCoordination(prepared, now);
-        state = releaseNotificationClaimsForProcessing(baseline, now);
-      }
-      const baselineRevision = baseline.revision ?? 0;
-      webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
-      state = await processNotificationAlarm({
-        snapshot,
-        state,
-        now,
-        send: async (subscription, payload) => {
-          const validForSeconds = (Date.parse(payload.data.validUntil) - Date.now()) / 1_000;
-          const policy = notificationDeliveryPolicy(payload.data.kind, validForSeconds);
-          await webpush.sendNotification(
-            { endpoint: subscription.endpoint, expirationTime: subscription.expirationTime, keys: subscription.keys },
-            JSON.stringify(payload),
-            { TTL: policy.ttlSeconds, urgency: policy.urgency, timeout: 8_000 },
-          );
-        },
-      });
-      const finishedAt = new Date().toISOString();
-      const latest = this.getNotificationState();
-      if ((latest.revision ?? 0) !== baselineRevision) {
-        state = mergeNotificationAlarmResult(baseline, state, latest);
-      }
-      state = reconcileNotificationState(this.getSnapshot(), state, finishedAt);
-      await this.persistNotificationCoordination(state, finishedAt);
-    } catch (error) {
-      console.error("LifeOS notification alarm failed", error);
-      if ((alarmInfo?.retryCount ?? 0) < 5) throw error;
-      const retryAt = Date.now() + 5 * 60_000;
-      const now = new Date().toISOString();
-      const state = this.getNotificationState();
-      const recovered: NotificationCoordinatorState = {
-        ...state,
-        health: {
-          ...state.health,
-          lastFailureAt: now,
-          lastError: error instanceof Error ? error.message : "Background coordination failed.",
-          consecutiveFailures: (state.health.consecutiveFailures ?? 0) + 1,
-          nextAlarmAt: new Date(retryAt).toISOString(),
-        },
-      };
-      this.saveNotificationState(recovered, now);
-      await this.ctx.storage.setAlarm(retryAt);
-    } finally {
-      this.notificationAlarmRunGuard.finish();
-    }
+  async alarm(): Promise<void> {
+    // Notifications are retired. Clear any alarm left by older deployments.
+    await this.ctx.storage.deleteAlarm();
   }
 
 }
