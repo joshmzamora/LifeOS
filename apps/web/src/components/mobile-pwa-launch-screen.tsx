@@ -12,17 +12,15 @@ import { useEffect, useState } from "react";
 const STARTUP_TIMEOUT_MS = 7_000;
 
 export function MobilePwaLaunchScreen({ ready }: { ready: boolean }) {
-  const [visible, setVisible] = useState(true);
+  const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
-    if (ready) {
-      setVisible(false);
-      return;
-    }
-    const fallback = window.setTimeout(() => setVisible(false), STARTUP_TIMEOUT_MS);
+    if (ready || timedOut) return;
+    const fallback = window.setTimeout(() => setTimedOut(true), STARTUP_TIMEOUT_MS);
     return () => window.clearTimeout(fallback);
-  }, [ready]);
+  }, [ready, timedOut]);
 
+  const visible = !ready && !timedOut;
   if (!visible) return null;
 
   return (
