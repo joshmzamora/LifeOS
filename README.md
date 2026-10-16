@@ -73,7 +73,7 @@ npm run build
 npm run build:worker
 ```
 
-**CI is automatic on the clean and production branches**: `.github/workflows/ci.yml` runs on pushes and pull requests targeting `clean-main` or `main`, plus manual `workflow_dispatch`. During cleanup, production `main` remains unchanged until an explicit cutover. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
+**`main` is now the canonical LifeOS branch.** `.github/workflows/ci.yml` validates pushes and pull requests targeting `main` (and the retained `clean-main` staging branch), plus explicit `workflow_dispatch` reruns. The clean-history cutover completed on 2026-10-16 at commit `a5e41b7`. `legacy/main` is the read-only recovery snapshot of the pre-cutover production tree and should not be advanced. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
 
 ## PWA behavior
 
