@@ -1,9 +1,13 @@
 name: CI
 
-# Manual only. Automatic GitHub Actions runs are intentionally disabled to
-# preserve the repository's Actions quota while LifeOS is under active iteration.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - clean-main
+  pull_request:
+    branches:
+      - clean-main
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
