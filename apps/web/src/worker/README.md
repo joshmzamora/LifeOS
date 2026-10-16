@@ -18,6 +18,6 @@ LifeOSUserWithSharedTodos (lifeos-user-with-shared-todos.ts): shared task ops, m
 
 Every subclass can override `fetch` and delegate to `super.fetch`. Route behavior is therefore not fully described by one file. Do not bypass the profile/workspace routing in `custom-worker.ts` or introduce a second Durable Object for the same logical task state. Preserve SQLite revisions, tombstones, migration flags and idempotent operation IDs.
 
-Legacy push coordination functions exist in base code for compatibility, but notification delivery is retired. The old alarm and API entrypoints must not become active again.
+Notification delivery and coordination code is retired and removed. The base Durable Object keeps only a delete-only alarm hook so older stored alarms cannot reactivate delivery.
 
 Tests near this directory include `shared-todos.test.ts` and worker contract tests; also see `lib/storage/`, `lib/hooks/`, and `server/` tests.

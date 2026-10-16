@@ -33,7 +33,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/AGENTS.md` — Scoped coding-agent instructions for apps/web.
 - `apps/web/CLAUDE.md` — CLAUDE project file.
 - `apps/web/cloudflare-env.d.ts` — cloudflare env d project file.
-- `apps/web/custom-worker.ts` — Cloudflare Worker request entrypoint and workspace routing.
+- `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/eslint.config.mjs` — eslint config project file.
 - `apps/web/next-env.d.ts` — next env d project file.
 - `apps/web/next.config.ts` — next config project file.
@@ -41,7 +41,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/package.json` — package configuration or tooling metadata.
 - `apps/web/tsconfig.json` — tsconfig configuration or tooling metadata.
 - `apps/web/vitest.config.mts` — vitest config mts project file.
-- `apps/web/wrangler.jsonc` — wrangler configuration or tooling metadata.
+- `apps/web/wrangler.jsonc` — Cloudflare Worker assets, Durable Object bindings, exports, and observability.
 
 ## apps/web/public
 
@@ -497,7 +497,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/worker/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/worker.
 - `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
-- `apps/web/src/worker/custom-worker-neural-voice-contract.test.ts` — Regression tests for custom worker neural voice contract.
 - `apps/web/src/worker/lifeos-calendar-feed.ts` — Cloudflare Worker module: lifeos calendar feed; data compatible.
 - `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.
 - `apps/web/src/worker/lifeos-user-with-notes-contract.test.ts` — Regression tests for lifeos user with notes contract.

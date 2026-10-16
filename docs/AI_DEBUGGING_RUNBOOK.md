@@ -40,7 +40,7 @@ Find canonical selectors in `app/lifeos.css` and inspect *later* declarations; a
 
 ## Scenario: release appears unchanged
 
-Cloudflare Workers Builds **automatically builds and deploys `main` when the build succeeds**; GitHub Actions CI remains manual-only and independent. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
+Cloudflare Workers Builds **automatically builds and deploys `main` when the build succeeds**; GitHub Actions validation is independent and currently runs automatically on `clean-main`. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
 
 ## How to report
 

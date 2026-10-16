@@ -1,6 +1,6 @@
 # Verification and release guide
 
-Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to production `main`. This is **not** the GitHub Actions CI workflow, which remains manual-only (`workflow_dispatch`). Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. The agent must not manually invoke Cloudflare, Wrangler, or CI without an explicit request. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
+Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to production `main`. This is separate from GitHub Actions validation, which currently runs automatically for `clean-main` pushes and pull requests and can also be dispatched manually. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
 
 ## Which checks matter?
 
@@ -30,7 +30,7 @@ npm run build:worker
 ## Code review checklist
 
 - Are file ownership and changes inside the agreed scope? Did the PR update relevant docs and `docs/FILE_INDEX.md`?
-- Did we avoid regressions to retired UI generations, notifications, and the manual GitHub CI / agent-triggered deployment policy?
+- Did we avoid regressions to retired UI generations and notifications, and keep production deployment scoped to Cloudflare's `main` pipeline?
 - Did new selectors land in the sole `apps/web/src/app/lifeos.css` rather than another stylesheet?
 - Are live vs cached states correctly labeled? Does any source failure erase useful saved content?
 - Are offline edits, per-profile data, legacy markers/tombstones, and validation preserved?
