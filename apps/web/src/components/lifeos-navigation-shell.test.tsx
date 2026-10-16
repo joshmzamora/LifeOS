@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { AppView } from "./navigation";
+import { readSource } from "@/test/read-source";
 import { LifeOSNavigationShell } from "./lifeos-navigation-shell";
 
 vi.mock("./navigation", () => ({ Navigation: () => null }));
@@ -43,7 +43,7 @@ describe("Calendar-only mobile quick add", () => {
   });
 
   it("keeps the float hidden by default and reserves extra space only for Calendar", () => {
-    const css = readFileSync(new URL("../app/lifeos.css", import.meta.url), "utf8");
+    const css = readSource(import.meta.url, "../app/lifeos.css");
     expect(css).toContain("html body .app-shell .mobile-quick-add { display: none; }");
     expect(css).toContain('app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .mobile-quick-add');
     expect(css).toContain("padding-bottom: calc(var(--m-bottom) + 24px);");

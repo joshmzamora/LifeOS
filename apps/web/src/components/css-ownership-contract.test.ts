@@ -30,15 +30,15 @@ describe("LifeOS stylesheet ownership contract", () => {
       "app/styles/product.css",
     ].sort());
 
-    const cssImports = files.filter((path) => /\\.tsx?$/.test(path)).flatMap((path) => {
+    const cssImports = files.filter((path) => /\.tsx?$/.test(path)).flatMap((path) => {
       const source = readFileSync(path, "utf8");
-      return [...source.matchAll(/^\\s*import\\s+(?:[^\\n]*?\\s+from\\s+)?["']([^"']+\\.css)["'];?/gm)]
+      return [...source.matchAll(/^\s*import\s+(?:[^\n]*?\s+from\s+)?["']([^"']+\.css)["'];?/gm)]
         .map((match) => `${sourcePath(path)}:${match[1]}`);
     });
     expect(cssImports).toEqual(["app/layout.tsx:./lifeos.css"]);
 
     const entrypoint = readFileSync(new URL("../app/lifeos.css", import.meta.url), "utf8");
-    expect([...entrypoint.matchAll(/@import\\s+["']([^"']+[.]css)["']/g)].map((match) => match[1])).toEqual([
+    expect([...entrypoint.matchAll(/@import\s+["']([^"']+[.]css)["']/g)].map((match) => match[1])).toEqual([
       "./styles/foundation.css",
       "./styles/mobile.css",
       "./styles/desktop.css",
