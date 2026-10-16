@@ -25,11 +25,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `.github/copilot-instructions.md` — GitHub Copilot repository-wide agent instructions.
 - `.github/instructions/state.instructions.md` — GitHub Copilot path-specific Worker/storage/shared package safety instructions.
 - `.github/instructions/ui.instructions.md` — GitHub Copilot path-specific UI instructions.
-- `.github/workflows/ci.yml` — Manual-only CI workflow; not triggered on push or PR.
+- `.github/workflows/ci.yml` — Automatic validation for `clean-main` pushes/PRs plus manual dispatch.
 
 ## apps/web and tooling
 
-- `apps/web/.dev.vars.example` — dev vars example project file.
 - `apps/web/.env.example` — env example project file.
 - `apps/web/AGENTS.md` — Scoped coding-agent instructions for apps/web.
 - `apps/web/CLAUDE.md` — CLAUDE project file.
@@ -59,7 +58,12 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/app/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/app.
 - `apps/web/src/app/layout.tsx` — Root metadata, early theme/PWA mode, and canonical CSS import.
-- `apps/web/src/app/lifeos.css` — Single authoritative stylesheet for every page, theme, and breakpoint.
+- `apps/web/src/app/lifeos.css` — Root stylesheet entrypoint; imports ordered application style layers.
+- `apps/web/src/app/styles/foundation.css` — Foundation tokens, shared cross-view rules, and base presentation.
+- `apps/web/src/app/styles/mobile.css` — Phone, installed-mobile, and tablet presentation layer.
+- `apps/web/src/app/styles/desktop.css` — Desktop shell, calendar, and theme presentation layer.
+- `apps/web/src/app/styles/components.css` — Shared component-family presentation layer.
+- `apps/web/src/app/styles/product.css` — Late product/view-specific presentation and responsive rules.
 - `apps/web/src/app/manifest.ts` — Installed PWA name, scope, appearance, and icons.
 - `apps/web/src/app/page.tsx` — Application mount, bootstrap, gestures, and service worker registration.
 - `apps/web/src/app/template.tsx` — template project file.
@@ -79,7 +83,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/notes/[id]/audio/route.ts` — API route for notes/[id]/audio; inspect forwarding/scope.
 - `apps/web/src/app/api/notes/[id]/route.ts` — API route for notes/[id]; inspect forwarding/scope.
 - `apps/web/src/app/api/notes/route.ts` — API route for notes; inspect forwarding/scope.
-- `apps/web/src/app/api/notification-coordination/route.ts` — API route for notification coordination; inspect forwarding/scope.
 - `apps/web/src/app/api/outlook/ics/route.ts` — API route for outlook/ics; inspect forwarding/scope.
 - `apps/web/src/app/api/personal-state/[namespace]/route.ts` — API route for personal state/[namespace]; inspect forwarding/scope.
 - `apps/web/src/app/api/plan/route.ts` — API route for plan; inspect forwarding/scope.
@@ -163,8 +166,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/native-sheet-gestures.tsx` — UI module: native sheet gestures; style in app/lifeos.css.
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
 - `apps/web/src/components/navigation.tsx` — Canonical visible navigation IDs and interactions.
-- `apps/web/src/components/notification-action-review-focus-contract.test.ts` — Regression tests for notification action review focus contract.
-- `apps/web/src/components/notification-action-review.tsx` — UI module: notification action review; style in app/lifeos.css.
 - `apps/web/src/components/outlook-ics-import.tsx` — UI module: outlook ics import; style in app/lifeos.css.
 - `apps/web/src/components/personal-profile-bootstrap.tsx` — UI module: personal profile bootstrap; style in app/lifeos.css.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
@@ -328,25 +329,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/items/item-operations.test.ts` — Regression tests for item operations.
 - `apps/web/src/lib/items/item-operations.ts` — Reusable items module: item operations.
 
-## apps/web/src/lib/notifications
-
-- `apps/web/src/lib/notifications/AGENTS.md` — Warning: retired push features, compatibility-only state.
-- `apps/web/src/lib/notifications/notification-action-handler.test.ts` — Regression tests for notification action handler.
-- `apps/web/src/lib/notifications/notification-action-handler.ts` — Reusable notifications module: notification action handler.
-- `apps/web/src/lib/notifications/notification-actions.test.ts` — Regression tests for notification actions.
-- `apps/web/src/lib/notifications/notification-actions.ts` — Reusable notifications module: notification actions.
-- `apps/web/src/lib/notifications/notification-client-response.test.ts` — Regression tests for notification client response.
-- `apps/web/src/lib/notifications/notification-client.test.ts` — Regression tests for notification client.
-- `apps/web/src/lib/notifications/notification-client.ts` — Reusable notifications module: notification client.
-- `apps/web/src/lib/notifications/notification-coordination-response.test.ts` — Regression tests for notification coordination response.
-- `apps/web/src/lib/notifications/notification-coordination-response.ts` — Reusable notifications module: notification coordination response.
-- `apps/web/src/lib/notifications/notification-coordinator.test.ts` — Regression tests for notification coordinator.
-- `apps/web/src/lib/notifications/notification-coordinator.ts` — Reusable notifications module: notification coordinator.
-- `apps/web/src/lib/notifications/service-worker-notifications.test.ts` — Regression tests for service worker notifications.
-- `apps/web/src/lib/notifications/use-notification-action-handoff.ts` — Reusable notifications module: use notification action handoff.
-- `apps/web/src/lib/notifications/web-push-subscription-validation.test.ts` — Regression tests for web push subscription validation.
-- `apps/web/src/lib/notifications/web-push-subscription-validation.ts` — Reusable notifications module: web push subscription validation.
-
 ## apps/web/src/lib/offline
 
 - `apps/web/src/lib/offline/offline-mutation-events.ts` — Reusable offline module: offline mutation events.
@@ -426,7 +408,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/native-touch-gestures.test.ts` — Regression tests for native touch gestures.
 - `apps/web/src/lib/pwa/native-touch-gestures.ts` — Reusable pwa module: native touch gestures.
 - `apps/web/src/lib/pwa/service-worker-contract.test.ts` — Regression tests for service worker contract.
-- `apps/web/src/lib/pwa/service-worker-notification-target.test.ts` — Regression tests for service worker notification target.
 
 ## apps/web/src/lib/routines
 
