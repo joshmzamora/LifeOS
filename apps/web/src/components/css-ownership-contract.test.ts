@@ -18,19 +18,33 @@ function sourcePath(path: string): string {
   return relative(sourceDirectory, path).replaceAll("\\", "/");
 }
 
-describe("LifeOS single-stylesheet contract", () => {
-  it("keeps exactly one application stylesheet and imports it from the root layout", () => {
+describe("LifeOS stylesheet ownership contract", () => {
+  it("keeps one root CSS entrypoint with ordered owned layers", () => {
     const files = filesUnder(sourceDirectory);
-    expect(files.filter((path) => path.endsWith(".css")).map(sourcePath)).toEqual([
+    expect(files.filter((path) => path.endsWith(".css")).map(sourcePath).sort()).toEqual([
       "app/lifeos.css",
-    ]);
+      "app/styles/components.css",
+      "app/styles/desktop.css",
+      "app/styles/foundation.css",
+      "app/styles/mobile.css",
+      "app/styles/product.css",
+    ].sort());
 
-    const cssImports = files.filter((path) => /\.tsx?$/.test(path)).flatMap((path) => {
+    const cssImports = files.filter((path) => /\\.tsx?$/.test(path)).flatMap((path) => {
       const source = readFileSync(path, "utf8");
-      return [...source.matchAll(/^\s*import\s+(?:[^\n]*?\s+from\s+)?["']([^"']+\.css)["'];?/gm)]
+      return [...source.matchAll(/^\\s*import\\s+(?:[^\\n]*?\\s+from\\s+)?["']([^"']+\\.css)["'];?/gm)]
         .map((match) => `${sourcePath(path)}:${match[1]}`);
     });
     expect(cssImports).toEqual(["app/layout.tsx:./lifeos.css"]);
+
+    const entrypoint = readFileSync(new URL("../app/lifeos.css", import.meta.url), "utf8");
+    expect([...entrypoint.matchAll(/@import\\s+["']([^"']+[.]css)["']/g)].map((match) => match[1])).toEqual([
+      "./styles/foundation.css",
+      "./styles/mobile.css",
+      "./styles/desktop.css",
+      "./styles/components.css",
+      "./styles/product.css",
+    ]);
   });
 
   it("does not read removed stylesheets in any source regression test", () => {
@@ -45,7 +59,7 @@ describe("LifeOS single-stylesheet contract", () => {
     expect(obsoleteReads).toEqual([]);
   });
 
-  it("defines shared page title and segmented navigation styles in lifeos.css", () => {
+  it("defines shared page title and segmented navigation styles in the logical CSS bundle", () => {
     const css = read("../app/lifeos.css");
     expect(css).toContain(".app-shell .lifeos-page-title {");
     expect(css).toContain(":is(.lifeos-segmented, .settings-workspace_sectionNav, .week-view_controls) {");

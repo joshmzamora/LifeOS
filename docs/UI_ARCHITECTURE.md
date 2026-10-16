@@ -24,9 +24,9 @@ Updated 2026-10-14. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are t
 | PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx` | `public/sw.js`, `lib/pwa/` |
 | More and Settings | `lifeos-more-view.tsx`, `settings-view.tsx`, `mobile-profiles-surface.tsx` | `lib/preferences/`, `lib/personalization/` |
 
-## CSS ownership (single file)
+## CSS ownership (single entrypoint)
 
-**All application CSS lives in `apps/web/src/app/lifeos.css`.** It contains tokens, themes, phone and desktop shell, feature rules, safe-area and reduced-motion behavior. `components/lifeos-style-classes.ts` maps class strings, but is **not** a CSS module. `globals.css`, `lifeos-ui.css`, `mobile-first.css`, `shared-presentation.css`, `desktop-web.css`, `dark-theme.css` and component CSS Modules are retired. Do not recreate them or add new override/refinement stylesheets.
+**All application CSS enters through `apps/web/src/app/lifeos.css`.** That entrypoint imports ordered layers in `app/styles/`: foundation/shared tokens, mobile shell, desktop/theme rules, shared component families, and late product/view-specific rules. `components/lifeos-style-classes.ts` maps class strings, but is **not** a CSS module. `globals.css`, `lifeos-ui.css`, `mobile-first.css`, `shared-presentation.css`, `desktop-web.css`, `dark-theme.css` and component CSS Modules are retired. Do not recreate them or add unordered override/refinement stacks.
 
 Before editing: find all matching selectors in the canonical file and inspect later cascade rules, including iOS-specific overrides. Update one owner and validate light/dark, Safari/standalone and desktop behavior.
 

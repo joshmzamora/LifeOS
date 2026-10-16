@@ -34,9 +34,11 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## CSS ownership
 
-**There is exactly one stylesheet**: `apps/web/src/app/lifeos.css`, imported once from
-`apps/web/src/app/layout.tsx`. It owns the entire application: foundation and
-theme tokens, desktop and iPhone/iPad shells, navigation, and feature presentation.
+`apps/web/src/app/lifeos.css` is the single root entrypoint imported by
+`apps/web/src/app/layout.tsx`. It imports five ordered ownership layers:
+`styles/foundation.css`, `styles/mobile.css`, `styles/desktop.css`,
+`styles/components.css`, and `styles/product.css`. Preserve that order unless
+the cascade is deliberately redesigned.
 
 - Use `.lifeos-page-title` for primary destination headings and
   `.lifeos-segmented` for tab/segmented control surfaces; adjust the shared
@@ -46,21 +48,21 @@ theme tokens, desktop and iPhone/iPad shells, navigation, and feature presentati
   panel, button, and input presentation. Their tokens come from the same theme
   as Calendar, Gym, Settings, and the rest of the product. Do not recreate
   these visual declarations in each component.
-- Keep feature-specific **layout/geometry** rules in the relevant named section
-  *within the same file*. Avoid duplicating typography, border, fill, and selected
-  state declarations already covered by shared primitives.
-- `apps/web/src/components/lifeos-style-classes.ts` contains the TypeScript
-  mappings for existing namespaced component classes. It is not a stylesheet.
-  New shared presentation should generally use clear semantic class names
-  instead of creating new CSS-module-style mappings.
-- Do not create `*.module.css`, per-page CSS files, `@import` chains,
-  CSS-in-JS substitutes, or new global override stacks. Never resurrect
-  `globals.css`, `shared-presentation.css`, `mobile-first.css`,
-  `desktop-web.css`, `desktop-calendar-outlook-final.css`, or
-  `dark-theme.css` as independent files.
-- Keep responsive and reduced-transparency/reduced-motion behavior; don't
-  flatten functional calendar, gym, or task layout merely to share appearance.
-- Update the single-stylesheet contract test when adjusting shared primitives.
+- Put foundation/tokens/shared cross-view rules in `foundation.css`, phone and
+  installed-mobile rules in `mobile.css`, desktop/theme rules in `desktop.css`,
+  shared component families in `components.css`, and late product/view-specific
+  rules in `product.css`.
+- `apps/web/src/components/lifeos-style-classes.ts` contains TypeScript mappings
+  for existing namespaced component classes. It is not a stylesheet.
+- Do not create `*.module.css`, per-page stylesheets, CSS-in-JS substitutes,
+  or extra override stacks. Add a new CSS file only for a real ownership boundary
+  and import it from the root entrypoint in an intentional order.
+- Never resurrect `globals.css`, `shared-presentation.css`, `mobile-first.css`,
+  `desktop-web.css`, `desktop-calendar-outlook-final.css`, or `dark-theme.css`
+  as independent legacy layers.
+- Keep responsive and reduced-transparency/reduced-motion behavior; don't flatten
+  functional calendar, gym, or task layout merely to share appearance.
+- Update the stylesheet ownership contract test when changing layer boundaries.
 
 ## Live product surface
 

@@ -105,7 +105,7 @@ Node.js 22 is pinned in `.node-version`.
 ## Development rules
 
 - Prefer the canonical implementation over compatibility shims or another CSS override layer.
-- All application styles live in `apps/web/src/app/lifeos.css` (imported once by the root layout). Use `.lifeos-page-title`, `.lifeos-segmented`, `.lifeos-panel`, `.lifeos-action`, and `.lifeos-field` for shared typography, tabs, panels, buttons, and inputs; do not create per-page or CSS Module files.
+- Application CSS enters through `apps/web/src/app/lifeos.css`, which imports ordered foundation, mobile, desktop, component, and product layers from `apps/web/src/app/styles/`. Use `.lifeos-page-title`, `.lifeos-segmented`, `.lifeos-panel`, `.lifeos-action`, and `.lifeos-field` for shared typography, tabs, panels, buttons, and inputs; do not create per-page or CSS Module files.
 - Delete superseded UI generations instead of keeping multiple ways to do the same job.
 - Keep browser storage access out of React render paths; client components can still be server-rendered.
 - Keep scheduling deterministic and provider-independent.

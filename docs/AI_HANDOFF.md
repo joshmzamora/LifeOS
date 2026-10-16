@@ -41,7 +41,7 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |
 | PWA splash/offline/gestures | `components/mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `public/sw.js`, `lib/pwa/` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
 | Persistent entities/commands | `src/worker/`, `src/server/`, `packages/core/`, `packages/commands/` | `docs/RUNTIME_DATA_FLOW.md` |
-| Styling | **`apps/web/src/app/lifeos.css` only** | `docs/UI_ARCHITECTURE.md` |
+| Styling | `apps/web/src/app/lifeos.css` entrypoint + ordered `app/styles/*` layers | `docs/UI_ARCHITECTURE.md` |
 
 ## End-of-session handoff template
 
