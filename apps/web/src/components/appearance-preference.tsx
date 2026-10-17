@@ -1,7 +1,7 @@
 "use client";
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Clock3, Monitor, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore, type KeyboardEvent } from "react";
 import {
   APPEARANCE_CHANGE_EVENT,
@@ -18,6 +18,7 @@ const OPTIONS: Array<{
   description: string;
   icon: typeof Monitor;
 }> = [
+  { value: "sunset", label: "Auto", description: "Dallas sunrise and sunset", icon: Clock3 },
   { value: "system", label: "System", description: "Match this device", icon: Monitor },
   { value: "light", label: "Light", description: "Always use light mode", icon: Sun },
   { value: "dark", label: "Dark", description: "Always use dark mode", icon: Moon },

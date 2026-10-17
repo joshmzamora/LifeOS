@@ -139,7 +139,7 @@ export function SettingsView({
           <section className={`settings-section ${layoutStyles.calendarSection}`} aria-label="Appearance and calendar settings">
           <h2 id="appearance-settings">Appearance</h2>
           <p className={preferenceStyles.preferenceNote}>
-            Choose light, dark, or follow your device. This applies across LifeOS immediately.
+            Auto follows Dallas sunrise and sunset. You can also choose light, dark, or your device theme.
           </p>
           <AppearancePreference />
           <div className={layoutStyles.subsectionDivider} />

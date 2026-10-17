@@ -8,17 +8,20 @@ import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
 import { NativeSheetGestures } from "@/components/native-sheet-gestures";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
+import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
 import "./lifeos.css";
 
+// One solar function for first paint and the hydrated app avoids a theme flash.
 const APPEARANCE_INIT = `(() => {
+  const dallasSolarTheme = (${dallasSolarTheme.toString()});
   try {
     const selected = (localStorage.getItem("lifeos.personal-profile.v1") ?? ${JSON.stringify(configuredPersonalProfileId() ?? "none")}).trim().toLowerCase();
     const profile = ["joel", "arav", "none", "off", "disabled", "false"].includes(selected) ? (["off", "disabled", "false"].includes(selected) ? "none" : selected) : "josh";
     const value = localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.appearance.v1") ?? (profile === "josh" ? localStorage.getItem("lifeos.appearance.v1") : null);
-    const appearance = value === "light" || value === "dark" || value === "system" ? value : "system";
-    const resolved = appearance === "system"
-      ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    const appearance = value === "light" || value === "dark" || value === "system" || value === "sunset" ? value : "sunset";
+    const resolved = appearance === "sunset" ? dallasSolarTheme(new Date())
+      : appearance === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : appearance;
     const root = document.documentElement;
     root.dataset.lifeosAppearance = appearance;

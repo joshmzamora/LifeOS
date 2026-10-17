@@ -8,6 +8,7 @@
 import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
 export type AppView =
@@ -114,6 +115,9 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
             data-view={item.id}
             data-active={active}
             aria-current={active ? "page" : undefined}
+            onPointerEnter={() => preloadLifeOSView(item.id)}
+            onFocus={() => preloadLifeOSView(item.id)}
+            onTouchStart={() => preloadLifeOSView(item.id)}
             onClick={() => onChange(item.id)}
           >
             <span className={styles.selection} aria-hidden="true" />

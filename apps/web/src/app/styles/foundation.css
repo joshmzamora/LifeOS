@@ -52,8 +52,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .local-note[data-connection="cached"] span { background:#8a8a8a;box-shadow:0 0 0 3px rgba(255,255,255,.07); }
 .local-note[data-connection="unavailable"] span { background:#666;box-shadow:0 0 0 3px rgba(255,255,255,.05); }
 .workspace { min-height:100svh;margin-left:236px;padding:44px clamp(32px,5vw,72px) 72px; }
-.view { width:min(100%,1080px);margin:0 auto;animation:view-enter 260ms ease both; }
-@keyframes view-enter { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+.view { width:min(100%,1080px);margin:0 auto; }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .view-header { min-height:74px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px; }
 .eyebrow { margin:0 0 5px;color:var(--ink-soft);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase; }

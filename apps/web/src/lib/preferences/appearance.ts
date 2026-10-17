@@ -1,8 +1,10 @@
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
-export type LifeOSAppearance = "system" | "light" | "dark";
+import { dallasSolarTheme } from "./solar-appearance";
+export type LifeOSAppearance = "sunset" | "system" | "light" | "dark";
 
 export const APPEARANCE_STORAGE_KEY = "lifeos.appearance.v1";
 export const APPEARANCE_CHANGE_EVENT = "lifeos:appearance-change";
+export const APPEARANCE_RESOLVED_EVENT = "lifeos:appearance-resolved";
 
 const THEME_COLORS = {
   light: "#f4f4f1",
@@ -10,21 +12,23 @@ const THEME_COLORS = {
 } as const;
 
 export function normalizeAppearance(value: unknown): LifeOSAppearance {
-  return value === "light" || value === "dark" || value === "system" ? value : "system";
+  return value === "light" || value === "dark" || value === "system" || value === "sunset" ? value : "sunset";
 }
 
 export function loadAppearance(storage: Pick<Storage, "getItem">): LifeOSAppearance {
   try {
     return normalizeAppearance(storage.getItem(APPEARANCE_STORAGE_KEY));
   } catch {
-    return "system";
+    return "sunset";
   }
 }
 
 export function resolvedAppearance(
   appearance: LifeOSAppearance,
   prefersDark: boolean,
+  now: Date = new Date(),
 ): "light" | "dark" {
+  if (appearance === "sunset") return dallasSolarTheme(now);
   return appearance === "system" ? (prefersDark ? "dark" : "light") : appearance;
 }
 

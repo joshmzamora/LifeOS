@@ -5,6 +5,7 @@ import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import {
   APPEARANCE_CHANGE_EVENT,
+  APPEARANCE_RESOLVED_EVENT,
   APPEARANCE_STORAGE_KEY,
   loadAppearance,
   resolvedAppearance,
@@ -18,11 +19,13 @@ function subscribe(onStoreChange: () => void): () => void {
   };
 
   window.addEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
+  window.addEventListener(APPEARANCE_RESOLVED_EVENT, onStoreChange);
   window.addEventListener("storage", onStorage);
   media.addEventListener("change", onStoreChange);
 
   return () => {
     window.removeEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
+    window.removeEventListener(APPEARANCE_RESOLVED_EVENT, onStoreChange);
     window.removeEventListener("storage", onStorage);
     media.removeEventListener("change", onStoreChange);
   };

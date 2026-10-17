@@ -8,9 +8,9 @@ Read alongside `README.md` and `docs/FILE_INDEX.md`. Paths are relative to repos
 
 ## Startup and navigation
 
-`app/layout.tsx` loads **one stylesheet** (`app/lifeos.css`), initializes appearance and determines standalone/mobile mode before interactive hydration. `app/page.tsx` mounts `LifeOSApp`, appearance/profile bootstrap, personal state sync, native Calendar hooks and the service-worker registrar.
+`app/layout.tsx` loads **one stylesheet** (`app/lifeos.css`), initializes appearance and determines standalone/mobile mode before interactive hydration. Sunset auto appearance uses the same Dallas solar function in the initial inline script and the hydrated app, refreshing each minute and after the page resumes. `app/page.tsx` mounts `LifeOSApp`, appearance/profile bootstrap, personal state sync, native Calendar hooks and the service-worker registrar.
 
-`LifeOSApp` creates calendar, profile, navigation, entity-store and shared-To-Do hooks. `lifeos-workspace-views.tsx` retains visited views with React Activity; Week is eager, other screens are loaded as used. `use-app-navigation.ts` restores URL/history view state. PWA launch overlay is tied to restored navigation plus the entity store's **first** usable cached or live snapshot; it has a finite fallback.
+`LifeOSApp` creates calendar, profile, navigation, entity-store and shared-To-Do hooks. `lifeos-workspace-views.tsx` retains visited views with React Activity; Week is eager, other screens mount when used while their code chunks preload in idle time and on navigation intent. Optional network warm-ups follow navigation paint. `use-app-navigation.ts` restores URL/history view state. PWA launch overlay is tied to restored navigation plus the entity store's **first** usable cached or live snapshot; it has a finite fallback.
 
 ## Data authority and storage
 

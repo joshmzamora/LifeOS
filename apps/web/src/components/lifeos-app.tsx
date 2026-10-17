@@ -83,8 +83,10 @@ export function LifeOSApp() {
 
   const changeActiveView = useCallback((view: AppView) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
-    if (view === "upcoming" || view === "utd") warmLifeOSView(view);
     navigate(view);
+    if (view === "upcoming" || view === "utd") {
+      window.requestAnimationFrame(() => warmLifeOSView(view));
+    }
     saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
   }, [navigate]);
 

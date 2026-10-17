@@ -9,6 +9,7 @@ import { Plus } from "lucide-react";
 import { useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView } from "@/components/navigation";
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 
 interface LifeOSNavigationShellProps {
   activeView: AppView;
@@ -29,6 +30,22 @@ export function LifeOSNavigationShell({
   loading,
   connection,
 }: LifeOSNavigationShellProps) {
+  useEffect(() => {
+    // Prefetch code after the first paint; keep expensive screens lazy-mounted.
+    const views: AppView[] = ["todo", "roommates", "utd", "upcoming", "settings"];
+    const timers: number[] = [];
+    const warm = () => views.forEach((view, index) => {
+      timers.push(window.setTimeout(() => preloadLifeOSView(view), index * 150));
+    });
+    const idle = window.requestIdleCallback?.(warm, { timeout: 1_500 });
+    const fallback = idle === undefined ? window.setTimeout(warm, 250) : undefined;
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback?.(idle);
+      if (fallback !== undefined) window.clearTimeout(fallback);
+      timers.forEach(timer => window.clearTimeout(timer));
+    };
+  }, []);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key.toLowerCase() !== "n" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;

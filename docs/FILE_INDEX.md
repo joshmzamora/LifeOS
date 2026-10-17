@@ -213,6 +213,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/workspace-personal-state-sync.contract.test.ts` — Regression tests for workspace personal state sync contract.
 - `apps/web/src/components/workspace-personal-state-sync.tsx` — UI module: workspace personal state sync; style in app/lifeos.css.
 
+## apps/web/src/lib/navigation
+
+- `apps/web/src/lib/navigation/view-preload.ts` — Idle and intent preloading of secondary view JavaScript.
+
 ## apps/web/src/lib/AGENTS.md
 
 - `apps/web/src/lib/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib.
@@ -373,6 +377,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/lib/preferences/appearance-theme-color-contract.test.ts` — Regression tests for appearance theme color contract.
 - `apps/web/src/lib/preferences/appearance.ts` — Reusable preferences module: appearance.
+- `apps/web/src/lib/preferences/solar-appearance.ts` — Dallas sunrise/sunset calculation shared with bootstrap.
+- `apps/web/src/lib/preferences/solar-appearance.test.ts` — Seasonal automatic-theme regression checks.
 - `apps/web/src/lib/preferences/personal-state-events.ts` — Reusable preferences module: personal state events.
 - `apps/web/src/lib/preferences/preferences.test.ts` — Regression tests for preferences.
 - `apps/web/src/lib/preferences/preferences.ts` — Reusable preferences module: preferences.
