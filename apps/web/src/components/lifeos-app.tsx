@@ -9,7 +9,7 @@ import { profileSessionStorage } from "@/lib/storage/profile-storage";
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
-import { useCallback, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
@@ -83,14 +83,46 @@ export function LifeOSApp() {
 
   const changeActiveView = useCallback((view: AppView) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
+    // Keep the outgoing screen alive without a render-phase state update.
+    setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
     navigate(view);
     if (view === "upcoming" || view === "utd") {
       window.requestAnimationFrame(() => warmLifeOSView(view));
     }
     saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
-  }, [navigate]);
+  }, [activeView, navigate]);
 
-  if (navigationReady && !visited.has(activeView)) setVisited(new Set([...visited, activeView]));
+  useEffect(() => {
+    if (!navigationReady) return;
+    setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
+  }, [activeView, navigationReady]);
+
+  useEffect(() => {
+    if (!navigationReady) return;
+    // Prepare retained screens incrementally while the browser is idle. Switching to
+    // any warmed screen only changes React Activity visibility; no first-visit mount.
+    const views: AppView[] = ["todo", "utd", "roommates", "more", "settings", "upcoming"];
+    let canceled = false;
+    let timer: number | undefined;
+    let idle: number | undefined;
+    const warm = (index: number) => {
+      if (canceled || index === views.length) return;
+      const perform = () => {
+        if (canceled) return;
+        const view = views[index];
+        startTransition(() => setVisited((previous) => previous.has(view) ? previous : new Set([...previous, view])));
+        timer = window.setTimeout(() => warm(index + 1), 320);
+      };
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(perform, { timeout: 2_000 });
+      else timer = window.setTimeout(perform, 220);
+    };
+    timer = window.setTimeout(() => warm(0), 450);
+    return () => {
+      canceled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback?.(idle);
+    };
+  }, [navigationReady]);
 
   const openCalendarAdd = useCallback((date: Date, durationMinutes?: number) => {
     changeSelectedDate(date);

@@ -541,7 +541,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   }
 
   html[data-lifeos-desktop-web="true"] .workspace {
-    padding: 30px clamp(34px, 4vw, 72px) 76px;
+    padding: 20px clamp(22px, 3vw, 40px) 52px;
   }
 
   html[data-lifeos-desktop-web="true"] .view,
@@ -736,7 +736,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] {
     --lifeos-content-width: 1280px;
-    --lifeos-page-title-size: clamp(38px, 4vw, 44px);
+    --lifeos-page-title-size: clamp(29px, 2.5vw, 34px);
     --lifeos-page-control-height: 44px;
     --lifeos-page-radius: 12px;
   }
@@ -756,9 +756,9 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     .unified-more-view > .unified-section-header,
     .unified-campus-view [class*="utd-hub_header"]
   ) {
-    min-height: 82px !important;
-    margin: 0 0 16px !important;
-    padding: 4px 0 12px !important;
+    min-height: 62px !important;
+    margin: 0 0 10px !important;
+    padding: 0 0 8px !important;
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;

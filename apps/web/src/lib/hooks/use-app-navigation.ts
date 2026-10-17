@@ -87,11 +87,13 @@ export function useAppNavigation() {
     if (!ready) return;
     document.documentElement.dataset.lifeosActiveView = activeView;
     window.dispatchEvent(new CustomEvent(LIFEOS_CORE_VIEW_CHANGED_EVENT, { detail: activeView }));
+    // Restore position without inheriting smooth scroll from page or system CSS.
+    // A navigation frame should never animate the old screen into the new one.
     const frame = requestAnimationFrame(() => {
       try {
         const [page, workspace] = JSON.parse(stored(`lifeos.scroll:${activeView}`) ?? "[0,0]");
-        window.scrollTo(0, Number(page) || 0);
-        document.querySelector(".workspace")?.scrollTo(0, Number(workspace) || 0);
+        window.scrollTo({ top: Number(page) || 0, behavior: "instant" as ScrollBehavior });
+        document.querySelector(".workspace")?.scrollTo({ top: Number(workspace) || 0, behavior: "instant" as ScrollBehavior });
       } catch { /* Ignore invalid saved positions. */ }
     });
     return () => cancelAnimationFrame(frame);

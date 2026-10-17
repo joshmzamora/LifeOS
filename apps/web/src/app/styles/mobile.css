@@ -32,7 +32,7 @@
 
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   :root {
-    --m-gutter: 16px;
+    --m-gutter: 14px;
     --m-touch: 44px;
     --m-nav: 70px;
     --m-radius: 10px;
@@ -56,7 +56,8 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    /* Tab changes and restored scroll positions must never animate. */
+    scroll-behavior: auto;
   }
 
   body {
@@ -90,7 +91,7 @@
     min-width: 0;
     min-height: 0 !important;
     margin: 0;
-    padding: max(12px, calc(env(safe-area-inset-top) + 8px)) max(var(--m-gutter), env(safe-area-inset-right)) calc(var(--m-bottom) + 24px) max(var(--m-gutter), env(safe-area-inset-left));
+    padding: max(8px, calc(env(safe-area-inset-top) + 6px)) max(var(--m-gutter), env(safe-area-inset-right)) calc(var(--m-bottom) + 24px) max(var(--m-gutter), env(safe-area-inset-left));
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
@@ -110,9 +111,9 @@
     min-width: 0;
   }
 
-  .view-header, .week-header, .unified-section-header { min-height: 0; margin: 0 0 12px; }
-  .view-header h1, .week-header h1, .unified-section-header h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.035em; }
-  .view-header p, .unified-section-header p { margin-top: 5px; font-size: 14px; line-height: 1.4; }
+  .view-header, .week-header, .unified-section-header { min-height: 0; margin: 0 0 8px; }
+  .view-header h1, .week-header h1, .unified-section-header h1 { margin: 0; font-size: 25px; line-height: 1.12; letter-spacing: -.035em; }
+  .view-header p, .unified-section-header p { margin-top: 3px; font-size: 13px; line-height: 1.35; }
 
   /*
    * A single suspended glass surface for the mobile tabs, with a restrained
@@ -1717,12 +1718,12 @@
 
   .unified-more-list > button {
     width: 100%;
-    min-height: 56px;
+    min-height: 48px;
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) 20px;
     align-items: center;
     gap: 9px;
-    padding: 8px 2px;
+    padding: 4px 2px;
     border: 0;
     border-bottom: 1px solid var(--line);
     background: transparent;

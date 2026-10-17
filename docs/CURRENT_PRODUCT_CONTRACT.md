@@ -38,7 +38,7 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 - Service worker handles shell/static caching and offline fallback; it must not register push-delivery listeners.
 - Startup overlay is visible in installed mobile/tablet standalone mode, not regular desktop/browser. It resolves when navigation and cached/live workspace are ready; 7-second fail-open timeout ensures it cannot block the app indefinitely.
-- No fabricated loading delay or full-screen animation on each internal tab navigation. Fade-in is removed and secondary screen chunks preload during idle time and on navigation intent. Support reduced motion and both themes.
+- No fabricated loading delay or full-screen animation on each internal tab navigation. In particular, page and workspace scroll restoration is instant (never CSS smooth-scroll). Secondary screen chunks preload and their React Activity trees are mounted incrementally while idle, retained between destinations. Support reduced motion and both themes.
 - Auto appearance defaults to Dallas/UTD sunrise and sunset without location permission or network access; open/suspended sessions update on a minute timer and resumption. Manual Light/Dark and device System remain available.
 - Do not request notification permission, show push reminders, or resurrect notification actions. Legacy persisted reminder rows may remain inert in existing Durable Objects, but notification runtime modules and routes are removed.
 
