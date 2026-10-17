@@ -94,7 +94,10 @@ export function LifeOSApp() {
 
   useEffect(() => {
     if (!navigationReady) return;
-    setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
+    const frame = window.requestAnimationFrame(() => {
+      setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [activeView, navigationReady]);
 
   useEffect(() => {

@@ -5194,7 +5194,7 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   :root {
     --lifeos-sidebar-width: var(--lifeos-shell-sidebar);
     --lifeos-page-gutter: var(--lifeos-shell-gutter);
-    --lifeos-page-title-size: clamp(30px, 3vw, 36px);
+    --lifeos-page-title-size: clamp(28px, 2.5vw, 32px);
     --lifeos-segment-height: 42px;
   }
   html body .app-shell .sidebar {
