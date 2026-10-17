@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 427 files in 38 sections (including this index).
+**Coverage:** 428 files in 38 sections (including this index).
 
 ## Repository root
 
@@ -154,9 +154,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.
 - `apps/web/src/components/native-current-navigation-contract.test.ts` — Regression tests for native current navigation contract.
 - `apps/web/src/components/native-sheet-gestures.tsx` — UI module: native sheet gestures; style in app/lifeos.css.
+- `apps/web/src/components/navigation-instant-density.test.ts` — Instant scroll restoration and idle screen prewarming regression checks.
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
 - `apps/web/src/components/navigation.tsx` — Canonical visible navigation IDs and interactions.
-- `apps/web/src/components/navigation-instant-density.test.ts` — Instant scroll restoration and idle screen prewarming regression checks.
 - `apps/web/src/components/outlook-ics-import.tsx` — UI module: outlook ics import; style in app/lifeos.css.
 - `apps/web/src/components/personal-profile-bootstrap.tsx` — UI module: personal profile bootstrap; style in app/lifeos.css.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
