@@ -4,6 +4,7 @@
  */
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSApp } from "@/components/lifeos-app";
+import { LifeOSHaptics } from "@/components/lifeos-haptics";
 import { MobileCalendarGestures } from "@/components/mobile-calendar-gestures";
 import { MobileCalendarNextUp } from "@/components/mobile-calendar-next-up";
 import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
@@ -17,6 +18,7 @@ export default function Home() {
       <PersonalProfileBootstrap />
       <WorkspacePersonalStateSync />
       <LifeOSApp />
+      <LifeOSHaptics />
       <MobileCalendarNextUp />
       <MobileCalendarGestures />
       <ServiceWorkerRegistrar />

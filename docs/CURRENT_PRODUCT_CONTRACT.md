@@ -7,13 +7,20 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - Core navigation destinations: `week` (Calendar), `todo`, `utd`, `more`. Roommates is reached from More (and remains addressable by its existing route); `upcoming` and `settings` are also routed secondary views.
 - `navigation.tsx` defines the nav IDs; `use-app-navigation.ts` is the URL/history owner; `lifeos-workspace-views.tsx` mounts retained screens using React Activity, lazy-loading secondary workspaces.
 - In installed mobile mode, bottom tab bar remains visible unless an editor, keyboard, gym full-screen surface or other explicit takeover requires it to hide. Touch-safe, readable, no accidental horizontal overflow. Long-press or double-tap the UTD tab for three compact floating shortcuts above the dock: Gym, Hours, Dining. The UTD label includes a small shortcut affordance, and keyboard users can open the same menu with the Context Menu key or Shift+F10. A normal tap still opens UTD; choosing a shortcut navigates directly to that section even when already on UTD. Escape or tapping elsewhere dismisses the menu.
-- Profiles is intentionally a fast profile switcher. It opens as a modal surface that moves keyboard focus inside, traps Tab navigation, closes with Escape, and returns focus to the opener. Calendar subscription creation, copying, regeneration and disable controls live in Settings → Calendar instead of the Profiles takeover.
-- Desktop has a sidebar and `N` shortcut for creation. The **global mobile floating + only exists in Calendar/Upcoming** and adds an event on the selected calendar day. No generic global + on other views.
+- Profiles is intentionally a fast profile switcher. On phones it is a true full-screen modal takeover: the dock and floating create action are hidden while open, keyboard focus moves inside and remains trapped, Escape closes it, and focus returns to the opener. Calendar subscription creation, copying, regeneration and disable controls live in Settings → Calendar instead of the Profiles takeover.
+- Desktop has a sidebar and `N` shortcut for creation. The **global mobile floating + only exists in Calendar/Upcoming** and is the single primary create affordance on phone; the Calendar header does not duplicate it. No generic global + on other views.
 
 The app shell owns one primary `<main className="workspace">` landmark. Retained destination components use sections/divs internally so landmark semantics do not change between tabs.
 
+## Touch feedback
+
+- One opt-out, device-local preference (Settings → Appearance → Touch feedback) gates subtle feedback on supported touch hardware; no login, sync, startup request or extra navigation delay.
+- Stationary taps on interactive controls use short pulses, with slightly more distinct signals for task completion. Primary navigation taps and swipes, UTD shortcut activation, and Gym's workout actions use intentional feedback without double-firing.
+- Gesture cancellation, scrolling, long-press navigation and disabled controls never trigger generic tap haptics. Unsupported iPhone/Safari/browser combinations silently fall back to immediate CSS press states. No audio fallback; never promise programmable iOS vibrations.
+
 ## Calendar and Upcoming
 
+- Phone browser and installed PWA use the same 44px interaction floor for Upcoming tabs, week navigation, search clearing and filter controls; standalone-only CSS is reserved for material/safe-area differences.
 - Deterministic scheduling; event/task detail changes must respect validation and proposal/apply flow where used.
 - Avoid restoring retired Today, Plan Day, alternate Calendar UIs, Inbox or a hidden DOM relay.
 - Calendar retains week/date state and supports direct event creation; Upcoming is discovery, not automatic calendar mutation. Adding an external event requires user action.
@@ -22,6 +29,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 ## Mobile To Do: document, not dashboard
 
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.
+- The embedded Track surface follows the same phone control floor as the rest of LifeOS: filters, add/reset actions, steppers, done controls, dialog actions and close buttons are at least 44px regardless of whether Track is reached through To Do or another retained surface.
 - One shared add-task field without a redundant destination dropdown on desktop or mobile. Choose lists from their headings or the phone's flat menu. Enter submits, Shift+Enter multiline; errors retain unsaved input. List switching preserves separate unsent drafts.
 - Tasks appear as plain editable checklists with minimal chrome. Tap text to rename; checkbox toggles completion; secondary options open task details.
 - Completed is a menu destination on mobile, not an expandable dropdown; desktop continues to support advanced toolbar and completed disclosure.
@@ -32,6 +40,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 ## UTD
 
 - UTD tabs: Gym, Hours, **Dining default**. Tabs retain state/scroll. Do not preload unrelated Gym for Dining.
+- Phone Hours keeps persistent actions at least 44px, avoids sub-11px persistent labels, and uses a horizontal quick-access rail so search/filter/schedule content stays above the fold instead of becoming a two-column shortcut dashboard.
 - Dining Hall West menu is queried independently of open-status and campus-status fetches; a status failure must not erase cached dishes.
 - Cache is keyed by **location and day**. Display same-day saved menu immediately (stale up to 24 hours), fetch fresh results behind it; 30 minutes remains normal freshness. Switching dates never paints dishes from another date.
 - Prefer actual meal stations before condiments, compact rows and readable period/filter controls. Keep the official menu link as fallback.

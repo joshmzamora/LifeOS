@@ -1783,6 +1783,54 @@ body .workspace .simple-todo-view_view {
 }
 
 @media (max-width: 820px) {
+  .upcoming-calendar-view_calendarTabs button,
+  .upcoming-calendar-view_weekNav button,
+  .upcoming-calendar-view_viewNav button,
+  .upcoming-calendar-view_freeToggle,
+  .upcoming-calendar-view_filterButton,
+  .upcoming-calendar-view_filterPanel button,
+  .upcoming-calendar-view_sectionHeading button {
+    min-height: 44px;
+  }
+
+  .upcoming-calendar-view_weekNav button[aria-label] {
+    width: 44px;
+  }
+
+  .upcoming-calendar-view_searchBox {
+    min-height: 44px;
+  }
+
+  .upcoming-calendar-view_searchBox input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .upcoming-calendar-view_searchBox > button {
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+  }
+
+  .upcoming-calendar-view_categoryGrid button {
+    min-height: 44px;
+    font-size: 12px;
+  }
+
+  .upcoming-calendar-view_headingRow p {
+    font-size: 12px;
+  }
+
+  .upcoming-calendar-view_filterPanelHeader strong,
+  .upcoming-calendar-view_checkboxRow strong {
+    font-size: 12px;
+  }
+
+  .upcoming-calendar-view_filterPanelHeader span,
+  .upcoming-calendar-view_checkboxRow small {
+    font-size: 11px;
+  }
+
   .upcoming-calendar-view_topbar {
     align-items: stretch;
     flex-direction: column;
@@ -5310,6 +5358,13 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   }
   html body .app-shell .mobile-quick-add:active { transform: scale(.93); }
   html body .app-shell:has(> .sheet-backdrop) .mobile-quick-add { display: none; }
+  html[data-lifeos-profiles-view="true"] body .app-shell .mobile-nav-wrap,
+  html[data-lifeos-profiles-view="true"] body .app-shell .mobile-quick-add {
+    display: none !important;
+  }
+  html[data-lifeos-profiles-view="true"] body .app-shell .workspace {
+    overflow: hidden !important;
+  }
   .mobile-nav-wrap .navigation-simple_nav,
   .mobile-nav-wrap .navigation-simple_item {
     touch-action: pan-y; /* Keep vertical page scroll; deliver horizontal dock swipes. */

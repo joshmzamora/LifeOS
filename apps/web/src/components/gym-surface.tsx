@@ -46,6 +46,7 @@ import {
   setType,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { playHaptic } from "@/lib/haptics";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
@@ -160,7 +161,7 @@ export function GymSurface({
     setSessionWarning(null);
     setJustFinished(null);
     setView("workout");
-    navigator.vibrate?.(45);
+    playHaptic("confirm");
   };
 
   const startQuickWorkout = () => {
@@ -168,7 +169,7 @@ export function GymSurface({
     setSessionWarning(null);
     setJustFinished(null);
     setView("workout");
-    navigator.vibrate?.(45);
+    playHaptic("confirm");
   };
 
   const discardWorkout = () => {
@@ -196,7 +197,7 @@ export function GymSurface({
     setExpandedHistoryId(log.id);
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
-    navigator.vibrate?.([80, 50, 120]);
+    playHaptic("celebration");
   };
 
   const undoFinish = () => {
@@ -259,7 +260,7 @@ export function GymSurface({
 
     if (currentSet.completed) {
       updateSet(exerciseId, setId, { completed: false });
-      navigator.vibrate?.(25);
+      playHaptic("confirm");
       return;
     }
 
@@ -295,10 +296,11 @@ export function GymSurface({
     setSessionWarning(null);
     refreshClock();
     if (message) setPrToast(message);
-    navigator.vibrate?.(message ? [45, 35, 75] : 35);
+    playHaptic(message ? "celebration" : "success");
   };
 
   const addSet = (exerciseId: string) => {
+    playHaptic("selection");
     updateActive((workout) => ({
       ...workout,
       exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
@@ -309,6 +311,7 @@ export function GymSurface({
   };
 
   const removeSet = (exerciseId: string, setId: string) => {
+    playHaptic("selection");
     updateActive((workout) => ({
       ...workout,
       exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
@@ -325,7 +328,7 @@ export function GymSurface({
     const index = SET_TYPES.indexOf(setType(current));
     const next = SET_TYPES[(index + 1) % SET_TYPES.length];
     updateSet(exerciseId, setId, { type: next });
-    navigator.vibrate?.(20);
+    playHaptic("selection");
   };
 
   const adjustWeight = (exerciseId: string, setId: string, delta: number) => {
@@ -333,7 +336,7 @@ export function GymSurface({
     const current = exercise?.sets.find((set) => set.id === setId);
     if (!current) return;
     updateSet(exerciseId, setId, { weight: roundWeight((current.weight ?? 0) + delta) });
-    navigator.vibrate?.(12);
+    playHaptic("tap");
   };
 
   const fillPrevious = (exerciseId: string, setId: string, setIndex: number) => {
@@ -343,7 +346,7 @@ export function GymSurface({
     if (!previous) return;
     updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps, cardio: previous.cardio ? { ...previous.cardio } : undefined });
     window.setTimeout(() => inputRefs.current[`${setId}-reps`]?.focus(), 0);
-    navigator.vibrate?.(20);
+    playHaptic("selection");
   };
 
   const removeWorkoutExercise = (exerciseId: string) => {
@@ -369,7 +372,7 @@ export function GymSurface({
       [exercises[index], exercises[nextIndex]] = [exercises[nextIndex], exercises[index]];
       return { ...workout, exercises };
     });
-    navigator.vibrate?.(20);
+    playHaptic("selection");
   };
 
   const toggleSupersetWithNext = (exerciseId: string) => {
@@ -398,7 +401,7 @@ export function GymSurface({
       };
     });
     setExerciseMenuId(null);
-    navigator.vibrate?.(30);
+    playHaptic("confirm");
   };
 
 
@@ -698,7 +701,7 @@ export function GymSurface({
           ...workout,
           exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item),
         }))}
-        onAddExercise={() => openExercisePicker({ kind: "workout" })}
+        onAddExercise={() => { playHaptic("selection"); openExercisePicker({ kind: "workout" }); }}
         onWorkoutNotes={(notes) => updateActive((workout) => ({ ...workout, notes }))}
         onRestAdjust={(seconds) => updateActive((workout) => ({
           ...workout,
@@ -732,7 +735,7 @@ export function GymSurface({
   }
 
   return (
-    <section className={styles.shell} aria-label="Gym">
+    <section className={styles.shell} aria-label="Gym" data-lifeos-haptic="manual">
       <header className={styles.topBar}>
         <div>
           <h1 className="lifeos-page-title">{view === "workout" ? "Gym" : GYM_TABS.find((tab) => tab.id === view)?.label}</h1>
@@ -757,7 +760,7 @@ export function GymSurface({
           expandedHistoryId={expandedHistoryId}
           locationStatus={locationStatus}
           locationSettingsEnabled={locationSettingsEnabled}
-          onViewChange={setView}
+          onViewChange={next => { playHaptic("selection"); setView(next); }}
           onStartQuickWorkout={startQuickWorkout}
           onStartRoutine={startRoutine}
           onRepeatWorkout={repeatWorkout}
@@ -790,7 +793,7 @@ export function GymSurface({
         {GYM_TABS.map((tab) => {
           const Icon = tab.icon;
           return (
-            <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => setView(tab.id)}>
+            <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => { playHaptic("selection"); setView(tab.id); }}>
               <Icon size={20} strokeWidth={view === tab.id ? 2.2 : 1.8} aria-hidden="true" />
               <span>{tab.label}</span>
             </button>

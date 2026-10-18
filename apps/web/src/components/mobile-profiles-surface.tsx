@@ -23,10 +23,11 @@ export function MobileProfilesSurface() {
     if (!open) return;
     const surface = surfaceRef.current;
     if (!surface) return;
+    const dialogSurface: HTMLElement = surface;
 
     restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusable = Array.from(surface.querySelectorAll<HTMLElement>(PROFILE_FOCUSABLE));
-    const preferred = surface.querySelector<HTMLElement>('[data-active="true"]') ?? focusable[0] ?? surface;
+    const focusable = Array.from(dialogSurface.querySelectorAll<HTMLElement>(PROFILE_FOCUSABLE));
+    const preferred = dialogSurface.querySelector<HTMLElement>('[data-active="true"]') ?? focusable[0] ?? dialogSurface;
     preferred.focus({ preventScroll: true });
 
     function onKeyDown(event: KeyboardEvent) {
@@ -37,10 +38,10 @@ export function MobileProfilesSurface() {
       }
       if (event.key !== "Tab") return;
 
-      const items = Array.from(surface?.querySelectorAll<HTMLElement>(PROFILE_FOCUSABLE) ?? []);
+      const items = Array.from(dialogSurface.querySelectorAll<HTMLElement>(PROFILE_FOCUSABLE));
       if (items.length === 0) {
         event.preventDefault();
-        surface?.focus({ preventScroll: true });
+        dialogSurface.focus({ preventScroll: true });
         return;
       }
 
