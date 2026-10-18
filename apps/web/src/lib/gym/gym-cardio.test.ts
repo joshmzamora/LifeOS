@@ -3,11 +3,14 @@ import {
   EXERCISE_LIBRARY,
   createGymSet,
   createWorkoutExercise,
+  createWorkoutFromRoutine,
+  exerciseRecords,
   isCardioExerciseDefinition,
   workoutCardioSummary,
   workoutVolume,
   type ActiveGymWorkout,
   type GymSet,
+  type GymState,
 } from "./gym-model";
 
 function cardioSet(id: string, durationSeconds: number, distanceKm: number, calories?: number): GymSet {
@@ -85,6 +88,25 @@ describe("Gym cardio model", () => {
     expect(next.cardio).toEqual(previous.cardio);
     expect(next.cardio).not.toBe(previous.cardio);
     expect(next.completed).toBe(false);
+  });
+
+  it("rebuilds previous interval counts without marking the new workout complete", () => {
+    const prior = { ...workout(), endedAt: "2026-08-18T13:00:00.000Z" };
+    const routine = { id: "cardio", name: "Cardio", exerciseIds: ["treadmill"], restSeconds: 90 };
+    const state: GymState = {
+      version: 1, unit: "lb", routines: [routine], customExercises: [],
+      activeWorkout: null, history: [prior], bodyweight: [], location: null,
+    };
+    const next = createWorkoutFromRoutine(routine, state, prior);
+    expect(next.exercises[0]?.sets).toHaveLength(2);
+    expect(next.exercises[0]?.sets.map((set) => set.completed)).toEqual([false, false]);
+    expect(next.exercises[0]?.sets[1]?.cardio?.durationSeconds).toBe(600);
+    expect(next.exercises[0]?.sets[0]?.id).not.toBe(prior.exercises[0]?.sets[0]?.id);
+  });
+
+  it("excludes cardio intervals from weighted personal-record counts", () => {
+    const prior = { ...workout(), endedAt: "2026-08-18T13:00:00.000Z" };
+    expect(exerciseRecords([prior])).toEqual([]);
   });
 
   it("carries previous cardio metrics into the next workout exercise", () => {
