@@ -2,8 +2,8 @@
 
 import type { Routine } from "@lifeos/core";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { isTouchFeedbackEnabled, playHaptic, setTouchFeedbackEnabled } from "@/lib/haptics";
+import { useState, useSyncExternalStore } from "react";
+import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouchFeedbackEnabled, subscribeTouchFeedback } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
@@ -43,8 +43,7 @@ export function SettingsView({
 }: SettingsViewProps) {
   const { sections, update: updateSections } = useOptionalSections();
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
-  const [touchFeedback, setTouchFeedback] = useState(true);
-  useEffect(() => { setTouchFeedback(isTouchFeedbackEnabled()); }, []);
+  const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
@@ -153,7 +152,6 @@ export function SettingsView({
               <span>Touch feedback</span>
               <input type="checkbox" checked={touchFeedback} onChange={event => {
                 const enabled = event.currentTarget.checked;
-                setTouchFeedback(enabled);
                 setTouchFeedbackEnabled(enabled);
                 if (enabled) playHaptic("selection");
               }} />

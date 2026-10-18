@@ -3,6 +3,7 @@
 /** Tiny browser-only vibration layer. Unsupported browsers simply skip physical feedback. */
 export type HapticKind = "tap" | "selection" | "confirm" | "success" | "celebration";
 const STORAGE_KEY = "lifeos.touch-feedback.v1";
+const CHANGE_EVENT = "lifeos:touch-feedback-changed";
 const PATTERNS: Record<HapticKind, number | number[]> = {
   tap: 8,
   selection: 12,
@@ -26,7 +27,17 @@ export function isTouchFeedbackEnabled(): boolean {
 export function setTouchFeedbackEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
   try { window.localStorage.setItem(STORAGE_KEY, enabled ? "on" : "off"); } catch {}
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
+export function subscribeTouchFeedback(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
+export function serverTouchFeedbackEnabled(): boolean { return true; }
 
 /** Invoke on user interaction only; permission, browser, and DND rules remain native. */
 export function playHaptic(kind: HapticKind = "tap"): boolean {
