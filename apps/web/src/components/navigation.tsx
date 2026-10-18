@@ -142,8 +142,8 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
       if (button?.dataset.view === origin.view) {
         earlyTouchButton.current = button;
         if (origin.view === "utd") {
-          const now = Date.now();
-          if (now - lastUtdTapAt.current < 350) {
+          const now = event.timeStamp;
+          if (lastUtdTapAt.current > 0 && now >= lastUtdTapAt.current && now - lastUtdTapAt.current < 350) {
             lastUtdTapAt.current = 0;
             openUtdShortcuts(button);
             return;
