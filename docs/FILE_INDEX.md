@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 433 files in 40 sections (including this index).
+**Coverage:** 434 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -26,6 +26,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `.github/instructions/state.instructions.md` — GitHub Copilot path-specific Worker/storage/shared package safety instructions.
 - `.github/instructions/ui.instructions.md` — GitHub Copilot path-specific UI instructions.
 - `.github/workflows/ci.yml` — Automatic validation for `main` and retained `clean-main`, including docs consistency, lint, typecheck, tests, and Worker build.
+- `.github/workflows/prune-merged-branches.yml` — One-time guarded cleanup of stale, already-merged pull-request branches.
 
 ## apps/web and tooling
 
