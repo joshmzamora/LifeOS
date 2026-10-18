@@ -91,54 +91,74 @@ describe("primary navigation", () => {
       expect(onChange).toHaveBeenCalledWith("more");
     } finally { nav.cleanup(); }
   });
-  it("opens Gym, Hours, and Dining above UTD after a long press without navigating", () => {
-    vi.useFakeTimers();
+  it("opens Gym, Hours and Dining on the first touch release without navigating", () => {
     const onChange = vi.fn();
     const onShortcut = vi.fn();
     const nav = mountNav(onChange, onShortcut);
     try {
       const utd = nav.button("utd");
       touch(utd, "pointerdown", 220, 610);
-      act(() => vi.advanceTimersByTime(460));
-      const shortcuts = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
-      expect(shortcuts).not.toBeNull();
-      expect(shortcuts?.querySelectorAll("button")).toHaveLength(3);
-      expect(shortcuts?.textContent).toContain("Gym");
-      expect(shortcuts?.textContent).toContain("Hours");
-      expect(shortcuts?.textContent).toContain("Dining");
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
       touch(utd, "pointerup", 220, 610);
+      const menu = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
+      expect(menu?.querySelectorAll("button")).toHaveLength(3);
+      expect(menu?.textContent).toContain("Gym");
+      expect(menu?.textContent).toContain("Hours");
+      expect(menu?.textContent).toContain("Dining");
+      expect(utd.getAttribute("aria-expanded")).toBe("true");
       expect(onChange).not.toHaveBeenCalled();
 
-      const hours = Array.from(shortcuts!.querySelectorAll("button")).find(button => button.textContent?.includes("Hours"));
-      expect(hours).toBeDefined();
+      // Safari emits a synthetic click after touch release; it must not close the menu.
+      act(() => utd.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+
+      const hours = Array.from(menu!.querySelectorAll("button")).find(button => button.textContent?.includes("Hours"));
       act(() => hours!.click());
+      expect(onShortcut).toHaveBeenCalledOnce();
       expect(onShortcut).toHaveBeenCalledWith("hours");
       expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
-    } finally {
-      nav.cleanup();
-      vi.useRealTimers();
-    }
+      expect(utd.getAttribute("aria-expanded")).toBe("false");
+    } finally { nav.cleanup(); }
   });
 
-  it("opens the UTD shortcuts on a double tap, while a single tap still navigates", () => {
+  it("toggles the UTD menu on ordinary single mouse clicks, including when already open", () => {
     const onChange = vi.fn();
     const onShortcut = vi.fn();
     const nav = mountNav(onChange, onShortcut);
     try {
       const utd = nav.button("utd");
+      act(() => utd.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
+      act(() => utd.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+      act(() => utd.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+      const gym = document.querySelector<HTMLButtonElement>('.lifeos-utd-shortcuts button[role="menuitem"]');
+      act(() => gym?.click());
+      expect(onShortcut).toHaveBeenCalledWith("gym");
+      expect(onChange).not.toHaveBeenCalled();
+    } finally { nav.cleanup(); }
+  });
+
+  it("does not open the UTD menu for cancelled touches or scrolling, and closes on other tabs", () => {
+    const onChange = vi.fn();
+    const nav = mountNav(onChange, vi.fn());
+    try {
+      const utd = nav.button("utd");
       touch(utd, "pointerdown", 220, 610);
+      touch(utd, "pointermove", 220, 570);
+      touch(utd, "pointerup", 220, 570);
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+      touch(utd, "pointerdown", 220, 610);
+      act(() => utd.dispatchEvent(new Event("pointercancel", { bubbles: true })));
       touch(utd, "pointerup", 220, 610);
-      expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith("utd");
       expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
 
-      touch(utd, "pointerdown", 220, 610);
-      touch(utd, "pointerup", 220, 610);
-      expect(onChange).toHaveBeenCalledTimes(1);
-      const shortcuts = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
-      expect(shortcuts).not.toBeNull();
-      act(() => shortcuts?.querySelector<HTMLButtonElement>("button")?.click());
-      expect(onShortcut).toHaveBeenCalledWith("gym");
+      act(() => utd.click());
+      expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
+      act(() => nav.button("todo").click());
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+      expect(onChange).toHaveBeenCalledWith("todo");
     } finally { nav.cleanup(); }
   });
 
@@ -149,7 +169,7 @@ describe("primary navigation", () => {
       utd.focus();
       expect(utd.getAttribute("aria-label")).toContain("Gym, Hours, and Dining");
       expect(utd.getAttribute("aria-haspopup")).toBe("menu");
-      act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
+      act(() => utd.click());
       const menu = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
       const buttons = Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
       expect(menu?.getAttribute("role")).toBe("menu");
@@ -172,7 +192,7 @@ describe("primary navigation", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: 160 });
       const utd = nav.button("utd");
       utd.getBoundingClientRect = () => ({ left: 20, right: 70, top: 12, bottom: 56, width: 50, height: 44, x: 20, y: 12, toJSON: () => ({}) });
-      act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
+      act(() => utd.click());
       const menu = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
       expect(menu?.dataset.placement).toBe("below");
       expect(Number.parseFloat(menu?.style.top ?? "0")).toBeGreaterThanOrEqual(8);
@@ -187,26 +207,16 @@ describe("primary navigation", () => {
     }
   });
 
-  it("cancels the long press during scrolling and dismisses its menu with Escape", () => {
-    vi.useFakeTimers();
+  it("dismisses a touch-opened UTD menu with Escape", () => {
     const nav = mountNav(vi.fn(), vi.fn());
     try {
       const utd = nav.button("utd");
       touch(utd, "pointerdown", 220, 610);
-      touch(utd, "pointermove", 220, 580);
-      act(() => vi.advanceTimersByTime(600));
-      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
-      touch(utd, "pointerup", 220, 580);
-
-      touch(utd, "pointerdown", 220, 610);
-      act(() => vi.advanceTimersByTime(460));
+      touch(utd, "pointerup", 220, 610);
       expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
       act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
       expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
-      touch(utd, "pointerup", 220, 610);
-    } finally {
-      nav.cleanup();
-      vi.useRealTimers();
-    }
+      expect(document.activeElement).toBe(utd);
+    } finally { nav.cleanup(); }
   });
 });
