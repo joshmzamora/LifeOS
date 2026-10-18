@@ -3101,6 +3101,47 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
   font: inherit;
   cursor: pointer;
 }
+/* Compact workout corrections and strength trends share the existing Gym surfaces. */
+.gym-history-editor { display: grid; gap: 12px; padding: 8px 0; }
+.gym-history-editor > label { display: grid; gap: 5px; color: var(--ink-soft); font-size: 12px; }
+.gym-history-editor input:not([type="checkbox"]), .gym-history-editor textarea,
+.gym-trend-select select {
+  width: 100%; min-width: 0; min-height: 44px;
+  padding: 8px 10px; border: 1px solid var(--lifeos-panel-border);
+  border-radius: 9px; background: var(--surface); color: var(--ink);
+  font-size: 16px; font-family: inherit;
+}
+.gym-history-editor textarea { min-height: 66px; resize: vertical; }
+.gym-history-edit-exercise { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--lifeos-panel-border); }
+.gym-history-edit-exercise > strong { color: var(--ink); font-size: 13px; }
+.gym-history-edit-set { display: grid; grid-template-columns: minmax(42px,.6fr) repeat(2,minmax(0,1fr)) minmax(64px,.6fr); align-items: end; gap: 8px; }
+.gym-history-edit-set > span { align-self: center; font-size: 12px; color: var(--ink-soft); }
+.gym-history-edit-set label { display: grid; gap: 4px; min-width: 0; font-size: 11px; color: var(--ink-soft); }
+.gym-history-edit-set label input { text-align: center; }
+.gym-history-edit-set .gym-history-set-toggle { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; }
+.gym-history-edit-set .gym-history-set-toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+.gym-history-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.gym-history-edit-actions button { min-height: 44px; padding: 0 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.gym-history-edit-actions button[type="submit"] { background: var(--green); color: white; border-color: var(--green); }
+.gym-trend { display: grid; gap: 12px; padding-top: 8px; }
+.gym-trend-select { display: grid; gap: 5px; font-size: 12px; color: var(--ink-soft); }
+.gym-trend-metrics { display: flex; gap: 5px; }
+.gym-trend-metrics button { min-height: 44px; flex: 1; border: 1px solid var(--lifeos-panel-border); border-radius: 9px; padding: 0 7px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.gym-trend-metrics button[aria-pressed="true"] { background: var(--lifeos-segment-selected); border-color: var(--green); color: var(--green); font-weight: 740; }
+.gym-trend-context { margin: 0; color: var(--ink-soft); font-size: 12px; }
+.gym-trend-bars { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); min-height: 164px; list-style: none; gap: 6px; padding: 0; margin: 0; }
+.gym-trend-bars li { min-width: 0; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; }
+.gym-trend-bars li strong { font-size: 11px; color: var(--ink); font-weight: 730; font-variant-numeric: tabular-nums; }
+.gym-trend-bars li small { font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+.gym-trend-track { display: flex; align-items: end; width: 75%; min-width: 14px; height: 100px; border-radius: 5px; background: var(--lifeos-segment-background); overflow: hidden; }
+.gym-trend-track > span { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--green); }
+@media (max-width: 390px) {
+  .gym-history-edit-set { grid-template-columns: minmax(36px,.5fr) repeat(2,minmax(0,1fr)) minmax(54px,.6fr); gap: 4px; }
+  .gym-history-edit-set input:not([type="checkbox"]) { padding-inline: 2px; }
+  .gym-trend-bars { gap: 3px; }
+  .gym-trend-bars li strong { font-size: 10px; }
+  .gym-trend-bars li small { font-size: 9px; }
+}
 .gym-surface_setRow.gym-cardio-set-row {
   grid-template-columns: 36px minmax(74px, 1fr) minmax(66px, .8fr) minmax(68px, .65fr) 44px;
   gap: 5px;
