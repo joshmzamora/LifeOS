@@ -1,8 +1,10 @@
 "use client";
 
 import { ChevronRight, MapPin, Moon, Trophy } from "lucide-react";
+import { useState } from "react";
 import {
   formatGymDate,
+  exerciseStrengthTrend,
   workoutVolume,
   type ExerciseRecord,
   type GymState,
@@ -45,6 +47,12 @@ export function GymProgressView({
   onSetCurrentGymLocation,
   onLocationRadius,
 }: GymProgressViewProps) {
+  const [exerciseId, setExerciseId] = useState("");
+  const [metric, setMetric] = useState<"bestWeight" | "totalVolume">("bestWeight");
+  const selectedExerciseId = records.some((record) => record.exerciseId === exerciseId) ? exerciseId : records[0]?.exerciseId ?? "";
+  const selectedRecord = records.find((record) => record.exerciseId === selectedExerciseId);
+  const points = exerciseStrengthTrend(state.history, selectedExerciseId, 8);
+  const peak = Math.max(1, ...points.map((point) => point[metric]));
   const latestWeights = state.bodyweight.slice(0, 8).reverse();
   const weightValues = latestWeights.map((entry) => entry.weight);
   const weightMin = weightValues.length ? Math.min(...weightValues) : 0;
@@ -61,6 +69,34 @@ export function GymProgressView({
         <div><strong>{records.length}</strong><span>PR lifts</span></div>
         <div><strong>{latestWeight ? `${latestWeight}` : "—"}</strong><span>Bodyweight {state.unit}</span></div>
       </div>
+
+      <section className={styles.nativeSection} aria-label="Exercise progression">
+        <div className={styles.sectionTitle}><strong>Exercise progression</strong></div>
+        {records.length === 0 ? <div className={styles.emptyInline}>Complete weighted working sets to see progression over time.</div> : (
+          <div className="gym-trend">
+            <label className="gym-trend-select">Exercise
+              <select aria-label="Choose an exercise for progress" value={selectedExerciseId} onChange={(event) => setExerciseId(event.target.value)}>
+                {records.map((record) => <option key={record.exerciseId} value={record.exerciseId}>{record.name}</option>)}
+              </select>
+            </label>
+            <div className="gym-trend-metrics" role="group" aria-label="Progress metric">
+              <button type="button" aria-pressed={metric === "bestWeight"} onClick={() => setMetric("bestWeight")}>Best weight</button>
+              <button type="button" aria-pressed={metric === "totalVolume"} onClick={() => setMetric("totalVolume")}>Total volume</button>
+            </div>
+            <p className="gym-trend-context">{selectedRecord?.name} · Last {points.length} workouts · {state.unit}{metric === "totalVolume" ? " × reps" : ""}</p>
+            <ol className="gym-trend-bars" aria-label={`${selectedRecord?.name} ${metric === "bestWeight" ? "top weight" : "workout volume"} history`}>
+              {points.map((point) => (
+                <li key={point.workoutId} aria-label={`${formatGymDate(point.date)}: ${Math.round(point[metric])} ${state.unit}`}>
+                  <strong>{Math.round(point[metric]).toLocaleString()}</strong>
+                  <span className="gym-trend-track"><span style={{ height: `${Math.max(6, Math.round(point[metric] / peak * 100))}%` }} /></span>
+                  <small>{formatGymDate(point.date)}</small>
+                </li>
+              ))}
+            </ol>
+            {points.length < 2 && <p className="gym-trend-context">Log more workouts to compare sessions.</p>}
+          </div>
+        )}
+      </section>
 
       <section className={styles.nativeSection}>
         <div className={styles.sectionTitle}><strong>Bodyweight</strong><div className={styles.unitSwitch}><button type="button" data-active={state.unit === "lb"} onClick={() => onSwitchUnit("lb")}>lb</button><button type="button" data-active={state.unit === "kg"} onClick={() => onSwitchUnit("kg")}>kg</button></div></div>

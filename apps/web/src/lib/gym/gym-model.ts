@@ -385,6 +385,44 @@ export function exerciseRecords(history: GymWorkoutLog[]): ExerciseRecord[] {
   return [...records.values()].sort((left, right) => right.heaviestWeight - left.heaviestWeight || left.name.localeCompare(right.name));
 }
 
+export interface GymStrengthTrendPoint {
+  workoutId: string;
+  date: string;
+  bestWeight: number;
+  bestSetVolume: number;
+  totalVolume: number;
+}
+
+/** Date-ordered completed strength performance, excluding warmups and cardio. */
+export function exerciseStrengthTrend(
+  history: GymWorkoutLog[],
+  exerciseId: string,
+  limit = 10,
+): GymStrengthTrendPoint[] {
+  const points: GymStrengthTrendPoint[] = [];
+  for (const workout of history) {
+    const exercises = workout.exercises.filter((item) => item.exerciseId === exerciseId);
+    let bestWeight = 0;
+    let bestSetVolume = 0;
+    let totalVolume = 0;
+    for (const exercise of exercises) for (const set of exercise.sets) {
+      if (!set.completed || set.type === "warmup" || set.cardio || (set.weight ?? 0) <= 0 || (set.reps ?? 0) <= 0) continue;
+      const volume = (set.weight ?? 0) * (set.reps ?? 0);
+      bestWeight = Math.max(bestWeight, set.weight ?? 0);
+      bestSetVolume = Math.max(bestSetVolume, volume);
+      totalVolume += volume;
+    }
+    if (bestWeight > 0) points.push({
+      workoutId: workout.id,
+      date: workout.endedAt,
+      bestWeight,
+      bestSetVolume,
+      totalVolume,
+    });
+  }
+  return points.sort((a, b) => a.date.localeCompare(b.date)).slice(-Math.max(1, Math.floor(limit)));
+}
+
 export function latestExercisePerformance(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise | undefined {
   for (const workout of history) {
     const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);

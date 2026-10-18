@@ -53,6 +53,13 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 - A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, copying previous sets and rest controls keep their existing behavior.
 - On phones, persistent Gym controls—including close/finish, set inputs, previous/add-set actions, routine/history actions, modal close buttons and cardio inputs—keep a 44px minimum hit target, while keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
 
+## Gym usability and conflict safety (October 2026)
+
+- Gym Home uses one primary training action, an optional empty workout secondary action, quiet routine rows and a compact summary rather than nested dashboard cards. The active session uses a clear Finish workout control and theme-consistent set, routine and timer surfaces on phone and desktop.
+- Completed Gym History workouts can be corrected in place (name, notes, weight/reps or cardio duration/distance, and set completion). Deletions have an explicit Undo action; neither action silently resets workout IDs or other profiles.
+- Progress includes a per-exercise chronological trend for valid completed working-set best weight and total volume. Incomplete, warmup and cardio entries do not inflate strength charts.
+- Gym cloud writes no longer automatically overwrite another device's newer version on a revision conflict. Pending local changes and server conflict snapshots remain recoverable, and the Gym UI warns users about unresolved conflicting changes. Existing profile/workspace scope is unchanged. Linking independent device workspaces without authentication is not part of this change.
+
 ## Gym audit fixes (October 2026)
 
 - Workout duration keeps updating during all active sessions, not just rest periods; background tabs recompute elapsed time when visible.

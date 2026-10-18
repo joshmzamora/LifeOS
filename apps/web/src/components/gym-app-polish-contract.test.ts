@@ -65,6 +65,27 @@ describe("Gym app presentation", () => {
     expect(runtime).not.toContain("Notification.requestPermission");
   });
 
+  it("uses a single primary workout action with compact theme-aware Gym content", () => {
+    const home = read("./gym-home-view.tsx");
+    const routines = read("./gym-routines-view.tsx");
+    const active = read("./gym-active-workout-view.tsx");
+    const history = read("./gym-history-view.tsx");
+    const progress = read("./gym-progress-view.tsx");
+    const styles = read("../app/lifeos.css");
+    expect(home).toContain('className="gym-home-hero"');
+    expect(home).toContain('className="gym-home-primary"');
+    expect(home).toContain('className="gym-home-overview"');
+    expect(routines).not.toContain("Settings2");
+    expect(active).toContain("Finish workout");
+    expect(history).toContain("gym-history-editor");
+    expect(history).toContain("Undo delete");
+    expect(progress).toContain("exerciseStrengthTrend");
+    expect(styles).toContain(".gym-home-hero");
+    expect(styles).toContain(".gym-history-edit-set");
+    expect(styles).toContain(".gym-trend-bars");
+    expect(styles).toContain("background: var(--lifeos-panel-raised);");
+  });
+
   it("keeps workout progress, next exercise navigation, and profile-safe resume actions visible", () => {
     const session = read("./gym-active-workout-view.tsx");
     const exercise = read("./gym-active-exercise-card.tsx");

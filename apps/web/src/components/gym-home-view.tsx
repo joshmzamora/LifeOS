@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Dumbbell, Plus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Dumbbell, Plus, RotateCcw } from "lucide-react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import {
   completedSetCount,
@@ -35,25 +35,50 @@ export function GymHomeView({
   onRepeatWorkout,
 }: GymHomeViewProps) {
   const nextRoutine = recommendNextGymRoutine(state);
+  const suggested = state.routines.find((routine) => routine.id === nextRoutine?.routineId);
+  const last = state.history[0];
+
   return (
-    <div className={styles.screen}>
-      <button type="button" className={styles.quickWorkout} onClick={onStartQuickWorkout}>
-        <span className={styles.bigIcon}><Plus size={22} aria-hidden="true" /></span>
-        <span><strong>Quick workout</strong><small>Start empty</small></span>
-        <ChevronRight size={18} aria-hidden="true" />
-      </button>
+    <div className={`${styles.screen} gym-home`}>
+      <section className="gym-home-hero" aria-label="Start a workout">
+        <span className="gym-home-kicker">YOUR TRAINING</span>
+        <h2>{suggested ? "Ready for your next session?" : "Let's get moving."}</h2>
+        <p>{suggested ? `${suggested.name} · ${suggested.exerciseIds.length} exercises` : "Choose a routine or build your own session."}</p>
+        <div className="gym-home-actions">
+          {suggested ? (
+            <button type="button" className="gym-home-primary" onClick={() => onStartRoutine(suggested)}>
+              <Dumbbell size={18} aria-hidden="true" /> Start {suggested.name} <ArrowUpRight size={17} aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="button" className="gym-home-primary" onClick={onStartQuickWorkout}>
+              <Plus size={18} aria-hidden="true" /> Start workout <ArrowUpRight size={17} aria-hidden="true" />
+            </button>
+          )}
+          {suggested && <button type="button" className="gym-home-secondary" onClick={onStartQuickWorkout}><Plus size={17} aria-hidden="true" /> Empty workout</button>}
+        </div>
+      </section>
+
+      <div className="gym-home-overview" aria-label="Training summary">
+        <span><strong>{recentSeven.length}</strong> Last 7 days</span>
+        <span><strong>{state.history.length}</strong> Total sessions</span>
+        <span><strong>{records.length}</strong> Best lifts</span>
+      </div>
 
       <section className={styles.nativeSection}>
-        <div className={styles.sectionTitle}><strong>Routines</strong><button type="button" onClick={() => onViewChange("routines")}>Edit</button></div>
-        <div className={styles.nativeList}>
+        <div className={styles.sectionTitle}>
+          <strong>Your routines</strong>
+          <button type="button" onClick={() => onViewChange("routines")}>Manage <ChevronRight size={15} aria-hidden="true" /></button>
+        </div>
+        <div className="gym-home-routines">
+          {state.routines.length === 0 && <p className="gym-home-empty">No routines yet. Create one in Routines, or start an empty workout.</p>}
           {state.routines.map((routine) => {
             const isNext = nextRoutine?.routineId === routine.id;
             return (
-              <button type="button" className={styles.nativeRow} key={routine.id} data-next={isNext} aria-label={`Start ${routine.name} workout`} onClick={() => onStartRoutine(routine)}>
+              <button type="button" className={`${styles.nativeRow} gym-home-routine`} key={routine.id} data-next={isNext} aria-label={`Start ${routine.name} workout`} onClick={() => onStartRoutine(routine)}>
                 <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
                 <span className={styles.rowCopy}>
-                  <strong>{routine.name}{isNext && <em className="gym-routine-next">Next</em>}</strong>
-                  <small>{isNext && nextRoutine ? `${routine.exerciseIds.length} exercises · ~${nextRoutine.estimatedMinutes} min` : `${routine.exerciseIds.length} exercises · ${routine.restSeconds}s rest`}</small>
+                  <strong>{routine.name}{isNext && <em className="gym-routine-next">Up next</em>}</strong>
+                  <small>{routine.exerciseIds.length} exercises · {routine.restSeconds}s rest</small>
                 </span>
                 <ChevronRight size={17} aria-hidden="true" />
               </button>
@@ -62,21 +87,15 @@ export function GymHomeView({
         </div>
       </section>
 
-      {state.history[0] && (
+      {last && (
         <section className={styles.nativeSection}>
-          <div className={styles.sectionTitle}><strong>Last workout</strong><button type="button" onClick={() => onViewChange("history")}>History</button></div>
-          <button type="button" className={styles.lastWorkout} onClick={() => onRepeatWorkout(state.history[0])}>
-            <span><strong>{state.history[0].name}</strong><small>{formatGymDate(state.history[0].endedAt)} · {completedSetCount(state.history[0])} sets · {formatWorkoutDuration(workoutDurationMinutes(state.history[0]))}</small></span>
-            <span>Repeat <RotateCcw size={14} aria-hidden="true" /></span>
+          <div className={styles.sectionTitle}><strong>Recent activity</strong><button type="button" onClick={() => onViewChange("history")}>History <ChevronRight size={15} aria-hidden="true" /></button></div>
+          <button type="button" className={`${styles.lastWorkout} gym-home-recent`} onClick={() => onRepeatWorkout(last)} aria-label={`Repeat ${last.name}`}>
+            <span><strong>{last.name}</strong><small>{formatGymDate(last.endedAt)} · {completedSetCount(last)} sets · {formatWorkoutDuration(workoutDurationMinutes(last))}</small></span>
+            <span>Repeat <RotateCcw size={15} aria-hidden="true" /></span>
           </button>
         </section>
       )}
-
-      <div className={styles.miniStats}>
-        <div><strong>{recentSeven.length}</strong><span>This week</span></div>
-        <div><strong>{state.history.length}</strong><span>Workouts</span></div>
-        <div><strong>{records.length}</strong><span>PR lifts</span></div>
-      </div>
     </div>
   );
 }

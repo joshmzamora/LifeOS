@@ -144,9 +144,9 @@ export function GymActiveWorkoutView({
         <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
         <div className={styles.sessionTitle}>
           <input aria-label="Workout name" value={active.name} onChange={(event) => onRename(event.target.value)} />
-          <span>{formatWorkoutDuration(workoutDurationMinutes(active, clock))} · {completedSets}/{totalSets} sets</span>
+          <span>Active · {formatWorkoutDuration(workoutDurationMinutes(active, clock))}</span>
         </div>
-        <button type="button" className={styles.finishTop} onClick={onFinish}>Finish</button>
+        <button type="button" className={styles.finishTop} onClick={onFinish}>Finish workout</button>
       </header>
 
       <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
@@ -155,7 +155,7 @@ export function GymActiveWorkoutView({
           <div className="gym-session-overview-head">
             <div className="gym-session-overview-copy">
               <strong>{totalSets === 0 ? "Ready to build your workout" : `${completedSets} of ${totalSets} sets completed`}</strong>
-              <span>{active.exercises.length} exercises · {totalSets > 0 && completedSets === totalSets ? "All sets complete" : "Workout in progress"}</span>
+              <span>{active.exercises.length} exercises · {totalSets > 0 && completedSets === totalSets ? "Ready to finish" : "Keep going"}</span>
             </div>
             {nextExercise && (
               <button type="button" className="gym-session-next" onClick={() => document.getElementById(`gym-session-${nextExercise.id}`)?.scrollIntoView({ behavior: "auto", block: "start" })}>
@@ -167,7 +167,7 @@ export function GymActiveWorkoutView({
         </section>
         <div className={styles.sessionMeta}>
           <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>
-          <span className={styles.swipeHint}>Swipe set → done · ← delete</span>
+          <span className={styles.swipeHint}>Tap ✓ to log a set</span>
           <button type="button" onClick={onDiscard}><Trash2 size={14} aria-hidden="true" />Discard</button>
         </div>
 
