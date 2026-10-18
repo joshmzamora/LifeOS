@@ -125,9 +125,9 @@ describe("exerciseStrengthTrend", () => {
   const strength = (id: string, endedAt: string, weight: number, reps: number) => workout({
     id, endedAt, exercises: [{
       id: `exercise-${id}`, exerciseId: "bench", name: "Bench", notes: "", sets: [
-        { id: `set-${id}`, weight, reps, completed: true, type: "working" },
-        { id: `warmup-${id}`, weight: 400, reps: 10, completed: true, type: "warmup" },
-        { id: `unfinished-${id}`, weight: 500, reps: 10, completed: false, type: "working" },
+        { id: `set-${id}`, weight, reps, rpe: null, completed: true, type: "working" },
+        { id: `warmup-${id}`, weight: 400, reps: 10, rpe: null, completed: true, type: "warmup" },
+        { id: `unfinished-${id}`, weight: 500, reps: 10, rpe: null, completed: false, type: "working" },
       ],
     }],
   });
