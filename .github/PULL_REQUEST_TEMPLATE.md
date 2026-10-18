@@ -3,7 +3,7 @@
 <!-- User request, intended behavior, primary source owners. -->
 - Primary files/areas:
 - Base main SHA reviewed:
-- Related/overlapping open PRs reviewed:
+- Related/overlapping open PRs reviewed: <!-- use npm run agents:status -- --paths path[,path], or check PR changed files through GitHub -->
 
 ## Agent handoff (update this while work is in progress)
 

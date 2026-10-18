@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { checkResult, summarizeChecks, formatReport } from "./agent-status.mjs";
+import { readFileSync } from "node:fs";
+import {
+  checkResult, summarizeChecks, formatReport, sourceOwner, classifyOverlap, parseArgs, getSnapshot,
+} from "./agent-status.mjs";
 
-test("checks remain tied to actual name and status", () => {
+test("checks remain tied to actual main commit status and check name", () => {
   const checks = [
     { name: "validate", status: "completed", conclusion: "failure" },
     { name: "Workers Builds: lifeos", status: "in_progress", conclusion: null },
@@ -13,30 +16,105 @@ test("checks remain tied to actual name and status", () => {
   assert.equal(checkResult(null, "validate"), "unavailable");
 });
 
-test("report never equates a passed Cloudflare check with a verified device", () => {
+test("report does not confuse successful build with verified production device", () => {
   const report = formatReport({
-    asOf: "2026-10-18T00:00:00Z",
+    asOf: "2026-10-18T00:00:00Z", paths: [],
     local: { branch: "agent/demo", sha: "abc", dirty: false },
     remote: {
-      mainSha: "def",
-      pullRequests: [{ number: 12, draft: true, title: "Work", branch: "agent/work" }],
-      checks: { ci: "success", cloudflare: "success" },
-      error: null,
+      mainSha: "def", mainChangedDuringRead: false,
+      pullRequests: [{ number: 12, draft: true, title: "Work", branch: "agent/work", headSha: "1234567890" }],
+      checks: { ci: "success", cloudflare: "success" }, overlaps: null, error: null,
     },
   });
   assert.match(report, /Open PRs: #12 \(draft\) Work/);
   assert.match(report, /Live device\/app revision: unverified/);
+  assert.match(report, /Main CI validate: success/);
 });
 
-test("CLI provides parseable offline JSON without a token or remote claims", () => {
-  const output = execFileSync(process.execPath, ["scripts/agent-status.mjs", "--json"], {
-    encoding: "utf8",
-    env: { ...process.env, GH_TOKEN: "", GITHUB_TOKEN: "" },
-    timeout: 10000,
+test("planned paths yield deterministic exact and shared-owner review matches", () => {
+  assert.equal(sourceOwner("apps/web/src/lib/gym/gym-model.ts"), "gym");
+  assert.equal(sourceOwner("apps/web/src/components/gym-surface.tsx"), "gym");
+  assert.deepEqual(classifyOverlap(
+    ["apps/web/src/components/gym-surface.tsx", "apps/web/src/components/gym-history-view.tsx", "docs/FILE_INDEX.md"],
+    ["apps/web/src/components/gym-surface.tsx", "apps/web/src/lib/gym/gym-model.ts"],
+  ), {
+    exact: ["apps/web/src/components/gym-surface.tsx"],
+    related: ["apps/web/src/components/gym-history-view.tsx"],
+  });
+  assert.equal(sourceOwner("scripts/agent-status.mjs"), null);
+});
+
+test("command-line paths are repository-relative, deduplicated and explicit", () => {
+  assert.deepEqual(parseArgs(["--json", "--paths", "./a.ts,b.ts", "--path", "a.ts"]), { json: true, paths: ["a.ts", "b.ts"] });
+  assert.throws(() => parseArgs(["--paths", "../secrets"]), /repository-relative/);
+  assert.throws(() => parseArgs(["--other"]), /Unknown argument/);
+});
+
+test("GitHub snapshot pins checks to captured main and detects its movement", async () => {
+  const seen = [];
+  let mainReads = 0;
+  const request = async path => {
+    seen.push(path);
+    if (path === "/commits/main") return { sha: ++mainReads === 1 ? "old-sha" : "new-sha" };
+    if (path === "/pulls?state=open&per_page=100") return [
+      { number: 7, title: "Gym", draft: true, head: { ref: "agent/gym", sha: "gym-sha", repo: { full_name: "joshmzamora/LifeOS" } }, html_url: "https://github.com/x/y/pull/7" },
+      { number: 8, title: "Own PR", draft: false, head: { ref: "agent/mine", sha: "mine-sha", repo: { full_name: "joshmzamora/LifeOS" } }, html_url: "https://github.com/x/y/pull/8" },
+    ];
+    if (path === "/commits/old-sha/check-runs?per_page=100") return { check_runs: [{ name: "validate", status: "completed", conclusion: "success" }] };
+    if (path === "/pulls/7/files?per_page=100&page=1") return [
+      { filename: "apps/web/src/lib/gym/gym-model.ts" },
+      { filename: "apps/web/src/components/gym-active-workout-view.tsx" },
+    ];
+    throw Error(`Unexpected API URL ${path}`);
+  };
+  const snapshot = await getSnapshot({
+    token: "synthetic-test-token", request,
+    local: { branch: "agent/mine", sha: "local", dirty: false },
+    paths: ["apps/web/src/components/gym-surface.tsx"],
+  });
+  assert.equal(snapshot.remote.mainSha, "old-sha");
+  assert.equal(snapshot.remote.mainChangedDuringRead, true);
+  assert.equal(snapshot.remote.checks.ci, "success");
+  assert.deepEqual(snapshot.remote.overlaps, [{ number: 7, branch: "agent/gym", exact: [], related: ["apps/web/src/components/gym-surface.tsx"], incomplete: false }]);
+  assert.ok(!seen.some(path => path.includes("/pulls/8/files")));
+  assert.match(formatReport(snapshot), /STALE SNAPSHOT/);
+});
+
+test("unavailable PR files cannot be mistaken for no overlaps", async () => {
+  const snapshot = await getSnapshot({
+    token: "synthetic-test-token",
+    local: { branch: "agent/new", sha: "x", dirty: false },
+    paths: ["apps/web/src/components/gym-surface.tsx"],
+    request: async path => {
+      if (path === "/commits/main") return { sha: "sha" };
+      if (path.startsWith("/pulls?")) return [{ number: 3, title: "Unknown", draft: true, head: { ref: "agent/unknown", sha: "branch", repo: { full_name: "joshmzamora/LifeOS" } }, html_url: "#" }];
+      if (path.includes("check-runs")) return { check_runs: [] };
+      throw Error("File listing inaccessible");
+    },
+  });
+  assert.equal(snapshot.remote.overlaps[0].incomplete, true);
+  assert.match(snapshot.remote.error, /file inspection failed/);
+});
+
+test("CLI provides safe offline JSON without claiming private GitHub state", () => {
+  const output = execFileSync(process.execPath, ["scripts/agent-status.mjs", "--json", "--paths", "apps/web/src/components/navigation.tsx"], {
+    encoding: "utf8", env: { ...process.env, GH_TOKEN: "", GITHUB_TOKEN: "" }, timeout: 10000,
   });
   const snapshot = JSON.parse(output);
   assert.equal(snapshot.remote.repository, "joshmzamora/LifeOS");
   assert.equal(snapshot.remote.mainSha, null);
-  assert.equal(snapshot.remote.checks.cloudflare, "unavailable");
-  assert.match(snapshot.remote.error, /GitHub private-repo status not fetched/);
+  assert.equal(snapshot.remote.overlaps, null);
+  assert.match(snapshot.remote.error, /GitHub status unavailable/);
+});
+
+test("agent instructions agree with actual automatic CI trigger", () => {
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  const githubInstructions = readFileSync(".github/AGENTS.md", "utf8");
+  const copilot = readFileSync(".github/copilot-instructions.md", "utf8");
+  assert.match(workflow, /pull_request:/);
+  assert.match(workflow, /push:/);
+  assert.match(workflow, /branches:\s*\n\s*- clean-main\s*\n\s*- main/);
+  assert.match(githubInstructions, /automatically/);
+  assert.match(copilot, /automatically/);
+  assert.doesNotMatch(githubInstructions + copilot, /CI (?:is|runs) manual-only/);
 });

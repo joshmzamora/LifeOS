@@ -14,7 +14,7 @@ Do not commit a supposedly live status table or "latest deployed SHA" to this do
 
 ## Every new agent session: read → coordinate → change → verify → report
 
-1. Read root `AGENTS.md`, this file, `docs/AI_HANDOFF.md`, and relevant scoped/source documents. Re-fetch GitHub `main` when beginning work; record its short SHA and capture time. If working locally, run `npm run agents:status` (with `GH_TOKEN` or `GITHUB_TOKEN` for the private repo). ChatGPT agents with a GitHub connector must fetch the equivalent live GitHub data; do not assume a local CLI or token exists.
+1. Read root `AGENTS.md`, this file, `docs/AI_HANDOFF.md`, and relevant scoped/source documents. Re-fetch GitHub `main` when beginning work; record its SHA and capture time. If working locally, run `npm run agents:status` (with `GH_TOKEN` or `GITHUB_TOKEN` for the private repo); use `npm run agents:status -- --paths apps/web/src/components/gym-surface.tsx` for a live scope check. ChatGPT agents with a GitHub connector must fetch the equivalent live GitHub data; do not assume a local CLI or token exists.
 2. Inspect **all open PRs**, their descriptions and changed paths before editing. If another PR touches your source owner, coordinate through that PR or work on a non-overlapping change. Example: an active Gym PR means a new Gym redesign should not silently be merged over it. The branch list can contain old experiments; do not equate branch existence with current ownership.
 3. For parallel feature work use a short-lived `agent/<area>-<outcome>` branch and a **draft PR early** to signal ownership. In its description include scope, primary files, base SHA, what is done, what remains and blockers. Transition to ready when verified. For isolated tiny fixes, direct `main` commits remain permitted when the user/context authorizes them, but re-read head and use an expected-SHA/fast-forward update; never force-push `main`.
 4. Before final commit/merge, refresh `main` and the relevant open PRs. Rebase/merge new upstream changes as needed and rerun affected checks; do not overwrite another agent's files or delete their branches. Prefer a single coherent PR to competing PRs for the same feature.
@@ -44,8 +44,9 @@ Update your open PR description/comment, not a frequently rewritten global progr
 ## Collision and release safeguards
 
 - One canonical production line: `main`. `legacy/main` is read-only recovery; `clean-main` is retained staging history. Neither is a competing current product.
-- Overlap is determined by the affected source owner and behavior, **not just identical filenames**. Shared stylesheet changes can collide without changing the same line.
-- Use PR diff and check timestamps for current facts. A green PR check does not imply a later `main` commit is green.
+- Overlap is determined by the affected source owner and behavior, **not just identical filenames**. Shared stylesheet changes can collide without changing the same line. The `agents:status -- --paths ...` command reads open PR file lists and labels exact collisions separately from source-owner review hints. An incomplete GitHub response is **unknown**, not "no conflicts"; inspect actual PR diffs before making a decision.
+- Use PR diff and check timestamps for current facts. A green PR check does not imply a later `main` commit is green. The status command pins CI and Cloudflare checks to the captured `main` SHA, and detects if `main` moves while it reads; a stale warning means re-fetch.
+- GitHub required status checks and protections are **optional repository settings**, not established by committing `AGENTS.md`. If available for this private repository, consider requiring the `validate` check on `main` and blocking force pushes. Do not assume an active ruleset unless verified through GitHub settings; never silently change protections.
 - Source of user/profile data remains existing Worker/storage; no agent-coordination mechanism should introduce new app authentication, notification, sync or data behavior.
 - Never publish private credentials, personal records, machine-local paths, or chat transcript contents in PRs/agent status reports.
 
