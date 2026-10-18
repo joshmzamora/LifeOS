@@ -62,7 +62,6 @@ export function useGymRuntime({
   const [saveFailed, setSaveFailed] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const initialStateRef = useRef(state);
-  const notifiedRestEnd = useRef<number | null>(null);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
   useEffect(() => {
@@ -135,14 +134,6 @@ export function useGymRuntime({
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [open, activeWorkoutId]);
-
-  useEffect(() => {
-    const restEndsAt = active?.restEndsAt;
-    if (!restEndsAt || restEndsAt > clock || notifiedRestEnd.current === restEndsAt) return;
-    notifiedRestEnd.current = restEndsAt;
-    navigator.vibrate?.([140, 60, 140]);
-    // Rest feedback stays in-app; no OS notification permission prompts.
-  }, [active?.restEndsAt, clock]);
 
   useEffect(() => {
     const releaseWakeLock = async () => {

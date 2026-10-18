@@ -31,6 +31,13 @@ function useGymDialog(onClose: () => void) {
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    const focusableInDialog = () => [...(dialog?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+    ) ?? [])].filter((element) => element.getClientRects().length > 0);
+    // Picker prefers its search field; sheets prefer the first available action.
+    const firstControl = dialog?.querySelector<HTMLElement>('input[autofocus]') ?? focusableInDialog()[0];
+    firstControl?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -38,10 +45,13 @@ function useGymDialog(onClose: () => void) {
         return;
       }
       if (event.key !== "Tab") return;
-      const focusable = [...(dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
-      ) ?? [])].filter((element) => element.getClientRects().length > 0);
-      if (!focusable.length) return;
+      const focusable = focusableInDialog();
+      if (!focusable.length) { event.preventDefault(); dialog?.focus(); return; }
+      if (!dialog?.contains(document.activeElement)) {
+        event.preventDefault();
+        focusable[event.shiftKey ? focusable.length - 1 : 0].focus();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) {

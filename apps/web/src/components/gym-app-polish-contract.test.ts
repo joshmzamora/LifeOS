@@ -28,9 +28,27 @@ describe("Gym app presentation", () => {
     expect(css).toContain("@media (min-width: 900px)");
     expect(css).toContain('nav[aria-label="Gym navigation"]');
     expect(css).toContain('section[aria-label="Active workout"]');
-    expect(css).toContain("grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr);");
+    expect(css).toContain("grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr);");
     expect(css).toContain('gym-surface_swipeHint');
     expect(css).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("has no rest dock, supports set undo, manual backup recovery and readable completion controls", () => {
+    const workout = read("./gym-surface.tsx");
+    const active = read("./gym-active-workout-view.tsx");
+    const history = read("./gym-history-view.tsx");
+    const runtime = read("../lib/gym/use-gym-runtime.ts");
+    const css = read("../app/lifeos.css");
+    expect(active).not.toContain("restDock");
+    expect(active).not.toContain("onRestAdjust");
+    expect(workout).toContain("restEndsAt: undefined");
+    expect(workout).toContain("restoreDeletedSet");
+    expect(history).toContain("Export Gym backup");
+    expect(history).toContain("Import backup");
+    expect(history).toContain("Completed sets need a valid");
+    expect(runtime).not.toContain("notifiedRestEnd");
+    expect(css).toContain(".gym-home > section:nth-of-type(3)");
+    expect(css).toContain("color: var(--ink-soft);");
   });
 
   it("does not force light cards or hard-coded dark navigation in light mode", () => {

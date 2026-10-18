@@ -202,7 +202,7 @@ export function loadGymState(): GymState {
     return {
       ...defaultState(),
       ...parsed,
-      routines: parsed.routines.length > 0 ? parsed.routines : DEFAULT_ROUTINES,
+      routines: parsed.routines, // An empty array is a deliberate user choice, not an invitation to restore defaults.
     };
   } catch {
     return defaultState();
@@ -234,6 +234,46 @@ export function saveGymState(state: GymState): boolean {
   } catch {
     return false;
   }
+}
+
+/** Merge two explicitly selected snapshots without deleting either device's sessions.
+ * Server versions retain their original IDs. Differing same-ID device versions
+ * get recoverable copies rather than silently replacing a completed workout.
+ */
+export function mergeGymStates(remote: GymState, device: GymState): GymState {
+  const history = remote.history.map((workout) => ({ ...workout }));
+  const ids = new Map(history.map((workout) => [workout.id, workout]));
+  for (const workout of device.history) {
+    const existing = ids.get(workout.id);
+    if (!existing) {
+      history.push(workout);
+      ids.set(workout.id, workout);
+    } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
+      const raw = JSON.stringify(workout);
+      let hash = 2166136261;
+      for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
+      const recoveryId = `recovered-${workout.id}-${(hash >>> 0).toString(36)}`;
+      if (!ids.has(recoveryId)) {
+        const recovered = { ...workout, id: recoveryId, name: `${workout.name} (device copy)` };
+        history.push(recovered);
+        ids.set(recoveryId, recovered);
+      }
+    }
+  }
+  const byId = <T extends { id: string }>(server: T[], local: T[]) => {
+    const result = [...server];
+    const seen = new Set(server.map((item) => item.id));
+    for (const item of local) if (!seen.has(item.id)) { result.push(item); seen.add(item.id); }
+    return result;
+  };
+  return {
+    ...remote,
+    routines: byId(remote.routines, device.routines),
+    customExercises: byId(remote.customExercises, device.customExercises),
+    bodyweight: byId(remote.bodyweight, device.bodyweight).sort((a, b) => b.date.localeCompare(a.date)),
+    history: history.sort((a, b) => b.endedAt.localeCompare(a.endedAt)),
+    activeWorkout: remote.activeWorkout ?? device.activeWorkout,
+  };
 }
 
 export function allGymExercises(state: GymState): GymExerciseDefinition[] {

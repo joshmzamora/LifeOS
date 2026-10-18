@@ -49,7 +49,7 @@ export function GymRoutinesView({
           return (
             <article className={styles.routineCard} key={routine.id}>
               <button type="button" className={styles.routineSummary} aria-expanded={editing} aria-label={`Edit ${routine.name} routine`} onClick={() => onEditingRoutineId(editing ? null : routine.id)}>
-                <span><strong>{routine.name}</strong><small>{routine.exerciseIds.length} exercises · {routine.restSeconds}s</small></span>
+                <span><strong>{routine.name}</strong><small>{routine.exerciseIds.length} exercises</small></span>
                 <ChevronDown size={18} data-open={editing} aria-hidden="true" />
               </button>
               <div className={styles.routineActions}>
@@ -58,7 +58,6 @@ export function GymRoutinesView({
               {editing && (
                 <div className={styles.routineEditor}>
                   <label><span>Name</span><input value={routine.name} onChange={(event) => onUpdateRoutine(routine.id, { name: event.target.value })} /></label>
-                  <label><span>Rest</span><select value={routine.restSeconds} onChange={(event) => onUpdateRoutine(routine.id, { restSeconds: Number(event.target.value) })}><option value={60}>1:00</option><option value={90}>1:30</option><option value={120}>2:00</option><option value={180}>3:00</option></select></label>
                   <div className={styles.routineExercises}>
                     {routineExercises.map((exercise) => (
                       <div key={exercise.id}><strong>{exercise.name}</strong><button type="button" onClick={() => onRemoveRoutineExercise(routine.id, exercise.id)} aria-label={`Remove ${exercise.name}`}><X size={15} aria-hidden="true" /></button></div>

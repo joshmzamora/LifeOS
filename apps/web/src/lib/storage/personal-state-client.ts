@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
+import { isGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
@@ -144,11 +145,12 @@ async function putRemote(
 async function archiveConflict(
   workspaceId: string,
   current: PersonalStateEnvelope,
+  source: "cloud" | "device" = "cloud",
 ): Promise<void> {
   const db = await database();
   const detectedAt = new Date().toISOString();
   await db.put("workspaceConflicts", {
-    id: `${workspaceId}:${current.namespace}:${current.revision}:${crypto.randomUUID()}`,
+    id: `${workspaceId}:${current.namespace}:${current.revision}:${source}`,
     workspaceId,
     namespace: current.namespace,
     payload: current.payload,
@@ -239,6 +241,50 @@ async function flushPersonalStateForWorkspace(
       return "offline";
     }
   }
+}
+
+/**
+ * Explicit Gym-only recovery. The server copy remains the base: add missing
+ * sessions, and preserve different same-ID local sessions under recovery IDs.
+ * Never assume a second profile's workspace is an acceptable recovery source.
+ * This only operates on the currently selected workspace.
+ */
+export async function resolveGymSyncConflict(): Promise<{ state: GymState; applied: boolean }> {
+  const workspaceId = getWorkspaceId();
+  const pending = await readState(workspaceId, "gym");
+  if (!pending?.dirty || !isGymState(pending.payload)) throw new Error("No recoverable Gym edits found on this device.");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const remote = await getRemote(workspaceId, "gym");
+    if (!remote || !isGymState(remote.payload)) throw new Error("Cloud Gym history is unavailable. Nothing was changed.");
+    const merged = mergeGymStates(remote.payload, pending.payload as GymState);
+    // Preserve both source snapshots BEFORE attempting a replacement.
+    await archiveConflict(workspaceId, remote);
+    await archiveConflict(workspaceId, {
+      namespace: "gym", payload: pending.payload, revision: pending.revision,
+      updatedAt: new Date().toISOString(),
+    }, "device");
+    try {
+      const saved = await putRemote(workspaceId, "gym", merged, remote.revision);
+      await saveAcknowledged(workspaceId, pending, saved);
+      const latest = await readState(workspaceId, "gym");
+      if (latest?.dirty) return { state: latest.payload as GymState, applied: false };
+      return { state: merged, applied: true };
+    } catch (error) {
+      const conflict = error as Error & { current?: PersonalStateEnvelope | null };
+      if (!conflict.current || attempt === 2) throw new Error("Another device is still editing Gym. Retry when it finishes.");
+    }
+  }
+  throw new Error("Gym recovery could not complete.");
+}
+
+/** Distinguish an actual cloud conflict from ordinary offline, queued edits. */
+export async function gymPendingSync(): Promise<boolean> {
+  const workspaceId = getWorkspaceId();
+  const cached = await readState(workspaceId, "gym");
+  if (!cached?.dirty) return false;
+  const db = await database();
+  const archived = await db.getAllFromIndex("workspaceConflicts", "by-workspace", workspaceId);
+  return archived.some((entry) => entry.namespace === "gym");
 }
 
 export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {

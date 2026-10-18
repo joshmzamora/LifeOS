@@ -50,12 +50,20 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 
 - Gym is a shared component across Josh, Joel and Arav profile workspaces; workout state and routines remain scoped to the selected profile, with no cross-profile copying.
 - In the UTD Gym view, an active session is shown before routine cards, with completed and total sets and a clear Resume action. All routine entry buttons resume the existing session rather than implying they will replace it.
-- A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, copying previous sets and rest controls keep their existing behavior.
+- A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, and copying previous sets retain their behavior. **Rest countdowns and rest controls are removed** by request; old persisted rest metadata remains readable for compatibility.
 - On phones, persistent Gym controls—including close/finish, set inputs, previous/add-set actions, routine/history actions, modal close buttons and cardio inputs—keep a 44px minimum hit target, while keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
+
+## Gym session recovery and UI reliability (October 2026)
+
+- Rest countdown, rest dock, routine rest selection and automatic rest vibration are removed; old `restSeconds` and `restEndsAt` fields remain compatible but no new rest countdown is started.
+- Deleted sets can be restored within the current active workout. Completion checkmarks remain visible before finishing, with 44px mobile touch targets. Desktop Home uses a two-column layout.
+- Gym History provides profile-tagged JSON backup export and explicit import. Import requires the **same** selected profile, merges history by workout ID, keeps both conflicting copies with stable recovery IDs, and does not overwrite another profile. For Joel's session on another device, select Joel there, export, then select Joel on this device and import. Neither GitHub nor a new installation can discover an unknown old workspace automatically.
+- A Gym sync conflict offers an explicit Merge histories action, preserving server and device snapshots. Cloud hydration does not overwrite edits made while network requests were in flight. Completed history edits require valid reps or cardio duration.
+- Removing all routines is respected; an intentionally empty routine list does not silently restore defaults.
 
 ## Gym usability and conflict safety (October 2026)
 
-- Gym Home uses one primary training action, an optional empty workout secondary action, quiet routine rows and a compact summary rather than nested dashboard cards. The active session uses a clear Finish workout control and theme-consistent set, routine and timer surfaces on phone and desktop.
+- Gym Home uses one primary training action, an optional empty workout secondary action, quiet routine rows and a compact summary rather than nested dashboard cards. The active session uses a clear Finish workout control and theme-consistent surfaces on phone and desktop; desktop Home uses its current markup, not retired quick-workout selectors.
 - Completed Gym History workouts can be corrected in place (name, notes, weight/reps or cardio duration/distance, and set completion). Deletions have an explicit Undo action; neither action silently resets workout IDs or other profiles.
 - Progress includes a per-exercise chronological trend for valid completed working-set best weight and total volume. Incomplete, warmup and cardio entries do not inflate strength charts.
 - Gym cloud writes no longer automatically overwrite another device's newer version on a revision conflict. Pending local changes and server conflict snapshots remain recoverable, and the Gym UI warns users about unresolved conflicting changes. Existing profile/workspace scope is unchanged. Linking independent device workspaces without authentication is not part of this change.
@@ -67,7 +75,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 - Finishing an empty workout is blocked, partial completion requires explicit confirmation, and the newly saved workout can be undone from History. A cancelled swipe must not complete or delete a set.
 - Gym exercise dialogs handle Escape and retain keyboard focus inside the modal. Desktop set rows follow light/dark surface tokens; small-screen cardio controls remain tappable.
 - Browser storage failures show a warning during active workouts; raw unreadable Gym snapshots are backed up before replacement. Gym cloud sync already exists through namespaced personal state for each workspace; the mounted Gym surface now listens for applied remote snapshots. Independent profile workspaces are not merged across devices automatically.
-- Retired Gym rest-notification permission prompts are absent. In-app countdown and vibration remain.
+- Retired Gym rest-notification permission prompts and the Gym rest countdown are absent. Workout action haptics remain optional.
 
 ## Mobile PWA startup and offline
 

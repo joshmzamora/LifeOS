@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Clock3, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
+import { ChevronRight, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
 import type {
   ActiveGymWorkout,
   GymExerciseDefinition,
@@ -14,7 +14,7 @@ import {
   workoutVolume,
   isCardioExerciseDefinition,
 } from "@/lib/gym/gym-model";
-import { secondsLabel, supersetLabel } from "@/lib/gym/gym-surface-helpers";
+import { supersetLabel } from "@/lib/gym/gym-surface-helpers";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -29,10 +29,15 @@ interface GymActiveWorkoutViewProps {
   active: ActiveGymWorkout;
   state: GymState;
   clock: number;
-  restRemaining: number;
   prToast: string | null;
   warning: string | null;
   saveFailed: boolean;
+  deletedSet: boolean;
+  onUndoDeleteSet(): void;
+  syncConflict: boolean;
+  onResolveSyncConflict(): void;
+  recovering: boolean;
+  recoveryStatus: string | null;
   library: GymExerciseDefinition[];
   swipeOffsets: Record<string, number>;
   focusedSetId: string | null;
@@ -58,8 +63,6 @@ interface GymActiveWorkoutViewProps {
   onExerciseNotes(exerciseId: string, notes: string): void;
   onAddExercise(): void;
   onWorkoutNotes(notes: string): void;
-  onRestAdjust(seconds: number): void;
-  onSkipRest(): void;
   exerciseTarget: boolean;
   exerciseQuery: string;
   filteredExercises: GymExerciseDefinition[];
@@ -84,10 +87,15 @@ export function GymActiveWorkoutView({
   active,
   state,
   clock,
-  restRemaining,
   prToast,
   warning,
   saveFailed,
+  deletedSet,
+  onUndoDeleteSet,
+  syncConflict,
+  onResolveSyncConflict,
+  recovering,
+  recoveryStatus,
   library,
   swipeOffsets,
   focusedSetId,
@@ -113,8 +121,6 @@ export function GymActiveWorkoutView({
   onExerciseNotes,
   onAddExercise,
   onWorkoutNotes,
-  onRestAdjust,
-  onSkipRest,
   exerciseTarget,
   exerciseQuery,
   filteredExercises,
@@ -150,7 +156,9 @@ export function GymActiveWorkoutView({
       </header>
 
       <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
-        {(warning || saveFailed) && <div className="gym-session-warning" role="alert">{saveFailed ? "Gym changes are not saved on this device. Check available storage before leaving." : warning}</div>}
+        {(warning || saveFailed) && <div className="gym-session-warning" role="alert">{saveFailed ? "Gym changes are not saved on this device. Check available storage before leaving." : warning}{syncConflict && <button type="button" disabled={recovering} onClick={onResolveSyncConflict}>{recovering ? "Merging…" : "Merge histories"}</button>}</div>}
+        {recoveryStatus && <div className="gym-session-warning" role="status">{recoveryStatus}</div>}
+        {deletedSet && <div className="gym-undo-finish" role="status"><span>Set removed</span><button type="button" onClick={onUndoDeleteSet}>Undo set deletion</button></div>}
         <section className="gym-session-overview" aria-label="Workout progress">
           <div className="gym-session-overview-head">
             <div className="gym-session-overview-copy">
@@ -212,15 +220,6 @@ export function GymActiveWorkoutView({
           <textarea value={active.notes} placeholder="Add note" onChange={(event) => onWorkoutNotes(event.target.value)} />
         </label>
       </main>
-
-      {active.restEndsAt && (
-        <aside className={styles.restDock} data-done={restRemaining === 0}>
-          <div><Clock3 size={16} aria-hidden="true" /><strong>{restRemaining > 0 ? secondsLabel(restRemaining) : "Ready"}</strong></div>
-          <button type="button" onClick={() => onRestAdjust(-15)}>−15</button>
-          <button type="button" onClick={onSkipRest}>Skip</button>
-          <button type="button" onClick={() => onRestAdjust(15)}>+15</button>
-        </aside>
-      )}
 
       {prToast && <div className={styles.prToast}><Trophy size={17} /><span><strong>New PR</strong><small>{prToast}</small></span></div>}
 
