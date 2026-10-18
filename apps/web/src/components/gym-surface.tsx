@@ -372,14 +372,30 @@ export function GymSurface({
   };
 
   const removeSet = (exerciseId: string, setId: string) => {
+    const exercise = active?.exercises.find((entry) => entry.id === exerciseId);
+    const index = exercise?.sets.findIndex((set) => set.id === setId) ?? -1;
+    if (!active || !exercise || index < 0 || exercise.sets.length <= 1) return;
+    const removed = exercise.sets[index];
+    setDeletedSet({ workoutId: active.id, exerciseId, set: removed, index });
     playHaptic("selection");
     updateActive((workout) => ({
       ...workout,
-      exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
-        ...exercise,
-        sets: exercise.sets.length <= 1 ? exercise.sets : exercise.sets.filter((set) => set.id !== setId),
+      exercises: workout.exercises.map((item) => item.id !== exerciseId ? item : {
+        ...item, sets: item.sets.filter((set) => set.id !== setId),
       }),
     }));
+  };
+
+  const restoreDeletedSet = () => {
+    if (!deletedSet) return;
+    updateActive((workout) => workout.id !== deletedSet.workoutId ? workout : ({
+      ...workout,
+      exercises: workout.exercises.map((exercise) => exercise.id !== deletedSet.exerciseId || exercise.sets.some((set) => set.id === deletedSet.set.id)
+        ? exercise : { ...exercise,
+          sets: [...exercise.sets.slice(0, deletedSet.index), deletedSet.set, ...exercise.sets.slice(deletedSet.index)],
+        }),
+    }));
+    setDeletedSet(null);
   };
 
   const cycleSetType = (exerciseId: string, setId: string) => {
