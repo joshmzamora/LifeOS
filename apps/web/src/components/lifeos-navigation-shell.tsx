@@ -6,7 +6,7 @@
  */
 
 import { Plus } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
@@ -32,6 +32,14 @@ export function LifeOSNavigationShell({
   loading,
   connection,
 }: LifeOSNavigationShellProps) {
+  const openContextualAdd = useCallback(() => {
+    if (activeView === "todo") {
+      window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
+    } else {
+      onAdd();
+    }
+  }, [activeView, onAdd]);
+
   useEffect(() => {
     // Fetch primary tab code immediately after hydration, without rendering heavy
     // hidden screens. The first tap should not wait for idle preloading.
@@ -59,11 +67,11 @@ export function LifeOSNavigationShell({
       if (document.querySelector('dialog[open], [aria-modal="true"], .sheet-backdrop')) return;
       if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable], [role='textbox']")) return;
       event.preventDefault();
-      onAdd();
+      openContextualAdd();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onAdd]);
+  }, [openContextualAdd]);
 
   return (
     <>
@@ -73,8 +81,8 @@ export function LifeOSNavigationShell({
           <strong>LifeOS</strong>
         </div>
         <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />
-        <button className="sidebar-add" type="button" onClick={onAdd}>
-          <Plus aria-hidden="true" size={18} /> <span>New item</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
+        <button className="sidebar-add" type="button" onClick={openContextualAdd}>
+          <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "New task" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
         </button>
         <AppearanceQuickToggle />
         <p className="local-note" data-connection={connection}>
