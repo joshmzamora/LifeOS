@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GymState, GymWorkoutLog } from "./gym-model";
+import { exerciseStrengthTrend, type GymState, type GymWorkoutLog } from "./gym-model";
 import { cardioTrainingLoad, recommendNextGymRoutine, suggestExerciseProgression } from "./gym-intelligence";
 
 function workout(patch: Partial<GymWorkoutLog> & Pick<GymWorkoutLog, "id" | "endedAt">): GymWorkoutLog {
@@ -118,5 +118,26 @@ describe("cardioTrainingLoad", () => {
       durationMinutes: 30,
       inclinePercent: Number.POSITIVE_INFINITY,
     })).toBe(30);
+  });
+});
+
+describe("exerciseStrengthTrend", () => {
+  const strength = (id: string, endedAt: string, weight: number, reps: number) => workout({
+    id, endedAt, exercises: [{
+      id: `exercise-${id}`, exerciseId: "bench", name: "Bench", notes: "", sets: [
+        { id: `set-${id}`, weight, reps, completed: true, type: "working" },
+        { id: `warmup-${id}`, weight: 400, reps: 10, completed: true, type: "warmup" },
+        { id: `unfinished-${id}`, weight: 500, reps: 10, completed: false, type: "working" },
+      ],
+    }],
+  });
+  it("orders workouts chronologically and excludes warmups and incomplete sets", () => {
+    const points = exerciseStrengthTrend([
+      strength("new", "2026-10-14T12:00:00.000Z", 135, 8),
+      strength("old", "2026-10-07T12:00:00.000Z", 125, 8),
+    ], "bench");
+    expect(points.map((point) => point.bestWeight)).toEqual([125, 135]);
+    expect(points.map((point) => point.totalVolume)).toEqual([1000, 1080]);
+    expect(exerciseStrengthTrend([], "bench")).toEqual([]);
   });
 });
