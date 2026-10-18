@@ -54,6 +54,8 @@ interface GymDashboardViewsProps {
   onUpdateHistory(workout: GymWorkoutLog): void;
   deletedWorkout: GymWorkoutLog | null;
   onRestoreDeleted(): void;
+  onExportGymBackup(): void;
+  onImportGymBackup(file: File): Promise<void>;
   finishedWorkoutId: string | null;
   onUndoFinish(): void;
   onSwitchUnit(unit: GymUnit): void;
@@ -109,6 +111,8 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         onUpdateHistory={props.onUpdateHistory}
         deletedWorkout={props.deletedWorkout}
         onRestoreDeleted={props.onRestoreDeleted}
+        onExportGymBackup={props.onExportGymBackup}
+        onImportGymBackup={props.onImportGymBackup}
         finishedWorkoutId={props.finishedWorkoutId}
         onUndoFinish={props.onUndoFinish}
       />
