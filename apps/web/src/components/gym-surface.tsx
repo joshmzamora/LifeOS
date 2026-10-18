@@ -823,7 +823,7 @@ export function GymSurface({
 
       <div className={styles.mainScroll}>
         {syncConflict && <div className="gym-session-warning" role="alert">Gym sync conflict. Both device histories are preserved. <button type="button" disabled={recovering} onClick={() => void recoverCloudHistory()}>{recovering ? "Merging…" : "Merge workout histories"}</button></div>}
-        {recoveryStatus && <p className="gym-session-warning" role="status">{recoveryStatus}</p>
+        {recoveryStatus && <p className="gym-session-warning" role="status">{recoveryStatus}</p>}
         <GymDashboardViews
           view={view}
           state={state}
