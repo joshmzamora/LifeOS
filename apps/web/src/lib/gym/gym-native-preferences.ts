@@ -17,7 +17,7 @@ export function loadNativeGymPrefs(): NativeGymPrefs {
   try {
     const parsed = JSON.parse(profileLocalStorage().getItem(PREFS_KEY) ?? "null") as Partial<NativeGymPrefs> | null;
     return {
-      restAlerts: parsed?.restAlerts === true,
+      restAlerts: false, // Legacy setting retained in stored shape; permission prompts are retired.
       keepAwake: parsed?.keepAwake !== false,
     };
   } catch {

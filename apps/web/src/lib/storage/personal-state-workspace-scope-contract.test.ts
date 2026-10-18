@@ -16,6 +16,13 @@ describe("personal state workspace cache", () => {
     expect(source).toContain('getAllFromIndex("workspaceConflicts", "by-workspace", workspaceId)');
   });
 
+  it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {
+    const source = read("./personal-state-client.ts");
+    expect(source).toContain('namespace === "gym" && !hasPersistedLocalValue');
+    expect(source).toContain('payload: remote.payload as T');
+    expect(source).toContain('if (cached) return { payload: cached.payload as T');
+  });
+
   it("does not migrate an ambiguously owned legacy state into a new workspace", () => {
     const source = read("./personal-state-client.ts");
 

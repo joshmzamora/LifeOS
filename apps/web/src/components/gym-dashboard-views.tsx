@@ -36,7 +36,6 @@ interface GymDashboardViewsProps {
   newRoutineName: string;
   bodyweightInput: string;
   expandedHistoryId: string | null;
-  notificationStatus: "idle" | "granted" | "denied";
   locationStatus: string | null;
   locationSettingsEnabled: boolean;
   onViewChange(view: GymView): void;
@@ -52,10 +51,11 @@ interface GymDashboardViewsProps {
   onDeleteRoutine(id: string): void;
   onExpandedHistoryId(id: string | null): void;
   onDeleteHistory(id: string): void;
+  finishedWorkoutId: string | null;
+  onUndoFinish(): void;
   onSwitchUnit(unit: GymUnit): void;
   onBodyweightInput(value: string): void;
   onAddBodyweight(): void;
-  onToggleRestAlerts(): void;
   onToggleKeepAwake(): void;
   onSetCurrentGymLocation(): void;
   onLocationRadius(radiusMeters: number): void;
@@ -103,6 +103,8 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         onExpandedHistoryId={props.onExpandedHistoryId}
         onRepeatWorkout={props.onRepeatWorkout}
         onDeleteHistory={props.onDeleteHistory}
+        finishedWorkoutId={props.finishedWorkoutId}
+        onUndoFinish={props.onUndoFinish}
       />
     );
   }
@@ -115,13 +117,11 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
       recentSeven={props.recentSeven}
       recentThirty={props.recentThirty}
       bodyweightInput={props.bodyweightInput}
-      notificationStatus={props.notificationStatus}
       locationStatus={props.locationStatus}
       locationSettingsEnabled={props.locationSettingsEnabled}
       onSwitchUnit={props.onSwitchUnit}
       onBodyweightInput={props.onBodyweightInput}
       onAddBodyweight={props.onAddBodyweight}
-      onToggleRestAlerts={props.onToggleRestAlerts}
       onToggleKeepAwake={props.onToggleKeepAwake}
       onSetCurrentGymLocation={props.onSetCurrentGymLocation}
       onLocationRadius={props.onLocationRadius}

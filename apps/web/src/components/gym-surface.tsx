@@ -21,6 +21,7 @@ import {
   latestExercisePerformance,
   loadGymState,
   workoutsInLastDays,
+  isCardioExerciseDefinition,
   type ActiveGymWorkout,
   type GymExerciseDefinition,
   type GymRoutine,
@@ -81,7 +82,8 @@ export function GymSurface({
   const [bodyweightInput, setBodyweightInput] = useState("");
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
-  const [notificationStatus, setNotificationStatus] = useState<"idle" | "granted" | "denied">("idle");
+  const [sessionWarning, setSessionWarning] = useState<string | null>(null);
+  const [justFinished, setJustFinished] = useState<GymWorkoutLog | null>(null);
   const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
@@ -91,7 +93,7 @@ export function GymSurface({
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
-  const { clock, atGym, setAtGym, refreshClock } = useGymRuntime({
+  const { clock, atGym, setAtGym, refreshClock, saveFailed } = useGymRuntime({
     state,
     prefs,
     open,
@@ -143,16 +145,20 @@ export function GymSurface({
   };
 
   const startRoutine = (routine: GymRoutine) => {
-    setState((current) => ({
+    setState((current) => current.activeWorkout ? current : ({
       ...current,
       activeWorkout: createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)),
     }));
+    setSessionWarning(null);
+    setJustFinished(null);
     setView("workout");
     navigator.vibrate?.(45);
   };
 
   const startQuickWorkout = () => {
-    setState((current) => ({ ...current, activeWorkout: createQuickWorkout() }));
+    setState((current) => current.activeWorkout ? current : { ...current, activeWorkout: createQuickWorkout() });
+    setSessionWarning(null);
+    setJustFinished(null);
     setView("workout");
     navigator.vibrate?.(45);
   };
@@ -164,16 +170,45 @@ export function GymSurface({
 
   const completeWorkout = () => {
     if (!active) return;
+    const completed = active.exercises.reduce((count, exercise) => count + exercise.sets.filter((set) => set.completed).length, 0);
+    const total = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
+    if (completed === 0) {
+      setSessionWarning("Complete at least one set before finishing.");
+      return;
+    }
+    if (completed < total && !window.confirm(`Finish with ${total - completed} incomplete sets?`)) return;
     const log = finishLog(active);
     setState((current) => ({
       ...current,
       activeWorkout: null,
       history: [log, ...current.history],
     }));
+    setSessionWarning(null);
+    setJustFinished(log);
     setExpandedHistoryId(log.id);
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
     navigator.vibrate?.([80, 50, 120]);
+  };
+
+  const undoFinish = () => {
+    if (!justFinished) return;
+    const restored: ActiveGymWorkout = {
+      id: justFinished.id,
+      routineId: justFinished.routineId,
+      name: justFinished.name,
+      startedAt: justFinished.startedAt,
+      notes: justFinished.notes,
+      restSeconds: justFinished.restSeconds,
+      exercises: justFinished.exercises,
+    };
+    setState((current) => current.activeWorkout ? current : ({
+      ...current,
+      activeWorkout: restored,
+      history: current.history.filter((workout) => workout.id !== justFinished.id),
+    }));
+    setJustFinished(null);
+    setView("workout");
   };
 
   const updateSet = (exerciseId: string, setId: string, patch: Partial<GymSet>) => {
@@ -221,8 +256,17 @@ export function GymSurface({
     }
 
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
+    const isCardio = isCardioExerciseDefinition(library.find((item) => item.id === exercise.exerciseId) ?? { id: exercise.exerciseId, name: exercise.name, muscle: "Other", equipment: "Other" });
+    if (isCardio && (!currentSet.cardio?.durationSeconds || currentSet.cardio.durationSeconds <= 0)) {
+      setSessionWarning("Enter a duration for the cardio interval before completing it.");
+      return;
+    }
     const resolvedWeight = currentSet.weight ?? previous?.weight ?? null;
     const resolvedReps = currentSet.reps ?? previous?.reps ?? null;
+    if (!isCardio && (!resolvedReps || resolvedReps <= 0)) {
+      setSessionWarning("Enter reps before completing this set.");
+      return;
+    }
     const group = exercise.supersetGroup;
     const hasLaterSupersetExercise = Boolean(group && active.exercises.slice(exerciseIndex + 1).some((item) => item.supersetGroup === group));
     const message = historicalPr(exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
@@ -240,6 +284,7 @@ export function GymSurface({
       }),
       restEndsAt: hasLaterSupersetExercise ? workout.restEndsAt : Date.now() + workout.restSeconds * 1_000,
     }));
+    setSessionWarning(null);
     refreshClock();
     if (message) setPrToast(message);
     navigator.vibrate?.(message ? [45, 35, 75] : 35);
@@ -288,7 +333,7 @@ export function GymSurface({
     if (!exercise) return;
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
     if (!previous) return;
-    updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps });
+    updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps, cardio: previous.cardio ? { ...previous.cardio } : undefined });
     window.setTimeout(() => inputRefs.current[`${setId}-reps`]?.focus(), 0);
     navigator.vibrate?.(20);
   };
@@ -400,8 +445,10 @@ export function GymSurface({
     if (!swipe || swipe.pointerId !== event.pointerId) return;
     const offset = swipeOffsets[swipe.setId] ?? 0;
     swipeRef.current = null;
-    if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex);
-    if (offset < -62) removeSet(swipe.exerciseId, swipe.setId);
+    if (event.type !== "pointercancel") {
+      if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex);
+      if (offset < -62) removeSet(swipe.exerciseId, swipe.setId);
+    }
     setSwipeOffsets((current) => ({ ...current, [swipe.setId]: 0 }));
   };
 
@@ -516,7 +563,8 @@ export function GymSurface({
       };
       return createWorkoutExercise(definition, exercise);
     });
-    setState((current) => ({ ...current, activeWorkout: next }));
+    setState((current) => current.activeWorkout ? current : { ...current, activeWorkout: next });
+    setJustFinished(null);
     setView("workout");
   };
 
@@ -536,26 +584,6 @@ export function GymSurface({
       ].slice(0, 120),
     }));
     setBodyweightInput("");
-  };
-
-  const requestRestAlerts = async () => {
-    if (!("Notification" in window)) {
-      setNotificationStatus("denied");
-      return;
-    }
-    if (Notification.permission === "granted") {
-      setPrefs((current) => ({ ...current, restAlerts: true }));
-      setNotificationStatus("granted");
-      return;
-    }
-    try {
-      const permission = await Notification.requestPermission();
-      const granted = permission === "granted";
-      setPrefs((current) => ({ ...current, restAlerts: granted }));
-      setNotificationStatus(granted ? "granted" : "denied");
-    } catch {
-      setNotificationStatus("denied");
-    }
   };
 
   const setCurrentGymLocation = () => {
@@ -616,6 +644,8 @@ export function GymSurface({
         clock={clock}
         restRemaining={restRemaining}
         prToast={prToast}
+        warning={sessionWarning}
+        saveFailed={saveFailed}
         library={library}
         swipeOffsets={swipeOffsets}
         focusedSetId={focusedSet?.setId ?? null}
@@ -698,7 +728,6 @@ export function GymSurface({
           newRoutineName={newRoutineName}
           bodyweightInput={bodyweightInput}
           expandedHistoryId={expandedHistoryId}
-          notificationStatus={notificationStatus}
           locationStatus={locationStatus}
           locationSettingsEnabled={locationSettingsEnabled}
           onViewChange={setView}
@@ -714,10 +743,11 @@ export function GymSurface({
           onDeleteRoutine={deleteRoutine}
           onExpandedHistoryId={setExpandedHistoryId}
           onDeleteHistory={deleteHistory}
+          finishedWorkoutId={justFinished?.id ?? null}
+          onUndoFinish={undoFinish}
           onSwitchUnit={switchUnit}
           onBodyweightInput={setBodyweightInput}
           onAddBodyweight={addBodyweight}
-          onToggleRestAlerts={() => prefs.restAlerts ? setPrefs((current) => ({ ...current, restAlerts: false })) : void requestRestAlerts()}
           onToggleKeepAwake={() => setPrefs((current) => ({ ...current, keepAwake: !current.keepAwake }))}
           onSetCurrentGymLocation={setCurrentGymLocation}
           onLocationRadius={(radiusMeters) => setState((current) => current.location

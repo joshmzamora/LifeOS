@@ -27,6 +27,7 @@ interface GymActiveExerciseCardProps {
   muscleLabel: string;
   unit: GymUnit;
   history: GymWorkoutLog[];
+  isCardio: boolean;
   swipeOffsets: Record<string, number>;
   focusedSetId: string | null;
   weightStep: number;
@@ -61,6 +62,7 @@ export function GymActiveExerciseCard({
   muscleLabel,
   unit,
   history,
+  isCardio,
   swipeOffsets,
   focusedSetId,
   weightStep,
@@ -94,20 +96,22 @@ export function GymActiveExerciseCard({
         <button type="button" onClick={() => onOpenActions(exercise.id)} aria-label={`${exercise.name} actions`}><MoreHorizontal size={18} aria-hidden="true" /></button>
       </header>
 
-      <div className={styles.setHeader} aria-hidden="true">
+      {!isCardio && <div className={styles.setHeader} aria-hidden="true">
         <span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span />
-      </div>
+      </div>}
 
       <div className={styles.setList}>
         {exercise.sets.map((set, setIndex) => {
           const offset = swipeOffsets[set.id] ?? 0;
           const isFocused = focusedSetId === set.id;
           const type = setType(set);
+          const cardio: NonNullable<GymSet["cardio"]> = set.cardio ?? { durationSeconds: null, distanceKm: null };
+          const updateCardio = (patch: Partial<NonNullable<GymSet["cardio"]>>) => onUpdateSet(exercise.id, set.id, { cardio: { ...cardio, ...patch } });
           return (
             <div className={styles.setShell} key={set.id} data-complete={set.completed} data-set-type={type}>
               <div className={styles.swipeBehind} aria-hidden="true"><span><Check size={15} />Done</span><span><Trash2 size={15} />Delete</span></div>
               <div
-                className={styles.setRow}
+                className={isCardio ? `${styles.setRow} gym-cardio-set-row` : styles.setRow}
                 data-complete={set.completed}
                 style={{ transform: `translate3d(${offset}px, 0, 0)` }}
                 onPointerDown={(event) => onPointerDown(event, exercise.id, set.id, setIndex)}
@@ -116,6 +120,28 @@ export function GymActiveExerciseCard({
                 onPointerCancel={onPointerFinish}
               >
                 <button type="button" className={styles.setNumber} data-set-type={type} title={setTypeName(type)} onClick={() => onCycleSetType(exercise.id, set.id)} aria-label={`${setTypeName(type)}. Tap to change type`}>{setBadge(set, setIndex)}</button>
+                {isCardio ? (
+                  <>
+                    <label className="gym-cardio-field"><span>Minutes</span><input
+                      inputMode="decimal"
+                      aria-label={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
+                      value={cardio.durationSeconds == null ? "" : Math.round(cardio.durationSeconds / 6) / 10}
+                      placeholder="0"
+                      onFocus={() => onFocusSet(set.id, setIndex)}
+                      onChange={(event) => updateCardio({ durationSeconds: (numberFromInput(event.target.value) ?? 0) * 60 || null })}
+                    /></label>
+                    <label className="gym-cardio-field"><span>km</span><input
+                      inputMode="decimal"
+                      aria-label={`${exercise.name} interval ${setIndex + 1} distance in kilometers`}
+                      value={cardio.distanceKm ?? ""}
+                      placeholder="0"
+                      onFocus={() => onFocusSet(set.id, setIndex)}
+                      onChange={(event) => updateCardio({ distanceKm: numberFromInput(event.target.value) })}
+                    /></label>
+                    <button type="button" className="gym-cardio-previous" onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
+                  </>
+                ) : (
+                <>
                 <button type="button" className={styles.previous} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label="Copy previous set">{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
                 <input
                   ref={(node) => onRegisterInput(set.id, "weight", node)}
@@ -139,10 +165,18 @@ export function GymActiveExerciseCard({
                   onChange={(event) => onUpdateSet(exercise.id, set.id, { reps: numberFromInput(event.target.value) })}
                   onKeyDown={(event) => onInputKey(event, exercise.id, set.id, setIndex, "reps", setIndex === exercise.sets.length - 1)}
                 />
+                </>
+                )}
                 <button type="button" className={styles.completeSet} data-complete={set.completed} onClick={() => onCompleteSet(exercise.id, set.id, setIndex)} aria-label={`${exercise.name}, set ${setIndex + 1}: ${set.completed ? "mark incomplete" : "complete set"}`} aria-pressed={set.completed}><Check size={17} aria-hidden="true" /></button>
               </div>
+              {isCardio && (
+                <div className="gym-cardio-extra">
+                  <label>Incline %<input inputMode="decimal" aria-label={`${exercise.name} incline percentage`} value={cardio.inclinePercent ?? ""} placeholder="Optional" onChange={(event) => updateCardio({ inclinePercent: numberFromInput(event.target.value) })} /></label>
+                  <label>Calories<input inputMode="numeric" aria-label={`${exercise.name} calories`} value={cardio.calories ?? ""} placeholder="Optional" onChange={(event) => updateCardio({ calories: numberFromInput(event.target.value) })} /></label>
+                </div>
+              )}
 
-              {isFocused && (
+              {isFocused && !isCardio && (
                 <div className={styles.quickSetTools}>
                   <button type="button" onClick={() => onAdjustWeight(exercise.id, set.id, -weightStep)}>−{weightStep}</button>
                   <button type="button" onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>

@@ -40,6 +40,31 @@ describe("Gym app presentation", () => {
     expect(css).toContain("font-family: var(--sans);");
     expect(css).not.toContain("--gym-surface: rgba(255, 255, 255, .96);");
   });
+  it("keeps session validation, cardio inputs, undo, and safe swipe cancellation wired", () => {
+    const gym = read("./gym-surface.tsx");
+    const active = read("./gym-active-workout-view.tsx");
+    const card = read("./gym-active-exercise-card.tsx");
+    const history = read("./gym-history-view.tsx");
+    const overlay = read("./gym-overlays.tsx");
+    const runtime = read("../lib/gym/use-gym-runtime.ts");
+    const css = read("../app/lifeos.css");
+
+    expect(gym).toContain("Finish with");
+    expect(gym).toContain("if (completed === 0)");
+    expect(gym).toContain('event.type !== "pointercancel"');
+    expect(gym).toContain("durationSeconds");
+    expect(active).toContain('role="alert"');
+    expect(card).toContain("gym-cardio-field");
+    expect(card).toContain("gym-cardio-extra");
+    expect(history).toContain("Undo finish");
+    expect(runtime).toContain('window.addEventListener(PERSONAL_STATE_APPLIED_EVENT');
+    expect(runtime).toContain("activeWorkoutId");
+    expect(overlay).toContain('event.key === "Escape"');
+    expect(css).toContain(".gym-surface_setRow.gym-cardio-set-row");
+    expect(css).toContain("background: var(--surface); transition: transform");
+    expect(runtime).not.toContain("Notification.requestPermission");
+  });
+
   it("keeps workout progress, next exercise navigation, and profile-safe resume actions visible", () => {
     const session = read("./gym-active-workout-view.tsx");
     const exercise = read("./gym-active-exercise-card.tsx");

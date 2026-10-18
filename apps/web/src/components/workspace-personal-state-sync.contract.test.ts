@@ -26,6 +26,13 @@ describe("workspace personal-state sync", () => {
     );
   });
 
+  it("validates Gym snapshots before treating them as authoritative", () => {
+    const source = readWorkspacePersonalStateSyncSource();
+    expect(source).toContain('namespace === "gym"');
+    expect(source).toContain("isGymState(JSON.parse(raw))");
+    expect(source).toContain("saveGymState(normalized as GymState)");
+  });
+
   it("includes the simple To Do document in workspace sync", () => {
     const source = readWorkspacePersonalStateSyncSource();
 

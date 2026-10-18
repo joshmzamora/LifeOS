@@ -2779,7 +2779,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_swipeBehind span:last-child { color: #b3b3b3; }
 .gym-surface_setShell:focus-within .gym-surface_swipeBehind { visibility: hidden; }
 
-.gym-surface_setRow { min-height: 44px; position: relative; z-index: 1; border-radius: 11px; background: rgba(10, 10, 10,.96); transition: transform 150ms cubic-bezier(.2,.75,.25,1), background 120ms ease; will-change: transform; }
+.gym-surface_setRow { min-height: 44px; position: relative; z-index: 1; border-radius: 11px; background: var(--surface); transition: transform 150ms cubic-bezier(.2,.75,.25,1), background 120ms ease; will-change: transform; }
 .gym-surface_setRow[data-complete="true"] { background: color-mix(in srgb,var(--green) 8%, var(--paper)); }
 
 .gym-surface_setNumber { width: 30px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: rgba(60,60,67,.54); font-size: 12px; font-weight: 800; }
@@ -3065,6 +3065,86 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
   .gym-app-polish_gymApp section[aria-label="Active workout"] .gym-surface_sessionMeta {
     max-width: 1120px;
   }
+}
+
+/* Gym audit: readable logging, cardio metrics, errors, and undo across screens. */
+.gym-session-warning {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 10px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, #b45309 30%, var(--lifeos-panel-border));
+  border-radius: 11px;
+  background: color-mix(in srgb, #b45309 7%, var(--surface));
+  color: var(--ink);
+  font-size: 13px;
+}
+.gym-undo-finish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: 12px;
+  background: var(--lifeos-panel-background);
+  color: var(--ink);
+  font-size: 13px;
+}
+.gym-undo-finish button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.gym-surface_setRow.gym-cardio-set-row {
+  grid-template-columns: 36px minmax(74px, 1fr) minmax(66px, .8fr) minmax(68px, .65fr) 44px;
+  gap: 5px;
+  padding: 4px;
+}
+.gym-cardio-field { min-width: 0; display: grid; gap: 3px; }
+.gym-cardio-field > span { color: var(--ink-soft); font-size: 11px; text-align: center; }
+.gym-cardio-field input,
+.gym-cardio-extra input {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 5px;
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: 8px;
+  background: var(--lifeos-panel-background);
+  color: var(--ink);
+  font-size: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gym-cardio-previous {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lifeos-segment-background);
+  color: var(--green);
+  font-size: 12px;
+}
+.gym-cardio-extra { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; padding: 3px 7px 9px; }
+.gym-cardio-extra label { min-width: 0; display: grid; gap: 4px; color: var(--ink-soft); font-size: 12px; }
+.gym-cardio-extra input { text-align: left; padding-inline: 10px; }
+@media (max-width: 390px) {
+  .gym-surface_setRow.gym-cardio-set-row {
+    grid-template-columns: 32px minmax(62px, 1fr) minmax(52px, .75fr) minmax(59px, .7fr) 44px;
+    gap: 3px;
+    padding: 3px;
+  }
+  .gym-cardio-previous { font-size: 11px; }
+}
+@media (min-width: 900px) {
+  .gym-app-polish_gymApp section[aria-label="Active workout"] .gym-session-warning { max-width: 960px; }
 }
 
 /* ===== ios-install-prompt component layout and states ===== */
