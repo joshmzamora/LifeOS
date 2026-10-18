@@ -78,7 +78,7 @@ export function GymHomeView({
                 <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
                 <span className={styles.rowCopy}>
                   <strong>{routine.name}{isNext && <em className="gym-routine-next">Up next</em>}</strong>
-                  <small>{routine.exerciseIds.length} exercises · {routine.restSeconds}s rest</small>
+                  <small>{routine.exerciseIds.length} exercises</small>
                 </span>
                 <ChevronRight size={17} aria-hidden="true" />
               </button>
