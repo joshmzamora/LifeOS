@@ -5052,6 +5052,15 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   min-width: 0;
 }
 
+.nav-utd-shortcut-hint {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  color: currentColor;
+  opacity: .62;
+  vertical-align: middle;
+}
+
 .navigation-simple_selection {
   display: none;
 }
@@ -5479,7 +5488,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 .roommates-view_compare {
-  min-height: 280px;
+  min-height: 112px;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: center;
@@ -5655,7 +5664,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   }
 
   .roommates-view_compare {
-    min-height: 220px;
+    min-height: 0;
     grid-template-columns: 44px minmax(0, 1fr);
     padding: 18px;
   }

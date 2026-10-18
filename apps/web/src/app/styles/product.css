@@ -7,7 +7,7 @@
 
 .settings-workspace_sectionNav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 2px 0 10px;
 }
 
@@ -72,10 +72,11 @@
 
 /* The section links target headings rather than their outer sections.
    Give those actual targets space below the sticky segmented navigation. */
-.settings-workspace_view :is(#appearance-settings, #routine-settings, #calendar-settings) {
+.settings-workspace_view :is(#todo-settings, #appearance-settings, #routine-settings, #calendar-settings) {
   scroll-margin-top: 24px;
 }
 
+.settings-workspace_view:has(#todo-settings:target) .settings-workspace_sectionNav a[href="#todo-settings"],
 .settings-workspace_view:has(#appearance-settings:target) .settings-workspace_sectionNav a[href="#appearance-settings"],
 .settings-workspace_view:has(#routine-settings:target) .settings-workspace_sectionNav a[href="#routine-settings"],
 .settings-workspace_view:has(#calendar-settings:target) .settings-workspace_sectionNav a[href="#calendar-settings"] {
@@ -138,7 +139,7 @@
     gap: 0;
   }
 
-  .settings-workspace_view :is(#appearance-settings, #routine-settings, #calendar-settings) {
+  .settings-workspace_view :is(#todo-settings, #appearance-settings, #routine-settings, #calendar-settings) {
     scroll-margin-top: 86px;
   }
 
@@ -175,6 +176,7 @@
 @media (max-width: 720px) {
   .settings-workspace_sectionNav a[aria-current="page"],
   .settings-workspace_sectionNav a[data-active="true"],
+  .settings-workspace_view:has(#todo-settings:target) .settings-workspace_sectionNav a[href="#todo-settings"],
   .settings-workspace_view:has(#appearance-settings:target) .settings-workspace_sectionNav a[href="#appearance-settings"],
   .settings-workspace_view:has(#routine-settings:target) .settings-workspace_sectionNav a[href="#routine-settings"],
   .settings-workspace_view:has(#calendar-settings:target) .settings-workspace_sectionNav a[href="#calendar-settings"] {

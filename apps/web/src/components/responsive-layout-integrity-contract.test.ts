@@ -52,6 +52,18 @@ describe("LifeOS responsive layout integrity", () => {
     expect(compact).toContain("min-height: var(--lifeos-control-height);");
   });
 
+  it("keeps persistent mobile Calendar, Roommates, and UTD controls at the 44px floor", () => {
+    const css = stylesheet();
+    expect(css).toContain('[role="tablist"][aria-label="Calendar type"] button {');
+    expect(css).toContain(".lifeos-filters button {");
+    expect(css).toContain('[data-roommates-view="true"] [class*="roommates-view_tabs"] button {');
+    expect(css).toContain('[data-roommates-view="true"] [class*="chore-board_viewFilters"] button {');
+    expect(css).toContain('.unified-campus-view nav[aria-label="UTD sections"] button {');
+    expect(css).not.toContain("min-height: 32px;\n    padding-inline: 10px;\n    border-radius: 999px;");
+    expect(css).not.toContain('[class*="chore-board_viewFilters"] button {\n    min-height: 38px;');
+    expect(css).not.toContain('nav[aria-label="UTD sections"] button {\n    min-width: 0;\n    min-height: 42px;');
+  });
+
   it("preserves tablet, desktop, and accessibility presentation owners", () => {
     const css = stylesheet();
     expect(css).toContain("@media (min-width: 900px)");

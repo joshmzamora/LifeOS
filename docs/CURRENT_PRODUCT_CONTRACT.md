@@ -6,7 +6,8 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 - Core navigation destinations: `week` (Calendar), `todo`, `utd`, `more`. Roommates is reached from More (and remains addressable by its existing route); `upcoming` and `settings` are also routed secondary views.
 - `navigation.tsx` defines the nav IDs; `use-app-navigation.ts` is the URL/history owner; `lifeos-workspace-views.tsx` mounts retained screens using React Activity, lazy-loading secondary workspaces.
-- In installed mobile mode, bottom tab bar remains visible unless an editor, keyboard, gym full-screen surface or other explicit takeover requires it to hide. Touch-safe, readable, no accidental horizontal overflow. Long-press or double-tap the UTD tab for three compact floating shortcuts above the dock: Gym, Hours, Dining. A normal tap still opens UTD; choosing a shortcut navigates directly to that section even when already on UTD. Escape or tapping elsewhere dismisses the menu.
+- In installed mobile mode, bottom tab bar remains visible unless an editor, keyboard, gym full-screen surface or other explicit takeover requires it to hide. Touch-safe, readable, no accidental horizontal overflow. Long-press or double-tap the UTD tab for three compact floating shortcuts above the dock: Gym, Hours, Dining. The UTD label includes a small shortcut affordance, and keyboard users can open the same menu with the Context Menu key or Shift+F10. A normal tap still opens UTD; choosing a shortcut navigates directly to that section even when already on UTD. Escape or tapping elsewhere dismisses the menu.
+- Profiles is intentionally a fast profile switcher. Calendar subscription creation, copying, regeneration and disable controls live in Settings → Calendar instead of the Profiles takeover.
 - Desktop has a sidebar and `N` shortcut for creation. The **global mobile floating + only exists in Calendar/Upcoming** and adds an event on the selected calendar day. No generic global + on other views.
 
 ## Calendar and Upcoming
@@ -51,7 +52,7 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 ## Design quality checks for every UI PR
 
-Check 320/375/390/430px portrait, phone landscape, tablet, desktop; light/dark; browser vs installed PWA; safe areas; keyboard open; navigation away/back; long content; empty/error/offline states. On device, verify actual iOS PWA behavior if available; Chromium viewport emulation is not proof of Safari correctness. Make controls obvious, avoid giant empty panels, nested cards, decorative badges, and repeated headings.
+Check 320/375/390/430px portrait, phone landscape, tablet, desktop; light/dark; browser vs installed PWA; safe areas; keyboard open; navigation away/back; long content; empty/error/offline states. Persistent mobile controls keep at least a 44px hit target even when the visible chrome stays compact. On device, verify actual iOS PWA behavior if available; Chromium viewport emulation is not proof of Safari correctness. Make controls obvious, avoid giant empty panels, nested cards, decorative badges, and repeated headings.
 
 ## Validation and delivery
 

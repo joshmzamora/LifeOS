@@ -142,6 +142,18 @@ describe("primary navigation", () => {
     } finally { nav.cleanup(); }
   });
 
+  it("exposes the UTD shortcut menu to keyboard context-menu commands", () => {
+    const nav = mountNav(vi.fn(), vi.fn());
+    try {
+      const utd = nav.button("utd");
+      expect(utd.getAttribute("aria-label")).toContain("Gym, Hours, and Dining");
+      act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
+      act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+    } finally { nav.cleanup(); }
+  });
+
   it("cancels the long press during scrolling and dismisses its menu with Escape", () => {
     vi.useFakeTimers();
     const nav = mountNav(vi.fn(), vi.fn());
