@@ -67,7 +67,7 @@ describe("Gym app presentation", () => {
     const runtime = read("../lib/gym/use-gym-runtime.ts");
     const css = read("../app/lifeos.css");
 
-    expect(gym).toContain("Finish with");
+    expect(gym).toContain("if (completed < total)");
     expect(gym).toContain("if (completed === 0)");
     expect(gym).toContain('event.type !== "pointercancel"');
     expect(gym).toContain("durationSeconds");
@@ -102,6 +102,19 @@ describe("Gym app presentation", () => {
     expect(styles).toContain(".gym-history-edit-set");
     expect(styles).toContain(".gym-trend-bars");
     expect(styles).toContain("background: var(--lifeos-panel-raised);");
+    expect(styles).toContain(".gym-trend-bars li:nth-last-child(-n+5)");
+    expect(styles).toContain(".gym-history-set-metric");
+  });
+
+  it("uses LifeOS confirmations instead of browser prompts for Gym recovery and destructive actions", () => {
+    const gym = read("./gym-surface.tsx");
+    expect(gym).not.toContain("window.confirm");
+    expect(gym).toContain("<ConfirmActionSheet");
+    expect(gym).toContain('kind: "recover-backup"');
+    expect(gym).toContain('kind: "discard-workout"');
+    expect(gym).toContain('kind: "finish-partial"');
+    expect(gym).toContain('kind: "delete-routine"');
+    expect(gym).toContain('kind: "delete-workout"');
   });
 
   it("keeps workout progress, next exercise navigation, and profile-safe resume actions visible", () => {

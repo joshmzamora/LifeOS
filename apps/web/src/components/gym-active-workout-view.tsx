@@ -219,7 +219,7 @@ export function GymActiveWorkoutView({
           <span>Workout notes</span>
           <textarea value={active.notes} placeholder="Add note" onChange={(event) => onWorkoutNotes(event.target.value)} />
         </label>
-      </main>
+      </div>
 
       {prToast && <div className={styles.prToast}><Trophy size={17} /><span><strong>New PR</strong><small>{prToast}</small></span></div>}
 

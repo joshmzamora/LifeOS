@@ -2072,10 +2072,10 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   .unified-campus-view .hours-links a { min-height: 44px; display: inline-flex; align-items: center; }
 
   .unified-campus-view .rcw-plan-grid p { font-size: 14px; }
-  .unified-campus-view .tracker-row-title h3 { font-size: 16px; }
-  .unified-campus-view .tracker-row-copy p { font-size: 13px; }
-  .unified-campus-view .tracker-filters { flex-wrap: wrap; overflow: visible; }
-  .unified-campus-view .tracker-filters button { min-height: 44px; font-size: 13px; }
+  .tracker-app--embedded .tracker-row-title h3 { font-size: 16px; }
+  .tracker-app--embedded .tracker-row-copy p { font-size: 13px; }
+  .tracker-app--embedded .tracker-filters { flex-wrap: wrap; overflow: visible; }
+  .tracker-app--embedded .tracker-filters button { min-height: 44px; font-size: 13px; }
 
   html body .workspace [data-roommates-view="true"] nav[aria-label="Filter chores by roommate"] { display: none !important; }
   html body .workspace [data-roommates-view="true"] [class*="mobileFilter"] { display: flex !important; }

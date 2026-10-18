@@ -35,6 +35,7 @@ import {
 } from "@/lib/gym/gym-model";
 import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
+import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
 import { gymPendingSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
@@ -58,6 +59,12 @@ const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
 type FocusedSet = { exerciseId: string; setId: string; setIndex: number };
 type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
+type GymConfirmTarget =
+  | { kind: "recover-backup"; profileId: string; backup: GymState }
+  | { kind: "discard-workout" }
+  | { kind: "finish-partial"; incompleteSets: number }
+  | { kind: "delete-routine"; routine: GymRoutine }
+  | { kind: "delete-workout"; workout: GymWorkoutLog };
 type SwipeState = {
   pointerId: number;
   exerciseId: string;
@@ -96,6 +103,7 @@ export function GymSurface({
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number } | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<GymConfirmTarget | null>(null);
   const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
@@ -172,10 +180,7 @@ export function GymSurface({
         setRecoveryStatus("Backup doesn't match the selected profile. Switch to Joel before importing Joel's workouts.");
         return;
       }
-      if (!window.confirm(`Recover ${profileId}'s sessions from this backup? Existing workouts will be kept.`)) return;
-      setState((current) => mergeGymStates(current, data.state as GymState));
-      setRecoveryStatus("Backup imported without replacing existing workouts. New sessions will sync when connected.");
-      setView("history");
+      setConfirmTarget({ kind: "recover-backup", profileId, backup: data.state as GymState });
     } catch {
       setRecoveryStatus("Couldn't read the backup. No workout was changed.");
     }
@@ -236,19 +241,11 @@ export function GymSurface({
   };
 
   const discardWorkout = () => {
-    if (!active || !window.confirm("Discard workout?")) return;
-    setState((current) => ({ ...current, activeWorkout: null }));
+    if (active) setConfirmTarget({ kind: "discard-workout" });
   };
 
-  const completeWorkout = () => {
+  const saveCompletedWorkout = () => {
     if (!active) return;
-    const completed = active.exercises.reduce((count, exercise) => count + exercise.sets.filter((set) => set.completed).length, 0);
-    const total = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
-    if (completed === 0) {
-      setSessionWarning("Complete at least one set before finishing.");
-      return;
-    }
-    if (completed < total && !window.confirm(`Finish with ${total - completed} incomplete sets?`)) return;
     const log = finishLog(active);
     setState((current) => ({
       ...current,
@@ -261,6 +258,21 @@ export function GymSurface({
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
     playHaptic("celebration");
+  };
+
+  const completeWorkout = () => {
+    if (!active) return;
+    const completed = active.exercises.reduce((count, exercise) => count + exercise.sets.filter((set) => set.completed).length, 0);
+    const total = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
+    if (completed === 0) {
+      setSessionWarning("Complete at least one set before finishing.");
+      return;
+    }
+    if (completed < total) {
+      setConfirmTarget({ kind: "finish-partial", incompleteSets: total - completed });
+      return;
+    }
+    saveCompletedWorkout();
   };
 
   const undoFinish = () => {
@@ -629,9 +641,8 @@ export function GymSurface({
   };
 
   const deleteRoutine = (routineId: string) => {
-    if (!window.confirm("Delete routine?")) return;
-    setState((current) => ({ ...current, routines: current.routines.filter((routine) => routine.id !== routineId) }));
-    setEditingRoutineId(null);
+    const routine = state.routines.find((item) => item.id === routineId);
+    if (routine) setConfirmTarget({ kind: "delete-routine", routine });
   };
 
   const repeatWorkout = (log: GymWorkoutLog) => {
@@ -664,11 +675,8 @@ export function GymSurface({
   };
 
   const deleteHistory = (id: string) => {
-    const entry = state.history.find((workout) => workout.id === id);
-    if (!entry || !window.confirm("Delete workout?")) return;
-    setDeletedWorkout(entry);
-    setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
-    setJustFinished(null);
+    const workout = state.history.find((entry) => entry.id === id);
+    if (workout) setConfirmTarget({ kind: "delete-workout", workout });
   };
 
   const restoreDeleted = () => {
@@ -678,6 +686,85 @@ export function GymSurface({
       : { ...current, history: [...current.history, deletedWorkout].sort((a,b) => b.endedAt.localeCompare(a.endedAt)) });
     setDeletedWorkout(null);
   };
+
+  const confirmGymAction = () => {
+    if (!confirmTarget) return;
+    if (confirmTarget.kind === "recover-backup") {
+      setState((current) => mergeGymStates(current, confirmTarget.backup));
+      setRecoveryStatus(`Recovered ${confirmTarget.profileId}'s backup without replacing existing workouts. New sessions will sync when connected.`);
+      setView("history");
+      setConfirmTarget(null);
+      return;
+    }
+    if (confirmTarget.kind === "discard-workout") {
+      setState((current) => ({ ...current, activeWorkout: null }));
+      setConfirmTarget(null);
+      return;
+    }
+    if (confirmTarget.kind === "finish-partial") {
+      setConfirmTarget(null);
+      saveCompletedWorkout();
+      return;
+    }
+    if (confirmTarget.kind === "delete-routine") {
+      const id = confirmTarget.routine.id;
+      setState((current) => ({ ...current, routines: current.routines.filter((routine) => routine.id !== id) }));
+      setEditingRoutineId(null);
+      setConfirmTarget(null);
+      return;
+    }
+    const workout = confirmTarget.workout;
+    setDeletedWorkout(workout);
+    setState((current) => ({ ...current, history: current.history.filter((entry) => entry.id !== workout.id) }));
+    setJustFinished(null);
+    setConfirmTarget(null);
+  };
+
+  const confirmation = (() => {
+    if (!confirmTarget) return null;
+    if (confirmTarget.kind === "recover-backup") return {
+      title: "Recover Gym backup?",
+      message: `Recover ${confirmTarget.profileId}'s saved sessions and merge them with existing workout history.`,
+      confirmLabel: "Recover backup",
+      destructive: false,
+    };
+    if (confirmTarget.kind === "discard-workout") return {
+      title: "Discard workout?",
+      message: "This active workout and its unsaved set progress will be removed.",
+      confirmLabel: "Discard workout",
+      destructive: true,
+    };
+    if (confirmTarget.kind === "finish-partial") return {
+      title: "Finish incomplete workout?",
+      message: `${confirmTarget.incompleteSets} set${confirmTarget.incompleteSets === 1 ? "" : "s"} are still incomplete. Completed sets will be saved to History.`,
+      confirmLabel: "Finish workout",
+      destructive: false,
+    };
+    if (confirmTarget.kind === "delete-routine") return {
+      title: "Delete routine?",
+      message: `“${confirmTarget.routine.name}” will be removed. Completed workout history stays intact.`,
+      confirmLabel: "Delete routine",
+      destructive: true,
+    };
+    return {
+      title: "Delete workout?",
+      message: `“${confirmTarget.workout.name}” will be removed from History. You can undo immediately after deletion.`,
+      confirmLabel: "Delete workout",
+      destructive: true,
+    };
+  })();
+
+  const confirmationSheet = confirmation ? (
+    <ConfirmActionSheet
+      open
+      title={confirmation.title}
+      message={confirmation.message}
+      confirmLabel={confirmation.confirmLabel}
+      destructive={confirmation.destructive}
+      onCancel={() => setConfirmTarget(null)}
+      onConfirm={confirmGymAction}
+    />
+  ) : null;
 
   const addBodyweight = () => {
     const weight = numberFromInput(bodyweightInput);
@@ -744,6 +831,7 @@ export function GymSurface({
 
   if (active) {
     return (
+      <>
       <GymActiveWorkoutView
         active={active}
         state={state}
@@ -808,10 +896,13 @@ export function GymSurface({
           setPlateCalc(null);
         }}
       />
+      {confirmationSheet}
+      </>
     );
   }
 
   return (
+    <>
     <section className={styles.shell} aria-label="Gym" data-lifeos-haptic="manual">
       <header className={styles.topBar}>
         <div>
@@ -893,5 +984,7 @@ export function GymSurface({
         />
       )}
     </section>
+    {confirmationSheet}
+    </>
   );
 }

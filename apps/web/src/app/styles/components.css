@@ -3237,11 +3237,23 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-trend-track { display: flex; align-items: end; width: 75%; min-width: 14px; height: 100px; border-radius: 5px; background: var(--lifeos-segment-background); overflow: hidden; }
 .gym-trend-track > span { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--green); }
 @media (max-width: 390px) {
-  .gym-history-edit-set { grid-template-columns: minmax(36px,.5fr) repeat(2,minmax(0,1fr)) minmax(54px,.6fr); gap: 4px; }
-  .gym-history-edit-set input:not([type="checkbox"]) { padding-inline: 2px; }
-  .gym-trend-bars { gap: 3px; }
-  .gym-trend-bars li strong { font-size: 10px; }
-  .gym-trend-bars li small { font-size: 9px; }
+  .gym-history-edit-set {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--lifeos-panel-border);
+  }
+  .gym-history-edit-set > span { grid-column: 1; grid-row: 1; align-self: center; }
+  .gym-history-edit-set .gym-history-set-toggle { grid-column: 2; grid-row: 1; justify-self: end; }
+  .gym-history-edit-set .gym-history-set-metric { grid-row: 2; }
+  .gym-history-edit-set .gym-history-set-metric:nth-of-type(1) { grid-column: 1; }
+  .gym-history-edit-set .gym-history-set-metric:nth-of-type(2) { grid-column: 2; }
+  .gym-history-edit-set input:not([type="checkbox"]) { padding-inline: 8px; }
+  .gym-trend-bars { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; }
+  .gym-trend-bars li { display: none; }
+  .gym-trend-bars li:nth-last-child(-n+5) { display: flex; }
+  .gym-trend-bars li strong,
+  .gym-trend-bars li small { font-size: 11px; }
 }
 .gym-surface_setRow.gym-cardio-set-row {
   grid-template-columns: 36px minmax(74px, 1fr) minmax(66px, .8fr) minmax(68px, .65fr) 44px;
