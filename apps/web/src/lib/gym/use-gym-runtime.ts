@@ -61,10 +61,14 @@ export function useGymRuntime({
   const [atGym, setAtGym] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
+  const initialStateRef = useRef(state);
   const notifiedRestEnd = useRef<number | null>(null);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
   useEffect(() => {
+    // A mounted surface may start from a fallback while cloud hydration is
+    // pending. Only persist actual changes, never that startup fallback.
+    if (state === initialStateRef.current) return;
     const saved = saveGymState(state);
     setSaveFailed(!saved);
     if (saved) window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
@@ -116,8 +120,9 @@ export function useGymRuntime({
     };
   }, [setOpen, setState, setView]);
 
+  const activeWorkoutId = active?.id;
   useEffect(() => {
-    if (!open || !active) return;
+    if (!open || !activeWorkoutId) return;
     setClock(Date.now());
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setClock(Date.now());
@@ -130,7 +135,7 @@ export function useGymRuntime({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [open, active?.id]);
+  }, [open, activeWorkoutId]);
 
   useEffect(() => {
     const restEndsAt = active?.restEndsAt;
