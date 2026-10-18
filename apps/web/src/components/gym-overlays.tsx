@@ -11,6 +11,7 @@ import {
   Unlink,
   X,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type {
   ActiveGymWorkout,
   GymExerciseDefinition,
@@ -22,6 +23,44 @@ import {
   roundWeight,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+
+function useGymDialog(onClose: () => void) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [...(dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+      ) ?? [])].filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
+  }, []);
+
+  return dialogRef;
+}
 
 interface GymExercisePickerProps {
   query: string;
@@ -42,13 +81,14 @@ export function GymExercisePicker({
   onSelect,
   onCreate,
 }: GymExercisePickerProps) {
+  const dialogRef = useGymDialog(onClose);
   const trimmed = query.trim();
   const canCreate = Boolean(trimmed)
     && !library.some((exercise) => exercise.name.toLowerCase() === trimmed.toLowerCase());
 
   return (
     <div className={styles.pickerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.picker} role="dialog" aria-modal="true" aria-label="Exercise library">
+      <section ref={dialogRef} className={styles.picker} role="dialog" aria-modal="true" aria-label="Exercise library">
         <header>
           <strong>Add exercise</strong>
           <button type="button" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button>
@@ -95,13 +135,14 @@ export function GymExerciseActionSheet({
   onOpenPlate,
   onRemove,
 }: GymExerciseActionSheetProps) {
+  const dialogRef = useGymDialog(onClose);
   const index = active.exercises.findIndex((exercise) => exercise.id === exerciseId);
   const exercise = active.exercises[index];
   if (!exercise) return null;
 
   return (
     <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
+      <section ref={dialogRef} className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
         <div className={styles.actionTitle}><strong>{exercise.name}</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
         <div className={styles.actionList}>
           <button type="button" disabled={index === 0} onClick={() => onMove(exercise.id, -1)}><ChevronUp size={18} /><span>Move up</span></button>
@@ -140,12 +181,13 @@ export function GymPlateCalculator({
   onClose,
   onUse,
 }: GymPlateCalculatorProps) {
+  const dialogRef = useGymDialog(onClose);
   const breakdown = plateBreakdown(value.target, value.bar, unit);
   const roundedTarget = roundWeight(value.target);
 
   return (
     <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
+      <section ref={dialogRef} className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
         <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
         <div className={styles.plateFields}>
           <label><span>Total</span><input inputMode="decimal" value={value.target} onChange={(event) => onTarget(numberFromInput(event.target.value) ?? 0)} /></label>
