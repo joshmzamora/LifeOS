@@ -277,9 +277,14 @@ export async function resolveGymSyncConflict(): Promise<{ state: GymState; appli
   throw new Error("Gym recovery could not complete.");
 }
 
+/** Distinguish an actual cloud conflict from ordinary offline, queued edits. */
 export async function gymPendingSync(): Promise<boolean> {
-  const cached = await readState(getWorkspaceId(), "gym");
-  return cached?.dirty === true;
+  const workspaceId = getWorkspaceId();
+  const cached = await readState(workspaceId, "gym");
+  if (!cached?.dirty) return false;
+  const db = await database();
+  const archived = await db.getAllFromIndex("workspaceConflicts", "by-workspace", workspaceId);
+  return archived.some((entry) => entry.namespace === "gym");
 }
 
 export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {
