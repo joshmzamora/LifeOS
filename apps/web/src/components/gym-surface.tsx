@@ -84,6 +84,8 @@ export function GymSurface({
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [sessionWarning, setSessionWarning] = useState<string | null>(null);
   const [justFinished, setJustFinished] = useState<GymWorkoutLog | null>(null);
+  const [deletedWorkout, setDeletedWorkout] = useState<GymWorkoutLog | null>(null);
+  const [syncConflict, setSyncConflict] = useState(false);
   const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
@@ -108,6 +110,12 @@ export function GymSurface({
   const recentThirty = useMemo(() => workoutsInLastDays(state.history, 30), [state.history]);
   const restRemaining = active?.restEndsAt ? Math.max(0, Math.ceil((active.restEndsAt - clock) / 1_000)) : 0;
   const weightStep = state.unit === "lb" ? 5 : 2.5;
+
+  useEffect(() => {
+    const onConflict = () => setSyncConflict(true);
+    window.addEventListener("lifeos:gym-sync-conflict", onConflict);
+    return () => window.removeEventListener("lifeos:gym-sync-conflict", onConflict);
+  }, []);
 
   useEffect(() => {
     if (!prToast) return;
@@ -568,9 +576,27 @@ export function GymSurface({
     setView("workout");
   };
 
+  const updateHistory = (workout: GymWorkoutLog) => {
+    setState((current) => ({
+      ...current, history: current.history.map((entry) => entry.id === workout.id ? workout : entry),
+    }));
+    setJustFinished(null);
+  };
+
   const deleteHistory = (id: string) => {
-    if (!window.confirm("Delete workout?")) return;
+    const entry = state.history.find((workout) => workout.id === id);
+    if (!entry || !window.confirm("Delete workout?")) return;
+    setDeletedWorkout(entry);
     setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
+    setJustFinished(null);
+  };
+
+  const restoreDeleted = () => {
+    if (!deletedWorkout) return;
+    setState((current) => current.history.some((entry) => entry.id === deletedWorkout.id)
+      ? current
+      : { ...current, history: [...current.history, deletedWorkout].sort((a,b) => b.endedAt.localeCompare(a.endedAt)) });
+    setDeletedWorkout(null);
   };
 
   const addBodyweight = () => {
@@ -644,7 +670,7 @@ export function GymSurface({
         clock={clock}
         restRemaining={restRemaining}
         prToast={prToast}
-        warning={sessionWarning}
+        warning={syncConflict ? "Workout sync conflict: another device has newer changes. This device's edits are saved locally but not yet uploaded." : sessionWarning}
         saveFailed={saveFailed}
         library={library}
         swipeOffsets={swipeOffsets}
@@ -716,6 +742,7 @@ export function GymSurface({
       </header>
 
       <div className={styles.mainScroll}>
+        {syncConflict && <div className="gym-session-warning" role="alert">Gym sync needs attention. Your local changes are preserved; another device has a different version. Do not clear browser data.</div>}
         <GymDashboardViews
           view={view}
           state={state}
@@ -743,6 +770,9 @@ export function GymSurface({
           onDeleteRoutine={deleteRoutine}
           onExpandedHistoryId={setExpandedHistoryId}
           onDeleteHistory={deleteHistory}
+          onUpdateHistory={updateHistory}
+          deletedWorkout={deletedWorkout}
+          onRestoreDeleted={restoreDeleted}
           finishedWorkoutId={justFinished?.id ?? null}
           onUndoFinish={undoFinish}
           onSwitchUnit={switchUnit}
