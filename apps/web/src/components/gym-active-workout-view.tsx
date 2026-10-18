@@ -155,7 +155,7 @@ export function GymActiveWorkoutView({
         <button type="button" className={styles.finishTop} onClick={onFinish}>Finish workout</button>
       </header>
 
-      <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
+      <div className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
         {(warning || saveFailed) && <div className="gym-session-warning" role="alert">{saveFailed ? "Gym changes are not saved on this device. Check available storage before leaving." : warning}{syncConflict && <button type="button" disabled={recovering} onClick={onResolveSyncConflict}>{recovering ? "Merging…" : "Merge histories"}</button>}</div>}
         {recoveryStatus && <div className="gym-session-warning" role="status">{recoveryStatus}</div>}
         {deletedSet && <div className="gym-undo-finish" role="status"><span>Set removed</span><button type="button" onClick={onUndoDeleteSet}>Undo set deletion</button></div>}
