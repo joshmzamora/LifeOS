@@ -2575,6 +2575,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 @media (min-width: 900px) {
   .gym-home {
     width: min(1120px, 100%);
+    max-width: 1120px;
     margin-inline: auto;
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr);
