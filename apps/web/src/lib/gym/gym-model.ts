@@ -208,12 +208,30 @@ export function loadGymState(): GymState {
   }
 }
 
-export function saveGymState(state: GymState): void {
-  if (typeof window === "undefined") return;
+/**
+ * Existing profile-local keys remain authoritative for offline UI. Never silently
+ * discard a damaged snapshot: preserve its raw bytes before writing replacement
+ * state so the user can recover it. False lets the UI warn on denied storage.
+ */
+export function saveGymState(state: GymState): boolean {
+  if (typeof window === "undefined") return false;
   try {
-    profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
+    const storage = profileLocalStorage();
+    const previous = storage.getItem(STORAGE_KEY);
+    if (previous !== null) {
+      let valid = false;
+      try { valid = isGymState(JSON.parse(previous)); } catch { /* Keep unreadable bytes. */ }
+      if (!valid) {
+        const backupKey = "lifeos.gym.unreadable-backup.v1";
+        if (storage.getItem(backupKey) === null) storage.setItem(backupKey, previous);
+        // Never overwrite the only recoverable copy if backup storage is denied.
+        if (storage.getItem(backupKey) === null) return false;
+      }
+    }
+    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Gym logging remains usable in memory if the browser temporarily denies storage.
+    return false;
   }
 }
 
@@ -231,20 +249,25 @@ export function isCardioExerciseDefinition(exercise: GymExerciseDefinition): boo
 }
 
 export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
-  const completedSets = previous?.sets.filter((set) => set.completed && set.type !== "warmup") ?? [];
-  const previousSet = completedSets[completedSets.length - 1] ?? previous?.sets[previous.sets.length - 1];
-  const firstSet = blankSet();
-  if (previousSet) {
-    firstSet.weight = previousSet.weight;
-    firstSet.reps = previousSet.reps;
-    firstSet.cardio = previousSet.cardio ? { ...previousSet.cardio } : undefined;
-  }
+  // Reuse the most recent logged working-set structure so a routine does not
+  // ask users to tap "Add set" repeatedly every time they train.
+  const completedSets = previous?.sets.filter((set) => set.completed) ?? [];
+  const sourceSets = completedSets.length ? completedSets.slice(0, 12) : previous?.sets.slice(0, 12) ?? [];
+  const sets = sourceSets.length
+    ? sourceSets.map((set) => ({
+      ...blankSet(),
+      weight: set.weight,
+      reps: set.reps,
+      cardio: set.cardio ? { ...set.cardio } : undefined,
+      type: set.type ?? "working",
+    }))
+    : [blankSet()];
   return {
     id: freshId("exercise"),
     exerciseId: exercise.id,
     name: exercise.name,
     notes: previous?.notes ?? "",
-    sets: [firstSet],
+    sets,
   };
 }
 
@@ -346,7 +369,7 @@ export function exerciseRecords(history: GymWorkoutLog[]): ExerciseRecord[] {
         lastPerformedAt: workout.endedAt,
       };
       for (const set of exercise.sets) {
-        if (!set.completed || set.type === "warmup") continue;
+        if (!set.completed || set.type === "warmup" || (set.weight ?? 0) <= 0 || (set.reps ?? 0) <= 0) continue;
         const weight = set.weight ?? 0;
         const reps = set.reps ?? 0;
         existing.heaviestWeight = Math.max(existing.heaviestWeight, weight);
@@ -355,7 +378,7 @@ export function exerciseRecords(history: GymWorkoutLog[]): ExerciseRecord[] {
       if (Date.parse(workout.endedAt) > Date.parse(existing.lastPerformedAt)) {
         existing.lastPerformedAt = workout.endedAt;
       }
-      records.set(exercise.exerciseId, existing);
+      if (existing.heaviestWeight > 0) records.set(exercise.exerciseId, existing);
     }
   }
   return [...records.values()].sort((left, right) => right.heaviestWeight - left.heaviestWeight || left.name.localeCompare(right.name));
