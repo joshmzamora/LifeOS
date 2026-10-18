@@ -111,6 +111,8 @@ Node.js 22 is pinned in `.node-version`.
 - Keep imports/recovery paths explicit and backward-compatible where persisted user data depends on them.
 - Add regression tests for real contracts and root causes, not source-string snapshots of old implementations.
 
+AI agents: start with `AGENTS.md`, `docs/AI_HANDOFF.md`, and **`docs/AGENT_COORDINATION.md`**. Different ChatGPT chats must re-fetch the latest GitHub main SHA, open PRs, and check runs rather than assume their conversations are synchronized. Use `npm run agents:status` locally (set `GH_TOKEN` or `GITHUB_TOKEN` with read access for remote status), or use the GitHub connector directly in ChatGPT. Report the exact commit, CI result, Cloudflare build result, and whether the installed PWA was actually verified.
+
 AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. For bug diagnosis see `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence/migrations see `docs/STATE_COMPATIBILITY.md`; for checks and release verification see `docs/VALIDATION_AND_RELEASE.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Cloudflare Builds deploys successful `main` commits automatically; manual agent-triggered deployments still require authorization.
 
 ## Roadmap

@@ -19,6 +19,8 @@ From repository root, with Node.js 22:
 ```sh
 npm run docs:check
 npm run docs:test
+npm run agents:test
+npm run agents:status # read-only local snapshot; GitHub token needed for private remote status
 npm run lint
 npm run typecheck
 npm test

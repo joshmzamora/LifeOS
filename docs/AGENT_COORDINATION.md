@@ -1,0 +1,56 @@
+# Cross-agent coordination and truthful ChatGPT status
+
+This file is the shared protocol for independent ChatGPT conversations, Codex agents, GitHub Copilot and other assistants working on **joshmzamora/LifeOS**. It is not a transcript store. Separate chats do not automatically share messages, memory, uncommitted work, or tool state. **Fresh GitHub facts**, rather than statements made in another chat, are the shared evidence.
+
+## Source-of-truth order
+
+1. **Current GitHub `main` SHA and source files** for merged behavior. Local or conversation copies may lag. Production is not necessarily at this SHA.
+2. **Open GitHub pull requests and their diffs** for *in-progress* changes. Draft PRs count; old unmerged branches without an open PR are not evidence that a feature is actively being built.
+3. **GitHub Actions `validate` and Cloudflare `Workers Builds: lifeos` check runs on that exact SHA** for CI/build outcomes. Pending, missing and failed are different.
+4. **Deployed/served revision** for claims about the app actually seen by users, including PWA/service-worker caching. Cloudflare check success does not prove an old installed client has refreshed.
+5. `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md`, `docs/FILE_INDEX.md`, nearest scoped `AGENTS.md` for policies and ownership. If text contradicts source or CI configuration, investigate and correct the instructions.
+
+Do not commit a supposedly live status table or "latest deployed SHA" to this document. That immediately becomes stale as multiple agents push.
+
+## Every new agent session: read → coordinate → change → verify → report
+
+1. Read root `AGENTS.md`, this file, `docs/AI_HANDOFF.md`, and relevant scoped/source documents. Re-fetch GitHub `main` when beginning work; record its short SHA and capture time. If working locally, run `npm run agents:status` (with `GH_TOKEN` or `GITHUB_TOKEN` for the private repo). ChatGPT agents with a GitHub connector must fetch the equivalent live GitHub data; do not assume a local CLI or token exists.
+2. Inspect **all open PRs**, their descriptions and changed paths before editing. If another PR touches your source owner, coordinate through that PR or work on a non-overlapping change. Example: an active Gym PR means a new Gym redesign should not silently be merged over it. The branch list can contain old experiments; do not equate branch existence with current ownership.
+3. For parallel feature work use a short-lived `agent/<area>-<outcome>` branch and a **draft PR early** to signal ownership. In its description include scope, primary files, base SHA, what is done, what remains and blockers. Transition to ready when verified. For isolated tiny fixes, direct `main` commits remain permitted when the user/context authorizes them, but re-read head and use an expected-SHA/fast-forward update; never force-push `main`.
+4. Before final commit/merge, refresh `main` and the relevant open PRs. Rebase/merge new upstream changes as needed and rerun affected checks; do not overwrite another agent's files or delete their branches. Prefer a single coherent PR to competing PRs for the same feature.
+5. Test the affected behavior. GitHub Actions validates pushes/PRs to `main` and `clean-main` automatically. Cloudflare Workers Builds auto-builds/deploys eligible `main` pushes. Do **not** manually dispatch workflows or deploy without the user's explicit request.
+6. Just before writing the final ChatGPT response, recheck **the SHA you actually submitted** and its relevant checks. Do not imply that passing checks on a previous SHA validates the current one. Different chats should agree on verifiable status, although their writing styles may differ.
+
+## Standard ChatGPT completion report
+
+Use these facts, with explicit unknowns; keep it compact and conversational rather than copying a stale report:
+
+| Field | Required meaning |
+| --- | --- |
+| **Scope** | What user-visible change was made, or what was only proposed |
+| **GitHub** | Actual branch and commit SHA or PR URL/number; state whether merged |
+| **Verification** | Tests *executed*, outcomes, and any skipped tests or device checks |
+| **CI** | `validate` status for the relevant SHA: success, pending, failure, missing or unavailable |
+| **Cloudflare** | `Workers Builds: lifeos` status for the same SHA, separately from CI |
+| **Live app** | "verified on device", "not verified", or "not published"; never infer device version from commit alone |
+| **Next/blockers** | Known conflicts, failures and actionable remaining work |
+
+Do not write "done", "deployed", "all branches merged", or "tests passed" when GitHub or executed commands do not support it. Do not claim to know another ChatGPT chat's uncommitted progress.
+
+### Handoff when stopping mid-task
+
+Update your open PR description/comment, not a frequently rewritten global progress file. Leave: user goal; current branch + SHA; exact files owned; what changed; tests/checks actually run; warnings and unfinished steps; next action. Never claim a PR or issue was updated unless the GitHub operation succeeded.
+
+## Collision and release safeguards
+
+- One canonical production line: `main`. `legacy/main` is read-only recovery; `clean-main` is retained staging history. Neither is a competing current product.
+- Overlap is determined by the affected source owner and behavior, **not just identical filenames**. Shared stylesheet changes can collide without changing the same line.
+- Use PR diff and check timestamps for current facts. A green PR check does not imply a later `main` commit is green.
+- Source of user/profile data remains existing Worker/storage; no agent-coordination mechanism should introduce new app authentication, notification, sync or data behavior.
+- Never publish private credentials, personal records, machine-local paths, or chat transcript contents in PRs/agent status reports.
+
+## Quick start for a new ChatGPT conversation
+
+Ask: "Continue LifeOS from GitHub. Read `AGENTS.md`, `docs/AI_HANDOFF.md`, and `docs/AGENT_COORDINATION.md`; check current `main`, open PRs, CI and Cloudflare status. Coordinate conflicting work before editing, then report the actual commit and verification status."
+
+The repository can make agents work from the same evidence; it cannot automatically make independent ChatGPT conversations share their hidden context or read GitHub without a connected tool.

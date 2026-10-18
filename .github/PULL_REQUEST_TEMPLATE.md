@@ -1,28 +1,38 @@
-## Change
+## Goal and scope
 
-<!-- What user request does this solve? Link the canonical owner and PR scope. -->
+<!-- User request, intended behavior, primary source owners. -->
+- Primary files/areas:
+- Base main SHA reviewed:
+- Related/overlapping open PRs reviewed:
 
-## Behavior and compatibility
+## Agent handoff (update this while work is in progress)
 
-<!-- What is preserved? Consider mobile/desktop, stored data, offline, profiles, accessibility, external source failures. -->
+- Current state: <!-- Draft / ready / blocked -->
+- Implemented:
+- Remaining work or blockers:
+- Next concrete action:
 
-## Documentation
+## Compatibility and documentation
 
-- [ ] Read root and nearest scoped `AGENTS.md`
-- [ ] Update the relevant source/feature documentation
-- [ ] If files changed, run `npm run docs:index` and review new descriptions
-- [ ] Run `npm run docs:check` if available
+<!-- Retain existing PWA, offline, sync, accessibility and profile behaviors. -->
+- [ ] Root and nearest scoped AGENTS.md and docs/AGENT_COORDINATION.md read
+- [ ] Open PR overlap checked and addressed
+- [ ] Current product/runtime docs updated where behavior changed
+- [ ] Docs index regenerated/reviewed when adding, moving or deleting files
 
-## Verification
+## Verification (report only checks actually executed)
 
-<!-- List commands actually executed and outcomes; do not turn an added test into a claim it ran. -->
-- Tests run:
-- Checks not run / reasons:
-- Device/browser checks:
+- Local commands and results:
+- CI `validate` for this PR SHA: <!-- pending / success / failure / unavailable -->
+- Device/browser checks performed:
+- Not run / remaining risks:
 
-## Release
+## Release and shared ChatGPT status
 
-- [ ] Not deployed (default)
-- [ ] Deployment explicitly requested, target/version verified (only when applicable)
+- Merge state: <!-- open / merged / closed -->
+- Exact head/merge SHA:
+- `Workers Builds: lifeos` on merged main SHA: <!-- pending / success / failure / unavailable -->
+- Live served/PWA revision: <!-- verified with evidence / not verified -->
+- [ ] No manual deploy/workflow dispatch performed without explicit user request
 
-<!-- CI is manual-only; do not trigger without user authorization. -->
+<!-- CI triggers automatically on PRs/main. Cloudflare deploys from main automatically when the configured build succeeds; a PR alone is not production. Keep statuses current; never claim all chats synchronize automatically. -->
