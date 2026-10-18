@@ -12,6 +12,7 @@ import {
   formatWorkoutDuration,
   workoutDurationMinutes,
   workoutVolume,
+  isCardioExerciseDefinition,
 } from "@/lib/gym/gym-model";
 import { secondsLabel, supersetLabel } from "@/lib/gym/gym-surface-helpers";
 import type {
@@ -30,6 +31,8 @@ interface GymActiveWorkoutViewProps {
   clock: number;
   restRemaining: number;
   prToast: string | null;
+  warning: string | null;
+  saveFailed: boolean;
   library: GymExerciseDefinition[];
   swipeOffsets: Record<string, number>;
   focusedSetId: string | null;
@@ -83,6 +86,8 @@ export function GymActiveWorkoutView({
   clock,
   restRemaining,
   prToast,
+  warning,
+  saveFailed,
   library,
   swipeOffsets,
   focusedSetId,
@@ -145,6 +150,7 @@ export function GymActiveWorkoutView({
       </header>
 
       <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
+        {(warning || saveFailed) && <div className="gym-session-warning" role="alert">{saveFailed ? "Gym changes are not saved on this device. Check available storage before leaving." : warning}</div>}
         <section className="gym-session-overview" aria-label="Workout progress">
           <div className="gym-session-overview-head">
             <div className="gym-session-overview-copy">
@@ -173,6 +179,7 @@ export function GymActiveWorkoutView({
               exerciseIndex={exerciseIndex}
               groupLabel={supersetLabel(active, exercise.supersetGroup)}
               muscleLabel={library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}
+              isCardio={Boolean(library.find((item) => item.id === exercise.exerciseId && isCardioExerciseDefinition(item)))}
               unit={state.unit}
               history={state.history}
               swipeOffsets={swipeOffsets}
