@@ -113,8 +113,12 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     };
   }, [menuId, utdMenuAnchor]);
 
-  // External navigation, including browser history, must dismiss an open picker.
-  useEffect(() => { setUtdMenuAnchor(null); }, [activeView]);
+  // Browser history and other non-pointer navigation should also dismiss the menu.
+  useEffect(() => {
+    const dismissOnNavigate = () => setUtdMenuAnchor(null);
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, dismissOnNavigate);
+    return () => window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, dismissOnNavigate);
+  }, []);
 
   function chooseUtdShortcut(section: UtdSection) {
     if (document.getElementById(menuId)?.contains(document.activeElement)) {
