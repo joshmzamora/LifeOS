@@ -22,6 +22,15 @@ describe("mobile profiles accessibility", () => {
     expect(component).toContain('event.key !== "Tab"');
     expect(component).toContain('preferred.focus({ preventScroll: true })');
     expect(component).toContain('restore.focus({ preventScroll: true })');
+    expect(component).toContain("const dialogSurface: HTMLElement = surface;");
+  });
+
+  it("uses a full phone takeover and hides dock actions while open", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain(".mobile-profiles-surface_surface {");
+    expect(css).toContain("z-index: 320;");
+    expect(css).toContain('html[data-lifeos-profiles-view="true"] body .app-shell .mobile-nav-wrap');
+    expect(css).toContain('html[data-lifeos-profiles-view="true"] body .app-shell .mobile-quick-add');
   });
 
   it("keeps Profiles focused on switching and removes retired feed administration code", () => {

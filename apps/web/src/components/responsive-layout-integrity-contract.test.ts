@@ -64,6 +64,28 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).not.toContain('nav[aria-label="UTD sections"] button {\n    min-width: 0;\n    min-height: 42px;');
   });
 
+  it("keeps secondary phone surfaces app-sized instead of PWA-only", () => {
+    const css = stylesheet();
+
+    expect(css).toContain(".tracker-app--embedded .tracker-heading-meta button {");
+    expect(css).toContain(".tracker-app--embedded .stepper-control button {");
+    expect(css).toContain("grid-template-columns: 44px 52px 44px;");
+    expect(css).toContain(".tracker-dialog-heading > button {");
+    expect(css).toContain(".tracker-dialog-actions button,");
+    expect(css).toContain(".upcoming-calendar-view_categoryGrid button {");
+    expect(css).toContain(".upcoming-calendar-view_searchBox > button {");
+    expect(css).toContain('.unified-campus-view nav[aria-label="UTD quick access"]::-webkit-scrollbar');
+    expect(css).toContain('[class*="chore-board_titleButton"] {\n    min-height: 44px;');
+  });
+
+  it("keeps Calendar creation singular on phones", () => {
+    const css = stylesheet();
+    expect(css).toContain('[data-week-calendar="true"] .week-controls {\n    display: none !important;');
+    expect(css).toContain(".mobile-quick-add {");
+    expect(css).toContain("width: 54px;");
+    expect(css).toContain("height: 54px;");
+  });
+
   it("preserves tablet, desktop, and accessibility presentation owners", () => {
     const css = stylesheet();
     expect(css).toContain("@media (min-width: 900px)");
