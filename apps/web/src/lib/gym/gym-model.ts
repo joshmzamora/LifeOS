@@ -249,8 +249,15 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
       history.push(workout);
       ids.set(workout.id, workout);
     } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
-      const { id: _unusedId, ...copy } = workout;
-      history.push({ ...copy, id: freshId("recovered-workout"), name: `${workout.name} (device copy)` });
+      const raw = JSON.stringify(workout);
+      let hash = 2166136261;
+      for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
+      const recoveryId = `recovered-${workout.id}-${(hash >>> 0).toString(36)}`;
+      if (!ids.has(recoveryId)) {
+        const recovered = { ...workout, id: recoveryId, name: `${workout.name} (device copy)` };
+        history.push(recovered);
+        ids.set(recoveryId, recovered);
+      }
     }
   }
   const byId = <T extends { id: string }>(server: T[], local: T[]) => {
