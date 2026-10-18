@@ -82,6 +82,22 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).toContain('const SECONDARY_VIEWS: AppView[] = ["settings"]');
   });
 
+  it("owns one main workspace landmark and keeps retained screens as sections", () => {
+    const app = read("./lifeos-app.tsx");
+    const roommates = read("./roommates-view.tsx");
+    const todo = read("./simple-todo-view.tsx");
+    const campus = read("./utd-campus-panel.tsx");
+    const gym = read("./gym-surface.tsx");
+    const profiles = read("./mobile-profiles-surface.tsx");
+
+    expect(app).toContain('<main className="workspace" aria-label="LifeOS workspace">');
+    expect(roommates).not.toContain("<main");
+    expect(todo).not.toContain("<main");
+    expect(campus).not.toContain("<main");
+    expect(gym).not.toContain("<main");
+    expect(profiles).not.toContain("<main");
+  });
+
   it("keeps tracking checklist-first without scores or levels", () => {
     const tracker = readTrackerDashboardV2Source();
 

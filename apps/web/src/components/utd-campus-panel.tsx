@@ -99,14 +99,14 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
 
   return (
     <div className="utd-campus-shell" data-active-view={part} data-embedded="true">
-      <main className="utd-campus-main">
+      <section className="utd-campus-main" aria-label="UTD campus details">
         {error && <div className="utd-campus-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus()}>Try again</button></div>}
         <section className="utd-campus-content" aria-live="polite">
           {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
           {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}
           {part === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
         </section>
-      </main>
+      </section>
       {part === "gym" && <EmbeddedGymSurface />}
     </div>
   );

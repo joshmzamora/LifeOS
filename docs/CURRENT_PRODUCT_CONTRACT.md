@@ -7,8 +7,10 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - Core navigation destinations: `week` (Calendar), `todo`, `utd`, `more`. Roommates is reached from More (and remains addressable by its existing route); `upcoming` and `settings` are also routed secondary views.
 - `navigation.tsx` defines the nav IDs; `use-app-navigation.ts` is the URL/history owner; `lifeos-workspace-views.tsx` mounts retained screens using React Activity, lazy-loading secondary workspaces.
 - In installed mobile mode, bottom tab bar remains visible unless an editor, keyboard, gym full-screen surface or other explicit takeover requires it to hide. Touch-safe, readable, no accidental horizontal overflow. Long-press or double-tap the UTD tab for three compact floating shortcuts above the dock: Gym, Hours, Dining. The UTD label includes a small shortcut affordance, and keyboard users can open the same menu with the Context Menu key or Shift+F10. A normal tap still opens UTD; choosing a shortcut navigates directly to that section even when already on UTD. Escape or tapping elsewhere dismisses the menu.
-- Profiles is intentionally a fast profile switcher. Calendar subscription creation, copying, regeneration and disable controls live in Settings → Calendar instead of the Profiles takeover.
+- Profiles is intentionally a fast profile switcher. It opens as a modal surface that moves keyboard focus inside, traps Tab navigation, closes with Escape, and returns focus to the opener. Calendar subscription creation, copying, regeneration and disable controls live in Settings → Calendar instead of the Profiles takeover.
 - Desktop has a sidebar and `N` shortcut for creation. The **global mobile floating + only exists in Calendar/Upcoming** and adds an event on the selected calendar day. No generic global + on other views.
+
+The app shell owns one primary `<main className="workspace">` landmark. Retained destination components use sections/divs internally so landmark semantics do not change between tabs.
 
 ## Calendar and Upcoming
 
@@ -40,7 +42,7 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - Gym is a shared component across Josh, Joel and Arav profile workspaces; workout state and routines remain scoped to the selected profile, with no cross-profile copying.
 - In the UTD Gym view, an active session is shown before routine cards, with completed and total sets and a clear Resume action. All routine entry buttons resume the existing session rather than implying they will replace it.
 - A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, copying previous sets and rest controls keep their existing behavior.
-- On phones, set-completion and quick-adjust controls have touch-sized hit targets, and keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
+- On phones, persistent Gym controls—including close/finish, set inputs, previous/add-set actions, routine/history actions, modal close buttons and cardio inputs—keep a 44px minimum hit target, while keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
 
 ## Gym usability and conflict safety (October 2026)
 
