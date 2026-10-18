@@ -174,6 +174,30 @@ async function saveClean(
   });
 }
 
+/** Never acknowledge an older upload over a newer unsent local revision. */
+async function saveAcknowledged(
+  workspaceId: string,
+  uploaded: WorkspaceCachedPersonalState,
+  envelope: PersonalStateEnvelope,
+): Promise<void> {
+  const db = await database();
+  const transaction = db.transaction("workspaceStates", "readwrite");
+  const id = stateId(workspaceId, envelope.namespace);
+  const latest = await transaction.store.get(id);
+  const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
+  if (changedDuringUpload && latest) {
+    await transaction.store.put({ ...latest, revision: envelope.revision });
+  } else {
+    await transaction.store.put({
+      id, workspaceId, namespace: envelope.namespace,
+      payload: envelope.payload, fingerprint: fingerprint(envelope.payload),
+      revision: envelope.revision, dirty: false,
+    });
+  }
+  await transaction.done;
+  if (changedDuringUpload) scheduleFlush(workspaceId, envelope.namespace);
+}
+
 async function readState(
   workspaceId: string,
   namespace: PersonalStateNamespace,
@@ -192,16 +216,24 @@ async function flushPersonalStateForWorkspace(
 
   try {
     const saved = await putRemote(workspaceId, namespace, record.payload, record.revision);
-    await saveClean(workspaceId, saved);
+    await saveAcknowledged(workspaceId, record, saved);
     return "cloud";
   } catch (error) {
     const conflict = error as Error & { current?: PersonalStateEnvelope | null };
     if (!conflict.current) return "offline";
 
+    // Gym edits can include deletions and changes to the SAME set. A blind
+    // last-writer-wins retry would destroy another device's newer workout.
+    // Keep our dirty copy and the remote snapshot recoverable instead.
+    if (namespace === "gym") {
+      try { await archiveConflict(workspaceId, conflict.current); } catch { /* Retain the queued local edit regardless. */ }
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("lifeos:gym-sync-conflict"));
+      return "offline";
+    }
     try {
       await archiveConflict(workspaceId, conflict.current);
       const saved = await putRemote(workspaceId, namespace, record.payload, conflict.current.revision);
-      await saveClean(workspaceId, saved);
+      await saveAcknowledged(workspaceId, record, saved);
       return "cloud";
     } catch {
       return "offline";
@@ -231,10 +263,14 @@ async function queuePersonalStateSyncForWorkspace(
 ): Promise<void> {
   const db = await database();
   const id = stateId(workspaceId, namespace);
-  const current = await db.get("workspaceStates", id);
+  const transaction = db.transaction("workspaceStates", "readwrite");
+  const current = await transaction.store.get(id);
   const nextFingerprint = fingerprint(payload);
-  if (current && current.fingerprint === nextFingerprint && !current.dirty) return;
-  await db.put("workspaceStates", {
+  if (current && current.fingerprint === nextFingerprint && !current.dirty) {
+    await transaction.done;
+    return;
+  }
+  await transaction.store.put({
     id,
     workspaceId,
     namespace,
@@ -243,6 +279,7 @@ async function queuePersonalStateSyncForWorkspace(
     revision: current?.revision ?? 0,
     dirty: true,
   });
+  await transaction.done;
   scheduleFlush(workspaceId, namespace);
 }
 
@@ -288,6 +325,13 @@ export async function hydratePersonalState<T>(
   if (cached?.dirty) {
     await flushPersonalStateForWorkspace(workspaceId, namespace);
     cached = await readState(workspaceId, namespace);
+  }
+
+  // An unresolved concurrent Gym edit must remain available locally. Never
+  // apply a remote snapshot over pending workout edits.
+  if (namespace === "gym" && cached?.dirty) {
+    const pending = hasPersistedLocalValue ? localPayload : cached.payload as T;
+    return { payload: pending, source: "local", changed: fingerprint(pending) !== localFingerprint };
   }
 
   try {
