@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Dumbbell, Plus, RotateCcw } from "lucide-react";
+import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import {
   completedSetCount,
   formatGymDate,
@@ -33,6 +34,7 @@ export function GymHomeView({
   onStartRoutine,
   onRepeatWorkout,
 }: GymHomeViewProps) {
+  const nextRoutine = recommendNextGymRoutine(state);
   return (
     <div className={styles.screen}>
       <button type="button" className={styles.quickWorkout} onClick={onStartQuickWorkout}>
@@ -44,13 +46,19 @@ export function GymHomeView({
       <section className={styles.nativeSection}>
         <div className={styles.sectionTitle}><strong>Routines</strong><button type="button" onClick={() => onViewChange("routines")}>Edit</button></div>
         <div className={styles.nativeList}>
-          {state.routines.map((routine) => (
-            <button type="button" className={styles.nativeRow} key={routine.id} onClick={() => onStartRoutine(routine)}>
-              <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
-              <span className={styles.rowCopy}><strong>{routine.name}</strong><small>{routine.exerciseIds.length} exercises · {routine.restSeconds}s rest</small></span>
-              <ChevronRight size={17} aria-hidden="true" />
-            </button>
-          ))}
+          {state.routines.map((routine) => {
+            const isNext = nextRoutine?.routineId === routine.id;
+            return (
+              <button type="button" className={styles.nativeRow} key={routine.id} data-next={isNext} aria-label={`Start ${routine.name} workout`} onClick={() => onStartRoutine(routine)}>
+                <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
+                <span className={styles.rowCopy}>
+                  <strong>{routine.name}{isNext && <em className="gym-routine-next">Next</em>}</strong>
+                  <small>{isNext ? `${routine.exerciseIds.length} exercises · ~${nextRoutine.estimatedMinutes} min` : `${routine.exerciseIds.length} exercises · ${routine.restSeconds}s rest`}</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
       </section>
 
