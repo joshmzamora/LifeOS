@@ -5138,6 +5138,55 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 
+.navigation-simple_item[data-view="utd"] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* UTD quick destinations float above the dock, outside its clipped glass surface. */
+.lifeos-utd-shortcuts {
+  position: fixed;
+  z-index: 300;
+  width: min(300px, calc(100vw - 24px));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px;
+  transform: translate(-50%, -100%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-raised, var(--surface));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+  color: var(--ink);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.lifeos-utd-shortcuts button {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.lifeos-utd-shortcuts button:active { background: var(--surface-raised, var(--surface)); }
+.lifeos-utd-shortcuts button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+@media (prefers-reduced-transparency: reduce) {
+  .lifeos-utd-shortcuts { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
 /* ===== preferences component layout and states ===== */
 .preferences_preferenceList {
   display: grid;

@@ -131,9 +131,9 @@ describe("UTD hub", () => {
     expect(shell).toContain("aria-expanded={!collapsed}");
   });
 
-  it("keeps the five simplified destinations available in the phone navigation", () => {
+  it("keeps four primary destinations available in the phone navigation", () => {
     const css = read("../app/lifeos.css");
-    expect(css).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
     expect(css).not.toContain('.item[data-view="track"]');
   });
 });

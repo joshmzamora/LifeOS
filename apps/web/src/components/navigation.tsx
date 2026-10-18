@@ -5,8 +5,9 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 
-import { ListChecks, CalendarDays, LayoutGrid, School } from "lucide-react";
-import { useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { ListChecks, CalendarDays, Clock3, Dumbbell, LayoutGrid, School, UtensilsCrossed } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -19,6 +20,8 @@ export type AppView =
   | "more"
   | "settings";
 
+export type UtdSection = "gym" | "hours" | "dining";
+
 export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
@@ -30,26 +33,105 @@ const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = 
 ];
 
 const SECONDARY_VIEWS: AppView[] = ["settings"];
-interface NavigationProps { activeView: AppView; onChange(view: AppView): void; }
-export function Navigation({ activeView, onChange }: NavigationProps) {
+interface NavigationProps {
+  activeView: AppView;
+  onChange(view: AppView): void;
+  onUtdShortcut?(section: UtdSection): void;
+}
+export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationProps) {
   const items = ITEMS;
   const start = useRef<{ x: number; y: number; pointerId: number; view: AppView | null } | null>(null);
   const suppressClick = useRef(false);
   const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
+  const [utdMenuAnchor, setUtdMenuAnchor] = useState<{ left: number; top: number } | null>(null);
+  const menuId = useId();
+  const utdPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const utdPressOrigin = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const longPressOpened = useRef(false);
+  const lastUtdTapAt = useRef(0);
+
+  function clearUtdPress() {
+    if (utdPressTimer.current !== null) clearTimeout(utdPressTimer.current);
+    utdPressTimer.current = null;
+    utdPressOrigin.current = null;
+  }
+
+  function openUtdShortcuts(button: HTMLButtonElement) {
+    preloadLifeOSView("utd");
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(300, window.innerWidth - 24);
+    setUtdMenuAnchor({
+      left: Math.max(width / 2 + 12, Math.min(window.innerWidth - width / 2 - 12, rect.left + rect.width / 2)),
+      top: Math.max(82, rect.top - 10),
+    });
+  }
+
+  useEffect(() => {
+    if (!utdMenuAnchor) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Element && (event.target.closest(".lifeos-utd-shortcuts") || event.target.closest('button[data-view="utd"]'))) return;
+      setUtdMenuAnchor(null);
+    };
+    const dismissKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setUtdMenuAnchor(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    window.addEventListener("keydown", dismissKey);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", dismissKey);
+    };
+  }, [utdMenuAnchor]);
+
+  function chooseUtdShortcut(section: UtdSection) {
+    setUtdMenuAnchor(null);
+    if (onUtdShortcut) onUtdShortcut(section);
+    else onChange("utd");
+  }
 
   // The dock supports short horizontal swipes without intercepting vertical page scrolling.
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    clearUtdPress();
     earlyTouchButton.current = null;
-    if (event.pointerType !== "touch" || !event.currentTarget.closest(".mobile-nav-wrap")) return;
     suppressClick.current = false;
+    longPressOpened.current = false;
     const button = (event.target as Element).closest<HTMLButtonElement>("button[data-view]");
+    if (button?.dataset.view === "utd" && event.button === 0) {
+      utdPressOrigin.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+      utdPressTimer.current = setTimeout(() => {
+        longPressOpened.current = true;
+        openUtdShortcuts(button);
+        clearUtdPress();
+      }, 450);
+    }
+    if (event.pointerType !== "touch" || !event.currentTarget.closest(".mobile-nav-wrap")) return;
     const view = ITEMS.find(item => item.id === button?.dataset.view)?.id ?? null;
     start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, view };
   }
 
+  function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const press = utdPressOrigin.current;
+    if (press && press.pointerId === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) {
+      clearUtdPress();
+    }
+  }
+
+  function onPointerCancel() {
+    clearUtdPress();
+    start.current = null;
+    longPressOpened.current = false;
+  }
+
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    clearUtdPress();
     const origin = start.current;
     start.current = null;
+    if (longPressOpened.current) {
+      longPressOpened.current = false;
+      earlyTouchButton.current = (event.target as Element).closest<HTMLButtonElement>('button[data-view="utd"]');
+      suppressClick.current = true;
+      return;
+    }
     if (!origin || origin.pointerId !== event.pointerId) return;
     const dx = event.clientX - origin.x;
     const dy = event.clientY - origin.y;
@@ -59,6 +141,17 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
       const button = (event.target as Element).closest<HTMLButtonElement>("button[data-view]");
       if (button?.dataset.view === origin.view) {
         earlyTouchButton.current = button;
+        if (origin.view === "utd") {
+          const now = Date.now();
+          if (now - lastUtdTapAt.current < 350) {
+            lastUtdTapAt.current = 0;
+            openUtdShortcuts(button);
+            return;
+          }
+          lastUtdTapAt.current = now;
+        } else {
+          lastUtdTapAt.current = 0;
+        }
         onChange(origin.view);
       }
       return;
@@ -75,6 +168,8 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   }
 
   function onClickCapture(event: ReactMouseEvent<HTMLElement>) {
+    // Portaled shortcuts bubble through this React nav; never swallow their click.
+    if (event.target instanceof Element && event.target.closest(".lifeos-utd-shortcuts")) return;
     const earlyButton = earlyTouchButton.current;
     earlyTouchButton.current = null;
     // Ignore only the synthetic pointer click we already handled on touch release.
@@ -116,7 +211,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
 
   return (
     <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView} data-destination-count={items.length} data-swipe-navigation="true"
-      onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { start.current = null; }}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
       {items.map((item, index) => {
         const Icon = item.icon;
@@ -132,6 +227,16 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
             data-view={item.id}
             data-active={active}
             aria-current={active ? "page" : undefined}
+            aria-expanded={item.id === "utd" ? utdMenuAnchor !== null : undefined}
+            aria-controls={item.id === "utd" && utdMenuAnchor ? menuId : undefined}
+            onContextMenu={item.id === "utd" ? event => {
+              event.preventDefault();
+              clearUtdPress();
+              longPressOpened.current = true;
+              suppressClick.current = true;
+              openUtdShortcuts(event.currentTarget);
+            } : undefined}
+            onDoubleClick={item.id === "utd" ? event => openUtdShortcuts(event.currentTarget) : undefined}
             onPointerEnter={() => preloadLifeOSView(item.id)}
             onFocus={() => preloadLifeOSView(item.id)}
             onTouchStart={() => preloadLifeOSView(item.id)}
@@ -145,6 +250,27 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
           </button>
         );
       })}
+      {utdMenuAnchor && typeof document !== "undefined" && createPortal(
+        <div
+          id={menuId}
+          className="lifeos-utd-shortcuts"
+          role="group"
+          aria-label="UTD quick sections"
+          style={{ left: utdMenuAnchor.left, top: utdMenuAnchor.top }}
+        >
+          {([
+            { id: "gym", label: "Gym", icon: Dumbbell },
+            { id: "hours", label: "Hours", icon: Clock3 },
+            { id: "dining", label: "Dining", icon: UtensilsCrossed },
+          ] as const).map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" onClick={() => chooseUtdShortcut(id)}>
+              <Icon size={19} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
     </nav>
   );
 }

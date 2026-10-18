@@ -7,14 +7,14 @@
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
-import type { AppView } from "@/components/navigation";
+import type { AppView, UtdSection } from "@/components/navigation";
 import { TodoTaskActions } from "@/components/todo-task-actions";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
@@ -31,9 +31,7 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
-  // A ref avoids a second full-app render on every tab change. The next
-  // activeView render reads the updated set and retains previously opened screens.
-  const visited = useRef<Set<AppView>>(new Set());
+  const [visited, setVisited] = useState<Set<AppView>>(() => new Set());
   const {
     selectedDate,
     weekAnchor,
@@ -71,21 +69,24 @@ export function LifeOSApp() {
   const proposeTaskStore = store.proposeTask;
   const applyStoreProposal = store.applyLifeChangeProposal;
 
-  const changeActiveView = useCallback((view: AppView) => {
+  const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
-    // Mark both screens before navigation so switching tabs needs one state update.
-    visited.current.add(activeView);
-    visited.current.add(view);
-    navigate(view);
+    // React batches these updates into one navigation render while retaining visited screens.
+    setVisited((previous) => previous.has(activeView) && previous.has(view)
+      ? previous : new Set([...previous, activeView, view]));
+    navigate(view, utdSection);
     if (view === "upcoming" || view === "utd") {
       window.requestAnimationFrame(() => warmLifeOSView(view));
     }
   }, [activeView, navigate]);
 
   useEffect(() => {
-    // Also remember routes restored through browser history or session state.
-    // No extra render is needed: activeView itself triggers the visible screen.
-    if (navigationReady) visited.current.add(activeView);
+    if (!navigationReady) return;
+    // Browser history can bypass our click handler; retain the restored screen.
+    const frame = window.requestAnimationFrame(() => {
+      setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [activeView, navigationReady]);
 
   const openCalendarAdd = useCallback((date: Date, durationMinutes?: number) => {
@@ -190,7 +191,8 @@ export function LifeOSApp() {
       <LifeOSNavigationShell
         activeView={activeView}
         navigationReady={navigationReady}
-        onChange={changeActiveView}
+        onChange={view => changeActiveView(view)}
+        onUtdShortcut={section => changeActiveView("utd", section)}
         onAdd={() => openAdd()}
         onCalendarAdd={() => openCalendarAdd(selectedDate)}
         loading={store.loading}
@@ -209,7 +211,7 @@ export function LifeOSApp() {
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
         <LifeOSWorkspaceViews
           activeView={activeView}
-          visited={visited.current}
+          visited={visited}
           navigationReady={navigationReady}
           store={store}
           sharedTodos={sharedTodos}

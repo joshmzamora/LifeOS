@@ -6,7 +6,7 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 - Core navigation destinations: `week` (Calendar), `todo`, `utd`, `more`. Roommates is reached from More (and remains addressable by its existing route); `upcoming` and `settings` are also routed secondary views.
 - `navigation.tsx` defines the nav IDs; `use-app-navigation.ts` is the URL/history owner; `lifeos-workspace-views.tsx` mounts retained screens using React Activity, lazy-loading secondary workspaces.
-- In installed mobile mode, bottom tab bar remains visible unless an editor, keyboard, gym full-screen surface or other explicit takeover requires it to hide. Touch-safe, readable, no accidental horizontal overflow.
+- In installed mobile mode, bottom tab bar remains visible unless an editor, keyboard, gym full-screen surface or other explicit takeover requires it to hide. Touch-safe, readable, no accidental horizontal overflow. Long-press or double-tap the UTD tab for three compact floating shortcuts above the dock: Gym, Hours, Dining. A normal tap still opens UTD; choosing a shortcut navigates directly to that section even when already on UTD. Escape or tapping elsewhere dismisses the menu.
 - Desktop has a sidebar and `N` shortcut for creation. The **global mobile floating + only exists in Calendar/Upcoming** and adds an event on the selected calendar day. No generic global + on other views.
 
 ## Calendar and Upcoming

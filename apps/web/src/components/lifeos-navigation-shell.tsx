@@ -8,13 +8,14 @@
 import { Plus } from "lucide-react";
 import { useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
-import { Navigation, type AppView } from "@/components/navigation";
+import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 
 interface LifeOSNavigationShellProps {
   activeView: AppView;
   navigationReady: boolean;
   onChange(view: AppView): void;
+  onUtdShortcut?(section: UtdSection): void;
   onAdd(): void;
   onCalendarAdd(): void;
   loading: boolean;
@@ -25,6 +26,7 @@ export function LifeOSNavigationShell({
   activeView,
   navigationReady,
   onChange,
+  onUtdShortcut,
   onAdd,
   onCalendarAdd,
   loading,
@@ -70,7 +72,7 @@ export function LifeOSNavigationShell({
           <span className="brand-mark" aria-hidden="true">L</span>
           <strong>LifeOS</strong>
         </div>
-        <Navigation activeView={activeView} onChange={onChange} />
+        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />
         <button className="sidebar-add" type="button" onClick={onAdd}>
           <Plus aria-hidden="true" size={18} /> <span>New item</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
         </button>
@@ -88,7 +90,7 @@ export function LifeOSNavigationShell({
       </aside>
 
       <div className="mobile-nav-wrap">
-        <Navigation activeView={activeView} onChange={onChange} />
+        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />
       </div>
       {navigationReady && (activeView === "week" || activeView === "upcoming") && (
         <button className="mobile-quick-add" type="button" aria-label="Add calendar event" onClick={onCalendarAdd}>

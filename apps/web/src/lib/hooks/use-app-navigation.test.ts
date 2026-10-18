@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readSource } from "@/test/read-source";
 import { resolveUtdTab, resolveView } from "./use-app-navigation";
 
 describe("main navigation restoration", () => {
@@ -13,6 +14,12 @@ describe("main navigation restoration", () => {
   });
   it("handles absent or corrupt session values", () => {
     for (const view of [null, undefined, "", "unknown", {}, 1]) expect(resolveView(view)).toBe("week");
+  });
+  it("supports UTD shortcuts while the UTD screen is already active", () => {
+    const source = readSource(import.meta.url, "./use-app-navigation.ts");
+    expect(source).toContain("const isSameView = view === current.current");
+    expect(source).toContain('view !== "utd" || !utdSection');
+    expect(source).toContain('if (view === "utd") window.dispatchEvent(new Event("lifeos:utd-route"))');
   });
   it("opens Dining by default and restores only valid campus tabs", () => {
     for (const value of [null, undefined, "", "unknown", {}, 1]) expect(resolveUtdTab(value)).toBe("dining");

@@ -7,7 +7,7 @@
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView } from "@/components/navigation";
+import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView, type UtdSection } from "@/components/navigation";
 
 const KEY = "lifeos.active-view.v1";
 export function resolveUtdTab(value: unknown): "gym" | "hours" | "dining" {
@@ -36,17 +36,21 @@ export function useAppNavigation() {
   const [activeView, setActiveView] = useState<AppView>("week");
   const [ready, setReady] = useState(false);
   const current = useRef<AppView>("week");
-  const navigate = useCallback((requested: AppView) => {
+  const navigate = useCallback((requested: AppView, utdSection?: UtdSection) => {
     const view = resolveView(requested);
-    if (view === current.current) return;
-    saveScroll(current.current);
+    const section = view === "utd" ? utdSection ?? resolveUtdTab(stored("lifeos.utd-tab.v1")) : null;
     const url = new URL(location.href);
+    const isSameView = view === current.current;
+    // UTD shortcuts can switch its inner tab even while UTD is already active.
+    if (isSameView && (view !== "utd" || !utdSection || url.hash === `#${utdSection}`)) return;
+    if (!isSameView) saveScroll(current.current);
     url.searchParams.set("view", view);
-    url.hash = view === "utd" ? resolveUtdTab(stored("lifeos.utd-tab.v1")) : "";
+    url.hash = section ?? "";
     history.pushState({ ...history.state }, "", url);
+    if (section && utdSection) save("lifeos.utd-tab.v1", section);
     current.current = view;
     save(KEY, view);
-    setActiveView(view);
+    if (!isSameView) setActiveView(view);
     if (view === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
   }, []);
 

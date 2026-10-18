@@ -12,10 +12,10 @@ describe("instant navigation and compact shared layout", () => {
   it("switches in one state update, retaining visited screens without idle mounting", () => {
     const app = readSource(import.meta.url, "./lifeos-app.tsx");
     const shell = readSource(import.meta.url, "./lifeos-navigation-shell.tsx");
-    expect(app).toContain("visited.current.add(activeView)");
-    expect(app).toContain("visited.current.add(view)");
-    expect(app).toContain("visited={visited.current}");
-    expect(app).not.toContain("setVisited");
+    expect(app).toContain("setVisited((previous) => previous.has(activeView) && previous.has(view)");
+    expect(app).toContain("navigate(view, utdSection)");
+    expect(app).toContain("visited={visited}");
+    expect(app).not.toContain("visited.current");
     expect(shell).toContain('preloadLifeOSView("todo")');
     expect(shell).toContain('preloadLifeOSView("utd")');
   });
