@@ -6,7 +6,7 @@
  */
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useEffect, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
@@ -34,6 +34,7 @@ interface SimpleTodoViewProps {
 export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
   const [mobileCompleted, setMobileCompleted] = useState(false);
+  const pendingQuickCreateFocus = useRef(false);
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
@@ -110,12 +111,22 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
       // Reuse the one list-aware composer instead of opening a second task editor.
       setMobileCompleted(false);
       setAddingList(false);
-      if (tab === "daily") changeTab("tasks");
-      window.requestAnimationFrame(() => draftInputRef.current?.focus());
+      if (tab === "daily") {
+        pendingQuickCreateFocus.current = true;
+        changeTab("tasks");
+      } else {
+        draftInputRef.current?.focus();
+      }
     };
     window.addEventListener("lifeos:focus-todo-composer", focusFromShell);
     return () => window.removeEventListener("lifeos:focus-todo-composer", focusFromShell);
   }, [changeTab, draftInputRef, setAddingList, tab]);
+
+  useEffect(() => {
+    if (tab !== "tasks" || !pendingQuickCreateFocus.current) return;
+    pendingQuickCreateFocus.current = false;
+    draftInputRef.current?.focus();
+  }, [draftInputRef, tab]);
 
   useEffect(() => {
     const openTrack = () => changeTab("daily");
