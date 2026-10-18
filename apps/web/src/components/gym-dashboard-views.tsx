@@ -51,6 +51,9 @@ interface GymDashboardViewsProps {
   onDeleteRoutine(id: string): void;
   onExpandedHistoryId(id: string | null): void;
   onDeleteHistory(id: string): void;
+  onUpdateHistory(workout: GymWorkoutLog): void;
+  deletedWorkout: GymWorkoutLog | null;
+  onRestoreDeleted(): void;
   finishedWorkoutId: string | null;
   onUndoFinish(): void;
   onSwitchUnit(unit: GymUnit): void;
@@ -103,6 +106,9 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         onExpandedHistoryId={props.onExpandedHistoryId}
         onRepeatWorkout={props.onRepeatWorkout}
         onDeleteHistory={props.onDeleteHistory}
+        onUpdateHistory={props.onUpdateHistory}
+        deletedWorkout={props.deletedWorkout}
+        onRestoreDeleted={props.onRestoreDeleted}
         finishedWorkoutId={props.finishedWorkoutId}
         onUndoFinish={props.onUndoFinish}
       />
