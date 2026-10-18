@@ -106,6 +106,18 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     onSelectTask: (task: typeof tasks[number]) => onOpenTask(task.id),
   } as const;
   useEffect(() => {
+    const focusFromShell = () => {
+      // Reuse the one list-aware composer instead of opening a second task editor.
+      setMobileCompleted(false);
+      setAddingList(false);
+      if (tab === "daily") changeTab("tasks");
+      window.requestAnimationFrame(() => draftInputRef.current?.focus());
+    };
+    window.addEventListener("lifeos:focus-todo-composer", focusFromShell);
+    return () => window.removeEventListener("lifeos:focus-todo-composer", focusFromShell);
+  }, [changeTab, draftInputRef, setAddingList, tab]);
+
+  useEffect(() => {
     const openTrack = () => changeTab("daily");
     window.addEventListener("lifeos:open-track", openTrack);
     return () => window.removeEventListener("lifeos:open-track", openTrack);
