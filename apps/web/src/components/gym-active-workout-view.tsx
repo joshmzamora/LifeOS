@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock3, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
+import { ChevronRight, Clock3, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
 import type {
   ActiveGymWorkout,
   GymExerciseDefinition,
@@ -129,18 +129,36 @@ export function GymActiveWorkoutView({
   onClosePlate,
   onUsePlate,
 }: GymActiveWorkoutViewProps) {
+  const completedSets = completedSetCount(active);
+  const totalSets = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
+  const nextExercise = active.exercises.find((exercise) => exercise.sets.some((set) => !set.completed));
+
   return (
     <section className={styles.shell} aria-label="Active workout">
       <header className={styles.sessionTopBar}>
         <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
         <div className={styles.sessionTitle}>
           <input aria-label="Workout name" value={active.name} onChange={(event) => onRename(event.target.value)} />
-          <span>{formatWorkoutDuration(workoutDurationMinutes(active, clock))} · {completedSetCount(active)} sets</span>
+          <span>{formatWorkoutDuration(workoutDurationMinutes(active, clock))} · {completedSets}/{totalSets} sets</span>
         </div>
         <button type="button" className={styles.finishTop} onClick={onFinish}>Finish</button>
       </header>
 
       <main className={styles.sessionScroll} data-resting={Boolean(active.restEndsAt)}>
+        <section className="gym-session-overview" aria-label="Workout progress">
+          <div className="gym-session-overview-head">
+            <div className="gym-session-overview-copy">
+              <strong>{totalSets === 0 ? "Ready to build your workout" : `${completedSets} of ${totalSets} sets completed`}</strong>
+              <span>{active.exercises.length} exercises · {totalSets > 0 && completedSets === totalSets ? "All sets complete" : "Workout in progress"}</span>
+            </div>
+            {nextExercise && (
+              <button type="button" className="gym-session-next" onClick={() => document.getElementById(`gym-session-${nextExercise.id}`)?.scrollIntoView({ behavior: "auto", block: "start" })}>
+                <span>Next: {nextExercise.name}</span><ChevronRight size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <progress max={Math.max(1, totalSets)} value={completedSets} aria-label="Workout set progress" />
+        </section>
         <div className={styles.sessionMeta}>
           <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>
           <span className={styles.swipeHint}>Swipe set → done · ← delete</span>
@@ -179,6 +197,7 @@ export function GymActiveWorkoutView({
           ))}
         </div>
 
+        {active.exercises.length === 0 && <p className="gym-session-empty">Choose an exercise to start logging sets.</p>}
         <button type="button" className={styles.addExercise} onClick={onAddExercise}><Plus size={18} aria-hidden="true" />Add exercise</button>
 
         <label className={styles.workoutNotes}>
