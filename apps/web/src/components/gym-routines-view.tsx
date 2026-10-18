@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Dumbbell, Plus, Settings2, Trash2, X } from "lucide-react";
+import { ChevronDown, Dumbbell, Plus, Trash2, X } from "lucide-react";
 import type { GymExerciseDefinition, GymRoutine, GymState } from "@/lib/gym/gym-model";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -37,7 +37,7 @@ export function GymRoutinesView({
     <div className={styles.screen}>
       <div className={styles.createRoutineRow}>
         <input value={newRoutineName} placeholder="New routine" aria-label="New routine" onChange={(event) => onNewRoutineName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onAddRoutine(); }} />
-        <button type="button" onClick={onAddRoutine}><Plus size={18} aria-hidden="true" /></button>
+        <button type="button" onClick={onAddRoutine} aria-label="Create routine"><Plus size={18} aria-hidden="true" /></button>
       </div>
 
       <div className={styles.routineList}>
@@ -48,13 +48,12 @@ export function GymRoutinesView({
             .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise));
           return (
             <article className={styles.routineCard} key={routine.id}>
-              <button type="button" className={styles.routineSummary} onClick={() => onEditingRoutineId(editing ? null : routine.id)}>
+              <button type="button" className={styles.routineSummary} aria-expanded={editing} aria-label={`Edit ${routine.name} routine`} onClick={() => onEditingRoutineId(editing ? null : routine.id)}>
                 <span><strong>{routine.name}</strong><small>{routine.exerciseIds.length} exercises · {routine.restSeconds}s</small></span>
                 <ChevronDown size={18} data-open={editing} aria-hidden="true" />
               </button>
               <div className={styles.routineActions}>
-                <button type="button" onClick={() => onStartRoutine(routine)}><Dumbbell size={15} aria-hidden="true" />Start</button>
-                <button type="button" onClick={() => onEditingRoutineId(editing ? null : routine.id)}><Settings2 size={15} aria-hidden="true" />Edit</button>
+                <button type="button" onClick={() => onStartRoutine(routine)}><Dumbbell size={15} aria-hidden="true" />Start workout</button>
               </div>
               {editing && (
                 <div className={styles.routineEditor}>
