@@ -190,3 +190,20 @@ test("workflow emits automatic advisory preflight on PRs using read-only token",
   assert.match(workflow, /agent-status\.mjs --pr/);
   assert.match(workflow, /GITHUB_STEP_SUMMARY|--summary/);
 });
+
+test("Markdown summary preserves normal source file names without mangling letters", () => {
+  const snapshot = {
+    asOf: "2026-10-18T00:00:00.000Z", pr: 2,
+    paths: ["apps/web/src/components/navigation.tsx"],
+    local: { branch: "agent/current", sha: "a", dirty: false },
+    remote: {
+      mainSha: "b", targetPr: { headSha: "c" },
+      checks: { ci: "success", cloudflare: "pending" },
+      overlaps: [{ number: 3, exact: ["apps/web/src/components/navigation.tsx"], related: [], incomplete: false }],
+      mainChangedDuringRead: false, targetPrChangedDuringRead: false, error: null,
+    },
+  };
+  const markdown = formatMarkdownSummary(snapshot);
+  assert.match(markdown, /components\/navigation\.tsx/);
+  assert.doesNotMatch(markdown, /components\/__avigatio_/);
+});

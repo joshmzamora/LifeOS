@@ -139,8 +139,8 @@ export function formatMarkdownSummary(snapshot) {
     rows.push("| --- | ---: | ---: | --- |");
     for (const overlap of r.overlaps) {
       rows.push(`| #${overlap.number} | ${overlap.exact.length} | ${overlap.related.length} | ${overlap.incomplete ? "Incomplete; review manually" : "Reviewed"} |`);
-      for (const path of overlap.exact.slice(0, 8)) rows.push(`  - #${overlap.number} exact file: \`${path.replace(/[\`|\\r\\n]/g, "_")}\``);
-      for (const path of overlap.related.slice(0, 8)) rows.push(`  - #${overlap.number} shared source owner: \`${path.replace(/[\`|\\r\\n]/g, "_")}\``);
+      for (const path of overlap.exact.slice(0, 8)) rows.push(`  - #${overlap.number} exact file: \`${path.replaceAll("|", "_").replaceAll("`", "_").replaceAll("\r", "_").replaceAll("\n", "_")}\``);
+      for (const path of overlap.related.slice(0, 8)) rows.push(`  - #${overlap.number} shared source owner: \`${path.replaceAll("|", "_").replaceAll("`", "_").replaceAll("\r", "_").replaceAll("\n", "_")}\``);
     }
   }
   if (r.mainChangedDuringRead || r.targetPrChangedDuringRead) {
