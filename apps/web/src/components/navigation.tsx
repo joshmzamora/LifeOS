@@ -5,9 +5,8 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 
-import { ListChecks, CalendarDays, LayoutGrid, School, UsersRound } from "lucide-react";
+import { ListChecks, CalendarDays, LayoutGrid, School } from "lucide-react";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -26,7 +25,6 @@ export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = [
   { id: "week", label: "Calendar", icon: CalendarDays },
   { id: "todo", label: "To Do", icon: ListChecks },
-  { id: "roommates", label: "Roommates", icon: UsersRound },
   { id: "utd", label: "UTD", icon: School },
   { id: "more", label: "More", icon: LayoutGrid },
 ];
@@ -34,8 +32,7 @@ const ITEMS: Array<{ id: AppView; label: string; icon: typeof CalendarDays }> = 
 const SECONDARY_VIEWS: AppView[] = ["settings"];
 interface NavigationProps { activeView: AppView; onChange(view: AppView): void; }
 export function Navigation({ activeView, onChange }: NavigationProps) {
-  const { sections } = useOptionalSections();
-  const items = ITEMS.filter(item => item.id !== "roommates" || sections.roommates);
+  const items = ITEMS;
   const start = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const suppressClick = useRef(false);
 
@@ -105,7 +102,7 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
         const Icon = item.icon;
         const active = item.id === activeView
           || (item.id === "week" && activeView === "upcoming")
-          || (item.id === "more" && (SECONDARY_VIEWS.includes(activeView) || (activeView === "roommates" && !sections.roommates)));
+          || (item.id === "more" && (SECONDARY_VIEWS.includes(activeView) || activeView === "roommates"));
         return (
           <button
             key={item.id}

@@ -9,9 +9,8 @@ The live top-level views are:
 - **Calendar** — week calendar, event editing, work-session state, and direct add.
 - **Upcoming** — UTD event discovery and calendar-fit checks.
 - **To Do** — Personal tasks, class tasks, completed tasks, Daily tracking, offline queueing, and live shared sync.
-- **Roommates** — roommate calendar comparison and chores.
 - **UTD** — campus gym, hours, dining, and tracker surfaces.
-- **More** — Profiles, Upcoming, and Settings.
+- **More** — Profiles, Roommates (calendar comparison and chores), Track, Upcoming, and Settings.
 - **Settings** — appearance, routines, planning preferences, and calendar feed/import settings.
 
 There is intentionally no separate Today, Inbox, Coordinator, Notes, Plan Day, browser-assistant bridge, or workspace-backup UI in the current product. Do not route new work through those retired generations unless the product explicitly brings one back.

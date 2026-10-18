@@ -28,12 +28,14 @@ function readSimpleTodoViewSource(): string {
   ].map(read).join("\n");
 }
 
-describe("Roommates top-level navigation", () => {
-  it("uses a Roommates route while leaving UTD Gym on the campus surface", () => {
+describe("Roommates navigation via More", () => {
+  it("keeps the Roommates route accessible through More while leaving UTD Gym on the campus surface", () => {
     const navigation = read("./navigation.tsx");
     const shell = read("./utd-hub.tsx");
     const routing = read("../lib/hooks/use-app-navigation.ts");
-    expect(navigation).toContain('{ id: "roommates", label: "Roommates", icon: UsersRound }');
+    expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
+    expect(read("./lifeos-more-view.tsx")).toContain('onClick={onRoommates}');
+    expect(readLifeosAppSource()).toContain('onRoommates={() => onChangeView("roommates")}');
     expect(routing).toContain('if (value === "gym") return "roommates"');
     expect(readLifeosAppSource()).toContain("<RoommatesView />");
     expect(shell).toContain('<UtdCampusPanel part="gym" />');
@@ -43,7 +45,6 @@ describe("Roommates top-level navigation", () => {
     const roommates = read("./roommates-view.tsx");
     const chores = readChoreBoardSource();
     const todo = readSimpleTodoViewSource();
-    const navCss = read("../app/lifeos.css");
     expect(roommates).toContain("Chores");
     expect(roommates).toContain("Compare Calendar");
     expect(roommates).toContain("lifeos:open-calendar-profile-compare");
@@ -53,6 +54,5 @@ describe("Roommates top-level navigation", () => {
     expect(roommates).not.toContain("compareHost");
     expect(roommates).not.toContain("data-calendar-profile-compare-action");
     expect(roommates).not.toContain('aria-label="To do sections"');
-    expect(navCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
   });
 });

@@ -44,11 +44,12 @@ describe("current mobile interaction contract", () => {
     expect(chrome).toContain("dataset.lifeosTaskCompleted");
   });
 
-  it("keeps the mobile primary nav at five columns in its canonical owner", () => {
-    const navigation = read("../app/lifeos.css");
-    const mobile = read("../app/lifeos.css");
+  it("uses four columns for the mobile primary navigation", () => {
+    const navigation = read("./navigation.tsx");
+    const mobile = read("../app/styles/product.css");
 
-    expect(navigation).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
+    expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
+    expect(mobile).toContain('[data-destination-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }');
     expect(mobile).toContain(".mobile-nav-wrap");
     expect(navigation).toContain(".navigation-simple_selection");
   });

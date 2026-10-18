@@ -71,9 +71,8 @@ export function SettingsView({
         </nav>
 
         <section className="settings-section optional-sections" aria-labelledby="optional-sections-title">
-          <h2 id="optional-sections-title">Your navigation</h2>
-          <p>Keep the sections you use close. Hidden sections remain available in More.</p>
-          <label><span>Roommates in navigation</span><input type="checkbox" checked={sections.roommates} onChange={event => updateSections("roommates", event.target.checked)} /></label>
+          <h2 id="optional-sections-title">To Do sections</h2>
+          <p>Choose whether Track appears in To Do. Roommates is available in More.</p>
           <label><span>Track in To Do</span><input type="checkbox" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
         </section>
 

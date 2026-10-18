@@ -12,7 +12,7 @@ Updated 2026-10-14. This is an orientation document, not a substitute for readin
 
 ## Product in one paragraph
 
-LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. The web UI has Calendar, To Do, Roommates, UTD, More, with Upcoming and Settings accessible within the navigation. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace, **except the user-explicit original Josh To Do shared-list mode** which uses one predictable Cloudflare Durable Object without login. Never carry that exception over to Calendar or other profiles; do not hardcode personal information into shared UI.
+LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. The primary navigation has Calendar, To Do, UTD, and More; Roommates, Upcoming, and Settings remain accessible through More. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace, **except the user-explicit original Josh To Do shared-list mode** which uses one predictable Cloudflare Durable Object without login. Never carry that exception over to Calendar or other profiles; do not hardcode personal information into shared UI.
 
 ## Recent design decisions that must survive future edits
 
