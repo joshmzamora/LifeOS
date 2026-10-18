@@ -293,11 +293,27 @@ export async function hydratePersonalState<T>(
   try {
     const remote = await getRemote(workspaceId, namespace);
     if (!remote) {
+      if (namespace === "gym" && !hasPersistedLocalValue) {
+        if (cached) return { payload: cached.payload as T, source: "cache", changed: cached.fingerprint !== localFingerprint };
+        return { payload: localPayload, source: "local", changed: false };
+      }
       if (hasPersistedLocalValue || localPayload !== undefined) {
         await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
         await flushPersonalStateForWorkspace(workspaceId, namespace);
       }
       return { payload: localPayload, source: "local", changed: false };
+    }
+
+    // If the Gym browser snapshot is missing or corrupt, the Durable Object
+    // (or a verified cached copy when offline) wins. A manufactured default
+    // must never overwrite a real historical workout.
+    if (namespace === "gym" && !hasPersistedLocalValue) {
+      await saveClean(workspaceId, remote);
+      return {
+        payload: remote.payload as T,
+        source: "cloud",
+        changed: fingerprint(remote.payload) !== localFingerprint,
+      };
     }
 
     if (!cached) {
