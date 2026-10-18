@@ -145,11 +145,12 @@ async function putRemote(
 async function archiveConflict(
   workspaceId: string,
   current: PersonalStateEnvelope,
+  source: "cloud" | "device" = "cloud",
 ): Promise<void> {
   const db = await database();
   const detectedAt = new Date().toISOString();
   await db.put("workspaceConflicts", {
-    id: `${workspaceId}:${current.namespace}:${current.revision}`,
+    id: `${workspaceId}:${current.namespace}:${current.revision}:${source}`,
     workspaceId,
     namespace: current.namespace,
     payload: current.payload,
@@ -261,7 +262,7 @@ export async function resolveGymSyncConflict(): Promise<{ state: GymState; appli
     await archiveConflict(workspaceId, {
       namespace: "gym", payload: pending.payload, revision: pending.revision,
       updatedAt: new Date().toISOString(),
-    });
+    }, "device");
     try {
       const saved = await putRemote(workspaceId, "gym", merged, remote.revision);
       await saveAcknowledged(workspaceId, pending, saved);
