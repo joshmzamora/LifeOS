@@ -123,7 +123,6 @@ export function useGymRuntime({
   const activeWorkoutId = active?.id;
   useEffect(() => {
     if (!open || !activeWorkoutId) return;
-    setClock(Date.now());
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setClock(Date.now());
     }, 1_000);
