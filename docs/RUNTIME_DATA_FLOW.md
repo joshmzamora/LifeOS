@@ -23,6 +23,10 @@ Read alongside `README.md` and `docs/FILE_INDEX.md`. Paths are relative to repos
 
 Entity changes typically travel client proposal helper -> API route -> Worker Durable Object -> validated apply/revision/invalidation -> refreshed UI. Some shared tasks use a separate idempotent operation stream. Read current mutation tests before changing either. `WorkSessions` represent scheduled task placements separately from the task's intent.
 
+### Gym personal-state hydration safety
+
+Gym is a profile-scoped local snapshot paired with the existing workspace `gym` namespace in `use-workspace-personal-state-sync.ts`. It is not a second independent cloud database. Personal-state client caches dirty payloads in IndexedDB and attempts reconciliation with the workspace Durable Object. A missing or unreadable local Gym value is **not** treated as valid default data for cloud overwrite. The runtime does not save a fallback on initial mount and listens for `lifeos:personal-state-applied` after remote hydration. `saveGymState` preserves raw unreadable bytes under `lifeos.gym.unreadable-backup.v1` before replacement, and returns failure for user-visible save warnings. Existing profile and workspace identifiers remain unchanged. This does not auto-link independent workspaces on separate devices.
+
 ## External public sources
 
 - **UTD:** `lib/integrations/utd`, API routes under `app/api/integrations/utd/`, and `components/utd-*`. Status, dining, and events can fail separately. Dining menu uses `client-view-cache.ts` with per-day keys and stale-while-revalidate; do not serially gate menu on status fetches.
