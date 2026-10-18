@@ -2,7 +2,8 @@
  * PWA offline/static shell cache only; legacy push delivery must stay disabled.
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
-const CACHE_NAME = "lifeos-shell-v30";
+const CACHE_PREFIX = "lifeos-shell-";
+const CACHE_NAME = `${CACHE_PREFIX}v30`;
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -19,7 +20,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     await Promise.all([
-      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+      caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)))),
       (async () => {
         // Clear push from devices that installed an earlier LifeOS version.
         const subscription = await self.registration.pushManager?.getSubscription().catch(() => null);
