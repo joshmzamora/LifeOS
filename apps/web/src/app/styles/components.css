@@ -2962,7 +2962,43 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 }
 
 @media (max-width: 720px) {
-  .gym-surface_unitSwitch button { min-height: 44px; }
+  .gym-surface_iconButton,
+  .gym-surface_picker > header button,
+  .gym-surface_actionTitle button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gym-surface_finishTop,
+  .gym-surface_sessionMeta button,
+  .gym-surface_sectionTitle > button,
+  .gym-surface_historyActions button,
+  .gym-surface_routineActions button,
+  .gym-surface_addSet,
+  .gym-surface_exerciseNotes summary,
+  .gym-surface_settingSelect select,
+  .gym-surface_unitSwitch button {
+    min-height: 44px;
+  }
+
+  .gym-surface_sectionTitle > button {
+    min-width: 44px;
+  }
+
+  .gym-surface_sessionTitle input,
+  .gym-surface_setRow input,
+  .gym-surface_previous {
+    height: 44px;
+  }
+
+  .gym-surface_routineExercises > div {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .gym-surface_routineExercises button {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 
@@ -3112,7 +3148,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-cardio-extra input {
   min-width: 0;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 5px;
   border: 1px solid var(--lifeos-panel-border);
   border-radius: 8px;
@@ -4658,165 +4694,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   color: var(--green);
 }
 
-.mobile-profiles-surface_subscriptions {
-  display: grid;
-  gap: 14px;
-  margin-top: 30px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-}
-
-.mobile-profiles-surface_subscriptionsHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.mobile-profiles-surface_subscriptionIcon {
-  display: grid;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--green-soft) 58%, var(--surface));
-  color: var(--green);
-}
-
-.mobile-profiles-surface_subscriptionsHeader h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -.02em;
-}
-
-.mobile-profiles-surface_subscriptionsHeader p,
-.mobile-profiles-surface_subscriptionNote,
-.mobile-profiles-surface_feedMessage {
-  margin: 5px 0 0;
-  color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.mobile-profiles-surface_subscriptionList {
-  display: grid;
-  gap: 10px;
-}
-
-.mobile-profiles-surface_subscriptionCard {
-  display: grid;
-  gap: 11px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-.mobile-profiles-surface_subscriptionTopRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.mobile-profiles-surface_subscriptionTopRow > div {
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-}
-
-.mobile-profiles-surface_subscriptionTopRow strong {
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.mobile-profiles-surface_subscriptionTopRow span {
-  color: var(--ink-soft);
-  font-size: 11px;
-}
-
-.mobile-profiles-surface_feedActive {
-  flex: 0 0 auto;
-  padding: 4px 8px;
-  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--green-soft) 40%, var(--surface));
-  color: var(--green) !important;
-  font-size: 10px !important;
-  font-weight: 700;
-}
-
-.mobile-profiles-surface_feedField {
-  width: 100%;
-  min-width: 0;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  outline: none;
-  background: var(--paper);
-  color: var(--ink-soft);
-  font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.mobile-profiles-surface_feedField:focus {
-  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
-}
-
-.mobile-profiles-surface_subscriptionActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.mobile-profiles-surface_subscriptionActions button {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.mobile-profiles-surface_subscriptionActions button:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
-}
-
-.mobile-profiles-surface_subscriptionActions button:disabled {
-  cursor: default;
-  opacity: .52;
-}
-
-.mobile-profiles-surface_subscriptionActions .mobile-profiles-surface_feedPrimary {
-  border-color: color-mix(in srgb, var(--green) 48%, var(--line));
-  background: var(--green);
-  color: var(--surface);
-}
-
-.mobile-profiles-surface_feedMessage {
-  margin-top: 0;
-  color: var(--ink);
-}
-
-.mobile-profiles-surface_spin {
-  animation: mobile-profiles-surface_profile-feed-spin 850ms linear infinite;
-}
-
-@keyframes mobile-profiles-surface_profile-feed-spin {
-  to { transform: rotate(360deg); }
-}
-
 @media (max-width: 720px) {
   .mobile-profiles-surface_surface {
     position: fixed;
@@ -4915,30 +4792,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     font-size: 12px;
   }
 
-  .mobile-profiles-surface_subscriptions {
-    margin-top: 22px;
-    padding-top: 18px;
-  }
-
-  .mobile-profiles-surface_subscriptionList {
-    gap: 0;
-  }
-
-  .mobile-profiles-surface_subscriptionCard {
-    padding: 14px 2px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .mobile-profiles-surface_subscriptionActions button {
-    flex: 1 1 auto;
-    min-height: 44px;
-    border-color: var(--ios27-glass-border, var(--line));
-    border-radius: 13px;
-    background: var(--ios27-glass, color-mix(in srgb, var(--surface) 58%, transparent));
-  }
 }
 
 /* Tablet and desktop Profiles share styling; breakpoints below only
@@ -4999,14 +4852,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     font-size: 18px;
   }
 
-  .mobile-profiles-surface_subscriptions {
-    width: min(100%, 820px);
-    margin: 30px auto 0;
-  }
-
-  .mobile-profiles-surface_subscriptionList {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 900px) {
@@ -5047,14 +4892,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     font-size: 19px;
   }
 
-  .mobile-profiles-surface_subscriptions {
-    width: min(100%, 940px);
-    margin: 34px auto 0;
-  }
-
-  .mobile-profiles-surface_subscriptionList {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 900px) and (max-width: 960px) {
@@ -5077,8 +4914,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 @media (prefers-reduced-transparency: reduce) {
   .mobile-profiles-surface_header,
-  .mobile-profiles-surface_headerActions button,
-  .mobile-profiles-surface_subscriptionActions button {
+  .mobile-profiles-surface_headerActions button {
     background: var(--surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

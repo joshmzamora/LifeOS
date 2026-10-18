@@ -1,15 +1,80 @@
 "use client";
 
 import { Check, UserRound, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
+const PROFILE_FOCUSABLE = [
+  "button:not([disabled])",
+  "a[href]",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
 export function MobileProfilesSurface() {
   const { open, activeProfile, switching, selectProfile } = useMobileProfilesSurface();
+  const surfaceRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const surface = surfaceRef.current;
+    if (!surface) return;
+
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = Array.from(surface.querySelectorAll<HTMLElement>(PROFILE_FOCUSABLE));
+    const preferred = surface.querySelector<HTMLElement>('[data-active="true"]') ?? focusable[0] ?? surface;
+    preferred.focus({ preventScroll: true });
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        window.dispatchEvent(new Event("lifeos:close-profiles"));
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const items = Array.from(surface.querySelectorAll<HTMLElement>(PROFILE_FOCUSABLE));
+      if (items.length === 0) {
+        event.preventDefault();
+        surface.focus({ preventScroll: true });
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      const restore = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (restore?.isConnected) restore.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <section className={styles.surface} aria-labelledby="lifeos-profiles-title">
+    <section
+      ref={surfaceRef}
+      className={styles.surface}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lifeos-profiles-title"
+      tabIndex={-1}
+    >
       <header className={styles.header}>
         <div><span>LifeOS</span><h1 id="lifeos-profiles-title" className="lifeos-page-title">Profiles</h1></div>
         <div className={styles.headerActions}>

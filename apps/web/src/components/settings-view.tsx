@@ -58,7 +58,7 @@ export function SettingsView({
         <nav className={layoutStyles.sectionNav} aria-label="Settings sections">
           <a href="#todo-settings">
             <strong>To Do</strong>
-            <span>Lists + Track</span>
+            <span>Track visibility</span>
           </a>
           <a href="#appearance-settings">
             <strong>Appearance</strong>

@@ -117,7 +117,7 @@ export function RoommatesView() {
       {message ? <p className={styles.message} role="status">{message}</p> : null}
 
       {tab === "chores" ? (
-        <main className={styles.content} role="tabpanel">
+        <section className={styles.content} role="tabpanel">
           <ChoreBoard
             tasks={store.data.tasks}
             onCreateTask={createTask}
@@ -126,16 +126,16 @@ export function RoommatesView() {
             onEditTask={editTask}
             onDeleteTask={async (id) => { await store.deleteTask(id); }}
           />
-        </main>
+        </section>
       ) : (
-        <main className={`lifeos-panel ${styles.compare}`} role="tabpanel">
+        <section className={`lifeos-panel ${styles.compare}`} role="tabpanel">
           <div className={styles.compareIcon}><UsersRound aria-hidden="true" size={24} /></div>
           <div>
             <h2>Compare calendars</h2>
             <p>This opens automatically when you choose Calendars. If you closed it, reopen the comparison here.</p>
           </div>
           <button className="lifeos-action" type="button" onClick={openCompareCalendar}>Reopen Compare Calendar</button>
-        </main>
+        </section>
       )}
 
       {editingTask ? (

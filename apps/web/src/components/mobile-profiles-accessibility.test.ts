@@ -14,15 +14,28 @@ describe("mobile profiles accessibility", () => {
     expect(profilesCss).not.toContain(".mobile-profiles-surface_header h1 {");
   });
 
-  it("keeps Profiles focused on switching and leaves feed administration in Settings", () => {
+  it("is a real modal surface with focus entry, trapping, Escape close, and focus restoration", () => {
+    const component = read("./mobile-profiles-surface.tsx");
+    expect(component).toContain('role="dialog"');
+    expect(component).toContain('aria-modal="true"');
+    expect(component).toContain('event.key === "Escape"');
+    expect(component).toContain('event.key !== "Tab"');
+    expect(component).toContain('preferred.focus({ preventScroll: true })');
+    expect(component).toContain('restore.focus({ preventScroll: true })');
+  });
+
+  it("keeps Profiles focused on switching and removes retired feed administration code", () => {
     const component = read("./mobile-profiles-surface.tsx");
     const hook = read("../lib/hooks/use-mobile-profiles-surface.ts");
     const settings = read("./settings-view.tsx");
+    const classes = read("./lifeos-style-classes.ts");
     const css = read("../app/lifeos.css");
 
     expect(component).not.toContain("Calendar subscriptions");
-    expect(component).not.toContain("Copy link");
-    expect(hook).not.toContain("requestCalendarFeed(");
+    expect(hook).not.toContain("CalendarFeedStatus");
+    expect(hook).not.toContain("calendarFeedUrl");
+    expect(classes).not.toContain("mobile-profiles-surface_subscription");
+    expect(css).not.toContain(".mobile-profiles-surface_subscription");
     expect(settings).toContain("<CalendarFeedSettings />");
     expect(css).toContain(".mobile-profiles-surface_headerActions button {");
     expect(css).toContain("width: 44px;");

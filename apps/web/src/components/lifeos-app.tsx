@@ -200,7 +200,7 @@ export function LifeOSApp() {
       />
 
 
-      <section className="workspace">
+      <main className="workspace" aria-label="LifeOS workspace">
         {changeError && <div className="error-banner" role="alert">{changeError}</div>}
         {store.connection === "cached" && (
           <div className="connection-banner" role="status">
@@ -234,7 +234,7 @@ export function LifeOSApp() {
           onEditRoutine={openEditRoutine}
           onRunTrackedMutation={runTrackedMutation}
         />
-      </section>
+      </main>
 
 
 

@@ -6,8 +6,6 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 
 export type ProfileId = "josh" | "joel" | "arav";
-export interface CalendarFeedStatus { enabled: boolean; token?: string; profileLabel?: string; updatedAt?: string; }
-
 async function releaseLegacyPushSubscription(): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration();
@@ -50,12 +48,6 @@ function workspaceFor(profileId: ProfileId): string {
     profileLocalStorage().setItem(workspaceKey(profileId), created);
     return created;
   } catch { return crypto.randomUUID(); }
-}
-
-/** Retained for callers that already hold a status; feed administration lives in Settings. */
-export function calendarFeedUrl(status: CalendarFeedStatus | undefined): string | null {
-  if (!status?.enabled || !status.token || typeof window === "undefined") return null;
-  return `${window.location.origin}/calendar/${status.token}.ics`;
 }
 
 export function useMobileProfilesSurface() {
