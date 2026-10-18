@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   completedSetCount,
   formatGymDate,
@@ -23,6 +23,8 @@ interface GymHistoryViewProps {
   onUpdateHistory(workout: GymWorkoutLog): void;
   deletedWorkout: GymWorkoutLog | null;
   onRestoreDeleted(): void;
+  onExportGymBackup(): void;
+  onImportGymBackup(file: File): Promise<void>;
   finishedWorkoutId: string | null;
   onUndoFinish(): void;
 }
@@ -36,10 +38,14 @@ export function GymHistoryView({
   onUpdateHistory,
   deletedWorkout,
   onRestoreDeleted,
+  onExportGymBackup,
+  onImportGymBackup,
   finishedWorkoutId,
   onUndoFinish,
 }: GymHistoryViewProps) {
   const [editing, setEditing] = useState<GymWorkoutLog | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
   const updateDraftSet = (exerciseId: string, setId: string, patch: Partial<GymWorkoutLog["exercises"][number]["sets"][number]>) => {
     setEditing((current) => current ? {
       ...current,
@@ -62,7 +68,19 @@ export function GymHistoryView({
 
   return (
     <div className={styles.screen}>
-      {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts yet</strong></div>}
+      <div className="gym-recovery-tools">
+        <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel's session, open Joel's Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
+        <div className="gym-recovery-actions">
+          <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
+          <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void onImportGymBackup(file);
+            event.currentTarget.value = "";
+          }} />
+          <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>
+        </div>
+      </div>
+      {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts in this workspace yet</strong></div>}
       {deletedWorkout && (
         <div className="gym-undo-finish" role="status"><span>Workout deleted</span><button type="button" onClick={onRestoreDeleted}>Undo delete</button></div>
       )}
@@ -84,6 +102,12 @@ export function GymHistoryView({
                     <form className="gym-history-editor" onSubmit={(event) => {
                       event.preventDefault();
                       if (!editing.name.trim()) return;
+                      const invalid = editing.exercises.some((exercise) => exercise.sets.some((set) => set.completed
+                        && (set.cardio
+                          ? !set.cardio.durationSeconds || set.cardio.durationSeconds <= 0
+                          : !set.reps || set.reps <= 0 || set.weight === null || set.weight < 0)));
+                      if (invalid) { setEditError("Completed sets need a valid weight and reps, or a positive cardio duration."); return; }
+                      setEditError(null);
                       onUpdateHistory({ ...editing, name: editing.name.trim() });
                       setEditing(null);
                     }}>
@@ -99,6 +123,8 @@ export function GymHistoryView({
                                 <>
                                   <label>Minutes<input aria-label={`${exercise.name} set ${index + 1} minutes`} inputMode="decimal" value={set.cardio.durationSeconds == null ? "" : set.cardio.durationSeconds / 60} onChange={(event) => updateDraftCardio(exercise.id, set.id, { durationSeconds: (numberFromInput(event.target.value) ?? 0) * 60 })} /></label>
                                   <label>Km<input aria-label={`${exercise.name} set ${index + 1} distance`} inputMode="decimal" value={set.cardio.distanceKm ?? ""} onChange={(event) => updateDraftCardio(exercise.id, set.id, { distanceKm: numberFromInput(event.target.value) })} /></label>
+                                  <label>Incline %<input aria-label={`${exercise.name} set ${index + 1} incline`} inputMode="decimal" value={set.cardio.inclinePercent ?? ""} onChange={(event) => updateDraftCardio(exercise.id, set.id, { inclinePercent: numberFromInput(event.target.value) })} /></label>
+                                  <label>Calories<input aria-label={`${exercise.name} set ${index + 1} calories`} inputMode="numeric" value={set.cardio.calories ?? ""} onChange={(event) => updateDraftCardio(exercise.id, set.id, { calories: numberFromInput(event.target.value) })} /></label>
                                 </>
                               ) : (
                                 <>
@@ -111,6 +137,7 @@ export function GymHistoryView({
                           ))}
                         </section>
                       ))}
+                      {editError && <div role="alert" className="gym-session-warning">{editError}</div>}
                       <div className="gym-history-edit-actions">
                         <button type="button" onClick={() => setEditing(null)}>Cancel</button>
                         <button type="submit">Save changes</button>
@@ -124,7 +151,7 @@ export function GymHistoryView({
                           : `${setType(set) === "warmup" ? "W " : ""}${set.weight ?? 0} × ${set.reps ?? 0}`).join(" · ") || "—"}</span></div>
                       ))}
                       <div className={styles.historyActions}>
-                        <button type="button" onClick={() => { setEditing({ ...workout, exercises: workout.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, cardio: set.cardio ? { ...set.cardio } : undefined })) })) }); }}><Pencil size={15} aria-hidden="true" />Edit</button>
+                        <button type="button" onClick={() => { setEditError(null); setEditing({ ...workout, exercises: workout.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, cardio: set.cardio ? { ...set.cardio } : undefined })) })) }); }}><Pencil size={15} aria-hidden="true" />Edit</button>
                         <button type="button" onClick={() => onRepeatWorkout(workout)}><RotateCcw size={15} aria-hidden="true" />Repeat</button>
                         <button type="button" onClick={() => onDeleteHistory(workout.id)}><Trash2 size={15} aria-hidden="true" />Delete</button>
                       </div>
