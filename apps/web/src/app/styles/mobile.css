@@ -1051,11 +1051,11 @@
   }
 
   /* ---------------------------------------------------------------------- */
-  /* Embedded Tracker                                                            */
+  /* Embedded Tracker                                                       */
   /* ---------------------------------------------------------------------- */
 
-  .tracker-app--embedded .tracker-app--embedded,
-  .tracker-app--embedded .tracker-app--embedded .tracker-page {
+  .tracker-app--embedded,
+  .tracker-app--embedded .tracker-page {
     min-height: 0;
     width: 100%;
     padding: 0;
