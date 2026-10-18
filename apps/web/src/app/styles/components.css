@@ -5267,7 +5267,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   padding: 7px;
   transform: translate(-50%, -100%);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--surface-raised, var(--surface));
   box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
   color: var(--ink);
@@ -5277,14 +5277,14 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .lifeos-utd-shortcuts button {
   display: flex;
   min-width: 0;
-  min-height: 68px;
+  min-height: 56px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 4px;
+  gap: 4px;
+  padding: 7px 4px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -5294,6 +5294,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+.lifeos-utd-shortcuts[data-placement="below"] { transform: translate(-50%, 0); }
 .lifeos-utd-shortcuts button:active { background: var(--surface-raised, var(--surface)); }
 .lifeos-utd-shortcuts button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 @media (prefers-reduced-transparency: reduce) {
