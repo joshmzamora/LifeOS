@@ -3,7 +3,7 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useRef } from "react";
 import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
-import { loadGymState, type GymState } from "@/lib/gym/gym-model";
+import { isGymState, loadGymState, saveGymState, type GymState } from "@/lib/gym/gym-model";
 import { loadPreferences, normalizePreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
@@ -57,7 +57,14 @@ function currentPayload(namespace: PersonalStateNamespace): unknown {
 
 function hasPersistedLocalValue(namespace: PersonalStateNamespace): boolean {
   try {
-    return profileLocalStorage().getItem(STORAGE_KEYS[namespace]) !== null;
+    const raw = profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
+    if (raw === null) return false;
+    // An unreadable Gym snapshot must not be treated as an authoritative new
+    // default and pushed over the last valid workspace backup.
+    if (namespace === "gym") {
+      try { return isGymState(JSON.parse(raw)); } catch { return false; }
+    }
+    return true;
   } catch {
     return false;
   }
@@ -67,7 +74,7 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
   if (namespace === "gym") {
     const state = payload as Partial<GymState>;
-    if (state.version !== 1 || !Array.isArray(state.routines) || !Array.isArray(state.history) || !Array.isArray(state.bodyweight)) return null;
+    if (!isGymState(state)) return null;
     return payload as GymState;
   }
   if (namespace === "academics") {
@@ -140,7 +147,11 @@ function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boole
   const normalized = normalizedRemotePayload(namespace, payload);
   if (!normalized) return false;
   try {
-    profileLocalStorage().setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
+    if (namespace === "gym") {
+      if (!saveGymState(normalized as GymState)) return false;
+    } else {
+      profileLocalStorage().setItem(STORAGE_KEYS[namespace], JSON.stringify(normalized));
+    }
   } catch {
     return false;
   }
