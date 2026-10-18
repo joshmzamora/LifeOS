@@ -90,6 +90,38 @@ describe("To Do list workflows", () => {
     expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
   });
 
+  it("does not reopen the keyboard over a different list after an async task save", async () => {
+    let releaseSave: (() => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>(resolve => { releaseSave = resolve; }));
+    await render();
+    await fill('textarea[aria-label="Add task to Personal"]', "Keep this task");
+
+    await act(async () => {
+      host.querySelector('form[aria-label="Add tasks to Personal"]')!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(releaseSave).toBeDefined();
+
+    const course = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("PHYS 2325"))!;
+    await act(async () => course.click());
+    course.focus();
+    await act(async () => { releaseSave!(); await Promise.resolve(); });
+
+    expect(document.activeElement).toBe(course);
+    expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
+  });
+
+  it("names a task in its completion control for assistive technology", async () => {
+    await render([{
+      id: "qc", title: "Finish lab", completed: false, priority: "normal",
+      schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z",
+      updatedAt: "2026-10-05T12:00:00Z",
+    }]);
+    expect(host.querySelector('[data-lifeos-task-toggle="true"]')?.getAttribute("aria-label"))
+      .toBe("Mark Finish lab complete");
+  });
+
   it("returns from Track and focuses the same task composer on quick create", async () => {
     await render();
     await act(async () => window.dispatchEvent(new Event("lifeos:open-track")));
