@@ -2966,6 +2966,107 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 }
 
 
+
+/* Workout navigation, readable completion state, and compact cross-device controls. */
+.gym-session-overview {
+  width: 100%;
+  max-width: 960px;
+  display: grid;
+  gap: 9px;
+  margin: 0 auto 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: 14px;
+  background: var(--lifeos-panel-background);
+}
+.gym-session-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.gym-session-overview-copy { min-width: 0; display: grid; gap: 3px; }
+.gym-session-overview-copy strong { color: var(--ink); font-size: 14px; font-weight: 740; }
+.gym-session-overview-copy > span { color: var(--ink-soft); font-size: 12px; }
+.gym-session-next {
+  min-width: 0;
+  max-width: 46%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 710;
+  cursor: pointer;
+}
+.gym-session-next span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gym-session-next svg { flex: 0 0 auto; }
+.gym-session-next:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.gym-session-overview progress { width: 100%; height: 6px; overflow: hidden; border: 0; border-radius: 999px; background: var(--lifeos-segment-background); accent-color: var(--green); }
+.gym-session-overview progress::-webkit-progress-bar { border-radius: 999px; background: var(--lifeos-segment-background); }
+.gym-session-overview progress::-webkit-progress-value { border-radius: 999px; background: var(--green); }
+.gym-session-overview progress::-moz-progress-bar { border-radius: 999px; background: var(--green); }
+.gym-session-empty { max-width: 680px; margin: 18px auto 0; color: var(--ink-soft); font-size: 13px; text-align: center; }
+.gym-surface_exerciseCard { scroll-margin-top: calc(78px + env(safe-area-inset-top)); }
+.gym-surface_exerciseCard[data-finished="true"] .gym-surface_exerciseHeader > div > span {
+  background: color-mix(in srgb, var(--green) 18%, var(--surface));
+}
+.gym-routine-next {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+  color: var(--green);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 750;
+  vertical-align: middle;
+}
+.rcw-active-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--lifeos-panel-border);
+  border-radius: var(--lifeos-panel-radius);
+  background: var(--lifeos-panel-background);
+}
+.rcw-active-session > div { min-width: 0; display: grid; gap: 3px; }
+.rcw-active-session strong { overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.rcw-active-session span { color: var(--ink-soft); font-size: 12px; }
+.rcw-active-session button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 0 12px; border: 0; border-radius: 11px; background: var(--green); color: white; font-size: 13px; font-weight: 720; cursor: pointer; }
+
+@media (max-width: 720px) {
+  .gym-session-overview { padding: 10px 12px; gap: 8px; }
+  .gym-session-overview-head { align-items: stretch; flex-direction: column; gap: 7px; }
+  .gym-session-next { width: 100%; max-width: none; }
+  .gym-surface_setHeader, .gym-surface_setRow {
+    grid-template-columns: 36px minmax(52px, 1.15fr) minmax(45px, .8fr) minmax(42px, .7fr) 44px;
+    gap: 3px;
+  }
+  .gym-surface_setNumber { width: 36px; height: 44px; }
+  .gym-surface_completeSet { width: 44px; height: 44px; }
+  .gym-surface_quickSetTools button { min-height: 44px; }
+  .gym-surface_exerciseHeader > button { width: 44px; height: 44px; }
+  .gym-surface_exerciseCard { scroll-margin-top: calc(78px + env(safe-area-inset-top)); }
+  .rcw-active-session { align-items: stretch; flex-wrap: wrap; }
+  .rcw-active-session button { justify-content: center; }
+}
+@media (min-width: 1380px) {
+  .gym-app-polish_gymApp section[aria-label="Active workout"] .gym-surface_exerciseStack {
+    max-width: 1120px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .gym-app-polish_gymApp section[aria-label="Active workout"] .gym-session-overview,
+  .gym-app-polish_gymApp section[aria-label="Active workout"] .gym-surface_sessionMeta {
+    max-width: 1120px;
+  }
+}
+
 /* ===== ios-install-prompt component layout and states ===== */
 .ios-install-prompt_sheet {
   width: min(440px, calc(100% - 32px));
