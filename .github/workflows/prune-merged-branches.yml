@@ -1,6 +1,6 @@
-name: One-time archive and prune of stale LifeOS branches
+name: One-time final LifeOS branch cleanup
 
-# This runs only when this workflow file changes on main, not on normal app pushes.
+# Runs once after the reviewed cleanup PR merges. Not a recurrent branch pruner.
 on:
   push:
     branches: [main]
@@ -16,88 +16,129 @@ concurrency:
 
 jobs:
   cleanup:
-    if: github.repository == 'joshmzamora/LifeOS'
+    if: github.repository == 'joshmzamora/LifeOS' && github.event.head_commit.message == 'chore: prune final LifeOS branch leftovers'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout the complete repository history
+      - name: Checkout all historical refs
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Back up all refs before pruning old unowned branches
+      - name: Archive and delete only explicitly reviewed branch SHA pairs
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
-            --jq '.[] | select(.head.repo.full_name == "joshmzamora/LifeOS") | .head.ref' \
-            > "$RUNNER_TEMP/open-pr-branches.txt"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" \
-            --jq '.[] | select(.protected) | .name' \
-            > "$RUNNER_TEMP/protected-branches.txt"
 
-          cutoff=$(date -u -d '14 days ago' +%s)
-          candidate_file="$RUNNER_TEMP/stale-branches.tsv"
-          : > "$candidate_file"
-          while IFS= read -r name; do
-            case "$name" in
-              main|clean-main|legacy/main|HEAD) continue ;;
-            esac
-            if grep -Fqx -- "$name" "$RUNNER_TEMP/open-pr-branches.txt" || \
-               grep -Fqx -- "$name" "$RUNNER_TEMP/protected-branches.txt"; then
-              continue
-            fi
-            sha=$(git rev-parse "refs/remotes/origin/$name")
-            committed=$(git show -s --format=%ct "$sha")
-            if (( committed >= cutoff )); then
-              continue
-            fi
-            printf '%s\t%s\n' "$name" "$sha" >> "$candidate_file"
-          done < <(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin)
+          # Exact targets captured during the October 18 review. Nothing else can
+          # become eligible just because it ages.
+          cat > "$RUNNER_TEMP/targets.txt" <<'BRANCHES'
+          agent/automatic-pr-collision-preflight 65cfaf3915f26e5d63952a14234679e185b5a3ff
+          agent/cross-chat-source-of-truth d0ca0f162d30f29e947dea7e2c096e3d62db6a7a
+          agent/dead-calendar-overlay-prune 561c844de8be830cf915f849e798eb55d6cee418
+          agent/gym-routine-persistence-no-rest-timer 67fcf412b50a912c35cd19ba694fae1f4eede4c3
+          agent/mobile-desktop-utd-shortcuts-accessibility 5e8eadacaec775648daa0423b77d7ec014481925
+          agent/mobile-shell-polish-20261018 b18df94c8345ad642586012e8361cedb1445f89e
+          agent/pwa-only-retire-owned-caches 0e198f92474047ed78549daaf080b7fcdba3360f
+          agent/todo-contextual-quick-create e71217663c2d3759d5497aebee492be4834c42bb
+          agent/utd-single-tap-shortcuts 490d06b941f155ea067472d1abff3080fcc69261
+          chore/archive-stale-branches-20261018 826bb5cbd5758565eddda85c70cbfa02de8a36c2
+          chore/prune-stale-merged-branches-20261018 61bd45008fdedc60e8883dfb6e315970e8c685e3
+          cleanup/pass-6-current-main 491354e9506842d43925a6b22c5ca3dc436d9bd6
+          cleanup/pass-6b 83d7d225b1aa114ccadf68d8cab1c3a1e3c582ef
+          cleanup/pass-6 39f26bb7778c978fbf52613e6a0d3b857745225c
+          cleanup/unified-ui-2026-10-08 25e5b4cc3e1a41a6112d47e197853152e9925a02
+          feat/gym-desktop-mobile-joel-experience 5a244ed3fb8c9e10869a18e12f72cc427baf6e84
+          feat/gym-history-progress-sync-safety 50a9d4ceb29642a3e1623a7d17ce6edb3987ca3a
+          feat/mobile-todo-document-dropdowns-20261014 897764c092cd454ad72c267a5376649ff40ed918
+          fix/gym-reliability-logging-audit 021c4c84887455e697a58e31abfee618ec99d0b1
+          fix/gym-session-recovery-no-rest-comprehensive 9a3e8f5460a24efdb1b9186e8ad5fb7d65002149
+          BRANCHES
 
-          count=$(wc -l < "$candidate_file" | tr -d ' ')
-          echo "Old, unowned branch candidates: $count"
-          if (( count == 0 )); then
-            echo 'No stale branches qualify for this pass.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          check_ownership() {
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+              --jq '.[] | select(.head.repo.full_name == "joshmzamora/LifeOS") | .head.ref' \
+              > "$RUNNER_TEMP/open.txt"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" \
+              --jq '.[] | select(.protected) | .name' \
+              > "$RUNNER_TEMP/protected.txt"
+            while read -r name expected; do
+              case "$name" in
+                main|clean-main|legacy/main|agent/ui-secondary-polish)
+                  echo "Refusing to remove reserved branch $name" >&2; exit 1 ;;
+              esac
+              if grep -Fqx -- "$name" "$RUNNER_TEMP/open.txt" ||
+                 grep -Fqx -- "$name" "$RUNNER_TEMP/protected.txt"; then
+                echo "Refusing to remove active or protected branch $name" >&2
+                exit 1
+              fi
+              current=$(git ls-remote --heads origin "refs/heads/$name" | cut -f1)
+              if [[ "$current" != "$expected" ]]; then
+                echo "Ref changed or disappeared for $name; refusing bulk deletion" >&2
+                exit 1
+              fi
+            done < "$RUNNER_TEMP/targets.txt"
+          }
+
+          if [[ $(wc -l < "$RUNNER_TEMP/targets.txt") -ne 20 ]]; then
+            echo "Unexpected target count; aborting" >&2; exit 1
           fi
-          if (( count > 100 )); then
-            echo "Refusing to delete an unexpectedly large batch of $count branches." >&2
-            exit 1
-          fi
+          check_ownership
 
-          # A full git bundle includes the unmerged histories and exact old refs.
-          # Publish and verify its private release asset BEFORE deleting anything.
-          archive="lifeos-branch-recovery-$GITHUB_RUN_ID.bundle"
+          # Full private repo bundle contains all refs and unmerged old histories.
+          # No branch is deleted unless a recoverable archive is published first.
+          archive="lifeos-final-branch-recovery-$GITHUB_RUN_ID.bundle"
           git bundle create "$RUNNER_TEMP/$archive" --all
           git bundle verify "$RUNNER_TEMP/$archive"
-          tag="branch-recovery-$GITHUB_RUN_ID"
+          tag="branch-recovery-final-$GITHUB_RUN_ID"
           gh release create "$tag" "$RUNNER_TEMP/$archive" \
             --target "$GITHUB_SHA" \
-            --title "LifeOS branch recovery before stale-branch cleanup" \
-            --notes "Private full git bundle of all branches and tags before the 14-day branch cleanup. Download the .bundle, then run 'git bundle list-heads FILE.bundle' to locate and restore any deleted branch by SHA. Canonical main, clean-main, legacy/main, protected branches, and all open-PR branches are excluded from deletion." \
+            --title "LifeOS final branch-prune recovery" \
+            --notes "Full private git bundle of refs before final 20-branch pruning. Restore from this asset with git bundle list-heads and fetch as needed. main, clean-main, legacy/main and active UI PR #544 are preserved." \
             --prerelease
-          gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$archive"
+          gh release view "$tag" --json assets --jq '.assets[].name' |
+            grep -Fxq "$archive"
+
+          # Re-check after the potentially lengthy bundle/upload.
+          check_ownership
 
           deleted=0
           failed=0
-          while IFS=$'\t' read -r name sha; do
-            # Force-with-lease prevents deletion if another agent changed the tip.
-            if git push --force-with-lease="refs/heads/$name:$sha" \
+          while read -r name expected; do
+            if git push --force-with-lease="refs/heads/$name:$expected" \
               origin ":refs/heads/$name"; then
-              (( deleted += 1 ))
+              ((deleted+=1))
             else
-              echo "Could not delete $name (possibly updated, protected or concurrent)" >&2
-              (( failed += 1 ))
+              echo "Couldn't delete $name (possibly moved since audit)" >&2
+              ((failed+=1))
             fi
-          done < "$candidate_file"
+          done < "$RUNNER_TEMP/targets.txt"
+
+          # This cleanup PR's own branch is unnecessary after merge. Only prune
+          # if the exact head belongs to a successfully merged PR targeting main.
+          own_branch=chore/final-branch-prune-20261018
+          own_sha=$(git ls-remote --heads origin "refs/heads/$own_branch" | cut -f1)
+          merged_sha=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/pulls?state=closed&head=joshmzamora:$own_branch&per_page=100" \
+            --jq '.[] | select(.merged_at != null and .base.ref == "main") | .head.sha' | head -n 1)
+          if [[ -n "$own_sha" && "$own_sha" == "$merged_sha" ]] &&
+             ! grep -Fqx -- "$own_branch" "$RUNNER_TEMP/protected.txt"; then
+            if git push --force-with-lease="refs/heads/$own_branch:$own_sha" \
+              origin ":refs/heads/$own_branch"; then
+              ((deleted+=1))
+            else
+              ((failed+=1))
+            fi
+          else
+            echo "Cleanup PR branch was not verified as merged; preserving it."
+          fi
+
           {
-            echo "### Guarded LifeOS branch cleanup"
-            echo "Recovery bundle: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
-            echo "Candidates (older than 14 days, not protected or open-PR): $count"
-            echo "Deleted: $deleted; failed/skipped: $failed"
-            echo 'Recent, protected, open-PR, main, clean-main, and legacy/main branches were retained.'
+            echo "### LifeOS final branch cleanup"
+            echo "Private recovery: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
+            echo "Deleted: $deleted; failed: $failed"
+            echo "Preserved main, clean-main, legacy/main and PR #544 branch."
           } >> "$GITHUB_STEP_SUMMARY"
-          if (( failed > 0 )); then exit 1; fi
+          ((failed == 0))
