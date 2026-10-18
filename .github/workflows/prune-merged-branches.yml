@@ -1,12 +1,10 @@
-name: One-time stale merged branch cleanup
+name: One-time archive and prune of stale LifeOS branches
 
-# Runs only when this workflow file lands on main; not on each future commit.
+# This runs only when this workflow file changes on main, not on normal app pushes.
 on:
   push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/prune-merged-branches.yml
+    branches: [main]
+    paths: [.github/workflows/prune-merged-branches.yml]
 
 permissions:
   contents: write
@@ -20,79 +18,86 @@ jobs:
   cleanup:
     if: github.repository == 'joshmzamora/LifeOS'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Remove only stale merged PR branches with unchanged tips
-        uses: actions/github-script@v7
+      - name: Checkout the complete repository history
+        uses: actions/checkout@v4
         with:
-          script: |
-            const { owner, repo } = context.repo;
-            const fullName = owner + '/' + repo;
-            const preserved = new Set(['main', 'clean-main', 'legacy/main']);
-            const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-            const closed = await github.paginate(github.rest.pulls.list, {
-              owner, repo, state: 'closed', per_page: 100,
-            });
-            const open = await github.paginate(github.rest.pulls.list, {
-              owner, repo, state: 'open', per_page: 100,
-            });
-            const branches = await github.paginate(github.rest.repos.listBranches, {
-              owner, repo, per_page: 100,
-            });
-            const active = new Set(open
-              .filter(pr => pr.head.repo?.full_name === fullName)
-              .map(pr => pr.head.ref));
+          fetch-depth: 0
+      - name: Back up all refs before pruning old unowned branches
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == "joshmzamora/LifeOS") | .head.ref' \
+            > "$RUNNER_TEMP/open-pr-branches.txt"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" \
+            --jq '.[] | select(.protected) | .name' \
+            > "$RUNNER_TEMP/protected-branches.txt"
 
-            // A previously merged PR does not license deleting a reused branch.
-            const newestPr = new Map();
-            for (const pr of [...closed, ...open]) {
-              if (pr.head.repo?.full_name !== fullName || !pr.head.ref) continue;
-              const previous = newestPr.get(pr.head.ref);
-              if (!previous || Date.parse(pr.created_at) > Date.parse(previous.created_at)) {
-                newestPr.set(pr.head.ref, pr);
-              }
-            }
+          cutoff=$(date -u -d '14 days ago' +%s)
+          candidate_file="$RUNNER_TEMP/stale-branches.tsv"
+          : > "$candidate_file"
+          while IFS= read -r name; do
+            case "$name" in
+              main|clean-main|legacy/main|HEAD) continue ;;
+            esac
+            if grep -Fqx -- "$name" "$RUNNER_TEMP/open-pr-branches.txt" || \
+               grep -Fqx -- "$name" "$RUNNER_TEMP/protected-branches.txt"; then
+              continue
+            fi
+            sha=$(git rev-parse "refs/remotes/origin/$name")
+            committed=$(git show -s --format=%ct "$sha")
+            if (( committed >= cutoff )); then
+              continue
+            fi
+            printf '%s\t%s\n' "$name" "$sha" >> "$candidate_file"
+          done < <(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin)
 
-            const removed = [];
-            const skipped = [];
-            const failed = [];
-            for (const branch of branches) {
-              const pr = newestPr.get(branch.name);
-              if (preserved.has(branch.name) || branch.protected || active.has(branch.name) ||
-                  !pr || !pr.merged_at || Date.parse(pr.merged_at) > cutoff ||
-                  !['main', 'clean-main'].includes(pr.base.ref) ||
-                  pr.head.sha !== branch.commit.sha) {
-                skipped.push(branch.name);
-                continue;
-              }
-              try {
-                // Check the current ref before deleting, in case another agent moved it.
-                const live = await github.rest.git.getRef({
-                  owner, repo, ref: 'heads/' + branch.name,
-                });
-                if (live.data.object.sha !== branch.commit.sha) {
-                  skipped.push(branch.name);
-                  continue;
-                }
-                await github.rest.git.deleteRef({
-                  owner, repo, ref: 'heads/' + branch.name,
-                });
-                removed.push(branch.name);
-              } catch (error) {
-                failed.push(branch.name + ': ' + error.message);
-              }
-            }
+          count=$(wc -l < "$candidate_file" | tr -d ' ')
+          echo "Old, unowned branch candidates: $count"
+          if (( count == 0 )); then
+            echo 'No stale branches qualify for this pass.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if (( count > 100 )); then
+            echo "Refusing to delete an unexpectedly large batch of $count branches." >&2
+            exit 1
+          fi
 
-            core.info('Before: ' + branches.length + '; deleted: ' + removed.length +
-                      '; retained: ' + skipped.length + '; errors: ' + failed.length);
-            core.info('Deleted: ' + (removed.join(', ') || '(none)'));
-            await core.summary
-              .addHeading('Merged branch cleanup')
-              .addRaw('Before: ' + branches.length + '; deleted: ' + removed.length +
-                      '; retained: ' + skipped.length + '; errors: ' + failed.length)
-              .addBreak()
-              .addRaw('Only unchanged branch tips associated with a merged PR older than 48 hours were deleted. Default, recovery, staging, protected, and active-PR branches were kept.')
-              .addBreak()
-              .addRaw('Deleted: ' + (removed.join(', ') || '(none)'))
-              .write();
-            if (failed.length) core.setFailed(failed.join('; '));
+          # A full git bundle includes the unmerged histories and exact old refs.
+          # Publish and verify its private release asset BEFORE deleting anything.
+          archive="lifeos-branch-recovery-$GITHUB_RUN_ID.bundle"
+          git bundle create "$RUNNER_TEMP/$archive" --all
+          git bundle verify "$RUNNER_TEMP/$archive"
+          tag="branch-recovery-$GITHUB_RUN_ID"
+          gh release create "$tag" "$RUNNER_TEMP/$archive" \
+            --target "$GITHUB_SHA" \
+            --title "LifeOS branch recovery before stale-branch cleanup" \
+            --notes "Private full git bundle of all branches and tags before the 14-day branch cleanup. Download the .bundle, then run 'git bundle list-heads FILE.bundle' to locate and restore any deleted branch by SHA. Canonical main, clean-main, legacy/main, protected branches, and all open-PR branches are excluded from deletion." \
+            --prerelease
+          gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$archive"
+
+          deleted=0
+          failed=0
+          while IFS=$'\t' read -r name sha; do
+            # Force-with-lease prevents deletion if another agent changed the tip.
+            if git push --force-with-lease="refs/heads/$name:$sha" \
+              origin ":refs/heads/$name"; then
+              (( deleted += 1 ))
+            else
+              echo "Could not delete $name (possibly updated, protected or concurrent)" >&2
+              (( failed += 1 ))
+            fi
+          done < "$candidate_file"
+          {
+            echo "### Guarded LifeOS branch cleanup"
+            echo "Recovery bundle: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
+            echo "Candidates (older than 14 days, not protected or open-PR): $count"
+            echo "Deleted: $deleted; failed/skipped: $failed"
+            echo 'Recent, protected, open-PR, main, clean-main, and legacy/main branches were retained.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if (( failed > 0 )); then exit 1; fi
