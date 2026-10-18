@@ -154,6 +154,35 @@ describe("primary navigation", () => {
     } finally { nav.cleanup(); }
   });
 
+  it("focuses keyboard shortcuts, supports arrow keys, and returns focus on Escape", () => {
+    const nav = mountNav(vi.fn(), vi.fn());
+    try {
+      const utd = nav.button("utd");
+      act(() => utd.focus());
+      act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
+      const shortcuts = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
+      const buttons = Array.from(shortcuts?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+      expect(buttons).toHaveLength(3);
+      expect(document.activeElement).toBe(buttons[0]);
+      act(() => buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(buttons[1]);
+      act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+      expect(document.activeElement).toBe(utd);
+    } finally { nav.cleanup(); }
+  });
+
+  it("closes UTD shortcuts when a primary tab is selected", () => {
+    const nav = mountNav(vi.fn(), vi.fn());
+    try {
+      const utd = nav.button("utd");
+      act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
+      expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
+      act(() => nav.button("todo").click());
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+    } finally { nav.cleanup(); }
+  });
+
   it("cancels the long press during scrolling and dismisses its menu with Escape", () => {
     vi.useFakeTimers();
     const nav = mountNav(vi.fn(), vi.fn());

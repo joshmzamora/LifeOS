@@ -50,6 +50,8 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
   const utdPressOrigin = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const longPressOpened = useRef(false);
   const lastUtdTapAt = useRef(0);
+  const focusUtdShortcutOnOpen = useRef(false);
+  const utdShortcutTrigger = useRef<HTMLButtonElement | null>(null);
 
   function clearUtdPress() {
     if (utdPressTimer.current !== null) clearTimeout(utdPressTimer.current);
@@ -57,7 +59,9 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     utdPressOrigin.current = null;
   }
 
-  function openUtdShortcuts(button: HTMLButtonElement) {
+  function openUtdShortcuts(button: HTMLButtonElement, keyboard = false) {
+    focusUtdShortcutOnOpen.current = keyboard;
+    utdShortcutTrigger.current = button;
     preloadLifeOSView("utd");
     playHaptic("confirm");
     const rect = button.getBoundingClientRect();
@@ -70,12 +74,19 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
 
   useEffect(() => {
     if (!utdMenuAnchor) return;
+    if (focusUtdShortcutOnOpen.current) {
+      focusUtdShortcutOnOpen.current = false;
+      document.getElementById(menuId)?.querySelector<HTMLButtonElement>("button")?.focus();
+    }
     const dismiss = (event: PointerEvent) => {
       if (event.target instanceof Element && (event.target.closest(".lifeos-utd-shortcuts") || event.target.closest('button[data-view="utd"]'))) return;
       setUtdMenuAnchor(null);
     };
     const dismissKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setUtdMenuAnchor(null);
+      if (event.key !== "Escape") return;
+      const focusWasInMenu = document.activeElement?.closest?.(".lifeos-utd-shortcuts");
+      setUtdMenuAnchor(null);
+      if (focusWasInMenu) utdShortcutTrigger.current?.focus();
     };
     document.addEventListener("pointerdown", dismiss);
     window.addEventListener("keydown", dismissKey);
@@ -83,7 +94,12 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
       document.removeEventListener("pointerdown", dismiss);
       window.removeEventListener("keydown", dismissKey);
     };
-  }, [utdMenuAnchor]);
+  }, [menuId, utdMenuAnchor]);
+
+  function changeView(view: AppView) {
+    setUtdMenuAnchor(null);
+    onChange(view);
+  }
 
   function chooseUtdShortcut(section: UtdSection) {
     setUtdMenuAnchor(null);
@@ -156,7 +172,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
           lastUtdTapAt.current = 0;
         }
         playHaptic("selection");
-        onChange(origin.view);
+        changeView(origin.view);
       }
       return;
     }
@@ -167,7 +183,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     if (!next) return;
     suppressClick.current = true;
     playHaptic("selection");
-    onChange(next.id);
+    changeView(next.id);
     // A swipe can synthesize a click on the originally touched tab in iOS Safari.
     window.setTimeout(() => { suppressClick.current = false; }, 350);
   }
@@ -193,7 +209,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     if (index < 0 || !target) return;
     if (target.dataset.view === "utd" && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
       event.preventDefault();
-      openUtdShortcuts(target);
+      openUtdShortcuts(target, true);
       return;
     }
     let next: number;
@@ -252,7 +268,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
             onPointerEnter={() => preloadLifeOSView(item.id)}
             onFocus={() => preloadLifeOSView(item.id)}
             onTouchStart={() => preloadLifeOSView(item.id)}
-            onClick={() => onChange(item.id)}
+            onClick={() => changeView(item.id)}
           >
             <span className={styles.selection} aria-hidden="true" />
             <span className={styles.glyph} aria-hidden="true">
@@ -270,6 +286,14 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
           role="group"
           aria-label="UTD quick sections"
           style={{ left: utdMenuAnchor.left, top: utdMenuAnchor.top }}
+          onKeyDown={event => {
+            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+            const index = buttons.indexOf(event.target as HTMLButtonElement);
+            if (index < 0) return;
+            event.preventDefault();
+            buttons[(index + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length].focus();
+          }}
         >
           {([
             { id: "gym", label: "Gym", icon: Dumbbell },
