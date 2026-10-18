@@ -34,6 +34,13 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - Prefer actual meal stations before condiments, compact rows and readable period/filter controls. Keep the official menu link as fallback.
 - External UTD data are informational and can fail independently. NetID-only tools remain links, not scraped authenticated data.
 
+## Gym session experience
+
+- Gym is a shared component across Josh, Joel and Arav profile workspaces; workout state and routines remain scoped to the selected profile, with no cross-profile copying.
+- In the UTD Gym view, an active session is shown before routine cards, with completed and total sets and a clear Resume action. All routine entry buttons resume the existing session rather than implying they will replace it.
+- A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, copying previous sets and rest controls keep their existing behavior.
+- On phones, set-completion and quick-adjust controls have touch-sized hit targets, and keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
+
 ## Mobile PWA startup and offline
 
 - Service worker handles shell/static caching and offline fallback; it must not register push-delivery listeners.

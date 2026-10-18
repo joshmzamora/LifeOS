@@ -3,7 +3,7 @@
 import { ArrowUpRight, ChevronRight, Dumbbell, ExternalLink, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, loadGymState, type GymState } from "@/lib/gym/gym-model";
+import { allGymExercises, completedSetCount, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
@@ -48,6 +48,8 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
   const library = useMemo(() => allGymExercises(gymState), [gymState]);
   const recommendation = useMemo(() => recommendNextGymRoutine(gymState), [gymState]);
   const activeWorkout = gymState.activeWorkout;
+  const completed = activeWorkout ? completedSetCount(activeWorkout) : 0;
+  const total = activeWorkout?.exercises.reduce((count, exercise) => count + exercise.sets.length, 0) ?? 0;
   const splitIsUpperLower = ["upper-a", "lower-a", "upper-b", "lower-b"]
     .every((id) => gymState.routines.some((routine) => routine.id === id));
 
@@ -68,11 +70,21 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
           <span>{rcw?.hoursToday ?? "Hours unavailable"}</span>
         </div>
         <div className="rcw-summary-actions">
-          <button type="button" onClick={() => openWorkoutLog()}><Dumbbell size={15} aria-hidden /> Workout log</button>
+          <button type="button" onClick={() => openWorkoutLog()}><Dumbbell size={15} aria-hidden /> {activeWorkout ? "Resume workout" : "Workout log"}</button>
           <a href={RCW_FACILITIES_URL} target="_blank" rel="noreferrer">Facility details <ArrowUpRight size={14} aria-hidden /></a>
           <a href={UREC_URL} target="_blank" rel="noreferrer">Official hours <ExternalLink size={13} aria-hidden /></a>
         </div>
       </section>
+
+      {activeWorkout && (
+        <section className="rcw-active-session" aria-label="Current workout">
+          <div>
+            <strong>{activeWorkout.name}</strong>
+            <span>In progress · {completed} of {total} sets completed</span>
+          </div>
+          <button type="button" onClick={() => openWorkoutLog()}>Resume <ChevronRight size={16} aria-hidden /></button>
+        </section>
+      )}
 
       <section className="rcw-plans-section">
         <div className="utd-campus-section-heading">
@@ -97,7 +109,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
                 {exercises.slice(0, 4).map((exercise) => <span key={exercise?.id}>{exercise?.name}</span>)}
                 {exercises.length > 4 && <span>+{exercises.length - 4} more</span>}
               </div>
-              <button type="button" onClick={() => openWorkoutLog(routine.id)}>{activeWorkout ? "Open log" : isNext ? "Start next" : "Start"} <ChevronRight size={15} aria-hidden /></button>
+              <button type="button" onClick={() => openWorkoutLog(routine.id)}>{activeWorkout ? "Resume workout" : isNext ? "Start next" : "Start"} <ChevronRight size={15} aria-hidden /></button>
             </article>;
           })}
         </div>
