@@ -23,7 +23,6 @@ export function MobileProfilesSurface() {
     if (!open) return;
     const surface = surfaceRef.current;
     if (!surface) return;
-    const focusRoot: HTMLElement = surface;
     const dialogSurface: HTMLElement = surface;
 
     restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
