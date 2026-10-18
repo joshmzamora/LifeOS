@@ -17,7 +17,7 @@ describe("mobile navigation safe-area sizing", () => {
   });
 
   it("uses compact More destinations with readable supporting labels", () => {
-    const css = read("../app/styles/mobile.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain("html body .workspace .unified-more-list > button {");
     expect(css).toContain("min-height: 60px;");
     expect(css).toContain("html body .workspace .unified-more-list > button small {");
