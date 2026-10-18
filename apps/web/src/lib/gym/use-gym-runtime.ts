@@ -15,6 +15,7 @@ import {
   type ActiveGymWorkout,
   type GymState,
 } from "@/lib/gym/gym-model";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   saveNativeGymPrefs,
   type NativeGymPrefs,
@@ -47,23 +48,6 @@ interface UseGymRuntimeInput {
   setView: Dispatch<SetStateAction<GymView>>;
 }
 
-async function showRestNotification(): Promise<void> {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
-  try {
-    if ("serviceWorker" in navigator) {
-      const registration = await navigator.serviceWorker.ready;
-      await registration.showNotification("Rest complete", {
-        body: "Next set.",
-        tag: "lifeos-gym-rest",
-      });
-      return;
-    }
-    new Notification("Rest complete", { body: "Next set." });
-  } catch {
-    // Vibration and the in-app timer still provide feedback.
-  }
-}
-
 export function useGymRuntime({
   state,
   prefs,
@@ -75,14 +59,30 @@ export function useGymRuntime({
 }: UseGymRuntimeInput) {
   const [clock, setClock] = useState(() => Date.now());
   const [atGym, setAtGym] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const notifiedRestEnd = useRef<number | null>(null);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
   useEffect(() => {
-    saveGymState(state);
-    window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
+    const saved = saveGymState(state);
+    setSaveFailed(!saved);
+    if (saved) window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
   }, [state]);
+
+  // Personal-state sync already hydrates gym snapshots from the workspace
+  // Durable Object. Keep this mounted workout surface aligned with that
+  // hydration instead of writing a stale in-memory snapshot back to storage.
+  useEffect(() => {
+    const onApplied = (event: Event) => {
+      const detail = (event as CustomEvent<{ namespace?: string }>).detail;
+      if (detail?.namespace !== "gym") return;
+      const hydrated = loadGymState();
+      setState((current) => JSON.stringify(current) === JSON.stringify(hydrated) ? current : hydrated);
+    };
+    window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
+    return () => window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
+  }, [setState]);
 
   useEffect(() => {
     saveNativeGymPrefs(prefs);
@@ -117,19 +117,28 @@ export function useGymRuntime({
   }, [setOpen, setState, setView]);
 
   useEffect(() => {
-    const restEndsAt = active?.restEndsAt;
-    if (!restEndsAt) return;
-    const timer = window.setInterval(() => setClock(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
-  }, [active?.restEndsAt]);
+    if (!open || !active) return;
+    setClock(Date.now());
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setClock(Date.now());
+    }, 1_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") setClock(Date.now());
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [open, active?.id]);
 
   useEffect(() => {
     const restEndsAt = active?.restEndsAt;
     if (!restEndsAt || restEndsAt > clock || notifiedRestEnd.current === restEndsAt) return;
     notifiedRestEnd.current = restEndsAt;
     navigator.vibrate?.([140, 60, 140]);
-    if (prefs.restAlerts) void showRestNotification();
-  }, [active?.restEndsAt, clock, prefs.restAlerts]);
+    // Rest feedback stays in-app; no OS notification permission prompts.
+  }, [active?.restEndsAt, clock]);
 
   useEffect(() => {
     const releaseWakeLock = async () => {
@@ -208,5 +217,5 @@ export function useGymRuntime({
     };
   }, [locationAutoOpenEnabled, setOpen, setView, state.location]);
 
-  return { clock, atGym, setAtGym, refreshClock: () => setClock(Date.now()) };
+  return { clock, atGym, setAtGym, saveFailed, refreshClock: () => setClock(Date.now()) };
 }
