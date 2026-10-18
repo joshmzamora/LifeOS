@@ -20,6 +20,8 @@ import {
   exerciseRecords,
   latestExercisePerformance,
   loadGymState,
+  mergeGymStates,
+  isGymState,
   workoutsInLastDays,
   isCardioExerciseDefinition,
   type ActiveGymWorkout,
@@ -34,6 +36,10 @@ import {
 import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
+import { gymPendingSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
 import { GymExercisePicker } from "@/components/gym-overlays";
 import {
@@ -87,6 +93,9 @@ export function GymSurface({
   const [justFinished, setJustFinished] = useState<GymWorkoutLog | null>(null);
   const [deletedWorkout, setDeletedWorkout] = useState<GymWorkoutLog | null>(null);
   const [syncConflict, setSyncConflict] = useState(false);
+  const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number } | null>(null);
   const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
@@ -109,14 +118,68 @@ export function GymSurface({
   const records = useMemo(() => exerciseRecords(state.history), [state.history]);
   const recentSeven = useMemo(() => workoutsInLastDays(state.history, 7), [state.history]);
   const recentThirty = useMemo(() => workoutsInLastDays(state.history, 30), [state.history]);
-  const restRemaining = active?.restEndsAt ? Math.max(0, Math.ceil((active.restEndsAt - clock) / 1_000)) : 0;
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {
     const onConflict = () => setSyncConflict(true);
+    const onApplied = (event: Event) => {
+      if ((event as CustomEvent<{ namespace?: string }>).detail?.namespace !== "gym") return;
+      void gymPendingSync().then((pending) => { if (!pending) setSyncConflict(false); });
+    };
     window.addEventListener("lifeos:gym-sync-conflict", onConflict);
-    return () => window.removeEventListener("lifeos:gym-sync-conflict", onConflict);
+    window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
+    void gymPendingSync().then(setSyncConflict).catch(() => undefined);
+    return () => {
+      window.removeEventListener("lifeos:gym-sync-conflict", onConflict);
+      window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
+    };
   }, []);
+
+  const recoverCloudHistory = async () => {
+    setRecovering(true);
+    setRecoveryStatus(null);
+    try {
+      const before = JSON.stringify(state);
+      const result = await resolveGymSyncConflict();
+      if (result.applied && JSON.stringify(loadGymState()) === before) {
+        setState(result.state);
+        setSyncConflict(false);
+        setRecoveryStatus("Workout histories have been safely merged and synced.");
+      } else {
+        setRecoveryStatus("Your recent edits are preserved. Close and reopen Gym to review the latest state, then retry if needed.");
+      }
+    } catch (error) {
+      setRecoveryStatus(error instanceof Error ? error.message : "Gym sync recovery failed.");
+    } finally { setRecovering(false); }
+  };
+
+  const exportGymBackup = () => {
+    const profileId = resolvePersonalProfile(profileLocalStorage())?.id ?? "none";
+    const backup = JSON.stringify({ format: "lifeos-gym-backup-v1", profileId, state }, null, 2);
+    const url = URL.createObjectURL(new Blob([backup], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `lifeos-${profileId}-gym-backup.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2_000);
+  };
+
+  const importGymBackup = async (file: File) => {
+    try {
+      const data = JSON.parse(await file.text()) as { format?: unknown; profileId?: unknown; state?: unknown };
+      const profileId = resolvePersonalProfile(profileLocalStorage())?.id ?? "none";
+      if (data.format !== "lifeos-gym-backup-v1" || data.profileId !== profileId || !isGymState(data.state)) {
+        setRecoveryStatus("Backup doesn't match the selected profile. Switch to Joel before importing Joel's workouts.");
+        return;
+      }
+      if (!window.confirm(`Recover ${profileId}'s sessions from this backup? Existing workouts will be kept.`)) return;
+      setState((current) => mergeGymStates(current, data.state as GymState));
+      setRecoveryStatus("Backup imported without replacing existing workouts. New sessions will sync when connected.");
+      setView("history");
+    } catch {
+      setRecoveryStatus("Couldn't read the backup. No workout was changed.");
+    }
+  };
 
   useEffect(() => {
     if (!prToast) return;
@@ -276,8 +339,6 @@ export function GymSurface({
       setSessionWarning("Enter reps before completing this set.");
       return;
     }
-    const group = exercise.supersetGroup;
-    const hasLaterSupersetExercise = Boolean(group && active.exercises.slice(exerciseIndex + 1).some((item) => item.supersetGroup === group));
     const message = historicalPr(exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
 
     updateActive((workout) => ({
@@ -291,7 +352,7 @@ export function GymSurface({
           completed: true,
         } : set),
       }),
-      restEndsAt: hasLaterSupersetExercise ? workout.restEndsAt : Date.now() + workout.restSeconds * 1_000,
+      restEndsAt: undefined, // Rest timers are retired.
     }));
     setSessionWarning(null);
     refreshClock();
@@ -671,10 +732,15 @@ export function GymSurface({
         active={active}
         state={state}
         clock={clock}
-        restRemaining={restRemaining}
         prToast={prToast}
         warning={syncConflict ? "Workout sync conflict: another device has newer changes. This device's edits are saved locally but not yet uploaded." : sessionWarning}
         saveFailed={saveFailed}
+        deletedSet={deletedSet?.workoutId === active.id}
+        onUndoDeleteSet={restoreDeletedSet}
+        syncConflict={syncConflict}
+        onResolveSyncConflict={recoverCloudHistory}
+        recovering={recovering}
+        recoveryStatus={recoveryStatus}
         library={library}
         swipeOffsets={swipeOffsets}
         focusedSetId={focusedSet?.setId ?? null}
@@ -703,11 +769,6 @@ export function GymSurface({
         }))}
         onAddExercise={() => { playHaptic("selection"); openExercisePicker({ kind: "workout" }); }}
         onWorkoutNotes={(notes) => updateActive((workout) => ({ ...workout, notes }))}
-        onRestAdjust={(seconds) => updateActive((workout) => ({
-          ...workout,
-          restEndsAt: Math.max(Date.now(), (workout.restEndsAt ?? Date.now()) + seconds * 1_000),
-        }))}
-        onSkipRest={() => updateActive((workout) => ({ ...workout, restEndsAt: undefined }))}
         exerciseTarget={Boolean(exerciseTarget)}
         exerciseQuery={exerciseQuery}
         filteredExercises={filteredExercises}
@@ -745,7 +806,8 @@ export function GymSurface({
       </header>
 
       <div className={styles.mainScroll}>
-        {syncConflict && <div className="gym-session-warning" role="alert">Gym sync needs attention. Your local changes are preserved; another device has a different version. Do not clear browser data.</div>}
+        {syncConflict && <div className="gym-session-warning" role="alert">Gym sync conflict. Both device histories are preserved. <button type="button" disabled={recovering} onClick={() => void recoverCloudHistory()}>{recovering ? "Merging…" : "Merge workout histories"}</button></div>}
+        {recoveryStatus && <p className="gym-session-warning" role="status">{recoveryStatus}</p>
         <GymDashboardViews
           view={view}
           state={state}
@@ -776,6 +838,8 @@ export function GymSurface({
           onUpdateHistory={updateHistory}
           deletedWorkout={deletedWorkout}
           onRestoreDeleted={restoreDeleted}
+          onExportGymBackup={exportGymBackup}
+          onImportGymBackup={importGymBackup}
           finishedWorkoutId={justFinished?.id ?? null}
           onUndoFinish={undoFinish}
           onSwitchUnit={switchUnit}
