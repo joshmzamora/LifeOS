@@ -22,6 +22,8 @@ npm run docs:test
 npm run agents:test
 npm run agents:status # read-only local snapshot; GitHub token needed for private remote status
 npm run agents:status -- --paths apps/web/src/components/gym-surface.tsx # PR overlap review for planned files
+npm run agents:status -- --pr 542 # review actual changed files for PR 542 (read-only)
+# CI automatically writes a PR overlap summary to GitHub Actions; not a merge gate
 npm run lint
 npm run typecheck
 npm test
