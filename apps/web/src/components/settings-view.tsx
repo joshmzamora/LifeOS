@@ -2,7 +2,8 @@
 
 import type { Routine } from "@lifeos/core";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { isTouchFeedbackEnabled, playHaptic, setTouchFeedbackEnabled } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
@@ -42,6 +43,8 @@ export function SettingsView({
 }: SettingsViewProps) {
   const { sections, update: updateSections } = useOptionalSections();
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
+  const [touchFeedback, setTouchFeedback] = useState(true);
+  useEffect(() => { setTouchFeedback(isTouchFeedbackEnabled()); }, []);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
@@ -145,6 +148,18 @@ export function SettingsView({
             Auto follows Dallas sunrise and sunset. You can also choose light, dark, or your device theme.
           </p>
           <AppearancePreference />
+          <div className={preferenceStyles.preferenceList}>
+            <label className={preferenceStyles.preferenceRow}>
+              <span>Touch feedback</span>
+              <input type="checkbox" checked={touchFeedback} onChange={event => {
+                const enabled = event.currentTarget.checked;
+                setTouchFeedback(enabled);
+                setTouchFeedbackEnabled(enabled);
+                if (enabled) playHaptic("selection");
+              }} />
+            </label>
+          </div>
+          <p className={preferenceStyles.preferenceNote}>Subtle haptics on compatible touch devices. On iPhone, the web app may only provide visual press feedback. Saved on this device.</p>
           <div className={layoutStyles.subsectionDivider} />
           <h2 id="calendar-settings">Calendar</h2>
           <div className={preferenceStyles.preferenceList}>

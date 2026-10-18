@@ -9,6 +9,7 @@ import { ListChecks, CalendarDays, ChevronUp, Clock3, Dumbbell, LayoutGrid, Scho
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
+import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
 export type AppView =
@@ -58,6 +59,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
 
   function openUtdShortcuts(button: HTMLButtonElement) {
     preloadLifeOSView("utd");
+    playHaptic("confirm");
     const rect = button.getBoundingClientRect();
     const width = Math.min(300, window.innerWidth - 24);
     setUtdMenuAnchor({
@@ -85,6 +87,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
 
   function chooseUtdShortcut(section: UtdSection) {
     setUtdMenuAnchor(null);
+    playHaptic("selection");
     if (onUtdShortcut) onUtdShortcut(section);
     else onChange("utd");
   }
@@ -152,6 +155,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
         } else {
           lastUtdTapAt.current = 0;
         }
+        playHaptic("selection");
         onChange(origin.view);
       }
       return;
@@ -162,6 +166,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     const next = items[index + (dx < 0 ? 1 : -1)];
     if (!next) return;
     suppressClick.current = true;
+    playHaptic("selection");
     onChange(next.id);
     // A swipe can synthesize a click on the originally touched tab in iOS Safari.
     window.setTimeout(() => { suppressClick.current = false; }, 350);
@@ -215,7 +220,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
   }
 
   return (
-    <nav className={`${styles.nav} primary-nav`} aria-label="Primary navigation" data-active-view={activeView} data-destination-count={items.length} data-swipe-navigation="true"
+    <nav className={`${styles.nav} primary-nav`} data-lifeos-haptic="manual" aria-label="Primary navigation" data-active-view={activeView} data-destination-count={items.length} data-swipe-navigation="true"
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
       {items.map((item, index) => {
@@ -261,6 +266,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
         <div
           id={menuId}
           className="lifeos-utd-shortcuts"
+          data-lifeos-haptic="manual"
           role="group"
           aria-label="UTD quick sections"
           style={{ left: utdMenuAnchor.left, top: utdMenuAnchor.top }}

@@ -132,7 +132,7 @@ export function SimpleTodoTaskList({
               if (draggedId && draggedId !== task.id) void onMoveTask(draggedId, list, task.id);
             }}
           >
-            <button className={styles.check} data-lifeos-task-toggle="true" type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"} aria-pressed={task.completed}>
+            <button className={styles.check} data-lifeos-task-toggle="true" data-lifeos-haptic={task.completed ? "selection" : "success"} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? "Mark incomplete" : "Mark complete"} aria-pressed={task.completed}>
               {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
             </button>
 

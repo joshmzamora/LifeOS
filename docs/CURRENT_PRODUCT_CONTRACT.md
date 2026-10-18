@@ -12,6 +12,12 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 The app shell owns one primary `<main className="workspace">` landmark. Retained destination components use sections/divs internally so landmark semantics do not change between tabs.
 
+## Touch feedback
+
+- One opt-out, device-local preference (Settings → Appearance → Touch feedback) gates subtle feedback on supported touch hardware; no login, sync, startup request or extra navigation delay.
+- Stationary taps on interactive controls use short pulses, with slightly more distinct signals for task completion. Primary navigation taps and swipes, UTD shortcut activation, and Gym's workout actions use intentional feedback without double-firing.
+- Gesture cancellation, scrolling, long-press navigation and disabled controls never trigger generic tap haptics. Unsupported iPhone/Safari/browser combinations silently fall back to immediate CSS press states. No audio fallback; never promise programmable iOS vibrations.
+
 ## Calendar and Upcoming
 
 - Deterministic scheduling; event/task detail changes must respect validation and proposal/apply flow where used.

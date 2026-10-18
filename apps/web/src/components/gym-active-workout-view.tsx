@@ -139,7 +139,7 @@ export function GymActiveWorkoutView({
   const nextExercise = active.exercises.find((exercise) => exercise.sets.some((set) => !set.completed));
 
   return (
-    <section className={styles.shell} aria-label="Active workout">
+    <section className={styles.shell} aria-label="Active workout" data-lifeos-haptic="manual">
       <header className={styles.sessionTopBar}>
         <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
         <div className={styles.sessionTitle}>

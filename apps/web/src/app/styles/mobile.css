@@ -2451,3 +2451,10 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
 }
 
 
+
+/* Instant touch-down visual response, including browsers without programmable haptics. */
+@media (hover: none) and (pointer: coarse) {
+  :where(.mobile-nav-wrap .nav-item, .todo-mobile-menu button, .lifeos-utd-shortcuts button, .mobile-quick-add, [data-lifeos-task-toggle="true"], .gym-session-next):active:not(:disabled) {
+    opacity: .73;
+  }
+}

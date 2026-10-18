@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 428 files in 38 sections (including this index).
+**Coverage:** 431 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -127,6 +127,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/item-proposal-review.tsx` — UI module: item proposal review; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-app-task-detail.test.tsx` — Regression tests for lifeos app task detail.
 - `apps/web/src/components/lifeos-app.tsx` — Global shell, stores, editor sheets, and screen composition.
+- `apps/web/src/components/lifeos-haptics.tsx` — Delegated touch-feedback controller for lazy views and portals.
 - `apps/web/src/components/lifeos-more-view.tsx` — UI module: lifeos more view; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-navigation-shell.test.tsx` — Regression tests for lifeos navigation shell.
 - `apps/web/src/components/lifeos-navigation-shell.tsx` — Desktop sidebar, mobile dock, Calendar-only floating create button.
@@ -257,6 +258,14 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
 - `apps/web/src/lib/gym/use-gym-runtime.ts` — Reusable gym module: use gym runtime.
+
+## apps/web/src/lib/haptics.test.ts
+
+- `apps/web/src/lib/haptics.test.ts` — Regression tests for touch feedback and gesture filtering.
+
+## apps/web/src/lib/haptics.ts
+
+- `apps/web/src/lib/haptics.ts` — Device-local vibration preference, feedback patterns, and gesture classification.
 
 ## apps/web/src/lib/hooks
 
