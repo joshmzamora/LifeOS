@@ -69,7 +69,7 @@ export function GymHistoryView({
   return (
     <div className={styles.screen}>
       <div className="gym-recovery-tools">
-        <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel's session, open Joel's Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
+        <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel&apos;s session, open Joel&apos;s Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
         <div className="gym-recovery-actions">
           <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
           <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
@@ -105,7 +105,7 @@ export function GymHistoryView({
                       const invalid = editing.exercises.some((exercise) => exercise.sets.some((set) => set.completed
                         && (set.cardio
                           ? !set.cardio.durationSeconds || set.cardio.durationSeconds <= 0
-                          : !set.reps || set.reps <= 0 || set.weight === null || set.weight < 0)));
+                          : !set.reps || set.reps <= 0 || (set.weight !== null && set.weight < 0))));
                       if (invalid) { setEditError("Completed sets need a valid weight and reps, or a positive cardio duration."); return; }
                       setEditError(null);
                       onUpdateHistory({ ...editing, name: editing.name.trim() });
