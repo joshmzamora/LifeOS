@@ -7,6 +7,7 @@ import {
   type OutlookCalendarConnectionState,
 } from "@/lib/integrations/outlook/outlook-calendar-access";
 import type { Tracker, TrackerType } from "@/lib/trackers/tracker-model";
+import { useModalFocus } from "@/components/modal-sheet";
 
 interface TrackerControlProps {
   tracker: Tracker;
@@ -72,9 +73,10 @@ export function AddTrackerDialog({
   onClose,
   onAdd,
 }: AddTrackerDialogProps) {
+  const dialogRef = useModalFocus<HTMLElement>(true, { onClose });
   return (
     <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section className="tracker-dialog" role="dialog" aria-modal="true" aria-labelledby="add-tracker-title">
+      <section ref={dialogRef} className="tracker-dialog" role="dialog" aria-modal="true" aria-labelledby="add-tracker-title" tabIndex={-1}>
         <div className="tracker-dialog-heading"><div><p>New tracker</p><h2 id="add-tracker-title">Add tracker</h2></div><button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
         <label>Name<input autoFocus value={name} onChange={(event) => onNameChange(event.target.value)} placeholder="Vacuum, vitamins, club meeting…" /></label>
         <label>Category<input value={category} onChange={(event) => onCategoryChange(event.target.value)} placeholder="Room" /></label>
@@ -110,9 +112,10 @@ export function OutlookCalendarDialog({
   onToggleCalendar,
   onDisconnect,
 }: OutlookCalendarDialogProps) {
+  const dialogRef = useModalFocus<HTMLElement>(true, { onClose });
   return (
     <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section className="tracker-dialog outlook-dialog" role="dialog" aria-modal="true" aria-labelledby="outlook-title">
+      <section ref={dialogRef} className="tracker-dialog outlook-dialog" role="dialog" aria-modal="true" aria-labelledby="outlook-title" tabIndex={-1}>
         <div className="tracker-dialog-heading"><div><p>Study source</p><h2 id="outlook-title">Outlook calendars</h2></div><button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
 
         {!outlook.configured ? (

@@ -89,6 +89,7 @@ describe("unified LifeOS product shell", () => {
     const campus = read("./utd-campus-panel.tsx");
     const gym = read("./gym-surface.tsx");
     const profiles = read("./mobile-profiles-surface.tsx");
+    const tracker = read("./tracker-dashboard-v2.tsx");
 
     expect(app).toContain('<main className="workspace" aria-label="LifeOS workspace">');
     expect(roommates).not.toContain("<main");
@@ -96,6 +97,7 @@ describe("unified LifeOS product shell", () => {
     expect(campus).not.toContain("<main");
     expect(gym).not.toContain("<main");
     expect(profiles).not.toContain("<main");
+    expect(tracker).toContain('const Root = embedded ? "section" : "main";');
   });
 
   it("keeps tracking checklist-first without scores or levels", () => {

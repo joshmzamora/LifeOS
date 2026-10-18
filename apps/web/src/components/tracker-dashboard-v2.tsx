@@ -150,8 +150,9 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     );
   }
 
+  const Root = embedded ? "section" : "main";
   return (
-    <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`}>
+    <Root className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`} aria-label={embedded ? "Track" : undefined}>
       {!embedded && <header className="tracker-topbar">
         <div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div>
         <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>
@@ -238,7 +239,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           onDisconnect={handleDisconnect}
         />
       )}
-    </main>
+    </Root>
   );
 }
 

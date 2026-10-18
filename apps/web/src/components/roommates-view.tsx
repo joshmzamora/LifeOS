@@ -10,6 +10,7 @@ import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profi
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import { roommatesViewStyles as styles } from "@/components/lifeos-style-classes";
+import { useModalFocus } from "@/components/modal-sheet";
 
 type RoommatesTab = "chores" | "compare";
 const TAB_STORAGE_KEY = "lifeos.roommates.tab.v1";
@@ -45,6 +46,9 @@ export function RoommatesView() {
   const [editingTitle, setEditingTitle] = useState("");
   const [savingTitle, setSavingTitle] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const editorRef = useModalFocus<HTMLElement>(editingTask !== null, {
+    onClose: () => setEditingTask(null),
+  });
 
   useEffect(() => {
     try { profileSessionStorage().setItem(TAB_STORAGE_KEY, tab); } catch { /* Optional view memory. */ }
@@ -140,7 +144,7 @@ export function RoommatesView() {
 
       {editingTask ? (
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setEditingTask(null); }}>
-          <section className={`lifeos-panel ${styles.editor}`} role="dialog" aria-modal="true" aria-label="Edit chore name">
+          <section ref={editorRef} className={`lifeos-panel ${styles.editor}`} role="dialog" aria-modal="true" aria-label="Edit chore name" tabIndex={-1}>
             <header><div><span>Chore</span><h2>Edit name</h2></div><button type="button" aria-label="Close" onClick={() => setEditingTask(null)}><X aria-hidden="true" size={18} /></button></header>
             <input className="lifeos-field" autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveTaskTitle(); }} aria-label="Chore name" />
             <button className={`lifeos-action ${styles.save}`} type="button" disabled={!editingTitle.trim() || savingTitle} onClick={() => void saveTaskTitle()}>{savingTitle ? "Saving…" : "Save"}</button>

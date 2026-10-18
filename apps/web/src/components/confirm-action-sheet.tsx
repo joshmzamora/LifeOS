@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { confirmActionSheetStyles as styles } from "@/components/lifeos-style-classes";
+import { useModalFocus } from "@/components/modal-sheet";
 
 interface ConfirmActionSheetProps {
   open: boolean;
@@ -16,15 +17,6 @@ interface ConfirmActionSheetProps {
   onCancel(): void;
 }
 
-const FOCUSABLE_SELECTOR = [
-  "button:not(:disabled)",
-  "[href]",
-  "input:not(:disabled)",
-  "select:not(:disabled)",
-  "textarea:not(:disabled)",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
-
 export function ConfirmActionSheet({
   open,
   title,
@@ -36,51 +28,11 @@ export function ConfirmActionSheet({
   onConfirm,
   onCancel,
 }: ConfirmActionSheetProps) {
-  const panel = useRef<HTMLElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => cancelButton.current?.focus(), 0);
-    return () => {
-      window.clearTimeout(focusTimer);
-      previous?.focus();
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) {
-        onCancel();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const dialog = panel.current;
-      if (!dialog) return;
-      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && (active === first || !dialog.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, pending, onCancel]);
+  const panel = useModalFocus<HTMLElement>(open, {
+    onClose: pending ? undefined : onCancel,
+    initialFocusRef: cancelButton,
+  });
 
   if (!open || typeof document === "undefined") return null;
 

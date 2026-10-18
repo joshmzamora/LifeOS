@@ -14,15 +14,24 @@ describe("mobile profiles accessibility", () => {
     expect(profilesCss).not.toContain(".mobile-profiles-surface_header h1 {");
   });
 
-  it("is a real modal surface with focus entry, trapping, Escape close, and focus restoration", () => {
+  it("is a real modal surface using the shared focus contract", () => {
     const component = read("./mobile-profiles-surface.tsx");
+    const modal = read("./modal-sheet.tsx");
     expect(component).toContain('role="dialog"');
     expect(component).toContain('aria-modal="true"');
-    expect(component).toContain('event.key === "Escape"');
-    expect(component).toContain('event.key !== "Tab"');
-    expect(component).toContain('preferred.focus({ preventScroll: true })');
-    expect(component).toContain('restore.focus({ preventScroll: true })');
-    expect(component).toContain("const dialogSurface: HTMLElement = surface;");
+    expect(component).toContain("useModalFocus<HTMLElement>");
+    expect(modal).toContain('event.key === "Escape"');
+    expect(modal).toContain('event.key !== "Tab"');
+    expect(modal).toContain('previous.focus({ preventScroll: true })');
+  });
+
+  it("shares that focus contract with other custom secondary dialogs", () => {
+    const confirm = read("./confirm-action-sheet.tsx");
+    const roommates = read("./roommates-view.tsx");
+    const trackers = read("./tracker-dashboard-controls.tsx");
+    expect(confirm).toContain("useModalFocus<HTMLElement>");
+    expect(roommates).toContain("useModalFocus<HTMLElement>");
+    expect(trackers.match(/useModalFocus<HTMLElement>/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
   it("uses a full phone takeover and hides dock actions while open", () => {

@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   Settings,
+  UserRound,
   UsersRound,
 } from "lucide-react";
 
@@ -22,7 +23,7 @@ export function LifeOSMoreView({ onUpcoming, onSettings, onRoommates, onTrack }:
       <header className="unified-section-header"><h1 className="lifeos-page-title">More</h1></header>
       <nav className="unified-more-list" aria-label="More sections">
         <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}>
-          <UsersRound aria-hidden="true" size={18} />
+          <UserRound aria-hidden="true" size={18} />
           <span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span>
           <ChevronRight aria-hidden="true" size={16} />
         </button>

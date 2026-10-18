@@ -2,7 +2,7 @@
 
 import type { Routine } from "@lifeos/core";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouchFeedbackEnabled, subscribeTouchFeedback } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -43,10 +43,25 @@ export function SettingsView({
 }: SettingsViewProps) {
   const { sections, update: updateSections } = useOptionalSections();
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
+  const [activeSettingsSection, setActiveSettingsSection] = useState("todo-settings");
   const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
+
+  useEffect(() => {
+    const ids = ["todo-settings", "appearance-settings", "routine-settings", "calendar-settings"];
+    const targets = ids.map((id) => document.getElementById(id)).filter((target): target is HTMLElement => Boolean(target));
+    if (targets.length === 0 || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting)
+        .sort((left, right) => left.boundingClientRect.top - right.boundingClientRect.top);
+      const id = visible[0]?.target.id;
+      if (id) setActiveSettingsSection(id);
+    }, { rootMargin: "-12% 0px -72% 0px", threshold: [0, 1] });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
@@ -58,19 +73,19 @@ export function SettingsView({
         </header>
 
         <nav className={layoutStyles.sectionNav} aria-label="Settings sections">
-          <a href="#todo-settings">
+          <a href="#todo-settings" data-active={activeSettingsSection === "todo-settings"} aria-current={activeSettingsSection === "todo-settings" ? "location" : undefined}>
             <strong>To Do</strong>
             <span>Track visibility</span>
           </a>
-          <a href="#appearance-settings">
+          <a href="#appearance-settings" data-active={activeSettingsSection === "appearance-settings"} aria-current={activeSettingsSection === "appearance-settings" ? "location" : undefined}>
             <strong>Appearance</strong>
             <span>Light + dark</span>
           </a>
-          <a href="#routine-settings">
+          <a href="#routine-settings" data-active={activeSettingsSection === "routine-settings"} aria-current={activeSettingsSection === "routine-settings" ? "location" : undefined}>
             <strong>Routines</strong>
             <span>{orderedRoutines.length} saved</span>
           </a>
-          <a href="#calendar-settings">
+          <a href="#calendar-settings" data-active={activeSettingsSection === "calendar-settings"} aria-current={activeSettingsSection === "calendar-settings" ? "location" : undefined}>
             <strong>Calendar</strong>
             <span>Planning + feeds</span>
           </a>

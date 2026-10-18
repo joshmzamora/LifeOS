@@ -10,6 +10,8 @@ Updated 2026-10-14. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are t
 
 `components/lifeos-navigation-shell.tsx` owns the desktop sidebar and mobile tabs. The global floating mobile + is rendered **only in Calendar (Week/Upcoming) after navigation restore**; it opens an event for the selected day, never generic + elsewhere.
 
+The app shell owns the single primary `main` landmark. Retained and embedded surfaces use sections or divs inside it; embedded Track renders a section while its standalone form may own a main. Custom modal surfaces that cannot use the native `ModalSheet` dialog share `useModalFocus` from `components/modal-sheet.tsx` for focus entry, trapping, Escape handling, and opener restoration.
+
 ## Feature owners
 
 | Screen | Canonical component(s) | Logic owner |
@@ -32,8 +34,8 @@ Before editing: find all matching selectors in the canonical file and inspect la
 
 ## Current UX invariants
 
-Mobile To Do = flat button menu, no dropdown navigation, single composer and plain checklist. UTD = Dining default, per-day cached-first menu, independent data requests. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
+Mobile To Do = flat button menu, no dropdown navigation, single composer and plain checklist. UTD = Dining default, per-day cached-first menu, independent data requests. Profiles, Roommates chore editing, confirmation sheets and Tracker dialogs preserve modal keyboard focus behavior. Settings' sticky section navigation follows the section entering the reading area. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
 
 ## Validation
 
-Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build are available; GitHub CI is intentionally manual-only. Only user authorizes deployment.
+Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build are available; GitHub CI validates pushed PR/main revisions automatically. Do not manually dispatch CI or deploy without explicit user authorization.
