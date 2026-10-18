@@ -105,7 +105,7 @@ export function GymActiveExerciseCard({
           const offset = swipeOffsets[set.id] ?? 0;
           const isFocused = focusedSetId === set.id;
           const type = setType(set);
-          const cardio = set.cardio ?? { durationSeconds: null, distanceKm: null };
+          const cardio: NonNullable<GymSet["cardio"]> = set.cardio ?? { durationSeconds: null, distanceKm: null };
           const updateCardio = (patch: Partial<NonNullable<GymSet["cardio"]>>) => onUpdateSet(exercise.id, set.id, { cardio: { ...cardio, ...patch } });
           return (
             <div className={styles.setShell} key={set.id} data-complete={set.completed} data-set-type={type}>
