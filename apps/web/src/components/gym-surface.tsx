@@ -193,7 +193,15 @@ export function GymSurface({
 
   const undoFinish = () => {
     if (!justFinished) return;
-    const { endedAt: _endedAt, ...restored } = justFinished;
+    const restored: ActiveGymWorkout = {
+      id: justFinished.id,
+      routineId: justFinished.routineId,
+      name: justFinished.name,
+      startedAt: justFinished.startedAt,
+      notes: justFinished.notes,
+      restSeconds: justFinished.restSeconds,
+      exercises: justFinished.exercises,
+    };
     setState((current) => current.activeWorkout ? current : ({
       ...current,
       activeWorkout: restored,
