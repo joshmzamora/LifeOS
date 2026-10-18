@@ -42,6 +42,15 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 - A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, copying previous sets and rest controls keep their existing behavior.
 - On phones, set-completion and quick-adjust controls have touch-sized hit targets, and keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
 
+## Gym audit fixes (October 2026)
+
+- Workout duration keeps updating during all active sessions, not just rest periods; background tabs recompute elapsed time when visible.
+- Completing a strength set requires reps; cardio intervals log minutes, distance, incline and calories and require duration. Routine starts recover recent completed set counts and targets.
+- Finishing an empty workout is blocked, partial completion requires explicit confirmation, and the newly saved workout can be undone from History. A cancelled swipe must not complete or delete a set.
+- Gym exercise dialogs handle Escape and retain keyboard focus inside the modal. Desktop set rows follow light/dark surface tokens; small-screen cardio controls remain tappable.
+- Browser storage failures show a warning during active workouts; raw unreadable Gym snapshots are backed up before replacement. Gym cloud sync already exists through namespaced personal state for each workspace; the mounted Gym surface now listens for applied remote snapshots. Independent profile workspaces are not merged across devices automatically.
+- Retired Gym rest-notification permission prompts are absent. In-app countdown and vibration remain.
+
 ## Mobile PWA startup and offline
 
 - Service worker handles shell/static caching and offline fallback; it must not register push-delivery listeners.
