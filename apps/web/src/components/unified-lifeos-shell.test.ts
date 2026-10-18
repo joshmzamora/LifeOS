@@ -60,7 +60,8 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
     expect(app).toContain("Upcoming events");
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
-    expect(navigation).toContain('{ id: "roommates", label: "Roommates"');
+    expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
+    expect(app).toContain("<strong>Roommates</strong>");
     expect(navigation).toContain('{ id: "utd", label: "UTD"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo"');

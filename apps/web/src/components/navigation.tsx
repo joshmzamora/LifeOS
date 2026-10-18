@@ -33,13 +33,18 @@ const SECONDARY_VIEWS: AppView[] = ["settings"];
 interface NavigationProps { activeView: AppView; onChange(view: AppView): void; }
 export function Navigation({ activeView, onChange }: NavigationProps) {
   const items = ITEMS;
-  const start = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const start = useRef<{ x: number; y: number; pointerId: number; view: AppView | null } | null>(null);
   const suppressClick = useRef(false);
+  const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
 
   // The dock supports short horizontal swipes without intercepting vertical page scrolling.
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    earlyTouchButton.current = null;
     if (event.pointerType !== "touch" || !event.currentTarget.closest(".mobile-nav-wrap")) return;
-    start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    suppressClick.current = false;
+    const button = (event.target as Element).closest<HTMLButtonElement>("button[data-view]");
+    const view = ITEMS.find(item => item.id === button?.dataset.view)?.id ?? null;
+    start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, view };
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
@@ -48,8 +53,18 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
     if (!origin || origin.pointerId !== event.pointerId) return;
     const dx = event.clientX - origin.x;
     const dy = event.clientY - origin.y;
+    // Touch release precedes Safari's synthesized click, so commit a stationary
+    // tab tap here. Retain onClick for mouse, keyboard, and accessibility.
+    if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10 && origin.view) {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button[data-view]");
+      if (button?.dataset.view === origin.view) {
+        earlyTouchButton.current = button;
+        onChange(origin.view);
+      }
+      return;
+    }
     if (Math.abs(dx) < 48 || Math.abs(dy) > 30 || Math.abs(dy) > Math.abs(dx) * .55) return;
-    const current = activeView === "upcoming" ? "week" : activeView === "settings" ? "more" : activeView;
+    const current = activeView === "upcoming" ? "week" : activeView === "settings" || activeView === "roommates" ? "more" : activeView;
     const index = items.findIndex(item => item.id === current);
     const next = items[index + (dx < 0 ? 1 : -1)];
     if (!next) return;
@@ -60,10 +75,15 @@ export function Navigation({ activeView, onChange }: NavigationProps) {
   }
 
   function onClickCapture(event: ReactMouseEvent<HTMLElement>) {
-    if (!suppressClick.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    suppressClick.current = false;
+    const earlyButton = earlyTouchButton.current;
+    earlyTouchButton.current = null;
+    // Ignore only the synthetic pointer click we already handled on touch release.
+    // Keyboard and assistive clicks (detail=0) still work normally.
+    if ((earlyButton && event.detail !== 0 && earlyButton.contains(event.target as Node)) || suppressClick.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      suppressClick.current = false;
+    }
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {

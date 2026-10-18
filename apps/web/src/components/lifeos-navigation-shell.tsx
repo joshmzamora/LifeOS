@@ -31,10 +31,13 @@ export function LifeOSNavigationShell({
   connection,
 }: LifeOSNavigationShellProps) {
   useEffect(() => {
-    // Prefetch code after the first paint; keep expensive screens lazy-mounted.
-    const views: AppView[] = ["todo", "roommates", "utd", "upcoming", "settings"];
+    // Fetch primary tab code immediately after hydration, without rendering heavy
+    // hidden screens. The first tap should not wait for idle preloading.
+    preloadLifeOSView("todo");
+    preloadLifeOSView("utd");
+    const secondary: AppView[] = ["roommates", "upcoming", "settings"];
     const timers: number[] = [];
-    const warm = () => views.forEach((view, index) => {
+    const warm = () => secondary.forEach((view, index) => {
       timers.push(window.setTimeout(() => preloadLifeOSView(view), index * 150));
     });
     const idle = window.requestIdleCallback?.(warm, { timeout: 1_500 });

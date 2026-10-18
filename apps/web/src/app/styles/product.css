@@ -324,9 +324,6 @@ body .workspace .simple-todo-view_view {
 }
 
 .simple-todo-view_taskActions { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); scrollbar-width: thin; }
-@media (max-width: 1024px) {
-  .mobile-nav-wrap .primary-nav[data-destination-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-}
 .optional-sections { margin-block: 20px; }
 .optional-sections > p { color: var(--ink-soft); font-size: 14px; }
 .optional-sections label { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
@@ -5224,7 +5221,7 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     padding-inline: 12px;
     border-radius: 10px;
     color: var(--ink-soft);
-    transition: background var(--lifeos-shell-transition), color var(--lifeos-shell-transition), transform var(--lifeos-shell-transition);
+    transition: none;
   }
   html body .app-shell .sidebar .nav-item[data-active="true"] {
     background: var(--surface-raised) !important;

@@ -46,10 +46,10 @@ describe("current mobile interaction contract", () => {
 
   it("uses four columns for the mobile primary navigation", () => {
     const navigation = read("./navigation.tsx");
-    const mobile = read("../app/styles/product.css");
+    const mobile = read("../app/styles/components.css");
 
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
-    expect(mobile).toContain('[data-destination-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }');
+    expect(mobile).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;");
     expect(mobile).toContain(".mobile-nav-wrap");
     expect(navigation).toContain(".navigation-simple_selection");
   });

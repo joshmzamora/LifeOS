@@ -12,11 +12,11 @@ function cssSection(source: string, begin: string, end: string): string {
 }
 
 describe("LifeOS responsive layout integrity", () => {
-  it("keeps the five-tab iPhone dock readable at 320 and 390px", () => {
+  it("keeps the four-tab iPhone dock readable at 320 and 390px", () => {
     const css = stylesheet();
     const nav = cssSection(css, "/* ===== navigation-simple component", "/* ===== preferences component");
     expect(nav).toContain("@media (max-width: 1024px)");
-    expect(nav).toContain("grid-template-columns: repeat(5, minmax(0, 1fr)) !important;");
+    expect(nav).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;");
     expect(nav).toContain("min-height: 55px;");
     expect(nav).toContain("text-overflow: ellipsis;");
     expect(nav).toContain("@media (max-width: 360px)");

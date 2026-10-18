@@ -4932,7 +4932,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   text-align: left;
   touch-action: manipulation;
   isolation: isolate;
-  transition: background 120ms ease, color 120ms ease, transform 90ms ease;
+  transition: none;
 }
 
 .navigation-simple_glyph,
@@ -5000,7 +5000,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   .mobile-nav-wrap .navigation-simple_nav {
     width: 100%;
     display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 2px;
@@ -5022,9 +5022,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     line-height: 1;
     text-align: center;
     transform: translateZ(0);
-    transition:
-      color 150ms ease,
-      transform 180ms cubic-bezier(.2, .82, .22, 1);
+    transition: none;
   }
 
   .mobile-nav-wrap .navigation-simple_selection {
@@ -5044,9 +5042,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     pointer-events: none;
     transform: scale(.86) translateY(2px);
     transform-origin: center;
-    transition:
-      opacity 180ms ease,
-      transform 260ms cubic-bezier(.22, .84, .24, 1);
+    transition: none;
   }
 
   .mobile-nav-wrap .navigation-simple_item[data-active="true"] {
@@ -5062,9 +5058,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
   .mobile-nav-wrap .navigation-simple_glyph {
     min-height: 23px;
-    transition:
-      transform 220ms cubic-bezier(.18, .9, .2, 1.08),
-      opacity 140ms ease;
+    transition: none;
   }
 
   .mobile-nav-wrap .navigation-simple_item[data-active="true"] .navigation-simple_glyph {

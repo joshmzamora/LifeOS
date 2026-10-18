@@ -4,12 +4,10 @@
  * Owns shell/store/editor composition; preserve independent navigation and cached workspace readiness.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
-import { profileSessionStorage } from "@/lib/storage/profile-storage";
-
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
-import { startTransition, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
@@ -31,19 +29,11 @@ import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-sessio
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 
-const ACTIVE_VIEW_STORAGE_KEY = "lifeos.active-view.v1";
-
-function saveStandaloneSessionValue(key: string, value: string): void {
-  try {
-    profileSessionStorage().setItem(key, value);
-  } catch {
-    // Restored navigation state is a convenience; the app remains usable without session storage.
-  }
-}
-
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
-  const [visited, setVisited] = useState<Set<AppView>>(new Set());
+  // A ref avoids a second full-app render on every tab change. The next
+  // activeView render reads the updated set and retains previously opened screens.
+  const visited = useRef<Set<AppView>>(new Set());
   const {
     selectedDate,
     weekAnchor,
@@ -83,49 +73,20 @@ export function LifeOSApp() {
 
   const changeActiveView = useCallback((view: AppView) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
-    // Keep the outgoing screen alive without a render-phase state update.
-    setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
+    // Mark both screens before navigation so switching tabs needs one state update.
+    visited.current.add(activeView);
+    visited.current.add(view);
     navigate(view);
     if (view === "upcoming" || view === "utd") {
       window.requestAnimationFrame(() => warmLifeOSView(view));
     }
-    saveStandaloneSessionValue(ACTIVE_VIEW_STORAGE_KEY, view);
   }, [activeView, navigate]);
 
   useEffect(() => {
-    if (!navigationReady) return;
-    const frame = window.requestAnimationFrame(() => {
-      setVisited((previous) => previous.has(activeView) ? previous : new Set([...previous, activeView]));
-    });
-    return () => window.cancelAnimationFrame(frame);
+    // Also remember routes restored through browser history or session state.
+    // No extra render is needed: activeView itself triggers the visible screen.
+    if (navigationReady) visited.current.add(activeView);
   }, [activeView, navigationReady]);
-
-  useEffect(() => {
-    if (!navigationReady) return;
-    // Prepare retained screens incrementally while the browser is idle. Switching to
-    // any warmed screen only changes React Activity visibility; no first-visit mount.
-    const views: AppView[] = ["todo", "utd", "roommates", "more", "settings", "upcoming"];
-    let canceled = false;
-    let timer: number | undefined;
-    let idle: number | undefined;
-    const warm = (index: number) => {
-      if (canceled || index === views.length) return;
-      const perform = () => {
-        if (canceled) return;
-        const view = views[index];
-        startTransition(() => setVisited((previous) => previous.has(view) ? previous : new Set([...previous, view])));
-        timer = window.setTimeout(() => warm(index + 1), 320);
-      };
-      if (window.requestIdleCallback) idle = window.requestIdleCallback(perform, { timeout: 2_000 });
-      else timer = window.setTimeout(perform, 220);
-    };
-    timer = window.setTimeout(() => warm(0), 450);
-    return () => {
-      canceled = true;
-      if (timer !== undefined) window.clearTimeout(timer);
-      if (idle !== undefined) window.cancelIdleCallback?.(idle);
-    };
-  }, [navigationReady]);
 
   const openCalendarAdd = useCallback((date: Date, durationMinutes?: number) => {
     changeSelectedDate(date);
@@ -248,7 +209,7 @@ export function LifeOSApp() {
         {store.error && <div className="error-banner" role="alert">{store.error}</div>}
         <LifeOSWorkspaceViews
           activeView={activeView}
-          visited={visited}
+          visited={visited.current}
           navigationReady={navigationReady}
           store={store}
           sharedTodos={sharedTodos}

@@ -9,10 +9,22 @@ describe("instant navigation and compact shared layout", () => {
     expect(mobile).toContain("scroll-behavior: auto;");
     expect(mobile).not.toContain("html {\n    scroll-behavior: smooth;");
   });
-  it("prepares retained view trees incrementally and keeps navigation responsive", () => {
+  it("switches in one state update, retaining visited screens without idle mounting", () => {
     const app = readSource(import.meta.url, "./lifeos-app.tsx");
-    expect(app).toContain("startTransition(() => setVisited");
-    expect(app).toContain("window.requestIdleCallback");
-    expect(app).not.toContain("if (navigationReady && !visited.has(activeView)) setVisited");
+    const shell = readSource(import.meta.url, "./lifeos-navigation-shell.tsx");
+    expect(app).toContain("visited.current.add(activeView)");
+    expect(app).toContain("visited.current.add(view)");
+    expect(app).toContain("visited={visited.current}");
+    expect(app).not.toContain("setVisited");
+    expect(shell).toContain('preloadLifeOSView("todo")');
+    expect(shell).toContain('preloadLifeOSView("utd")');
+  });
+
+  it("shows the selected mobile tab without animated lens or glyph delays", () => {
+    const components = readSource(import.meta.url, "../app/styles/components.css");
+    const nav = components.slice(components.indexOf("/* ===== navigation-simple component"), components.indexOf("/* ===== preferences component"));
+    expect(nav).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;");
+    expect(nav.match(/transition: none;/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(nav).not.toContain("transform 260ms");
   });
 });
