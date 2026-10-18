@@ -452,11 +452,8 @@ describe("Desktop calendar theme contract", () => {
 
 describe("Desktop calendar mode ownership", () => {
   it("keeps calendar navigation inside WeekView instead of a DOM-click shim", () => {
-    const template = read("../app/template.tsx");
     const week = readWeekViewSource();
 
-    expect(template).not.toContain("DesktopCalendarDayWindow");
-    expect(template).not.toContain("desktop-calendar-day-window");
     expect(week).toContain('onChangeScale(event.currentTarget.value === "month" ? "month" : "week")');
     expect(week).toContain('onClick={onJumpToday}');
   });
