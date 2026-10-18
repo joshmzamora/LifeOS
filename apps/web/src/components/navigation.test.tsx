@@ -142,16 +142,49 @@ describe("primary navigation", () => {
     } finally { nav.cleanup(); }
   });
 
-  it("exposes the UTD shortcut menu to keyboard context-menu commands", () => {
+  it("makes UTD shortcuts keyboard-navigable, then returns focus to the trigger", () => {
     const nav = mountNav(vi.fn(), vi.fn());
     try {
       const utd = nav.button("utd");
+      utd.focus();
       expect(utd.getAttribute("aria-label")).toContain("Gym, Hours, and Dining");
+      expect(utd.getAttribute("aria-haspopup")).toBe("menu");
       act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
-      expect(document.querySelector(".lifeos-utd-shortcuts")).not.toBeNull();
+      const menu = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
+      const buttons = Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+      expect(menu?.getAttribute("role")).toBe("menu");
+      expect(buttons).toHaveLength(3);
+      expect(document.activeElement).toBe(buttons[0]);
+      act(() => buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(buttons[1]);
+      act(() => buttons[1].dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(buttons[2]);
       act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
       expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+      expect(document.activeElement).toBe(utd);
     } finally { nav.cleanup(); }
+  });
+
+  it("keeps UTD quick actions onscreen in tight viewports and closes on focus leaving", () => {
+    const nav = mountNav(vi.fn(), vi.fn());
+    const oldHeight = window.innerHeight;
+    try {
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 160 });
+      const utd = nav.button("utd");
+      utd.getBoundingClientRect = () => ({ left: 20, right: 70, top: 12, bottom: 56, width: 50, height: 44, x: 20, y: 12, toJSON: () => ({}) });
+      act(() => utd.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })));
+      const menu = document.querySelector<HTMLElement>(".lifeos-utd-shortcuts");
+      expect(menu?.dataset.placement).toBe("below");
+      expect(Number.parseFloat(menu?.style.top ?? "0")).toBeGreaterThanOrEqual(8);
+      const outside = document.createElement("button");
+      document.body.appendChild(outside);
+      act(() => outside.focus());
+      expect(document.querySelector(".lifeos-utd-shortcuts")).toBeNull();
+      outside.remove();
+    } finally {
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: oldHeight });
+      nav.cleanup();
+    }
   });
 
   it("cancels the long press during scrolling and dismisses its menu with Escape", () => {

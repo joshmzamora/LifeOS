@@ -44,8 +44,10 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
   const start = useRef<{ x: number; y: number; pointerId: number; view: AppView | null } | null>(null);
   const suppressClick = useRef(false);
   const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
-  const [utdMenuAnchor, setUtdMenuAnchor] = useState<{ left: number; top: number } | null>(null);
+  const [utdMenuAnchor, setUtdMenuAnchor] = useState<{ left: number; top: number; placement: "above" | "below" } | null>(null);
   const menuId = useId();
+  const utdMenuTrigger = useRef<HTMLButtonElement | null>(null);
+  const focusUtdMenu = useRef(false);
   const utdPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const utdPressOrigin = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const longPressOpened = useRef(false);
@@ -57,39 +59,97 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     utdPressOrigin.current = null;
   }
 
-  function openUtdShortcuts(button: HTMLButtonElement) {
+  function openUtdShortcuts(button: HTMLButtonElement, keyboard = false) {
     preloadLifeOSView("utd");
     playHaptic("confirm");
+    utdMenuTrigger.current = button;
+    focusUtdMenu.current = keyboard;
     const rect = button.getBoundingClientRect();
     const width = Math.min(300, window.innerWidth - 24);
+    // In short landscape viewports the popover may not fit above the dock.
+    // Keep all three targets visible instead of clipping them offscreen.
+    const menuHeight = 84;
+    const above = rect.top - 10;
+    const below = window.innerHeight - rect.bottom - 10;
+    const placement = above >= menuHeight || above >= below ? "above" : "below";
+    const preferredTop = placement === "above" ? rect.top - 8 : rect.bottom + 8;
+    const top = placement === "above"
+      ? Math.max(menuHeight + 8, Math.min(window.innerHeight - 8, preferredTop))
+      : Math.max(8, Math.min(window.innerHeight - menuHeight - 8, preferredTop));
     setUtdMenuAnchor({
       left: Math.max(width / 2 + 12, Math.min(window.innerWidth - width / 2 - 12, rect.left + rect.width / 2)),
-      top: Math.max(82, rect.top - 10),
+      top,
+      placement,
     });
   }
 
   useEffect(() => {
     if (!utdMenuAnchor) return;
+    if (focusUtdMenu.current) {
+      document.getElementById(menuId)?.querySelector<HTMLButtonElement>('button[role="menuitem"]')?.focus();
+      focusUtdMenu.current = false;
+    }
     const dismiss = (event: PointerEvent) => {
       if (event.target instanceof Element && (event.target.closest(".lifeos-utd-shortcuts") || event.target.closest('button[data-view="utd"]'))) return;
       setUtdMenuAnchor(null);
     };
+    const dismissFocus = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof Node && target !== utdMenuTrigger.current && !document.getElementById(menuId)?.contains(target)) {
+        setUtdMenuAnchor(null);
+      }
+    };
     const dismissKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setUtdMenuAnchor(null);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setUtdMenuAnchor(null);
+      utdMenuTrigger.current?.focus({ preventScroll: true });
     };
     document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismissFocus);
     window.addEventListener("keydown", dismissKey);
     return () => {
       document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismissFocus);
       window.removeEventListener("keydown", dismissKey);
     };
-  }, [utdMenuAnchor]);
+  }, [menuId, utdMenuAnchor]);
 
   function chooseUtdShortcut(section: UtdSection) {
+    if (document.getElementById(menuId)?.contains(document.activeElement)) {
+      utdMenuTrigger.current?.focus({ preventScroll: true });
+    }
     setUtdMenuAnchor(null);
     playHaptic("selection");
     if (onUtdShortcut) onUtdShortcut(section);
     else onChange("utd");
+  }
+
+  function onShortcutKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]'));
+    const index = buttons.findIndex(button => button === event.target);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        next = (index + 1) % buttons.length;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = (index - 1 + buttons.length) % buttons.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = buttons.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    buttons[next].focus();
   }
 
   // The dock supports short horizontal swipes without intercepting vertical page scrolling.
@@ -193,7 +253,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
     if (index < 0 || !target) return;
     if (target.dataset.view === "utd" && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
       event.preventDefault();
-      openUtdShortcuts(target);
+      openUtdShortcuts(target, true);
       return;
     }
     let next: number;
@@ -238,6 +298,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
             data-active={active}
             aria-current={active ? "page" : undefined}
             aria-expanded={item.id === "utd" ? utdMenuAnchor !== null : undefined}
+            aria-haspopup={item.id === "utd" ? "menu" : undefined}
             aria-controls={item.id === "utd" && utdMenuAnchor ? menuId : undefined}
             aria-label={item.id === "utd" ? "UTD. Long press, double tap, or open the context menu for Gym, Hours, and Dining shortcuts." : item.label}
             title={item.id === "utd" ? "UTD shortcuts: Gym, Hours, Dining" : undefined}
@@ -267,8 +328,10 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
           id={menuId}
           className="lifeos-utd-shortcuts"
           data-lifeos-haptic="manual"
-          role="group"
+          data-placement={utdMenuAnchor.placement}
+          role="menu"
           aria-label="UTD quick sections"
+          onKeyDown={onShortcutKeyDown}
           style={{ left: utdMenuAnchor.left, top: utdMenuAnchor.top }}
         >
           {([
@@ -276,7 +339,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
             { id: "hours", label: "Hours", icon: Clock3 },
             { id: "dining", label: "Dining", icon: UtensilsCrossed },
           ] as const).map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" onClick={() => chooseUtdShortcut(id)}>
+            <button key={id} type="button" role="menuitem" onClick={() => chooseUtdShortcut(id)}>
               <Icon size={19} aria-hidden="true" />
               <span>{label}</span>
             </button>
