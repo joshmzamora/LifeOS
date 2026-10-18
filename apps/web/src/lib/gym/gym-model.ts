@@ -182,13 +182,14 @@ function defaultState(): GymState {
   };
 }
 
-function isGymState(value: unknown): value is GymState {
+export function isGymState(value: unknown): value is GymState {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<GymState>;
   return candidate.version === 1
     && (candidate.unit === "lb" || candidate.unit === "kg")
     && Array.isArray(candidate.routines)
     && Array.isArray(candidate.customExercises)
+    && (candidate.activeWorkout == null || (typeof candidate.activeWorkout === "object" && Array.isArray(candidate.activeWorkout.exercises)))
     && Array.isArray(candidate.history)
     && Array.isArray(candidate.bodyweight);
 }
