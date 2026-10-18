@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 434 files in 40 sections (including this index).
+**Coverage:** 433 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -66,7 +66,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/styles/foundation.css` — Foundation tokens, shared cross-view rules, and base presentation.
 - `apps/web/src/app/styles/mobile.css` — Phone, installed-mobile, and tablet presentation layer.
 - `apps/web/src/app/styles/product.css` — Late product/view-specific presentation and responsive rules.
-- `apps/web/src/app/template.tsx` — template project file.
 
 ## apps/web/src/app/api
 
