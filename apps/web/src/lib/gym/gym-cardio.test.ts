@@ -6,6 +6,7 @@ import {
   createWorkoutFromRoutine,
   exerciseRecords,
   isCardioExerciseDefinition,
+  mergeGymStates,
   workoutCardioSummary,
   workoutVolume,
   type ActiveGymWorkout,
@@ -126,5 +127,29 @@ describe("Gym cardio model", () => {
       calories: 220,
     });
     expect(exercise.notes).toBe("Keep incline steady");
+  });
+});
+
+describe("Gym session recovery", () => {
+  const make = (name: string, id: string, weight: number): GymState => ({
+    version: 1, unit: "lb",
+    routines: [], customExercises: [], bodyweight: [], location: null, activeWorkout: null,
+    history: [{ ...workout(), id, name, endedAt: "2026-10-17T15:00:00.000Z",
+      exercises: [{ id: "exercise-1", exerciseId: "smith-bench", name: "Bench", notes: "",
+        sets: [{ id: "set", type: "working", weight, reps: 8, rpe: null, completed: true }] }],
+    }],
+  });
+  it("preserves both snapshots without duplicate recovered sessions on a second merge", () => {
+    const server = make("Joel workout", "same", 100);
+    const device = make("Joel workout", "same", 105);
+    const combined = mergeGymStates(server, device);
+    expect(combined.history).toHaveLength(2);
+    expect(combined.history.some((w) => w.name.includes("device copy"))).toBe(true);
+    expect(mergeGymStates(combined, device).history).toHaveLength(2);
+  });
+  it("adds genuinely missing sessions without replacing existing history", () => {
+    const combined = mergeGymStates(make("New", "new", 105), make("Old", "old", 95));
+    expect(combined.history.map((w) => w.id)).toEqual(["new", "old"]);
+    expect(combined.routines).toEqual([]);
   });
 });
