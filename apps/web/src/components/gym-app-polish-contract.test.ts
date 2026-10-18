@@ -40,4 +40,25 @@ describe("Gym app presentation", () => {
     expect(css).toContain("font-family: var(--sans);");
     expect(css).not.toContain("--gym-surface: rgba(255, 255, 255, .96);");
   });
+  it("keeps workout progress, next exercise navigation, and profile-safe resume actions visible", () => {
+    const session = read("./gym-active-workout-view.tsx");
+    const exercise = read("./gym-active-exercise-card.tsx");
+    const home = read("./gym-home-view.tsx");
+    const campus = read("./utd-gym-panel.tsx");
+    const css = read("../app/lifeos.css");
+
+    expect(session).toContain('aria-label="Workout progress"');
+    expect(session).toContain("gym-session-overview");
+    expect(session).toContain("nextExercise.id");
+    expect(session).toContain('behavior: "auto"');
+    expect(exercise).toContain("gym-session-${exercise.id}");
+    expect(exercise).toContain("aria-pressed={set.completed}");
+    expect(home).toContain("recommendNextGymRoutine(state)");
+    expect(campus).toContain("rcw-active-session");
+    expect(campus).toContain('"Resume workout"');
+    expect(css).toContain(".gym-session-overview progress");
+    expect(css).toContain(".gym-surface_completeSet { width: 44px; height: 44px; }");
+    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+  });
+
 });
