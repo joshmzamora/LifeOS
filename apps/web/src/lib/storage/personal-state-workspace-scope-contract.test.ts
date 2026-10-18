@@ -16,6 +16,15 @@ describe("personal state workspace cache", () => {
     expect(source).toContain('getAllFromIndex("workspaceConflicts", "by-workspace", workspaceId)');
   });
 
+  it("never retries a conflicting Gym snapshot over another device and guards late save acknowledgments", () => {
+    const source = read("./personal-state-client.ts");
+    expect(source).toContain('if (namespace === "gym") {');
+    expect(source).toContain('window.dispatchEvent(new Event("lifeos:gym-sync-conflict"))');
+    expect(source).toContain('const changedDuringUpload = Boolean(latest?.dirty');
+    expect(source).toContain("saveAcknowledged(workspaceId, record, saved)");
+    expect(source).toContain('if (namespace === "gym" && cached?.dirty)');
+  });
+
   it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {
     const source = read("./personal-state-client.ts");
     expect(source).toContain('namespace === "gym" && !hasPersistedLocalValue');
