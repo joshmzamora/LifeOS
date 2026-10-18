@@ -53,7 +53,7 @@ export function GymHomeView({
                 <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
                 <span className={styles.rowCopy}>
                   <strong>{routine.name}{isNext && <em className="gym-routine-next">Next</em>}</strong>
-                  <small>{isNext ? `${routine.exerciseIds.length} exercises · ~${nextRoutine.estimatedMinutes} min` : `${routine.exerciseIds.length} exercises · ${routine.restSeconds}s rest`}</small>
+                  <small>{isNext && nextRoutine ? `${routine.exerciseIds.length} exercises · ~${nextRoutine.estimatedMinutes} min` : `${routine.exerciseIds.length} exercises · ${routine.restSeconds}s rest`}</small>
                 </span>
                 <ChevronRight size={17} aria-hidden="true" />
               </button>
