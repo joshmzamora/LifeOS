@@ -21,7 +21,7 @@ describe("instant navigation and compact shared layout", () => {
   });
 
   it("shows the selected mobile tab without animated lens or glyph delays", () => {
-    const components = readSource(import.meta.url, "../app/styles/components.css");
+    const components = readSource(import.meta.url, "../app/lifeos.css");
     const nav = components.slice(components.indexOf("/* ===== navigation-simple component"), components.indexOf("/* ===== preferences component"));
     expect(nav).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;");
     expect(nav.match(/transition: none;/g)?.length).toBeGreaterThanOrEqual(4);
