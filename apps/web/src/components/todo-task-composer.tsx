@@ -5,7 +5,7 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { submitTodoDraft, todoDraftTitles } from "@/lib/todos/todo-draft";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -26,11 +26,14 @@ export function TodoTaskComposer({ label, create, inputRef, destination }: TodoT
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const input = useRef<HTMLTextAreaElement | null>(null);
+  const currentDestination = useRef(draftKey);
+  useEffect(() => { currentDestination.current = draftKey; }, [draftKey]);
   const count = todoDraftTitles(draft).length;
 
   async function submit() {
     if (submitting.current || count === 0) return;
     submitting.current = true;
+    const submittedTo = draftKey;
     setBusy(true);
     setErrors(current => ({ ...current, [draftKey]: null }));
     try {
@@ -42,7 +45,13 @@ export function TodoTaskComposer({ label, create, inputRef, destination }: TodoT
     } finally {
       submitting.current = false;
       setBusy(false);
-      requestAnimationFrame(() => input.current?.focus());
+      // Async saves may finish after someone switches lists or navigates away.
+      // Never reopen the keyboard over a destination they have left.
+      requestAnimationFrame(() => {
+        if (currentDestination.current !== submittedTo) return;
+        if (document.activeElement !== document.body && document.activeElement !== input.current) return;
+        input.current?.focus();
+      });
     }
   }
 

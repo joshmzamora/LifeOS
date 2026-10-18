@@ -76,6 +76,63 @@ afterEach(async () => {
 });
 
 describe("To Do list workflows", () => {
+  it("focuses the existing composer for the selected list without losing a draft", async () => {
+    await render();
+    await chooseList("academic:phys");
+    await fill('textarea[aria-label="Add task to PHYS 2325"]', "Finish experiment");
+    const input = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to PHYS 2325"]')!;
+    input.blur();
+
+    await act(async () => window.dispatchEvent(new Event("lifeos:focus-todo-composer")));
+
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("Finish experiment");
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+  });
+
+  it("does not reopen the keyboard over a different list after an async task save", async () => {
+    let releaseSave: (() => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>(resolve => { releaseSave = resolve; }));
+    await render();
+    await fill('textarea[aria-label="Add task to Personal"]', "Keep this task");
+
+    await act(async () => {
+      host.querySelector('form[aria-label="Add tasks to Personal"]')!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(releaseSave).toBeDefined();
+
+    const course = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("PHYS 2325"))!;
+    await act(async () => course.click());
+    course.focus();
+    await act(async () => { releaseSave!(); await Promise.resolve(); });
+
+    expect(document.activeElement).toBe(course);
+    expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
+  });
+
+  it("names a task in its completion control for assistive technology", async () => {
+    await render([{
+      id: "qc", title: "Finish lab", completed: false, priority: "normal",
+      schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z",
+      updatedAt: "2026-10-05T12:00:00Z",
+    }]);
+    expect(host.querySelector('[data-lifeos-task-toggle="true"]')?.getAttribute("aria-label"))
+      .toBe("Mark Finish lab complete");
+  });
+
+  it("returns from Track and focuses the same task composer on quick create", async () => {
+    await render();
+    await act(async () => window.dispatchEvent(new Event("lifeos:open-track")));
+    expect(host.querySelector('[data-simple-todo-view="true"]')?.getAttribute("data-active-tab")).toBe("daily");
+
+    await act(async () => window.dispatchEvent(new Event("lifeos:focus-todo-composer")));
+
+    expect(host.querySelector('[data-simple-todo-view="true"]')?.getAttribute("data-active-tab")).toBe("tasks");
+    expect(document.activeElement).toBe(host.querySelector('textarea[aria-label="Add task to Personal"]'));
+  });
+
   it("keeps class headings visible after their final task is completed or removed", async () => {
     const task: Task = { id: "last-class-task", title: "Finish lab", notes: todoListMarker("academic:phys"), completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
     await render([task]);
