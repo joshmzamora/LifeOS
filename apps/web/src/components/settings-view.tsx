@@ -56,6 +56,10 @@ export function SettingsView({
         </header>
 
         <nav className={layoutStyles.sectionNav} aria-label="Settings sections">
+          <a href="#todo-settings">
+            <strong>To Do</strong>
+            <span>Lists + Track</span>
+          </a>
           <a href="#appearance-settings">
             <strong>Appearance</strong>
             <span>Light + dark</span>
@@ -70,7 +74,7 @@ export function SettingsView({
           </a>
         </nav>
 
-        <section className="settings-section optional-sections" aria-labelledby="optional-sections-title">
+        <section id="todo-settings" className="settings-section optional-sections" aria-labelledby="optional-sections-title">
           <h2 id="optional-sections-title">To Do sections</h2>
           <p>Choose whether Track appears in To Do. Roommates is available in More.</p>
           <label><span>Track in To Do</span><input type="checkbox" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>

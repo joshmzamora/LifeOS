@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Activity,
   CalendarClock,
   ChevronRight,
   Download,
@@ -26,7 +27,7 @@ export function LifeOSMoreView({ onUpcoming, onSettings, onRoommates, onTrack }:
           <ChevronRight aria-hidden="true" size={16} />
         </button>
         <button type="button" onClick={onRoommates}><UsersRound aria-hidden="true" size={18} /><span><strong>Roommates</strong><small>Shared chores and schedules</small></span><ChevronRight aria-hidden="true" size={16} /></button>
-        <button type="button" onClick={onTrack}><CalendarClock aria-hidden="true" size={18} /><span><strong>Track</strong><small>Your daily habits and activity</small></span><ChevronRight aria-hidden="true" size={16} /></button>
+        <button type="button" onClick={onTrack}><Activity aria-hidden="true" size={18} /><span><strong>Track</strong><small>Your daily habits and activity</small></span><ChevronRight aria-hidden="true" size={16} /></button>
         <button type="button" onClick={onUpcoming}>
           <CalendarClock aria-hidden="true" size={18} />
           <span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span>

@@ -132,9 +132,9 @@ export function RoommatesView() {
           <div className={styles.compareIcon}><UsersRound aria-hidden="true" size={24} /></div>
           <div>
             <h2>Compare calendars</h2>
-            <p>See Josh, Joel, and Arav side by side and find shared free time.</p>
+            <p>This opens automatically when you choose Calendars. If you closed it, reopen the comparison here.</p>
           </div>
-          <button className="lifeos-action" type="button" onClick={openCompareCalendar}>Open Compare Calendar</button>
+          <button className="lifeos-action" type="button" onClick={openCompareCalendar}>Reopen Compare Calendar</button>
         </main>
       )}
 

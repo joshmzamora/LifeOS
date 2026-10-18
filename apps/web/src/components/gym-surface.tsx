@@ -685,7 +685,7 @@ export function GymSurface({
         <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
       </header>
 
-      <main className={styles.mainScroll}>
+      <div className={styles.mainScroll}>
         <GymDashboardViews
           view={view}
           state={state}
@@ -724,7 +724,7 @@ export function GymSurface({
             ? { ...current, location: { ...current.location, radiusMeters } }
             : current)}
         />
-      </main>
+      </div>
 
       <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
         {GYM_TABS.map((tab) => {

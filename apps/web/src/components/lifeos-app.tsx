@@ -184,7 +184,7 @@ export function LifeOSApp() {
   const detailTask = sharedTodos.tasks.find(task => task.id === detailTaskId) ?? deletedDetailTask;
 
   return (
-    <main className="app-shell" data-active-view={activeView}>
+    <div className="app-shell" data-active-view={activeView}>
       <MobilePwaLaunchScreen ready={navigationReady && !store.loading} />
       <MobileInstallGate />
       <MobileProfilesSurface />
@@ -287,6 +287,6 @@ export function LifeOSApp() {
         />
       )}
 
-    </main>
+    </div>
   );
 }

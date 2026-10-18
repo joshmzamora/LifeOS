@@ -5,7 +5,7 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 
-import { ListChecks, CalendarDays, Clock3, Dumbbell, LayoutGrid, School, UtensilsCrossed } from "lucide-react";
+import { ListChecks, CalendarDays, ChevronUp, Clock3, Dumbbell, LayoutGrid, School, UtensilsCrossed } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
@@ -183,9 +183,14 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-view]"));
-    const target = (event.target as HTMLElement).closest("button[data-view]");
+    const target = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-view]");
     const index = buttons.findIndex(button => button === target);
-    if (index < 0) return;
+    if (index < 0 || !target) return;
+    if (target.dataset.view === "utd" && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+      event.preventDefault();
+      openUtdShortcuts(target);
+      return;
+    }
     let next: number;
     switch (event.key) {
       case "ArrowRight":
@@ -229,6 +234,8 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
             aria-current={active ? "page" : undefined}
             aria-expanded={item.id === "utd" ? utdMenuAnchor !== null : undefined}
             aria-controls={item.id === "utd" && utdMenuAnchor ? menuId : undefined}
+            aria-label={item.id === "utd" ? "UTD. Long press, double tap, or open the context menu for Gym, Hours, and Dining shortcuts." : item.label}
+            title={item.id === "utd" ? "UTD shortcuts: Gym, Hours, Dining" : undefined}
             onContextMenu={item.id === "utd" ? event => {
               event.preventDefault();
               clearUtdPress();
@@ -246,7 +253,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
             <span className={styles.glyph} aria-hidden="true">
               <Icon size={19} strokeWidth={active ? 2.25 : 1.9} />
             </span>
-            <span className={styles.label}>{item.label}</span>
+            <span className={styles.label}>{item.label}{item.id === "utd" && <span className="nav-utd-shortcut-hint" aria-hidden="true"><ChevronUp size={9} /></span>}</span>
           </button>
         );
       })}
