@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, ChevronRight, MapPin, Moon, Trophy } from "lucide-react";
+import { ChevronRight, MapPin, Moon, Trophy } from "lucide-react";
 import {
   formatGymDate,
   workoutVolume,
@@ -19,13 +19,11 @@ interface GymProgressViewProps {
   recentSeven: GymWorkoutLog[];
   recentThirty: GymWorkoutLog[];
   bodyweightInput: string;
-  notificationStatus: "idle" | "granted" | "denied";
   locationStatus: string | null;
   locationSettingsEnabled: boolean;
   onSwitchUnit(unit: GymUnit): void;
   onBodyweightInput(value: string): void;
   onAddBodyweight(): void;
-  onToggleRestAlerts(): void;
   onToggleKeepAwake(): void;
   onSetCurrentGymLocation(): void;
   onLocationRadius(radiusMeters: number): void;
@@ -38,13 +36,11 @@ export function GymProgressView({
   recentSeven,
   recentThirty,
   bodyweightInput,
-  notificationStatus,
   locationStatus,
   locationSettingsEnabled,
   onSwitchUnit,
   onBodyweightInput,
   onAddBodyweight,
-  onToggleRestAlerts,
   onToggleKeepAwake,
   onSetCurrentGymLocation,
   onLocationRadius,
@@ -91,11 +87,6 @@ export function GymProgressView({
       <section className={styles.nativeSection}>
         <div className={styles.sectionTitle}><strong>Gym settings</strong></div>
         <div className={styles.settingsList}>
-          <button type="button" onClick={onToggleRestAlerts}>
-            <span className={styles.rowIcon}>{prefs.restAlerts ? <Bell size={18} aria-hidden="true" /> : <BellOff size={18} aria-hidden="true" />}</span>
-            <span className={styles.rowCopy}><strong>Rest alerts</strong><small>{notificationStatus === "denied" ? "Permission unavailable" : prefs.restAlerts ? "On" : "Off"}</small></span>
-            <span className={styles.switch} data-on={prefs.restAlerts}><i /></span>
-          </button>
           <button type="button" onClick={onToggleKeepAwake}>
             <span className={styles.rowIcon}><Moon size={18} aria-hidden="true" /></span>
             <span className={styles.rowCopy}><strong>Keep screen awake</strong><small>{prefs.keepAwake ? "During workouts" : "Off"}</small></span>
