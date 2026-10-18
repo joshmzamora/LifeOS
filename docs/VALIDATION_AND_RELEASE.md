@@ -19,6 +19,9 @@ From repository root, with Node.js 22:
 ```sh
 npm run docs:check
 npm run docs:test
+npm run agents:test
+npm run agents:status # read-only local snapshot; GitHub token needed for private remote status
+npm run agents:status -- --paths apps/web/src/components/gym-surface.tsx # PR overlap review for planned files
 npm run lint
 npm run typecheck
 npm test

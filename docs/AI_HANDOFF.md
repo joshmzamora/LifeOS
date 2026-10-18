@@ -1,12 +1,12 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-10-14. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-10-18. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
-1. Read `/AGENTS.md` (workflow and safety) and the nearest scoped `AGENTS.md` for files you plan to edit.
+1. Read `/AGENTS.md`, `docs/AGENT_COORDINATION.md` (cross-chat shared status and parallel work), and the nearest scoped `AGENTS.md` for files you plan to edit.
 2. Read `README.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, and `docs/RUNTIME_DATA_FLOW.md`; use `docs/FILE_INDEX.md` to locate ownership quickly. For a regression, use `docs/AI_DEBUGGING_RUNBOOK.md`; for persisted data or migrations, use `docs/STATE_COMPATIBILITY.md`.
-3. Verify the actual checked-out branch and current implementation. **Docs explain intent; code and tests decide what is currently true.**
+3. Fetch current GitHub `main` head, **all open PRs and their changed source owners**, and CI/Cloudflare checks. If working locally, `npm run agents:status` provides a read-only snapshot with a GitHub token; ChatGPT agents should use their connected GitHub tool. Verify the actual checked-out branch and implementation. **Docs explain intent; code and tests decide what is currently true.**
 4. Read existing tests and canonical CSS owner before editing. Do not invent a second UI generation.
 5. Make the smallest coherent change, run available focused checks (see `docs/VALIDATION_AND_RELEASE.md`), document any unverified test/device behavior, and report the exact commit and deployment status.
 
@@ -43,6 +43,10 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | PWA splash/offline/gestures | `components/mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `public/sw.js`, `lib/pwa/` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
 | Persistent entities/commands | `src/worker/`, `src/server/`, `packages/core/`, `packages/commands/` | `docs/RUNTIME_DATA_FLOW.md` |
 | Styling | `apps/web/src/app/lifeos.css` entrypoint + ordered `app/styles/*` layers | `docs/UI_ARCHITECTURE.md` |
+
+## Cross-chat consistency
+
+Separate ChatGPT chats do not automatically share conversation context. Each agent must re-fetch repository facts, coordinate active PRs, and use the common status fields in `docs/AGENT_COORDINATION.md` when reporting. The actual head SHA, checks and served app revision may differ; never copy another chat's unverified completion claim.
 
 ## End-of-session handoff template
 

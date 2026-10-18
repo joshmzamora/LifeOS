@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 431 files in 40 sections (including this index).
+**Coverage:** 434 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -506,6 +506,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## Documentation
 
 - `docs/AGENTS.md` — Scoped coding-agent instructions for docs.
+- `docs/AGENT_COORDINATION.md` — Cross-chat agent coordination rules, live GitHub evidence hierarchy, PR handoffs and truthful completion status.
 - `docs/AI_DEBUGGING_RUNBOOK.md` — Symptom-to-owner diagnosis and safe regression troubleshooting playbooks.
 - `docs/AI_HANDOFF.md` — Documentation: AI HANDOFF. Check currency against current product.
 - `docs/APPLE_LIQUID_GLASS.md` — Documentation: APPLE LIQUID GLASS. Check currency against current product.
@@ -552,6 +553,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## Developer tooling
 
+- `scripts/agent-status.mjs` — Read-only local and authenticated GitHub status snapshot for cross-agent work, PRs and CI/Cloudflare checks.
+- `scripts/agent-status.test.mjs` — Node regression tests for status classification, CLI JSON and non-claims about deployed device revisions.
 - `scripts/update-file-index.mjs` — Update index of all source/config/test/assets and preserve authored descriptions; --check validates staleness.
 - `scripts/update-file-index.test.mjs` — Node built-in test fixture suite for tracked-file index correctness, placeholder failure and stable regeneration.
 

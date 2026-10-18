@@ -1,12 +1,19 @@
 # LifeOS agent workflow
 
-**Every AI session starts here.** Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For bugs, follow `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence changes, `docs/STATE_COMPATIBILITY.md`; for verification/release, `docs/VALIDATION_AND_RELEASE.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
+**Every AI session starts here.** For parallel agents or separate ChatGPT chats, read `docs/AGENT_COORDINATION.md` and fetch the current GitHub `main` SHA, open PRs and checks; never treat another chat's history or a stale document as live project status. Then read `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and the relevant path in `docs/FILE_INDEX.md`. For bugs, follow `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence changes, `docs/STATE_COMPATIBILITY.md`; for verification/release, `docs/VALIDATION_AND_RELEASE.md`. For scoped work read the nearest `AGENTS.md`. Code/tests override obsolete historical research. Update the relevant docs as part of feature changes.
 
 **Do not manually initiate deployments or manually dispatch GitHub workflows unless explicitly requested.** `main` is the canonical development/production branch; GitHub Actions CI validates it automatically, and Cloudflare Workers Builds deploys successful `main` pushes. `legacy/main` is a read-only recovery snapshot from before the 2026-10-16 clean-history cutover and must not be advanced or used for normal development. `clean-main` is retained only as the staging branch used for that cutover. Verify CI and the commit's **Workers Builds: lifeos** check before claiming a production version is published; do not claim local tests were run when they were not.
 
 Agent entrypoints: root `CLAUDE.md` imports this for Claude, `GEMINI.md` links here, and `.github/copilot-instructions.md` links here for Copilot. AI tools vary in whether they auto-read these files; explicitly open them at session start.
 
 This file is the persistent working contract for Codex and other coding agents in this repository. The goal is high-quality changes with minimal repeated context, tool calls, and implementation churn.
+
+## Cross-agent work and status
+
+- Follow `docs/AGENT_COORDINATION.md` for short-lived agent branches, draft PR ownership, avoiding overlap, and the shared ChatGPT completion report. Open PRs indicate current work; old `agent/*` branches alone do not.
+- Each session rechecks the latest GitHub `main` and current open PRs before modifying overlapping code; recheck the specific submitted SHA and its CI/Cloudflare checks before reporting completion. `npm run agents:status -- --paths <file[,file]>` checks for open-PR overlaps and a moving `main` locally when GitHub credentials are available. The ChatGPT GitHub connector can retrieve the same facts directly.
+- Use `main` only for canonical production code; never force-push it or mistake successful GitHub commit for deployed/served production. Parallel changes default to a branch and PR. Do not delete another agent's branch as part of status cleanup.
+- Report exact commit/PR, checks actually executed, CI and Cloudflare status, and whether the live PWA was verified; never imply different ChatGPT chats automatically share state.
 
 ## Default operating mode
 

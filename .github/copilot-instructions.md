@@ -1,3 +1,5 @@
-# LifeOS repository instructions for GitHub Copilot
+# LifeOS instructions for GitHub Copilot
 
-Start with `AGENTS.md`, `docs/AI_HANDOFF.md`, and the closest scoped `AGENTS.md`; use `docs/FILE_INDEX.md` to locate ownership. Keep the current mobile-first product contracts in `docs/CURRENT_PRODUCT_CONTRACT.md`: flat mobile To Do without dropdowns; UTD Dining cached-first; no notifications; floating mobile + only in Calendar; minimal PWA startup. All app CSS belongs in `apps/web/src/app/lifeos.css`. Never suggest Vercel or deploy automatically. GitHub Actions CI runs only on manual `workflow_dispatch`; do not say checks passed without running them. Update relevant docs with code changes, preserving local storage/schema migrations and accessibility.
+Read root `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/AGENT_COORDINATION.md`, and the nearest scoped `AGENTS.md` before changing code. Fetch current `main`, inspect open PRs for overlapping source ownership, and follow `docs/FILE_INDEX.md` and `docs/CURRENT_PRODUCT_CONTRACT.md` for current architecture.
+
+The root agent contract is authoritative; do not duplicate obsolete product assumptions or deployment instructions here. GitHub Actions CI automatically runs on `main` PRs and pushes; Cloudflare Workers Builds auto-builds eligible `main` pushes. No manual CI dispatch or manual deployment without user authorization. Report actual commit/PR, checks executed, CI/Cloudflare status and whether the live device version was verified.

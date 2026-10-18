@@ -1,3 +1,5 @@
-# GitHub automation scope
+# GitHub automation and collaboration scope
 
-Follow root `AGENTS.md`. `workflows/ci.yml` is intentionally manual-only (`workflow_dispatch`) to control CI usage. Do not enable push/PR-triggered workflows or trigger a workflow just to confirm a documentation change without an explicit request. Repository merges do not imply tests ran. Note exact executed checks and their outcomes in PRs. Deployment is always manual and user-controlled.
+Follow root `AGENTS.md` and `docs/AGENT_COORDINATION.md`. The canonical `.github/workflows/ci.yml` runs automatically on pushes and pull requests to `main` and `clean-main`, and supports `workflow_dispatch`. Do not manually dispatch it without user authorization. Cloudflare Workers Builds independently auto-builds/deploys successful eligible `main` pushes; do not run a manual deployment without authorization. Check the actual workflow/check runs for a specific commit before asserting status.
+
+Open pull requests, including drafts, track active parallel work. Old branches without an open PR do not establish current work. PR descriptions should record scope, owned files, verification and handoff. Never publish secrets or private chat transcripts in GitHub artifacts.

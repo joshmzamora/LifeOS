@@ -41,6 +41,9 @@ jobs:
       - name: Test docs index tooling
         run: npm run docs:test
 
+      - name: Test agent status tooling
+        run: npm run agents:test
+
       - name: Lint
         run: npm run lint
 
