@@ -183,6 +183,13 @@ export function useWorkspacePersonalStateSync() {
           const local = currentPayload(namespace);
           const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace));
           if (cancelled) return;
+          const after = currentPayload(namespace);
+          if (namespace === "gym" && JSON.stringify(after) !== JSON.stringify(local)) {
+            // Logging begun during cloud hydration must win over stale results.
+            await queuePersonalStateSync(namespace, after);
+            fingerprints.current.set(namespace, JSON.stringify(after));
+            return;
+          }
           const applied = hydrated.changed ? applyRemote(namespace, hydrated.payload) : true;
           fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : local));
         } catch {
@@ -245,6 +252,12 @@ export function useWorkspacePersonalStateSync() {
             hasPersistedLocalValue(namespace),
           );
           if (hydrated.changed) {
+            if (namespace === "gym" && JSON.stringify(currentPayload(namespace)) !== nextFingerprint) {
+              const latest = currentPayload(namespace);
+              await queuePersonalStateSync(namespace, latest);
+              fingerprints.current.set(namespace, JSON.stringify(latest));
+              return;
+            }
             const applied = applyRemote(namespace, hydrated.payload);
             fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
           } else if (previous === undefined) {

@@ -2571,6 +2571,25 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 
 /* Gym landing: one primary action, compact facts and quiet lists. */
 .gym-home { gap: 18px; }
+/* Two-column Gym dashboard belongs to desktop; never rely on the retired quickWorkout markup. */
+@media (min-width: 900px) {
+  .gym-home {
+    width: min(1120px, 100%);
+    max-width: 1120px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr);
+    gap: 16px 22px;
+    align-items: start;
+  }
+  .gym-home > .gym-home-hero,
+  .gym-home > .gym-home-overview { grid-column: 1 / -1; }
+  .gym-home > section:nth-of-type(2) { grid-column: 1; }
+  .gym-home > section:nth-of-type(3) { grid-column: 2; }
+  .gym-home .gym-home-routines { max-height: min(520px, 64vh); overflow-y: auto; }
+  .gym-app-polish_gymApp section[aria-label="Active workout"] > main { padding-inline: clamp(24px, 4vw, 56px); }
+  .gym-surface_exerciseStack { max-width: 1080px; margin-inline: auto; }
+}
 .gym-home-hero {
   display: grid; gap: 8px;
   padding: clamp(18px, 3vw, 26px);
@@ -2833,21 +2852,21 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_setNumber[data-set-type="drop"] { background: var(--surface-raised); color: var(--ink); }
 .gym-surface_setNumber[data-set-type="failure"] { background: var(--surface-raised); color: #a3a3a3; }
 
-.gym-surface_previous { min-width: 0; height: 40px; overflow: hidden; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_previous { min-width: 0; height: 44px; overflow: hidden; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_previous:active { background: rgba(118,118,128,.08); color: var(--green); }
 
 .gym-surface_setRow input { width: 100%; min-width: 0; height: 40px; padding: 0 5px; border: 1px solid rgba(60,60,67,.09); border-radius: 9px; outline: 0; background: var(--surface); color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; font-weight: 690; text-align: center; scroll-margin-block: 96px 340px; }
 .gym-surface_setRow input:focus { border-color: color-mix(in srgb,var(--green) 42%,rgba(60,60,67,.09)); background: var(--surface); box-shadow: 0 0 0 2px color-mix(in srgb,var(--green) 7%,transparent); }
-.gym-surface_completeSet { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid color-mix(in srgb,var(--green) 18%,rgba(60,60,67,.09)); border-radius: 11px; background: var(--surface); color: transparent; }
+.gym-surface_completeSet { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--lifeos-segment-background); color: var(--ink-soft); }
 .gym-surface_completeSet[data-complete="true"] { border-color: var(--green); background: var(--green); color: white; }
 
 .gym-surface_quickSetTools { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 4px 0 2px; }
-.gym-surface_quickSetTools button { min-width: 0; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 730; }
+.gym-surface_quickSetTools button { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 730; }
 .gym-surface_quickSetTools button:nth-child(2) { color: var(--ink-soft); }
 
-.gym-surface_addSet { width: calc(100% - 16px); min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; }
+.gym-surface_addSet { width: calc(100% - 16px); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; }
 .gym-surface_exerciseNotes { margin: 0 8px 8px; border-top: 1px solid var(--lifeos-panel-border); }
-.gym-surface_exerciseNotes summary { min-height: 38px; display: flex; align-items: center; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 650; list-style: none; }
+.gym-surface_exerciseNotes summary { min-height: 44px; display: flex; align-items: center; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 650; list-style: none; }
 .gym-surface_exerciseNotes summary::-webkit-details-marker { display: none; }
 .gym-surface_exerciseNotes textarea,
 .gym-surface_workoutNotes textarea { width: 100%; min-height: 68px; resize: vertical; padding: 9px 10px; border: 1px solid rgba(60,60,67,.09); border-radius: 10px; outline: 0; background: var(--surface); color: var(--ink); font-size: 13px; }
@@ -3268,6 +3287,20 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 }
 @media (min-width: 900px) {
   .gym-app-polish_gymApp section[aria-label="Active workout"] .gym-session-warning { max-width: 960px; }
+}
+
+/* Joel and other profile workspaces: manual backup/recovery without cross-profile mixing. */
+.gym-recovery-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 13px 16px; border: 1px solid var(--lifeos-panel-border); border-radius: 13px; background: var(--lifeos-panel-background); }
+.gym-recovery-tools > div:first-child { min-width: 0; }
+.gym-recovery-tools strong { color: var(--ink); font-size: 13px; }
+.gym-recovery-tools p { margin: 5px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+.gym-recovery-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.gym-recovery-actions button, .gym-session-warning button { min-height: 44px; padding: 0 11px; border: 1px solid var(--lifeos-panel-border); border-radius: 10px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; cursor: pointer; }
+.gym-session-warning button { margin-left: 8px; }
+@media (max-width: 720px) {
+  .gym-recovery-tools { grid-template-columns: minmax(0,1fr); padding: 12px; }
+  .gym-recovery-actions button { flex: 1; }
+  .gym-surface_completeSet { width: 44px; height: 44px; }
 }
 
 /* ===== ios-install-prompt component layout and states ===== */
@@ -5267,7 +5300,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   padding: 7px;
   transform: translate(-50%, -100%);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--surface-raised, var(--surface));
   box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
   color: var(--ink);
@@ -5277,14 +5310,14 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .lifeos-utd-shortcuts button {
   display: flex;
   min-width: 0;
-  min-height: 68px;
+  min-height: 56px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 4px;
+  gap: 4px;
+  padding: 7px 4px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -5294,6 +5327,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+.lifeos-utd-shortcuts[data-placement="below"] { transform: translate(-50%, 0); }
 .lifeos-utd-shortcuts button:active { background: var(--surface-raised, var(--surface)); }
 .lifeos-utd-shortcuts button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 @media (prefers-reduced-transparency: reduce) {

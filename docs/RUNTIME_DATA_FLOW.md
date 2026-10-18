@@ -23,6 +23,10 @@ Read alongside `README.md` and `docs/FILE_INDEX.md`. Paths are relative to repos
 
 Entity changes typically travel client proposal helper -> API route -> Worker Durable Object -> validated apply/revision/invalidation -> refreshed UI. Some shared tasks use a separate idempotent operation stream. Read current mutation tests before changing either. `WorkSessions` represent scheduled task placements separately from the task's intent.
 
+### Gym manual recovery and conflict UI
+
+Gym exposes a per-profile backup export/import in History. Backups contain a `profileId` and a `state` object; imports require an exact matching selected profile before merging sessions. Same-ID histories with different contents are retained as stable extra device copies. The current workspace sync conflict action fetches the authoritative remote Gym state, archives both originals in workspace-scoped IndexedDB and explicitly merges the histories with revision checking; a 409 cannot silently overwrite the other device. A live local edit begun during network hydration is queued, not replaced by the response. A Joel session in another unlinked workspace requires an export from the old Joel installation; source browsing and GitHub do not contain those private sessions.
+
 ### Gym personal-state concurrency
 
 The existing personal-state IndexedDB cache keeps pending Gym updates dirty on 409 revision conflicts. Unlike less-sensitive namespaces, Gym **does not** automatically resubmit its whole snapshot with the newer server revision: doing so could delete or overwrite another device's workouts. The remote version is archived in the existing workspace conflict store, and an in-app warning surfaces the unresolved difference. Save acknowledgments use an IndexedDB transaction so an in-flight cloud response cannot clear locally changed data. Independent Josh, Joel and Arav workspaces remain distinct; no public shared Gym key is introduced.

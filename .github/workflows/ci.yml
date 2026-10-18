@@ -17,6 +17,8 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
+  checks: read
 
 jobs:
   validate:
@@ -31,6 +33,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Parallel-agent PR overlap preflight
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/agent-status.mjs --pr "$PR_NUMBER" --summary
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund

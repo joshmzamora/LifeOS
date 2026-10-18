@@ -25,6 +25,18 @@ describe("personal state workspace cache", () => {
     expect(source).toContain('if (namespace === "gym" && cached?.dirty)');
   });
 
+  it("supports explicit profile-safe Gym conflict recovery and protects mid-hydration edits", () => {
+    const client = read("./personal-state-client.ts");
+    const sync = read("./use-workspace-personal-state-sync.ts");
+    const model = read("../gym/gym-model.ts");
+    expect(client).toContain("resolveGymSyncConflict");
+    expect(client).toContain('source: "cloud" | "device"');
+    expect(sync).toContain('namespace === "gym" && JSON.stringify(after) !== JSON.stringify(local)');
+    expect(sync).toContain('namespace === "gym" && JSON.stringify(currentPayload(namespace)) !== nextFingerprint');
+    expect(model).toContain("mergeGymStates");
+    expect(model).toContain("routines: parsed.routines");
+  });
+
   it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {
     const source = read("./personal-state-client.ts");
     expect(source).toContain('namespace === "gym" && !hasPersistedLocalValue');

@@ -5,6 +5,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const REPOSITORY = "joshmzamora/LifeOS";
@@ -50,16 +51,25 @@ export function classifyOverlap(paths, changed) {
 }
 
 export function parseArgs(argv) {
-  const options = { json: false, paths: [] };
+  const options = { json: false, paths: [], pr: null, summary: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--json") { options.json = true; continue; }
+    if (argv[i] === "--summary") { options.summary = true; continue; }
+    if (argv[i] === "--pr") {
+      const value = argv[++i];
+      if (!value || !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        throw new Error("--pr requires a positive integer pull-request number");
+      }
+      options.pr = Number(value);
+      continue;
+    }
     if (argv[i] === "--paths" || argv[i] === "--path") {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error("--paths requires a repository-relative path or comma-separated paths");
       options.paths.push(...value.split(",").map(s => s.trim()).filter(Boolean));
       continue;
     }
-    throw new Error(`Unknown argument: ${argv[i]}. Use --json or --paths path[,path]`);
+    throw new Error(`Unknown argument: ${argv[i]}. Use --json, --paths path[,path], --pr number, or --summary`);
   }
   options.paths = [...new Set(options.paths.map(p => p.replace(/^\.\//, "")))];
   if (options.paths.some(p => p.startsWith("/") || p.split("/").includes(".."))) {
@@ -79,6 +89,7 @@ export function formatReport(snapshot) {
     `LifeOS agent snapshot: ${snapshot.asOf}`,
     `Local: ${snapshot.local.branch ?? "unknown"} @ ${snapshot.local.sha ?? "unknown"}; working tree ${snapshot.local.dirty === null ? "unknown" : snapshot.local.dirty ? "modified" : "clean"}`,
     `GitHub main (captured): ${remote.mainSha ?? "unavailable"}`,
+    ...(snapshot.pr === null ? [] : [`Target PR: #${snapshot.pr} @ ${remote.targetPr?.headSha ?? "unavailable"}`]),
     `Open PRs: ${prs}`,
     `Main CI validate: ${remote.checks.ci}`,
     `Main Cloudflare Workers Builds: ${remote.checks.cloudflare}`,
@@ -98,9 +109,46 @@ export function formatReport(snapshot) {
     }
   }
   if (remote.mainChangedDuringRead) lines.push("STALE SNAPSHOT: GitHub main moved during inspection; fetch latest status before editing.");
+  if (remote.targetPrChangedDuringRead) lines.push("STALE SNAPSHOT: target PR head moved during inspection; recheck the current PR.");
   if (remote.error) lines.push(`Remote lookup: ${remote.error}`);
   lines.push("Before editing: review PR diffs and owners. Before reporting success: check the submitted SHA, CI and Cloudflare separately.");
   return lines.join("\n");
+}
+
+/**
+ * Advisory GitHub Actions summary. Treat uninspected PR files as unknown, never
+ * as a clean bill of health. No comments, labels, status writes or PR mutations.
+ */
+export function formatMarkdownSummary(snapshot) {
+  const r = snapshot.remote;
+  const rows = [
+    "### LifeOS cross-agent overlap preflight",
+    "",
+    `- PR: ${snapshot.pr === null ? "not selected" : `#${snapshot.pr}`}${r.targetPr?.headSha ? ` (head \`${r.targetPr.headSha.slice(0, 12)}\`)` : " (head unavailable)"}`,
+    `- Captured main SHA: \`${r.mainSha ?? "unavailable"}\``,
+    `- Changed files inspected: ${snapshot.paths.length}`,
+    `- Main CI: **${r.checks.ci}**; main Cloudflare: **${r.checks.cloudflare}** (these are main checks, not the PR's checks)`,
+    "",
+  ];
+  if (r.overlaps === null) {
+    rows.push("⚠️ **Unknown:** the open-PR overlap inspection could not be completed.");
+  } else if (r.overlaps.length === 0) {
+    rows.push("No overlaps detected in the inspected open pull requests. This does not guarantee merge safety.");
+  } else {
+    rows.push("| Open PR | Same files | Related source-owner files | Inspection |");
+    rows.push("| --- | ---: | ---: | --- |");
+    for (const overlap of r.overlaps) {
+      rows.push(`| #${overlap.number} | ${overlap.exact.length} | ${overlap.related.length} | ${overlap.incomplete ? "Incomplete; review manually" : "Reviewed"} |`);
+      for (const path of overlap.exact.slice(0, 8)) rows.push(`  - #${overlap.number} exact file: \`${path.replaceAll("|", "_").replaceAll("`", "_").replaceAll("\r", "_").replaceAll("\n", "_")}\``);
+      for (const path of overlap.related.slice(0, 8)) rows.push(`  - #${overlap.number} shared source owner: \`${path.replaceAll("|", "_").replaceAll("`", "_").replaceAll("\r", "_").replaceAll("\n", "_")}\``);
+    }
+  }
+  if (r.mainChangedDuringRead || r.targetPrChangedDuringRead) {
+    rows.push("⚠️ **Stale snapshot:** main or this PR changed during inspection. Fetch the current state again.");
+  }
+  if (r.error) rows.push("⚠️ Some GitHub data was unavailable or incomplete; inspect the linked PRs manually.");
+  rows.push("", "**Advisory only.** This does not block merging or prove the live PWA was updated. Review overlapping diffs before merging.");
+  return rows.join("\n") + "\n";
 }
 
 async function githubFetch(path, token) {
@@ -134,19 +182,23 @@ async function pullRequestFiles(number, request) {
 export async function getSnapshot({
   token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || "",
   paths = [],
+  pr = null,
   request = (path) => githubFetch(path, token),
   local = null,
   now = new Date().toISOString(),
 } = {}) {
-  const scope = [...new Set(paths.map(p => p.replace(/^\.\//, "")))];
+  let scope = [...new Set(paths.map(p => p.replace(/^\.\//, "")))];
   const snapshot = {
     asOf: now,
+    pr,
     paths: scope,
     local: local ?? { branch: git("branch", "--show-current"), sha: git("rev-parse", "HEAD"), dirty: null },
     remote: {
       repository: REPOSITORY,
       mainSha: null,
       mainChangedDuringRead: false,
+      targetPrChangedDuringRead: false,
+      targetPr: null,
       pullRequests: null,
       checks: { ci: "unavailable", cloudflare: "unavailable" },
       overlaps: null,
@@ -181,10 +233,30 @@ export async function getSnapshot({
     snapshot.remote.checks = summarizeChecks(checkRuns.check_runs);
     if (prs.length >= 100) warnings.push("Open PR list may be incomplete (100 entries); check GitHub pagination.");
 
+    if (pr !== null) {
+      const target = prs.find(entry => entry.number === pr);
+      if (!target) {
+        warnings.push(`Target PR #${pr} is not among currently open PRs; source scope is unverified.`);
+        scope = [];
+      } else {
+        try {
+          const own = await pullRequestFiles(pr, request);
+          scope = [...new Set([...scope, ...own.files])];
+          snapshot.remote.targetPr = { number: pr, headSha: target.head.sha, complete: own.complete };
+          if (!own.complete) warnings.push(`PR #${pr} changed files exceed the API's 3,000-file limit; overlap cannot be complete.`);
+        } catch (error) {
+          scope = [];
+          warnings.push(`Could not inspect PR #${pr} files: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+    snapshot.paths = scope;
+
     if (scope.length) {
       snapshot.remote.overlaps = [];
       for (const pr of prs) {
-        if (pr.head.ref === snapshot.local.branch && pr.head.repo?.full_name === REPOSITORY) continue; // Our own PR.
+        if ((snapshot.pr !== null && pr.number === snapshot.pr) ||
+            (snapshot.pr === null && pr.head.ref === snapshot.local.branch && pr.head.repo?.full_name === REPOSITORY)) continue; // Our own PR.
         try {
           const { files, complete } = await pullRequestFiles(pr.number, request);
           const match = classifyOverlap(scope, files);
@@ -199,6 +271,15 @@ export async function getSnapshot({
           snapshot.remote.overlaps.push({ number: pr.number, branch: pr.head.ref, exact: [], related: [], incomplete: true });
           warnings.push(`PR #${pr.number} file inspection failed: ${error instanceof Error ? error.message : String(error)}`);
         }
+      }
+    }
+    if (pr !== null && snapshot.remote.targetPr !== null) {
+      try {
+        const currentPr = await request(`/pulls/${pr}`);
+        snapshot.remote.targetPrChangedDuringRead = currentPr.head?.sha !== snapshot.remote.targetPr.headSha;
+        if (snapshot.remote.targetPrChangedDuringRead) warnings.push(`PR #${pr} head changed during inspection; re-run preflight.`);
+      } catch (error) {
+        warnings.push(`Could not verify PR #${pr} head is unchanged: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     try {
@@ -217,8 +298,11 @@ export async function getSnapshot({
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const snapshot = await getSnapshot({ paths: args.paths });
+  const snapshot = await getSnapshot({ paths: args.paths, pr: args.pr });
   process.stdout.write(args.json ? JSON.stringify(snapshot, null, 2) + "\n" : formatReport(snapshot) + "\n");
+  if (args.summary && process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatMarkdownSummary(snapshot));
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
