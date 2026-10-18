@@ -81,7 +81,7 @@ export function GymActiveExerciseCard({
   onNotesChange,
 }: GymActiveExerciseCardProps) {
   return (
-    <article className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)}>
+    <article id={`gym-session-${exercise.id}`} className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} data-finished={exercise.sets.every((set) => set.completed)}>
       {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
       <header className={styles.exerciseHeader}>
         <div>
@@ -139,7 +139,7 @@ export function GymActiveExerciseCard({
                   onChange={(event) => onUpdateSet(exercise.id, set.id, { reps: numberFromInput(event.target.value) })}
                   onKeyDown={(event) => onInputKey(event, exercise.id, set.id, setIndex, "reps", setIndex === exercise.sets.length - 1)}
                 />
-                <button type="button" className={styles.completeSet} data-complete={set.completed} onClick={() => onCompleteSet(exercise.id, set.id, setIndex)} aria-label={set.completed ? "Mark incomplete" : "Complete set"}><Check size={17} aria-hidden="true" /></button>
+                <button type="button" className={styles.completeSet} data-complete={set.completed} onClick={() => onCompleteSet(exercise.id, set.id, setIndex)} aria-label={`${exercise.name}, set ${setIndex + 1}: ${set.completed ? "mark incomplete" : "complete set"}`} aria-pressed={set.completed}><Check size={17} aria-hidden="true" /></button>
               </div>
 
               {isFocused && (
