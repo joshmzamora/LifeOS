@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
-  checkResult, summarizeChecks, formatReport, sourceOwner, classifyOverlap, parseArgs, getSnapshot,
+  checkResult, summarizeChecks, formatReport, formatMarkdownSummary, sourceOwner, classifyOverlap, parseArgs, getSnapshot,
 } from "./agent-status.mjs";
 
 test("checks remain tied to actual main commit status and check name", () => {
@@ -45,9 +45,12 @@ test("planned paths yield deterministic exact and shared-owner review matches", 
 });
 
 test("command-line paths are repository-relative, deduplicated and explicit", () => {
-  assert.deepEqual(parseArgs(["--json", "--paths", "./a.ts,b.ts", "--path", "a.ts"]), { json: true, paths: ["a.ts", "b.ts"] });
+  assert.deepEqual(parseArgs(["--json", "--paths", "./a.ts,b.ts", "--path", "a.ts"]), { json: true, paths: ["a.ts", "b.ts"], pr: null, summary: false });
   assert.throws(() => parseArgs(["--paths", "../secrets"]), /repository-relative/);
   assert.throws(() => parseArgs(["--other"]), /Unknown argument/);
+  assert.deepEqual(parseArgs(["--pr", "542", "--summary"]), { json: false, paths: [], pr: 542, summary: true });
+  assert.throws(() => parseArgs(["--pr", "garbage"]), /positive integer/);
+  assert.throws(() => parseArgs(["--pr", "0"]), /positive integer/);
 });
 
 test("GitHub snapshot pins checks to captured main and detects its movement", async () => {
@@ -117,4 +120,73 @@ test("agent instructions agree with actual automatic CI trigger", () => {
   assert.match(githubInstructions, /automatically/);
   assert.match(copilot, /automatically/);
   assert.doesNotMatch(githubInstructions + copilot, /CI (?:is|runs) manual-only/);
+});
+
+
+test("pull-request mode derives actual changed files, excludes itself, and reports collisions", async () => {
+  const seen = [];
+  const pr1 = { number: 10, title: "Current", draft: false, head: { ref: "feat/a", sha: "start", repo: { full_name: "joshmzamora/LifeOS" } }, html_url: "#" };
+  const pr2 = { number: 11, title: "Peer", draft: true, head: { ref: "feat/b", sha: "peer", repo: { full_name: "joshmzamora/LifeOS" } }, html_url: "#" };
+  const request = async path => {
+    seen.push(path);
+    if (path === "/commits/main") return { sha: "stable" };
+    if (path === "/pulls?state=open&per_page=100") return [pr1, pr2];
+    if (path.includes("check-runs")) return { check_runs: [] };
+    if (path === "/pulls/10/files?per_page=100&page=1") return [{ filename: "apps/web/src/components/gym-surface.tsx" }];
+    if (path === "/pulls/11/files?per_page=100&page=1") return [{ filename: "apps/web/src/lib/gym/gym-model.ts" }];
+    if (path === "/pulls/10") return pr1;
+    throw Error("Unexpected GitHub path: " + path);
+  };
+  const snapshot = await getSnapshot({
+    token: "mock-token", pr: 10, request,
+    local: { branch: "", sha: "synthetic", dirty: false },
+  });
+  assert.deepEqual(snapshot.paths, ["apps/web/src/components/gym-surface.tsx"]);
+  assert.equal(snapshot.remote.targetPr.headSha, "start");
+  assert.equal(snapshot.remote.targetPrChangedDuringRead, false);
+  assert.equal(snapshot.remote.overlaps.length, 1);
+  assert.equal(snapshot.remote.overlaps[0].number, 11);
+  assert.deepEqual(snapshot.remote.overlaps[0].related, snapshot.paths);
+  assert.equal(seen.filter(x => x.startsWith("/pulls/10/files")).length, 1);
+  assert.match(formatMarkdownSummary(snapshot), /#11/);
+  assert.match(formatMarkdownSummary(snapshot), /Advisory only/);
+});
+
+test("updated PR head is detected and uninspected PR scope stays unknown", async () => {
+  const pr = { number: 9, draft: false, title: "Moving", head: { ref: "feature", sha: "old", repo: { full_name: "joshmzamora/LifeOS" } }, html_url: "#" };
+  const snapshot = await getSnapshot({
+    token: "mock-token", pr: 9,
+    local: { branch: "feature", sha: "local", dirty: false },
+    request: async path => {
+      if (path === "/commits/main") return { sha: "stable" };
+      if (path === "/pulls?state=open&per_page=100") return [pr];
+      if (path.includes("check-runs")) return { check_runs: [] };
+      if (path.includes("/files?")) return [{ filename: "README.md" }];
+      if (path === "/pulls/9") return { ...pr, head: { ...pr.head, sha: "new" } };
+      throw Error("Unexpected path " + path);
+    },
+  });
+  assert.equal(snapshot.remote.targetPrChangedDuringRead, true);
+  assert.match(formatReport(snapshot), /STALE SNAPSHOT/);
+  const unknown = await getSnapshot({
+    token: "mock-token", pr: 404,
+    local: { branch: "feature", sha: "local", dirty: false },
+    request: async path => {
+      if (path === "/commits/main") return { sha: "stable" };
+      if (path === "/pulls?state=open&per_page=100") return [pr];
+      if (path.includes("check-runs")) return { check_runs: [] };
+      throw Error("Unexpected path " + path);
+    },
+  });
+  assert.equal(unknown.remote.overlaps, null);
+  assert.match(formatMarkdownSummary(unknown), /Unknown/);
+});
+
+test("workflow emits automatic advisory preflight on PRs using read-only token", () => {
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  assert.match(workflow, /pull-requests: read/);
+  assert.match(workflow, /checks: read/);
+  assert.match(workflow, /if: github.event_name == 'pull_request'/);
+  assert.match(workflow, /agent-status\.mjs --pr/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY|--summary/);
 });
