@@ -26,6 +26,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 - Avoid restoring retired Today, Plan Day, alternate Calendar UIs, Inbox or a hidden DOM relay.
 - Calendar retains week/date state and supports direct event creation; Upcoming is discovery, not automatic calendar mutation. Adding an external event requires user action.
 - Date handling needs IANA timezone/DST awareness; test transitions, all-day and week boundaries.
+- On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; event/task actions continue to use their existing detail handlers.
 
 ## Mobile To Do: document, not dashboard
 

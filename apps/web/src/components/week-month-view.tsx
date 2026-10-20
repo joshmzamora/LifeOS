@@ -41,6 +41,12 @@ export function WeekMonthView({
   onEditTask,
   onOpenWeek,
 }: WeekMonthViewProps) {
+  const activeDate = selectedDate ?? selectedDay;
+  const activeIndex = monthDays.findIndex((day) => isSameLocalDay(day, activeDate));
+  const activeEntries = activeIndex >= 0 ? entriesByDay[activeIndex] ?? [] : [];
+  const activeTasks = activeIndex >= 0 ? dueTasksByDay[activeIndex] ?? [] : [];
+  const activeCount = activeEntries.length + activeTasks.length;
+
   return (
     <section className={styles.monthView} aria-label={`${monthStart.toLocaleDateString("en", { month: "long", year: "numeric" })} month calendar`}>
       <div className={styles.monthWeekdays} aria-hidden="true">
@@ -75,7 +81,8 @@ export function WeekMonthView({
               <button
                 type="button"
                 className={styles.monthDayNumber}
-                aria-label={`Select ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
+                aria-label={`Select ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}, ${items.length} item${items.length === 1 ? "" : "s"}`}
+                aria-pressed={selected}
                 onClick={() => {
                   onSelectDate(day);
                   if (outsideMonth) onChangeAnchor(day);
@@ -85,6 +92,11 @@ export function WeekMonthView({
               </button>
 
               <div className={styles.monthItems}>
+                <div className="lifeos-month-dots" aria-hidden="true">
+                  {items.slice(0, 3).map((item, itemIndex) => (
+                    <span key={itemIndex} data-category={item.kind === "task" ? "task" : item.entry.kind === "work" ? "work" : calendarCategory(item.entry.category)} />
+                  ))}
+                </div>
                 {visibleItems.map((item) => item.kind === "entry" ? (
                   <button
                     key={`month-entry-${item.entry.key}`}
@@ -133,6 +145,35 @@ export function WeekMonthView({
           );
         })}
       </div>
+      <section className="lifeos-month-selected-day" aria-label={`Schedule for ${activeDate.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}>
+        <header>
+          <h2>{activeDate.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</h2>
+          <span>{activeCount} item{activeCount === 1 ? "" : "s"}</span>
+        </header>
+        {activeCount === 0 ? (
+          <p>Nothing scheduled.</p>
+        ) : (
+          <div className="lifeos-month-selected-list">
+            {activeEntries.map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
+                onClick={(event) => entry.kind === "event" ? onPreviewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+              >
+                <span>{isAllDayLike(entry.start, entry.end) ? "All day" : formatTime(entry.start, timeFormat)}</span>
+                <strong>{entry.title}</strong>
+              </button>
+            ))}
+            {activeTasks.map((task) => (
+              <button key={`selected-task-${task.id}`} type="button" data-category="task" onClick={() => onEditTask?.(task.id)}>
+                <span>Due</span>
+                <strong>{task.title}</strong>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
     </section>
   );
 }

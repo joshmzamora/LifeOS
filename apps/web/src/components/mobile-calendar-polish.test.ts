@@ -29,6 +29,19 @@ describe("mobile calendar second-pass polish", () => {
     expect(component).toContain("scrollIntoView");
   });
 
+  it("keeps Calendar view switching stable and exposes readable month details", () => {
+    const toolbar = read("./week-view-toolbar.tsx");
+    const month = read("./week-month-view.tsx");
+    const mobile = read("../app/styles/mobile.css");
+    expect(toolbar).toContain('role="group" aria-label="Phone calendar view"');
+    expect(toolbar).toContain('aria-pressed={calendarScale === "month"}');
+    expect(toolbar).toContain('if (calendarScale === "month") onChangeScale("week");');
+    expect(month).toContain('className="lifeos-month-selected-day"');
+    expect(month).toContain('aria-pressed={selected}');
+    expect(mobile).toContain('grid-template-rows: repeat(6, 60px)');
+    expect(mobile).toContain('min-height: 52px;');
+  });
+
   it("auto-focuses mobile compare and cleans up the hidden desktop mirror", () => {
     const component = read("./mobile-calendar-gestures.tsx");
     expect(component).toContain("autoScrollMobileCompare");

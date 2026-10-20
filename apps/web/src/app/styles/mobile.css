@@ -734,7 +734,7 @@
   [data-week-calendar="true"] [class*="monthGrid"] {
     display: grid !important;
     grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(6, 52px) !important;
+    grid-template-rows: repeat(6, 60px) !important;
     gap: 2px !important;
     overflow: visible !important;
     padding-top: 4px !important;
@@ -743,9 +743,9 @@
   }
 
   [data-week-calendar="true"] [class*="monthDay"] {
-    min-height: 52px !important;
+    min-height: 60px !important;
     display: grid !important;
-    grid-template-rows: 30px 8px !important;
+    grid-template-rows: 44px 8px !important;
     place-items: center !important;
     align-content: center !important;
     gap: 2px !important;
@@ -760,8 +760,8 @@
   }
 
   [data-week-calendar="true"] [class*="monthDayNumber"] {
-    width: 30px !important;
-    height: 30px !important;
+    width: 44px !important;
+    height: 44px !important;
     display: grid !important;
     place-items: center !important;
     padding: 0 !important;
@@ -806,13 +806,78 @@
     color: transparent !important;
   }
 
-  [data-week-calendar="true"] [class*="monthItem"] > span,
-  [data-week-calendar="true"] [class*="monthItem"] > strong,
-  [data-week-calendar="true"] [class*="monthItem"]:nth-child(n + 4),
+  [data-week-calendar="true"] .week-view_monthItem,
+  [data-week-calendar="true"] .week-view_monthItem > span,
+  [data-week-calendar="true"] .week-view_monthItem > strong,
+  [data-week-calendar="true"] .week-view_monthItem:nth-child(n + 4),
   [data-week-calendar="true"] [class*="monthMore"],
   [data-week-calendar="true"] [class*="monthAdd"] {
     display: none !important;
   }
+
+  [data-week-calendar="true"] .lifeos-month-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  [data-week-calendar="true"] .lifeos-month-dots span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--ink-soft);
+  }
+
+  [data-week-calendar="true"] .lifeos-month-dots span[data-category="class"] { background: var(--fixed); }
+  [data-week-calendar="true"] .lifeos-month-dots span[data-category="task"] { background: var(--flexible); }
+  [data-week-calendar="true"] .lifeos-month-dots span[data-category="work"] { background: var(--green); }
+
+  [data-week-calendar="true"] .lifeos-month-selected-day {
+    display: block;
+    padding: 14px 0 24px;
+  }
+
+  [data-week-calendar="true"] .lifeos-month-selected-day header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--mobile-calendar-rule);
+  }
+
+  [data-week-calendar="true"] .lifeos-month-selected-day h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1.35;
+  }
+
+  [data-week-calendar="true"] .lifeos-month-selected-day header span,
+  [data-week-calendar="true"] .lifeos-month-selected-day p {
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+
+  [data-week-calendar="true"] .lifeos-month-selected-list button {
+    width: 100%;
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    padding: 12px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--mobile-calendar-rule);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+  }
+
+  [data-week-calendar="true"] .lifeos-month-selected-list button span { color: var(--ink-soft); font-size: 12px; }
+  [data-week-calendar="true"] .lifeos-month-selected-list button strong { min-width: 0; font-size: 15px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 
   /* Workload remains available on larger screens; if entered from persisted
      state, keep it legible rather than expanding into dashboard cards. */
@@ -2041,15 +2106,15 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   html body .workspace [data-week-calendar="true"] [class*="dayStrip"] { position: static !important; }
   html body .workspace [data-week-calendar="true"] [class*="dayAgenda"] {
     margin: 0 !important;
-    padding: 14px 16px 0 !important;
+    padding: 14px 0 0 !important;
     border: 0 !important;
     background: transparent !important;
   }
   html body .workspace [data-week-calendar="true"] [class*="dayAgenda"] > header button { display: none; }
-  html body .workspace [data-week-calendar="true"] [class*="agendaList"] button { min-height: 64px; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 12px 0; }
-  html body .workspace [data-week-calendar="true"] [class*="agendaList"] strong { white-space: normal; overflow-wrap: anywhere; font-size: 16px; line-height: 1.35; }
-  html body .workspace [data-week-calendar="true"] [class*="agendaList"] span,
-  html body .workspace [data-week-calendar="true"] [class*="agendaList"] small { grid-column: 1; font-size: 13px; }
+  html body .workspace [data-week-calendar="true"] [class*="agendaList"] button { min-height: 60px; grid-template-columns: 84px minmax(0, 1fr); gap: 3px 10px; padding: 12px 2px; }
+  html body .workspace [data-week-calendar="true"] [class*="agendaList"] strong { grid-column: 2; grid-row: 1; white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.35; }
+  html body .workspace [data-week-calendar="true"] [class*="agendaList"] span { grid-column: 1; grid-row: 1; font-size: 12px; line-height: 1.35; }
+  html body .workspace [data-week-calendar="true"] [class*="agendaList"] small { grid-column: 2; grid-row: 2; font-size: 12px; }
   html body .workspace [data-week-calendar="true"] [class*="agendaEmpty"] { font-size: 15px; }
   html body .workspace [data-week-calendar="true"] [class*="timelineScroll"] { height: max(280px, calc(var(--lifeos-visual-viewport-height, 100dvh) - var(--m-bottom) - 210px)) !important; }
 
