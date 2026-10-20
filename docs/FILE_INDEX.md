@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 434 files in 40 sections (including this index).
+**Coverage:** 435 files in 40 sections (including this index).
 
 ## Repository root
 
