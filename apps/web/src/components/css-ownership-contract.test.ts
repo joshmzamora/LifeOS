@@ -114,13 +114,12 @@ describe("LifeOS stylesheet ownership contract", () => {
     }
   });
 
-  it("shares segmented navigation between Roommates, UTD and Upcoming", () => {
-    for (const component of [
-      "roommates-view",
-      "utd-hub",
-      "upcoming-calendar-view",
-    ]) {
+  it("keeps shared segmented navigation and a single Calendar route switch", () => {
+    for (const component of ["roommates-view", "utd-hub"]) {
       expect(read(`./${component}.tsx`)).toContain("lifeos-segmented");
     }
+    expect(read("./calendar-kind-switcher.tsx")).toContain('aria-label="Calendar sections"');
+    expect(read("./upcoming-calendar-view.tsx")).toContain("lifeos-calendar-display-options");
+    expect(read("./week-view-toolbar.tsx")).toContain("lifeos-calendar-display-options");
   });
 });
