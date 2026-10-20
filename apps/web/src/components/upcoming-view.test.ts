@@ -27,7 +27,7 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("UPCOMING_PREVIEW_CACHE");
     expect(calendar).toContain("UPCOMING_FULL_CACHE");
     expect(presentation).toContain("dedupeUpcomingEvents");
-    expect(calendar).toContain("My Calendar");
+    expect(read("./calendar-kind-switcher.tsx")).toContain("My calendar");
     expect(calendar).toContain("Upcoming");
     expect(calendar).toContain("Add to My Calendar");
     expect(presentation).toContain("eventIsInCalendar");
@@ -131,15 +131,19 @@ describe("Upcoming calendar view", () => {
     expect(bootstrap).toContain("<CalendarVisibilityControls />");
   });
 
-  it("provides a two-way My Calendar and Upcoming switch", () => {
+  it("keeps a single persistent switch and synchronized week navigation", () => {
     const view = read("./upcoming-view.tsx");
     const switcher = read("./calendar-kind-switcher.tsx");
+    const workspace = read("./lifeos-workspace-views.tsx");
     const bootstrap = read("./personal-profile-bootstrap.tsx");
 
-    expect(view).toContain('detail: "week"');
-    expect(switcher).toContain("My Calendar");
-    expect(switcher).toContain("Upcoming Calendar");
-    expect(switcher).toContain('detail: "upcoming"');
-    expect(bootstrap).toContain("<CalendarKindSwitcher />");
+    expect(switcher).toContain('aria-label="Calendar sections"');
+    expect(switcher).toContain('onChangeView("week")');
+    expect(switcher).toContain('onChangeView("upcoming")');
+    expect(workspace).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    expect(workspace).toContain('anchorDate={weekAnchor}');
+    expect(workspace).toContain('onChangeAnchor={onSelectFromWeek}');
+    expect(view).not.toContain("useState");
+    expect(bootstrap).not.toContain("<CalendarKindSwitcher");
   });
 });

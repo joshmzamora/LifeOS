@@ -38,7 +38,6 @@ interface UpcomingCalendarViewProps {
   weekStartsOn: 0 | 1;
   calendarEvents: LifeOSEvent[];
   onChangeAnchor(date: Date): void;
-  onShowMyCalendar(): void;
   onAddEvent(event: UtdEventCandidate): Promise<void>;
 }
 
@@ -47,7 +46,6 @@ export function UpcomingCalendarView({
   weekStartsOn,
   calendarEvents,
   onChangeAnchor,
-  onShowMyCalendar,
   onAddEvent,
 }: UpcomingCalendarViewProps) {
   const [displayMode, setDisplayMode] = useState<DisplayMode>("for-you");
@@ -158,19 +156,15 @@ export function UpcomingCalendarView({
     <div className={`view ${styles.shell}`} data-upcoming-view="true">
       <header className={styles.topbar}>
         <div className={styles.identity}>
-          <div className={`${styles.calendarTabs} lifeos-segmented`} role="tablist" aria-label="Calendar type">
-            <button type="button" role="tab" aria-selected="false" onClick={onShowMyCalendar}>My Calendar</button>
-            <button type="button" role="tab" aria-selected="true">Upcoming</button>
-          </div>
           <div className={styles.headingRow}>
             <div>
-              <h1 className="lifeos-page-title">Upcoming</h1>
-              <p>{weekTitle(days)} · {filtered.length} visible events</p>
+              <h1 className="lifeos-page-title">{anchorDate.toLocaleDateString("en", { month: "long", year: "numeric" })}</h1>
+              <p>{weekTitle(days)} · {filtered.length} upcoming events</p>
             </div>
-            <div className={styles.weekNav}>
+            <div className={styles.weekNav} role="group" aria-label="Change calendar week">
+              <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>
               <button type="button" onClick={() => onChangeAnchor(new Date())}>Today</button>
-              <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={17} /></button>
-              <button type="button" aria-label="Next week" onClick={() => onChangeAnchor(addDays(anchorDate, 7))}><ChevronRight size={17} /></button>
+              <button type="button" aria-label="Next week" onClick={() => onChangeAnchor(addDays(anchorDate, 7))}><ChevronRight size={18} aria-hidden="true" /></button>
             </div>
           </div>
         </div>
@@ -183,14 +177,14 @@ export function UpcomingCalendarView({
         </div>
       </header>
 
-      <nav className={`${styles.viewNav} lifeos-segmented`} aria-label="Upcoming views">
-        <button type="button" data-active={displayMode === "for-you"} onClick={() => changeDisplayMode("for-you")}>
+      <nav className={`${styles.viewNav} lifeos-calendar-display-options`} aria-label="Upcoming views">
+        <button type="button" data-active={displayMode === "for-you"} aria-pressed={displayMode === "for-you"} onClick={() => changeDisplayMode("for-you")}>
           <Sparkles size={15} /> For You
         </button>
-        <button type="button" data-active={displayMode === "week"} onClick={() => changeDisplayMode("week")}>
+        <button type="button" data-active={displayMode === "week"} aria-pressed={displayMode === "week"} onClick={() => changeDisplayMode("week")}>
           <CalendarDays size={15} /> Week
         </button>
-        <button type="button" data-active={displayMode === "agenda"} onClick={() => changeDisplayMode("agenda")}>Agenda</button>
+        <button type="button" data-active={displayMode === "agenda"} aria-pressed={displayMode === "agenda"} onClick={() => changeDisplayMode("agenda")}>Agenda</button>
       </nav>
 
       <section className={styles.commandBar} aria-label="Upcoming search and filters">

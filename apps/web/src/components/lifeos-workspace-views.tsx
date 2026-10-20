@@ -9,6 +9,7 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
 import { Activity } from "react";
 import { LifeOSMoreView } from "@/components/lifeos-more-view";
+import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
 import { WeekView } from "@/components/week-view";
 import type { AppView } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -82,6 +83,9 @@ export function LifeOSWorkspaceViews({
 }: LifeOSWorkspaceViewsProps) {
   return (
     <>
+      {navigationReady && (activeView === "week" || activeView === "upcoming") && (
+        <CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />
+      )}
       {navigationReady && (activeView === "week" || visited.has("week")) && (
         <Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
@@ -107,7 +111,13 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "upcoming" || visited.has("upcoming")) && (
         <Activity mode={activeView === "upcoming" ? "visible" : "hidden"}>
-          <UpcomingView calendarEvents={store.data.events} onAddEvent={onAddUpcomingEvent} />
+          <UpcomingView
+            anchorDate={weekAnchor}
+            weekStartsOn={preferences.weekStartsOn}
+            onChangeAnchor={onSelectFromWeek}
+            calendarEvents={store.data.events}
+            onAddEvent={onAddUpcomingEvent}
+          />
         </Activity>
       )}
 

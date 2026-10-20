@@ -922,7 +922,7 @@
 
   [class*="upcoming-calendar-view_topbar"] {
     display: block;
-    padding: 0 0 10px;
+    padding: 0 0 8px;
   }
 
   [class*="upcoming-calendar-view_calendarTabs"] {
@@ -939,7 +939,7 @@
   [class*="upcoming-calendar-view_headingRow"] {
     align-items: start;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 0;
   }
 
   [class*="upcoming-calendar-view_headingRow"] h1 {
@@ -948,13 +948,12 @@
 
   [class*="upcoming-calendar-view_viewNav"] {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
   }
 
   [class*="upcoming-calendar-view_viewNav"] button {
     min-width: 0;
-    min-height: 40px;
+    min-height: 44px;
   }
 
   [class*="upcoming-calendar-view_commandBar"] {

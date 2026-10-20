@@ -374,51 +374,65 @@
 }
 
 
-/* ===== calendar-kind-switcher component layout and states ===== */
+/* One stable Calendar / Upcoming navigation, shared across retained screens. */
+.lifeos-calendar-navigation {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lifeos-calendar-navigation-title {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 740;
+  letter-spacing: -.02em;
+}
 .calendar-kind-switcher_switcher {
-  display: inline-flex;
-  margin-bottom: 7px;
+  width: min(100%, 350px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface-raised, var(--surface));
+  border-radius: 12px;
+  background: var(--surface-muted);
 }
-
 .calendar-kind-switcher_switcher button {
-  min-height: 30px;
-  padding: 0 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 670;
   cursor: pointer;
 }
-
-.calendar-kind-switcher_switcher button[aria-selected="true"] {
-  background: var(--ink);
-  color: var(--surface);
+.calendar-kind-switcher_switcher button[aria-current="page"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
 }
-
-.calendar-kind-switcher_phoneLabel {
-  display: none;
+.calendar-kind-switcher_switcher button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
 }
-
-@media (max-width: 720px) {
-  .calendar-kind-switcher_switcher {
-    margin-bottom: 5px;
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  .lifeos-calendar-navigation {
+    display: block;
+    margin-bottom: 10px;
+    padding-bottom: 0;
+    border-bottom: 0;
   }
-
-  .calendar-kind-switcher_switcher button {
-    min-height: 40px;
-    padding: 0 9px;
-    font-size: 11px;
-  }
-
-  .calendar-kind-switcher_desktopLabel { display: none; }
-  .calendar-kind-switcher_phoneLabel { display: inline; }
+  .lifeos-calendar-navigation-title { display: none; }
+  .calendar-kind-switcher_switcher { width: 100%; }
+  .calendar-kind-switcher_switcher button { min-height: 44px; font-size: 14px; }
 }
 
 

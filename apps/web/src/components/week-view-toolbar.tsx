@@ -189,7 +189,7 @@ export function WeekViewToolbar({
           <button type="button" onClick={onJumpToday}>Today</button>
           <button type="button" aria-label={calendarScale === "month" ? "Next month" : "Next week"} onClick={() => onMovePeriod(1)}><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
-        <div className="lifeos-mobile-calendar-views" role="group" aria-label="Phone calendar view">
+        <div className="lifeos-mobile-calendar-views lifeos-calendar-display-options" role="group" aria-label="Phone calendar view">
           <button type="button" aria-pressed={calendarScale === "week" && phoneCalendarView === "agenda"} onClick={() => changePhoneView("agenda")}>Schedule</button>
           <button type="button" aria-pressed={calendarScale === "week" && phoneCalendarView === "timeline"} onClick={() => changePhoneView("timeline")}>Timeline</button>
           <button type="button" aria-pressed={calendarScale === "month"} onClick={() => changePhoneView("month")}>Month</button>

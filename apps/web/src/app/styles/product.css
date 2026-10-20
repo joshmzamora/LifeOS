@@ -586,18 +586,19 @@ body .workspace .simple-todo-view_view {
 
 /* ===== upcoming-calendar-view component layout and states ===== */
 .upcoming-calendar-view_shell {
-  width: min(100%, var(--lifeos-content-width, 1180px));
+  width: 100%;
+  min-width: 0;
   margin-inline: auto;
   padding: 2px 0 36px;
 }
 
 .upcoming-calendar-view_topbar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 2px 0 14px;
-  border-bottom: 1px solid var(--line);
+  gap: 16px;
+  padding: 2px 0 10px;
+  border-bottom: 0;
 }
 
 .upcoming-calendar-view_identity {
@@ -634,10 +635,10 @@ body .workspace .simple-todo-view_view {
 
 .upcoming-calendar-view_headingRow {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 
@@ -657,7 +658,7 @@ body .workspace .simple-todo-view_view {
 
 .upcoming-calendar-view_weekNav button,
 .upcoming-calendar-view_refreshButton {
-  min-height: 33px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -673,7 +674,7 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_weekNav button[aria-label] {
-  width: 33px;
+  width: 44px;
   padding: 0;
 }
 
@@ -1927,14 +1928,14 @@ body .workspace .simple-todo-view_view {
   }
 
   .upcoming-calendar-view_headingRow {
-    margin-top: 10px;
+    margin-top: 0;
   }
 
   .upcoming-calendar-view_weekNav {
     width: 100%;
   }
 
-  .upcoming-calendar-view_weekNav button:first-child {
+  .upcoming-calendar-view_weekNav button:nth-child(2) {
     flex: 1;
   }
 
@@ -4859,6 +4860,44 @@ body .workspace .simple-todo-view_view {
 
 /* The detailed month agenda is a phone affordance; desktop retains the full event grid. */
 .lifeos-month-selected-day, .lifeos-month-dots { display: none; }
+
+/* Display choices share one control family across Calendar and Upcoming. */
+.lifeos-calendar-display-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+.lifeos-calendar-display-options button {
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lifeos-calendar-display-options button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0,0,0,.09);
+}
+.lifeos-calendar-display-options button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
 
 
 /* ===== week-workload component layout and states ===== */
