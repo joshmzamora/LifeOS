@@ -254,6 +254,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.
 - `apps/web/src/lib/gym/gym-model.ts` — Reusable gym module: gym model.
+- `apps/web/src/lib/gym/joel-program.test.ts` — Regression tests for Joel’s shareable three-day workout program and isolated copies.
 - `apps/web/src/lib/gym/gym-native-preferences.ts` — Reusable gym module: gym native preferences.
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
