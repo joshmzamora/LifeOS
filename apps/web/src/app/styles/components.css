@@ -6315,7 +6315,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-routine-exercise-name { display: grid; gap: 4px; min-width: 0; }
 .gym-routine-exercise-name > small { color: var(--ink-soft); font-size: 11px; }
 .gym-routine-exercise-buttons { display: flex; align-items: center; gap: 1px; }
-.gym-surface_routineExercises .gym-routine-exercise-buttons button { width: 36px; height: 44px; color: var(--ink-soft); }
+.gym-surface_routineExercises .gym-routine-exercise-buttons button { width: 44px; height: 44px; color: var(--ink-soft); }
 .gym-routine-targets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-column: 1 / -1; gap: 8px; }
 .gym-surface_routineEditor .gym-routine-targets label { min-width: 0; gap: 4px; }
 .gym-surface_routineEditor .gym-routine-targets label > span { font-size: 10px; }

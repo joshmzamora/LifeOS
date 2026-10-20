@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   EXERCISE_LIBRARY,
   JOEL_PROGRAM,
   copyGymRoutines,
   createWorkoutFromRoutine,
   defaultGymStateForProfile,
+  loadGymState,
 } from "./gym-model";
 
 describe("Joel's shareable Push/Pull/Legs program", () => {
@@ -65,4 +66,45 @@ describe("Joel's shareable Push/Pull/Legs program", () => {
     ]);
     expect(workout.exercises.every((exercise) => exercise.sets.every((set) => !set.completed))).toBe(true);
   });
+  it("upgrades only untouched existing Joel defaults and never drops workout history", () => {
+    const loadStored = (saved: ReturnType<typeof defaultGymStateForProfile>) => {
+      const entries = new Map<string, string>([
+        ["lifeos.personal-profile.v1", "joel"],
+        ["lifeos.profile-state.joel.v1:lifeos.gym.v1", JSON.stringify(saved)],
+      ]);
+      const storage = {
+        get length() { return entries.size; },
+        key(index: number) { return [...entries.keys()][index] ?? null; },
+        getItem(key: string) { return entries.get(key) ?? null; },
+        setItem(key: string, value: string) { entries.set(key, value); },
+        removeItem(key: string) { entries.delete(key); },
+        clear() { entries.clear(); },
+      };
+      vi.stubGlobal("window", { localStorage: storage });
+      return loadGymState();
+    };
+    try {
+      const original = defaultGymStateForProfile("josh");
+      expect(loadStored(original).routines.map((routine) => routine.name))
+        .toEqual(["Push", "Pull", "Legs/Abs"]);
+
+      const withHistory = defaultGymStateForProfile("josh");
+      withHistory.history.push({
+        id: "saved-session", name: "Original logged workout",
+        startedAt: "2026-10-01T10:00:00.000Z", endedAt: "2026-10-01T11:00:00.000Z",
+        notes: "", restSeconds: 90, exercises: [],
+      });
+      const restored = loadStored(withHistory);
+      expect(restored.routines.map((routine) => routine.name))
+        .toEqual(["Upper A", "Lower A", "Upper B", "Lower B"]);
+      expect(restored.history).toEqual(withHistory.history);
+
+      const edited = defaultGymStateForProfile("josh");
+      edited.routines[0].name = "Custom upper";
+      expect(loadStored(edited).routines[0].name).toBe("Custom upper");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });
