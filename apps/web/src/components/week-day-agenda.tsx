@@ -46,7 +46,6 @@ export function WeekDayAgenda({
             <button
               type="button"
               key={entry.key}
-              data-category={entry.kind === "work" ? "work" : entry.category || "personal"}
               onClick={() => entry.kind === "event"
                 ? (isClassEvent(entry) ? onPreviewEvent(entry) : onEditEvent(entry.eventId))
                 : onEditTask?.(entry.taskId)}
@@ -57,7 +56,7 @@ export function WeekDayAgenda({
             </button>
           ))}
           {tasks.map((task) => (
-            <button type="button" key={`due-${task.id}`} data-category="task" onClick={() => onEditTask?.(task.id)}>
+            <button type="button" key={`due-${task.id}`} onClick={() => onEditTask?.(task.id)}>
               <span>{task.due ? "Due" : "Task"}</span>
               <strong>{task.title}</strong>
               <small>{task.estimatedMinutes ? `${task.estimatedMinutes} min task` : "Estimate needed"}</small>
