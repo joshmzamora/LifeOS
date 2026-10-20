@@ -4,6 +4,7 @@ import { BarChart3, Dumbbell, History, RotateCcw } from "lucide-react";
 import type {
   ExerciseRecord,
   GymExerciseDefinition,
+  GymExerciseTarget,
   GymRoutine,
   GymState,
   GymUnit,
@@ -34,6 +35,7 @@ interface GymDashboardViewsProps {
   recentThirty: GymWorkoutLog[];
   editingRoutineId: string | null;
   newRoutineName: string;
+  importNotice: string | null;
   bodyweightInput: string;
   expandedHistoryId: string | null;
   locationStatus: string | null;
@@ -46,6 +48,10 @@ interface GymDashboardViewsProps {
   onNewRoutineName(value: string): void;
   onAddRoutine(): void;
   onUpdateRoutine(id: string, patch: Partial<GymRoutine>): void;
+  onUpdateRoutineTarget(routineId: string, exerciseId: string, field: keyof GymExerciseTarget, value: number): void;
+  onMoveRoutine(routineId: string, direction: -1 | 1): void;
+  onMoveRoutineExercise(routineId: string, exerciseId: string, direction: -1 | 1): void;
+  onCopyJoelProgram(routineId?: string): void;
   onRemoveRoutineExercise(routineId: string, exerciseId: string): void;
   onOpenRoutineExercisePicker(routineId: string): void;
   onDeleteRoutine(id: string): void;
@@ -88,11 +94,16 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         library={props.library}
         editingRoutineId={props.editingRoutineId}
         newRoutineName={props.newRoutineName}
+        importNotice={props.importNotice}
         onStartRoutine={props.onStartRoutine}
         onEditingRoutineId={props.onEditingRoutineId}
         onNewRoutineName={props.onNewRoutineName}
         onAddRoutine={props.onAddRoutine}
         onUpdateRoutine={props.onUpdateRoutine}
+        onUpdateRoutineTarget={props.onUpdateRoutineTarget}
+        onMoveRoutine={props.onMoveRoutine}
+        onMoveRoutineExercise={props.onMoveRoutineExercise}
+        onCopyJoelProgram={props.onCopyJoelProgram}
         onRemoveRoutineExercise={props.onRemoveRoutineExercise}
         onOpenRoutineExercisePicker={props.onOpenRoutineExercisePicker}
         onDeleteRoutine={props.onDeleteRoutine}

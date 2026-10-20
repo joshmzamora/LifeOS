@@ -90,7 +90,7 @@ export function GymActiveExerciseCard({
           <span>{exerciseIndex + 1}</span>
           <div>
             <strong>{exercise.name}</strong>
-            <small>{muscleLabel}</small>
+            <small>{muscleLabel}{exercise.targetReps ? ` · ${exercise.sets.length} × ${exercise.targetReps.min}–${exercise.targetReps.max} reps` : ""}</small>
           </div>
         </div>
         <button type="button" onClick={() => onOpenActions(exercise.id)} aria-label={`${exercise.name} actions`}><MoreHorizontal size={18} aria-hidden="true" /></button>
