@@ -1,4 +1,5 @@
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 export type GymUnit = "lb" | "kg";
 export type GymSetType = "working" | "warmup" | "drop" | "failure";
 
@@ -34,6 +35,13 @@ export interface GymWorkoutExercise {
   notes: string;
   sets: GymSet[];
   supersetGroup?: string;
+  targetReps?: { min: number; max: number };
+}
+
+export interface GymExerciseTarget {
+  sets: number;
+  minReps: number;
+  maxReps: number;
 }
 
 export interface GymRoutine {
@@ -41,6 +49,7 @@ export interface GymRoutine {
   name: string;
   exerciseIds: string[];
   restSeconds: number;
+  targets?: Record<string, GymExerciseTarget>;
 }
 
 export interface ActiveGymWorkout {
@@ -102,6 +111,21 @@ const STORAGE_KEY = "lifeos.gym.v1";
 
 export const EXERCISE_LIBRARY: GymExerciseDefinition[] = [
   { id: "smith-bench", name: "Smith Bench Press", muscle: "Chest", equipment: "Smith machine" },
+  { id: "bench-press", name: "Bench Press", muscle: "Chest", equipment: "Barbell" },
+  { id: "seated-db-shoulder-press", name: "Seated Dumbbell Shoulder Press", muscle: "Shoulders", equipment: "Dumbbells" },
+  { id: "side-lateral-raises", name: "Side Lateral Raises", muscle: "Shoulders", equipment: "Dumbbells" },
+  { id: "triceps-pressdowns", name: "Triceps Pressdowns", muscle: "Triceps", equipment: "Cable" },
+  { id: "overhead-triceps-extension", name: "Overhead Triceps Extension", muscle: "Triceps", equipment: "Cable" },
+  { id: "bent-over-row", name: "Bent-over Row", muscle: "Back", equipment: "Barbell" },
+  { id: "pull-ups", name: "Pull Ups", muscle: "Back", equipment: "Bodyweight" },
+  { id: "barbell-shrugs", name: "Barbell Shrugs", muscle: "Traps", equipment: "Barbell" },
+  { id: "face-pulls", name: "Face Pulls", muscle: "Shoulders", equipment: "Cable" },
+  { id: "barbell-curl", name: "Barbell Curl", muscle: "Biceps", equipment: "Barbell" },
+  { id: "dumbbell-hammer-curl", name: "Dumbbell Hammer Curl", muscle: "Biceps", equipment: "Dumbbells" },
+  { id: "squats", name: "Squats", muscle: "Quads", equipment: "Barbell" },
+  { id: "romanian-deadlifts", name: "Romanian Deadlifts", muscle: "Hamstrings", equipment: "Barbell" },
+  { id: "leg-curl", name: "Leg Curl", muscle: "Hamstrings", equipment: "Machine" },
+  { id: "hanging-leg-raise", name: "Hanging Leg Raise", muscle: "Core", equipment: "Bodyweight" },
   { id: "incline-db-press", name: "Incline Dumbbell Press", muscle: "Chest", equipment: "Dumbbells" },
   { id: "pec-deck", name: "Pec Deck", muscle: "Chest", equipment: "Machine" },
   { id: "lat-pulldown", name: "Lat Pulldown", muscle: "Back", equipment: "Cable" },
@@ -160,6 +184,81 @@ const DEFAULT_ROUTINES: GymRoutine[] = [
   },
 ];
 
+
+/** Published reference program from Joel's three-day workout sheet.
+ * This is a shareable template, never a read of Joel's private logs or edits.
+ */
+function prescribedRoutine(
+  id: string,
+  name: string,
+  exercises: Array<[id: string, sets: number, minReps: number, maxReps: number]>,
+): GymRoutine {
+  return {
+    id,
+    name,
+    exerciseIds: exercises.map(([exerciseId]) => exerciseId),
+    restSeconds: 90,
+    targets: Object.fromEntries(exercises.map(([exerciseId, sets, minReps, maxReps]) => [
+      exerciseId, { sets, minReps, maxReps },
+    ])),
+  };
+}
+
+export const JOEL_PROGRAM: GymRoutine[] = [
+  prescribedRoutine("joel-push", "Push", [
+    ["bench-press", 3, 5, 7],
+    ["seated-db-shoulder-press", 3, 6, 8],
+    ["incline-db-press", 3, 8, 10],
+    ["side-lateral-raises", 2, 10, 12],
+    ["triceps-pressdowns", 2, 8, 10],
+    ["overhead-triceps-extension", 2, 8, 10],
+  ]),
+  prescribedRoutine("joel-pull", "Pull", [
+    ["bent-over-row", 3, 5, 7],
+    ["pull-ups", 3, 6, 8],
+    ["barbell-shrugs", 3, 8, 10],
+    ["face-pulls", 2, 10, 12],
+    ["barbell-curl", 2, 8, 10],
+    ["dumbbell-hammer-curl", 2, 8, 10],
+  ]),
+  prescribedRoutine("joel-legs-abs", "Legs/Abs", [
+    ["squats", 3, 6, 8],
+    ["romanian-deadlifts", 2, 8, 10],
+    ["leg-press", 2, 10, 12],
+    ["leg-curl", 2, 10, 12],
+    ["calf-raise", 4, 8, 10],
+    ["hanging-leg-raise", 2, 10, 15],
+  ]),
+];
+
+function cloneRoutine(routine: GymRoutine): GymRoutine {
+  return {
+    ...routine,
+    exerciseIds: [...routine.exerciseIds],
+    targets: routine.targets
+      ? Object.fromEntries(Object.entries(routine.targets).map(([id, target]) => [id, { ...target }]))
+      : undefined,
+  };
+}
+
+/** Import routines under fresh IDs so future edits and repeated imports stay independent. */
+export function copyGymRoutines(routines: readonly GymRoutine[]): GymRoutine[] {
+  return routines.map((routine) => ({ ...cloneRoutine(routine), id: freshId("routine") }));
+}
+
+export function defaultGymStateForProfile(profileId: string | null): GymState {
+  return {
+    version: 1,
+    unit: "lb",
+    routines: (profileId === "joel" ? JOEL_PROGRAM : DEFAULT_ROUTINES).map(cloneRoutine),
+    customExercises: [],
+    activeWorkout: null,
+    history: [],
+    bodyweight: [],
+    location: null,
+  };
+}
+
 function freshId(prefix: string): string {
   const random = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   return `${prefix}-${random}`;
@@ -170,16 +269,10 @@ function blankSet(): GymSet {
 }
 
 function defaultState(): GymState {
-  return {
-    version: 1,
-    unit: "lb",
-    routines: DEFAULT_ROUTINES.map((routine) => ({ ...routine, exerciseIds: [...routine.exerciseIds] })),
-    customExercises: [],
-    activeWorkout: null,
-    history: [],
-    bodyweight: [],
-    location: null,
-  };
+  const profileId = typeof window === "undefined"
+    ? null
+    : resolvePersonalProfile(profileLocalStorage())?.id ?? null;
+  return defaultGymStateForProfile(profileId);
 }
 
 export function isGymState(value: unknown): value is GymState {
@@ -199,10 +292,16 @@ export function loadGymState(): GymState {
   try {
     const parsed = JSON.parse(profileLocalStorage().getItem(STORAGE_KEY) ?? "null") as unknown;
     if (!isGymState(parsed)) return defaultState();
+    const defaults = defaultState();
+    // Upgrade untouched legacy Joel defaults only. Never discard edited routines,
+    // an active session, or history during a profile's first upgraded load.
+    const unusedLegacyDefaults = resolvePersonalProfile(profileLocalStorage())?.id === "joel"
+      && JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)
+      && parsed.history.length === 0 && !parsed.activeWorkout;
     return {
-      ...defaultState(),
+      ...defaults,
       ...parsed,
-      routines: parsed.routines, // An empty array is a deliberate user choice, not an invitation to restore defaults.
+      routines: unusedLegacyDefaults ? defaults.routines : parsed.routines,
     };
   } catch {
     return defaultState();
@@ -321,10 +420,20 @@ export function createWorkoutFromRoutine(
   const exercises = routine.exerciseIds
     .map((id) => library.find((exercise) => exercise.id === id))
     .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise))
-    .map((exercise) => createWorkoutExercise(
-      exercise,
-      previousLog?.exercises.find((item) => item.exerciseId === exercise.id),
-    ));
+    .map((exercise) => {
+      const previous = previousLog?.exercises.find((item) => item.exerciseId === exercise.id);
+      const created = createWorkoutExercise(exercise, previous);
+      const target = routine.targets?.[exercise.id];
+      if (!target) return created;
+      const count = Math.max(1, Math.min(12, target.sets));
+      const sets = Array.from({ length: count }, (_, index) =>
+        created.sets[index] ?? createGymSet(created.sets[index - 1] ?? created.sets[created.sets.length - 1]));
+      return {
+        ...created,
+        targetReps: { min: target.minReps, max: target.maxReps },
+        sets,
+      };
+    });
   return {
     id: freshId("workout"),
     routineId: routine.id,

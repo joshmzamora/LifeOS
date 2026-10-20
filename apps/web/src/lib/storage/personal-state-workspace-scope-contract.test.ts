@@ -34,7 +34,9 @@ describe("personal state workspace cache", () => {
     expect(sync).toContain('namespace === "gym" && JSON.stringify(after) !== JSON.stringify(local)');
     expect(sync).toContain('namespace === "gym" && JSON.stringify(currentPayload(namespace)) !== nextFingerprint');
     expect(model).toContain("mergeGymStates");
-    expect(model).toContain("routines: parsed.routines");
+    expect(model).toContain("routines: unusedLegacyDefaults ? defaults.routines : parsed.routines");
+    expect(model).toContain('JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)');
+    expect(model).toContain("parsed.history.length === 0 && !parsed.activeWorkout");
   });
 
   it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {

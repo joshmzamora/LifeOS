@@ -13,6 +13,8 @@ import {
 } from "react";
 import {
   allGymExercises,
+  JOEL_PROGRAM,
+  copyGymRoutines,
   createGymSet,
   createQuickWorkout,
   createWorkoutExercise,
@@ -26,6 +28,7 @@ import {
   isCardioExerciseDefinition,
   type ActiveGymWorkout,
   type GymExerciseDefinition,
+  type GymExerciseTarget,
   type GymRoutine,
   type GymSet,
   type GymSetType,
@@ -86,6 +89,7 @@ export function GymSurface({
   const [exerciseQuery, setExerciseQuery] = useState("");
   const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
   const [newRoutineName, setNewRoutineName] = useState("");
+  const [programNotice, setProgramNotice] = useState<string | null>(null);
   const [bodyweightInput, setBodyweightInput] = useState("");
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
@@ -579,7 +583,11 @@ export function GymSurface({
         ...current,
         routines: current.routines.map((routine) => routine.id !== routineId || routine.exerciseIds.includes(definition.id)
           ? routine
-          : { ...routine, exerciseIds: [...routine.exerciseIds, definition.id] }),
+          : {
+              ...routine,
+              exerciseIds: [...routine.exerciseIds, definition.id],
+              targets: { ...routine.targets, [definition.id]: { sets: 3, minReps: 8, maxReps: 12 } },
+            }),
       }));
     }
     setExerciseTarget(null);
@@ -619,11 +627,71 @@ export function GymSurface({
     }));
   };
 
+  const updateRoutineTarget = (routineId: string, exerciseId: string, field: keyof GymExerciseTarget, value: number) => {
+    if (!Number.isFinite(value)) return;
+    setState((current) => ({
+      ...current,
+      routines: current.routines.map((routine) => {
+        if (routine.id !== routineId || !routine.exerciseIds.includes(exerciseId)) return routine;
+        const previous = routine.targets?.[exerciseId] ?? { sets: 1, minReps: 8, maxReps: 12 };
+        const next = {
+          ...previous,
+          [field]: Math.max(1, Math.min(field === "sets" ? 12 : 100, Math.round(value))),
+        };
+        if (next.minReps > next.maxReps) {
+          if (field === "minReps") next.maxReps = next.minReps;
+          else next.minReps = next.maxReps;
+        }
+        return { ...routine, targets: { ...routine.targets, [exerciseId]: next } };
+      }),
+    }));
+  };
+
+  const moveRoutine = (routineId: string, direction: -1 | 1) => {
+    setState((current) => {
+      const index = current.routines.findIndex((routine) => routine.id === routineId);
+      const next = index + direction;
+      if (index < 0 || next < 0 || next >= current.routines.length) return current;
+      const routines = [...current.routines];
+      [routines[index], routines[next]] = [routines[next], routines[index]];
+      return { ...current, routines };
+    });
+  };
+
+  const moveRoutineExercise = (routineId: string, exerciseId: string, direction: -1 | 1) => {
+    setState((current) => ({
+      ...current,
+      routines: current.routines.map((routine) => {
+        if (routine.id !== routineId) return routine;
+        const index = routine.exerciseIds.indexOf(exerciseId);
+        const next = index + direction;
+        if (index < 0 || next < 0 || next >= routine.exerciseIds.length) return routine;
+        const exerciseIds = [...routine.exerciseIds];
+        [exerciseIds[index], exerciseIds[next]] = [exerciseIds[next], exerciseIds[index]];
+        return { ...routine, exerciseIds };
+      }),
+    }));
+  };
+
+  const copyJoelProgram = (routineId?: string) => {
+    const originals = routineId ? JOEL_PROGRAM.filter((routine) => routine.id === routineId) : JOEL_PROGRAM;
+    if (!originals.length) return;
+    const copies = copyGymRoutines(originals);
+    setState((current) => ({ ...current, routines: [...current.routines, ...copies] }));
+    setEditingRoutineId(copies[0].id);
+    setProgramNotice(`Copied ${copies.length} ${copies.length === 1 ? "workout" : "workouts"} into your Gym. Expand your copy below to customize it.`);
+    playHaptic("confirm");
+  };
+
   const removeRoutineExercise = (routineId: string, exerciseId: string) => {
     setState((current) => ({
       ...current,
       routines: current.routines.map((routine) => routine.id === routineId
-        ? { ...routine, exerciseIds: routine.exerciseIds.filter((id) => id !== exerciseId) }
+        ? {
+          ...routine,
+          exerciseIds: routine.exerciseIds.filter((id) => id !== exerciseId),
+          targets: routine.targets && Object.fromEntries(Object.entries(routine.targets).filter(([id]) => id !== exerciseId)),
+        }
         : routine),
     }));
   };
@@ -834,6 +902,7 @@ export function GymSurface({
           recentThirty={recentThirty}
           editingRoutineId={editingRoutineId}
           newRoutineName={newRoutineName}
+          importNotice={programNotice}
           bodyweightInput={bodyweightInput}
           expandedHistoryId={expandedHistoryId}
           locationStatus={locationStatus}
@@ -846,6 +915,10 @@ export function GymSurface({
           onNewRoutineName={setNewRoutineName}
           onAddRoutine={addRoutine}
           onUpdateRoutine={updateRoutine}
+          onUpdateRoutineTarget={updateRoutineTarget}
+          onMoveRoutine={moveRoutine}
+          onMoveRoutineExercise={moveRoutineExercise}
+          onCopyJoelProgram={copyJoelProgram}
           onRemoveRoutineExercise={removeRoutineExercise}
           onOpenRoutineExercisePicker={(routineId) => openExercisePicker({ kind: "routine", routineId })}
           onDeleteRoutine={deleteRoutine}
