@@ -81,6 +81,16 @@ export function WeekViewToolbar({
   const addDate = calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay;
   const monthTitle = monthStart.toLocaleDateString("en", { month: "long", year: "numeric" });
 
+  function changePhoneView(view: PhoneCalendarView | "month") {
+    if (view === "month") {
+      if (calendarScale !== "month") onChangeScale("month");
+      return;
+    }
+    // A presentation change must not reset the week or scroll position.
+    if (calendarScale === "month") onChangeScale("week");
+    onPhoneCalendarView(view);
+  }
+
   return (
     <>
       <div className="lifeos-outlook-calendar-toolbar" aria-label="Calendar commands">
@@ -179,19 +189,11 @@ export function WeekViewToolbar({
           <button type="button" onClick={onJumpToday}>Today</button>
           <button type="button" aria-label={calendarScale === "month" ? "Next month" : "Next week"} onClick={() => onMovePeriod(1)}><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
-        <select
-          aria-label="Phone calendar view"
-          value={calendarScale === "month" ? "month" : phoneCalendarView}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            onChangeScale(value === "month" ? "month" : "week");
-            if (value !== "month") onPhoneCalendarView(value as PhoneCalendarView);
-          }}
-        >
-          <option value="agenda">Schedule</option>
-          <option value="timeline">Timeline</option>
-          <option value="month">Month</option>
-        </select>
+        <div className="lifeos-mobile-calendar-views" role="group" aria-label="Phone calendar view">
+          <button type="button" aria-pressed={calendarScale === "week" && phoneCalendarView === "agenda"} onClick={() => changePhoneView("agenda")}>Schedule</button>
+          <button type="button" aria-pressed={calendarScale === "week" && phoneCalendarView === "timeline"} onClick={() => changePhoneView("timeline")}>Timeline</button>
+          <button type="button" aria-pressed={calendarScale === "month"} onClick={() => changePhoneView("month")}>Month</button>
+        </div>
       </div>
 
       <p className="calendar-key">
