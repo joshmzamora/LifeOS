@@ -1020,8 +1020,8 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_recommendationCard:first-child {
-  grid-row: span 2;
-  min-height: 307px;
+  grid-row: auto;
+  min-height: 150px;
 }
 
 .upcoming-calendar-view_recommendationCard:hover {
@@ -1086,9 +1086,9 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_recommendationCard:first-child > strong {
-  margin-top: 18px;
-  font-size: 20px;
-  line-height: 1.16;
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 .upcoming-calendar-view_recommendationCard > p {
@@ -1103,8 +1103,8 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_recommendationCard:first-child > p {
-  -webkit-line-clamp: 5;
-  font-size: 11px;
+  -webkit-line-clamp: 3;
+  font-size: 10px;
 }
 
 .upcoming-calendar-view_cardMeta {
@@ -1124,18 +1124,6 @@ body .workspace .simple-todo-view_view {
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.upcoming-calendar-view_recommendationCard > i {
-  position: absolute;
-  left: 13px;
-  bottom: 50px;
-  color: var(--ink-soft);
-  font-size: 8px;
-  font-style: normal;
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: .035em;
 }
 
 .upcoming-calendar-view_compactList {
@@ -1878,10 +1866,6 @@ body .workspace .simple-todo-view_view {
   .upcoming-calendar-view_recommendationCard:first-child > strong {
     margin-top: 12px;
     font-size: 17px;
-  }
-
-  .upcoming-calendar-view_recommendationCard > i {
-    display: none;
   }
 
   .upcoming-calendar-view_weekFrame {
@@ -5527,4 +5511,66 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
 }
 @media (prefers-reduced-motion: reduce) {
   .lifeos-launch-progress i { animation: none; width: 100%; }
+}
+
+
+/* Upcoming stays event-first on phones, like the personal calendar agenda. */
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
+  [data-upcoming-view="true"] .upcoming-calendar-view_summaryStrip { display: none; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_forYou { gap: 16px; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard,
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child {
+    min-height: 0;
+    padding: 14px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard[data-priority="must_attend"] {
+    border-left: 0;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard > strong,
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child > strong {
+    margin-top: 7px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard > p,
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child > p {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_cardMeta {
+    margin-top: 8px;
+    padding-top: 0;
+    gap: 5px 10px;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_cardMeta span { font-size: 12px; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_sectionHeading > div > span { display: none; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_sectionHeading h2 {
+    font-size: 17px;
+    font-weight: 730;
+  }
+  [data-upcoming-view="true"] .upcoming-calendar-view_weekNav button {
+    min-height: 44px;
+    min-width: 44px;
+    border: 0;
+    background: transparent;
+    border-radius: 9px;
+    font-size: 14px;
+  }
 }

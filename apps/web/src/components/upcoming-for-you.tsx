@@ -36,7 +36,7 @@ export function UpcomingForYou({
   onOpenAgenda,
 }: UpcomingForYouProps) {
   return (
-    <main className={styles.forYou}>
+    <div className={styles.forYou}>
       <section className={styles.summaryStrip} aria-label="Upcoming summary">
         <div><strong>{filteredCount}</strong><span>this week</span></div>
         <div><strong>{recommendations.length}</strong><span>recommended</span></div>
@@ -46,14 +46,13 @@ export function UpcomingForYou({
 
       <section className={styles.recommendationSection}>
         <div className={styles.sectionHeading}>
-          <div><span>Decision first</span><h2>Worth your attention</h2></div>
-          <small>AI priority + engineering, career, research, honors and innovation signals</small>
+          <div><h2>Worth your attention</h2></div>
         </div>
         {recommendations.length === 0 ? (
           <div className={styles.sectionEmpty}>No strongly matched events are showing under these filters.</div>
         ) : (
           <div className={styles.recommendationGrid}>
-            {recommendations.map((event, index) => {
+            {recommendations.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
                 <button key={event.externalId} type="button" className={styles.recommendationCard} data-priority={event.priority} onClick={() => onSelect(event)}>
@@ -62,13 +61,12 @@ export function UpcomingForYou({
                     {status && <small data-state={status.state}>{status.label}</small>}
                   </div>
                   <strong>{event.title}</strong>
-                  <p>{event.priorityReason || `${categoryLabel(event)} event from ${sourceLabel(event)}. LifeOS ranked it above general campus events for this week.`}</p>
+                  <p>{event.priorityReason || `${categoryLabel(event)} · ${sourceLabel(event)}`}</p>
                   <div className={styles.cardMeta}>
                     <span>{eventDay(event)}</span>
                     <span>{eventTime(event)}</span>
                     {event.location && <span>{event.location}</span>}
                   </div>
-                  {index === 0 && <i>Best match</i>}
                 </button>
               );
             })}
@@ -78,7 +76,7 @@ export function UpcomingForYou({
 
       <section className={styles.nextSection}>
         <div className={styles.sectionHeading}>
-          <div><span>Chronological</span><h2>More this week</h2></div>
+          <div><h2>More this week</h2></div>
           <button type="button" onClick={onOpenAgenda}>Open full agenda</button>
         </div>
         {nextEvents.length === 0 ? (
@@ -98,6 +96,6 @@ export function UpcomingForYou({
           </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }
