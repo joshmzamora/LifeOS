@@ -934,7 +934,6 @@ export function GymSurface({
           expandedHistoryId={expandedHistoryId}
           locationStatus={locationStatus}
           locationSettingsEnabled={locationSettingsEnabled}
-          onViewChange={next => { playHaptic("selection"); setView(next); }}
           onStartQuickWorkout={startQuickWorkout}
           onStartRoutine={startRoutine}
           onResumeRecoveredWorkout={resumeRecoveredWorkout}
