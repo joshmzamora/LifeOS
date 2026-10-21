@@ -10,7 +10,7 @@ import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { utdHubStyles as styles } from "@/components/lifeos-style-classes";
 
 // The UTD destination is already lazy-loaded by the app. Don't add another
-// asynchronous bundle boundary between the tab switch and its menu.
+// asynchronous bundle boundary between a navigation shortcut and its content.
 import { UtdCampusPanel } from "./utd-campus-panel";
 
 const UTD_TABS = ["gym", "hours", "dining"] as const;
@@ -80,7 +80,6 @@ export function UtdHub() {
       window.clearTimeout(settleTimer);
     };
   }, [activeTab]);
-
 
   function persistScrollPositions() {
     if (scrollSaveFrame.current !== null) return;
