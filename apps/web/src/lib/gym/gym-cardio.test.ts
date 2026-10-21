@@ -12,6 +12,7 @@ import {
   type ActiveGymWorkout,
   type GymSet,
   type GymState,
+  type GymRoutine,
 } from "./gym-model";
 
 function cardioSet(id: string, durationSeconds: number, distanceKm: number, calories?: number): GymSet {
@@ -151,5 +152,67 @@ describe("Gym session recovery", () => {
     const combined = mergeGymStates(make("New", "new", 105), make("Old", "old", 95));
     expect(combined.history.map((w) => w.id)).toEqual(["new", "old"]);
     expect(combined.routines).toEqual([]);
+  });
+
+  it("preserves conflicting edits to the same routine as independent, idempotent copies", () => {
+    const server = make("Server", "session", 100);
+    const original: GymRoutine = { id: "plan", name: "Push", exerciseIds: ["bench-press"], restSeconds: 90 };
+    const edited: GymRoutine = { ...original, name: "My Push", exerciseIds: ["bench-press", "squats"] };
+    server.routines = [original];
+    const device = { ...make("Device", "different", 100), routines: [edited] };
+    const combined = mergeGymStates(server, device);
+    expect(combined.routines).toHaveLength(2);
+    expect(combined.routines[0]).toEqual(original);
+    expect(combined.routines[1]).toMatchObject({ name: "My Push (device copy)", exerciseIds: edited.exerciseIds });
+    expect(combined.routines[1].id).not.toBe(original.id);
+    expect(mergeGymStates(combined, device).routines).toHaveLength(2);
+    expect(device.routines).toEqual([edited]);
+  });
+
+  it("keeps both conflicting active sessions as unfinished recoverable drafts", () => {
+    const server = make("Cloud", "cloud", 100);
+    const device = make("Local", "local", 105);
+    server.activeWorkout = { ...workout(), id: "active", name: "Cloud active" };
+    device.activeWorkout = { ...workout(), id: "active", name: "Local active" };
+    const combined = mergeGymStates(server, device);
+    expect(combined.activeWorkout?.name).toBe("Cloud active");
+    expect(combined.recoveredActiveWorkouts).toHaveLength(1);
+    expect(combined.recoveredActiveWorkouts?.[0].name).toBe("Local active (device recovery)");
+    expect(combined.recoveredActiveWorkouts?.[0].id).not.toBe("active");
+    expect(mergeGymStates(combined, device).recoveredActiveWorkouts).toHaveLength(1);
+    expect(combined.history.every((entry) => entry.name !== "Local active")).toBe(true);
+  });
+
+  it("retains distinct unfinished sessions and existing recovered drafts", () => {
+    const server = make("Server", "session", 100);
+    const device = make("Device", "different", 105);
+    server.activeWorkout = { ...workout(), id: "cloud-session" };
+    device.activeWorkout = { ...workout(), id: "phone-session" };
+    device.recoveredActiveWorkouts = [{ ...workout(), id: "earlier-recovery" }];
+    const merged = mergeGymStates(server, device);
+    expect(merged.activeWorkout?.id).toBe("cloud-session");
+    expect(merged.recoveredActiveWorkouts?.map((draft) => draft.id))
+      .toEqual(["earlier-recovery", "phone-session"]);
+    expect(mergeGymStates(merged, device).recoveredActiveWorkouts).toHaveLength(2);
+  });
+
+  it("converts device weights, bodyweight and unfinished drafts to the cloud unit", () => {
+    const server = make("Cloud", "cloud", 100);
+    const device = make("Phone", "phone", 100);
+    server.unit = "kg";
+    device.unit = "lb";
+    device.bodyweight = [{ id: "bw", date: "2026-10-17", weight: 200 }];
+    device.activeWorkout = { ...workout(), exercises: [{
+      id: "strength", exerciseId: "bench-press", name: "Bench", notes: "",
+      sets: [{ id: "s", weight: 100, reps: 8, rpe: null, completed: false }],
+    }] };
+    device.recoveredActiveWorkouts = [{ ...device.activeWorkout, id: "draft" }];
+    const merged = mergeGymStates(server, device);
+    expect(merged.unit).toBe("kg");
+    expect(merged.history.find((entry) => entry.id === "phone")?.exercises[0].sets[0].weight).toBe(45.4);
+    expect(merged.bodyweight).toMatchObject([{ weight: 90.7 }]);
+    expect(merged.activeWorkout?.exercises[0].sets[0].weight).toBe(45.4);
+    expect(merged.recoveredActiveWorkouts?.[0].exercises[0].sets[0].weight).toBe(45.4);
+    expect(device.history[0].exercises[0].sets[0].weight).toBe(100);
   });
 });

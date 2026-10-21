@@ -66,6 +66,24 @@ describe("Joel's shareable Push/Pull/Legs program", () => {
     ]);
     expect(workout.exercises.every((exercise) => exercise.sets.every((set) => !set.completed))).toBe(true);
   });
+  it("starts prescribed working sets even when the previous session had warmups and drop sets", () => {
+    const state = defaultGymStateForProfile("joel");
+    const previous = createWorkoutFromRoutine(JOEL_PROGRAM[0], state);
+    const bench = previous.exercises[0];
+    bench.sets = [
+      { ...bench.sets[0], type: "warmup", weight: 45, reps: 12, completed: true },
+      { ...bench.sets[1], type: "working", weight: 135, reps: 6, completed: true },
+      { ...bench.sets[2], type: "drop", weight: 95, reps: 10, completed: true },
+    ];
+    const logged = { ...previous, endedAt: new Date().toISOString() };
+    const resumed = createWorkoutFromRoutine(JOEL_PROGRAM[0], state, logged);
+    expect(resumed.exercises[0].sets).toHaveLength(3);
+    expect(resumed.exercises[0].sets.map((set) => set.type)).toEqual(["working", "working", "working"]);
+    expect(resumed.exercises[0].sets.map((set) => set.weight)).toEqual([135, 135, 135]);
+    expect(resumed.exercises[0].targetReps).toEqual({ min: 5, max: 7 });
+    expect(resumed.exercises[0].sets.every((set) => !set.completed)).toBe(true);
+  });
+
   it("upgrades only untouched existing Joel defaults and never drops workout history", () => {
     const loadStored = (saved: ReturnType<typeof defaultGymStateForProfile>) => {
       const entries = new Map<string, string>([
