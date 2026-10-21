@@ -119,7 +119,9 @@ describe("Gym app presentation", () => {
     expect(exercise).toContain("aria-pressed={set.completed}");
     expect(home).toContain("recommendNextGymRoutine(state)");
     expect(campus).toContain("rcw-active-session");
-    expect(campus).toContain('"Resume workout"');
+    expect(campus).toContain('onClick={() => openWorkoutLog()}>Resume');
+    expect(campus).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}');
+    expect(campus).not.toContain('activeWorkout ? "Resume workout" :');
     expect(css).toContain(".gym-session-overview progress");
     expect(css).toContain(".gym-surface_completeSet { width: 44px; height: 44px; }");
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
