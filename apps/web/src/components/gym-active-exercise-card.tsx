@@ -82,6 +82,7 @@ export function GymActiveExerciseCard({
   onAddSet,
   onNotesChange,
 }: GymActiveExerciseCardProps) {
+  const completedSets = exercise.sets.filter((set) => set.completed).length;
   return (
     <article id={`gym-session-${exercise.id}`} className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} data-finished={exercise.sets.every((set) => set.completed)}>
       {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
@@ -91,6 +92,7 @@ export function GymActiveExerciseCard({
           <div>
             <strong>{exercise.name}</strong>
             <small>{muscleLabel}{exercise.targetReps ? ` · ${exercise.sets.length} × ${exercise.targetReps.min}–${exercise.targetReps.max} reps` : ""}</small>
+            <span className="gym-exercise-completion">{completedSets}/{exercise.sets.length} sets logged</span>
           </div>
         </div>
         <button type="button" onClick={() => onOpenActions(exercise.id)} aria-label={`${exercise.name} actions`}><MoreHorizontal size={18} aria-hidden="true" /></button>
