@@ -43,7 +43,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 ## UTD
 
 - UTD section switching happens in the shared UTD navigation popup (Gym, Hours, Dining); the UTD page omits the redundant page title and does not repeat these controls. **Dining is the default**. Section URLs and per-section scroll are retained. Do not preload unrelated Gym for Dining.
-- Phone Hours keeps persistent actions at least 44px, avoids sub-11px persistent labels, and uses a horizontal quick-access rail so search/filter/schedule content stays above the fold instead of becoming a two-column shortcut dashboard.
+- Phone Hours keeps persistent actions at least 44px, avoids sub-11px persistent labels, and uses a horizontal quick-access rail so search/filter/schedule content stays above the fold instead of becoming a two-column shortcut dashboard. The redundant DHW menu shortcut is omitted because UTD navigation already exposes Dining; a contextual View menu action remains on the Dining Hall West row.
 - Dining Hall West menu is queried independently of open-status and campus-status fetches; a status failure must not erase cached dishes.
 - Cache is keyed by **location and day**. Display same-day saved menu immediately (stale up to 24 hours), fetch fresh results behind it; 30 minutes remains normal freshness. Switching dates never paints dishes from another date.
 - Prefer actual meal stations before condiments, compact rows and readable period/filter controls. Keep the official menu link as fallback. The zero-results state provides the sole filter reset, and unavailable/unposted menu states provide a single official-source link rather than repeating one in the footer.
