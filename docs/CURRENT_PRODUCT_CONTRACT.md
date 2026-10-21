@@ -56,6 +56,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 - In the UTD Gym view, an active session is shown before routine cards, with completed and total sets and a clear Resume action. All routine entry buttons resume the existing session rather than implying they will replace it.
 - A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, and copying previous sets retain their behavior. **Rest countdowns and rest controls are removed** by request; old persisted rest metadata remains readable for compatibility.
 - On phones, persistent Gym controls—including close/finish, set inputs, previous/add-set actions, routine/history actions, modal close buttons and cardio inputs—keep a 44px minimum hit target, while keyboard/safe-area rules still apply. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
+- On phones, active sessions have a bottom Add exercise / Finish workout action dock that moves out of the way for the software keyboard. Set counts are visible in exercise headers. Gym Home prioritizes the recommended routine, the Routines view puts personal editable routines before Joel’s reference program, and the exercise picker offers muscle-group filters. These are presentation changes only: workout/session IDs, profile separation, logging, and sync formats remain unchanged.
 
 ## Gym session recovery and UI reliability (October 2026)
 
