@@ -1,8 +1,7 @@
 import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-const stylesheet = () => ["foundation", "mobile", "desktop", "components", "product"]
-  .map((layer) => readSource(import.meta.url, `../app/styles/${layer}.css`)).join("\n");
+const stylesheet = () => readSource(import.meta.url, "../app/lifeos.css");
 
 function cssSection(source: string, begin: string, end: string): string {
   const from = source.indexOf(begin);
