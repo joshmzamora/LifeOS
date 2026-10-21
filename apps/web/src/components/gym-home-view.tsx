@@ -41,20 +41,20 @@ export function GymHomeView({
   return (
     <div className={`${styles.screen} gym-home`}>
       <section className="gym-home-hero" aria-label="Start a workout">
-        <span className="gym-home-kicker">YOUR TRAINING</span>
-        <h2>{suggested ? "Ready for your next session?" : "Let's get moving."}</h2>
-        <p>{suggested ? `${suggested.name} · ${suggested.exerciseIds.length} exercises` : "Choose a routine or build your own session."}</p>
+        <span className="gym-home-kicker">{suggested ? "UP NEXT" : "YOUR TRAINING"}</span>
+        <h2>{suggested ? suggested.name : "Start a workout"}</h2>
+        <p>{suggested ? `${suggested.exerciseIds.length} exercises · Pick up where you left off` : "Choose a routine or build your own session."}</p>
         <div className="gym-home-actions">
           {suggested ? (
             <button type="button" className="gym-home-primary" onClick={() => onStartRoutine(suggested)}>
-              <Dumbbell size={18} aria-hidden="true" /> Start {suggested.name} <ArrowUpRight size={17} aria-hidden="true" />
+              <Dumbbell size={18} aria-hidden="true" /> Start workout <ArrowUpRight size={17} aria-hidden="true" />
             </button>
           ) : (
             <button type="button" className="gym-home-primary" onClick={onStartQuickWorkout}>
               <Plus size={18} aria-hidden="true" /> Start workout <ArrowUpRight size={17} aria-hidden="true" />
             </button>
           )}
-          {suggested && <button type="button" className="gym-home-secondary" onClick={onStartQuickWorkout}><Plus size={17} aria-hidden="true" /> Empty workout</button>}
+          {suggested && <button type="button" className="gym-home-secondary" onClick={onStartQuickWorkout}><Plus size={17} aria-hidden="true" /> Start empty</button>}
         </div>
       </section>
 
