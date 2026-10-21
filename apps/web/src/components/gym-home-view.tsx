@@ -94,7 +94,7 @@ export function GymHomeView({
             );
           })}
           <button type="button" className="gym-home-program-link" onClick={onOpenJoelProgram}>
-            <Copy size={18} aria-hidden="true" /><span>View Joel's program<small>Push, Pull and Legs/Abs · copy and customize</small></span><ChevronRight size={17} aria-hidden="true" />
+            <Copy size={18} aria-hidden="true" /><span>View Joel&apos;s program<small>Push, Pull and Legs/Abs · copy and customize</small></span><ChevronRight size={17} aria-hidden="true" />
           </button>
         </div>
       </section>
