@@ -123,6 +123,7 @@ describe("UTD hub", () => {
     expect(shell).toContain("hours-facility-rail");
     expect(shell).toContain("onOpenDining");
     expect(shell).toContain("View menu");
+    expect(read("./utd-hours-panel.tsx")).not.toContain(">DHW menu</button>");
   });
 
   it("supports meal counts, menu search, and dietary filters", () => {
@@ -140,6 +141,15 @@ describe("UTD hub", () => {
     expect(shell).not.toContain("loadingLocations || loading");
     expect(cache).toContain("const menu = diningMenuCache(DHW_LOCATION_ID, dallasDate())");
     expect(shell).toContain("aria-expanded={!collapsed}");
+  });
+
+  it("does not duplicate Dining recovery actions when menu filters or the provider fail", () => {
+    const dining = read("./utd-dining-panel.tsx");
+    expect(dining).toContain('(menuQuery || dietFilter !== "all") && visibleItemCount > 0');
+    expect(dining).toContain('Show the full menu');
+    expect(dining).toContain('!loading && !error && menu && !menu.unavailable && menu.periods.length > 0');
+    expect(dining).toContain('Check official menu');
+    expect(dining).toContain('Open Dine On Campus');
   });
 
   it("keeps four primary destinations available in the phone navigation", () => {
