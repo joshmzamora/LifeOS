@@ -58,7 +58,8 @@ describe("unified LifeOS product shell", () => {
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
     expect(navigation).not.toContain('{ id: "today", label: "Today"');
     expect(navigation).toContain('{ id: "week", label: "Calendar"');
-    expect(app).toContain("Upcoming events");
+    expect(app).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    expect(app).not.toContain("<strong>Upcoming events</strong>");
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
     expect(app).toContain("<strong>Roommates</strong>");
