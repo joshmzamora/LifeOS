@@ -134,6 +134,11 @@ describe("Gym app presentation", () => {
     expect(active).toContain('className="gym-session-dock-add" onClick={onAddExercise}');
     expect(active).toContain('className="gym-session-dock-finish" onClick={onFinish}');
     expect(picker).toContain("visibleExercises.map");
+    expect(picker).toContain("data-gym-dialog-search");
+    expect(picker).toContain("data-gym-dialog-initial-focus");
+    expect(picker).toContain("prefersTouch");
+    expect(picker).not.toContain("autoFocus");
+    expect(picker).toContain("Show all groups");
     expect(css).toContain("grid-template-rows: auto auto auto minmax(0,1fr);");
     expect(picker).toContain('aria-pressed={muscleFilter === muscle}');
     expect(routines.indexOf("My routines")).toBeLessThan(routines.indexOf("gym-program-browser"));
@@ -159,6 +164,9 @@ describe("Gym app presentation", () => {
     expect(routines).toContain("JOEL_PROGRAM.map");
     expect(routines).toContain("onCopyJoelProgram(routine.id)");
     expect(routines).toContain("Changes save automatically");
+    expect(routines.split("onEditingRoutineId(routine.id)").length).toBe(2);
+    expect(routines.split("onOpenRoutineExercisePicker(editing.id)").length).toBe(2);
+    expect(css).not.toContain(".gym-program-toggle");
     expect(routines).toContain("Changes not saved");
     expect(surface).toContain("recoveredActiveWorkouts: current.recoveredActiveWorkouts?.filter");
     expect(surface).toContain("recoveredActiveWorkouts: current.recoveredActiveWorkouts?.map");

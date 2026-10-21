@@ -60,7 +60,6 @@ export function GymRoutinesView({
         <section className="gym-routine-detail-section" aria-label="Edit routine exercises">
           <div className="gym-routine-detail-section-title">
             <h3>Exercises</h3>
-            <button type="button" onClick={() => onOpenRoutineExercisePicker(editing.id)}><Plus size={17} aria-hidden="true" /> Add</button>
           </div>
           {exercises.length === 0 && <p className="gym-routines-empty">This workout is empty. Add your first exercise to build it.</p>}
           <div className={styles.routineExercises}>
@@ -133,7 +132,6 @@ export function GymRoutinesView({
                 <div className="gym-programs-routine-top">
                   <span className="gym-programs-routine-icon"><Dumbbell size={19} aria-hidden="true" /></span>
                   <div><strong>{routine.name || "Untitled workout"}</strong><small>{routine.exerciseIds.length} exercises</small></div>
-                  <button type="button" aria-label={`Edit ${routine.name} workout`} onClick={() => onEditingRoutineId(routine.id)}><Pencil size={18} aria-hidden="true" /></button>
                 </div>
                 <div className="gym-programs-routine-preview">{routine.exerciseIds.slice(0, 3).map((id) => names.get(id) ?? id).join(" · ") || "Add exercises to build this workout"}{routine.exerciseIds.length > 3 ? ` · +${routine.exerciseIds.length - 3} more` : ""}</div>
                 <div className="gym-programs-routine-actions">
