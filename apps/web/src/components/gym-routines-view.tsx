@@ -1,13 +1,17 @@
 "use client";
-import { useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Dumbbell, Plus, Trash2, X } from "lucide-react";
+
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Copy, Dumbbell, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EXERCISE_LIBRARY, JOEL_PROGRAM, type GymExerciseDefinition, type GymExerciseTarget, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+
+export type GymRoutinePanel = "mine" | "joel";
 
 interface GymRoutinesViewProps {
   state: GymState;
   library: GymExerciseDefinition[];
   editingRoutineId: string | null;
+  panel: GymRoutinePanel;
+  onPanelChange(panel: GymRoutinePanel): void;
   newRoutineName: string;
   importNotice: string | null;
   onStartRoutine(routine: GymRoutine): void;
@@ -23,108 +27,147 @@ interface GymRoutinesViewProps {
   onDeleteRoutine(id: string): void;
   onCopyJoelProgram(routineId?: string): void;
 }
+
 export function GymRoutinesView({
-  state, library, editingRoutineId, newRoutineName, importNotice,
+  state, library, editingRoutineId, panel, onPanelChange, newRoutineName, importNotice,
   onStartRoutine, onEditingRoutineId, onNewRoutineName, onAddRoutine, onUpdateRoutine,
   onUpdateRoutineTarget, onMoveRoutine, onMoveRoutineExercise, onRemoveRoutineExercise,
   onOpenRoutineExercisePicker, onDeleteRoutine, onCopyJoelProgram,
 }: GymRoutinesViewProps) {
-  const [showJoel, setShowJoel] = useState(false);
-  const names = new Map(EXERCISE_LIBRARY.map((exercise) => [exercise.id, exercise.name]));
-  return (
-    <div className={styles.screen}>
-      {importNotice && <p className="gym-program-notice" role="status">{importNotice}</p>}
-      <h2 className="gym-routines-heading">My routines</h2>
-      <div className={styles.createRoutineRow}>
-        <input value={newRoutineName} placeholder="New routine" aria-label="New routine"
-          onChange={(event) => onNewRoutineName(event.target.value)}
-          onKeyDown={(event) => { if (event.key === "Enter") onAddRoutine(); }} />
-        <button type="button" onClick={onAddRoutine} aria-label="Create routine"><Plus size={18} aria-hidden="true" /></button>
-      </div>
-      <div className={styles.routineList}>
-        {state.routines.length === 0 && <p className="gym-routines-empty">No routines yet. Create one above or copy a program below.</p>}
-        {state.routines.map((routine, routineIndex) => {
-          const editing = editingRoutineId === routine.id;
-          const exercises = routine.exerciseIds.map((id) => library.find((exercise) => exercise.id === id))
-            .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise));
-          return <article className={styles.routineCard} key={routine.id}>
-            <button type="button" className={styles.routineSummary} aria-expanded={editing}
-              aria-label={`Edit ${routine.name} routine`} onClick={() => onEditingRoutineId(editing ? null : routine.id)}>
-              <span><strong>{routine.name}</strong><small>{routine.exerciseIds.length} exercises</small></span>
-              <ChevronDown size={18} data-open={editing} aria-hidden="true" />
-            </button>
-            <div className={styles.routineActions}>
-              <button type="button" onClick={() => onStartRoutine(routine)}><Dumbbell size={15} aria-hidden="true" />Start workout</button>
-            </div>
-            {editing && <div className={styles.routineEditor}>
-              <label><span>Name</span><input value={routine.name} onChange={(event) => onUpdateRoutine(routine.id, { name: event.target.value })} /></label>
-              <div className="gym-routine-move">
-                <button type="button" disabled={routineIndex === 0} onClick={() => onMoveRoutine(routine.id, -1)}><ArrowUp size={15} aria-hidden="true" /> Move earlier</button>
-                <button type="button" disabled={routineIndex === state.routines.length - 1} onClick={() => onMoveRoutine(routine.id, 1)}><ArrowDown size={15} aria-hidden="true" /> Move later</button>
-              </div>
-              <div className={styles.routineExercises}>
-                {exercises.map((exercise, index) => {
-                  const target = routine.targets?.[exercise.id];
-                  return <div key={exercise.id} className="gym-routine-exercise">
-                    <div className="gym-routine-exercise-name">
-                      <strong>{exercise.name}</strong>
-                      <small>{target ? `${target.sets} × ${target.minReps}–${target.maxReps} reps` : "No target set"}</small>
-                    </div>
-                    <div className="gym-routine-exercise-buttons">
-                      <button type="button" disabled={index === 0} aria-label={`Move ${exercise.name} up`}
-                        onClick={() => onMoveRoutineExercise(routine.id, exercise.id, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
-                      <button type="button" disabled={index === exercises.length - 1} aria-label={`Move ${exercise.name} down`}
-                        onClick={() => onMoveRoutineExercise(routine.id, exercise.id, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
-                      <button type="button" aria-label={`Remove ${exercise.name}`}
-                        onClick={() => onRemoveRoutineExercise(routine.id, exercise.id)}><X size={16} aria-hidden="true" /></button>
-                    </div>
-                    <div className="gym-routine-targets">
-                      <label><span>Sets</span><input aria-label={`${exercise.name} sets`} type="number" inputMode="numeric"
-                        min="1" max="12" value={target?.sets ?? 1}
-                        onChange={(event) => onUpdateRoutineTarget(routine.id, exercise.id, "sets", Number(event.target.value))} /></label>
-                      <label><span>Min reps</span><input aria-label={`${exercise.name} minimum reps`} type="number" inputMode="numeric"
-                        min="1" max="100" value={target?.minReps ?? 8}
-                        onChange={(event) => onUpdateRoutineTarget(routine.id, exercise.id, "minReps", Number(event.target.value))} /></label>
-                      <label><span>Max reps</span><input aria-label={`${exercise.name} maximum reps`} type="number" inputMode="numeric"
-                        min="1" max="100" value={target?.maxReps ?? 12}
-                        onChange={(event) => onUpdateRoutineTarget(routine.id, exercise.id, "maxReps", Number(event.target.value))} /></label>
-                    </div>
-                  </div>;
-                })}
-              </div>
-              <button type="button" className={styles.addRoutineExercise} onClick={() => onOpenRoutineExercisePicker(routine.id)}>
-                <Plus size={16} aria-hidden="true" />Add exercise
-              </button>
-              <button type="button" className={styles.deleteAction} onClick={() => onDeleteRoutine(routine.id)}>
-                <Trash2 size={15} aria-hidden="true" />Delete routine
-              </button>
-            </div>}
-          </article>;
-        })}
-      </div>
-      <section className="gym-program-browser" aria-label="Workout program library">
-        <button type="button" className="gym-program-toggle" aria-expanded={showJoel}
-          aria-controls="gym-joel-program" onClick={() => setShowJoel((current) => !current)}>
-          <span><strong>Joel’s Push / Pull / Legs</strong><small>View the original 3-workout program and copy it to your Gym</small></span>
-          <ChevronDown size={18} data-open={showJoel} aria-hidden="true" />
-        </button>
-        {showJoel && <div id="gym-joel-program" className="gym-program-content">
-          <p className="gym-program-caption">Published reference, not Joel’s private workout history. Copies are independent and editable.</p>
-          <button type="button" className="gym-program-copy-all" onClick={() => onCopyJoelProgram()}>
-            <Copy size={16} aria-hidden="true" /> Copy all 3 workouts to my Gym
+  const names = new Map([...EXERCISE_LIBRARY, ...library].map((exercise) => [exercise.id, exercise.name]));
+  const editing = state.routines.find((routine) => routine.id === editingRoutineId);
+  const editingIndex = editing ? state.routines.findIndex((routine) => routine.id === editing.id) : -1;
+
+  if (editing) {
+    const exercises = editing.exerciseIds.map((id) => library.find((exercise) => exercise.id === id))
+      .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise));
+    return (
+      <div className={`${styles.screen} gym-routine-detail-screen`}>
+        <div className="gym-routine-detail-toolbar">
+          <button type="button" onClick={() => onEditingRoutineId(null)}><ArrowLeft size={18} aria-hidden="true" /> Workouts</button>
+          <span>Changes save automatically</span>
+          <button type="button" className="gym-routine-detail-done" onClick={() => onEditingRoutineId(null)}>Done</button>
+        </div>
+        <div className="gym-routine-detail-heading">
+          <span className="gym-home-kicker">EDIT WORKOUT</span>
+          <label>
+            <span>Workout name</span>
+            <input aria-label="Workout name" value={editing.name} onChange={(event) => onUpdateRoutine(editing.id, { name: event.target.value })} />
+          </label>
+          <p>{editing.exerciseIds.length} exercises · Set your targets and exercise order</p>
+        </div>
+        <section className="gym-routine-detail-section" aria-label="Edit routine exercises">
+          <div className="gym-routine-detail-section-title">
+            <h3>Exercises</h3>
+            <button type="button" onClick={() => onOpenRoutineExercisePicker(editing.id)}><Plus size={17} aria-hidden="true" /> Add</button>
+          </div>
+          {exercises.length === 0 && <p className="gym-routines-empty">This workout is empty. Add your first exercise to build it.</p>}
+          <div className={styles.routineExercises}>
+            {exercises.map((exercise, index) => {
+              const target = editing.targets?.[exercise.id];
+              return (
+                <div key={exercise.id} className="gym-routine-exercise">
+                  <div className="gym-routine-exercise-name">
+                    <strong>{index + 1}. {exercise.name}</strong>
+                    <small>{exercise.muscle} · {exercise.equipment}</small>
+                  </div>
+                  <div className="gym-routine-exercise-buttons">
+                    <button type="button" disabled={index === 0} aria-label={`Move ${exercise.name} up`}
+                      onClick={() => onMoveRoutineExercise(editing.id, exercise.id, -1)}><ArrowUp size={17} aria-hidden="true" /></button>
+                    <button type="button" disabled={index === exercises.length - 1} aria-label={`Move ${exercise.name} down`}
+                      onClick={() => onMoveRoutineExercise(editing.id, exercise.id, 1)}><ArrowDown size={17} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Remove ${exercise.name}`}
+                      onClick={() => onRemoveRoutineExercise(editing.id, exercise.id)}><X size={17} aria-hidden="true" /></button>
+                  </div>
+                  <div className="gym-routine-targets">
+                    <label><span>Sets</span><input aria-label={`${exercise.name} sets`} type="number" inputMode="numeric" min="1" max="12"
+                      value={target?.sets ?? 3} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "sets", Number(event.target.value))} /></label>
+                    <label><span>Min reps</span><input aria-label={`${exercise.name} minimum reps`} type="number" inputMode="numeric" min="1" max="100"
+                      value={target?.minReps ?? 8} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "minReps", Number(event.target.value))} /></label>
+                    <label><span>Max reps</span><input aria-label={`${exercise.name} maximum reps`} type="number" inputMode="numeric" min="1" max="100"
+                      value={target?.maxReps ?? 12} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "maxReps", Number(event.target.value))} /></label>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <button type="button" className={styles.addRoutineExercise} onClick={() => onOpenRoutineExercisePicker(editing.id)}>
+            <Plus size={17} aria-hidden="true" /> Add exercise
           </button>
-          {JOEL_PROGRAM.map((routine) => <article key={routine.id} className="gym-program-card">
-            <div className="gym-program-card-heading">
-              <strong>{routine.name}</strong>
-              <button type="button" onClick={() => onCopyJoelProgram(routine.id)}><Copy size={14} aria-hidden="true" /> Copy workout</button>
-            </div>
-            <ol className="gym-program-exercises">{routine.exerciseIds.map((id) => {
-              const target = routine.targets?.[id];
-              return <li key={id}><span>{names.get(id) ?? id}</span><strong>{target?.sets} × {target?.minReps}–{target?.maxReps}</strong></li>;
-            })}</ol>
-          </article>)}
-        </div>}
-      </section>
+        </section>
+        <div className="gym-routine-detail-footer">
+          <button type="button" className="gym-routine-detail-start" onClick={() => onStartRoutine(editing)}><Dumbbell size={18} aria-hidden="true" /> Start workout</button>
+          <div className="gym-routine-move">
+            <button type="button" disabled={editingIndex === 0} onClick={() => onMoveRoutine(editing.id, -1)}><ArrowUp size={16} aria-hidden="true" /> Earlier</button>
+            <button type="button" disabled={editingIndex === state.routines.length - 1} onClick={() => onMoveRoutine(editing.id, 1)}><ArrowDown size={16} aria-hidden="true" /> Later</button>
+          </div>
+          <button type="button" className={styles.deleteAction} onClick={() => onDeleteRoutine(editing.id)}><Trash2 size={16} aria-hidden="true" /> Delete workout</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${styles.screen} gym-programs-screen`}>
+      <div className="gym-library-switch" role="group" aria-label="Workout library">
+        <button type="button" aria-pressed={panel === "mine"} onClick={() => onPanelChange("mine")}>My workouts</button>
+        <button type="button" aria-pressed={panel === "joel"} onClick={() => onPanelChange("joel")}>Joel&apos;s program</button>
+      </div>
+      {importNotice && <p className="gym-program-notice" role="status">{importNotice}</p>}
+
+      {panel === "mine" ? (
+        <>
+          <div className="gym-programs-title">
+            <div><h2 className="gym-routines-heading">My routines</h2><p>Choose a workout or edit your plan.</p></div>
+            <span>{state.routines.length} workouts</span>
+          </div>
+          <form className={styles.createRoutineRow} onSubmit={(event) => { event.preventDefault(); onAddRoutine(); }}>
+            <input value={newRoutineName} placeholder="Name a new workout" aria-label="New routine" onChange={(event) => onNewRoutineName(event.target.value)} />
+            <button type="submit" aria-label="Create routine" disabled={!newRoutineName.trim()}><Plus size={20} aria-hidden="true" /></button>
+          </form>
+          <div className={styles.routineList}>
+            {state.routines.length === 0 && <div className="gym-programs-empty"><Dumbbell size={22} aria-hidden="true" /><strong>No workouts yet</strong><p>Create one above or copy Joel&apos;s workouts to get started.</p><button type="button" onClick={() => onPanelChange("joel")}>Browse Joel&apos;s program <ChevronRight size={17} aria-hidden="true" /></button></div>}
+            {state.routines.map((routine) => (
+              <article className={`${styles.routineCard} gym-programs-routine-card`} key={routine.id}>
+                <div className="gym-programs-routine-top">
+                  <span className="gym-programs-routine-icon"><Dumbbell size={19} aria-hidden="true" /></span>
+                  <div><strong>{routine.name || "Untitled workout"}</strong><small>{routine.exerciseIds.length} exercises</small></div>
+                  <button type="button" aria-label={`Edit ${routine.name} workout`} onClick={() => onEditingRoutineId(routine.id)}><Pencil size={18} aria-hidden="true" /></button>
+                </div>
+                <div className="gym-programs-routine-preview">{routine.exerciseIds.slice(0, 3).map((id) => names.get(id) ?? id).join(" · ") || "Add exercises to build this workout"}{routine.exerciseIds.length > 3 ? ` · +${routine.exerciseIds.length - 3} more` : ""}</div>
+                <div className="gym-programs-routine-actions">
+                  <button type="button" className="gym-programs-start" onClick={() => onStartRoutine(routine)}><Dumbbell size={16} aria-hidden="true" /> Start workout</button>
+                  <button type="button" onClick={() => onEditingRoutineId(routine.id)}><Pencil size={16} aria-hidden="true" /> Edit</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      ) : (
+        <section className="gym-program-browser" aria-label="Workout program library">
+          <div className="gym-program-library-heading">
+            <span className="gym-home-kicker">PROGRAM LIBRARY</span>
+            <h2>Joel&apos;s Push / Pull / Legs</h2>
+            <p>View Joel&apos;s published three-workout template. These are not his private training logs or later edits.</p>
+            <button type="button" className="gym-program-copy-all" onClick={() => onCopyJoelProgram()}><Copy size={17} aria-hidden="true" /> Copy all three to my workouts</button>
+          </div>
+          <div className="gym-program-content">
+            {JOEL_PROGRAM.map((routine, index) => (
+              <article key={routine.id} className="gym-program-card">
+                <div className="gym-program-card-heading">
+                  <span className="gym-program-order">0{index + 1}</span>
+                  <div><strong>{routine.name}</strong><small>{routine.exerciseIds.length} exercises</small></div>
+                  <button type="button" onClick={() => onCopyJoelProgram(routine.id)}><Copy size={16} aria-hidden="true" /> Copy</button>
+                </div>
+                <ol className="gym-program-exercises">{routine.exerciseIds.map((id) => {
+                  const target = routine.targets?.[id];
+                  return <li key={id}><span>{names.get(id) ?? id}</span><strong>{target ? `${target.sets} × ${target.minReps}–${target.maxReps}` : "—"}</strong></li>;
+                })}</ol>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
