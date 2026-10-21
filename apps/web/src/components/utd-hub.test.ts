@@ -34,33 +34,34 @@ function readGymSurfaceSource(): string {
 }
 
 describe("UTD hub", () => {
-  it("renders three accessible tabs with Dining selected by default", () => {
+  it("renders the UTD content without repeating the global section picker", () => {
     const html = renderToStaticMarkup(createElement(UtdHub));
-    const selectedTab = html.match(/<button[^>]*aria-selected="true"[^>]*>([\s\S]*?)<\/button>/)?.[1];
 
-    expect(html.match(/role="tab"/g)).toHaveLength(3);
-    expect(html).toContain('aria-label="UTD sections"');
-    expect(selectedTab).toContain("Dining");
-    expect(html).toContain('role="tabpanel"');
+    expect(html).toContain(">UTD</h1>");
+    expect(html).toContain('role="region"');
+    expect(html).toContain('aria-label="UTD dining content"');
+    expect(html).not.toContain('aria-label="UTD sections"');
+    expect(html).not.toContain('role="tab"');
   });
 
-  it("routes the current app directly to Roommates and the three-tab UTD hub", () => {
+  it("routes the current app directly to Roommates and the UTD sections", () => {
     const page = read("../app/page.tsx");
     const app = readLifeosAppSource();
     const shell = read("./utd-hub.tsx");
     const legacy = readUtdCampusPanelSource();
+    const navigation = read("./navigation.tsx");
 
     expect(page).toContain("<LifeOSApp />");
     expect(app).toContain('<RoommatesView />');
     expect(app).toContain('<UtdHub />');
     expect(shell).not.toContain('id: "tracker", label: "Tracker"');
-    expect(shell).toContain('id: "gym", label: "Gym"');
-    expect(shell).toContain('id: "hours", label: "Hours"');
-    expect(shell).toContain('id: "dining", label: "Dining"');
-    expect(shell.match(/id: "(?:gym|hours|dining)", label:/g)).toHaveLength(3);
+    expect(shell).toContain('const UTD_TABS = ["gym", "hours", "dining"] as const;');
+    expect(navigation).toContain('aria-label="UTD quick sections"');
+    expect(shell).toContain('window.addEventListener("lifeos:utd-route", restore)');
+    expect(shell).not.toContain('role="tablist"');
     expect(shell).toContain('<UtdCampusPanel part="gym" />');
     expect(shell).toContain('<UtdCampusPanel part={tab}');
-    expect(shell).toContain('aria-label="UTD sections"');
+    expect(shell).toContain('onOpenDining={() => chooseTab("dining")}');
     expect(shell).toContain('profileSessionStorage().getItem("lifeos.utd-scroll.v1")');
     expect(legacy).not.toContain("TrackerDashboardV2");
   });

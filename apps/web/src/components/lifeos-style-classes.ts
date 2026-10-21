@@ -446,10 +446,7 @@ export const utdDiscoveryStyles = {
 } as const;
 
 export const utdHubStyles = {
-  "card": "utd-hub_card",
   "content": "utd-hub_content",
-  "contentHeading": "utd-hub_contentHeading",
-  "grid": "utd-hub_grid",
   "header": "utd-hub_header",
   "hub": "utd-hub_hub",
 } as const;
