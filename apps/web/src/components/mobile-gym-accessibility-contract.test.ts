@@ -10,6 +10,14 @@ describe("mobile Gym accessibility", () => {
     expect(css).toContain("min-height: 44px;");
   });
 
+  it("keeps set-type toggles and cardio logging at the 44px phone target floor", () => {
+    const css = read("../app/lifeos.css");
+    expect(css).toContain(".gym-surface_setNumber { width: 44px; height: 44px; }");
+    expect(css).toContain("grid-template-columns: 44px minmax(62px, 1fr)");
+    expect(css).toContain("grid-template-columns: 44px minmax(74px, 1fr)");
+    expect(css).toContain(".gym-surface_exerciseHeader strong { white-space: normal; overflow-wrap: anywhere; }");
+  });
+
   it("keeps active-workout and overlay controls at the 44px phone target floor", () => {
     const css = read("../app/lifeos.css");
     expect(css).toContain(".gym-surface_iconButton,\n  .gym-surface_picker > header button,\n  .gym-surface_actionTitle button");

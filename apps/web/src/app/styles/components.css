@@ -3159,10 +3159,10 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
   .gym-session-overview-head { align-items: stretch; flex-direction: column; gap: 7px; }
   .gym-session-next { width: 100%; max-width: none; }
   .gym-surface_setHeader, .gym-surface_setRow {
-    grid-template-columns: 36px minmax(52px, 1.15fr) minmax(45px, .8fr) minmax(42px, .7fr) 44px;
+    grid-template-columns: 44px minmax(52px, 1.15fr) minmax(45px, .8fr) minmax(42px, .7fr) 44px;
     gap: 3px;
   }
-  .gym-surface_setNumber { width: 36px; height: 44px; }
+  .gym-surface_setNumber { width: 44px; height: 44px; }
   .gym-surface_completeSet { width: 44px; height: 44px; }
   .gym-surface_quickSetTools button { min-height: 44px; }
   .gym-surface_exerciseHeader > button { width: 44px; height: 44px; }
@@ -3258,7 +3258,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
   .gym-trend-bars li small { font-size: 9px; }
 }
 .gym-surface_setRow.gym-cardio-set-row {
-  grid-template-columns: 36px minmax(74px, 1fr) minmax(66px, .8fr) minmax(68px, .65fr) 44px;
+  grid-template-columns: 44px minmax(74px, 1fr) minmax(66px, .8fr) minmax(68px, .65fr) 44px;
   gap: 5px;
   padding: 4px;
 }
@@ -3293,7 +3293,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-cardio-extra input { text-align: left; padding-inline: 10px; }
 @media (max-width: 390px) {
   .gym-surface_setRow.gym-cardio-set-row {
-    grid-template-columns: 32px minmax(62px, 1fr) minmax(52px, .75fr) minmax(59px, .7fr) 44px;
+    grid-template-columns: 44px minmax(62px, 1fr) minmax(52px, .75fr) minmax(59px, .7fr) 44px;
     gap: 3px;
     padding: 3px;
   }
@@ -6305,14 +6305,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 /* Gym program sharing and per-routine prescriptions. */
 .gym-program-browser { border: 1px solid var(--lifeos-panel-border); border-radius: var(--lifeos-panel-radius); background: var(--lifeos-panel-raised); overflow: hidden; }
-.gym-program-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 76px; padding: 14px; border: 0; background: transparent; color: var(--ink); text-align: left; }
-.gym-program-toggle > span { min-width: 0; display: grid; gap: 4px; }
-.gym-program-toggle strong { font-size: 14px; font-weight: 750; }
-.gym-program-toggle small, .gym-program-caption { color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
-.gym-program-toggle svg { flex-shrink: 0; transition: transform 140ms ease; }
-.gym-program-toggle svg[data-open="true"] { transform: rotate(180deg); }
 .gym-program-content { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--lifeos-panel-border); }
-.gym-program-caption { margin: 0; }
 .gym-program-copy-all, .gym-program-card-heading button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 9px 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; }
 .gym-program-copy-all { width: 100%; }
 .gym-program-card { padding: 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 12px; background: var(--lifeos-panel-background); }
@@ -6334,7 +6327,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-surface_routineEditor .gym-routine-targets label { min-width: 0; gap: 4px; }
 .gym-surface_routineEditor .gym-routine-targets label > span { font-size: 10px; }
 .gym-surface_routineEditor .gym-routine-targets input { width: 100%; min-width: 0; height: 44px; min-height: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-.gym-program-toggle:focus-visible, .gym-program-copy-all:focus-visible, .gym-program-card button:focus-visible, .gym-routine-exercise-buttons button:focus-visible, .gym-routine-move button:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
+.gym-program-copy-all:focus-visible, .gym-program-card button:focus-visible, .gym-routine-exercise-buttons button:focus-visible, .gym-routine-move button:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
 
 
 /* Gym controls that stay within thumb reach on a phone. */
@@ -6347,6 +6340,8 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-exercise-filters button { min-height: 44px; flex: 0 0 auto; padding: 0 13px; border: 1px solid var(--lifeos-panel-border); border-radius: 999px; background: var(--surface); color: var(--ink-soft); font-size: 13px; font-weight: 650; }
 .gym-exercise-filters button[aria-pressed="true"] { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--surface)); color: var(--green); }
 .gym-exercise-no-matches { padding: 12px; margin: 0; color: var(--ink-soft); font-size: 13px; }
+.gym-exercise-empty-filter { display: grid; justify-items: start; gap: 2px; padding-bottom: 8px; }
+.gym-exercise-empty-filter button { min-height: 44px; margin-left: 12px; padding: 0 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 10px; background: var(--surface); color: var(--green); font-size: 13px; }
 .gym-exercise-filters button:focus-visible, .gym-session-action-dock button:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
 
 @media (max-width: 720px) {
@@ -6364,6 +6359,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   .gym-surface_routineActions button { flex: 1; font-size: 13px; }
   .gym-surface_routineEditor .gym-routine-targets label > span { font-size: 11px; text-transform: none; }
   .gym-exercise-completion { display: inline; }
+  .gym-surface_exerciseHeader strong { white-space: normal; overflow-wrap: anywhere; }
   .gym-surface_exerciseHeader small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gym-surface_sessionTopBar .gym-surface_finishTop { display: none; }
   .gym-surface_sessionTitle { text-align: left; }
@@ -6408,7 +6404,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-programs-routine-top > div { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .gym-programs-routine-top strong { overflow: hidden; color: var(--ink); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .gym-programs-routine-top small { color: var(--ink-soft); font-size: 12px; }
-.gym-programs-routine-top > button { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--surface); color: var(--ink-soft); }
 .gym-programs-routine-preview { overflow: hidden; color: var(--ink-soft); font-size: 12px; line-height: 1.5; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gym-programs-routine-actions { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
 .gym-programs-routine-actions button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 730; }
@@ -6442,7 +6437,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-routine-detail-section { display: grid; gap: 10px; min-width: 0; }
 .gym-routine-detail-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .gym-routine-detail-section-title h3 { margin: 0; font-size: 17px; color: var(--ink); }
-.gym-routine-detail-section-title button { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 0; background: transparent; color: var(--green); font-size: 13px; font-weight: 730; }
 .gym-routine-detail-screen .gym-routine-targets label { display: grid; min-width: 0; gap: 4px; color: var(--ink-soft); }
 .gym-routine-detail-screen .gym-routine-targets label > span { font-size: 12px; }
 .gym-routine-detail-screen .gym-routine-targets input { width: 100%; min-width: 0; min-height: 44px; padding: 0 4px; border: 1px solid var(--lifeos-panel-border); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }

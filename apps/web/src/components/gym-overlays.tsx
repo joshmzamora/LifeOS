@@ -35,8 +35,12 @@ function useGymDialog(onClose: () => void) {
     const focusableInDialog = () => [...(dialog?.querySelectorAll<HTMLElement>(
       'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
     ) ?? [])].filter((element) => element.getClientRects().length > 0);
-    // Picker prefers its search field; sheets prefer the first available action.
-    const firstControl = dialog?.querySelector<HTMLElement>('input[autofocus]') ?? focusableInDialog()[0];
+    // Avoid summoning the phone keyboard before the user chooses to search.
+    // Fine-pointer users can start typing immediately.
+    const prefersTouch = window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+    const firstControl = prefersTouch
+      ? dialog?.querySelector<HTMLElement>("[data-gym-dialog-initial-focus]") ?? focusableInDialog()[0]
+      : dialog?.querySelector<HTMLElement>("[data-gym-dialog-search]") ?? focusableInDialog()[0];
     firstControl?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -104,11 +108,11 @@ export function GymExercisePicker({
       <section ref={dialogRef} className={styles.picker} role="dialog" aria-modal="true" aria-label="Exercise library">
         <header>
           <strong>Add exercise</strong>
-          <button type="button" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button>
+          <button type="button" data-gym-dialog-initial-focus onClick={onClose} aria-label="Close exercise library"><X size={20} aria-hidden="true" /></button>
         </header>
         <label className={styles.search}>
           <Search size={17} aria-hidden="true" />
-          <input autoFocus value={query} placeholder="Search exercises" onChange={(event) => onQuery(event.target.value)} />
+          <input data-gym-dialog-search type="search" aria-label="Search exercises" value={query} placeholder="Search exercises" onChange={(event) => onQuery(event.target.value)} />
         </label>
         <div className="gym-exercise-filters" aria-label="Filter exercises by muscle group">
           {muscleGroups.map((muscle) => (
@@ -122,7 +126,12 @@ export function GymExercisePicker({
               <Plus size={17} aria-hidden="true" />
             </button>
           ))}
-          {visibleExercises.length === 0 && <p className="gym-exercise-no-matches">No exercises found in this group.</p>}
+          {visibleExercises.length === 0 && (
+            <div className="gym-exercise-empty-filter">
+              <p className="gym-exercise-no-matches">{muscleFilter === "All" ? "No matching exercises." : "No matches in this group."}</p>
+              {muscleFilter !== "All" && <button type="button" onClick={() => setMuscleFilter("All")}>Show all groups</button>}
+            </div>
+          )}
           {canCreate && (
             <button type="button" className={styles.createExercise} onClick={onCreate}>
               <span><strong>Create “{trimmed}”</strong><small>Custom exercise</small></span>

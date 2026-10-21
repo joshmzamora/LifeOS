@@ -144,7 +144,7 @@ export function GymActiveExerciseCard({
                   </>
                 ) : (
                 <>
-                <button type="button" className={styles.previous} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label="Copy previous set">{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
+                <button type="button" className={styles.previous} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label={`Copy previous set for ${exercise.name}, set ${setIndex + 1}`}>{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
                 <input
                   ref={(node) => onRegisterInput(set.id, "weight", node)}
                   aria-label={`${exercise.name} set ${setIndex + 1} weight`}
