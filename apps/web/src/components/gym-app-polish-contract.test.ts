@@ -93,6 +93,10 @@ describe("Gym app presentation", () => {
     expect(home).toContain('className="gym-home-hero"');
     expect(home).toContain('className="gym-home-primary"');
     expect(home).toContain('className="gym-home-overview"');
+    expect(home).not.toContain('onViewChange("routines")');
+    expect(home).not.toContain('onViewChange("history")');
+    expect(home).toContain('onEditRoutine(routine.id)');
+    expect(read("./gym-surface.tsx")).toContain('aria-label="Gym navigation"');
     expect(routines).not.toContain("Settings2");
     expect(active).toContain("Finish workout");
     expect(history).toContain("gym-history-editor");
