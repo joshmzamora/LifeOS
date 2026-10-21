@@ -37,7 +37,8 @@ describe("UTD hub", () => {
   it("renders the UTD content without repeating the global section picker", () => {
     const html = renderToStaticMarkup(createElement(UtdHub));
 
-    expect(html).toContain(">UTD</h1>");
+    expect(html).not.toContain(">UTD</h1>");
+    expect(html).not.toContain("<header");
     expect(html).toContain('role="region"');
     expect(html).toContain('aria-label="UTD dining content"');
     expect(html).not.toContain('aria-label="UTD sections"');
