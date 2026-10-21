@@ -123,6 +123,7 @@ describe("UTD hub", () => {
     expect(shell).toContain("hours-facility-rail");
     expect(shell).toContain("onOpenDining");
     expect(shell).toContain("View menu");
+    expect(read("./utd-hours-panel.tsx")).not.toContain(">DHW menu</button>");
   });
 
   it("supports meal counts, menu search, and dietary filters", () => {
