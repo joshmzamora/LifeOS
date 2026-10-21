@@ -6456,7 +6456,10 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-home-program-link { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 13px; border: 0; border-top: 1px solid var(--lifeos-panel-border); background: color-mix(in srgb, var(--green) 4%, var(--lifeos-panel-raised)); color: var(--green); text-align: left; }
 .gym-home-program-link > span { min-width: 0; flex: 1; display: grid; gap: 3px; color: var(--ink); font-size: 13px; font-weight: 720; }
 .gym-home-program-link small { color: var(--ink-soft); font-size: 12px; font-weight: 450; }
-.gym-history-recovery { order: 2; border: 1px solid var(--lifeos-panel-border); border-radius: 12px; background: var(--lifeos-panel-raised); }
+.gym-history-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.gym-history-heading h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 750; }
+.gym-history-heading span { color: var(--ink-soft); font-size: 12px; }
+.gym-history-recovery { border: 1px solid var(--lifeos-panel-border); border-radius: 12px; background: var(--lifeos-panel-raised); }
 .gym-history-recovery summary { min-height: 48px; display: flex; align-items: center; padding: 0 14px; color: var(--ink-soft); font-size: 13px; font-weight: 700; cursor: pointer; }
 .gym-history-recovery .gym-recovery-tools { border: 0; border-top: 1px solid var(--lifeos-panel-border); border-radius: 0 0 12px 12px; background: transparent; }
 .gym-history-card-top { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; min-width: 0; }
