@@ -12,14 +12,12 @@ import {
   type GymState,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
-import type { GymView } from "@/components/gym-dashboard-views";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHomeViewProps {
   state: GymState;
   records: ExerciseRecord[];
   recentSeven: GymWorkoutLog[];
-  onViewChange(view: GymView): void;
   onEditRoutine(id: string): void;
   onOpenJoelProgram(): void;
   onStartQuickWorkout(): void;
@@ -32,7 +30,6 @@ export function GymHomeView({
   state,
   records,
   recentSeven,
-  onViewChange,
   onEditRoutine,
   onOpenJoelProgram,
   onStartQuickWorkout,
@@ -93,7 +90,6 @@ export function GymHomeView({
       <section className={styles.nativeSection}>
         <div className={styles.sectionTitle}>
           <strong>Your routines</strong>
-          <button type="button" onClick={() => onViewChange("routines")}>Manage <ChevronRight size={15} aria-hidden="true" /></button>
         </div>
         <div className="gym-home-routines">
           {state.routines.length === 0 && <p className="gym-home-empty">No routines yet. Create one in Routines, or start an empty workout.</p>}
@@ -123,7 +119,7 @@ export function GymHomeView({
 
       {last && (
         <section className={styles.nativeSection}>
-          <div className={styles.sectionTitle}><strong>Recent activity</strong><button type="button" onClick={() => onViewChange("history")}>History <ChevronRight size={15} aria-hidden="true" /></button></div>
+          <div className={styles.sectionTitle}><strong>Recent activity</strong></div>
           <button type="button" className={`${styles.lastWorkout} gym-home-recent`} onClick={() => onRepeatWorkout(last)} aria-label={`Repeat ${last.name}`}>
             <span><strong>{last.name}</strong><small>{formatGymDate(last.endedAt)} · {completedSetCount(last)} sets · {formatWorkoutDuration(workoutDurationMinutes(last))}</small></span>
             <span>Repeat <RotateCcw size={15} aria-hidden="true" /></span>
