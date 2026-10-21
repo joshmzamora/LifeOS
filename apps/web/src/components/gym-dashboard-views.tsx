@@ -44,7 +44,6 @@ interface GymDashboardViewsProps {
   expandedHistoryId: string | null;
   locationStatus: string | null;
   locationSettingsEnabled: boolean;
-  onViewChange(view: GymView): void;
   onStartQuickWorkout(): void;
   onStartRoutine(routine: GymRoutine): void;
   onResumeRecoveredWorkout(workoutId: string): void;
@@ -85,7 +84,6 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         state={props.state}
         records={props.records}
         recentSeven={props.recentSeven}
-        onViewChange={props.onViewChange}
         onEditRoutine={props.onEditRoutine}
         onOpenJoelProgram={props.onOpenJoelProgram}
         onStartQuickWorkout={props.onStartQuickWorkout}
