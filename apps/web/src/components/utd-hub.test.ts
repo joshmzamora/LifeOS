@@ -133,7 +133,7 @@ describe("UTD hub", () => {
   });
 
   it("keeps four primary destinations available in the phone navigation", () => {
-    const css = read("../app/styles/mobile.css");
+    const css = read("../app/lifeos.css");
     expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
     expect(css).not.toContain('.item[data-view="track"]');
   });
