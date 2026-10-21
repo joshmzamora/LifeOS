@@ -142,7 +142,6 @@ export function LifeOSWorkspaceViews({
       {navigationReady && (activeView === "more" || visited.has("more")) && (
         <Activity mode={activeView === "more" ? "visible" : "hidden"}>
           <LifeOSMoreView
-            onUpcoming={() => onChangeView("upcoming")}
             onSettings={() => onChangeView("settings")}
             onRoommates={() => onChangeView("roommates")}
             onTrack={() => { onChangeView("todo"); requestAnimationFrame(() => window.dispatchEvent(new Event("lifeos:open-track"))); }}
