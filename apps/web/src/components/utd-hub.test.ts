@@ -104,6 +104,15 @@ describe("UTD hub", () => {
     expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/");
   });
 
+  it("offers only one workout resume action while a session is active", () => {
+    const gymPanel = read("./utd-gym-panel.tsx");
+    expect(gymPanel).toContain('aria-label="Current workout"');
+    expect(gymPanel).toContain('onClick={() => openWorkoutLog()}>Resume');
+    expect(gymPanel).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog()}');
+    expect(gymPanel).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}');
+    expect(gymPanel).not.toContain('activeWorkout ? "Resume workout" :');
+  });
+
   it("makes hours an open-now decision surface with direct dining access", () => {
     const shell = readUtdCampusPanelSource();
     expect(shell).toContain('["open", "Open now"]');
