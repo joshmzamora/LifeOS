@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight, Dumbbell, Plus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Copy, Dumbbell, Pencil, Plus, RotateCcw } from "lucide-react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import {
   completedSetCount,
@@ -20,6 +20,8 @@ interface GymHomeViewProps {
   records: ExerciseRecord[];
   recentSeven: GymWorkoutLog[];
   onViewChange(view: GymView): void;
+  onEditRoutine(id: string): void;
+  onOpenJoelProgram(): void;
   onStartQuickWorkout(): void;
   onStartRoutine(routine: GymRoutine): void;
   onRepeatWorkout(workout: GymWorkoutLog): void;
@@ -30,6 +32,8 @@ export function GymHomeView({
   records,
   recentSeven,
   onViewChange,
+  onEditRoutine,
+  onOpenJoelProgram,
   onStartQuickWorkout,
   onStartRoutine,
   onRepeatWorkout,
@@ -74,16 +78,24 @@ export function GymHomeView({
           {state.routines.map((routine) => {
             const isNext = nextRoutine?.routineId === routine.id;
             return (
-              <button type="button" className={`${styles.nativeRow} gym-home-routine`} key={routine.id} data-next={isNext} aria-label={`Start ${routine.name} workout`} onClick={() => onStartRoutine(routine)}>
-                <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
-                <span className={styles.rowCopy}>
-                  <strong>{routine.name}{isNext && <em className="gym-routine-next">Up next</em>}</strong>
-                  <small>{routine.exerciseIds.length} exercises</small>
-                </span>
-                <ChevronRight size={17} aria-hidden="true" />
-              </button>
+              <div className="gym-home-routine-line" key={routine.id}>
+                <button type="button" className={`${styles.nativeRow} gym-home-routine`} data-next={isNext}
+                  aria-label={`Start ${routine.name} workout`} onClick={() => onStartRoutine(routine)}>
+                  <span className={styles.rowIcon}><Dumbbell size={18} aria-hidden="true" /></span>
+                  <span className={styles.rowCopy}>
+                    <strong>{routine.name}{isNext && <em className="gym-routine-next">Up next</em>}</strong>
+                    <small>{routine.exerciseIds.length} exercises</small>
+                  </span>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+                <button type="button" className="gym-home-edit-routine" aria-label={`Edit ${routine.name} workout`}
+                  onClick={() => onEditRoutine(routine.id)}><Pencil size={17} aria-hidden="true" /></button>
+              </div>
             );
           })}
+          <button type="button" className="gym-home-program-link" onClick={onOpenJoelProgram}>
+            <Copy size={18} aria-hidden="true" /><span>View Joel's program<small>Push, Pull and Legs/Abs · copy and customize</small></span><ChevronRight size={17} aria-hidden="true" />
+          </button>
         </div>
       </section>
 
