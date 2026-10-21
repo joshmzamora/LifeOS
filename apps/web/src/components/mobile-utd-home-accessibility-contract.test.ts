@@ -15,12 +15,13 @@ function readUtdCampusPanelSource(): string {
 
 describe("mobile UTD accessibility", () => {
   it("keeps the current UTD shell and feature controls touch-safe", () => {
-    const mobile = read("../app/lifeos.css");
-    const hub = read("../app/lifeos.css");
+    const mobile = read("../app/styles/mobile.css");
+    const hub = read("../app/styles/product.css");
     const shell = readUtdCampusPanelSource();
 
-    expect(hub).toContain(".utd-hub_card:focus-visible");
-    expect(hub).toContain("min-height: 46px;");
+    expect(hub).toContain(".utd-hub_content {");
+    expect(hub).not.toContain(".utd-hub_grid");
+    expect(hub).not.toContain(".utd-hub_card");
     expect(mobile).not.toContain("scroll-snap-type: x mandatory;");
     expect(mobile).toContain("grid-auto-flow: row !important;");
     expect(mobile).toContain("grid-template-columns: minmax(0, 1fr);");
