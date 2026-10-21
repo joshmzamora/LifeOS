@@ -1,7 +1,8 @@
 import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-const stylesheet = () => readSource(import.meta.url, "../app/lifeos.css");
+const stylesheet = () => ["foundation", "mobile", "desktop", "components", "product"]
+  .map((layer) => readSource(import.meta.url, `../app/styles/${layer}.css`)).join("\n");
 
 function cssSection(source: string, begin: string, end: string): string {
   const from = source.indexOf(begin);
@@ -58,10 +59,9 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain(".lifeos-filters button {");
     expect(css).toContain('[data-roommates-view="true"] [class*="roommates-view_tabs"] button {');
     expect(css).toContain('[data-roommates-view="true"] [class*="chore-board_viewFilters"] button {');
-    expect(css).toContain('.unified-campus-view nav[aria-label="UTD sections"] button {');
     expect(css).not.toContain("min-height: 32px;\n    padding-inline: 10px;\n    border-radius: 999px;");
     expect(css).not.toContain('[class*="chore-board_viewFilters"] button {\n    min-height: 38px;');
-    expect(css).not.toContain('nav[aria-label="UTD sections"] button {\n    min-width: 0;\n    min-height: 42px;');
+    expect(css).toContain('.unified-campus-view .dhw-period-tabs button { min-height: 44px;');
   });
 
   it("keeps secondary phone surfaces app-sized instead of PWA-only", () => {
