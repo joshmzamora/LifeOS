@@ -149,7 +149,7 @@ export function GymSurface({
       if (result.applied && JSON.stringify(loadGymState()) === before) {
         setState(result.state);
         setSyncConflict(false);
-        setRecoveryStatus("Workout histories have been safely merged and synced.");
+        setRecoveryStatus("Your Gym changes, histories and recovery copies have been safely merged.");
       } else {
         setRecoveryStatus("Your recent edits are preserved. Close and reopen Gym to review the latest state, then retry if needed.");
       }
@@ -213,6 +213,10 @@ export function GymSurface({
           ...workout,
           exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
         })),
+        recoveredActiveWorkouts: current.recoveredActiveWorkouts?.map((workout) => ({
+          ...workout,
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+        })),
         bodyweight: current.bodyweight.map((entry) => ({
           ...entry,
           weight: Math.round(entry.weight * factor * 10) / 10,
@@ -228,6 +232,22 @@ export function GymSurface({
     }));
     setSessionWarning(null);
     setJustFinished(null);
+    setView("workout");
+    playHaptic("confirm");
+  };
+
+  const resumeRecoveredWorkout = (workoutId: string) => {
+    setState((current) => {
+      if (current.activeWorkout) return current;
+      const draft = current.recoveredActiveWorkouts?.find((workout) => workout.id === workoutId);
+      if (!draft) return current;
+      return {
+        ...current,
+        activeWorkout: draft,
+        recoveredActiveWorkouts: current.recoveredActiveWorkouts?.filter((workout) => workout.id !== workoutId),
+      };
+    });
+    setSessionWarning(null);
     setView("workout");
     playHaptic("confirm");
   };
@@ -892,7 +912,8 @@ export function GymSurface({
       </header>
 
       <div className={styles.mainScroll}>
-        {syncConflict && <div className="gym-session-warning" role="alert">Gym sync conflict. Both device histories are preserved. <button type="button" disabled={recovering} onClick={() => void recoverCloudHistory()}>{recovering ? "Merging…" : "Merge workout histories"}</button></div>}
+        {syncConflict && <div className="gym-session-warning" role="alert">Gym sync conflict. Both versions are recoverable. <button type="button" disabled={recovering} onClick={() => void recoverCloudHistory()}>{recovering ? "Merging…" : "Merge Gym changes"}</button></div>}
+        {saveFailed && <p className="gym-session-warning" role="alert">Gym changes couldn&apos;t be saved on this device. Export a backup from History before leaving.</p>}
         {recoveryStatus && <p className="gym-session-warning" role="status">{recoveryStatus}</p>}
         <GymDashboardViews
           view={view}
@@ -916,6 +937,8 @@ export function GymSurface({
           onViewChange={next => { playHaptic("selection"); setView(next); }}
           onStartQuickWorkout={startQuickWorkout}
           onStartRoutine={startRoutine}
+          onResumeRecoveredWorkout={resumeRecoveredWorkout}
+          saveFailed={saveFailed}
           onRepeatWorkout={repeatWorkout}
           onEditingRoutineId={setEditingRoutineId}
           onNewRoutineName={setNewRoutineName}

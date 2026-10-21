@@ -47,6 +47,8 @@ interface GymDashboardViewsProps {
   onViewChange(view: GymView): void;
   onStartQuickWorkout(): void;
   onStartRoutine(routine: GymRoutine): void;
+  onResumeRecoveredWorkout(workoutId: string): void;
+  saveFailed: boolean;
   onRepeatWorkout(workout: GymWorkoutLog): void;
   onEditingRoutineId(id: string | null): void;
   onNewRoutineName(value: string): void;
@@ -88,6 +90,7 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         onOpenJoelProgram={props.onOpenJoelProgram}
         onStartQuickWorkout={props.onStartQuickWorkout}
         onStartRoutine={props.onStartRoutine}
+        onResumeRecoveredWorkout={props.onResumeRecoveredWorkout}
         onRepeatWorkout={props.onRepeatWorkout}
       />
     );
@@ -103,6 +106,7 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         onPanelChange={props.onRoutinePanelChange}
         newRoutineName={props.newRoutineName}
         importNotice={props.importNotice}
+        saveFailed={props.saveFailed}
         onStartRoutine={props.onStartRoutine}
         onEditingRoutineId={props.onEditingRoutineId}
         onNewRoutineName={props.onNewRoutineName}
