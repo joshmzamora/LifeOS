@@ -134,6 +134,7 @@ describe("Gym app presentation", () => {
     expect(active).toContain('className="gym-session-dock-add" onClick={onAddExercise}');
     expect(active).toContain('className="gym-session-dock-finish" onClick={onFinish}');
     expect(picker).toContain("visibleExercises.map");
+    expect(css).toContain("grid-template-rows: auto auto auto minmax(0,1fr);");
     expect(picker).toContain('aria-pressed={muscleFilter === muscle}');
     expect(routines.indexOf("My routines")).toBeLessThan(routines.indexOf("gym-program-browser"));
     expect(css).toContain("html[data-lifeos-keyboard=\"true\"] .gym-session-action-dock { display: none; }");
