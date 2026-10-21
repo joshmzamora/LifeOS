@@ -88,6 +88,7 @@ export function GymSurface({
   const [exerciseTarget, setExerciseTarget] = useState<ExerciseTarget | null>(null);
   const [exerciseQuery, setExerciseQuery] = useState("");
   const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
+  const [routinePanel, setRoutinePanel] = useState<"mine" | "joel">("mine");
   const [newRoutineName, setNewRoutineName] = useState("");
   const [programNotice, setProgramNotice] = useState<string | null>(null);
   const [bodyweightInput, setBodyweightInput] = useState("");
@@ -678,8 +679,9 @@ export function GymSurface({
     if (!originals.length) return;
     const copies = copyGymRoutines(originals);
     setState((current) => ({ ...current, routines: [...current.routines, ...copies] }));
+    setRoutinePanel("mine");
     setEditingRoutineId(copies[0].id);
-    setProgramNotice(`Copied ${copies.length} ${copies.length === 1 ? "workout" : "workouts"} into your Gym. Expand your copy below to customize it.`);
+    setProgramNotice(`Copied ${copies.length} ${copies.length === 1 ? "workout" : "workouts"} into your Gym. Your copies are independent and editable.`);
     playHaptic("confirm");
   };
 
@@ -901,6 +903,10 @@ export function GymSurface({
           recentSeven={recentSeven}
           recentThirty={recentThirty}
           editingRoutineId={editingRoutineId}
+          routinePanel={routinePanel}
+          onRoutinePanelChange={(next) => { setEditingRoutineId(null); setRoutinePanel(next); }}
+          onEditRoutine={(id) => { setRoutinePanel("mine"); setEditingRoutineId(id); setView("routines"); }}
+          onOpenJoelProgram={() => { setEditingRoutineId(null); setRoutinePanel("joel"); setView("routines"); }}
           newRoutineName={newRoutineName}
           importNotice={programNotice}
           bodyweightInput={bodyweightInput}
@@ -946,7 +952,7 @@ export function GymSurface({
         {GYM_TABS.map((tab) => {
           const Icon = tab.icon;
           return (
-            <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => { playHaptic("selection"); setView(tab.id); }}>
+            <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => { playHaptic("selection"); if (tab.id !== "routines") setEditingRoutineId(null); setView(tab.id); }}>
               <Icon size={20} strokeWidth={view === tab.id ? 2.2 : 1.8} aria-hidden="true" />
               <span>{tab.label}</span>
             </button>

@@ -14,7 +14,7 @@ import type { NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymHistoryView } from "@/components/gym-history-view";
 import { GymHomeView } from "@/components/gym-home-view";
 import { GymProgressView } from "@/components/gym-progress-view";
-import { GymRoutinesView } from "@/components/gym-routines-view";
+import { GymRoutinesView, type GymRoutinePanel } from "@/components/gym-routines-view";
 
 export type GymView = "workout" | "routines" | "history" | "progress";
 
@@ -34,6 +34,10 @@ interface GymDashboardViewsProps {
   recentSeven: GymWorkoutLog[];
   recentThirty: GymWorkoutLog[];
   editingRoutineId: string | null;
+  routinePanel: GymRoutinePanel;
+  onRoutinePanelChange(panel: GymRoutinePanel): void;
+  onEditRoutine(id: string): void;
+  onOpenJoelProgram(): void;
   newRoutineName: string;
   importNotice: string | null;
   bodyweightInput: string;
@@ -80,6 +84,8 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         records={props.records}
         recentSeven={props.recentSeven}
         onViewChange={props.onViewChange}
+        onEditRoutine={props.onEditRoutine}
+        onOpenJoelProgram={props.onOpenJoelProgram}
         onStartQuickWorkout={props.onStartQuickWorkout}
         onStartRoutine={props.onStartRoutine}
         onRepeatWorkout={props.onRepeatWorkout}
@@ -93,6 +99,8 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         state={props.state}
         library={props.library}
         editingRoutineId={props.editingRoutineId}
+        panel={props.routinePanel}
+        onPanelChange={props.onRoutinePanelChange}
         newRoutineName={props.newRoutineName}
         importNotice={props.importNotice}
         onStartRoutine={props.onStartRoutine}

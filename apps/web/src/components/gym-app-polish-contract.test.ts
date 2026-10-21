@@ -141,4 +141,30 @@ describe("Gym app presentation", () => {
     expect(css).toContain("env(safe-area-inset-bottom)");
   });
 
+  it("lets users open their workouts, drill into an editable plan, and browse Joel independently", () => {
+    const home = read("./gym-home-view.tsx");
+    const routines = read("./gym-routines-view.tsx");
+    const dashboard = read("./gym-dashboard-views.tsx");
+    const surface = read("./gym-surface.tsx");
+    const history = read("./gym-history-view.tsx");
+    const css = read("../app/lifeos.css");
+
+    expect(home).toContain("onOpenJoelProgram");
+    expect(home).toContain("onEditRoutine(routine.id)");
+    expect(routines).toContain('aria-label="Workout library"');
+    expect(routines).toContain('aria-pressed={panel === "mine"}');
+    expect(routines).toContain('aria-pressed={panel === "joel"}');
+    expect(routines).toContain("JOEL_PROGRAM.map");
+    expect(routines).toContain("onCopyJoelProgram(routine.id)");
+    expect(routines).toContain("Changes save automatically");
+    expect(routines).toContain("onUpdateRoutineTarget(editing.id");
+    expect(routines).toContain("onRemoveRoutineExercise(editing.id");
+    expect(dashboard).toContain("onRoutinePanelChange");
+    expect(surface).toContain('setRoutinePanel("mine");');
+    expect(history).toContain('className="gym-history-quick-edit"');
+    expect(history).toContain("onUpdateHistory({ ...editing");
+    expect(css).toContain(".gym-library-switch");
+    expect(css).toContain(".gym-routine-detail-screen");
+  });
+
 });
