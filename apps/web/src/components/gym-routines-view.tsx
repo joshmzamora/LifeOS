@@ -81,7 +81,7 @@ export function GymRoutinesView({
                   </div>
                   <div className="gym-routine-targets">
                     <label><span>Sets</span><input aria-label={`${exercise.name} sets`} type="number" inputMode="numeric" min="1" max="12"
-                      value={target?.sets ?? 3} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "sets", Number(event.target.value))} /></label>
+                      value={target?.sets ?? 1} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "sets", Number(event.target.value))} /></label>
                     <label><span>Min reps</span><input aria-label={`${exercise.name} minimum reps`} type="number" inputMode="numeric" min="1" max="100"
                       value={target?.minReps ?? 8} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "minReps", Number(event.target.value))} /></label>
                     <label><span>Max reps</span><input aria-label={`${exercise.name} maximum reps`} type="number" inputMode="numeric" min="1" max="100"
