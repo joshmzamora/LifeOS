@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Clock3, Dumbbell, ExternalLink, MapPin, Search, UtensilsCrossed } from "lucide-react";
+import { ChevronRight, Clock3, Dumbbell, ExternalLink, MapPin, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { UtdDiningDayId, UtdDiningLocation, UtdDiningScheduleItem } from "@/lib/integrations/utd/dining";
 import {
@@ -86,7 +86,6 @@ export function UtdHoursPanel({
         <div><span>Campus facilities</span><strong>{openFacilityCount}</strong><small>open right now</small></div>
       </section>
       <nav className={discovery.shortcuts} aria-label="UTD quick access">
-        <button type="button" onClick={onOpenDining}><UtensilsCrossed size={18} aria-hidden />DHW menu</button>
         <button type="button" onClick={() => { setQuery(""); setSelectedDay(today); setFilter("open"); }}><Clock3 size={18} aria-hidden />Open now</button>
         <button type="button" onClick={() => { setQuery("library"); setFilter("facilities"); }}><Search size={18} aria-hidden />Library hours</button>
         <button type="button" onClick={() => { setQuery("gym"); setFilter("facilities"); }}><Dumbbell size={18} aria-hidden />Recreation hours</button>
