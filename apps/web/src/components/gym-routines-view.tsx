@@ -103,28 +103,28 @@ export function GymRoutinesView({
         })}
       </div>
       <section className="gym-program-browser" aria-label="Workout program library">
-              <button type="button" className="gym-program-toggle" aria-expanded={showJoel}
-                aria-controls="gym-joel-program" onClick={() => setShowJoel((current) => !current)}>
-                <span><strong>Joel’s Push / Pull / Legs</strong><small>View the original 3-workout program and copy it to your Gym</small></span>
-                <ChevronDown size={18} data-open={showJoel} aria-hidden="true" />
-              </button>
-              {showJoel && <div id="gym-joel-program" className="gym-program-content">
-                <p className="gym-program-caption">Published reference, not Joel’s private workout history. Copies are independent and editable.</p>
-                <button type="button" className="gym-program-copy-all" onClick={() => onCopyJoelProgram()}>
-                  <Copy size={16} aria-hidden="true" /> Copy all 3 workouts to my Gym
-                </button>
-                {JOEL_PROGRAM.map((routine) => <article key={routine.id} className="gym-program-card">
-                  <div className="gym-program-card-heading">
-                    <strong>{routine.name}</strong>
-                    <button type="button" onClick={() => onCopyJoelProgram(routine.id)}><Copy size={14} aria-hidden="true" /> Copy workout</button>
-                  </div>
-                  <ol className="gym-program-exercises">{routine.exerciseIds.map((id) => {
-                    const target = routine.targets?.[id];
-                    return <li key={id}><span>{names.get(id) ?? id}</span><strong>{target?.sets} × {target?.minReps}–{target?.maxReps}</strong></li>;
-                  })}</ol>
-                </article>)}
-              </div>}
-            </section>
+        <button type="button" className="gym-program-toggle" aria-expanded={showJoel}
+          aria-controls="gym-joel-program" onClick={() => setShowJoel((current) => !current)}>
+          <span><strong>Joel’s Push / Pull / Legs</strong><small>View the original 3-workout program and copy it to your Gym</small></span>
+          <ChevronDown size={18} data-open={showJoel} aria-hidden="true" />
+        </button>
+        {showJoel && <div id="gym-joel-program" className="gym-program-content">
+          <p className="gym-program-caption">Published reference, not Joel’s private workout history. Copies are independent and editable.</p>
+          <button type="button" className="gym-program-copy-all" onClick={() => onCopyJoelProgram()}>
+            <Copy size={16} aria-hidden="true" /> Copy all 3 workouts to my Gym
+          </button>
+          {JOEL_PROGRAM.map((routine) => <article key={routine.id} className="gym-program-card">
+            <div className="gym-program-card-heading">
+              <strong>{routine.name}</strong>
+              <button type="button" onClick={() => onCopyJoelProgram(routine.id)}><Copy size={14} aria-hidden="true" /> Copy workout</button>
+            </div>
+            <ol className="gym-program-exercises">{routine.exerciseIds.map((id) => {
+              const target = routine.targets?.[id];
+              return <li key={id}><span>{names.get(id) ?? id}</span><strong>{target?.sets} × {target?.minReps}–{target?.maxReps}</strong></li>;
+            })}</ol>
+          </article>)}
+        </div>}
+      </section>
     </div>
   );
 }
