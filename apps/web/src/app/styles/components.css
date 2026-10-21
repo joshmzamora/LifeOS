@@ -2961,7 +2961,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-surface_picker,
 .gym-surface_actionSheet,
 .gym-surface_plateSheet { width: min(100%,680px); max-height: 85dvh; overflow: hidden; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--surface); box-shadow: 0 -18px 50px rgba(10,14,12,.18); }
-.gym-surface_picker { display: grid; grid-template-rows: auto auto minmax(0,1fr); }
+.gym-surface_picker { display: grid; grid-template-rows: auto auto auto minmax(0,1fr); }
 .gym-surface_actionSheet,
 .gym-surface_plateSheet { display: grid; gap: 9px; }
 .gym-surface_picker::before,
