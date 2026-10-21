@@ -15,8 +15,8 @@ function readUtdCampusPanelSource(): string {
 
 describe("mobile UTD accessibility", () => {
   it("keeps the current UTD shell and feature controls touch-safe", () => {
-    const mobile = read("../app/styles/mobile.css");
-    const hub = read("../app/styles/product.css");
+    const mobile = read("../app/lifeos.css");
+    const hub = read("../app/lifeos.css");
     const shell = readUtdCampusPanelSource();
 
     expect(hub).toContain(".utd-hub_content {");
