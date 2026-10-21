@@ -125,4 +125,19 @@ describe("Gym app presentation", () => {
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
   });
 
+  it("provides thumb-reachable mobile workout actions and a filtered picker without changing saved workout state", () => {
+    const active = read("./gym-active-workout-view.tsx");
+    const picker = read("./gym-overlays.tsx");
+    const routines = read("./gym-routines-view.tsx");
+    const css = read("../app/lifeos.css");
+    expect(active).toContain('className="gym-session-action-dock"');
+    expect(active).toContain('className="gym-session-dock-add" onClick={onAddExercise}');
+    expect(active).toContain('className="gym-session-dock-finish" onClick={onFinish}');
+    expect(picker).toContain("visibleExercises.map");
+    expect(picker).toContain('aria-pressed={muscleFilter === muscle}');
+    expect(routines.indexOf("My routines")).toBeLessThan(routines.indexOf("gym-program-browser"));
+    expect(css).toContain("html[data-lifeos-keyboard=\"true\"] .gym-session-action-dock { display: none; }");
+    expect(css).toContain("env(safe-area-inset-bottom)");
+  });
+
 });
