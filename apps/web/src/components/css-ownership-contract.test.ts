@@ -100,11 +100,10 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(css).not.toContain("Existing component styles continue");
   });
 
-  it("shares title styling across all seven primary destinations", () => {
+  it("shares title styling across headed destinations without repeating UTD's global destination label", () => {
     for (const component of [
       "roommates-view",
       "simple-todo-view",
-      "utd-hub",
       "upcoming-calendar-view",
       "settings-view",
       "lifeos-more-view",
@@ -112,6 +111,7 @@ describe("LifeOS stylesheet ownership contract", () => {
     ]) {
       expect(read(`./${component}.tsx`)).toContain('className="lifeos-page-title"');
     }
+    expect(read("./utd-hub.tsx")).not.toContain('className="lifeos-page-title"');
   });
 
   it("keeps shared segmented navigation and a single Calendar route switch", () => {
