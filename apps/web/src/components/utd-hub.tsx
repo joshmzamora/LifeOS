@@ -106,7 +106,6 @@ export function UtdHub() {
 
   return (
     <div className={styles.hub}>
-      <header className={styles.header}><h1 className="lifeos-page-title">UTD</h1></header>
       <div
         className={styles.content}
         role="region"
