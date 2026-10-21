@@ -2,7 +2,6 @@
 
 import {
   Activity,
-  CalendarClock,
   ChevronRight,
   Download,
   Settings,
@@ -10,13 +9,12 @@ import {
 } from "lucide-react";
 
 interface LifeOSMoreViewProps {
-  onUpcoming(): void;
   onSettings(): void;
   onRoommates(): void;
   onTrack(): void;
 }
 
-export function LifeOSMoreView({ onUpcoming, onSettings, onRoommates, onTrack }: LifeOSMoreViewProps) {
+export function LifeOSMoreView({ onSettings, onRoommates, onTrack }: LifeOSMoreViewProps) {
   return (
     <div className="view unified-more-view">
       <header className="unified-section-header"><h1 className="lifeos-page-title">More</h1></header>
@@ -28,11 +26,6 @@ export function LifeOSMoreView({ onUpcoming, onSettings, onRoommates, onTrack }:
         </button>
         <button type="button" onClick={onRoommates}><UsersRound aria-hidden="true" size={18} /><span><strong>Roommates</strong><small>Shared chores and schedules</small></span><ChevronRight aria-hidden="true" size={16} /></button>
         <button type="button" onClick={onTrack}><Activity aria-hidden="true" size={18} /><span><strong>Track</strong><small>Your daily habits and activity</small></span><ChevronRight aria-hidden="true" size={16} /></button>
-        <button type="button" onClick={onUpcoming}>
-          <CalendarClock aria-hidden="true" size={18} />
-          <span><strong>Upcoming events</strong><small>Campus activities, clubs, and events</small></span>
-          <ChevronRight aria-hidden="true" size={16} />
-        </button>
         <button type="button" onClick={onSettings}>
           <Settings aria-hidden="true" size={18} />
           <span><strong>Settings</strong><small>Appearance, routines, and calendar feeds</small></span>

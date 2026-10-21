@@ -37,7 +37,8 @@ describe("UTD hub", () => {
   it("renders the UTD content without repeating the global section picker", () => {
     const html = renderToStaticMarkup(createElement(UtdHub));
 
-    expect(html).toContain(">UTD</h1>");
+    expect(html).not.toContain(">UTD</h1>");
+    expect(html).not.toContain("<header");
     expect(html).toContain('role="region"');
     expect(html).toContain('aria-label="UTD dining content"');
     expect(html).not.toContain('aria-label="UTD sections"');
@@ -102,6 +103,15 @@ describe("UTD hub", () => {
     expect(gym).toContain("createWorkoutFromRoutine");
     expect(shell).toContain("Facility details");
     expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/");
+  });
+
+  it("offers only one workout resume action while a session is active", () => {
+    const gymPanel = read("./utd-gym-panel.tsx");
+    expect(gymPanel).toContain('aria-label="Current workout"');
+    expect(gymPanel).toContain('onClick={() => openWorkoutLog()}>Resume');
+    expect(gymPanel).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog()}');
+    expect(gymPanel).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}');
+    expect(gymPanel).not.toContain('activeWorkout ? "Resume workout" :');
   });
 
   it("makes hours an open-now decision surface with direct dining access", () => {

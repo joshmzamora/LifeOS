@@ -1324,6 +1324,10 @@
     overflow: visible;
   }
 
+  .unified-campus-view .rcw-summary-actions[data-workout-active="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .unified-campus-view .rcw-summary-actions > * {
     width: 100%;
     min-width: 0;
@@ -1942,8 +1946,7 @@
     [data-week-calendar="true"] > header,
     [data-roommates-view="true"] > header,
     [data-upcoming-view="true"] > header,
-    .unified-more-view > .unified-section-header,
-    .unified-campus-view [class*="utd-hub_header"]
+    .unified-more-view > .unified-section-header
   ) {
     min-height: 0 !important;
     margin: 0 0 12px !important;
@@ -1959,8 +1962,7 @@
     [data-simple-todo-view="true"] > header h1,
     [data-roommates-view="true"] > header h1,
     [data-upcoming-view="true"] > header h1,
-    .unified-more-view > .unified-section-header h1,
-    .unified-campus-view [class*="utd-hub_header"] h1
+    .unified-more-view > .unified-section-header h1
   ) {
     margin: 0 !important;
     color: var(--ink) !important;

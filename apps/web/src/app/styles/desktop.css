@@ -753,8 +753,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     [data-week-calendar="true"] > header,
     [data-roommates-view="true"] > header,
     [data-upcoming-view="true"] > header,
-    .unified-more-view > .unified-section-header,
-    .unified-campus-view [class*="utd-hub_header"]
+    .unified-more-view > .unified-section-header
   ) {
     min-height: 62px !important;
     margin: 0 0 10px !important;
@@ -764,18 +763,13 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     box-shadow: none !important;
   }
 
-  html[data-lifeos-desktop-web="true"] .unified-campus-view [class*="utd-hub_header"] {
-    display: block !important;
-  }
-
   html[data-lifeos-desktop-web="true"] :is(
     .view-header h1,
     [data-week-calendar="true"] > header h1,
     [data-simple-todo-view="true"] > header h1,
     [data-roommates-view="true"] > header h1,
     [data-upcoming-view="true"] > header h1,
-    .unified-more-view > .unified-section-header h1,
-    .unified-campus-view [class*="utd-hub_header"] h1
+    .unified-more-view > .unified-section-header h1
   ) {
     margin: 0 !important;
     color: var(--ink) !important;

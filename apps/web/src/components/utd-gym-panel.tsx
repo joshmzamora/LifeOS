@@ -69,8 +69,8 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
           <strong>{loading ? "Checking hours" : statusText(rcw)}</strong>
           <span>{rcw?.hoursToday ?? "Hours unavailable"}</span>
         </div>
-        <div className="rcw-summary-actions">
-          <button type="button" onClick={() => openWorkoutLog()}><Dumbbell size={15} aria-hidden /> {activeWorkout ? "Resume workout" : "Workout log"}</button>
+        <div className="rcw-summary-actions" data-workout-active={activeWorkout ? "true" : undefined}>
+          {!activeWorkout && <button type="button" onClick={() => openWorkoutLog()}><Dumbbell size={15} aria-hidden /> Workout log</button>}
           <a href={RCW_FACILITIES_URL} target="_blank" rel="noreferrer">Facility details <ArrowUpRight size={14} aria-hidden /></a>
           <a href={UREC_URL} target="_blank" rel="noreferrer">Official hours <ExternalLink size={13} aria-hidden /></a>
         </div>
@@ -109,7 +109,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
                 {exercises.slice(0, 4).map((exercise) => <span key={exercise?.id}>{exercise?.name}</span>)}
                 {exercises.length > 4 && <span>+{exercises.length - 4} more</span>}
               </div>
-              <button type="button" onClick={() => openWorkoutLog(routine.id)}>{activeWorkout ? "Resume workout" : isNext ? "Start next" : "Start"} <ChevronRight size={15} aria-hidden /></button>
+              {!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}>{isNext ? "Start next" : "Start"} <ChevronRight size={15} aria-hidden /></button>}
             </article>;
           })}
         </div>

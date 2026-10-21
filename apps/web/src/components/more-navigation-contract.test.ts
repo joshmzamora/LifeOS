@@ -30,11 +30,13 @@ describe("More navigation contract", () => {
     expect(app).toContain("<strong>Profiles</strong>");
     expect(app).toContain("<strong>Roommates</strong>");
     expect(app).toContain('onRoommates={() => onChangeView("roommates")}');
-    expect(app).toContain("<strong>Upcoming events</strong>");
+    expect(app).not.toContain("<strong>Upcoming events</strong>");
+    expect(app).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    const calendarSwitcher = read("./calendar-kind-switcher.tsx");
+    expect(calendarSwitcher).toContain('onClick={() => onChangeView("upcoming")}');
     expect(app).toContain("<strong>Settings</strong>");
     expect(app).not.toContain("<strong>Notes</strong>");
     expect(app).toContain('new Event("lifeos:open-profiles")');
-    expect(app).toContain('onChangeView("upcoming")');
     expect(app).toContain('onChangeView("settings")');
 
     expect(desktop).toContain('.navigation-simple_item[data-view="more"]');
