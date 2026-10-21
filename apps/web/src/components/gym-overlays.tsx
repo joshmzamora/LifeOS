@@ -11,7 +11,7 @@ import {
   Unlink,
   X,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   ActiveGymWorkout,
   GymExerciseDefinition,
@@ -92,6 +92,9 @@ export function GymExercisePicker({
   onCreate,
 }: GymExercisePickerProps) {
   const dialogRef = useGymDialog(onClose);
+  const [muscleFilter, setMuscleFilter] = useState("All");
+  const muscleGroups = ["All", ...new Set(library.map((exercise) => exercise.muscle))];
+  const visibleExercises = muscleFilter === "All" ? exercises : exercises.filter((exercise) => exercise.muscle === muscleFilter);
   const trimmed = query.trim();
   const canCreate = Boolean(trimmed)
     && !library.some((exercise) => exercise.name.toLowerCase() === trimmed.toLowerCase());
@@ -107,13 +110,19 @@ export function GymExercisePicker({
           <Search size={17} aria-hidden="true" />
           <input autoFocus value={query} placeholder="Search exercises" onChange={(event) => onQuery(event.target.value)} />
         </label>
+        <div className="gym-exercise-filters" aria-label="Filter exercises by muscle group">
+          {muscleGroups.map((muscle) => (
+            <button key={muscle} type="button" aria-pressed={muscleFilter === muscle} onClick={() => setMuscleFilter(muscle)}>{muscle}</button>
+          ))}
+        </div>
         <div className={styles.exerciseLibrary}>
-          {exercises.map((exercise) => (
+          {visibleExercises.map((exercise) => (
             <button type="button" key={exercise.id} onClick={() => onSelect(exercise)}>
               <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}</small></span>
               <Plus size={17} aria-hidden="true" />
             </button>
           ))}
+          {visibleExercises.length === 0 && <p className="gym-exercise-no-matches">No exercises found in this group.</p>}
           {canCreate && (
             <button type="button" className={styles.createExercise} onClick={onCreate}>
               <span><strong>Create “{trimmed}”</strong><small>Custom exercise</small></span>
