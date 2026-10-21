@@ -1324,6 +1324,10 @@
     overflow: visible;
   }
 
+  .unified-campus-view .rcw-summary-actions[data-workout-active="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .unified-campus-view .rcw-summary-actions > * {
     width: 100%;
     min-width: 0;
