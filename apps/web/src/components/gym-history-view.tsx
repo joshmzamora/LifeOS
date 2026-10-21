@@ -76,21 +76,7 @@ export function GymHistoryView({
 
   return (
     <div className={styles.screen}>
-      <details className="gym-history-recovery">
-        <summary>Backup and recovery</summary>
-        <div className="gym-recovery-tools">
-        <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel&apos;s session, open Joel&apos;s Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
-        <div className="gym-recovery-actions">
-          <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
-          <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file) void onImportGymBackup(file);
-            event.currentTarget.value = "";
-          }} />
-          <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>
-        </div>
-        </div>
-      </details>
+      <div className="gym-history-heading"><h2>Past workouts</h2><span>{state.history.length} sessions</span></div>
       {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts in this workspace yet</strong></div>}
       {deletedWorkout && (
         <div className="gym-undo-finish" role="status"><span>Workout deleted</span><button type="button" onClick={onRestoreDeleted}>Undo delete</button></div>
@@ -104,11 +90,11 @@ export function GymHistoryView({
           return (
             <article className={styles.historyCard} key={workout.id}>
               <div className="gym-history-card-top">
-              <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
+                <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
                 <span><small>{formatGymDate(workout.endedAt)}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {state.unit}</em></span>
                 <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
               </button>
-              <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${formatGymDate(workout.endedAt)}`}
+                <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${formatGymDate(workout.endedAt)}`}
                 onClick={() => beginEditing(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
               </div>
               {expanded && (
@@ -166,7 +152,6 @@ export function GymHistoryView({
                           : `${setType(set) === "warmup" ? "W " : ""}${set.weight ?? 0} × ${set.reps ?? 0}`).join(" · ") || "—"}</span></div>
                       ))}
                       <div className={styles.historyActions}>
-                        <button type="button" onClick={() => beginEditing(workout)}><Pencil size={15} aria-hidden="true" />Edit</button>
                         <button type="button" onClick={() => onRepeatWorkout(workout)}><RotateCcw size={15} aria-hidden="true" />Repeat</button>
                         <button type="button" onClick={() => onDeleteHistory(workout.id)}><Trash2 size={15} aria-hidden="true" />Delete</button>
                       </div>
@@ -178,6 +163,21 @@ export function GymHistoryView({
           );
         })}
       </div>
+      <details className="gym-history-recovery">
+        <summary>Backup and recovery</summary>
+        <div className="gym-recovery-tools">
+          <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel&apos;s session, open Joel&apos;s Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
+          <div className="gym-recovery-actions">
+          <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
+          <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void onImportGymBackup(file);
+            event.currentTarget.value = "";
+          }} />
+          <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>
+        </div>
+        </div>
+      </details>
     </div>
   );
 }
