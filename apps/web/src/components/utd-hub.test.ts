@@ -142,6 +142,15 @@ describe("UTD hub", () => {
     expect(shell).toContain("aria-expanded={!collapsed}");
   });
 
+  it("does not duplicate Dining recovery actions when menu filters or the provider fail", () => {
+    const dining = read("./utd-dining-panel.tsx");
+    expect(dining).toContain('(menuQuery || dietFilter !== "all") && visibleItemCount > 0');
+    expect(dining).toContain('Show the full menu');
+    expect(dining).toContain('!loading && !error && menu && !menu.unavailable && menu.periods.length > 0');
+    expect(dining).toContain('Check official menu');
+    expect(dining).toContain('Open Dine On Campus');
+  });
+
   it("keeps four primary destinations available in the phone navigation", () => {
     const css = read("../app/lifeos.css");
     expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
