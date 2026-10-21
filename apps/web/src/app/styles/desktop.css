@@ -789,7 +789,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] :is(
     [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
     [data-roommates-view="true"] [role="tablist"][aria-label="Roommates sections"],
-    .unified-campus-view nav[aria-label="UTD sections"],
     .settings-view nav[aria-label="Settings sections"],
     [data-upcoming-view="true"] [role="tablist"][aria-label="Calendar type"],
     [data-upcoming-view="true"] nav[aria-label="Upcoming views"],
@@ -809,7 +808,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] :is(
     [data-simple-todo-view="true"] [role="tablist"][aria-label="To do sections"],
     [data-roommates-view="true"] [role="tablist"][aria-label="Roommates sections"],
-    .unified-campus-view nav[aria-label="UTD sections"],
     .settings-view nav[aria-label="Settings sections"],
     [data-upcoming-view="true"] [role="tablist"][aria-label="Calendar type"],
     [data-upcoming-view="true"] nav[aria-label="Upcoming views"],
@@ -831,8 +829,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     [data-simple-todo-view="true"] [role="tablist"] button[aria-selected="true"],
     [data-roommates-view="true"] [role="tablist"] button[data-active="true"],
     [data-roommates-view="true"] [role="tablist"] button[aria-selected="true"],
-    .unified-campus-view nav[aria-label="UTD sections"] button[data-active="true"],
-    .unified-campus-view nav[aria-label="UTD sections"] button[aria-selected="true"],
     [data-upcoming-view="true"] [role="tablist"] button[aria-selected="true"],
     [data-upcoming-view="true"] nav[aria-label="Upcoming views"] button[data-active="true"],
     [data-week-calendar="true"] [aria-label="Week view mode"] button[data-active="true"],
