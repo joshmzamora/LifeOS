@@ -91,11 +91,11 @@ export function GymHistoryView({
             <article className={styles.historyCard} key={workout.id}>
               <div className="gym-history-card-top">
                 <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
-                <span><small>{formatGymDate(workout.endedAt)}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {state.unit}</em></span>
-                <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
-              </button>
+                  <span><small>{formatGymDate(workout.endedAt)}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {state.unit}</em></span>
+                  <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
+                </button>
                 <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${formatGymDate(workout.endedAt)}`}
-                onClick={() => beginEditing(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
+                  onClick={() => beginEditing(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
               </div>
               {expanded && (
                 <div className={styles.historyDetails}>
@@ -168,14 +168,14 @@ export function GymHistoryView({
         <div className="gym-recovery-tools">
           <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel&apos;s session, open Joel&apos;s Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
           <div className="gym-recovery-actions">
-          <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
-          <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file) void onImportGymBackup(file);
-            event.currentTarget.value = "";
-          }} />
-          <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>
-        </div>
+            <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
+            <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) void onImportGymBackup(file);
+              event.currentTarget.value = "";
+            }} />
+            <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>
+          </div>
         </div>
       </details>
     </div>
