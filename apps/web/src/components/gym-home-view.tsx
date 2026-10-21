@@ -24,6 +24,7 @@ interface GymHomeViewProps {
   onOpenJoelProgram(): void;
   onStartQuickWorkout(): void;
   onStartRoutine(routine: GymRoutine): void;
+  onResumeRecoveredWorkout(workoutId: string): void;
   onRepeatWorkout(workout: GymWorkoutLog): void;
 }
 
@@ -36,6 +37,7 @@ export function GymHomeView({
   onOpenJoelProgram,
   onStartQuickWorkout,
   onStartRoutine,
+  onResumeRecoveredWorkout,
   onRepeatWorkout,
 }: GymHomeViewProps) {
   const nextRoutine = recommendNextGymRoutine(state);
@@ -67,6 +69,26 @@ export function GymHomeView({
         <span><strong>{state.history.length}</strong> Total sessions</span>
         <span><strong>{records.length}</strong> Best lifts</span>
       </div>
+
+      {Boolean(state.recoveredActiveWorkouts?.length) && (
+        <section className={styles.nativeSection} aria-label="Unfinished workout recovery">
+          <div className={styles.sectionTitle}><strong>Recover unfinished workouts</strong></div>
+          <div className="gym-home-routines">
+            {state.recoveredActiveWorkouts?.map((draft) => (
+              <button type="button" key={draft.id}
+                className={`${styles.nativeRow} gym-home-routine`}
+                onClick={() => onResumeRecoveredWorkout(draft.id)}>
+                <span className={styles.rowIcon}><RotateCcw size={18} aria-hidden="true" /></span>
+                <span className={styles.rowCopy}>
+                  <strong>{draft.name}</strong>
+                  <small>{draft.exercises.length} exercises · Unfinished recovery copy</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className={styles.nativeSection}>
         <div className={styles.sectionTitle}>

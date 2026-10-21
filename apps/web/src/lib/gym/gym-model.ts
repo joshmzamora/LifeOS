@@ -87,6 +87,8 @@ export interface GymState {
   routines: GymRoutine[];
   customExercises: GymExerciseDefinition[];
   activeWorkout: ActiveGymWorkout | null;
+  /** Conflicting unfinished sessions awaiting an explicit resume (optional for old snapshots). */
+  recoveredActiveWorkouts?: ActiveGymWorkout[];
   history: GymWorkoutLog[];
   bodyweight: BodyweightEntry[];
   location: GymLocation | null;
@@ -284,7 +286,11 @@ export function isGymState(value: unknown): value is GymState {
     && Array.isArray(candidate.customExercises)
     && (candidate.activeWorkout == null || (typeof candidate.activeWorkout === "object" && Array.isArray(candidate.activeWorkout.exercises)))
     && Array.isArray(candidate.history)
-    && Array.isArray(candidate.bodyweight);
+    && Array.isArray(candidate.bodyweight)
+    && (candidate.recoveredActiveWorkouts === undefined || (
+      Array.isArray(candidate.recoveredActiveWorkouts)
+      && candidate.recoveredActiveWorkouts.every((workout) => workout && typeof workout === "object" && Array.isArray(workout.exercises))
+    ));
 }
 
 export function loadGymState(): GymState {
@@ -335,43 +341,130 @@ export function saveGymState(state: GymState): boolean {
   }
 }
 
-/** Merge two explicitly selected snapshots without deleting either device's sessions.
- * Server versions retain their original IDs. Differing same-ID device versions
- * get recoverable copies rather than silently replacing a completed workout.
+/** Convert device weights to the cloud snapshot's unit before merging.
+ * Exercise cardio metrics and rep counts remain unchanged.
+ */
+function gymStateInUnit(state: GymState, unit: GymUnit): GymState {
+  if (state.unit === unit) return state;
+  const factor = state.unit === "lb" ? 0.45359237 : 2.2046226218;
+  const convertWeight = (value: number | null): number | null =>
+    value === null ? null : Math.round(value * factor * 10) / 10;
+  const convertExercises = (exercises: GymWorkoutExercise[]): GymWorkoutExercise[] =>
+    exercises.map((exercise) => ({
+      ...exercise,
+      sets: exercise.sets.map((set) => ({ ...set, weight: convertWeight(set.weight) })),
+    }));
+  const convertActive = (workout: ActiveGymWorkout): ActiveGymWorkout =>
+    ({ ...workout, exercises: convertExercises(workout.exercises) });
+  const convertLog = (workout: GymWorkoutLog): GymWorkoutLog =>
+    ({ ...workout, exercises: convertExercises(workout.exercises) });
+  return {
+    ...state,
+    unit,
+    activeWorkout: state.activeWorkout ? convertActive(state.activeWorkout) : null,
+    recoveredActiveWorkouts: state.recoveredActiveWorkouts?.map(convertActive),
+    history: state.history.map(convertLog),
+    bodyweight: state.bodyweight.map((entry) =>
+      ({ ...entry, weight: convertWeight(entry.weight) ?? entry.weight })),
+  };
+}
+
+/** Deterministic recovery IDs prevent duplication when offline merges are retried. */
+function recoveryId(prefix: string, originalId: string, snapshot: unknown): string {
+  const raw = JSON.stringify(snapshot);
+  let hash = 2166136261;
+  for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
+  return `${prefix}-${originalId}-${(hash >>> 0).toString(36)}`;
+}
+
+/** Preserve divergent workouts, routine edits and unfinished sessions.
+ * The cloud version retains the original ID and device conflicts become
+ * independently editable recovery copies rather than overwriting either side.
  */
 export function mergeGymStates(remote: GymState, device: GymState): GymState {
+  const local = gymStateInUnit(device, remote.unit);
+
   const history = remote.history.map((workout) => ({ ...workout }));
-  const ids = new Map(history.map((workout) => [workout.id, workout]));
-  for (const workout of device.history) {
-    const existing = ids.get(workout.id);
+  const historyIds = new Set(history.map((workout) => workout.id));
+  const remoteHistory = new Map(history.map((workout) => [workout.id, workout]));
+  for (const workout of local.history) {
+    const existing = remoteHistory.get(workout.id);
     if (!existing) {
-      history.push(workout);
-      ids.set(workout.id, workout);
+      if (!historyIds.has(workout.id)) {
+        history.push(workout);
+        historyIds.add(workout.id);
+      }
     } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
-      const raw = JSON.stringify(workout);
-      let hash = 2166136261;
-      for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
-      const recoveryId = `recovered-${workout.id}-${(hash >>> 0).toString(36)}`;
-      if (!ids.has(recoveryId)) {
-        const recovered = { ...workout, id: recoveryId, name: `${workout.name} (device copy)` };
-        history.push(recovered);
-        ids.set(recoveryId, recovered);
+      const id = recoveryId("recovered", workout.id, workout);
+      if (!historyIds.has(id)) {
+        history.push({ ...workout, id, name: `${workout.name} (device copy)` });
+        historyIds.add(id);
       }
     }
   }
-  const byId = <T extends { id: string }>(server: T[], local: T[]) => {
+
+  const routines = remote.routines.map(cloneRoutine);
+  const routineIds = new Set(routines.map((routine) => routine.id));
+  const remoteRoutines = new Map(routines.map((routine) => [routine.id, routine]));
+  for (const routine of local.routines) {
+    const existing = remoteRoutines.get(routine.id);
+    if (!existing) {
+      if (!routineIds.has(routine.id)) {
+        routines.push(cloneRoutine(routine));
+        routineIds.add(routine.id);
+      }
+    } else if (JSON.stringify(existing) !== JSON.stringify(routine)) {
+      const id = recoveryId("recovered-routine", routine.id, routine);
+      if (!routineIds.has(id)) {
+        routines.push({ ...cloneRoutine(routine), id, name: `${routine.name} (device copy)` });
+        routineIds.add(id);
+      }
+    }
+  }
+
+  // The ordinary Gym UI can show only one active session. Preserve conflicts
+  // as uncompleted, resumable drafts rather than falsely logging them finished.
+  const activeWorkout = remote.activeWorkout ?? local.activeWorkout;
+  const recoveredActiveWorkouts = [...(remote.recoveredActiveWorkouts ?? [])];
+  const draftsById = new Map(recoveredActiveWorkouts.map((workout) => [workout.id, workout]));
+  const addDraft = (workout: ActiveGymWorkout) => {
+    const existing = draftsById.get(workout.id);
+    if (!existing && activeWorkout?.id !== workout.id) {
+      recoveredActiveWorkouts.push(workout);
+      draftsById.set(workout.id, workout);
+    } else if ((existing && JSON.stringify(existing) !== JSON.stringify(workout))
+      || (activeWorkout?.id === workout.id && JSON.stringify(activeWorkout) !== JSON.stringify(workout))) {
+      const id = recoveryId("recovered-active", workout.id, workout);
+      if (!draftsById.has(id)) {
+        const recovered = { ...workout, id, name: `${workout.name} (device recovery)` };
+        recoveredActiveWorkouts.push(recovered);
+        draftsById.set(id, recovered);
+      }
+    }
+  };
+  for (const workout of local.recoveredActiveWorkouts ?? []) addDraft(workout);
+  if (remote.activeWorkout && local.activeWorkout
+    && JSON.stringify(remote.activeWorkout) !== JSON.stringify(local.activeWorkout)) {
+    addDraft(local.activeWorkout);
+  }
+
+  const byId = <T extends { id: string }>(server: T[], deviceItems: T[]) => {
     const result = [...server];
     const seen = new Set(server.map((item) => item.id));
-    for (const item of local) if (!seen.has(item.id)) { result.push(item); seen.add(item.id); }
+    for (const item of deviceItems) if (!seen.has(item.id)) {
+      result.push(item);
+      seen.add(item.id);
+    }
     return result;
   };
   return {
     ...remote,
-    routines: byId(remote.routines, device.routines),
-    customExercises: byId(remote.customExercises, device.customExercises),
-    bodyweight: byId(remote.bodyweight, device.bodyweight).sort((a, b) => b.date.localeCompare(a.date)),
+    routines,
+    customExercises: byId(remote.customExercises, local.customExercises),
+    bodyweight: byId(remote.bodyweight, local.bodyweight).sort((a, b) => b.date.localeCompare(a.date)),
     history: history.sort((a, b) => b.endedAt.localeCompare(a.endedAt)),
-    activeWorkout: remote.activeWorkout ?? device.activeWorkout,
+    activeWorkout,
+    ...(recoveredActiveWorkouts.length ? { recoveredActiveWorkouts } : {}),
   };
 }
 
@@ -426,8 +519,11 @@ export function createWorkoutFromRoutine(
       const target = routine.targets?.[exercise.id];
       if (!target) return created;
       const count = Math.max(1, Math.min(12, target.sets));
+      // Prescriptions count working sets, not previous warmups/drop sets.
+      // Keep only previous working-set performance as optional suggestions.
+      const previousWorking = previous?.sets.filter((set) => !set.type || set.type === "working") ?? [];
       const sets = Array.from({ length: count }, (_, index) =>
-        created.sets[index] ?? createGymSet(created.sets[index - 1] ?? created.sets[created.sets.length - 1]));
+        createGymSet(previousWorking[index] ?? previousWorking[previousWorking.length - 1]));
       return {
         ...created,
         targetReps: { min: target.minReps, max: target.maxReps },

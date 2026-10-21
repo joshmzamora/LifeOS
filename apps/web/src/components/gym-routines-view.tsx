@@ -14,6 +14,7 @@ interface GymRoutinesViewProps {
   onPanelChange(panel: GymRoutinePanel): void;
   newRoutineName: string;
   importNotice: string | null;
+  saveFailed: boolean;
   onStartRoutine(routine: GymRoutine): void;
   onEditingRoutineId(id: string | null): void;
   onNewRoutineName(value: string): void;
@@ -29,7 +30,7 @@ interface GymRoutinesViewProps {
 }
 
 export function GymRoutinesView({
-  state, library, editingRoutineId, panel, onPanelChange, newRoutineName, importNotice,
+  state, library, editingRoutineId, panel, onPanelChange, newRoutineName, importNotice, saveFailed,
   onStartRoutine, onEditingRoutineId, onNewRoutineName, onAddRoutine, onUpdateRoutine,
   onUpdateRoutineTarget, onMoveRoutine, onMoveRoutineExercise, onRemoveRoutineExercise,
   onOpenRoutineExercisePicker, onDeleteRoutine, onCopyJoelProgram,
@@ -45,7 +46,7 @@ export function GymRoutinesView({
       <div className={`${styles.screen} gym-routine-detail-screen`}>
         <div className="gym-routine-detail-toolbar">
           <button type="button" onClick={() => onEditingRoutineId(null)}><ArrowLeft size={18} aria-hidden="true" /> Workouts</button>
-          <span>Changes save automatically</span>
+          <span role={saveFailed ? "alert" : undefined}>{saveFailed ? "Changes not saved" : "Changes save automatically"}</span>
           <button type="button" className="gym-routine-detail-done" onClick={() => onEditingRoutineId(null)}>Done</button>
         </div>
         <div className="gym-routine-detail-heading">

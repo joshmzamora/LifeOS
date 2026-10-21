@@ -151,12 +151,18 @@ describe("Gym app presentation", () => {
 
     expect(home).toContain("onOpenJoelProgram");
     expect(home).toContain("onEditRoutine(routine.id)");
+    expect(home).toContain("state.recoveredActiveWorkouts?.map");
+    expect(home).toContain("onResumeRecoveredWorkout(draft.id)");
     expect(routines).toContain('aria-label="Workout library"');
     expect(routines).toContain('aria-pressed={panel === "mine"}');
     expect(routines).toContain('aria-pressed={panel === "joel"}');
     expect(routines).toContain("JOEL_PROGRAM.map");
     expect(routines).toContain("onCopyJoelProgram(routine.id)");
     expect(routines).toContain("Changes save automatically");
+    expect(routines).toContain("Changes not saved");
+    expect(surface).toContain("recoveredActiveWorkouts: current.recoveredActiveWorkouts?.filter");
+    expect(surface).toContain("recoveredActiveWorkouts: current.recoveredActiveWorkouts?.map");
+    expect(surface).toContain("Gym changes couldn&apos;t be saved");
     expect(routines).toContain("onUpdateRoutineTarget(editing.id");
     expect(routines).toContain("onRemoveRoutineExercise(editing.id");
     expect(dashboard).toContain("onRoutinePanelChange");
