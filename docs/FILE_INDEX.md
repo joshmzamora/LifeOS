@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 435 files in 40 sections (including this index).
+**Coverage:** 436 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -191,6 +191,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/upcoming-for-you.tsx` — UI module: upcoming for you; style in app/lifeos.css.
 - `apps/web/src/components/upcoming-view.test.ts` — Regression tests for upcoming view.
 - `apps/web/src/components/upcoming-view.tsx` — Upcoming event discovery screen; events remain suggestions until explicitly added.
+- `apps/web/src/components/upcoming-week-grid.test.tsx` — Regression tests for Upcoming week day focusing and accessible date/event labels.
 - `apps/web/src/components/upcoming-week-grid.tsx` — UI module: upcoming week grid; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-loading.tsx` — UI module: utd campus loading; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-panel.tsx` — Independent UTD source loading, campus and dining composition.
