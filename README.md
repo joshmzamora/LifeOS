@@ -72,7 +72,7 @@ npm run build
 npm run build:worker
 ```
 
-**`main` is now the canonical LifeOS branch.** `.github/workflows/ci.yml` validates pushes and pull requests targeting `main` (and the retained `clean-main` staging branch), plus explicit `workflow_dispatch` reruns. The clean-history cutover completed on 2026-10-16 at commit `a5e41b7`. `legacy/main` is the read-only recovery snapshot of the pre-cutover production tree and should not be advanced. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
+**`main` is now the canonical LifeOS branch.** `.github/workflows/ci.yml` validates pull requests targeting `main` (and the retained `clean-main` staging branch), plus explicitly requested `workflow_dispatch` reruns. It deliberately does not re-run the same full CI after a merge to `main`, because Cloudflare already builds and deploys that commit. The clean-history cutover completed on 2026-10-16 at commit `a5e41b7`. `legacy/main` is the read-only recovery snapshot of the pre-cutover production tree and should not be advanced. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
 
 ## PWA behavior
 
@@ -82,7 +82,7 @@ The browser keeps a workspace identifier and last-known-good local state where n
 
 ## Deployment
 
-**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. The previously reported TypeScript build failure prevented the new version from publishing; a successful check (as on commit `9a89b7a` on 2026-10-15) means the Cloudflare production build completed successfully. This is separate from GitHub Actions validation, which runs on both `clean-main` and `main`. Older already-open browser/PWA sessions may need to reload to receive new UI.
+**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. The previously reported TypeScript build failure prevented the new version from publishing; a successful check (as on commit `9a89b7a` on 2026-10-15) means the Cloudflare production build completed successfully. This is separate from GitHub Actions validation, which runs on pull requests before merging. Older already-open browser/PWA sessions may need to reload to receive new UI.
 
 Cloudflare production Build settings should target `joshmzamora/LifeOS` → `main`, with build command `npm run build:worker` and deploy command `npm run deploy --workspace @lifeos/web` from the repository root. The default `wrangler deploy` command should not replace the OpenNext deploy command.
 
@@ -100,6 +100,12 @@ npm run deploy --workspace @lifeos/web
 ```
 
 Node.js 22 is pinned in `.node-version`.
+
+### Build-minute budget
+
+Only merge completed, validated work; each production `main` update triggers a new Cloudflare Workers build. Batch related agent changes into coherent releases rather than repeatedly merging cosmetic micro-commits. Keep normal changes in PRs so the single pre-merge GitHub CI run verifies lint, types, tests, and the Worker build. Direct pushes to `main` are discouraged because they bypass pre-merge CI.
+
+In Cloudflare Workers > `lifeos` > Settings > Build, set Branch control to production branch `main`, turn off **Enable Preview Builds** if previews are unnecessary, and use Build watch paths (includes `*`) to exclude documentation-only files such as `docs/*`, `.github/*`, `README.md`, `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`. Dashboard settings are external to this repository and need to be verified separately; code changes alone do not toggle them. Do not filter out runtime source, package manifests, locks, scripts, or Worker configuration. Keep Cloudflare build caching enabled if available.
 
 ## Development rules
 

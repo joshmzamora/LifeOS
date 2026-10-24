@@ -1,11 +1,10 @@
 name: CI
 
+# Validate every PR before it reaches production. Cloudflare Workers Builds
+# already builds merged main commits; a second full Actions run duplicates work.
+# Keep manual dispatch for explicitly requested diagnostic reruns.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - clean-main
-      - main
   pull_request:
     branches:
       - clean-main

@@ -127,7 +127,7 @@ test("agent instructions agree with actual automatic CI trigger", () => {
   const githubInstructions = readFileSync(".github/AGENTS.md", "utf8");
   const copilot = readFileSync(".github/copilot-instructions.md", "utf8");
   assert.match(workflow, /pull_request:/);
-  assert.match(workflow, /push:/);
+  assert.doesNotMatch(workflow, /^\s+push:/m); // Cloudflare already builds main pushes
   assert.match(workflow, /branches:\s*\n\s*- clean-main\s*\n\s*- main/);
   assert.match(githubInstructions, /automatically/);
   assert.match(copilot, /automatically/);

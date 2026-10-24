@@ -6,7 +6,7 @@ This file is the shared protocol for independent ChatGPT conversations, Codex ag
 
 1. **Current GitHub `main` SHA and source files** for merged behavior. Local or conversation copies may lag. Production is not necessarily at this SHA.
 2. **Open GitHub pull requests and their diffs** for *in-progress* changes. Draft PRs count; old unmerged branches without an open PR are not evidence that a feature is actively being built.
-3. **GitHub Actions `validate` and Cloudflare `Workers Builds: lifeos` check runs on that exact SHA** for CI/build outcomes. Pending, missing and failed are different.
+3. **GitHub Actions `validate` on the reviewed PR head SHA**, followed by the **Cloudflare `Workers Builds: lifeos` check on the resulting `main` SHA**, for CI/build outcomes. Duplicate post-merge GitHub Actions CI is intentionally disabled. Pending, missing and failed are different.
 4. **Deployed/served revision** for claims about the app actually seen by users, including PWA/service-worker caching. Cloudflare check success does not prove an old installed client has refreshed.
 5. `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md`, `docs/FILE_INDEX.md`, nearest scoped `AGENTS.md` for policies and ownership. If text contradicts source or CI configuration, investigate and correct the instructions.
 
@@ -19,7 +19,7 @@ Do not commit a supposedly live status table or "latest deployed SHA" to this do
 3. On every PR, GitHub Actions runs a read-only **parallel-agent preflight** before validation: it uses the current PR file list, checks every open PR for exact-file and source-owner collisions, and puts an advisory in the Actions job summary. Unknown/incomplete inspection is marked as such. This is deliberately **not merge-blocking**: source overlap does not prove a textual conflict. Agents still must inspect competing diffs, especially when the PR head or main changes after the preflight.
 4. For parallel feature work use a short-lived `agent/<area>-<outcome>` branch and a **draft PR early** to signal ownership. In its description include scope, primary files, base SHA, what is done, what remains and blockers. Transition to ready when verified. For isolated tiny fixes, direct `main` commits remain permitted when the user/context authorizes them, but re-read head and use an expected-SHA/fast-forward update; never force-push `main`.
 5. Before final commit/merge, refresh `main` and the relevant open PRs. Rebase/merge new upstream changes as needed and rerun affected checks; do not overwrite another agent's files or delete their branches. Prefer a single coherent PR to competing PRs for the same feature.
-6. Test the affected behavior. GitHub Actions validates pushes/PRs to `main` and `clean-main` automatically. Cloudflare Workers Builds auto-builds/deploys eligible `main` pushes. Do **not** manually dispatch workflows or deploy without the user's explicit request.
+6. Test the affected behavior. GitHub Actions validates PRs targeting `main` and `clean-main` automatically (plus explicit manual dispatch); post-merge main pushes are validated by Cloudflare builds, not duplicate GitHub Actions runs. Cloudflare Workers Builds auto-builds/deploys eligible `main` pushes. Do **not** manually dispatch workflows or deploy without the user's explicit request.
 7. Just before writing the final ChatGPT response, recheck **the SHA you actually submitted** and its relevant checks. Do not imply that passing checks on a previous SHA validates the current one. Different chats should agree on verifiable status, although their writing styles may differ.
 
 ## Standard ChatGPT completion report
@@ -31,8 +31,8 @@ Use these facts, with explicit unknowns; keep it compact and conversational rath
 | **Scope** | What user-visible change was made, or what was only proposed |
 | **GitHub** | Actual branch and commit SHA or PR URL/number; state whether merged |
 | **Verification** | Tests *executed*, outcomes, and any skipped tests or device checks |
-| **CI** | `validate` status for the relevant SHA: success, pending, failure, missing or unavailable |
-| **Cloudflare** | `Workers Builds: lifeos` status for the same SHA, separately from CI |
+| **CI** | `validate` status on the reviewed PR head SHA (main push CI intentionally absent): success, pending, failure, missing or unavailable |
+| **Cloudflare** | `Workers Builds: lifeos` status on the merged production main SHA, separately from PR CI |
 | **Live app** | "verified on device", "not verified", or "not published"; never infer device version from commit alone |
 | **Next/blockers** | Known conflicts, failures and actionable remaining work |
 
