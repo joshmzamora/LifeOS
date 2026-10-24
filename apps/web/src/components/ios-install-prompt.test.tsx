@@ -29,4 +29,37 @@ describe("optional mobile installation help", () => {
       host.remove();
     }
   });
+
+  it("ignores taps in the guide interior and closes only on backdrop taps", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => root.render(createElement(MobileInstallGate)));
+      await act(async () => window.dispatchEvent(new Event("lifeos:open-install")));
+      const dialog = host.querySelector("dialog");
+      if (!dialog) throw new Error("Missing installation guide");
+      vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue({
+        left: 100, top: 100, right: 400, bottom: 400,
+      } as DOMRect);
+
+      // The native dialog itself can receive a click on its blank interior.
+      await act(async () => dialog.dispatchEvent(new MouseEvent("click", {
+        bubbles: true, clientX: 150, clientY: 150,
+      })));
+      expect(dialog.open).toBe(true);
+
+      // A native <dialog> reports backdrop clicks as clicks on the dialog.
+      await act(async () => dialog.dispatchEvent(new MouseEvent("click", {
+        bubbles: true, clientX: 50, clientY: 50,
+      })));
+      expect(dialog.open).toBe(false);
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+    }
+  });
 });
