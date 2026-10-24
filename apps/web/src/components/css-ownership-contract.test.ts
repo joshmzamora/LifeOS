@@ -82,7 +82,7 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
     expect(motion).toContain("@media (prefers-reduced-motion: reduce)");
     expect(motion).toContain("transition: none;");
-    expect(motion).not.toMatch(/transform|translate|scale\\(|mobile-nav|navigation-simple/);
+    expect(motion).not.toMatch(/transform|translate|scale|mobile-nav|navigation-simple/);
   });
 
   it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
