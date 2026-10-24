@@ -116,4 +116,63 @@ describe("Outlook ICS import", () => {
     expect(result.items).toHaveLength(1);
     expect(result.items[0]?.uid).toBe("040000008200E00074C5B7101A82E00800000000100000000ABCDEF");
   });
+
+  it("imports COUNT-limited weekly series as finite events instead of endless recurrence", () => {
+    const result = parseOutlookIcs(calendar(event([
+      "UID:short-series@example.com",
+      "SUMMARY:Three study sessions",
+      "DTSTART;TZID=Central Standard Time:20260907T100000",
+      "DTEND;TZID=Central Standard Time:20260907T110000",
+      "RRULE:FREQ=WEEKLY;COUNT=3;BYDAY=MO,WE;WKST=MO",
+    ])));
+
+    expect(result.items.map((item) => item.recurrenceKey)).toEqual([
+      "20260907T100000",
+      "20260909T100000",
+      "20260914T100000",
+    ]);
+    expect(result.items.every((item) => item.input.recurrence === undefined)).toBe(true);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("counts cancelled occurrences toward a COUNT-limited series", () => {
+    const result = parseOutlookIcs(calendar(
+      event([
+        "UID:cancelled-series@example.com",
+        "SUMMARY:Weekly appointment",
+        "DTSTART;TZID=Central Standard Time:20260909T100000",
+        "DTEND;TZID=Central Standard Time:20260909T110000",
+        "RRULE:FREQ=WEEKLY;COUNT=3;BYDAY=WE",
+      ]),
+      event([
+        "UID:cancelled-series@example.com",
+        "RECURRENCE-ID;TZID=Central Standard Time:20260916T100000",
+        "STATUS:CANCELLED",
+        "DTSTART;TZID=Central Standard Time:20260916T100000",
+        "DTEND;TZID=Central Standard Time:20260916T110000",
+      ]),
+    ));
+
+    expect(result.items.map((item) => item.recurrenceKey)).toEqual([
+      "20260909T100000",
+      "20260923T100000",
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("does not turn an invalid recurrence COUNT into an endless event", () => {
+    const result = parseOutlookIcs(calendar(event([
+      "UID:invalid-count@example.com",
+      "SUMMARY:Malformed weekly appointment",
+      "DTSTART;TZID=Central Standard Time:20260909T100000",
+      "DTEND;TZID=Central Standard Time:20260909T110000",
+      "RRULE:FREQ=WEEKLY;COUNT=0;BYDAY=WE",
+    ])));
+
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.input.recurrence).toBeUndefined();
+    expect(result.warnings).toEqual([
+      "Imported only the first occurrence of “Malformed weekly appointment” because its recurrence COUNT is invalid.",
+    ]);
+  });
 });
