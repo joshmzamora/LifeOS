@@ -17,6 +17,30 @@ describe("profile-local state", () => {
     profileLocalStorage().setItem("lifeos.preferences", "Arav preferences");
     expect(createProfileStorage(raw, "josh").getItem("lifeos.preferences")).toBeNull();
   });
+  it("does not enumerate, migrate, or clear storage belonging to other apps", () => {
+    const raw = memory({
+      "another-app.token": "keep",
+      "unrelated-setting": "keep",
+      "lifeos.gym.v1": "Legacy Josh workout",
+      "lifeos.profile-state.josh.v1:lifeos.preferences": "Josh preferences",
+      "lifeos.profile-state.joel.v1:lifeos.preferences": "Joel preferences",
+    });
+    const josh = createProfileStorage(raw, "josh");
+    expect(Array.from({ length: josh.length }, (_, index) => josh.key(index)).sort()).toEqual([
+      "lifeos.gym.v1",
+      "lifeos.preferences",
+    ]);
+    expect(josh.getItem("another-app.token")).toBeNull();
+    expect(raw.getItem("another-app.token")).toBe("keep");
+    josh.removeItem("another-app.token");
+    expect(raw.getItem("another-app.token")).toBe("keep");
+    josh.clear();
+    expect(raw.getItem("another-app.token")).toBe("keep");
+    expect(raw.getItem("unrelated-setting")).toBe("keep");
+    expect(raw.getItem("lifeos.profile-state.joel.v1:lifeos.preferences")).toBe("Joel preferences");
+    expect(raw.getItem("lifeos.gym.v1")).toBeNull();
+    expect(raw.getItem("lifeos.profile-state.josh.v1:lifeos.preferences")).toBeNull();
+  });
   it("preserves legacy Josh data without copying it to Joel or Arav", () => {
     const raw = memory({ "lifeos.gym.v1": "Josh workout", "lifeos.shared-josh-todos.op.v1:a": "queued edit" });
     const josh = createProfileStorage(raw, "josh"), joel = createProfileStorage(raw, "joel"), arav = createProfileStorage(raw, "arav");
