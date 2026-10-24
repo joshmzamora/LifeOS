@@ -117,8 +117,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-history-view.tsx` — UI module: gym history view; style in app/lifeos.css.
 - `apps/web/src/components/gym-home-view.tsx` — UI module: gym home view; style in app/lifeos.css.
 - `apps/web/src/components/gym-location-auto-find-disabled.test.ts` — Regression tests for gym location auto find disabled.
-- `apps/web/src/components/gym-plate-calculator.test.tsx` — Interaction tests for fractional plate weights and mobile keyboard editing in Gym.
 - `apps/web/src/components/gym-overlays.tsx` — UI module: gym overlays; style in app/lifeos.css.
+- `apps/web/src/components/gym-plate-calculator.test.tsx` — Interaction tests for fractional plate weights and mobile keyboard editing in Gym.
 - `apps/web/src/components/gym-progress-view.tsx` — UI module: gym progress view; style in app/lifeos.css.
 - `apps/web/src/components/gym-routine-target-editing.test.tsx` — Interaction tests for editing Gym routine sets and rep targets on mobile.
 - `apps/web/src/components/gym-routines-view.tsx` — UI module: gym routines view; style in app/lifeos.css.
