@@ -25,6 +25,8 @@ Shared workspace action buttons now soften hover background and border changes o
 
 Settings → Appearance choices soften selected and hover colors over 120ms, with a slight press response only when motion is allowed. Reduced-motion users see immediate changes. This is scoped to the appearance picker and does not affect the bottom navigation bar.
 
+More destination rows show an immediate, theme-aware press highlight on mobile and desktop. Their trailing chevrons move 2px on press or fine-pointer hover only when motion is allowed, without changing row geometry. This feedback is limited to More content and never targets the bottom navigation bar.
+
 ## Calendar and Upcoming
 
 The Calendar/Upcoming content switch softens its selected and hover colors over 140ms and provides brief 100ms press feedback on phones and desktop. Reduced-motion users see immediate state changes. This treatment is isolated to the content switch and does not change primary or bottom navigation.
