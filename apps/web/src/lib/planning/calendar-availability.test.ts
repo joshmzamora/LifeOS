@@ -78,4 +78,51 @@ describe("calendarAvailability", () => {
     expect(result.free).toBe(false);
     expect(result.conflicts.some((item) => item.title === "Resume edits")).toBe(true);
   });
+
+  it("does not treat reversed or zero-duration work sessions as busy", () => {
+    const data = snapshot();
+    data.events = [];
+    data.workSessions = [
+      {
+        ...data.workSessions[0],
+        id: "reversed",
+        plannedStart: "2026-09-17T17:00:00-05:00",
+        plannedEnd: "2026-09-17T14:00:00-05:00",
+      },
+      {
+        ...data.workSessions[0],
+        id: "zero-duration",
+        plannedStart: "2026-09-17T15:00:00-05:00",
+        plannedEnd: "2026-09-17T15:00:00-05:00",
+      },
+    ];
+
+    const result = calendarAvailability(
+      data,
+      "2026-09-17T13:00:00-05:00",
+      "2026-09-17T18:00:00-05:00",
+    );
+
+    expect(result.free).toBe(true);
+    expect(result.conflicts).toEqual([]);
+  });
+
+  it("continues to reserve time for a valid work session spanning midnight", () => {
+    const data = snapshot();
+    data.events = [];
+    data.workSessions = [{
+      ...data.workSessions[0],
+      plannedStart: "2026-09-17T23:30:00-05:00",
+      plannedEnd: "2026-09-18T00:30:00-05:00",
+    }];
+
+    const result = calendarAvailability(
+      data,
+      "2026-09-18T00:00:00-05:00",
+      "2026-09-18T00:15:00-05:00",
+    );
+
+    expect(result.free).toBe(false);
+    expect(result.conflicts.map((block) => block.id)).toEqual(["resume-work"]);
+  });
 });
