@@ -18,6 +18,18 @@ describe("mobile Gym accessibility", () => {
     expect(css).toContain(".gym-surface_exerciseHeader strong { white-space: normal; overflow-wrap: anywhere; }");
   });
 
+  it("preserves unfinished decimal text while editing workout weights and cardio metrics", () => {
+    const card = read("./gym-active-exercise-card.tsx");
+    expect(card).toContain('const [draft, setDraft] = useState<string | null>(null)');
+    expect(card).toContain('value={draft ?? (value ?? "")}');
+    expect(card).toContain('onBlur={() => setDraft(null)}');
+    expect(card).toContain('onValueChange(numberFromInput(text))');
+    expect(card).toContain('onValueChange={(weight) => onUpdateSet(exercise.id, set.id, { weight })}');
+    expect(card).toContain('onValueChange={(minutes) => updateCardio');
+    expect(card).toContain('onValueChange={(distanceKm) => updateCardio');
+    expect(card).toContain('onValueChange={(inclinePercent) => updateCardio');
+  });
+
   it("keeps active-workout and overlay controls at the 44px phone target floor", () => {
     const css = read("../app/lifeos.css");
     expect(css).toContain(".gym-surface_iconButton,\n  .gym-surface_picker > header button,\n  .gym-surface_actionTitle button");
