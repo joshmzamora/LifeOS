@@ -23,6 +23,8 @@ Content-level segmented selections in Roommates and Settings fade between their 
 
 Shared workspace action buttons now soften hover background and border changes over 130ms, with a brief 100ms opacity response on press. Disabled actions do not animate or show press feedback; reduced-motion preferences remove these transitions. This treatment is scoped to `.workspace .lifeos-action` and never targets the bottom navigation dock or desktop sidebar.
 
+Settings → Appearance choices soften selected and hover colors over 120ms, with a slight press response only when motion is allowed. Reduced-motion users see immediate changes. This is scoped to the appearance picker and does not affect the bottom navigation bar.
+
 ## Calendar and Upcoming
 
 - Phone browser and installed PWA use the same 44px interaction floor for Upcoming tabs, week navigation, search clearing and filter controls; standalone-only CSS is reserved for material/safe-area differences.
