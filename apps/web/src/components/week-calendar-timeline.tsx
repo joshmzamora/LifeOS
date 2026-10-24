@@ -248,6 +248,9 @@ export function WeekCalendarTimeline({
                         data-has-class-tasks={classTasks.length > 0 || undefined}
                         style={{ top: layout.top, height: layout.height, ...desktopPosition, zIndex: 2 + lane }}
                         title={`${entry.title} · ${formatTime(entry.start, timeFormat)}–${formatTime(entry.end, timeFormat)}`}
+                        data-calendar-start={entry.start.toISOString()}
+                        data-calendar-end={entry.end.toISOString()}
+                        data-calendar-time={`${formatTime(entry.start, timeFormat)}–${formatTime(entry.end, timeFormat)}`}
                         onPointerDown={(event) => entry.kind === "event" && onStartEventGesture(event, entry, index, "move")}
                         onPointerMove={onMoveEventGesture}
                         onPointerUp={onFinishEventGesture}
