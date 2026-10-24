@@ -91,6 +91,10 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 - Auto appearance defaults to Dallas/UTD sunrise and sunset without location permission or network access; open/suspended sessions update on a minute timer and resumption. Manual Light/Dark and device System remain available.
 - Do not request notification permission, show push reminders, or resurrect notification actions. Legacy persisted reminder rows may remain inert in existing Durable Objects, but notification runtime modules and routes are removed.
 
+## Native modal motion
+
+- Native `ModalSheet` dialogs fade in over 160ms, including their backdrop, on mobile and desktop. Entry is opacity-only: no translate/scale, page shift, or change to bottom navigation. Reduced-motion preferences disable both animations; Escape, focus containment and restoration remain native.
+
 ## Design quality checks for every UI PR
 
 Check 320/375/390/430px portrait, phone landscape, tablet, desktop; light/dark; browser vs installed PWA; safe areas; keyboard open; navigation away/back; long content; empty/error/offline states. Persistent mobile controls keep at least a 44px hit target even when the visible chrome stays compact. On device, verify actual iOS PWA behavior if available; Chromium viewport emulation is not proof of Safari correctness. Make controls obvious, avoid giant empty panels, nested cards, decorative badges, and repeated headings.

@@ -85,6 +85,18 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain("height: 54px;");
   });
 
+  it("animates native modal entry without movement and honors reduced motion", () => {
+    const css = stylesheet();
+    const modal = cssSection(css, "/* Native modal entry uses opacity only", "/* Section changes reveal retained content directly");
+    expect(modal).toContain("dialog.lifeos-modal-sheet[open] { animation: lifeos-modal-enter 160ms ease-out both;");
+    expect(modal).toContain(".lifeos-modal-sheet::backdrop { background: rgb(0 0 0 / .35); animation: lifeos-modal-backdrop-enter 160ms ease-out both;");
+    expect(modal).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(modal).toContain("body dialog.lifeos-modal-sheet[open], .lifeos-modal-sheet::backdrop { animation: none; }");
+    expect(modal).not.toContain("translate");
+    expect(modal).not.toContain("scale(");
+    expect(modal).not.toContain(".mobile-nav-wrap");
+  });
+
   it("preserves tablet, desktop, and accessibility presentation owners", () => {
     const css = stylesheet();
     expect(css).toContain("@media (min-width: 900px)");
