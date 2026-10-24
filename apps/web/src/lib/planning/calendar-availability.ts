@@ -177,7 +177,8 @@ export function calendarAvailability(
     .flatMap((session) => {
       const start = new Date(session.plannedStart);
       const end = new Date(session.plannedEnd);
-      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || !overlaps(start, end, range.start, range.end)) return [];
+      // Invalid or zero-duration work sessions must not reserve calendar time.
+      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start || !overlaps(start, end, range.start, range.end)) return [];
       return [{
         kind: "workSession" as const,
         id: session.id,
