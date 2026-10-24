@@ -25,14 +25,16 @@ describe("personal state workspace cache", () => {
     expect(source).toContain('if (cached?.dirty) {');
   });
 
-  it("supports explicit profile-safe Gym conflict recovery and protects mid-hydration edits", () => {
+  it("supports explicit profile-safe Gym conflict recovery and protects edits in every namespace during hydration", () => {
     const client = read("./personal-state-client.ts");
     const sync = read("./use-workspace-personal-state-sync.ts");
     const model = read("../gym/gym-model.ts");
     expect(client).toContain("resolveGymSyncConflict");
     expect(client).toContain('source: "cloud" | "device"');
-    expect(sync).toContain('namespace === "gym" && JSON.stringify(after) !== JSON.stringify(local)');
-    expect(sync).toContain('namespace === "gym" && JSON.stringify(currentPayload(namespace)) !== nextFingerprint');
+    expect(sync).toContain('if (JSON.stringify(after) !== JSON.stringify(local)) {');
+    expect(sync).toContain('if (JSON.stringify(currentPayload(namespace)) !== nextFingerprint) {');
+    expect(sync).not.toContain('namespace === "gym" && JSON.stringify(after)');
+    expect(sync).not.toContain('namespace === "gym" && JSON.stringify(currentPayload(namespace))');
     expect(model).toContain("mergeGymStates");
     expect(model).toContain("routines: unusedLegacyDefaults ? defaults.routines : parsed.routines");
     expect(model).toContain('JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)');
