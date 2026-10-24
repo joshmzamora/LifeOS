@@ -61,6 +61,65 @@ describe("Upcoming week grid date navigation", () => {
   });
 
 
+  it("moves keyboard focus across day headers without opening the day sheet", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("matchMedia", vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const onOpenDay = vi.fn();
+
+    try {
+      act(() => root.render(createElement(UpcomingWeekGrid, {
+        days,
+        focusedDate: day,
+        allDayByDay: days.map(() => []),
+        timedByDay: days.map(() => []),
+        agendaByDay: days.map(() => []),
+        calendarEvents: [],
+        availabilityById: {},
+        weekAvailabilityLoading: false,
+        desktopCalendarLayout: true,
+        onSelect: vi.fn(),
+        onOpenDay,
+        onOverflow: vi.fn(),
+      })));
+      const headers = Array.from(host.querySelectorAll<HTMLButtonElement>("button[data-calendar-date]"));
+      expect(headers).toHaveLength(7);
+      const press = (key: string) => act(() => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true,
+        }));
+      });
+
+      headers[3].focus();
+      press("ArrowRight");
+      expect(document.activeElement).toBe(headers[4]);
+      press("ArrowLeft");
+      expect(document.activeElement).toBe(headers[3]);
+      press("Home");
+      expect(document.activeElement).toBe(headers[0]);
+      press("End");
+      expect(document.activeElement).toBe(headers[6]);
+      press("ArrowRight");
+      expect(document.activeElement).toBe(headers[6]);
+      expect(onOpenDay).not.toHaveBeenCalled();
+
+      act(() => headers[6].click());
+      expect(onOpenDay).toHaveBeenCalledExactlyOnceWith(6);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("re-focuses the selected day on a desktop-to-phone resize without interrupting manual swipes", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const listeners = new Set<(event: MediaQueryListEvent) => void>();
