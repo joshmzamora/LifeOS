@@ -1,5 +1,5 @@
 import { readSource } from "@/test/read-source";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
@@ -22,7 +22,7 @@ describe("personal state workspace cache", () => {
     expect(source).toContain('window.dispatchEvent(new Event("lifeos:gym-sync-conflict"))');
     expect(source).toContain('const changedDuringUpload = Boolean(latest?.dirty');
     expect(source).toContain("saveAcknowledged(workspaceId, record, saved)");
-    expect(source).toContain('if (namespace === "gym" && cached?.dirty)');
+    expect(source).toContain('if (cached?.dirty) {');
   });
 
   it("supports explicit profile-safe Gym conflict recovery and protects mid-hydration edits", () => {
@@ -53,5 +53,99 @@ describe("personal state workspace cache", () => {
     expect(source).toContain('const workspaceId = getWorkspaceId();');
     expect(source).toContain('getRemote(workspaceId, namespace)');
     expect(source).toContain('putRemote(workspaceId, namespace, record.payload, record.revision)');
+  });
+});
+
+
+const personalStateRecords = vi.hoisted(() => new Map<string, Record<string, unknown>>());
+
+vi.mock("idb", () => ({
+  openDB: async () => ({
+    get: async (store: string, key: string) =>
+      store === "workspaceStates" ? personalStateRecords.get(key) : undefined,
+    put: async (store: string, value: Record<string, unknown>) => {
+      if (store === "workspaceStates") personalStateRecords.set(value.id as string, value);
+    },
+  }),
+}));
+
+vi.mock("@/lib/storage/workspace", () => ({
+  getWorkspaceId: () => "audit-workspace",
+  WORKSPACE_HEADER: "x-lifeos-workspace",
+}));
+
+function cachePersonalState(payload: unknown, dirty: boolean) {
+  personalStateRecords.set("audit-workspace:preferences", {
+    id: "audit-workspace:preferences",
+    workspaceId: "audit-workspace",
+    namespace: "preferences",
+    payload,
+    fingerprint: JSON.stringify(payload),
+    revision: 1,
+    dirty,
+  });
+}
+
+afterEach(() => {
+  personalStateRecords.clear();
+  vi.unstubAllGlobals();
+});
+
+describe("pending personal-state hydration", () => {
+  it("does not replace unsent preferences with a newer cloud read while offline", async () => {
+    const pending = { theme: "dark" };
+    cachePersonalState(pending, true);
+    vi.stubGlobal("navigator", { onLine: false });
+    const fetchMock = vi.fn(async () => Response.json({
+      namespace: "preferences", payload: { theme: "light" }, revision: 2, updatedAt: "2026-10-24T00:00:00Z",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { hydratePersonalState } = await import("./personal-state-client");
+    expect(await hydratePersonalState("preferences", pending, true)).toEqual({
+      payload: pending, source: "local", changed: false,
+    });
+    expect(await hydratePersonalState("preferences", { theme: "default" }, false)).toEqual({
+      payload: pending, source: "local", changed: true,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({ dirty: true, payload: pending });
+  });
+
+  it("keeps pending edits when an upload fails even if cloud reads would succeed", async () => {
+    const pending = { theme: "dark" };
+    cachePersonalState(pending, true);
+    vi.stubGlobal("navigator", { onLine: true });
+    const fetchMock = vi.fn(async (_url: string, options?: RequestInit) =>
+      options?.method === "PUT"
+        ? new Response(null, { status: 503 })
+        : Response.json({
+            namespace: "preferences", payload: { theme: "light" }, revision: 2, updatedAt: "2026-10-24T00:00:00Z",
+          }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { hydratePersonalState } = await import("./personal-state-client");
+    expect(await hydratePersonalState("preferences", pending, true)).toEqual({
+      payload: pending, source: "local", changed: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("PUT");
+    expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({ dirty: true, payload: pending });
+  });
+
+  it("still applies newer cloud state after the local cache is clean", async () => {
+    const local = { theme: "dark" };
+    const cloud = { theme: "light" };
+    cachePersonalState(local, false);
+    vi.stubGlobal("navigator", { onLine: true });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      namespace: "preferences", payload: cloud, revision: 2, updatedAt: "2026-10-24T00:00:00Z",
+    })));
+
+    const { hydratePersonalState } = await import("./personal-state-client");
+    expect(await hydratePersonalState("preferences", local, true)).toEqual({
+      payload: cloud, source: "cloud", changed: true,
+    });
+    expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({ dirty: false, payload: cloud });
   });
 });

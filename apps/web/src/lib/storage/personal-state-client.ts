@@ -373,9 +373,9 @@ export async function hydratePersonalState<T>(
     cached = await readState(workspaceId, namespace);
   }
 
-  // An unresolved concurrent Gym edit must remain available locally. Never
-  // apply a remote snapshot over pending workout edits.
-  if (namespace === "gym" && cached?.dirty) {
+  // A failed flush leaves unsent edits in IndexedDB. Never let a later
+  // successful remote read replace them, regardless of namespace.
+  if (cached?.dirty) {
     const pending = hasPersistedLocalValue ? localPayload : cached.payload as T;
     return { payload: pending, source: "local", changed: fingerprint(pending) !== localFingerprint };
   }

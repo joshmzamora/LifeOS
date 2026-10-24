@@ -7,7 +7,7 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 - **Server workspace snapshot:** SQLite Durable Object (`worker/lifeos-user.ts` and subclasses). Do not invent a new browser-only source of truth.
 - **Entity cache:** `lib/hooks/use-lifeos-store.ts` with `lib/storage/indexed-db-snapshot-cache.ts`. Cached/offline state improves first paint; the server still resolves the current revision. Unsynced user actions must be projected instead of discarded.
 - **Shared To Do:** `lib/hooks/use-shared-todos.ts` queues optimistic operations in `lib/todos/todo-local-store.ts`. `lib/storage/shared-todos.ts` validates and projects operations. `worker/lifeos-user-with-shared-todos.ts` owns authoritative state, idempotency, tombstones, migration and live fan-out.
-- **Personal state:** `worker/lifeos-user-with-personal-state.ts` keeps namespaced state separate from generic event/task entities. `lib/storage/profile-storage.ts` scopes browser-side preferences and recovery snapshots.
+- **Personal state:** `worker/lifeos-user-with-personal-state.ts` keeps namespaced state separate from generic event/task entities. `lib/storage/profile-storage.ts` scopes browser-side preferences and recovery snapshots. If a queued IndexedDB upload remains dirty after a failed flush, hydration must retain those unsent edits across every namespace instead of replacing them with a newer cloud read; clean caches can still accept newer cloud state.
 
 ## Workspace and profile scope
 
