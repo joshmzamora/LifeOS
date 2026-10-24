@@ -123,6 +123,24 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(taskList).toContain('data-lifeos-task-toggle="true"');
   });
 
+  it("keeps To Do row feedback fast, touch-safe and isolated from navigation", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* To Do task-row press and desktop options feedback; never primary navigation. */");
+    const end = css.indexOf(".simple-todo-view_completedDocument {", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+    expect(motion).toContain(".simple-todo-view_view .simple-todo-view_item:active");
+    expect(motion).toContain("background-color: color-mix(in srgb, var(--ink) 6%, transparent);");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain("transition: background-color 120ms ease-out;");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)");
+    expect(motion).toContain("transition: opacity 120ms ease-out;");
+    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
+    expect(motion).not.toMatch(/(?:width|height|margin|padding|position|transform):/);
+    expect(read("./simple-todo-task-list.tsx")).toContain('data-lifeos-task-row="true"');
+  });
+
   it("limits Settings appearance choice motion to users who allow it", () => {
     const css = read("../app/lifeos.css");
     const sectionStart = css.indexOf("/* ===== appearance-preference component layout and states ===== */");
