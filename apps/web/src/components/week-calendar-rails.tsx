@@ -86,6 +86,18 @@ export function WeekCalendarRails({
               aria-label={`Select ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
               key={day.toISOString()}
               onClick={() => onSelectDay(index)}
+              onKeyDown={(event) => {
+                // Keyboard focus follows the day strip; selection changes only on activation.
+                const nextIndex = event.key === "ArrowRight" ? Math.min(index + 1, days.length - 1)
+                  : event.key === "ArrowLeft" ? Math.max(index - 1, 0)
+                  : event.key === "Home" ? 0
+                  : event.key === "End" ? days.length - 1
+                  : null;
+                if (nextIndex === null) return;
+                event.preventDefault();
+                event.currentTarget.parentElement
+                  ?.querySelectorAll<HTMLButtonElement>("button[data-calendar-date]")[nextIndex]?.focus();
+              }}
             >
               <span>{day.toLocaleDateString("en", { weekday: desktopCalendarLayout ? "short" : "narrow" })}</span>
               <strong>{day.getDate()}</strong>
