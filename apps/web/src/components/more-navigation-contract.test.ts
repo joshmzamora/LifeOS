@@ -42,4 +42,23 @@ describe("More navigation contract", () => {
     expect(desktop).toContain('.navigation-simple_item[data-view="more"]');
     expect(desktop).toContain("margin-top: 0;");
   });
+  it("keeps More destination press and chevron feedback subtle and content-only", () => {
+    const css = read("../app/styles/foundation.css");
+    const start = css.indexOf("/* More destination feedback stays inside the content list, never primary navigation. */");
+    const end = css.indexOf("body .add-sheet {", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+
+    expect(motion).toContain("body .workspace .unified-more-list > button:active");
+    expect(motion).toContain("background-color: color-mix(in srgb, var(--ink) 6%, var(--surface)) !important;");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)");
+    expect(motion).toContain("transition: transform 120ms ease-out;");
+    expect(motion).toContain("transform: translateX(2px);");
+    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
+    expect(motion).not.toMatch(/(?:width|height|margin|padding|position):/);
+    expect(read("./lifeos-more-view.tsx")).toContain('className="unified-more-list"');
+  });
+
 });
