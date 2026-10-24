@@ -1,4 +1,6 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { getWeekDays } from "@/lib/dates/calendar";
@@ -58,6 +60,92 @@ describe("Upcoming week grid date navigation", () => {
     }
   });
 
+
+  it("re-focuses the selected day on a desktop-to-phone resize without interrupting manual swipes", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+    let narrow = false;
+    const media = {
+      get matches() { return narrow; },
+      addEventListener: vi.fn((type: string, listener: (event: MediaQueryListEvent) => void) => {
+        if (type === "change") listeners.add(listener);
+      }),
+      removeEventListener: vi.fn((type: string, listener: (event: MediaQueryListEvent) => void) => {
+        if (type === "change") listeners.delete(listener);
+      }),
+    };
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("matchMedia", vi.fn(() => media));
+    vi.stubGlobal("requestAnimationFrame", vi.fn((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    }));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const props = {
+      days,
+      focusedDate: day,
+      allDayByDay: days.map(() => []),
+      timedByDay: days.map(() => []),
+      agendaByDay: days.map(() => []),
+      calendarEvents: [],
+      availabilityById: {},
+      weekAvailabilityLoading: false,
+      desktopCalendarLayout: true,
+      onSelect: vi.fn(),
+      onOpenDay: vi.fn(),
+      onOverflow: vi.fn(),
+    };
+    const setNarrow = (value: boolean) => {
+      narrow = value;
+      act(() => listeners.forEach((listener) => listener({ matches: value } as MediaQueryListEvent)));
+    };
+    const flushFrame = () => {
+      const callbacks = frames.splice(0);
+      act(() => callbacks.forEach((callback) => callback(0)));
+    };
+
+    try {
+      act(() => root.render(createElement(UpcomingWeekGrid, props)));
+      const frame = host.querySelector<HTMLElement>('section[aria-label="Upcoming week calendar"]');
+      if (!frame) throw new Error("Missing Upcoming week frame");
+      const header = frame.querySelector<HTMLButtonElement>('button[data-calendar-date="2026-10-24"]');
+      if (!header) throw new Error("Missing anchored day header");
+      const corner = frame.firstElementChild as HTMLElement;
+      frame.getBoundingClientRect = () => ({ left: 10 } as DOMRect);
+      corner.getBoundingClientRect = () => ({ width: 48 } as DOMRect);
+      header.getBoundingClientRect = () => ({ left: 310 } as DOMRect);
+
+      expect(frames).toHaveLength(0); // Desktop does not scroll.
+      setNarrow(true);
+      expect(frames).toHaveLength(1);
+      flushFrame();
+      expect(frame.scrollLeft).toBe(252);
+
+      frame.scrollLeft = 180; // A deliberate user swipe must remain intact.
+      act(() => root.render(createElement(UpcomingWeekGrid, {
+        ...props,
+        agendaByDay: days.map(() => []),
+      })));
+      act(() => window.dispatchEvent(new Event("resize")));
+      expect(frames).toHaveLength(0);
+      expect(frame.scrollLeft).toBe(180);
+
+      setNarrow(false);
+      expect(frames).toHaveLength(0);
+      setNarrow(true);
+      flushFrame();
+      expect(frame.scrollLeft).toBe(432);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("scrolls to the anchored day only on narrow screens and on week changes", () => {
     const grid = readSource(import.meta.url, "./upcoming-week-grid.tsx");
     const view = readSource(import.meta.url, "./upcoming-calendar-view.tsx");
@@ -67,5 +155,7 @@ describe("Upcoming week grid date navigation", () => {
     expect(grid).toContain("frame.scrollLeft = Math.max(0");
     expect(grid).toContain("[focusedDayKey, weekStartKey]");
     expect(grid).toContain("window.cancelAnimationFrame(frameId)");
+    expect(grid).toContain('media.addEventListener("change", onViewportChange)');
+    expect(grid).toContain('media.removeEventListener("change", onViewportChange)');
   });
 });
