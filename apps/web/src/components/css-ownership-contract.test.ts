@@ -145,7 +145,7 @@ describe("LifeOS stylesheet ownership contract", () => {
   it("keeps Calendar/Upcoming switch feedback fast, local and reduced-motion-safe", () => {
     const css = read("../app/lifeos.css");
     const start = css.indexOf("/* Calendar/Upcoming content switch feedback; never target the primary navigation dock. */");
-    const end = css.indexOf("/* ===== calendar-profile-compare component layout and states ===== */", start);
+    const end = css.indexOf("@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {", start);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const motion = css.slice(start, end);
