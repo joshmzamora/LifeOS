@@ -33,6 +33,8 @@ The existing personal-state IndexedDB cache keeps pending Gym updates dirty on 4
 
 ### Personal-state hydration safety
 
+Overlapping flush requests for the same workspace and personal-state namespace share one in-flight upload. This prevents simultaneous hydration, reconnect and debounce flushes from racing their revision checks; a later flush can retry after the current attempt settles. Other namespaces and workspaces remain independent.
+
 Across Gym, preferences, academics, To Do, trackers and Upcoming, the workspace sync hook rechecks local state after asynchronous startup hydration and periodic remote reconciliation. If a user edited that namespace while the network request was pending, the latest local payload is queued for synchronization instead of applying the stale remote response. This protects in-flight edits independently of the IndexedDB dirty-record safeguard.
 
 ### Gym-specific recovery

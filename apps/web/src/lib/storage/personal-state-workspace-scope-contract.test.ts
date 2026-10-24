@@ -68,6 +68,15 @@ vi.mock("idb", () => ({
     put: async (store: string, value: Record<string, unknown>) => {
       if (store === "workspaceStates") personalStateRecords.set(value.id as string, value);
     },
+    transaction: () => ({
+      store: {
+        get: async (key: string) => personalStateRecords.get(key),
+        put: async (value: Record<string, unknown>) => {
+          personalStateRecords.set(value.id as string, value);
+        },
+      },
+      done: Promise.resolve(),
+    }),
   }),
 }));
 
@@ -149,5 +158,53 @@ describe("pending personal-state hydration", () => {
       payload: cloud, source: "cloud", changed: true,
     });
     expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({ dirty: false, payload: cloud });
+  });
+});
+
+describe("personal-state upload concurrency", () => {
+  it("shares one in-flight upload across simultaneous flush callers", async () => {
+    const pending = { theme: "dark" };
+    cachePersonalState(pending, true);
+    vi.stubGlobal("navigator", { onLine: true });
+
+    let finishUpload!: (response: Response) => void;
+    const upload = new Promise<Response>((resolve) => { finishUpload = resolve; });
+    const fetchMock = vi.fn(() => upload);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { flushPersonalState } = await import("./personal-state-client");
+    const first = flushPersonalState("preferences");
+    const second = flushPersonalState("preferences");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    finishUpload(Response.json({
+      namespace: "preferences", payload: pending, revision: 2, updatedAt: "2026-10-24T00:00:00Z",
+    }));
+
+    expect(await Promise.all([first, second])).toEqual(["cloud", "cloud"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({
+      dirty: false, payload: pending, revision: 2,
+    });
+  });
+
+  it("releases the in-flight guard after a failed upload so a later retry succeeds", async () => {
+    const pending = { theme: "dark" };
+    cachePersonalState(pending, true);
+    vi.stubGlobal("navigator", { onLine: true });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({
+        namespace: "preferences", payload: pending, revision: 2, updatedAt: "2026-10-24T00:00:00Z",
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { flushPersonalState } = await import("./personal-state-client");
+    expect(await flushPersonalState("preferences")).toBe("offline");
+    expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({ dirty: true });
+    expect(await flushPersonalState("preferences")).toBe("cloud");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({
+      dirty: false, payload: pending, revision: 2,
+    });
   });
 });
