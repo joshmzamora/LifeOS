@@ -325,6 +325,13 @@ function coreRecurrence(event: ParsedEvent): RecurrenceRule | null {
   };
 }
 
+function recurrenceCount(rule: Record<string, string> | undefined): number | undefined {
+  const raw = rule?.COUNT;
+  if (raw === undefined || !/^[0-9]+$/.test(raw)) return undefined;
+  const count = Number(raw);
+  return Number.isSafeInteger(count) && count > 0 ? count : undefined;
+}
+
 function durationMs(event: ParsedEvent): number {
   return Date.parse(event.end.iso) - Date.parse(event.start.iso);
 }
@@ -375,15 +382,21 @@ function expandRecurringMaster(
   const startParts = dateTimeParts(master.start.localKey);
   if (!startParts) return [baseItem(master)];
   const rule = master.rrule ?? {};
+  const count = recurrenceCount(master.rrule);
   const days = recurrence.daysOfWeek?.length
     ? new Set(recurrence.daysOfWeek)
     : new Set([new Date(Date.UTC(startParts.year, startParts.month - 1, startParts.day)).getUTCDay()]);
-  const untilMs = recurrence.until ? Date.parse(recurrence.until) : Date.parse(master.start.iso) + 366 * 86_400_000;
-  if (!recurrence.until) warnings.push(`“${master.title}” has no recurrence end date, so LifeOS imported one year of occurrences.`);
+  const untilMs = recurrence.until
+    ? Date.parse(recurrence.until)
+    : count
+      ? Number.POSITIVE_INFINITY
+      : Date.parse(master.start.iso) + 366 * 86_400_000;
+  if (!recurrence.until && !count) warnings.push(`“${master.title}” has no recurrence end date, so LifeOS imported one year of occurrences.`);
   const weekStartsOn = DAY_INDEX[(rule.WKST ?? "MO").toUpperCase()] ?? 1;
   const exceptionByKey = new Map(exceptions.filter((item) => item.recurrenceIdKey).map((item) => [item.recurrenceIdKey!, item]));
   const result: OutlookIcsImportItem[] = [];
   let cursor = startParts;
+  let occurrenceCount = 0;
   for (let dayOffset = 0; dayOffset < MAX_EXPANDED_DAYS; dayOffset += 1) {
     const weekday = new Date(Date.UTC(cursor.year, cursor.month - 1, cursor.day)).getUTCDay();
     const weekIndex = weekIndexFromAnchor(cursor, startParts, weekStartsOn);
@@ -391,6 +404,8 @@ function expandRecurringMaster(
       const occurrenceKey = localKey(cursor);
       const occurrenceStart = localPartsToIso(cursor, master.start.timeZone);
       if (Date.parse(occurrenceStart) > untilMs) break;
+      // COUNT includes cancelled occurrences; only emitted items are skipped.
+      occurrenceCount += 1;
       const exception = exceptionByKey.get(occurrenceKey);
       if (exception?.status !== "CANCELLED") {
         if (exception) {
@@ -409,8 +424,12 @@ function expandRecurringMaster(
           result.push(baseItem(occurrence, undefined, occurrenceKey));
         }
       }
+      if (count && occurrenceCount >= count) break;
     }
     cursor = addCalendarDays(cursor, 1);
+  }
+  if (count && occurrenceCount < count && !recurrence.until) {
+    warnings.push(`“${master.title}” exceeded the import expansion limit before all ${count} occurrences were found.`);
   }
   return result;
 }
@@ -443,7 +462,14 @@ export function parseOutlookIcs(text: string): OutlookIcsImportResult {
       continue;
     }
     const recurrence = coreRecurrence(master);
-    if (recurrence && !exceptions.some((exception) => exceptionChangesOccurrence(master, exception))) {
+    const count = recurrenceCount(master.rrule);
+    if (master.rrule.COUNT !== undefined && count === undefined) {
+      warnings.push(`Imported only the first occurrence of “${master.title}” because its recurrence COUNT is invalid.`);
+      items.push(baseItem(master));
+      continue;
+    }
+    // LifeOS recurrence rules have no COUNT field: expand finite series instead.
+    if (recurrence && !count && !exceptions.some((exception) => exceptionChangesOccurrence(master, exception))) {
       items.push(baseItem(master, recurrence));
       continue;
     }
