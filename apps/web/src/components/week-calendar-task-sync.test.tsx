@@ -169,6 +169,62 @@ describe("My Calendar week day strip keyboard navigation", () => {
 });
 
 describe("My Calendar month selected-day schedule", () => {
+  it("opens month overflow in the selected-day schedule without changing calendar views", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+
+    const monthStart = new Date(2026, 10, 1, 12);
+    const monthDays = Array.from({ length: 7 }, (_, index) => addDays(monthStart, index));
+    const dueTasksByDay = monthDays.map(() => [] as LifeOSSnapshot["tasks"]);
+    dueTasksByDay[0] = Array.from({ length: 5 }, (_, index) => ({
+      ...SNAPSHOT.tasks[0],
+      id: `overflow-${index}`,
+      title: `Task ${index + 1}`,
+      due: new Date(2026, 10, 1, 9 + index).toISOString(),
+    }));
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const onSelectDate = vi.fn();
+    const onChangeAnchor = vi.fn();
+
+    try {
+      act(() => root.render(createElement(WeekMonthView, {
+        monthStart, monthDays,
+        entriesByDay: monthDays.map(() => []),
+        dueTasksByDay,
+        selectedDay: monthDays[1],
+        now: monthDays[1],
+        timeFormat: DEFAULT_PREFERENCES.timeFormat,
+        onSelectDate, onChangeAnchor, onAddDate: vi.fn(),
+        onPreviewEvent: vi.fn(),
+      })));
+      const more = host.querySelector<HTMLButtonElement>('button[aria-label^="Show all 5 items"]');
+      expect(more?.textContent).toContain("+1 more");
+      act(() => more?.click());
+      expect(onSelectDate).toHaveBeenCalledExactlyOnceWith(monthDays[0]);
+      expect(onChangeAnchor).not.toHaveBeenCalled();
+      const schedule = host.querySelector(".lifeos-month-selected-day");
+      expect(document.activeElement).toBe(schedule);
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+      expect(host.querySelectorAll(".lifeos-month-selected-list button")).toHaveLength(0);
+      // The parent controls selectedDate; this click does not replace Month with Week.
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      if (originalScrollIntoView) HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      else delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows due tasks between earlier and later events in chronological order", () => {
     const monthStart = new Date(2026, 10, 1, 12);
     const monthDays = Array.from({ length: 7 }, (_, index) => addDays(monthStart, index));
@@ -196,7 +252,7 @@ describe("My Calendar month selected-day schedule", () => {
       selectedDay: monthDays[0], now: monthDays[0],
       timeFormat: DEFAULT_PREFERENCES.timeFormat,
       onSelectDate: vi.fn(), onChangeAnchor: vi.fn(), onAddDate: vi.fn(),
-      onPreviewEvent: vi.fn(), onEditTask: vi.fn(), onOpenWeek: vi.fn(),
+      onPreviewEvent: vi.fn(), onEditTask: vi.fn(),
     }));
     const listStart = markup.indexOf('class="lifeos-month-selected-list"');
     expect(listStart).toBeGreaterThan(-1);
@@ -231,7 +287,6 @@ describe("My Calendar month grid keyboard navigation", () => {
         onChangeAnchor,
         onAddDate,
         onPreviewEvent: vi.fn(),
-        onOpenWeek: vi.fn(),
       })));
       const dates = Array.from(host.querySelectorAll<HTMLButtonElement>("button[data-month-date]"));
       expect(dates).toHaveLength(35);
