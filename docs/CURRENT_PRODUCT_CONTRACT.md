@@ -84,7 +84,7 @@ Shared workspace action buttons now soften hover background and border changes o
 - Workout duration keeps updating during all active sessions, not just rest periods; background tabs recompute elapsed time when visible.
 - Completing a strength set requires reps; cardio intervals log minutes, distance, incline and calories and require duration. Routine starts recover recent completed set counts and targets.
 - Finishing an empty workout is blocked, partial completion requires explicit confirmation, and the newly saved workout can be undone from History. A cancelled swipe must not complete or delete a set.
-- Gym exercise dialogs handle Escape and retain keyboard focus inside the modal. Desktop set rows follow light/dark surface tokens; small-screen cardio controls remain tappable.
+- Gym exercise dialogs handle Escape, retain keyboard focus inside the modal, and dismiss on touch or mouse backdrop taps without closing when the gesture starts inside the sheet. Desktop set rows follow light/dark surface tokens; small-screen cardio controls remain tappable.
 - Browser storage failures show a warning during active workouts; raw unreadable Gym snapshots are backed up before replacement. Gym cloud sync already exists through namespaced personal state for each workspace; the mounted Gym surface now listens for applied remote snapshots. Independent profile workspaces are not merged across devices automatically.
 - Retired Gym rest-notification permission prompts and the Gym rest countdown are absent. Workout action haptics remain optional.
 
