@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 439 files in 40 sections (including this index).
+**Coverage:** 440 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -106,6 +106,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/calendar-visibility-controls.tsx` — UI module: calendar visibility controls; style in app/lifeos.css.
 - `apps/web/src/components/chore-board.tsx` — UI module: chore board; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
+- `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
 - `apps/web/src/components/css-ownership-contract.test.ts` — Regression tests for css ownership contract.
 - `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
