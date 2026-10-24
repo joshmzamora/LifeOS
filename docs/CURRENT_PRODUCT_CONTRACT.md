@@ -30,6 +30,7 @@ Settings → Appearance choices soften selected and hover colors over 120ms, wit
 The Calendar/Upcoming content switch softens its selected and hover colors over 140ms and provides brief 100ms press feedback on phones and desktop. Reduced-motion users see immediate state changes. This treatment is isolated to the content switch and does not change primary or bottom navigation.
 
 - Phone browser and installed PWA use the same 44px interaction floor for Upcoming tabs, week navigation, search clearing and filter controls; standalone-only CSS is reserved for material/safe-area differences.
+- Upcoming search has a persistent accessible name; Free only and category filters expose their selected state, and the Filters disclosure exposes its expanded state to screen readers without altering its appearance.
 - Deterministic scheduling; event/task detail changes must respect validation and proposal/apply flow where used.
 - Avoid restoring retired Today, Plan Day, alternate Calendar UIs, Inbox or a hidden DOM relay.
 - Calendar retains week/date state and supports direct event creation; Upcoming is discovery, not automatic calendar mutation. Adding an external event requires user action.
