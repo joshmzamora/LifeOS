@@ -43,7 +43,7 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 
 ## External public sources
 
-- **UTD:** `lib/integrations/utd`, API routes under `app/api/integrations/utd/`, and `components/utd-*`. Status, dining, and events can fail separately. Dining menu uses `client-view-cache.ts` with per-day keys and stale-while-revalidate; do not serially gate menu on status fetches. Future-dated cache entries are invalid (to recover from device clock corrections), and an expired in-memory snapshot may be replaced by a fresher profile-scoped browser-storage copy from another tab.
+- **UTD:** `lib/integrations/utd`, API routes under `app/api/integrations/utd/`, and `components/utd-*`. Status, dining, and events can fail separately. Dining menu uses `client-view-cache.ts` with per-day keys and stale-while-revalidate; do not serially gate menu on status fetches. Published overnight dining hours carry into the next calendar day only until their closing time; a future evening window must not mark a venue open after midnight. Future-dated cache entries are invalid (to recover from device clock corrections), and an expired in-memory snapshot may be replaced by a fresher profile-scoped browser-storage copy from another tab.
 - **Outlook:** `lib/integrations/outlook`, `app/api/outlook/ics/`, Calendar feed routes. Permissions, opt-in and read-only external boundaries are documented in the integration README. Do not reinstate a separate Inbox UI because legacy integrations mention it.
 - **Upcoming:** external event discovery is candidate data until explicitly added as a Calendar event.
 

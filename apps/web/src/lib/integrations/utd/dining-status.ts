@@ -46,16 +46,20 @@ function dallasClock(now: Date): { day: UtdDiningDayId; minutes: number } {
   };
 }
 
-export function isDiningServiceWindowOpen(window: string, nowMinutes: number): boolean {
+function serviceWindowMinutes(window: string): { start: number; end: number } | null {
   const parts = window.split(/\s*[–—-]\s*/);
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
   const start = parseClock(parts[0]);
   const end = parseClock(parts[1]);
-  if (start === null || end === null) return false;
+  return start === null || end === null ? null : { start, end };
+}
 
-  if (end > start) return nowMinutes >= start && nowMinutes < end;
-  if (end === start) return false;
-  return nowMinutes >= start || nowMinutes < end;
+export function isDiningServiceWindowOpen(window: string, nowMinutes: number): boolean {
+  const times = serviceWindowMinutes(window);
+  if (!times || times.end === times.start) return false;
+  return times.end > times.start
+    ? nowMinutes >= times.start && nowMinutes < times.end
+    : nowMinutes >= times.start || nowMinutes < times.end;
 }
 
 function scheduleItemForLocation(
@@ -71,18 +75,49 @@ function scheduleItemForLocation(
   return venueMatches.length === 1 ? venueMatches[0] : undefined;
 }
 
+const DINING_DAYS: UtdDiningDayId[] = [
+  "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+];
+
+function diningScheduleState(
+  location: UtdDiningLocation,
+  schedule: UtdDiningDaySchedule[],
+  clock: { day: UtdDiningDayId; minutes: number },
+): { open: boolean; item: UtdDiningScheduleItem; windows: string[] } | undefined {
+  // After midnight, only yesterday's overnight service can carry into today.
+  // Today's own overnight window must not open until its evening start time.
+  const previousDay = DINING_DAYS[(DINING_DAYS.indexOf(clock.day) + 6) % 7];
+  const yesterday = schedule.find((day) => day.id === previousDay);
+  const yesterdayItem = yesterday && scheduleItemForLocation(location, yesterday.items);
+  const carryover = yesterdayItem?.closed ? undefined : yesterdayItem?.windows.find((window) => {
+    const times = serviceWindowMinutes(window);
+    return times !== null && times.end < times.start && clock.minutes < times.end;
+  });
+  if (carryover && yesterdayItem) {
+    return { open: true, item: yesterdayItem, windows: [carryover] };
+  }
+
+  const today = schedule.find((day) => day.id === clock.day);
+  const item = today && scheduleItemForLocation(location, today.items);
+  if (!item) return undefined;
+  if (item.closed) return { open: false, item, windows: [] };
+
+  const open = item.windows.some((window) => {
+    const times = serviceWindowMinutes(window);
+    if (!times || times.end === times.start) return false;
+    return times.end > times.start
+      ? clock.minutes >= times.start && clock.minutes < times.end
+      : clock.minutes >= times.start;
+  });
+  return { open, item, windows: item.windows };
+}
+
 export function scheduledDiningOpenState(
   location: UtdDiningLocation,
   schedule: UtdDiningDaySchedule[],
   now = new Date(),
 ): boolean | undefined {
-  const clock = dallasClock(now);
-  const today = schedule.find((day) => day.id === clock.day);
-  if (!today) return undefined;
-  const item = scheduleItemForLocation(location, today.items);
-  if (!item) return undefined;
-  if (item.closed || item.windows.length === 0) return false;
-  return item.windows.some((window) => isDiningServiceWindowOpen(window, clock.minutes));
+  return diningScheduleState(location, schedule, dallasClock(now))?.open;
 }
 
 export function reconcileDiningOpenStates(
@@ -91,22 +126,17 @@ export function reconcileDiningOpenStates(
   now = new Date(),
 ): UtdDiningLocation[] {
   const clock = dallasClock(now);
-  const today = schedule.find((day) => day.id === clock.day);
   return locations.map((location) => {
-    const scheduledOpen = scheduledDiningOpenState(location, schedule, now);
-    if (scheduledOpen === undefined) return location;
-    const scheduledItem = today ? scheduleItemForLocation(location, today.items) : undefined;
+    const scheduled = diningScheduleState(location, schedule, clock);
+    if (!scheduled) return location;
 
-    // Dine On Campus can report every location as closed even while the published
-    // UT Dallas schedule is inside an active service window. Keep positive live
-    // signals, but pair the reconciled state with the official service windows
-    // instead of retaining an upstream status message that may contradict it.
-    const open = location.open === true || scheduledOpen;
+    // Keep positive live signals while correcting a blanket false upstream status.
+    const open = location.open === true || scheduled.open;
     return {
       ...location,
       open,
-      ...(scheduledItem && !scheduledItem.closed && scheduledItem.windows.length > 0
-        ? { hours: scheduledItem.windows.join(" · ") }
+      ...(!scheduled.item.closed && scheduled.windows.length > 0
+        ? { hours: scheduled.windows.join(" · ") }
         : {}),
       statusLabel: open ? "Open" : location.statusLabel,
     };
