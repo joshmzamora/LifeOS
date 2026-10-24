@@ -37,6 +37,7 @@ describe("mobile Calendar week-boundary swipes", () => {
     calendar.dataset.weekCalendar = "true";
     calendar.innerHTML = `<header><h1>October 2026</h1><button aria-label="Previous week">Previous</button><button aria-label="Next week">Next</button></header><section aria-label="Week calendar"></section><div class="timelineScroll"><div class="dayColumn" data-selected="true"></div></div>`;
     document.body.append(calendar);
+    calendar.querySelector<HTMLElement>(".timelineScroll")!.scrollTo = vi.fn();
     const strip = calendar.querySelector<HTMLElement>('section[aria-label="Week calendar"]')!;
     const selected: string[] = [];
 
