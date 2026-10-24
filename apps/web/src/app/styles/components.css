@@ -5940,6 +5940,25 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   color: #515151;
 }
 
+/* Settings routine activation and action feedback stays within content controls. */
+.settings-workspace_view .routine-management_routineActions button:active {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-workspace_view .routine-management_routineList > li {
+    transition: opacity 140ms ease-out;
+  }
+
+  .settings-workspace_view .routine-management_routineStatus {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+  }
+
+  .settings-workspace_view .routine-management_routineActions button {
+    transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+  }
+}
+
 .routine-management_activeToggle {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
