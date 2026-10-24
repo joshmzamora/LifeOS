@@ -73,6 +73,17 @@ describe("Upcoming calendar view", () => {
     expect(css).toContain(".upcoming-calendar-view_categoryGrid");
   });
 
+  it("announces search and filter state to assistive technology", () => {
+    const calendar = read("./upcoming-calendar-view.tsx");
+
+    // Placeholder text is not a persistent accessible name for the search input.
+    expect(calendar).toContain('aria-label="Search upcoming events"');
+    // Visual data-active styling alone does not expose toggled state to screen readers.
+    expect(calendar).toContain("aria-pressed={freeOnly}");
+    expect(calendar).toContain("aria-expanded={filtersOpen}");
+    expect(calendar).toContain("aria-pressed={filter === option.id}");
+  });
+
   it("supports slash-to-search without cluttering the visible toolbar", () => {
     const view = read("./upcoming-view.tsx");
 
