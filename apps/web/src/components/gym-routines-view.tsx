@@ -43,7 +43,7 @@ function GymRoutineTargetInput({
       }}
       onChange={(event) => {
         const next = event.currentTarget.value;
-        if (/^\\d*$/.test(next)) setDraft(next);
+        if (/^\d*$/.test(next)) setDraft(next);
       }}
       onBlur={commit}
       onKeyDown={(event) => {
