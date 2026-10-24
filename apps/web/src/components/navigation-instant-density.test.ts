@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readSource } from "@/test/read-source";
+import { settleViewPreload } from "@/lib/navigation/view-preload";
 
 describe("instant navigation and compact shared layout", () => {
+  it("treats successful and failed background view preloads as best-effort", async () => {
+    await expect(settleViewPreload(Promise.resolve({ default: "loaded" }))).resolves.toBeUndefined();
+    await expect(settleViewPreload(Promise.reject(new Error("offline chunk unavailable")))).resolves.toBeUndefined();
+    const preload = readSource(import.meta.url, "../lib/navigation/view-preload.ts");
+    expect(preload.match(/void settleViewPreload\(import\(/g)).toHaveLength(5);
+  });
   it("restores view scroll positions without smooth animated transitions", () => {
     const hook = readSource(import.meta.url, "../lib/hooks/use-app-navigation.ts");
     const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
