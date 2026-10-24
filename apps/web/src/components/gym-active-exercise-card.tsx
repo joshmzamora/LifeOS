@@ -14,11 +14,48 @@ import {
   setType,
   setTypeName,
 } from "@/lib/gym/gym-surface-helpers";
+import { useState } from "react";
 import type {
+  FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+
+// Keep a user's unfinished decimal (such as "2." or "0.5") visible while
+// editing; the workout model still receives parsed numbers for autosave.
+interface GymDecimalInputProps {
+  value: number | null | undefined;
+  ariaLabel: string;
+  placeholder: string;
+  enterKeyHint?: "next" | "done";
+  inputRef?: (node: HTMLInputElement | null) => void;
+  onFocus?: (event: ReactFocusEvent<HTMLInputElement>) => void;
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
+  onValueChange(value: number | null): void;
+}
+
+function GymDecimalInput({ value, ariaLabel, placeholder, enterKeyHint, inputRef, onFocus, onKeyDown, onValueChange }: GymDecimalInputProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      ref={inputRef}
+      aria-label={ariaLabel}
+      inputMode="decimal"
+      enterKeyHint={enterKeyHint}
+      value={draft ?? (value ?? "")}
+      placeholder={placeholder}
+      onFocus={(event) => { setDraft(event.currentTarget.value); onFocus?.(event); }}
+      onBlur={() => setDraft(null)}
+      onChange={(event) => {
+        const text = event.currentTarget.value;
+        setDraft(text);
+        onValueChange(numberFromInput(text));
+      }}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
 
 interface GymActiveExerciseCardProps {
   exercise: GymWorkoutExercise;
@@ -124,36 +161,33 @@ export function GymActiveExerciseCard({
                 <button type="button" className={styles.setNumber} data-set-type={type} title={setTypeName(type)} onClick={() => onCycleSetType(exercise.id, set.id)} aria-label={`${setTypeName(type)}. Tap to change type`}>{setBadge(set, setIndex)}</button>
                 {isCardio ? (
                   <>
-                    <label className="gym-cardio-field"><span>Minutes</span><input
-                      inputMode="decimal"
-                      aria-label={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
-                      value={cardio.durationSeconds == null ? "" : Math.round(cardio.durationSeconds / 6) / 10}
+                    <label className="gym-cardio-field"><span>Minutes</span><GymDecimalInput
+                      ariaLabel={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
+                      value={cardio.durationSeconds == null ? null : Math.round(cardio.durationSeconds / 6) / 10}
                       placeholder="0"
                       onFocus={() => onFocusSet(set.id, setIndex)}
-                      onChange={(event) => updateCardio({ durationSeconds: (numberFromInput(event.target.value) ?? 0) * 60 || null })}
+                      onValueChange={(minutes) => updateCardio({ durationSeconds: minutes ? minutes * 60 : null })}
                     /></label>
-                    <label className="gym-cardio-field"><span>km</span><input
-                      inputMode="decimal"
-                      aria-label={`${exercise.name} interval ${setIndex + 1} distance in kilometers`}
-                      value={cardio.distanceKm ?? ""}
+                    <label className="gym-cardio-field"><span>km</span><GymDecimalInput
+                      ariaLabel={`${exercise.name} interval ${setIndex + 1} distance in kilometers`}
+                      value={cardio.distanceKm}
                       placeholder="0"
                       onFocus={() => onFocusSet(set.id, setIndex)}
-                      onChange={(event) => updateCardio({ distanceKm: numberFromInput(event.target.value) })}
+                      onValueChange={(distanceKm) => updateCardio({ distanceKm })}
                     /></label>
                     <button type="button" className="gym-cardio-previous" onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
                   </>
                 ) : (
                 <>
                 <button type="button" className={styles.previous} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label={`Copy previous set for ${exercise.name}, set ${setIndex + 1}`}>{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
-                <input
-                  ref={(node) => onRegisterInput(set.id, "weight", node)}
-                  aria-label={`${exercise.name} set ${setIndex + 1} weight`}
-                  inputMode="decimal"
+                <GymDecimalInput
+                  inputRef={(node) => onRegisterInput(set.id, "weight", node)}
+                  ariaLabel={`${exercise.name} set ${setIndex + 1} weight`}
                   enterKeyHint="next"
-                  value={set.weight ?? ""}
+                  value={set.weight}
                   placeholder="0"
                   onFocus={(event) => { onFocusSet(set.id, setIndex); event.currentTarget.select(); }}
-                  onChange={(event) => onUpdateSet(exercise.id, set.id, { weight: numberFromInput(event.target.value) })}
+                  onValueChange={(weight) => onUpdateSet(exercise.id, set.id, { weight })}
                   onKeyDown={(event) => onInputKey(event, exercise.id, set.id, setIndex, "weight", setIndex === exercise.sets.length - 1)}
                 />
                 <input
@@ -173,7 +207,7 @@ export function GymActiveExerciseCard({
               </div>
               {isCardio && (
                 <div className="gym-cardio-extra">
-                  <label>Incline %<input inputMode="decimal" aria-label={`${exercise.name} incline percentage`} value={cardio.inclinePercent ?? ""} placeholder="Optional" onChange={(event) => updateCardio({ inclinePercent: numberFromInput(event.target.value) })} /></label>
+                  <label>Incline %<GymDecimalInput ariaLabel={`${exercise.name} incline percentage`} value={cardio.inclinePercent} placeholder="Optional" onValueChange={(inclinePercent) => updateCardio({ inclinePercent })} /></label>
                   <label>Calories<input inputMode="numeric" aria-label={`${exercise.name} calories`} value={cardio.calories ?? ""} placeholder="Optional" onChange={(event) => updateCardio({ calories: numberFromInput(event.target.value) })} /></label>
                 </div>
               )}
