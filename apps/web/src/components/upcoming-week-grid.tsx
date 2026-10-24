@@ -52,16 +52,36 @@ export function UpcomingWeekGrid({
   // when opening Week or changing weeks, but never override manual swipes.
   useEffect(() => {
     const frame = weekFrameRef.current;
-    if (!frame || !window.matchMedia("(max-width: 820px)").matches) return;
-    const frameId = window.requestAnimationFrame(() => {
-      const dayHeader = Array.from(frame.querySelectorAll<HTMLButtonElement>("button[data-calendar-date]"))
-        .find((button) => button.dataset.calendarDate === focusedDayKey);
-      if (!dayHeader) return;
-      const railWidth = frame.firstElementChild?.getBoundingClientRect().width ?? 0;
-      const left = dayHeader.getBoundingClientRect().left - frame.getBoundingClientRect().left;
-      frame.scrollLeft = Math.max(0, frame.scrollLeft + left - railWidth);
-    });
-    return () => window.cancelAnimationFrame(frameId);
+    if (!frame) return;
+    const media = window.matchMedia("(max-width: 820px)");
+    let frameId: number | null = null;
+
+    const focusAnchoredDay = () => {
+      if (!media.matches) return;
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(() => {
+        frameId = null;
+        if (!frame.isConnected) return;
+        const dayHeader = Array.from(frame.querySelectorAll<HTMLButtonElement>("button[data-calendar-date]"))
+          .find((button) => button.dataset.calendarDate === focusedDayKey);
+        if (!dayHeader) return;
+        const railWidth = frame.firstElementChild?.getBoundingClientRect().width ?? 0;
+        const left = dayHeader.getBoundingClientRect().left - frame.getBoundingClientRect().left;
+        frame.scrollLeft = Math.max(0, frame.scrollLeft + left - railWidth);
+      });
+    };
+
+    // Also align after a desktop-to-phone breakpoint change, not on every
+    // resize (which would override deliberate horizontal swipes).
+    const onViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) focusAnchoredDay();
+    };
+    media.addEventListener("change", onViewportChange);
+    focusAnchoredDay();
+    return () => {
+      media.removeEventListener("change", onViewportChange);
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+    };
   }, [focusedDayKey, weekStartKey]);
 
   const hours = Array.from({ length: END_HOUR - START_HOUR }, (_, index) => START_HOUR + index);
