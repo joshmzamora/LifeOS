@@ -987,6 +987,9 @@ export function GymSurface({
           query={exerciseQuery}
           exercises={filteredExercises}
           library={library}
+          existingExerciseIds={exerciseTarget.kind === "routine"
+            ? state.routines.find((routine) => routine.id === exerciseTarget.routineId)?.exerciseIds
+            : undefined}
           onQuery={setExerciseQuery}
           onClose={() => setExerciseTarget(null)}
           onSelect={addExerciseToTarget}
