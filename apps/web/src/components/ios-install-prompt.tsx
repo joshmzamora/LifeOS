@@ -59,7 +59,13 @@ export function MobileInstallGate() {
 
   return (
     <dialog ref={dialogRef} className={styles.sheet} aria-labelledby="mobile-install-title" onClose={() => setOpen(false)}
-      onCancel={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      onCancel={() => setOpen(false)} onClick={event => {
+        if (event.target !== event.currentTarget) return;
+        // A click in the dialog's empty interior is not a backdrop dismissal.
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right
+          || event.clientY < bounds.top || event.clientY > bounds.bottom) setOpen(false);
+      }}>
       <header><h2 id="mobile-install-title">Install LifeOS</h2><button type="button" aria-label="Close installation help" onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button></header>
       <p>You can keep using LifeOS in your browser.</p>
       {appleDevice ? <ol>{APPLE_STEPS.map(([label, detail]) => <li key={label}><strong>{label}</strong><span>{detail}</span></li>)}</ol>
