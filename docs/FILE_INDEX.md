@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 440 files in 40 sections (including this index).
+**Coverage:** 441 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -144,6 +144,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/mobile-calendar-polish.test.ts` — Regression tests for mobile calendar polish.
 - `apps/web/src/components/mobile-calendar-profile-compare.tsx` — UI module: mobile calendar profile compare; style in app/lifeos.css.
 - `apps/web/src/components/mobile-calendar-refresh.test.ts` — Regression tests for mobile calendar refresh.
+- `apps/web/src/components/mobile-calendar-week-boundary.test.tsx` — Verifies mobile week-edge swipes wait for the newly rendered week before selecting a day.
 - `apps/web/src/components/mobile-connection-banner-contract.test.ts` — Regression tests for mobile connection banner contract.
 - `apps/web/src/components/mobile-gym-accessibility-contract.test.ts` — Regression tests for mobile gym accessibility contract.
 - `apps/web/src/components/mobile-nav-safe-area-contract.test.ts` — Regression tests for mobile nav safe area contract.
