@@ -27,7 +27,7 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 - Calendar retains week/date state and supports direct event creation; Upcoming is discovery, not automatic calendar mutation. Adding an external event requires user action.
 - A single persistent My calendar / Upcoming navigation switch lives above both retained surfaces. Upcoming shares the Calendar week anchor and week-start preference, and moving its week synchronizes the selected date before returning to Calendar. Upcoming recommendations use equal-sized desktop cards and compact event rows on phones; extraneous AI-ranking chrome and mobile metric tiles are not shown.
 - Date handling needs IANA timezone/DST awareness; test transitions, all-day and week boundaries.
-- On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; event/task actions continue to use their existing detail handlers.
+- On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; event/task actions continue to use their existing detail handlers. The mobile Next Up card reads exact local dates and event timestamps from Calendar elements rather than inferring dates from header text or parsing formatted times, so cross-year weeks and 12/24-hour display settings stay accurate.
 
 ## Mobile To Do: document, not dashboard
 

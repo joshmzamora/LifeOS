@@ -1,7 +1,7 @@
 "use client";
-import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import { Clock3 } from "lucide-react";
+import { toDateInputValue } from "@/lib/dates/calendar";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -14,61 +14,22 @@ type NextUp = {
 };
 
 const MOBILE_QUERY = "(max-width: 720px)";
-const MONTHS = [
-  "january", "february", "march", "april", "may", "june",
-  "july", "august", "september", "october", "november", "december",
-];
-
 function startOfDay(date: Date): Date {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
   return next;
 }
 
-function addDays(date: Date, amount: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + amount);
-  return next;
-}
-
+// The visible weekday tabs own the exact local date, including weeks that cross
+// month/year boundaries. Never infer it from a translated or abbreviated header.
 function selectedCalendarDate(root: HTMLElement): Date {
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('section[aria-label="Week calendar"] button[class*="dayTab"]'));
-  if (tabs.length !== 7) return startOfDay(new Date());
-  const selectedIndex = Math.max(0, tabs.findIndex((tab) => tab.dataset.selected === "true" || tab.getAttribute("aria-pressed") === "true"));
-  const firstDayNumber = Number(tabs[0]?.querySelector("strong")?.textContent);
-  if (!Number.isFinite(firstDayNumber)) return startOfDay(new Date());
-  const title = root.querySelector<HTMLElement>("header h1");
-  const range = root.querySelector<HTMLElement>('header [class*="range"]');
-  const text = `${title?.textContent ?? ""} ${range?.textContent ?? ""}`.toLowerCase();
-  const monthIndex = MONTHS.findIndex((month) => text.includes(month));
-  let year = Number(text.match(/\b(20\d{2})\b/)?.[1]);
-  if (!Number.isFinite(year)) {
-    try {
-      const stored = profileSessionStorage().getItem("lifeos.week-anchor.v1");
-      const anchor = stored ? new Date(stored) : null;
-      if (anchor && Number.isFinite(anchor.getTime())) year = anchor.getFullYear();
-    } catch {
-      // Current-year fallback below.
-    }
-  }
-  if (!Number.isFinite(year)) year = new Date().getFullYear();
-  const first = new Date(year, monthIndex >= 0 ? monthIndex : new Date().getMonth(), firstDayNumber);
-  first.setHours(0, 0, 0, 0);
-  return addDays(first, selectedIndex);
-}
-
-function parseClock(token: string, day: Date): Date | null {
-  const match = token.replace(/\u202f/g, " ").trim().match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
-  if (!match) return null;
-  let hour = Number(match[1]);
-  const minute = Number(match[2] ?? 0);
-  const meridiem = match[3]?.toUpperCase();
-  if (meridiem === "AM" && hour === 12) hour = 0;
-  if (meridiem === "PM" && hour < 12) hour += 12;
-  if (hour > 23 || minute > 59) return null;
-  const value = new Date(day);
-  value.setHours(hour, minute, 0, 0);
-  return value;
+  const selected = tabs.find((tab) => tab.dataset.selected === "true" || tab.getAttribute("aria-pressed") === "true") ?? tabs[0];
+  const value = selected?.dataset.calendarDate;
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return startOfDay(new Date());
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return toDateInputValue(date) === value ? date : startOfDay(new Date());
 }
 
 function compactDuration(milliseconds: number): string {
@@ -87,13 +48,10 @@ function nextUpFromCalendar(root: HTMLElement): NextUp | null {
   const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('section[aria-label="Week calendar"] [class*="dayColumn"][data-selected="true"] button[class*="timedEvent"]'));
   const events = buttons.flatMap((button) => {
     const title = button.querySelector("strong")?.textContent?.trim();
-    const time = button.querySelector(":scope > span")?.textContent?.trim();
-    if (!title || !time) return [];
-    const [startToken, endToken] = time.split(/\s*[–—-]\s*/, 2);
-    const start = parseClock(startToken ?? "", selected);
-    let end = parseClock(endToken ?? "", selected);
-    if (!start || !end) return [];
-    if (end <= start) end = addDays(end, 1);
+    const time = button.dataset.calendarTime;
+    const start = new Date(button.dataset.calendarStart ?? "");
+    const end = new Date(button.dataset.calendarEnd ?? "");
+    if (!title || !time || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) return [];
     return [{ title, time, start, end, target: button }];
   }).sort((a, b) => a.start.getTime() - b.start.getTime());
 
