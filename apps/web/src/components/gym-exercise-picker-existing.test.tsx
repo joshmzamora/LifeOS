@@ -26,7 +26,7 @@ function mountPicker(existingExerciseIds?: string[]) {
   })));
   const row = (name: string) => {
     const found = [...host.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent?.includes(name));
+      .find((button) => button.querySelector("strong")?.textContent === name);
     if (!found) throw new Error(`Missing exercise row: ${name}`);
     return found;
   };
