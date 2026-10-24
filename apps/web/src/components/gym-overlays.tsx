@@ -104,7 +104,7 @@ export function GymExercisePicker({
     && !library.some((exercise) => exercise.name.toLowerCase() === trimmed.toLowerCase());
 
   return (
-    <div className={styles.pickerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={styles.pickerBackdrop} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} className={styles.picker} role="dialog" aria-modal="true" aria-label="Exercise library">
         <header>
           <strong>Add exercise</strong>
@@ -169,7 +169,7 @@ export function GymExerciseActionSheet({
   if (!exercise) return null;
 
   return (
-    <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={styles.actionBackdrop} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
         <div className={styles.actionTitle}><strong>{exercise.name}</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
         <div className={styles.actionList}>
@@ -235,7 +235,7 @@ export function GymPlateCalculator({
   const roundedTarget = roundWeight(value.target);
 
   return (
-    <div className={styles.actionBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={styles.actionBackdrop} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
         <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
         <div className={styles.plateFields}>
