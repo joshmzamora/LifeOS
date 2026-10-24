@@ -36,11 +36,11 @@ Follow UI composer/list → `use-simple-todo-task-creation.ts` → `use-shared-t
 
 ## Scenario: change mobile presentation
 
-Find canonical selectors in `app/lifeos.css` and inspect *later* declarations; a file-wide search is important because this stylesheet contains historical layered rules. Mobile PWA and ordinary browser use different viewport/standalone modes. Keep minimum 44px hit areas and 16px text fields without making every visible element enormous. Inspect both themes and the safe-area/keyboard combination. If request is "simpler", remove chrome and duplicate controls instead of nesting more cards.
+Start with `apps/web/src/app/lifeos.css`, which imports `styles/foundation.css`, `styles/mobile.css`, `styles/desktop.css`, `styles/components.css`, and `styles/product.css` in that order. Find the owning selector across those layers and inspect later cascade rules before editing; do not add competing overrides or change shared navigation styles to fix unrelated UI. Mobile PWA and ordinary browser use different viewport/standalone modes. Keep minimum 44px hit areas and 16px text fields without making every visible element enormous. Inspect both themes and the safe-area/keyboard combination. If request is "simpler", remove chrome and duplicate controls instead of nesting more cards.
 
 ## Scenario: release appears unchanged
 
-Cloudflare Workers Builds **automatically builds and deploys `main` when the build succeeds**; GitHub Actions validation is independent and currently runs automatically on `clean-main`. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
+Cloudflare Workers Builds **automatically builds and deploys eligible `main` pushes when its build succeeds**; GitHub Actions validation is independent and runs on pushes and pull requests targeting both `main` and retained `clean-main` (see `.github/workflows/ci.yml`). CI cancels in-progress runs superseded by newer commits on the same ref, so verify checks for the actual latest SHA rather than treating a cancelled older run as a failed validation. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
 
 ## How to report
 
