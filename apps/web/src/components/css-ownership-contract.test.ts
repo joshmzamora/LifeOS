@@ -70,6 +70,21 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(css).not.toMatch(/@import\s+["'][^"']+\.css/);
   });
 
+  it("softens content segmented selections without moving layout or changing the bottom dock", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* Content-only segmented selection feedback; never animate primary navigation. */");
+    const end = css.indexOf("/* Single compiled LifeOS component styles.", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+    expect(motion).toContain("body .workspace :is(.lifeos-segmented, .settings-workspace_sectionNav) > :is(button, a)");
+    expect(motion).toContain("transition: background-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out;");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(motion).toContain("transition: none;");
+    expect(motion).not.toMatch(/transform|translate|scale|mobile-nav|navigation-simple/);
+  });
+
   it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
     const css = read("../app/lifeos.css");
     const gym = read("./gym-surface.tsx");
