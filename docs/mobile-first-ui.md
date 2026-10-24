@@ -52,6 +52,7 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 
 - Use one shared multiline add bar. Mobile To Do has a **flat menu of buttons**, not dropdowns: All, Personal, classes/lists, Completed. Choosing a list filters the task document; All restores the overview. Browse without auto-opening the keyboard.
 - Every task has a tappable options sheet with Move to list and Delete. Empty destinations remain available. Keep Undo briefly after deletion and retain errors until addressed.
+- Task rows provide brief press highlighting on phones and smooth hover/focus highlighting on desktop; desktop row-options buttons fade in only on fine-pointer devices. Reduced-motion users receive immediate feedback without transitions. These effects do not affect primary navigation.
 - Course headings should consume little vertical space when no tasks exist.
 - Secondary planning/detail actions should not overwhelm the task list.
 - Empty academic sections should feel like compact separators, not full desktop content blocks.

@@ -308,6 +308,20 @@ body .workspace .simple-todo-view_view {
 .todo-task-due { display: block; margin: -6px 2px 8px; color: var(--ink-soft); font-size: 12px; }
 .simple-todo-view_item[data-due-state="overdue"] .todo-task-due { color: var(--red, #b42318); }
 .simple-todo-view_rowOptions { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--ink-soft); cursor: pointer; }
+/* To Do task-row press and desktop options feedback; never primary navigation. */
+.simple-todo-view_view .simple-todo-view_item:active {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .simple-todo-view_view .simple-todo-view_item {
+    transition: background-color 120ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .simple-todo-view_view .simple-todo-view_rowOptions {
+    transition: opacity 120ms ease-out;
+  }
+}
 .simple-todo-view_item[data-dragging="true"] { opacity: .4; }
 .simple-todo-view_item[data-completing="true"] { pointer-events: none; opacity: .4; }
 .simple-todo-view_completedDocument { border-top: 1px solid var(--line); padding-block: 8px; }
