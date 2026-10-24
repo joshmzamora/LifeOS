@@ -142,6 +142,27 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(motion).not.toMatch(/(?:width|height|margin|padding|position):/);
   });
 
+  it("keeps Calendar/Upcoming switch feedback fast, local and reduced-motion-safe", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* Calendar/Upcoming content switch feedback; never target the primary navigation dock. */");
+    const end = css.indexOf("@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain(".calendar-kind-switcher_switcher button {");
+    expect(motion).toContain("transition: background-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out, opacity 100ms ease-out;");
+    expect(motion).toContain(".calendar-kind-switcher_switcher button:active");
+    expect(motion).toContain("opacity: .86;");
+    expect(motion).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(motion).toContain("transition: none;");
+    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
+    expect(motion).not.toMatch(/(?:width|height|margin|padding|position|transform):/);
+    const switcher = read("./calendar-kind-switcher.tsx");
+    expect(switcher).toContain('aria-current={activeView === "week" ? "page" : undefined}');
+    expect(switcher).toContain('aria-current={activeView === "upcoming" ? "page" : undefined}');
+  });
+
   it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
     const css = read("../app/lifeos.css");
     const gym = read("./gym-surface.tsx");

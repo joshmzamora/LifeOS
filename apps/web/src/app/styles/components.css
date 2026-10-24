@@ -457,6 +457,21 @@ body .workspace .lifeos-action:not(:disabled):active {
   outline: 2px solid var(--green);
   outline-offset: -2px;
 }
+/* Calendar/Upcoming content switch feedback; never target the primary navigation dock. */
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-kind-switcher_switcher button {
+    transition: background-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out, opacity 100ms ease-out;
+  }
+
+  .calendar-kind-switcher_switcher button:active {
+    opacity: .86;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-kind-switcher_switcher button {
+    transition: none;
+  }
+}
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   .lifeos-calendar-navigation {
     display: block;
