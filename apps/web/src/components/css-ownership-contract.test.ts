@@ -141,6 +141,23 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(read("./simple-todo-task-list.tsx")).toContain('data-lifeos-task-row="true"');
   });
 
+  it("keeps Settings routine feedback fast, content-scoped and reduced-motion-safe", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* Settings routine activation and action feedback stays within content controls. */");
+    const end = css.indexOf(".routine-management_activeToggle {", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+    expect(motion).toContain(".settings-workspace_view .routine-management_routineActions button:active");
+    expect(motion).toContain("background-color: color-mix(in srgb, var(--ink) 6%, transparent);");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain("transition: opacity 140ms ease-out;");
+    expect(motion).toContain("transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;");
+    expect(motion).toContain("transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;");
+    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
+    expect(motion).not.toMatch(/(?:width|height|margin|padding|position|transform):/);
+  });
+
   it("limits Settings appearance choice motion to users who allow it", () => {
     const css = read("../app/lifeos.css");
     const sectionStart = css.indexOf("/* ===== appearance-preference component layout and states ===== */");
