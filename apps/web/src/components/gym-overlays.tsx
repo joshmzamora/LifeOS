@@ -2,6 +2,7 @@
 
 import {
   Calculator,
+  Check,
   ChevronDown,
   ChevronUp,
   Link2,
@@ -80,6 +81,7 @@ interface GymExercisePickerProps {
   query: string;
   exercises: GymExerciseDefinition[];
   library: GymExerciseDefinition[];
+  existingExerciseIds?: readonly string[];
   onQuery(value: string): void;
   onClose(): void;
   onSelect(exercise: GymExerciseDefinition): void;
@@ -90,6 +92,7 @@ export function GymExercisePicker({
   query,
   exercises,
   library,
+  existingExerciseIds = [],
   onQuery,
   onClose,
   onSelect,
@@ -99,6 +102,7 @@ export function GymExercisePicker({
   const [muscleFilter, setMuscleFilter] = useState("All");
   const muscleGroups = ["All", ...new Set(library.map((exercise) => exercise.muscle))];
   const visibleExercises = muscleFilter === "All" ? exercises : exercises.filter((exercise) => exercise.muscle === muscleFilter);
+  const existingIds = new Set(existingExerciseIds);
   const trimmed = query.trim();
   const canCreate = Boolean(trimmed)
     && !library.some((exercise) => exercise.name.toLowerCase() === trimmed.toLowerCase());
@@ -120,12 +124,17 @@ export function GymExercisePicker({
           ))}
         </div>
         <div className={styles.exerciseLibrary}>
-          {visibleExercises.map((exercise) => (
-            <button type="button" key={exercise.id} onClick={() => onSelect(exercise)}>
-              <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}</small></span>
-              <Plus size={17} aria-hidden="true" />
-            </button>
-          ))}
+          {visibleExercises.map((exercise) => {
+            const alreadyAdded = existingIds.has(exercise.id);
+            return (
+              <button type="button" key={exercise.id} disabled={alreadyAdded}
+                aria-label={alreadyAdded ? `${exercise.name} already in workout` : undefined}
+                onClick={() => onSelect(exercise)}>
+                <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}{alreadyAdded ? " · Added" : ""}</small></span>
+                {alreadyAdded ? <Check size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}
+              </button>
+            );
+          })}
           {visibleExercises.length === 0 && (
             <div className="gym-exercise-empty-filter">
               <p className="gym-exercise-no-matches">{muscleFilter === "All" ? "No matching exercises." : "No matches in this group."}</p>
