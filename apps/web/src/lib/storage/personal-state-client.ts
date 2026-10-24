@@ -63,6 +63,7 @@ interface PersonalStateDB extends DBSchema {
 
 let databasePromise: Promise<IDBPDatabase<PersonalStateDB>> | null = null;
 const pendingFlushes = new Map<string, number>();
+const inFlightFlushes = new Map<string, Promise<"cloud" | "offline">>();
 
 function stateId(workspaceId: string, namespace: PersonalStateNamespace): string {
   return `${workspaceId}:${namespace}`;
@@ -209,6 +210,24 @@ async function readState(
 }
 
 async function flushPersonalStateForWorkspace(
+  workspaceId: string,
+  namespace: PersonalStateNamespace,
+): Promise<"cloud" | "offline"> {
+  // Hydration, online recovery and debounce timers can all flush the same state.
+  // Sharing one upload prevents competing PUTs and stale conflict retries.
+  const key = stateId(workspaceId, namespace);
+  const existing = inFlightFlushes.get(key);
+  if (existing) return existing;
+  const flush = flushPersonalStateForWorkspaceOnce(workspaceId, namespace);
+  inFlightFlushes.set(key, flush);
+  try {
+    return await flush;
+  } finally {
+    if (inFlightFlushes.get(key) === flush) inFlightFlushes.delete(key);
+  }
+}
+
+async function flushPersonalStateForWorkspaceOnce(
   workspaceId: string,
   namespace: PersonalStateNamespace,
 ): Promise<"cloud" | "offline"> {
