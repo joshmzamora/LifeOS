@@ -3711,6 +3711,24 @@ body .workspace .unified-more-list > button strong { font-size: 17px; }
 body .workspace .unified-more-list > button small { font-size: 12px; line-height: 1.4; }
 body .workspace .unified-more-list > button:last-child { border-bottom: 0; }
 body .workspace .unified-more-list > button:hover { background: var(--paper); }
+/* More destination feedback stays inside the content list, never primary navigation. */
+body .workspace .unified-more-list > button:active {
+  background-color: color-mix(in srgb, var(--ink) 6%, var(--surface)) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body .workspace .unified-more-list > button > svg:last-child {
+    transition: transform 120ms ease-out;
+  }
+  body .workspace .unified-more-list > button:active > svg:last-child {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  body .workspace .unified-more-list > button:hover > svg:last-child {
+    transform: translateX(2px);
+  }
+}
+
 body .add-sheet { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 80px #00000024; }
 body .add-sheet .sheet-header { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 body .add-sheet .kind-switch { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
