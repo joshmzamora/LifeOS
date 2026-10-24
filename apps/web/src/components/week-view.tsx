@@ -780,7 +780,6 @@ export function WeekView({
             onAddDate={addOnDate}
             onPreviewEvent={previewEvent}
             onEditTask={onEditTask}
-            onOpenWeek={(day) => changeCalendarScale("week", day)}
           />
         ) : (
         <div
