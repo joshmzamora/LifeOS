@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -195,17 +195,26 @@ describe("My Calendar month selected-day schedule", () => {
     const onSelectDate = vi.fn();
     const onChangeAnchor = vi.fn();
 
-    try {
-      act(() => root.render(createElement(WeekMonthView, {
+    function MonthHarness() {
+      const [selectedDay, setSelectedDay] = useState(monthDays[1]);
+      return createElement(WeekMonthView, {
         monthStart, monthDays,
         entriesByDay: monthDays.map(() => []),
         dueTasksByDay,
-        selectedDay: monthDays[1],
+        selectedDay,
         now: monthDays[1],
         timeFormat: DEFAULT_PREFERENCES.timeFormat,
-        onSelectDate, onChangeAnchor, onAddDate: vi.fn(),
+        onSelectDate: (day: Date) => {
+          onSelectDate(day);
+          setSelectedDay(day);
+        },
+        onChangeAnchor, onAddDate: vi.fn(),
         onPreviewEvent: vi.fn(),
-      })));
+      });
+    }
+
+    try {
+      act(() => root.render(createElement(MonthHarness)));
       const more = host.querySelector<HTMLButtonElement>('button[aria-label^="Show all 5 items"]');
       expect(more?.textContent).toContain("+1 more");
       act(() => more?.click());
@@ -214,8 +223,9 @@ describe("My Calendar month selected-day schedule", () => {
       const schedule = host.querySelector(".lifeos-month-selected-day");
       expect(document.activeElement).toBe(schedule);
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
-      expect(host.querySelectorAll(".lifeos-month-selected-list button")).toHaveLength(0);
-      // The parent controls selectedDate; this click does not replace Month with Week.
+      expect(host.querySelectorAll(".lifeos-month-selected-list button")).toHaveLength(5);
+      expect(schedule?.getAttribute("aria-label")).toContain("November 1");
+      expect(host.querySelector(".week-view_monthGrid")).not.toBeNull();
     } finally {
       act(() => root.unmount());
       host.remove();
