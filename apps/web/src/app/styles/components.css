@@ -85,6 +85,19 @@
   outline-offset: -2px;
 }
 
+/* Content-only segmented selection feedback; never animate primary navigation. */
+@media (prefers-reduced-motion: no-preference) {
+  body .workspace :is(.lifeos-segmented, .settings-workspace_sectionNav) > :is(button, a) {
+    transition: background-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .workspace :is(.lifeos-segmented, .settings-workspace_sectionNav) > :is(button, a) {
+    transition: none;
+  }
+}
+
 
 /* Single compiled LifeOS component styles. Existing feature classes stay namespaced.
    Semantic primitives own shared presentation; feature rules below own geometry. */
