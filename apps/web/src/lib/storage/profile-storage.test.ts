@@ -66,6 +66,19 @@ describe("profile-local state", () => {
     expect(profiles[2].getItem(keys[0])).toBe("2");
     expect(raw.getItem("lifeos.profile-workspace.josh.v1")).toBe("josh-workspace");
   });
+  it("ignores unrelated cross-tab storage events while retaining Josh legacy notifications", () => {
+    const raw = memory({ "lifeos.personal-profile.v1": "josh" });
+    vi.stubGlobal("window", { localStorage: raw, sessionStorage: memory() });
+    vi.stubGlobal("document", { cookie: "" });
+
+    expect(profileStorageEventKey("another-app.token")).toBeNull();
+    expect(profileStorageEventKey("unrelated-setting")).toBeNull();
+    expect(profileStorageEventKey("lifeos.profile-state.joel.v1:lifeos.preferences")).toBeNull();
+    expect(profileStorageEventKey("lifeos.profile-state.josh.v1:lifeos.preferences")).toBe("lifeos.preferences");
+    expect(profileStorageEventKey("lifeos.preferences")).toBe("lifeos.preferences");
+    expect(profileStorageEventKey("lifeos.workspace")).toBe("lifeos.workspace");
+    expect(profileStorageEventKey(null)).toBeNull();
+  });
   it("keeps an in-flight page's writes on its original profile until reload", () => {
     const raw = memory({ "lifeos.personal-profile.v1": "joel" });
     vi.stubGlobal("window", { localStorage: raw, sessionStorage: memory() });

@@ -91,5 +91,5 @@ export function profileStorageEventKey(key: string | null): string | null {
   if (key === null || identityKey(key)) return key;
   const prefix = `${PREFIX}${context().id}.v1:`;
   if (key.startsWith(prefix)) return key.slice(prefix.length);
-  return context().id === "josh" && !key.startsWith(PREFIX) ? key : null;
+  return context().id === "josh" && legacyLifeOSKey(key) ? key : null;
 }
