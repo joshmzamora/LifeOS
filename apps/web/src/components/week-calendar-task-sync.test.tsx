@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { addDays, getWeekDays } from "@/lib/dates/calendar";
+import type { WeekEntry } from "@/lib/planning/week-view-data";
 import { WeekCalendarRails } from "./week-calendar-rails";
 import { WeekMonthView } from "./week-month-view";
 import { WeekView } from "./week-view";
@@ -164,6 +165,44 @@ describe("My Calendar week day strip keyboard navigation", () => {
       host.remove();
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("My Calendar month selected-day schedule", () => {
+  it("shows due tasks between earlier and later events in chronological order", () => {
+    const monthStart = new Date(2026, 10, 1, 12);
+    const monthDays = Array.from({ length: 7 }, (_, index) => addDays(monthStart, index));
+    const entriesByDay: WeekEntry[][] = monthDays.map(() => []);
+    const dueTasksByDay: LifeOSSnapshot["tasks"][number][][] = monthDays.map(() => []);
+    entriesByDay[0] = [
+      {
+        kind: "event", key: "evening", eventId: "evening", title: "Evening event",
+        start: new Date(2026, 10, 1, 18), end: new Date(2026, 10, 1, 19),
+        schedulingType: "fixed", category: "Personal", recurring: false,
+      },
+      {
+        kind: "event", key: "morning", eventId: "morning", title: "Morning event",
+        start: new Date(2026, 10, 1, 9), end: new Date(2026, 10, 1, 10),
+        schedulingType: "fixed", category: "Personal", recurring: false,
+      },
+    ];
+    dueTasksByDay[0] = [{
+      ...SNAPSHOT.tasks[0],
+      id: "midday", title: "Midday task", due: new Date(2026, 10, 1, 12).toISOString(),
+    }];
+
+    const markup = renderToStaticMarkup(createElement(WeekMonthView, {
+      monthStart, monthDays, entriesByDay, dueTasksByDay,
+      selectedDay: monthDays[0], now: monthDays[0],
+      timeFormat: DEFAULT_PREFERENCES.timeFormat,
+      onSelectDate: vi.fn(), onChangeAnchor: vi.fn(), onAddDate: vi.fn(),
+      onPreviewEvent: vi.fn(), onEditTask: vi.fn(), onOpenWeek: vi.fn(),
+    }));
+    const listStart = markup.indexOf('class="lifeos-month-selected-list"');
+    expect(listStart).toBeGreaterThan(-1);
+    const selectedDayList = markup.slice(listStart);
+    expect(selectedDayList.indexOf("Morning event")).toBeLessThan(selectedDayList.indexOf("Midday task"));
+    expect(selectedDayList.indexOf("Midday task")).toBeLessThan(selectedDayList.indexOf("Evening event"));
   });
 });
 

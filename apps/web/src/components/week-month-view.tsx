@@ -25,6 +25,17 @@ interface WeekMonthViewProps {
   onOpenWeek(date: Date): void;
 }
 
+type MonthDayItem =
+  | { kind: "entry"; entry: WeekEntry; start: Date }
+  | { kind: "task"; task: LifeOSSnapshot["tasks"][number]; start: Date };
+
+function sortMonthDayItems(entries: WeekEntry[], dueTasks: LifeOSSnapshot["tasks"]): MonthDayItem[] {
+  return [
+    ...entries.map((entry): MonthDayItem => ({ kind: "entry", entry, start: entry.start })),
+    ...dueTasks.map((task): MonthDayItem => ({ kind: "task", task, start: new Date(task.due!) })),
+  ].sort((left, right) => left.start.getTime() - right.start.getTime());
+}
+
 export function WeekMonthView({
   monthStart,
   monthDays,
@@ -45,7 +56,8 @@ export function WeekMonthView({
   const activeIndex = monthDays.findIndex((day) => isSameLocalDay(day, activeDate));
   const activeEntries = activeIndex >= 0 ? entriesByDay[activeIndex] ?? [] : [];
   const activeTasks = activeIndex >= 0 ? dueTasksByDay[activeIndex] ?? [] : [];
-  const activeCount = activeEntries.length + activeTasks.length;
+  const activeItems = sortMonthDayItems(activeEntries, activeTasks);
+  const activeCount = activeItems.length;
 
   return (
     <section className={styles.monthView} aria-label={`${monthStart.toLocaleDateString("en", { month: "long", year: "numeric" })} month calendar`}>
@@ -56,10 +68,7 @@ export function WeekMonthView({
         {monthDays.map((day, index) => {
           const entries = entriesByDay[index] ?? [];
           const dueTasks = dueTasksByDay[index] ?? [];
-          const items = [
-            ...entries.map((entry) => ({ kind: "entry" as const, entry, start: entry.start })),
-            ...dueTasks.map((task) => ({ kind: "task" as const, task, start: new Date(task.due!) })),
-          ].sort((left, right) => left.start.getTime() - right.start.getTime());
+          const items = sortMonthDayItems(entries, dueTasks);
           const visibleItems = items.slice(0, 4);
           const hiddenCount = Math.max(0, items.length - visibleItems.length);
           const outsideMonth = day.getMonth() !== monthStart.getMonth();
@@ -170,21 +179,20 @@ export function WeekMonthView({
           <p>Nothing scheduled.</p>
         ) : (
           <div className="lifeos-month-selected-list">
-            {activeEntries.map((entry) => (
+            {activeItems.map((item) => item.kind === "entry" ? (
               <button
-                key={entry.key}
+                key={item.entry.key}
                 type="button"
-                data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
-                onClick={(event) => entry.kind === "event" ? onPreviewEvent(entry, event.currentTarget) : onEditTask?.(entry.taskId)}
+                data-category={item.entry.kind === "work" ? "work" : calendarCategory(item.entry.category)}
+                onClick={(event) => item.entry.kind === "event" ? onPreviewEvent(item.entry, event.currentTarget) : onEditTask?.(item.entry.taskId)}
               >
-                <span>{isAllDayLike(entry.start, entry.end) ? "All day" : formatTime(entry.start, timeFormat)}</span>
-                <strong>{entry.title}</strong>
+                <span>{isAllDayLike(item.entry.start, item.entry.end) ? "All day" : formatTime(item.entry.start, timeFormat)}</span>
+                <strong>{item.entry.title}</strong>
               </button>
-            ))}
-            {activeTasks.map((task) => (
-              <button key={`selected-task-${task.id}`} type="button" data-category="task" onClick={() => onEditTask?.(task.id)}>
+            ) : (
+              <button key={`selected-task-${item.task.id}`} type="button" data-category="task" onClick={() => onEditTask?.(item.task.id)}>
                 <span>Due</span>
-                <strong>{task.title}</strong>
+                <strong>{item.task.title}</strong>
               </button>
             ))}
           </div>
