@@ -190,20 +190,21 @@ export function UpcomingCalendarView({
       <section className={styles.commandBar} aria-label="Upcoming search and filters">
         <label className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
-          <input value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events, places, organizers" />
+          <input aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events, places, organizers" />
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
         </label>
         <button
           type="button"
           className={styles.freeToggle}
           data-active={freeOnly}
+          aria-pressed={freeOnly}
           disabled={weekAvailabilityLoading && !weekAvailabilityResolved}
           onClick={() => setFreeOnly((current) => !current)}
         >
           <Check size={14} />
           {weekAvailabilityLoading && !weekAvailabilityResolved ? "Checking schedule" : "Free only"}
         </button>
-        <button type="button" className={styles.filterButton} data-active={filtersOpen || activeFilterCount > 0} onClick={() => setFiltersOpen((current) => !current)}>
+        <button type="button" className={styles.filterButton} data-active={filtersOpen || activeFilterCount > 0} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((current) => !current)}>
           <ListFilter size={15} /> Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
         </button>
       </section>
@@ -216,7 +217,7 @@ export function UpcomingCalendarView({
           </div>
           <div className={styles.categoryGrid}>
             {FILTERS.map((option) => (
-              <button key={option.id} type="button" data-active={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}</button>
+              <button key={option.id} type="button" data-active={filter === option.id} aria-pressed={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}</button>
             ))}
           </div>
           <label className={styles.checkboxRow}>
