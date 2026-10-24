@@ -153,6 +153,21 @@
 }
 .lifeos-field::placeholder { color: var(--ink-soft); }
 
+/* Workspace action feedback only; the primary navigation dock is excluded. */
+@media (prefers-reduced-motion: no-preference) {
+  body .workspace .lifeos-action:not(:disabled) {
+    transition: background-color 130ms ease-out, border-color 130ms ease-out, opacity 100ms ease-out;
+  }
+}
+body .workspace .lifeos-action:not(:disabled):active {
+  opacity: .84;
+}
+@media (prefers-reduced-motion: reduce) {
+  body .workspace .lifeos-action:not(:disabled) {
+    transition: none;
+  }
+}
+
 /* ===== appearance-preference component layout and states ===== */
 .appearance-preference_grid {
   display: grid;
