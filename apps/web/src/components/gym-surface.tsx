@@ -707,7 +707,8 @@ export function GymSurface({
     const copies = copyGymRoutines(originals);
     setState((current) => ({ ...current, routines: [...current.routines, ...copies] }));
     setRoutinePanel("mine");
-    setEditingRoutineId(copies[0].id);
+    // Bulk copy should reveal all imported workouts, not only the first editor.
+    setEditingRoutineId(routineId ? copies[0].id : null);
     setProgramNotice(`Copied ${copies.length} ${copies.length === 1 ? "workout" : "workouts"} into your Gym. Your copies are independent and editable.`);
     playHaptic("confirm");
   };

@@ -186,5 +186,13 @@ describe("Gym app presentation", () => {
     expect(css).toContain(".gym-library-switch");
     expect(css).toContain(".gym-routine-detail-screen");
   });
+  it("shows all imported workouts after bulk copy while opening single copies for editing", () => {
+    const surface = read("./gym-surface.tsx");
+    const routines = read("./gym-routines-view.tsx");
+    expect(surface).toContain("const copies = copyGymRoutines(originals);");
+    expect(surface).toContain('setRoutinePanel("mine");');
+    expect(surface).toContain("setEditingRoutineId(routineId ? copies[0].id : null);");
+    expect(routines).toContain('{importNotice && <p className="gym-program-notice" role="status">{importNotice}</p>}');
+  });
 
 });
