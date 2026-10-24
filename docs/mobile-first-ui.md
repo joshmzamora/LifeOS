@@ -37,6 +37,7 @@ LifeOS is a phone-first personal operating system. Desktop can expose more densi
 - Show the week range, Today, week navigation and Add before the day strip.
 - My Calendar and Upcoming Calendar remain distinct.
 - My Calendar week day tabs support Left/Right and Home/End keyboard focus navigation; focus alone never changes the selected date.
+- My Calendar month day numbers support Left/Right (day), Up/Down (week), and Home/End (visible grid boundaries) keyboard focus navigation; only activation selects a date.
 - Filters and view mode controls should be compact and must not dominate the first screenful.
 - Workload is a summary, not a dashboard wall. Weekly metrics should be glanceable and readable without tiny four-column cards.
 - The actual day strip and schedule should reach the viewport quickly.
