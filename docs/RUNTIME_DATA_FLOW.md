@@ -31,7 +31,11 @@ Gym exposes a per-profile backup export/import in History. Backups contain a `pr
 
 The existing personal-state IndexedDB cache keeps pending Gym updates dirty on 409 revision conflicts. Unlike less-sensitive namespaces, Gym **does not** automatically resubmit its whole snapshot with the newer server revision: doing so could delete or overwrite another device's workouts. The remote version is archived in the existing workspace conflict store, and an in-app warning surfaces the unresolved difference. Save acknowledgments use an IndexedDB transaction so an in-flight cloud response cannot clear locally changed data. Independent Josh, Joel and Arav workspaces remain distinct; no public shared Gym key is introduced.
 
-### Gym personal-state hydration safety
+### Personal-state hydration safety
+
+Across Gym, preferences, academics, To Do, trackers and Upcoming, the workspace sync hook rechecks local state after asynchronous startup hydration and periodic remote reconciliation. If a user edited that namespace while the network request was pending, the latest local payload is queued for synchronization instead of applying the stale remote response. This protects in-flight edits independently of the IndexedDB dirty-record safeguard.
+
+### Gym-specific recovery
 
 Gym is a profile-scoped local snapshot paired with the existing workspace `gym` namespace in `use-workspace-personal-state-sync.ts`. It is not a second independent cloud database. Personal-state client caches dirty payloads in IndexedDB and attempts reconciliation with the workspace Durable Object. A missing or unreadable local Gym value is **not** treated as valid default data for cloud overwrite. The runtime does not save a fallback on initial mount and listens for `lifeos:personal-state-applied` after remote hydration. `saveGymState` preserves raw unreadable bytes under `lifeos.gym.unreadable-backup.v1` before replacement, and returns failure for user-visible save warnings. Existing profile and workspace identifiers remain unchanged. This does not auto-link independent workspaces on separate devices.
 
