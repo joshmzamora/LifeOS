@@ -52,8 +52,11 @@ export function ConfirmActionSheet({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) {
-        onCancel();
+      if (event.key === "Escape") {
+        // Keep the confirmation's Escape from reaching the editor or page beneath it.
+        event.preventDefault();
+        event.stopPropagation();
+        if (!pending) onCancel();
         return;
       }
       if (event.key !== "Tab") return;
@@ -78,8 +81,8 @@ export function ConfirmActionSheet({
         first.focus();
       }
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [open, pending, onCancel]);
 
   if (!open || typeof document === "undefined") return null;
