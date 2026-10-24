@@ -21,6 +21,8 @@ The app shell owns one primary `<main className="workspace">` landmark. Retained
 
 Content-level segmented selections in Roommates and Settings fade between their selected, hover, and idle colors over 140ms on mobile and desktop. This changes only background, text color, and shadow, never layout or position. Reduced-motion users get immediate state changes. The primary bottom navigation bar is explicitly excluded from this motion treatment.
 
+Shared workspace action buttons now soften hover background and border changes over 130ms, with a brief 100ms opacity response on press. Disabled actions do not animate or show press feedback; reduced-motion preferences remove these transitions. This treatment is scoped to `.workspace .lifeos-action` and never targets the bottom navigation dock or desktop sidebar.
+
 ## Calendar and Upcoming
 
 - Phone browser and installed PWA use the same 44px interaction floor for Upcoming tabs, week navigation, search clearing and filter controls; standalone-only CSS is reserved for material/safe-area differences.
