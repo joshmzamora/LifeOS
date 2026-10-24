@@ -3,7 +3,7 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { Check } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
+import { isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import { isAllDayLike } from "@/lib/planning/week-calendar-layout";
 import {
   calendarCategory,
@@ -77,6 +77,7 @@ export function WeekCalendarRails({
               type="button"
               className={styles.dayTab}
               data-selected={index === selectedDayIndex}
+              data-calendar-date={toDateInputValue(day)}
               data-today={isSameLocalDay(day, now)}
               data-past={localDayTimestamp(day) < localDayTimestamp(now) || undefined}
               data-focus-hidden={focusedDayIndex !== null && focusedDayIndex !== index || undefined}
