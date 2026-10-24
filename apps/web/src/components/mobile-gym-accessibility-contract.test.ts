@@ -39,4 +39,14 @@ describe("mobile Gym accessibility", () => {
     expect(css).toContain(".gym-cardio-field input,\n.gym-cardio-extra input {");
     expect(css).toContain("min-height: 44px;");
   });
+
+  it("uses the most recent pointer position when a fast set swipe ends", () => {
+    const gym = read("./gym-surface.tsx");
+    expect(gym).toContain("offset: number;");
+    expect(gym).toContain("offset: 0,");
+    expect(gym).toContain("swipe.offset = offset;");
+    expect(gym).toContain("const offset = swipe.offset;");
+    expect(gym).not.toContain("const offset = swipeOffsets[swipe.setId] ?? 0;");
+    expect(gym).toContain('if (event.type !== "pointercancel")');
+  });
 });
