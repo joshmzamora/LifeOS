@@ -51,6 +51,16 @@ self.addEventListener("fetch", (event) => {
 
     try {
       const response = await fetch(event.request);
+      // A reachable origin can still be temporarily unavailable. Keep the installed
+      // app usable from its cached shell, but never hide deliberate 4xx responses.
+      if (event.request.mode === "navigate" && (
+        response.status === 500 ||
+        (response.status >= 502 && response.status <= 504) ||
+        (response.status >= 520 && response.status <= 524)
+      )) {
+        const cached = await caches.match(event.request) || await caches.match("/");
+        if (cached) return cached;
+      }
       if (response.ok && (immutableAsset || event.request.mode === "navigate" || APP_SHELL.includes(url.pathname))) {
         const copy = response.clone();
         // Saving a response must not block its delivery to the page.

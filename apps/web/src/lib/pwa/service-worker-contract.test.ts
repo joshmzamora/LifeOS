@@ -6,6 +6,46 @@ function readServiceWorker(): string {
   return readSource(import.meta.url, "../../../public/sw.js");
 }
 
+async function simulateNavigationResponse(status: number, mode: "navigate" | "cors", hasCachedShell = true) {
+  type FetchEvent = {
+    request: Request;
+    respondWith(response: Promise<Response>): void;
+    waitUntil(work: Promise<unknown>): void;
+  };
+  let onFetch: ((event: FetchEvent) => void) | undefined;
+  let responsePromise: Promise<Response> | undefined;
+  const request = { url: "https://lifeos.example/calendar", method: "GET", mode } as Request;
+  const lookups: Array<Request | string> = [];
+  const originResponse = new Response("origin unavailable", { status });
+  const cachedShell = new Response("cached LifeOS shell", { status: 200 });
+
+  runInNewContext(readServiceWorker(), {
+    self: {
+      location: { origin: "https://lifeos.example" },
+      addEventListener: (name: string, callback: (event: FetchEvent) => void) => {
+        if (name === "fetch") onFetch = callback;
+      },
+    },
+    URL,
+    fetch: async () => originResponse,
+    caches: {
+      match: async (key: Request | string) => {
+        lookups.push(key);
+        return key === "/" && hasCachedShell ? cachedShell : undefined;
+      },
+      open: async () => ({ put: async () => undefined }),
+    },
+  });
+  if (!onFetch) throw new Error("Service worker fetch handler not registered");
+  onFetch({
+    request,
+    respondWith: (response) => { responsePromise = response; },
+    waitUntil: () => undefined,
+  });
+  if (!responsePromise) throw new Error("Service worker did not handle request");
+  return { response: await responsePromise, lookups, request };
+}
+
 describe("service worker offline fallback", () => {
   it("retires only LifeOS shell caches, preserving unrelated origin caches", async () => {
     let onActivate: ((event: { waitUntil(work: Promise<unknown>): void }) => void) | undefined;
@@ -33,6 +73,32 @@ describe("service worker offline fallback", () => {
     await activation;
 
     expect(deleted).toEqual(["lifeos-shell-v29"]);
+  });
+
+  it.each([500, 502, 503, 504, 520, 521, 522, 523, 524])(
+    "falls back to the cached shell for a temporary HTTP %i navigation failure",
+    async (status) => {
+      const { response, lookups, request } = await simulateNavigationResponse(status, "navigate");
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("cached LifeOS shell");
+      expect(lookups).toEqual([request, "/"]);
+    },
+  );
+
+  it("does not hide deliberate 4xx failures or non-navigation errors", async () => {
+    const rejected = await simulateNavigationResponse(404, "navigate");
+    expect(rejected.response.status).toBe(404);
+    expect(rejected.lookups).toEqual([]);
+
+    const asset = await simulateNavigationResponse(503, "cors");
+    expect(asset.response.status).toBe(503);
+    expect(asset.lookups).toEqual([]);
+  });
+
+  it("returns the actual server error when no cached shell is available", async () => {
+    const { response, lookups, request } = await simulateNavigationResponse(503, "navigate", false);
+    expect(response.status).toBe(503);
+    expect(lookups).toEqual([request, "/"]);
   });
 
   it("uses the cached app shell only for navigation requests", () => {

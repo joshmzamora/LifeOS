@@ -47,7 +47,7 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 
 ## PWA, caching and retired push cleanup
 
-`public/sw.js` owns shell/cache fetch handling. `components/service-worker-registrar.tsx` unsubscribes legacy browser push subscriptions and dismisses old notices. `components/mobile-pwa-launch-screen.tsx` controls temporary startup presentation. The Durable Object alarm hook only deletes alarms left by older deployments. Notification coordination/client/action/delivery modules and the browser notification API route have been removed.
+`public/sw.js` owns shell/cache fetch handling. Network-first page navigations fall back to a cached page or app shell when the origin returns temporary HTTP 500, 502–504 or Cloudflare 520–524 errors, as well as when the network request throws; deliberate 4xx responses and non-navigation requests retain their original behavior. Without a cached shell, the server error is returned unchanged. `components/service-worker-registrar.tsx` unsubscribes legacy browser push subscriptions and dismisses old notices. `components/mobile-pwa-launch-screen.tsx` controls temporary startup presentation. The Durable Object alarm hook only deletes alarms left by older deployments. Notification coordination/client/action/delivery modules and the browser notification API route have been removed.
 
 ## Common failure diagnosis
 
