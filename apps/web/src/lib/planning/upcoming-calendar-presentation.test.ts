@@ -67,11 +67,45 @@ describe("Upcoming calendar presentation", () => {
       }));
   });
 
-  it("maps time ranges onto the visible calendar grid", () => {
-    expect(upcomingRangePosition(
-      "2026-10-12T08:00:00-05:00",
-      "2026-10-12T09:00:00-05:00",
-      60,
-    )).toEqual({ top: 60, height: 60 });
+  it("maps time ranges using the viewer's local clock", () => {
+    const start = new Date(2026, 9, 12, 8);
+    const end = new Date(2026, 9, 12, 9);
+    expect(upcomingRangePosition(start.toISOString(), end.toISOString(), 60))
+      .toEqual({ top: 60, height: 60 });
+  });
+
+  it("positions UTC timestamps at Dallas wall time across daylight saving changes", () => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = "America/Chicago";
+    try {
+      expect(upcomingRangePosition(
+        "2026-07-01T14:00:00.000Z",
+        "2026-07-01T15:00:00.000Z",
+        60,
+      )).toEqual({ top: 120, height: 60 });
+      expect(upcomingRangePosition(
+        "2026-01-07T15:00:00.000Z",
+        "2026-01-07T16:00:00.000Z",
+        60,
+      )).toEqual({ top: 120, height: 60 });
+    } finally {
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    }
+  });
+
+  it("clips overnight events at the end of the local day", () => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = "America/Chicago";
+    try {
+      expect(upcomingRangePosition(
+        "2026-07-01T03:30:00.000Z",
+        "2026-07-01T05:30:00.000Z",
+        60,
+      )).toEqual({ top: 930, height: 30 });
+    } finally {
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    }
   });
 });

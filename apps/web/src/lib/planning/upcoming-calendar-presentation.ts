@@ -96,20 +96,22 @@ export function upcomingConflictTime(startValue: string, endValue: string): stri
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
-function sourceLocalMinutes(value: string): number {
-  const match = value.match(/T(\d{2}):(\d{2})/);
-  if (match) return Number(match[1]) * 60 + Number(match[2]);
-  const date = new Date(value);
-  return date.getHours() * 60 + date.getMinutes();
-}
-
 export function upcomingRangePosition(
   startValue: string,
   endValue: string,
   hourHeight: number,
 ): { top: number; height: number } {
-  const startMinutes = sourceLocalMinutes(startValue);
-  const endMinutes = sourceLocalMinutes(endValue);
+  // Event sources can serialize local times as UTC. Position them using the
+  // viewer's local clock, just like the labels rendered in the week grid.
+  const start = new Date(startValue);
+  const end = new Date(endValue);
+  const startMinutes = start.getHours() * 60 + start.getMinutes();
+  // Preserve the next-day boundary when a late event crosses midnight.
+  const localDayOffset = (
+    Date.UTC(end.getFullYear(), end.getMonth(), end.getDate())
+    - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
+  ) / 86_400_000;
+  const endMinutes = localDayOffset * 24 * 60 + end.getHours() * 60 + end.getMinutes();
   const visibleStart = UPCOMING_START_HOUR * 60;
   const visibleEnd = UPCOMING_END_HOUR * 60;
   const clippedStart = Math.max(visibleStart, Math.min(visibleEnd, startMinutes));
