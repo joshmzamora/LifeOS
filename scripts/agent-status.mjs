@@ -38,7 +38,8 @@ export function sourceOwner(path) {
   if (/^apps\/web\/src\/(?:components\/(?:simple-todo|todo-)|lib\/todos\/|lib\/hooks\/use-shared-todos)/.test(path)) return "todo";
   if (/^apps\/web\/src\/(?:components\/(?:navigation|lifeos-navigation|lifeos-app)|lib\/hooks\/use-app-navigation)/.test(path)) return "navigation";
   if (/^apps\/web\/src\/(?:components\/utd-|lib\/integrations\/utd\/)/.test(path)) return "utd";
-  if (/^apps\/web\/src\/components\/(?:week-|upcoming-|mobile-calendar)/.test(path)) return "calendar";
+  if (/^apps\/web\/src\/components\/(?:calendar-|week-|upcoming-|mobile-calendar)/.test(path) ||
+      /^apps\/web\/src\/lib\/(?:dates\/|planning\/|integrations\/calendar-feed\/|hooks\/use-(?:calendar-|lifeos-calendar))/.test(path)) return "calendar";
   return null;
 }
 
