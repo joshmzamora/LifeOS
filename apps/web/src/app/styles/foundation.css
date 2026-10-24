@@ -3759,7 +3759,20 @@ body .workspace button[data-category] { border-left: 3px solid var(--category-co
 }
 body dialog.lifeos-modal-sheet { position: fixed !important; inset: 0 !important; display: block; width: min(560px, calc(100% - 32px)) !important; min-height: 0 !important; height: fit-content !important; max-height: calc(100dvh - 32px) !important; margin: auto !important; padding: 20px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--surface); transform: none !important; }
 body dialog.lifeos-modal-sheet:not([open]) { display: none; }
-.lifeos-modal-sheet::backdrop { background: rgb(0 0 0 / .35); }
+/* Native modal entry uses opacity only: no layout shift or bottom navigation changes. */
+body dialog.lifeos-modal-sheet[open] { animation: lifeos-modal-enter 160ms ease-out both; }
+.lifeos-modal-sheet::backdrop { background: rgb(0 0 0 / .35); animation: lifeos-modal-backdrop-enter 160ms ease-out both; }
+@keyframes lifeos-modal-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes lifeos-modal-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body dialog.lifeos-modal-sheet[open], .lifeos-modal-sheet::backdrop { animation: none; }
+}
 /* Section changes reveal retained content directly, without fade-in flashes. */
 body .workspace :is(.view, .utd-campus-content, .rcw-panel, .utd-hours-panel, .dhw-panel) { animation: none !important; }
 
