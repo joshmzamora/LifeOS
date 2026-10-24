@@ -81,15 +81,32 @@ function moveSelectedDay(root: HTMLElement, direction: -1 | 1): void {
   }
 
   const label = direction > 0 ? "Next week" : "Previous week";
-  root.querySelector<HTMLButtonElement>(`header button[aria-label="${label}"]`)?.click();
-  vibrate(7);
+  const navigation = root.querySelector<HTMLButtonElement>(`header button[aria-label="${label}"]`);
+  const previousFirstDay = tabs[0]?.dataset.calendarDate;
+  if (!navigation || !previousFirstDay) return;
 
+  // Wait for the new week's day strip instead of guessing when React will
+  // finish rendering. A fixed delay can select the old week's edge day.
   const targetIndex = direction > 0 ? 0 : 6;
-  window.setTimeout(() => {
-    const freshRoot = weekRoot();
-    const freshTabs = freshRoot ? dayTabs(freshRoot) : [];
-    freshTabs[targetIndex]?.click();
-  }, 60);
+  let timeoutId: number | undefined;
+  const observer = new MutationObserver(() => {
+    if (!root.isConnected) {
+      finish();
+      return;
+    }
+    const updatedTabs = dayTabs(root);
+    if (updatedTabs.length !== 7 || updatedTabs[0]?.dataset.calendarDate === previousFirstDay) return;
+    finish();
+    updatedTabs[targetIndex]?.click();
+  });
+  function finish() {
+    observer.disconnect();
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+  }
+  observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-calendar-date"] });
+  timeoutId = window.setTimeout(finish, 2000);
+  navigation.click();
+  vibrate(7);
 }
 
 function autoScrollMobileCompare(panel: HTMLElement): void {
