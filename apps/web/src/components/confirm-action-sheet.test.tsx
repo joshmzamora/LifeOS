@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmActionSheet } from "./confirm-action-sheet";
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("confirmation dialog keyboard isolation", () => {
+  it("closes the confirmation without forwarding Escape to an underlying editor", async () => {
+    const onCancel = vi.fn();
+    const underlyingEscape = vi.fn();
+    window.addEventListener("keydown", underlyingEscape);
+    try {
+      await act(async () => root.render(createElement(ConfirmActionSheet, {
+        open: true,
+        title: "Delete event?",
+        message: "This cannot be undone.",
+        onConfirm: vi.fn(),
+        onCancel,
+      })));
+      const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]');
+      expect(dialog).not.toBeNull();
+
+      const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      await act(async () => dialog!.dispatchEvent(escape));
+
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(escape.defaultPrevented).toBe(true);
+      expect(underlyingEscape).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", underlyingEscape);
+    }
+  });
+
+  it("keeps a pending confirmation open and prevents Escape from reaching the page", async () => {
+    const onCancel = vi.fn();
+    const underlyingEscape = vi.fn();
+    window.addEventListener("keydown", underlyingEscape);
+    try {
+      await act(async () => root.render(createElement(ConfirmActionSheet, {
+        open: true,
+        pending: true,
+        title: "Deleting event",
+        message: "Please wait.",
+        onConfirm: vi.fn(),
+        onCancel,
+      })));
+      const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]');
+      expect(dialog).not.toBeNull();
+
+      const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      await act(async () => dialog!.dispatchEvent(escape));
+
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(escape.defaultPrevented).toBe(true);
+      expect(underlyingEscape).not.toHaveBeenCalled();
+      expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    } finally {
+      window.removeEventListener("keydown", underlyingEscape);
+    }
+  });
+});

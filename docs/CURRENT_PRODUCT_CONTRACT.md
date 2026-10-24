@@ -103,6 +103,7 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 ## Native modal motion
 
 - Native `ModalSheet` dialogs fade in over 160ms, including their backdrop, on mobile and desktop. Entry is opacity-only: no translate/scale, page shift, or change to bottom navigation. Reduced-motion preferences disable both animations; Escape, focus containment and restoration remain native.
+- Destructive confirmation sheets consume Escape before it can close the event/task editor or other page beneath them. Escape cancels an idle confirmation only; while an action is pending it cannot dismiss the confirmation or the underlying editor.
 
 ## Design quality checks for every UI PR
 
