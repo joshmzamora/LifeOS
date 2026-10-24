@@ -26,7 +26,7 @@ function selectedCalendarDate(root: HTMLElement): Date {
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('section[aria-label="Week calendar"] button[class*="dayTab"]'));
   const selected = tabs.find((tab) => tab.dataset.selected === "true" || tab.getAttribute("aria-pressed") === "true") ?? tabs[0];
   const value = selected?.dataset.calendarDate;
-  if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return startOfDay(new Date());
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return startOfDay(new Date());
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   return toDateInputValue(date) === value ? date : startOfDay(new Date());
