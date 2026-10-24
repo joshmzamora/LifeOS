@@ -41,6 +41,18 @@ test("planned paths yield deterministic exact and shared-owner review matches", 
     exact: ["apps/web/src/components/gym-surface.tsx"],
     related: ["apps/web/src/components/gym-history-view.tsx"],
   });
+  assert.equal(sourceOwner("apps/web/src/components/calendar-visibility-controls.tsx"), "calendar");
+  assert.equal(sourceOwner("apps/web/src/lib/planning/week-view-data.ts"), "calendar");
+  assert.equal(sourceOwner("apps/web/src/lib/dates/calendar.ts"), "calendar");
+  assert.equal(sourceOwner("apps/web/src/lib/integrations/calendar-feed/ics.ts"), "calendar");
+  assert.equal(sourceOwner("apps/web/src/lib/hooks/use-lifeos-calendar-session.ts"), "calendar");
+  assert.deepEqual(classifyOverlap(
+    ["apps/web/src/components/calendar-visibility-controls.tsx", "apps/web/src/lib/planning/week-view-data.ts", "apps/web/src/components/navigation.tsx"],
+    ["apps/web/src/lib/dates/calendar.ts"],
+  ), {
+    exact: [],
+    related: ["apps/web/src/components/calendar-visibility-controls.tsx", "apps/web/src/lib/planning/week-view-data.ts"],
+  });
   assert.equal(sourceOwner("scripts/agent-status.mjs"), null);
 });
 
