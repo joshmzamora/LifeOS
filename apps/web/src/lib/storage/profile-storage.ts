@@ -10,6 +10,10 @@ const PREFIX = PROFILE_STORAGE_PREFIX;
 function identityKey(key: string): boolean {
   return key === PERSONAL_PROFILE_STORAGE_KEY || key === "lifeos.workspace" || key.startsWith("lifeos.profile-workspace.");
 }
+function legacyLifeOSKey(key: string): boolean {
+  // Only LifeOS-owned unscoped keys belong to Josh; never adopt another app's storage.
+  return key.startsWith("lifeos.") && !key.startsWith(PREFIX) && !identityKey(key);
+}
 
 /** An explicit storage adapter; never patches the browser's Storage API.
  * Legacy unscoped state belongs to Josh. Other profiles start independently.
@@ -23,7 +27,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
       const key = storage.key(index);
       if (!key || identityKey(key)) continue;
       if (key.startsWith(prefix)) result.add(key.slice(prefix.length));
-      else if (profileId === "josh" && !key.startsWith(PREFIX)) result.add(key);
+      else if (profileId === "josh" && legacyLifeOSKey(key)) result.add(key);
     }
     return [...result];
   };
@@ -34,7 +38,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
       // Keep an already mounted page on its original profile until reload.
       if (key === PERSONAL_PROFILE_STORAGE_KEY) return profileId;
       const value = storage.getItem(physicalKey(key));
-      if (value !== null || identityKey(key) || profileId !== "josh") return value;
+      if (value !== null || profileId !== "josh" || !legacyLifeOSKey(key)) return value;
       const legacy = storage.getItem(key);
       if (legacy !== null) {
         try {
@@ -47,7 +51,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
     setItem(key, value) { storage.setItem(physicalKey(key), value); },
     removeItem(key) {
       storage.removeItem(physicalKey(key));
-      if (profileId === "josh" && !identityKey(key)) storage.removeItem(key);
+      if (profileId === "josh" && legacyLifeOSKey(key)) storage.removeItem(key);
     },
     clear() { for (const key of keys()) this.removeItem(key); },
   };
