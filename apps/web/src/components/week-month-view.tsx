@@ -2,7 +2,7 @@
 
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { Plus } from "lucide-react";
-import { formatTime, isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
+import { formatTime, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import { isAllDayLike } from "@/lib/planning/week-calendar-layout";
 import { calendarCategory, type CalendarEventEntry, type WeekEntry } from "@/lib/planning/week-view-data";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -81,11 +81,27 @@ export function WeekMonthView({
               <button
                 type="button"
                 className={styles.monthDayNumber}
+                data-month-date={toDateInputValue(day)}
                 aria-label={`Select ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}, ${items.length} item${items.length === 1 ? "" : "s"}`}
                 aria-pressed={selected}
                 onClick={() => {
                   onSelectDate(day);
                   if (outsideMonth) onChangeAnchor(day);
+                }}
+                onKeyDown={(event) => {
+                  // Focus moves around the month grid; only activation selects a day.
+                  const nextIndex = event.key === "ArrowRight" ? index + 1
+                    : event.key === "ArrowLeft" ? index - 1
+                    : event.key === "ArrowDown" ? index + 7
+                    : event.key === "ArrowUp" ? index - 7
+                    : event.key === "Home" ? 0
+                    : event.key === "End" ? monthDays.length - 1
+                    : null;
+                  if (nextIndex === null) return;
+                  event.preventDefault();
+                  if (nextIndex < 0 || nextIndex >= monthDays.length) return;
+                  event.currentTarget.parentElement?.parentElement
+                    ?.querySelectorAll<HTMLButtonElement>("button[data-month-date]")[nextIndex]?.focus();
                 }}
               >
                 <span>{day.getDate()}</span>

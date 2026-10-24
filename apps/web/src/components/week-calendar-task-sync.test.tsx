@@ -5,8 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
-import { getWeekDays } from "@/lib/dates/calendar";
+import { addDays, getWeekDays } from "@/lib/dates/calendar";
 import { WeekCalendarRails } from "./week-calendar-rails";
+import { WeekMonthView } from "./week-month-view";
 import { WeekView } from "./week-view";
 
 const CREATED_AT = "2026-09-14T12:00:00.000Z";
@@ -158,6 +159,75 @@ describe("My Calendar week day strip keyboard navigation", () => {
 
       act(() => tabs[6].click());
       expect(onSelectDay).toHaveBeenCalledExactlyOnceWith(6);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("My Calendar month grid keyboard navigation", () => {
+  it("moves focus by day and week without selecting or opening anything until activation", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const monthStart = new Date(2026, 10, 1, 12);
+    const monthDays = Array.from({ length: 35 }, (_, index) => addDays(new Date(2026, 9, 26, 12), index));
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const onSelectDate = vi.fn();
+    const onChangeAnchor = vi.fn();
+    const onAddDate = vi.fn();
+
+    try {
+      act(() => root.render(createElement(WeekMonthView, {
+        monthStart,
+        monthDays,
+        entriesByDay: monthDays.map(() => []),
+        dueTasksByDay: monthDays.map(() => []),
+        selectedDay: monthDays[9],
+        now: monthDays[9],
+        timeFormat: DEFAULT_PREFERENCES.timeFormat,
+        onSelectDate,
+        onChangeAnchor,
+        onAddDate,
+        onPreviewEvent: vi.fn(),
+        onOpenWeek: vi.fn(),
+      })));
+      const dates = Array.from(host.querySelectorAll<HTMLButtonElement>("button[data-month-date]"));
+      expect(dates).toHaveLength(35);
+      const press = (key: string) => act(() => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", {
+          key, bubbles: true, cancelable: true,
+        }));
+      });
+
+      dates[9].focus();
+      press("ArrowRight");
+      expect(document.activeElement).toBe(dates[10]);
+      press("ArrowLeft");
+      expect(document.activeElement).toBe(dates[9]);
+      press("ArrowDown");
+      expect(document.activeElement).toBe(dates[16]);
+      press("ArrowUp");
+      expect(document.activeElement).toBe(dates[9]);
+      press("Home");
+      expect(document.activeElement).toBe(dates[0]);
+      press("ArrowUp");
+      expect(document.activeElement).toBe(dates[0]);
+      press("End");
+      expect(document.activeElement).toBe(dates[34]);
+      press("ArrowRight");
+      expect(document.activeElement).toBe(dates[34]);
+      expect(onSelectDate).not.toHaveBeenCalled();
+      expect(onChangeAnchor).not.toHaveBeenCalled();
+      expect(onAddDate).not.toHaveBeenCalled();
+
+      act(() => dates[9].click());
+      expect(onSelectDate).toHaveBeenCalledExactlyOnceWith(monthDays[9]);
+      expect(onChangeAnchor).not.toHaveBeenCalled();
+      act(() => dates[0].click());
+      expect(onChangeAnchor).toHaveBeenCalledExactlyOnceWith(monthDays[0]);
     } finally {
       act(() => root.unmount());
       host.remove();
