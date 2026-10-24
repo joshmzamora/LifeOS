@@ -2,6 +2,7 @@
 
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { Plus } from "lucide-react";
+import { useRef } from "react";
 import { formatTime, isSameLocalDay, localDayTimestamp, toDateInputValue } from "@/lib/dates/calendar";
 import { isAllDayLike } from "@/lib/planning/week-calendar-layout";
 import { calendarCategory, type CalendarEventEntry, type WeekEntry } from "@/lib/planning/week-view-data";
@@ -22,7 +23,6 @@ interface WeekMonthViewProps {
   onAddDate(date: Date): void;
   onPreviewEvent(entry: CalendarEventEntry, element?: HTMLElement): void;
   onEditTask?(id: string): void;
-  onOpenWeek(date: Date): void;
 }
 
 type MonthDayItem =
@@ -50,8 +50,24 @@ export function WeekMonthView({
   onAddDate,
   onPreviewEvent,
   onEditTask,
-  onOpenWeek,
 }: WeekMonthViewProps) {
+  const selectedDayScheduleRef = useRef<HTMLElement>(null);
+
+  function revealAllDayItems(day: Date, outsideMonth: boolean): void {
+    onSelectDate(day);
+    if (outsideMonth) onChangeAnchor(day);
+    // Wait for the selected-day schedule to reflect the new date before focusing it.
+    window.requestAnimationFrame(() => {
+      const schedule = selectedDayScheduleRef.current;
+      if (!schedule) return;
+      schedule.focus({ preventScroll: true });
+      schedule.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+  }
+
   const activeDate = selectedDate ?? selectedDay;
   const activeIndex = monthDays.findIndex((day) => isSameLocalDay(day, activeDate));
   const activeEntries = activeIndex >= 0 ? entriesByDay[activeIndex] ?? [] : [];
@@ -153,10 +169,8 @@ export function WeekMonthView({
                   <button
                     type="button"
                     className={styles.monthMore}
-                    onClick={() => {
-                      onSelectDate(day);
-                      onOpenWeek(day);
-                    }}
+                    aria-label={`Show all ${items.length} items for ${day.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}
+                    onClick={() => revealAllDayItems(day, outsideMonth)}
                   >
                     +{hiddenCount} more
                   </button>
@@ -170,7 +184,7 @@ export function WeekMonthView({
           );
         })}
       </div>
-      <section className="lifeos-month-selected-day" aria-label={`Schedule for ${activeDate.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}>
+      <section ref={selectedDayScheduleRef} tabIndex={-1} className="lifeos-month-selected-day" aria-label={`Schedule for ${activeDate.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}`}>
         <header>
           <h2>{activeDate.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}</h2>
           <span>{activeCount} item{activeCount === 1 ? "" : "s"}</span>
