@@ -247,6 +247,7 @@ export function UpcomingCalendarView({
       ) : displayMode === "week" ? (
         <UpcomingWeekGrid
           days={days}
+          focusedDate={anchorDate}
           allDayByDay={allDayByDay}
           timedByDay={timedByDay}
           agendaByDay={agendaByDay}
