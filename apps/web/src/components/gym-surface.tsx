@@ -341,29 +341,29 @@ export function GymSurface({
   };
 
   const completeSet = (exerciseId: string, setId: string, setIndex: number) => {
-    if (!active) return;
+    if (!active) return false;
     const exerciseIndex = active.exercises.findIndex((item) => item.id === exerciseId);
     const exercise = active.exercises[exerciseIndex];
     const currentSet = exercise?.sets.find((set) => set.id === setId);
-    if (!exercise || !currentSet) return;
+    if (!exercise || !currentSet) return false;
 
     if (currentSet.completed) {
       updateSet(exerciseId, setId, { completed: false });
       playHaptic("confirm");
-      return;
+      return false;
     }
 
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
     const isCardio = isCardioExerciseDefinition(library.find((item) => item.id === exercise.exerciseId) ?? { id: exercise.exerciseId, name: exercise.name, muscle: "Other", equipment: "Other" });
     if (isCardio && (!currentSet.cardio?.durationSeconds || currentSet.cardio.durationSeconds <= 0)) {
       setSessionWarning("Enter a duration for the cardio interval before completing it.");
-      return;
+      return false;
     }
     const resolvedWeight = currentSet.weight ?? previous?.weight ?? null;
     const resolvedReps = currentSet.reps ?? previous?.reps ?? null;
     if (!isCardio && (!resolvedReps || resolvedReps <= 0)) {
       setSessionWarning("Enter reps before completing this set.");
-      return;
+      return false;
     }
     const message = historicalPr(exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
 
@@ -384,6 +384,7 @@ export function GymSurface({
     refreshClock();
     if (message) setPrToast(message);
     playHaptic(message ? "celebration" : "success");
+    return true;
   };
 
   const addSet = (exerciseId: string) => {
@@ -577,7 +578,8 @@ export function GymSurface({
       inputRefs.current[`${setId}-reps`]?.focus();
       return;
     }
-    completeSet(exerciseId, setId, setIndex);
+    // Keep focus on the invalid set so the user can correct it before advancing.
+    if (!completeSet(exerciseId, setId, setIndex)) return;
     const exercise = active?.exercises.find((item) => item.id === exerciseId);
     const next = exercise?.sets[setIndex + 1];
     if (next) window.setTimeout(() => inputRefs.current[`${next.id}-weight`]?.focus(), 0);
