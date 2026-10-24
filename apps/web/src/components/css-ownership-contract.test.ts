@@ -102,6 +102,27 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(motion).not.toMatch(/transform|translate|scale|mobile-nav|navigation-simple|sidebar/);
   });
 
+  it("keeps To Do checkbox motion subtle, content-scoped and reduced-motion-safe", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* To Do completion feedback stays inside checklist controls, never primary navigation. */");
+    const end = css.indexOf(".todo-task-copy {", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain(".simple-todo-view_view .simple-todo-view_check::before");
+    expect(motion).toContain("transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 100ms ease-out;");
+    expect(motion).toContain(".simple-todo-view_view .simple-todo-view_check:active::before");
+    expect(motion).toContain("transform: scale(.9);");
+    expect(motion).toContain(".simple-todo-view_view .simple-todo-view_itemText");
+    expect(motion).toContain("transition: color 140ms ease-out;");
+    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
+    expect(motion).not.toMatch(/(?:width|height|margin|padding|position):/);
+    const taskList = read("./simple-todo-task-list.tsx");
+    expect(taskList).toContain("data-done={task.completed}");
+    expect(taskList).toContain('data-lifeos-task-toggle="true"');
+  });
+
   it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
     const css = read("../app/lifeos.css");
     const gym = read("./gym-surface.tsx");
