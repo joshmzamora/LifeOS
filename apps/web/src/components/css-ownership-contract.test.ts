@@ -123,6 +123,25 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(taskList).toContain('data-lifeos-task-toggle="true"');
   });
 
+  it("limits Settings appearance choice motion to users who allow it", () => {
+    const css = read("../app/lifeos.css");
+    const sectionStart = css.indexOf("/* ===== appearance-preference component layout and states ===== */");
+    const motionStart = css.indexOf("/* Appearance choice feedback stays local; reduced-motion selections are immediate. */", sectionStart);
+    const motionEnd = css.indexOf(".appearance-preference_icon {", motionStart);
+    expect(sectionStart).toBeGreaterThanOrEqual(0);
+    expect(motionStart).toBeGreaterThan(sectionStart);
+    expect(motionEnd).toBeGreaterThan(motionStart);
+    const idle = css.slice(sectionStart, motionStart);
+    const motion = css.slice(motionStart, motionEnd);
+    expect(idle).not.toMatch(/transition:|transform:/);
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain("transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out, transform 100ms ease-out;");
+    expect(motion).toContain(".appearance-preference_grid button:active");
+    expect(motion).toContain("transform: scale(.98);");
+    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
+    expect(motion).not.toMatch(/(?:width|height|margin|padding|position):/);
+  });
+
   it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
     const css = read("../app/lifeos.css");
     const gym = read("./gym-surface.tsx");

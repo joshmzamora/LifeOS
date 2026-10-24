@@ -193,16 +193,11 @@ body .workspace .lifeos-action:not(:disabled):active {
   background: transparent;
   color: var(--ink-soft);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, transform 100ms ease, box-shadow 120ms ease;
 }
 
 .appearance-preference_grid button:hover {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
-}
-
-.appearance-preference_grid button:active {
-  transform: scale(.98);
 }
 
 .appearance-preference_grid button:focus-visible {
@@ -214,6 +209,17 @@ body .workspace .lifeos-action:not(:disabled):active {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+/* Appearance choice feedback stays local; reduced-motion selections are immediate. */
+@media (prefers-reduced-motion: no-preference) {
+  .appearance-preference_grid button {
+    transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out, transform 100ms ease-out;
+  }
+
+  .appearance-preference_grid button:active {
+    transform: scale(.98);
+  }
 }
 
 .appearance-preference_icon {
