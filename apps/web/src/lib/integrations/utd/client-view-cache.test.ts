@@ -39,6 +39,38 @@ describe("LifeOS client view cache", () => {
     expect(readClientViewSnapshot(key, 24 * 60 * 60_000)).toEqual({ stale: true });
   });
 
+  it("rejects future-dated snapshots so clock corrections cannot freeze stale data", () => {
+    const key = `future-${Date.now()}`;
+    const values = new Map<string, string>([
+      ["lifeos.personal-profile.v1", "josh"],
+      [`lifeos.profile-state.josh.v1:lifeos.view-cache.v1:${key}`, JSON.stringify({
+        savedAt: Date.now() + 60 * 60_000,
+        value: { status: "old" },
+      })],
+    ]);
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (name: string) => values.get(name) ?? null },
+    });
+
+    expect(readClientViewSnapshot(key, 5 * 60_000)).toBeNull();
+  });
+
+  it("uses a newer persisted snapshot when this tab's memory copy has expired", () => {
+    const key = `other-tab-${Date.now()}`;
+    const storageKey = `lifeos.profile-state.josh.v1:lifeos.view-cache.v1:${key}`;
+    const values = new Map<string, string>([
+      ["lifeos.personal-profile.v1", "josh"],
+      [storageKey, JSON.stringify({ savedAt: Date.now() - 5_000, value: { status: "old" } })],
+    ]);
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (name: string) => values.get(name) ?? null },
+    });
+
+    expect(readClientViewSnapshot(key, 10_000)).toEqual({ status: "old" });
+    values.set(storageKey, JSON.stringify({ savedAt: Date.now(), value: { status: "new" } }));
+    expect(readClientViewSnapshot(key, 1_000)).toEqual({ status: "new" });
+  });
+
   it("treats denied browser storage reads as a cache miss", () => {
     const key = `denied-${Date.now()}`;
     vi.stubGlobal("window", {
