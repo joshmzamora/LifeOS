@@ -88,7 +88,9 @@ export function readFormDraft(key: string): FormDraft | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const result: FormDraft = {};
+    // Draft field names can be arbitrary; a null prototype prevents special names
+    // such as __proto__ or toString from corrupting recovered values.
+    const result: FormDraft = Object.create(null);
     for (const [name, value] of Object.entries(parsed)) {
       if (typeof value === "string") result[name] = value;
       else if (Array.isArray(value) && value.every((item) => typeof item === "string")) result[name] = value;
@@ -121,7 +123,7 @@ export function clearFormDraft(key: string): void {
 }
 
 export function formDraftFromData(data: FormData): FormDraft {
-  const draft: FormDraft = {};
+  const draft: FormDraft = Object.create(null);
   for (const [name, value] of data.entries()) {
     if (typeof value !== "string") continue;
     const existing = draft[name];
@@ -146,5 +148,5 @@ export function draftStrings(draft: FormDraft | null, name: string, fallback: st
 
 export function draftHas(draft: FormDraft | null, name: string, fallback: boolean): boolean {
   if (!draft) return fallback;
-  return draft[name] !== undefined;
+  return Object.hasOwn(draft, name);
 }

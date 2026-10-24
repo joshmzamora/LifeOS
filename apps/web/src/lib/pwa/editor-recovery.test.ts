@@ -41,6 +41,20 @@ describe("standalone editor recovery helpers", () => {
     expect(draftStrings(draft, "title", [])).toEqual(["Recovered task"]);
   });
 
+  it("safely preserves fields named like inherited object properties", () => {
+    const data = new FormData();
+    data.append("toString", "first");
+    data.append("toString", "second");
+    data.append("__proto__", "saved");
+    const draft = formDraftFromData(data);
+
+    expect(Object.getPrototypeOf(draft)).toBeNull();
+    expect(draft["toString"]).toEqual(["first", "second"]);
+    expect(draft["__proto__"]).toBe("saved");
+    expect(draftHas({ title: "Draft" }, "toString", false)).toBe(false);
+    expect(draftHas(draft, "__proto__", false)).toBe(true);
+  });
+
   it("scopes draft keys by editor kind and entity", () => {
     expect(itemDraftStorageKey("event")).toBe("lifeos.item-draft.v1:event:new");
     expect(itemDraftStorageKey("task", "task-42")).toBe("lifeos.item-draft.v1:task:task-42");
