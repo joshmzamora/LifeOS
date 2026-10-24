@@ -49,4 +49,17 @@ describe("mobile Gym accessibility", () => {
     expect(gym).not.toContain("const offset = swipeOffsets[swipe.setId] ?? 0;");
     expect(gym).toContain('if (event.type !== "pointercancel")');
   });
+
+  it("does not jump to the next mobile set when Enter fails completion validation", () => {
+    const gym = read("./gym-surface.tsx");
+    const completion = gym.slice(gym.indexOf("  const completeSet = ("), gym.indexOf("  const addSet ="));
+    const keyboard = gym.slice(gym.indexOf("  const onSetInputKey = ("), gym.indexOf("  const openExercisePicker ="));
+
+    expect(completion).toContain('setSessionWarning("Enter reps before completing this set.");\\n      return false;'.replace("\\n", "\n"));
+    expect(completion).toContain('setSessionWarning("Enter a duration for the cardio interval before completing it.");\\n      return false;'.replace("\\n", "\n"));
+    expect(completion).toContain('playHaptic(message ? "celebration" : "success");\\n    return true;'.replace("\\n", "\n"));
+    expect(keyboard).toContain("if (!completeSet(exerciseId, setId, setIndex)) return;");
+    expect(keyboard.indexOf("if (!completeSet(")).toBeLessThan(keyboard.indexOf("const next = exercise?.sets[setIndex + 1];"));
+  });
+
 });
