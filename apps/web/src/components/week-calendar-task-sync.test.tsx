@@ -1,8 +1,12 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
+import { getWeekDays } from "@/lib/dates/calendar";
+import { WeekCalendarRails } from "./week-calendar-rails";
 import { WeekView } from "./week-view";
 
 const CREATED_AT = "2026-09-14T12:00:00.000Z";
@@ -97,5 +101,67 @@ describe("Calendar and To Do integration", () => {
     expect(markup.match(/Submit lab report/g)?.length).toBeGreaterThanOrEqual(2);
     expect(markup).toContain("Planned");
     vi.useRealTimers();
+  });
+});
+
+describe("My Calendar week day strip keyboard navigation", () => {
+  it("moves focus with arrow and boundary keys without selecting until activation", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const days = getWeekDays(new Date(2026, 9, 14, 12), 1);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const onSelectDay = vi.fn();
+
+    try {
+      act(() => root.render(createElement(WeekCalendarRails, {
+        days,
+        now: new Date(2026, 9, 14, 12),
+        selectedDayIndex: 2,
+        focusedDayIndex: null,
+        desktopCalendarLayout: true,
+        visibleEntriesByDay: days.map(() => []),
+        visibleDueTasksByDay: days.map(() => []),
+        classTasksByEntry: new Map(),
+        showAllDayRail: false,
+        expandedAllDayDay: null,
+        savingTaskId: null,
+        canToggleTask: false,
+        onWeekPointerDown: vi.fn(),
+        onWeekPointerUp: vi.fn(),
+        onWeekPointerCancel: vi.fn(),
+        onSelectDay,
+        onOpenEntry: vi.fn(),
+        onCompleteTask: vi.fn(async () => {}),
+        onToggleExpandedDay: vi.fn(),
+      })));
+      const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>("button[data-calendar-date]"));
+      expect(tabs).toHaveLength(7);
+      const press = (key: string) => act(() => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", {
+          key, bubbles: true, cancelable: true,
+        }));
+      });
+
+      tabs[3].focus();
+      press("ArrowRight");
+      expect(document.activeElement).toBe(tabs[4]);
+      press("ArrowLeft");
+      expect(document.activeElement).toBe(tabs[3]);
+      press("Home");
+      expect(document.activeElement).toBe(tabs[0]);
+      press("End");
+      expect(document.activeElement).toBe(tabs[6]);
+      press("ArrowRight");
+      expect(document.activeElement).toBe(tabs[6]);
+      expect(onSelectDay).not.toHaveBeenCalled();
+
+      act(() => tabs[6].click());
+      expect(onSelectDay).toHaveBeenCalledExactlyOnceWith(6);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
   });
 });
