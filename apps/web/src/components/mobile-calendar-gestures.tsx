@@ -88,7 +88,6 @@ function moveSelectedDay(root: HTMLElement, direction: -1 | 1): void {
   // Wait for the new week's day strip instead of guessing when React will
   // finish rendering. A fixed delay can select the old week's edge day.
   const targetIndex = direction > 0 ? 0 : 6;
-  let timeoutId: number | undefined;
   const observer = new MutationObserver(() => {
     if (!root.isConnected) {
       finish();
@@ -99,12 +98,12 @@ function moveSelectedDay(root: HTMLElement, direction: -1 | 1): void {
     finish();
     updatedTabs[targetIndex]?.click();
   });
+  const timeoutId = window.setTimeout(() => observer.disconnect(), 2000);
   function finish() {
     observer.disconnect();
-    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    window.clearTimeout(timeoutId);
   }
   observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-calendar-date"] });
-  timeoutId = window.setTimeout(finish, 2000);
   navigation.click();
   vibrate(7);
 }
