@@ -29,6 +29,23 @@ describe("mobile calendar second-pass polish", () => {
     expect(component).toContain("scrollIntoView");
   });
 
+  it("uses exact calendar dates and event timestamps for Next Up across year boundaries", () => {
+    const rails = read("./week-calendar-rails.tsx");
+    const timeline = read("./week-calendar-timeline.tsx");
+    const nextUp = read("./mobile-calendar-next-up.tsx");
+    expect(rails).toContain("data-calendar-date={toDateInputValue(day)}");
+    expect(timeline).toContain("data-calendar-start={entry.start.toISOString()}");
+    expect(timeline).toContain("data-calendar-end={entry.end.toISOString()}");
+    expect(timeline).toContain("data-calendar-time=");
+    expect(nextUp).toContain("selected?.dataset.calendarDate");
+    expect(nextUp).toContain("toDateInputValue(date) === value");
+    expect(nextUp).toContain("button.dataset.calendarStart");
+    expect(nextUp).toContain("button.dataset.calendarEnd");
+    expect(nextUp).not.toContain("profileSessionStorage");
+    expect(nextUp).not.toContain("const MONTHS");
+    expect(nextUp).not.toContain("parseClock");
+  });
+
   it("keeps Calendar view switching stable and exposes readable month details", () => {
     const toolbar = read("./week-view-toolbar.tsx");
     const month = read("./week-month-view.tsx");
