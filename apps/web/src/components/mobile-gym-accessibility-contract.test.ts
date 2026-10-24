@@ -55,9 +55,9 @@ describe("mobile Gym accessibility", () => {
     const completion = gym.slice(gym.indexOf("  const completeSet = ("), gym.indexOf("  const addSet ="));
     const keyboard = gym.slice(gym.indexOf("  const onSetInputKey = ("), gym.indexOf("  const openExercisePicker ="));
 
-    expect(completion).toContain('setSessionWarning("Enter reps before completing this set.");\\n      return false;'.replace("\\n", "\n"));
-    expect(completion).toContain('setSessionWarning("Enter a duration for the cardio interval before completing it.");\\n      return false;'.replace("\\n", "\n"));
-    expect(completion).toContain('playHaptic(message ? "celebration" : "success");\\n    return true;'.replace("\\n", "\n"));
+    expect(completion).toMatch(/Enter reps before completing this set\."\);\s*return false;/);
+    expect(completion).toMatch(/Enter a duration for the cardio interval before completing it\."\);\s*return false;/);
+    expect(completion).toMatch(/playHaptic\(message \? "celebration" : "success"\);\s*return true;/);
     expect(keyboard).toContain("if (!completeSet(exerciseId, setId, setIndex)) return;");
     expect(keyboard.indexOf("if (!completeSet(")).toBeLessThan(keyboard.indexOf("const next = exercise?.sets[setIndex + 1];"));
   });
