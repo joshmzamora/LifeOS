@@ -187,6 +187,27 @@ export function GymExerciseActionSheet({
   );
 }
 
+// Keep incomplete decimal entries visible while the plate calculation updates.
+// Otherwise entering "2.5" briefly turns "2." into "2" and moves the caret.
+function GymPlateNumberInput({ value, onValueChange }: { value: number; onValueChange(value: number): void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      inputMode="decimal"
+      enterKeyHint="done"
+      value={draft ?? value}
+      onFocus={(event) => setDraft(event.currentTarget.value)}
+      onChange={(event) => {
+        const text = event.currentTarget.value;
+        setDraft(text);
+        onValueChange(numberFromInput(text) ?? 0);
+      }}
+      onBlur={() => setDraft(null)}
+      onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
+    />
+  );
+}
+
 interface GymPlateCalculatorProps {
   value: {
     exerciseId: string;
@@ -218,8 +239,8 @@ export function GymPlateCalculator({
       <section ref={dialogRef} className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
         <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
         <div className={styles.plateFields}>
-          <label><span>Total</span><input inputMode="decimal" value={value.target} onChange={(event) => onTarget(numberFromInput(event.target.value) ?? 0)} /></label>
-          <label><span>Bar</span><input inputMode="decimal" value={value.bar} onChange={(event) => onBar(numberFromInput(event.target.value) ?? 0)} /></label>
+          <label><span>Total</span><GymPlateNumberInput value={value.target} onValueChange={onTarget} /></label>
+          <label><span>Bar</span><GymPlateNumberInput value={value.bar} onValueChange={onBar} /></label>
         </div>
         <div className={styles.plateResult}>
           <span>Per side</span>
