@@ -69,6 +69,7 @@ type SwipeState = {
   startX: number;
   startY: number;
   active: boolean;
+  offset: number;
 };
 const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
 
@@ -538,6 +539,7 @@ export function GymSurface({
       startX: event.clientX,
       startY: event.clientY,
       active: false,
+      offset: 0,
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
@@ -550,13 +552,16 @@ export function GymSurface({
     if (!swipe.active && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) swipe.active = true;
     if (!swipe.active) return;
     const offset = Math.max(-92, Math.min(92, dx));
+    swipe.offset = offset;
     setSwipeOffsets((current) => ({ ...current, [swipe.setId]: offset }));
   };
 
   const finishSetSwipe = (event: ReactPointerEvent<HTMLDivElement>) => {
     const swipe = swipeRef.current;
     if (!swipe || swipe.pointerId !== event.pointerId) return;
-    const offset = swipeOffsets[swipe.setId] ?? 0;
+    // Read the latest pointer position directly: React may not have committed
+    // the last move's visual state before a quick finger release.
+    const offset = swipe.offset;
     swipeRef.current = null;
     if (event.type !== "pointercancel") {
       if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex);
