@@ -23,7 +23,10 @@ export function readPendingTodoOperations(storage: Storage): TodoOperation[] {
 
     try {
       const operation = parseTodoOperation(JSON.parse(storage.getItem(key) ?? "null"));
-      if (operation) operations.push(operation);
+      // Sync removes by operation.id. A different storage-key suffix would leave
+      // the record stuck in the queue and replay it indefinitely. Keep the
+      // mismatched entry on disk for manual recovery rather than deleting it.
+      if (operation && key === TODO_QUEUE_STORAGE_PREFIX + operation.id) operations.push(operation);
     } catch {
       // Preserve malformed entries for manual recovery instead of deleting them.
     }

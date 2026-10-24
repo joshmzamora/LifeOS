@@ -56,6 +56,19 @@ describe("todo local store", () => {
     expect(readPendingTodoOperations(storage).map(item => item.id)).toEqual(["first", "later"]);
   });
 
+  it("skips mismatched queue keys without deleting recoverable data", () => {
+    const storage = new MemoryStorage();
+    const mismatched = operation("actual-id", 1);
+    const wrongKey = TODO_QUEUE_STORAGE_PREFIX + "wrong-id";
+    storage.setItem(wrongKey, JSON.stringify(mismatched));
+    queueTodoOperation(storage, operation("valid-id", 2));
+
+    // The sync loop removes records by operation ID. Processing the wrong-key
+    // record would leave it behind and cause repeated uploads on every pass.
+    expect(readPendingTodoOperations(storage).map(item => item.id)).toEqual(["valid-id"]);
+    expect(storage.getItem(wrongKey)).toBe(JSON.stringify(mismatched));
+  });
+
   it("removes a queued operation without touching the others", () => {
     const storage = new MemoryStorage();
     queueTodoOperation(storage, operation("a", 1));
