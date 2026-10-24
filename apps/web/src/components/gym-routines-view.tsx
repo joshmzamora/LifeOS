@@ -3,6 +3,55 @@
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Copy, Dumbbell, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EXERCISE_LIBRARY, JOEL_PROGRAM, type GymExerciseDefinition, type GymExerciseTarget, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { useState } from "react";
+
+// Keep numeric edits stable on mobile: committing each keystroke used to
+// replace an emptied field with 1 and auto-adjust the paired rep limit.
+function GymRoutineTargetInput({
+  label,
+  value,
+  max,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  onCommit(value: number): void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = () => {
+    if (draft !== null && draft.trim() !== "") {
+      const parsed = Number(draft);
+      if (Number.isSafeInteger(parsed) && parsed > 0) {
+        onCommit(Math.min(max, parsed));
+      }
+    }
+    setDraft(null);
+  };
+
+  return (
+    <input
+      aria-label={label}
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={draft ?? String(value)}
+      onFocus={(event) => {
+        setDraft(event.currentTarget.value);
+        event.currentTarget.select();
+      }}
+      onChange={(event) => {
+        const next = event.currentTarget.value;
+        if (/^\d*$/.test(next)) setDraft(next);
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+    />
+  );
+}
 
 export type GymRoutinePanel = "mine" | "joel";
 
@@ -80,12 +129,12 @@ export function GymRoutinesView({
                       onClick={() => onRemoveRoutineExercise(editing.id, exercise.id)}><X size={17} aria-hidden="true" /></button>
                   </div>
                   <div className="gym-routine-targets">
-                    <label><span>Sets</span><input aria-label={`${exercise.name} sets`} type="number" inputMode="numeric" min="1" max="12"
-                      value={target?.sets ?? 1} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "sets", Number(event.target.value))} /></label>
-                    <label><span>Min reps</span><input aria-label={`${exercise.name} minimum reps`} type="number" inputMode="numeric" min="1" max="100"
-                      value={target?.minReps ?? 8} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "minReps", Number(event.target.value))} /></label>
-                    <label><span>Max reps</span><input aria-label={`${exercise.name} maximum reps`} type="number" inputMode="numeric" min="1" max="100"
-                      value={target?.maxReps ?? 12} onChange={(event) => onUpdateRoutineTarget(editing.id, exercise.id, "maxReps", Number(event.target.value))} /></label>
+                    <label><span>Sets</span><GymRoutineTargetInput label={`${exercise.name} sets`} value={target?.sets ?? 1} max={12}
+                      onCommit={(value) => onUpdateRoutineTarget(editing.id, exercise.id, "sets", value)} /></label>
+                    <label><span>Min reps</span><GymRoutineTargetInput label={`${exercise.name} minimum reps`} value={target?.minReps ?? 8} max={100}
+                      onCommit={(value) => onUpdateRoutineTarget(editing.id, exercise.id, "minReps", value)} /></label>
+                    <label><span>Max reps</span><GymRoutineTargetInput label={`${exercise.name} maximum reps`} value={target?.maxReps ?? 12} max={100}
+                      onCommit={(value) => onUpdateRoutineTarget(editing.id, exercise.id, "maxReps", value)} /></label>
                   </div>
                 </div>
               );

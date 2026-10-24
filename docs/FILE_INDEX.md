@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 436 files in 40 sections (including this index).
+**Coverage:** 437 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -119,6 +119,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-location-auto-find-disabled.test.ts` — Regression tests for gym location auto find disabled.
 - `apps/web/src/components/gym-overlays.tsx` — UI module: gym overlays; style in app/lifeos.css.
 - `apps/web/src/components/gym-progress-view.tsx` — UI module: gym progress view; style in app/lifeos.css.
+- `apps/web/src/components/gym-routine-target-editing.test.tsx` — Interaction tests for editing Gym routine sets and rep targets on mobile.
 - `apps/web/src/components/gym-routines-view.tsx` — UI module: gym routines view; style in app/lifeos.css.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
 - `apps/web/src/components/ios-install-prompt.test.tsx` — Regression tests for ios install prompt.
