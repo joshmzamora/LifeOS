@@ -20,6 +20,7 @@ Upcoming is a discovery surface, not a commitment surface.
 - Long category controls are progressively disclosed behind Filters.
 - Events already added to My Calendar are hidden from discovery by default but never deleted.
 - Week view caps collision stacks and uses +N overflow instead of making every event unreadably narrow.
+- Week day headers support Left/Right and Home/End keyboard focus navigation; activating a focused header opens its day.
 
 ## Boundary
 

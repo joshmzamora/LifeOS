@@ -102,6 +102,18 @@ export function UpcomingWeekGrid({
           aria-current={isSameLocalDay(day, new Date()) ? "date" : undefined}
           aria-label={`${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, ${agendaByDay[index]?.length ?? 0} ${agendaByDay[index]?.length === 1 ? "event" : "events"}`}
           onClick={() => onOpenDay(index)}
+          onKeyDown={(event) => {
+            // Keep day navigation keyboard-friendly without opening a sheet
+            // until the user explicitly activates the focused day.
+            const nextIndex = event.key === "ArrowRight" ? Math.min(index + 1, days.length - 1)
+              : event.key === "ArrowLeft" ? Math.max(index - 1, 0)
+              : event.key === "Home" ? 0
+              : event.key === "End" ? days.length - 1
+              : null;
+            if (nextIndex === null) return;
+            event.preventDefault();
+            weekFrameRef.current?.querySelectorAll<HTMLButtonElement>("button[data-calendar-date]")[nextIndex]?.focus();
+          }}
         >
           <span>{day.toLocaleDateString(undefined, { weekday: "short" })}</span>
           <strong>{day.getDate()}</strong>
