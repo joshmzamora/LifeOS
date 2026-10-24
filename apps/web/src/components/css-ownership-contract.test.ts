@@ -85,6 +85,23 @@ describe("LifeOS stylesheet ownership contract", () => {
     expect(motion).not.toMatch(/transform|translate|scale|mobile-nav|navigation-simple/);
   });
 
+  it("animates only enabled workspace actions without moving or changing primary navigation", () => {
+    const css = read("../app/lifeos.css");
+    const start = css.indexOf("/* Workspace action feedback only; the primary navigation dock is excluded. */");
+    const end = css.indexOf("/* ===== appearance-preference component layout and states ===== */", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const motion = css.slice(start, end);
+    expect(motion).toContain("body .workspace .lifeos-action:not(:disabled)");
+    expect(motion).toContain("transition: background-color 130ms ease-out, border-color 130ms ease-out, opacity 100ms ease-out;");
+    expect(motion).toContain(".lifeos-action:not(:disabled):active");
+    expect(motion).toContain("opacity: .84;");
+    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(motion).toContain("transition: none;");
+    expect(motion).not.toMatch(/transform|translate|scale|mobile-nav|navigation-simple|sidebar/);
+  });
+
   it("keeps Calendar, Gym and Settings on shared theme-aware presentation tokens", () => {
     const css = read("../app/lifeos.css");
     const gym = read("./gym-surface.tsx");
