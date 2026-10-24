@@ -178,8 +178,12 @@ describe("offline mutation reliability", () => {
 
   it("retries network/temporary failures but not rejected mutations", () => {
     expect(isTransientOfflineMutationError(new TypeError("Failed to fetch"))).toBe(true);
-    expect(isTransientOfflineMutationError(new LifeChangeRequestError("Unavailable", "temporary", 503))).toBe(true);
-    expect(isTransientOfflineMutationError(new LifeChangeRequestError("Stale", "stale_proposal", 409))).toBe(false);
+    for (const status of [408, 425, 429, 500, 502, 503, 504, 520, 522, 524]) {
+      expect(isTransientOfflineMutationError(new LifeChangeRequestError("Temporary", "temporary", status))).toBe(true);
+    }
+    for (const status of [400, 409, 422, 501, 505]) {
+      expect(isTransientOfflineMutationError(new LifeChangeRequestError("Rejected", "invalid", status))).toBe(false);
+    }
     expect(isTransientOfflineMutationError(new Error("Invalid local state"))).toBe(false);
   });
 });

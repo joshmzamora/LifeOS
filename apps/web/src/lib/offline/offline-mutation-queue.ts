@@ -81,9 +81,10 @@ export function isTransientOfflineMutationError(error: unknown): boolean {
     return error.status === 408
       || error.status === 425
       || error.status === 429
-      || error.status === 502
-      || error.status === 503
-      || error.status === 504;
+      || error.status === 500
+      || (error.status >= 502 && error.status <= 504)
+      // Cloudflare origin/edge outages should not permanently fail offline edits.
+      || (error.status >= 520 && error.status <= 524);
   }
   if (error instanceof TypeError) return true;
   if (error instanceof DOMException) {
