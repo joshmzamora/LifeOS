@@ -69,6 +69,37 @@ describe("UTD dining open-now reconciliation", () => {
     expect(reconciled.find((item) => item.venue === "Dining Hall West")?.hours).toBe("10:30 a.m. – 3:00 p.m. · 4:30 p.m. – 7:30 p.m.");
   });
 
+  it("uses the previous day's overnight hours after midnight without opening tonight's window early", () => {
+    const overnight: UtdDiningDaySchedule[] = [
+      { id: "saturday", label: "Saturday", items: [
+        { area: "Student Union (SU)", venue: "Late Cafe", windows: ["11:00 p.m. – 1:00 a.m."], closed: false },
+      ] },
+      { id: "sunday", label: "Sunday", items: [
+        { area: "Student Union (SU)", venue: "Late Cafe", windows: ["10:00 p.m. – 2:00 a.m."], closed: false },
+      ] },
+    ];
+    const cafe = location("Student Union (SU)", "Late Cafe");
+    expect(scheduledDiningOpenState(cafe, overnight, new Date("2026-09-06T04:30:00Z"))).toBe(true); // Sat 11:30 p.m. Dallas
+    expect(scheduledDiningOpenState(cafe, overnight, new Date("2026-09-06T05:30:00Z"))).toBe(true); // Sun 12:30 a.m. Dallas
+    expect(scheduledDiningOpenState(cafe, overnight, new Date("2026-09-06T07:00:00Z"))).toBe(false); // Sun 2 a.m. Dallas
+    expect(scheduledDiningOpenState(cafe, overnight, new Date("2026-09-07T04:30:00Z"))).toBe(true); // Sun 11:30 p.m. Dallas
+
+    const [reconciled] = reconcileDiningOpenStates([cafe], overnight, new Date("2026-09-06T05:30:00Z"));
+    expect(reconciled.open).toBe(true);
+    expect(reconciled.hours).toBe("11:00 p.m. – 1:00 a.m.");
+  });
+
+  it("does not infer early-morning opening from today's evening-only overnight window", () => {
+    const schedule: UtdDiningDaySchedule[] = [{
+      id: "sunday", label: "Sunday", items: [
+        { area: "Student Union (SU)", venue: "Late Cafe", windows: ["10:00 p.m. – 2:00 a.m."], closed: false },
+      ],
+    }];
+    expect(scheduledDiningOpenState(
+      location("Student Union (SU)", "Late Cafe"), schedule, new Date("2026-09-06T05:30:00Z"),
+    )).toBe(false);
+  });
+
   it("keeps a positive live status even if the normal schedule is currently closed", () => {
     const now = new Date("2026-09-05T16:35:00Z");
     const [cometPi] = reconcileDiningOpenStates([
