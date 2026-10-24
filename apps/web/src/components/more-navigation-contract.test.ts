@@ -43,7 +43,7 @@ describe("More navigation contract", () => {
     expect(desktop).toContain("margin-top: 0;");
   });
   it("keeps More destination press and chevron feedback subtle and content-only", () => {
-    const css = read("../app/styles/foundation.css");
+    const css = read("../app/lifeos.css");
     const start = css.indexOf("/* More destination feedback stays inside the content list, never primary navigation. */");
     const end = css.indexOf("body .add-sheet {", start);
     expect(start).toBeGreaterThanOrEqual(0);
