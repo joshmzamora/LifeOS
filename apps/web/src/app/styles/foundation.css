@@ -3712,7 +3712,7 @@ body .workspace .unified-more-list > button small { font-size: 12px; line-height
 body .workspace .unified-more-list > button:last-child { border-bottom: 0; }
 body .workspace .unified-more-list > button:hover { background: var(--paper); }
 /* More destination feedback stays inside the content list, never primary navigation. */
-body .workspace .unified-more-list > button:active {
+body .workspace .unified-more-list > button:active:not(:disabled) {
   background-color: color-mix(in srgb, var(--ink) 6%, var(--surface)) !important;
 }
 @media (prefers-reduced-motion: no-preference) {
