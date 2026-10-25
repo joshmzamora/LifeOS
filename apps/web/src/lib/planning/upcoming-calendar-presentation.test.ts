@@ -1,6 +1,8 @@
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { getWeekDays } from "@/lib/dates/calendar";
+import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 import {
   eventIsInCalendar,
   upcomingFilterMatches,
@@ -108,4 +110,61 @@ describe("Upcoming calendar presentation", () => {
       else process.env.TZ = previousTimezone;
     }
   });
+
+  function weekModel(events: UtdEventCandidate[]) {
+    return buildUpcomingWeekModel({
+      officialEvents: events,
+      aiEvents: [],
+      calendarEvents: [],
+      days: getWeekDays(new Date(2026, 9, 26), 1),
+      filter: "all",
+      query: "",
+      hideAdded: false,
+      freeOnly: false,
+      weekAvailabilityResolved: false,
+      availabilityById: {},
+    });
+  }
+
+  it("shows an overnight event that began before the week in Monday's grid and agenda", () => {
+    const overnight = candidate({
+      externalId: "overnight",
+      start: new Date(2026, 9, 25, 22).toISOString(),
+      end: new Date(2026, 9, 26, 9).toISOString(),
+    });
+    const model = weekModel([overnight]);
+    expect(model.weekEvents).toHaveLength(1);
+    expect(model.timedByDay[0]).toEqual([overnight]);
+    expect(model.agendaByDay[0]).toEqual([overnight]);
+    expect(upcomingRangePosition(overnight.start, overnight.end, 60, new Date(2026, 9, 26)))
+      .toEqual({ top: 0, height: 120 });
+  });
+
+  it("includes each occupied all-day date but excludes the exclusive end date", () => {
+    const allDay = candidate({
+      externalId: "multi-day",
+      allDay: true,
+      start: new Date(2026, 9, 26).toISOString(),
+      end: new Date(2026, 9, 28).toISOString(),
+    });
+    const model = weekModel([allDay]);
+    expect(model.allDayByDay[0]).toEqual([allDay]);
+    expect(model.allDayByDay[1]).toEqual([allDay]);
+    expect(model.allDayByDay[2]).toEqual([]);
+    expect(model.agendaByDay[2]).toEqual([]);
+  });
+
+  it("keeps events outside the visible hour grid accessible in the agenda", () => {
+    const early = candidate({
+      externalId: "early",
+      start: new Date(2026, 9, 26, 1).toISOString(),
+      end: new Date(2026, 9, 26, 6).toISOString(),
+    });
+    const model = weekModel([early]);
+    expect(model.agendaByDay[0]).toEqual([early]);
+    expect(model.timedByDay[0]).toEqual([]);
+    expect(upcomingRangePosition(early.start, early.end, 60, new Date(2026, 9, 26)))
+      .toEqual({ top: 0, height: 0 });
+  });
+
 });
