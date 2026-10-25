@@ -180,9 +180,15 @@ export function useGymRuntime({
     const location = state.location;
     if (!locationAutoOpenEnabled || !location?.autoOpen || !navigator.geolocation) return;
 
+    // Ignore callbacks from an obsolete location request or an effect that
+    // has been disabled/reconfigured while geolocation was still pending.
+    let active = true;
+    let latestRequest = 0;
     const checkLocation = () => {
       if (document.visibilityState !== "visible") return;
+      const requestId = ++latestRequest;
       navigator.geolocation.getCurrentPosition((position) => {
+        if (!active || requestId !== latestRequest || document.visibilityState !== "visible") return;
         const distance = distanceMeters(position.coords, location);
         const nearby = distance <= location.radiusMeters;
         setAtGym(nearby);
@@ -205,6 +211,8 @@ export function useGymRuntime({
     window.addEventListener("focus", checkLocation);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      active = false;
+      latestRequest++;
       window.clearInterval(timer);
       window.clearTimeout(initial);
       window.removeEventListener("focus", checkLocation);
