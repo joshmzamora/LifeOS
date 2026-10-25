@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 441 files in 40 sections (including this index).
+**Coverage:** 442 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -264,6 +264,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
 - `apps/web/src/lib/gym/joel-program.test.ts` — Regression tests for Joel’s shareable three-day workout program and isolated copies.
+- `apps/web/src/lib/gym/use-gym-runtime.test.tsx` — Regression tests for stale, disabled, and current Gym geolocation auto-open callbacks.
 - `apps/web/src/lib/gym/use-gym-runtime.ts` — Reusable gym module: use gym runtime.
 
 ## apps/web/src/lib/haptics.test.ts
