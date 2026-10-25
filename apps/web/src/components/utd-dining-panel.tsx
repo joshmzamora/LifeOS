@@ -16,6 +16,9 @@ import {
 } from "@/lib/integrations/utd/client-view-cache";
 import {
   preferredDiningMenuPeriodId,
+  matchesDiningDiet,
+  filterDiningMenuCategories,
+  type DiningDietFilter,
   type UtdDiningLocation,
   type UtdDiningMenuCategory,
   type UtdDiningMenuPeriod,
@@ -37,9 +40,9 @@ interface MenuResponse {
 }
 
 const DINING_FILTERS = [
-  { id: "vegetarian", label: "Vegetarian", terms: ["vegetarian"] },
-  { id: "vegan", label: "Vegan", terms: ["vegan"] },
-  { id: "gluten", label: "Gluten-friendly", terms: ["gluten"] },
+  { id: "vegetarian", label: "Vegetarian" },
+  { id: "vegan", label: "Vegan" },
+  { id: "gluten", label: "Gluten-friendly" },
 ] as const;
 
 const DHW_MENU_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
@@ -75,7 +78,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const [followCurrentPeriod, setFollowCurrentPeriod] = useState(true);
   const [clock, setClock] = useState(() => new Date());
   const [menuQuery, setMenuQuery] = useState("");
-  const [dietFilter, setDietFilter] = useState("all");
+  const [dietFilter, setDietFilter] = useState<DiningDietFilter>("all");
   const [loading, setLoading] = useState(() => !initialMenu);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -141,21 +144,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const allPeriodItems = activePeriod?.categories.flatMap((category) => category.items) ?? [];
   const availableDietFilters = DINING_FILTERS.map((filter) => ({
     ...filter,
-    count: allPeriodItems.filter((item) => {
-      const searchable = `${item.name} ${item.description ?? ""} ${item.labels.join(" ")}`.toLowerCase();
-      return filter.terms.some((term) => searchable.includes(term));
-    }).length,
+    count: allPeriodItems.filter((item) => matchesDiningDiet(item, filter.id)).length,
   })).filter((filter) => filter.count > 0);
-  const filteredCategories = orderedDiningCategories(activePeriod?.categories ?? []).map((category) => ({
-    ...category,
-    items: category.items.filter((item) => {
-      const searchable = `${item.name} ${item.description ?? ""} ${item.labels.join(" ")}`.toLowerCase();
-      if (menuQuery.trim() && !searchable.includes(menuQuery.trim().toLowerCase())) return false;
-      if (dietFilter === "all") return true;
-      const selected = DINING_FILTERS.find((filter) => filter.id === dietFilter);
-      return selected?.terms.some((term) => searchable.includes(term)) ?? true;
-    }),
-  })).filter((category) => category.items.length > 0);
+  const filteredCategories = filterDiningMenuCategories(
+    orderedDiningCategories(activePeriod?.categories ?? []),
+    menuQuery,
+    dietFilter,
+  );
   const visibleItemCount = filteredCategories.reduce((total, category) => total + category.items.length, 0);
   const changeDate = (offset: number) => {
     const nextDate = shiftDate(date, offset);
