@@ -1,11 +1,12 @@
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { isSameLocalDay } from "@/lib/dates/calendar";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import {
   eventIsInCalendar,
   isUpcomingRecommendationCandidate,
   mergeDiscoveryEvents,
+  UPCOMING_END_HOUR,
+  UPCOMING_START_HOUR,
   upcomingFilterMatches,
   upcomingRecommendationScore,
   type UpcomingFilterId,
@@ -37,6 +38,30 @@ export interface UpcomingWeekModel {
   conflictCount: number;
 }
 
+// Half-open ranges also handle overnight events and exclusive all-day end dates.
+function eventOverlapsRange(event: UtdEventCandidate, rangeStart: number, rangeEnd: number): boolean {
+  const start = Date.parse(event.start);
+  const end = Date.parse(event.end);
+  return Number.isFinite(start) && Number.isFinite(end)
+    && end > start && end > rangeStart && start < rangeEnd;
+}
+
+function eventOverlapsLocalDay(
+  event: UtdEventCandidate,
+  day: Date,
+  startHour = 0,
+  endHour = 24,
+): boolean {
+  const year = day.getFullYear();
+  const month = day.getMonth();
+  const date = day.getDate();
+  return eventOverlapsRange(
+    event,
+    new Date(year, month, date, startHour).getTime(),
+    new Date(year, month, date, endHour).getTime(),
+  );
+}
+
 export function upcomingWeekEvents(
   officialEvents: UtdEventCandidate[],
   aiEvents: UtdEventCandidate[],
@@ -44,16 +69,13 @@ export function upcomingWeekEvents(
 ): UtdEventCandidate[] {
   if (days.length === 0) return [];
 
-  const weekStart = days[0].getTime();
-  const weekEnd = new Date(days[days.length - 1]);
-  weekEnd.setDate(weekEnd.getDate() + 1);
+  const firstDay = days[0];
+  const lastDay = days[days.length - 1];
+  const weekStart = new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate()).getTime();
+  const weekEnd = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() + 1).getTime();
 
   return mergeDiscoveryEvents(officialEvents, aiEvents)
-    .filter((event) => {
-      const start = Date.parse(event.start);
-      const end = Date.parse(event.end);
-      return Number.isFinite(start) && Number.isFinite(end) && end > weekStart && start < weekEnd.getTime();
-    })
+    .filter((event) => eventOverlapsRange(event, weekStart, weekEnd))
     .sort((left, right) => left.start.localeCompare(right.start));
 }
 
@@ -104,9 +126,12 @@ export function buildUpcomingWeekModel({
         .includes(normalizedQuery)
     ));
 
-  const allDayByDay = days.map((day) => filtered.filter((event) => event.allDay && isSameLocalDay(new Date(event.start), day)));
-  const timedByDay = days.map((day) => filtered.filter((event) => !event.allDay && isSameLocalDay(new Date(event.start), day)));
-  const agendaByDay = days.map((day) => filtered.filter((event) => isSameLocalDay(new Date(event.start), day)));
+  const allDayByDay = days.map((day) => filtered.filter((event) => event.allDay && eventOverlapsLocalDay(event, day)));
+  // The hour grid only covers 7 AM–11 PM. Keep off-hours events in the agenda
+  // without drawing misleading blocks at the grid's first or last hour.
+  const timedByDay = days.map((day) => filtered.filter((event) => !event.allDay
+    && eventOverlapsLocalDay(event, day, UPCOMING_START_HOUR, UPCOMING_END_HOUR)));
+  const agendaByDay = days.map((day) => filtered.filter((event) => eventOverlapsLocalDay(event, day)));
 
   const recommendations = filtered
     .filter(isUpcomingRecommendationCandidate)

@@ -100,27 +100,23 @@ export function upcomingRangePosition(
   startValue: string,
   endValue: string,
   hourHeight: number,
+  day: Date = new Date(startValue),
 ): { top: number; height: number } {
-  // Event sources can serialize local times as UTC. Position them using the
-  // viewer's local clock, just like the labels rendered in the week grid.
-  const start = new Date(startValue);
-  const end = new Date(endValue);
-  const startMinutes = start.getHours() * 60 + start.getMinutes();
-  // Preserve the next-day boundary when a late event crosses midnight.
-  const localDayOffset = (
-    Date.UTC(end.getFullYear(), end.getMonth(), end.getDate())
-    - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
-  ) / 86_400_000;
-  const endMinutes = localDayOffset * 24 * 60 + end.getHours() * 60 + end.getMinutes();
-  const visibleStart = UPCOMING_START_HOUR * 60;
-  const visibleEnd = UPCOMING_END_HOUR * 60;
-  const clippedStart = Math.max(visibleStart, Math.min(visibleEnd, startMinutes));
-  const clippedEnd = Math.max(clippedStart + 15, Math.min(visibleEnd, endMinutes));
+  // Clip against the column's actual local day, not the event's start day.
+  // This keeps overnight and multi-day events in the correct hour column.
+  const year = day.getFullYear();
+  const month = day.getMonth();
+  const date = day.getDate();
+  const visibleStart = new Date(year, month, date, UPCOMING_START_HOUR).getTime();
+  const visibleEnd = new Date(year, month, date, UPCOMING_END_HOUR).getTime();
+  const clippedStart = Math.max(visibleStart, Math.min(visibleEnd, Date.parse(startValue)));
+  const clippedEnd = Math.max(clippedStart, Math.min(visibleEnd, Date.parse(endValue)));
+  if (clippedEnd <= clippedStart) return { top: 0, height: 0 };
   return {
-    top: ((clippedStart - visibleStart) / 60) * hourHeight,
+    top: ((clippedStart - visibleStart) / 3_600_000) * hourHeight,
     height: Math.max(
       hourHeight >= UPCOMING_DESKTOP_HOUR_HEIGHT ? 30 : 25,
-      ((clippedEnd - clippedStart) / 60) * hourHeight,
+      ((clippedEnd - clippedStart) / 3_600_000) * hourHeight,
     ),
   };
 }
