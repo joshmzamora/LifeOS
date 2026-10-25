@@ -152,7 +152,7 @@ export function UpcomingWeekGrid({
         <div className={styles.dayColumn} key={`column-${days[dayIndex].toISOString()}`} style={{ height: dayHeight }}>
           {hours.map((hour) => <i key={hour} style={{ top: (hour - START_HOUR) * hourHeight }} />)}
           {layouts.map(({ event, lane, laneCount }) => {
-            const position = rangePosition(event.start, event.end, hourHeight);
+            const position = rangePosition(event.start, event.end, hourHeight, days[dayIndex]);
             const width = 100 / laneCount;
             const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
             const timeThreshold = desktopCalendarLayout ? 32 : 38;
@@ -176,7 +176,7 @@ export function UpcomingWeekGrid({
             );
           })}
           {overflows.map((overflow) => {
-            const position = rangePosition(overflow.start, overflow.end, hourHeight);
+            const position = rangePosition(overflow.start, overflow.end, hourHeight, days[dayIndex]);
             const width = 100 / overflow.laneCount;
             return (
               <button
