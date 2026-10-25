@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   dineOnCampusMenuUrl,
+  filterDiningMenuCategories,
+  matchesDiningDiet,
   mergeDiningMenuPeriods,
   mergeUtdDiningLocations,
   normalizeDineOnCampusLocations,
@@ -203,6 +205,40 @@ describe("UTD dining parser", () => {
         }],
       }],
     });
+  });
+
+  it("filters dietary options only from affirmative provider labels", () => {
+    const items = [
+      { id: "chicken", name: "Chicken", description: "Vegetarian sides, contains gluten", labels: [] },
+      { id: "plant", name: "Plant bowl", labels: ["Vegan"] },
+      { id: "rice", name: "Rice", labels: ["Gluten-Friendly"] },
+      { id: "fake", name: "Fake meat", labels: ["Non-Vegetarian"] },
+      { id: "cheese", name: "Cheese", labels: ["Vegetarian"] },
+    ];
+    expect(items.filter((item) => matchesDiningDiet(item, "vegetarian")).map((item) => item.id))
+      .toEqual(["plant", "cheese"]);
+    expect(items.filter((item) => matchesDiningDiet(item, "vegan")).map((item) => item.id))
+      .toEqual(["plant"]);
+    expect(items.filter((item) => matchesDiningDiet(item, "gluten")).map((item) => item.id))
+      .toEqual(["rice"]);
+  });
+
+  it("searches station names as well as dishes and combines search with dietary filters", () => {
+    const categories = [{
+      id: "grill",
+      name: "Grill",
+      items: [
+        { id: "chicken", name: "Chicken", labels: [] },
+        { id: "plant", name: "Plant bowl", labels: ["Vegan"] },
+      ],
+    }];
+    expect(filterDiningMenuCategories(categories, "grill", "all")[0].items).toHaveLength(2);
+    expect(filterDiningMenuCategories(categories, "grill", "vegan")[0].items.map((item) => item.id))
+      .toEqual(["plant"]);
+    expect(filterDiningMenuCategories(categories, "plant", "all")[0].items.map((item) => item.id))
+      .toEqual(["plant"]);
+    expect(filterDiningMenuCategories(categories, "pizza", "all")).toEqual([]);
+    expect(categories[0].items).toHaveLength(2);
   });
 
   it("merges menu period details without duplicating repeated items", () => {
