@@ -51,6 +51,33 @@ export interface UtdDiningMenuPeriod {
   categories: UtdDiningMenuCategory[];
 }
 
+export type DiningDietFilter = "all" | "vegetarian" | "vegan" | "gluten";
+
+export function matchesDiningDiet(item: UtdDiningMenuItem, filter: Exclude<DiningDietFilter, "all">): boolean {
+  // Dietary claims must come from provider labels, not names or descriptions
+  // that may mention an allergen or diet in a negative context.
+  const labels = item.labels.map((label) => label.toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim());
+  if (filter === "vegetarian") return labels.some((label) => label === "vegetarian" || label === "vegan");
+  if (filter === "vegan") return labels.includes("vegan");
+  return labels.some((label) => label === "gluten free" || label === "gluten friendly");
+}
+
+export function filterDiningMenuCategories(
+  categories: UtdDiningMenuCategory[],
+  query: string,
+  dietFilter: DiningDietFilter,
+): UtdDiningMenuCategory[] {
+  const search = query.trim().toLowerCase();
+  return categories.map((category) => ({
+    ...category,
+    items: category.items.filter((item) => {
+      const searchable = `${category.name} ${item.name} ${item.description ?? ""} ${item.labels.join(" ")}`.toLowerCase();
+      return (!search || searchable.includes(search))
+        && (dietFilter === "all" || matchesDiningDiet(item, dietFilter));
+    }),
+  })).filter((category) => category.items.length > 0);
+}
+
 interface DineOnCampusStatusLocation {
   id?: unknown;
   name?: unknown;
