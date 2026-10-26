@@ -74,4 +74,37 @@ describe("confirmation dialog keyboard isolation", () => {
       window.removeEventListener("keydown", underlyingEscape);
     }
   });
+
+  it("preserves page scroll when opening and closing a confirmation", async () => {
+    vi.useFakeTimers();
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const restoreFocus = vi.spyOn(opener, "focus");
+    const props = {
+      open: true,
+      title: "Delete event?",
+      message: "This cannot be undone.",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+    };
+
+    try {
+      await act(async () => root.render(createElement(ConfirmActionSheet, props)));
+      const cancel = document.querySelector<HTMLButtonElement>('[role="alertdialog"] button');
+      expect(cancel).not.toBeNull();
+      const focusCancel = vi.spyOn(cancel!, "focus");
+      await act(async () => {
+        vi.runOnlyPendingTimers();
+      });
+      expect(focusCancel).toHaveBeenCalledWith({ preventScroll: true });
+
+      await act(async () => root.render(createElement(ConfirmActionSheet, { ...props, open: false })));
+      expect(restoreFocus).toHaveBeenCalledWith({ preventScroll: true });
+    } finally {
+      vi.useRealTimers();
+      opener.remove();
+    }
+  });
+
 });

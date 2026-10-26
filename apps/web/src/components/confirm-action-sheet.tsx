@@ -42,10 +42,10 @@ export function ConfirmActionSheet({
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => cancelButton.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => cancelButton.current?.focus({ preventScroll: true }), 0);
     return () => {
       window.clearTimeout(focusTimer);
-      previous?.focus();
+      previous?.focus({ preventScroll: true });
     };
   }, [open]);
 
