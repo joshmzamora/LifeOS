@@ -70,6 +70,96 @@ afterEach(async () => {
   container.remove();
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: originalGeolocation });
   vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function AwakeHarness({ workoutId = "workout", open = true, keepAwake = true }: {
+  workoutId?: string; open?: boolean; keepAwake?: boolean;
+}) {
+  useGymRuntime({
+    // A fresh object mimics recording a set without changing the workout ID.
+    state: { ...state, activeWorkout: { id: workoutId } } as GymState,
+    prefs: { ...prefs, keepAwake }, open, locationAutoOpenEnabled: false,
+    setState, setOpen, setView,
+  });
+  return null;
+}
+
+describe("Gym wake lock ownership", () => {
+  const sentinel = () => ({ released: false, release: vi.fn(async () => undefined) });
+  let originalWakeLock: PropertyDescriptor | undefined;
+  let request: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    originalWakeLock = Object.getOwnPropertyDescriptor(navigator, "wakeLock");
+    request = vi.fn();
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  });
+
+  afterEach(() => {
+    if (originalWakeLock) Object.defineProperty(navigator, "wakeLock", originalWakeLock);
+    else Reflect.deleteProperty(navigator, "wakeLock");
+  });
+
+  it("keeps one lock across set edits and releases it when the workout closes", async () => {
+    const lock = sentinel();
+    request.mockResolvedValue(lock);
+    await act(async () => { root.render(<AwakeHarness />); });
+    await act(async () => { root.render(<AwakeHarness />); });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(lock.release).not.toHaveBeenCalled();
+    await act(async () => { root.render(<AwakeHarness open={false} />); });
+    expect(lock.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("deduplicates pending requests and releases a late result after closing", async () => {
+    const lock = sentinel();
+    let resolve!: (value: typeof lock) => void;
+    request.mockReturnValue(new Promise(done => { resolve = done; }));
+    await act(async () => { root.render(<AwakeHarness />); });
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(request).toHaveBeenCalledTimes(1);
+    await act(async () => { root.render(<AwakeHarness open={false} />); });
+    await act(async () => { resolve(lock); });
+    expect(lock.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not let an obsolete request replace a new workout's lock", async () => {
+    const oldLock = sentinel();
+    const newLock = sentinel();
+    let resolve!: (value: typeof oldLock) => void;
+    request.mockReturnValueOnce(new Promise(done => { resolve = done; })).mockResolvedValueOnce(newLock);
+    await act(async () => { root.render(<AwakeHarness />); });
+    await act(async () => { root.render(<AwakeHarness workoutId="new" />); });
+    await act(async () => { resolve(oldLock); });
+    expect(oldLock.release).toHaveBeenCalledTimes(1);
+    expect(newLock.release).not.toHaveBeenCalled();
+    await act(async () => { root.render(<AwakeHarness workoutId="new" keepAwake={false} />); });
+    expect(newLock.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases a pending lock when hidden and reacquires on return", async () => {
+    const lock = sentinel();
+    let resolve!: (value: typeof lock) => void;
+    request.mockReturnValueOnce(new Promise(done => { resolve = done; })).mockResolvedValueOnce(sentinel());
+    await act(async () => { root.render(<AwakeHarness />); });
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); resolve(lock); });
+    expect(lock.release).toHaveBeenCalledTimes(1);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("tolerates unsupported and rejected wake locks", async () => {
+    request.mockRejectedValue(new Error("not allowed"));
+    await act(async () => { root.render(<AwakeHarness />); });
+    await act(async () => { root.render(<AwakeHarness open={false} />); });
+    Reflect.deleteProperty(navigator, "wakeLock");
+    await act(async () => { root.render(<AwakeHarness />); });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Gym location auto-open", () => {

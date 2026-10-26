@@ -50,6 +50,11 @@ it("keeps the app detail sheet mounted through an immediate queued deletion and 
   try {
     await act(async () => root.render(createElement(LifeOSApp)));
     await click("Open task");
+    // The editor chunk loads only after opening; wait for the real dialog.
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      expect(host.querySelector("dialog")).not.toBeNull();
+    });
     const originalSheet = host.querySelector("dialog");
     await click("Delete task");
     expect(host.querySelector("dialog")).toBe(originalSheet);
