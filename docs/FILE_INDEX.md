@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 443 files in 40 sections (including this index).
+**Coverage:** 445 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -159,6 +159,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/more-navigation-contract.test.ts` — Regression tests for more navigation contract.
 - `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.
 - `apps/web/src/components/native-current-navigation-contract.test.ts` — Regression tests for native current navigation contract.
+- `apps/web/src/components/native-sheet-gestures.test.tsx` — Mobile sheet gesture regression tests for pointer ownership, interrupted animations, cleanup, and reduced motion.
 - `apps/web/src/components/native-sheet-gestures.tsx` — UI module: native sheet gestures; style in app/lifeos.css.
 - `apps/web/src/components/navigation-instant-density.test.ts` — Instant scroll restoration and idle screen prewarming regression checks.
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
@@ -208,6 +209,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/utd-hours-panel.tsx` — UTD Hours UI with facility/day lookup and fallback states.
 - `apps/web/src/components/utd-hub.test.ts` — Regression tests for utd hub.
 - `apps/web/src/components/utd-hub.tsx` — UTD tabs, default Dining selection, retained tab state.
+- `apps/web/src/components/utd-scroll-restoration.test.tsx` — Runtime regression tests for scroll callbacks after rapid UTD navigation and unmount.
 - `apps/web/src/components/week-calendar-rails.tsx` — UI module: week calendar rails; style in app/lifeos.css.
 - `apps/web/src/components/week-calendar-task-sync.test.tsx` — Regression tests for week calendar task sync.
 - `apps/web/src/components/week-calendar-timeline.tsx` — UI module: week calendar timeline; style in app/lifeos.css.

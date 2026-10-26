@@ -4,6 +4,8 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 ## Navigation
 
+- Installed-mobile sheet drags keep the initiating pointer in control. A new drag cancels its prior settle/dismiss callback, interrupted capture snaps back, and animations read the current reduced-motion preference. Removed sheets cannot send delayed dismissal actions to a newer surface. Rapid UTD section switches cancel both scroll-restoration animation frames.
+
 - Core navigation destinations: `week` (Calendar), `todo`, `utd`, `more`. Roommates is reached from More (and remains addressable by its existing route); `upcoming` and `settings` are also routed secondary views.
 - Secondary views preload on navigation intent only; startup does not download every workspace. Editors load when opened. Visited views retain their state.
 - `navigation.tsx` defines the nav IDs; `use-app-navigation.ts` is the URL/history owner; `lifeos-workspace-views.tsx` mounts retained screens using React Activity, lazy-loading secondary workspaces.

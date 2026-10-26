@@ -69,14 +69,16 @@ export function UtdHub() {
       const content = contentRef.current;
       if (content) content.scrollTop = scrollByTab.current[activeTab] ?? 0;
     };
+    let secondFrame: number | undefined;
     const firstFrame = window.requestAnimationFrame(() => {
       restoreScroll();
-      window.requestAnimationFrame(restoreScroll);
+      secondFrame = window.requestAnimationFrame(restoreScroll);
     });
     const settleTimer = window.setTimeout(restoreScroll, 120);
 
     return () => {
       window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== undefined) window.cancelAnimationFrame(secondFrame);
       window.clearTimeout(settleTimer);
     };
   }, [activeTab]);
