@@ -29,17 +29,17 @@ type SheetDrag = {
 export function NativeSheetGestures() {
   useEffect(() => {
     const root = document.documentElement;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pendingTimeouts = new Set<number>();
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pendingTimeouts = new Map<HTMLElement, number>();
     let drag: SheetDrag | null = null;
     let keyboardDrag: KeyboardDrag | null = null;
 
-    const later = (callback: () => void, delay: number) => {
+    const later = (sheet: HTMLElement, callback: () => void, delay: number) => {
       const id = window.setTimeout(() => {
-        pendingTimeouts.delete(id);
+        pendingTimeouts.delete(sheet);
         callback();
       }, delay);
-      pendingTimeouts.add(id);
+      pendingTimeouts.set(sheet, id);
     };
 
     const reset = (sheet: HTMLElement) => {
@@ -63,6 +63,7 @@ export function NativeSheetGestures() {
     };
 
     const snapBack = (current: SheetDrag) => {
+      const reducedMotion = motionPreference.matches;
       const distance = Math.max(0, current.lastY - current.startY);
       const duration = reducedMotion ? 0 : Math.min(360, 220 + distance * 0.55);
 
@@ -75,12 +76,14 @@ export function NativeSheetGestures() {
         current.backdrop.style.opacity = "1";
       }
 
-      later(() => reset(current.sheet), duration + 12);
+      later(current.sheet, () => reset(current.sheet), duration + 12);
     };
 
     const onPointerDown = (event: PointerEvent) => {
       if (root.dataset.lifeosStandalone !== "true") return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
+      // Only the initiating finger owns the gesture, including keyboard dismissal.
+      if (drag || keyboardDrag) return;
 
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
@@ -104,6 +107,13 @@ export function NativeSheetGestures() {
       const inGrabZone = event.clientY >= bounds.top && event.clientY <= bounds.top + 48;
       if (!header && !inGrabZone) return;
 
+      // A new drag supersedes the old settle/dismiss animation for this sheet.
+      const pending = pendingTimeouts.get(sheet);
+      if (pending !== undefined) {
+        window.clearTimeout(pending);
+        pendingTimeouts.delete(sheet);
+        reset(sheet);
+      }
       const now = performance.now();
       drag = {
         sheet,
@@ -188,6 +198,7 @@ export function NativeSheetGestures() {
         return;
       }
 
+      const reducedMotion = motionPreference.matches;
       const duration = reducedMotion ? 0 : Math.max(165, Math.min(245, 235 - velocity * 45));
       current.sheet.style.transition = `transform ${duration}ms cubic-bezier(.32,.72,.2,1)`;
       current.sheet.style.transform = "translate3d(0,105dvh,0) scale(.975)";
@@ -198,8 +209,9 @@ export function NativeSheetGestures() {
         current.backdrop.style.opacity = "0";
       }
 
-      later(() => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      later(current.sheet, () => {
+        // A removed sheet must not dismiss whatever the user opened next.
+        if (current.sheet.isConnected) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         reset(current.sheet);
       }, duration + 4);
     };
@@ -216,13 +228,18 @@ export function NativeSheetGestures() {
     document.addEventListener("pointermove", onPointerMove, { passive: false });
     document.addEventListener("pointerup", finish, { passive: true });
     document.addEventListener("pointercancel", cancel, { passive: true });
+    document.addEventListener("lostpointercapture", cancel, { passive: true });
 
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerup", finish);
       document.removeEventListener("pointercancel", cancel);
-      for (const timeout of pendingTimeouts) window.clearTimeout(timeout);
+      document.removeEventListener("lostpointercapture", cancel);
+      for (const [sheet, timeout] of pendingTimeouts) {
+        window.clearTimeout(timeout);
+        reset(sheet);
+      }
       pendingTimeouts.clear();
       if (drag) reset(drag.sheet);
     };
