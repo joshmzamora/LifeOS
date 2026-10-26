@@ -224,6 +224,12 @@ body .workspace .simple-todo-view_view {
 }
 .simple-todo-view_statusDot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); }
 .simple-todo-view_syncStatus[data-saved="true"] .simple-todo-view_statusDot { background: var(--green); }
+/* Desktop uses the sidebar task editor; avoid duplicating its controls above the task lists. */
+@media (min-width: 721px) {
+  .simple-todo-view_view .simple-todo-view_commandBar { display: none; }
+  .simple-todo-view_view .simple-todo-view_listHeading { cursor: default; }
+}
+
 .simple-todo-view_commandBar { width: 100%; display: grid; gap: 4px; }
 .simple-todo-view_composer { width: 100%; }
 .simple-todo-view_addRow {

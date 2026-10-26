@@ -45,6 +45,10 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 - Date handling needs IANA timezone/DST awareness; test transitions, all-day and week boundaries.
 - On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; selecting a +more overflow stays in Month view and moves focus to the complete selected-day schedule, respecting reduced motion. Event/task actions continue to use their existing detail handlers. The mobile Next Up card reads exact local dates and event timestamps from Calendar elements rather than inferring dates from header text or parsing formatted times, so cross-year weeks and 12/24-hour display settings stay accurate.
 
+## Desktop To Do
+
+- The desktop To Do document starts directly with saved task lists. The redundant top "Add a task" composer and "All lists / New list" toolbar are hidden at desktop widths; the sidebar's **New task** action and `N` shortcut open the detailed task editor instead. The mobile list menu, task composer, and existing task/list data are unchanged.
+
 ## Mobile To Do: document, not dashboard
 
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.

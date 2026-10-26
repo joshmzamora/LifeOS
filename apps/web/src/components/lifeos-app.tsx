@@ -196,7 +196,7 @@ export function LifeOSApp() {
         navigationReady={navigationReady}
         onChange={view => changeActiveView(view)}
         onUtdShortcut={section => changeActiveView("utd", section)}
-        onAdd={() => openAdd()}
+        onAdd={() => openAdd(activeView === "todo" ? "task" : "event")}
         onCalendarAdd={() => openCalendarAdd(selectedDate)}
         loading={store.loading}
         connection={store.connection}

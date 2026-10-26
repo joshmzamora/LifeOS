@@ -134,6 +134,18 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     return () => window.removeEventListener("lifeos:open-track", openTrack);
   }, [changeTab]);
   const saved = shared.status.startsWith("All changes saved");
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const desktop = window.matchMedia("(min-width: 721px)");
+    const showOverview = () => {
+      if (!desktop.matches) return;
+      setShowAllLists(true);
+      setMobileCompleted(false);
+    };
+    desktop.addEventListener?.("change", showOverview);
+    showOverview();
+    return () => desktop.removeEventListener?.("change", showOverview);
+  }, [setShowAllLists]);
 
 
   return (
@@ -223,7 +235,13 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           activeLabel={activeLabel}
           showAllLists={showAllLists}
           draggingId={draggingId}
-          onFocusList={focusComposer}
+          onFocusList={list => {
+            if (window.matchMedia?.("(min-width: 721px)").matches) {
+              setShowAllLists(true);
+              return;
+            }
+            focusComposer(list);
+          }}
           onMoveTask={moveTask}
           taskListProps={taskListProps}
         />

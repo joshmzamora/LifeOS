@@ -6,7 +6,7 @@
  */
 
 import { Plus } from "lucide-react";
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
 
@@ -31,13 +31,7 @@ export function LifeOSNavigationShell({
   loading,
   connection,
 }: LifeOSNavigationShellProps) {
-  const openContextualAdd = useCallback(() => {
-    if (activeView === "todo") {
-      window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
-    } else {
-      onAdd();
-    }
-  }, [activeView, onAdd]);
+  const openContextualAdd = onAdd;
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
