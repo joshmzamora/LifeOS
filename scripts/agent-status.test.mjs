@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
-  checkResult, summarizeChecks, formatReport, formatMarkdownSummary, sourceOwner, classifyOverlap, parseArgs, getSnapshot,
+  checkResult, summarizeChecks, releaseEligibility, formatReport, formatMarkdownSummary, sourceOwner, classifyOverlap, parseArgs, getSnapshot,
 } from "./agent-status.mjs";
 
 test("checks remain tied to actual main commit status and check name", () => {
@@ -57,10 +57,10 @@ test("planned paths yield deterministic exact and shared-owner review matches", 
 });
 
 test("command-line paths are repository-relative, deduplicated and explicit", () => {
-  assert.deepEqual(parseArgs(["--json", "--paths", "./a.ts,b.ts", "--path", "a.ts"]), { json: true, paths: ["a.ts", "b.ts"], pr: null, summary: false });
+  assert.deepEqual(parseArgs(["--json", "--paths", "./a.ts,b.ts", "--path", "a.ts"]), { json: true, paths: ["a.ts", "b.ts"], pr: null, summary: false, releaseGate: false });
   assert.throws(() => parseArgs(["--paths", "../secrets"]), /repository-relative/);
   assert.throws(() => parseArgs(["--other"]), /Unknown argument/);
-  assert.deepEqual(parseArgs(["--pr", "542", "--summary"]), { json: false, paths: [], pr: 542, summary: true });
+  assert.deepEqual(parseArgs(["--pr", "542", "--summary"]), { json: false, paths: [], pr: 542, summary: true, releaseGate: false });
   assert.throws(() => parseArgs(["--pr", "garbage"]), /positive integer/);
   assert.throws(() => parseArgs(["--pr", "0"]), /positive integer/);
 });
@@ -218,4 +218,45 @@ test("Markdown summary preserves normal source file names without mangling lette
   const markdown = formatMarkdownSummary(snapshot);
   assert.match(markdown, /components\/navigation\.tsx/);
   assert.doesNotMatch(markdown, /components\/__avigatio_/);
+});
+
+test("shared release gate blocks recent main commits, open PRs, and stale/unknown snapshots", () => {
+  const committedAt = "2026-10-26T09:18:39Z";
+  const base = { mainCommittedAt: committedAt, pullRequests: [], now: "2026-10-26T15:18:38Z" };
+  assert.deepEqual(releaseEligibility(base), {
+    allowed: false, status: "blocked", reason: "Main committed within the past six hours",
+    eligibleAt: "2026-10-26T15:18:39.000Z",
+  });
+  assert.equal(releaseEligibility({ ...base, now: "2026-10-26T15:18:39Z" }).allowed, true);
+  assert.equal(releaseEligibility({ ...base, now: "2026-10-26T17:00:00Z", pullRequests: [{ number: 618 }] }).status, "blocked");
+  assert.equal(releaseEligibility({ ...base, now: "2026-10-26T17:00:00Z", mainChangedDuringRead: true }).status, "unknown");
+  assert.equal(releaseEligibility({ ...base, now: "2026-10-26T17:00:00Z", prListComplete: false }).status, "unknown");
+  assert.equal(releaseEligibility({ ...base, mainCommittedAt: null }).allowed, false);
+  assert.equal(releaseEligibility({ ...base, pullRequests: null }).status, "unknown");
+  assert.equal(releaseEligibility({ ...base, now: "2026-10-26T08:00:00Z" }).status, "unknown");
+});
+
+test("snapshot exposes conservative release eligibility from actual GitHub commit time", async () => {
+  const snapshot = await getSnapshot({
+    token: "mock-token", now: "2026-10-26T16:00:00Z",
+    local: { branch: "audit", sha: "local", dirty: false },
+    request: async path => {
+      if (path === "/commits/main") return { sha: "current", commit: { committer: { date: "2026-10-26T09:18:39Z" } } };
+      if (path === "/pulls?state=open&per_page=100") return [];
+      if (path.includes("check-runs")) return { check_runs: [] };
+      throw Error("Unexpected path " + path);
+    },
+  });
+  assert.equal(snapshot.remote.mainCommittedAt, "2026-10-26T09:18:39Z");
+  assert.equal(snapshot.remote.release.allowed, true);
+  assert.match(formatReport(snapshot), /Shared six-hour release gate: clear/);
+  assert.match(formatMarkdownSummary(snapshot), /Shared six-hour release gate/);
+});
+
+test("release-gate CLI fails closed without GitHub credentials", () => {
+  assert.equal(parseArgs(["--release-gate"]).releaseGate, true);
+  assert.throws(() => execFileSync(process.execPath, ["scripts/agent-status.mjs", "--release-gate"], {
+    encoding: "utf8", env: { ...process.env, GH_TOKEN: "", GITHUB_TOKEN: "" }, timeout: 10000,
+    stdio: ["ignore", "pipe", "pipe"],
+  }), error => error.status === 2);
 });

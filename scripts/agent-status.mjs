@@ -31,6 +31,39 @@ export function summarizeChecks(runs) {
   };
 }
 
+
+const RELEASE_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Conservative, advisory release preflight. Never interpret a snapshot as
+ * permission to skip a fresh main/open-PR check immediately before a write.
+ */
+export function releaseEligibility({
+  mainCommittedAt = null,
+  pullRequests = null,
+  now = new Date().toISOString(),
+  mainChangedDuringRead = false,
+  prListComplete = true,
+} = {}) {
+  const commitMs = Date.parse(mainCommittedAt ?? "");
+  const nowMs = Date.parse(now);
+  const validTime = Number.isFinite(commitMs) && Number.isFinite(nowMs) && commitMs <= nowMs;
+  const eligibleAt = validTime ? new Date(commitMs + RELEASE_COOLDOWN_MS).toISOString() : null;
+  if (mainChangedDuringRead || !Array.isArray(pullRequests) || !prListComplete) {
+    return { allowed: false, status: "unknown", reason: "Main or open-PR snapshot is incomplete or stale", eligibleAt };
+  }
+  if (pullRequests.length > 0) {
+    return { allowed: false, status: "blocked", reason: `${pullRequests.length} open PR(s)`, eligibleAt };
+  }
+  if (!validTime) {
+    return { allowed: false, status: "unknown", reason: "Main commit time is unavailable or invalid", eligibleAt: null };
+  }
+  if (nowMs < commitMs + RELEASE_COOLDOWN_MS) {
+    return { allowed: false, status: "blocked", reason: "Main committed within the past six hours", eligibleAt };
+  }
+  return { allowed: true, status: "clear", reason: "No open PRs and six-hour cooldown elapsed", eligibleAt };
+}
+
 /** Broad source ownership is a *review hint*, not proof of a merge conflict. */
 export function sourceOwner(path) {
   if (/^apps\/web\/src\/app\/styles\/[^/]+\.css$/.test(path)) return "shared-css";
@@ -52,10 +85,11 @@ export function classifyOverlap(paths, changed) {
 }
 
 export function parseArgs(argv) {
-  const options = { json: false, paths: [], pr: null, summary: false };
+  const options = { json: false, paths: [], pr: null, summary: false, releaseGate: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--json") { options.json = true; continue; }
     if (argv[i] === "--summary") { options.summary = true; continue; }
+    if (argv[i] === "--release-gate") { options.releaseGate = true; continue; }
     if (argv[i] === "--pr") {
       const value = argv[++i];
       if (!value || !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
@@ -70,7 +104,7 @@ export function parseArgs(argv) {
       options.paths.push(...value.split(",").map(s => s.trim()).filter(Boolean));
       continue;
     }
-    throw new Error(`Unknown argument: ${argv[i]}. Use --json, --paths path[,path], --pr number, or --summary`);
+    throw new Error(`Unknown argument: ${argv[i]}. Use --json, --paths path[,path], --pr number, --summary, or --release-gate`);
   }
   options.paths = [...new Set(options.paths.map(p => p.replace(/^\.\//, "")))];
   if (options.paths.some(p => p.startsWith("/") || p.split("/").includes(".."))) {
@@ -92,6 +126,7 @@ export function formatReport(snapshot) {
     `GitHub main (captured): ${remote.mainSha ?? "unavailable"}`,
     ...(snapshot.pr === null ? [] : [`Target PR: #${snapshot.pr} @ ${remote.targetPr?.headSha ?? "unavailable"}`]),
     `Open PRs: ${prs}`,
+    `Shared six-hour release gate: ${remote.release?.status ?? "unknown"} (${remote.release?.reason ?? "not evaluated"})${remote.release?.eligibleAt ? `; cooldown ends ${remote.release.eligibleAt}` : ""}`,
     `Main CI validate: ${remote.checks.ci}`,
     `Main Cloudflare Workers Builds: ${remote.checks.cloudflare}`,
     "Live device/app revision: unverified (check production and PWA separately)",
@@ -127,6 +162,7 @@ export function formatMarkdownSummary(snapshot) {
     "",
     `- PR: ${snapshot.pr === null ? "not selected" : `#${snapshot.pr}`}${r.targetPr?.headSha ? ` (head \`${r.targetPr.headSha.slice(0, 12)}\`)` : " (head unavailable)"}`,
     `- Captured main SHA: \`${r.mainSha ?? "unavailable"}\``,
+    `- Shared six-hour release gate: **${r.release?.status ?? "unknown"}** (${r.release?.reason ?? "not evaluated"})`,
     `- Changed files inspected: ${snapshot.paths.length}`,
     `- Main CI: **${r.checks.ci}**; main Cloudflare: **${r.checks.cloudflare}** (these are main checks, not the PR's checks)`,
     "",
@@ -197,6 +233,8 @@ export async function getSnapshot({
     remote: {
       repository: REPOSITORY,
       mainSha: null,
+      mainCommittedAt: null,
+      release: releaseEligibility(),
       mainChangedDuringRead: false,
       targetPrChangedDuringRead: false,
       targetPr: null,
@@ -218,6 +256,7 @@ export async function getSnapshot({
   try {
     const head = await request("/commits/main");
     snapshot.remote.mainSha = head.sha;
+    snapshot.remote.mainCommittedAt = head.commit?.committer?.date ?? head.commit?.author?.date ?? null;
     const [prs, checkRuns] = await Promise.all([
       request("/pulls?state=open&per_page=100"),
       request(`/commits/${head.sha}/check-runs?per_page=100`),
@@ -294,6 +333,13 @@ export async function getSnapshot({
     warnings.push(error instanceof Error ? error.message : String(error));
   }
   snapshot.remote.error = warnings.length ? warnings.join(" | ") : null;
+  snapshot.remote.release = releaseEligibility({
+    mainCommittedAt: snapshot.remote.mainCommittedAt,
+    pullRequests: snapshot.remote.pullRequests,
+    now,
+    mainChangedDuringRead: snapshot.remote.mainChangedDuringRead,
+    prListComplete: snapshot.remote.pullRequests === null || snapshot.remote.pullRequests.length < 100,
+  });
   return snapshot;
 }
 
@@ -301,6 +347,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const snapshot = await getSnapshot({ paths: args.paths, pr: args.pr });
   process.stdout.write(args.json ? JSON.stringify(snapshot, null, 2) + "\n" : formatReport(snapshot) + "\n");
+  if (args.releaseGate && !snapshot.remote.release.allowed) process.exitCode = 2;
   if (args.summary && process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatMarkdownSummary(snapshot));
   }
