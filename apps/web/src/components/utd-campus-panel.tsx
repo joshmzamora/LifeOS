@@ -74,12 +74,18 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
   }, [loadCampus]);
 
   useEffect(() => {
-    const refresh = () => void loadCampus(true);
+    // Resume through the cache: focus and visibility often fire together.
+    // Hidden tabs do not need live facility status or dining-hours requests.
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadCampus(true, false);
+    };
     const timer = window.setInterval(refresh, 5 * 60_000);
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [loadCampus]);
 

@@ -9,7 +9,6 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
-import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 
 interface LifeOSNavigationShellProps {
   activeView: AppView;
@@ -39,25 +38,6 @@ export function LifeOSNavigationShell({
       onAdd();
     }
   }, [activeView, onAdd]);
-
-  useEffect(() => {
-    // Fetch primary tab code immediately after hydration, without rendering heavy
-    // hidden screens. The first tap should not wait for idle preloading.
-    preloadLifeOSView("todo");
-    preloadLifeOSView("utd");
-    const secondary: AppView[] = ["roommates", "upcoming", "settings"];
-    const timers: number[] = [];
-    const warm = () => secondary.forEach((view, index) => {
-      timers.push(window.setTimeout(() => preloadLifeOSView(view), index * 150));
-    });
-    const idle = window.requestIdleCallback?.(warm, { timeout: 1_500 });
-    const fallback = idle === undefined ? window.setTimeout(warm, 250) : undefined;
-    return () => {
-      if (idle !== undefined) window.cancelIdleCallback?.(idle);
-      if (fallback !== undefined) window.clearTimeout(fallback);
-      timers.forEach(timer => window.clearTimeout(timer));
-    };
-  }, []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

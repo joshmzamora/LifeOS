@@ -7,19 +7,17 @@
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { AddItemSheet } from "@/components/add-item-sheet";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import type { AppView, UtdSection } from "@/components/navigation";
-import { TodoTaskActions } from "@/components/todo-task-actions";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
-import { RoutineSheet } from "@/components/routine-sheet";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
@@ -28,6 +26,11 @@ import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+
+// Editors are only needed after an explicit action, not to display a saved plan.
+const AddItemSheet = dynamic(() => import("@/components/add-item-sheet").then(module => module.AddItemSheet));
+const TodoTaskActions = dynamic(() => import("@/components/todo-task-actions").then(module => module.TodoTaskActions));
+const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(module => module.RoutineSheet));
 
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
@@ -75,7 +78,7 @@ export function LifeOSApp() {
     setVisited((previous) => previous.has(activeView) && previous.has(view)
       ? previous : new Set([...previous, activeView, view]));
     navigate(view, utdSection);
-    if (view === "upcoming" || view === "utd") {
+    if (view === "upcoming" || (view === "utd" && (!utdSection || utdSection === "dining"))) {
       window.requestAnimationFrame(() => warmLifeOSView(view));
     }
   }, [activeView, navigate]);

@@ -60,7 +60,6 @@ export function useGymRuntime({
   const [clock, setClock] = useState(() => Date.now());
   const [atGym, setAtGym] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const initialStateRef = useRef(state);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
@@ -136,12 +135,18 @@ export function useGymRuntime({
   }, [open, activeWorkoutId]);
 
   useEffect(() => {
+    if (!open || !activeWorkoutId || !prefs.keepAwake) return;
+    // Keep ownership within this effect so an obsolete request can never
+    // overwrite a newer workout's lock. Set edits do not restart the effect.
+    let disposed = false;
+    let pending = false;
+    let current: WakeLockSentinelLike | null = null;
     const releaseWakeLock = async () => {
-      const current = wakeLockRef.current;
-      wakeLockRef.current = null;
-      if (current && !current.released) {
+      const lock = current;
+      current = null;
+      if (lock && !lock.released) {
         try {
-          await current.release();
+          await lock.release();
         } catch {
           // Browser may release it automatically when backgrounded.
         }
@@ -149,17 +154,24 @@ export function useGymRuntime({
     };
 
     const requestWakeLock = async () => {
-      if (!open || !active || !prefs.keepAwake || document.visibilityState !== "visible") {
-        await releaseWakeLock();
-        return;
-      }
-      if (wakeLockRef.current && !wakeLockRef.current.released) return;
+      if (disposed || pending || document.visibilityState !== "visible") return;
+      if (current && !current.released) return;
       const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
       if (!wakeLock) return;
+      pending = true;
       try {
-        wakeLockRef.current = await wakeLock.request("screen");
+        const lock = await wakeLock.request("screen");
+        if (disposed || document.visibilityState !== "visible") {
+          // Do not hold the request gate while release settles: the page may
+          // become visible again and need a new lock in the meantime.
+          void lock.release().catch(() => undefined);
+        } else {
+          current = lock;
+        }
       } catch {
         // Unsupported or blocked wake lock should never interrupt logging.
+      } finally {
+        pending = false;
       }
     };
 
@@ -171,10 +183,11 @@ export function useGymRuntime({
     void requestWakeLock();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      disposed = true;
       document.removeEventListener("visibilitychange", onVisibility);
       void releaseWakeLock();
     };
-  }, [active, open, prefs.keepAwake]);
+  }, [activeWorkoutId, open, prefs.keepAwake]);
 
   useEffect(() => {
     const location = state.location;

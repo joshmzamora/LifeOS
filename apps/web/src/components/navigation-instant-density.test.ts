@@ -23,8 +23,11 @@ describe("instant navigation and compact shared layout", () => {
     expect(app).toContain("navigate(view, utdSection)");
     expect(app).toContain("visited={visited}");
     expect(app).not.toContain("visited.current");
-    expect(shell).toContain('preloadLifeOSView("todo")');
-    expect(shell).toContain('preloadLifeOSView("utd")');
+    expect(shell).not.toContain('preloadLifeOSView');
+    const navigation = readSource(import.meta.url, "./navigation.tsx");
+    expect(navigation).toContain('onPointerEnter={() => preloadLifeOSView(item.id)}');
+    expect(navigation).toContain('onFocus={() => preloadLifeOSView(item.id)}');
+    expect(navigation).toContain('onTouchStart={() => preloadLifeOSView(item.id)}');
   });
 
   it("shows the selected mobile tab without animated lens or glyph delays", () => {
