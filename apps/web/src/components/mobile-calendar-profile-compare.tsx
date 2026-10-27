@@ -229,7 +229,7 @@ export function MobileCalendarProfileCompare() {
         <section className={styles.freeTogether} aria-label="Shared free time">
           <div><span>Everyone free</span><small>{freeWindows.length ? "Tap a window to scan it" : "No 30+ minute windows from 8 AM–10 PM"}</small></div>
           {freeWindows.length ? <div className={styles.freeChips}>{freeWindows.map((window) => <button type="button" key={window.start.toISOString()} onClick={() => {
-            document.getElementById(`mobile-compare-hour-${window.start.getHours()}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+            document.getElementById(`mobile-compare-hour-${window.start.getHours()}`)?.scrollIntoView({ block: "start", behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
           }}>{formatRange(window.start, window.end)}</button>)}</div> : null}
         </section>
       ) : null}
