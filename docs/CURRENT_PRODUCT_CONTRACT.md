@@ -45,11 +45,17 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 - Date handling needs IANA timezone/DST awareness; test transitions, all-day and week boundaries.
 - On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; selecting a +more overflow stays in Month view and moves focus to the complete selected-day schedule, respecting reduced motion. Event/task actions continue to use their existing detail handlers. The mobile Next Up card reads exact local dates and event timestamps from Calendar elements rather than inferring dates from header text or parsing formatted times, so cross-year weeks and 12/24-hour display settings stay accurate.
 
-## Desktop To Do
+## Josh's Google Docs To Do
 
-- The desktop To Do document has one compact quick-add field above saved lists; the redundant list toolbar remains hidden. The sidebar's **New task** action and `N` shortcut focus that same field rather than opening a second editor. Advanced task details remain available from task options. New tasks use the selected list and existing synced/offline storage.
+- Josh's To Do destination links to his existing private Google Doc named **To Do**. The desktop sidebar action and `N` shortcut open the same document. Josh no longer sees quick-add task fields on his To Do page.
+- Previously saved LifeOS tasks remain untouched in the shared Worker/local queues, available in a read-only expandable archive grouped by original list markers. Google Docs edits are **not** automatically synchronized to LifeOS or its Calendar, and existing Google Doc access permissions are unchanged.
+- Joel and Arav retain their LifeOS checklists and task composer. Bottom navigation and Calendar task behavior are unchanged.
 
-## Mobile To Do: document, not dashboard
+## Desktop To Do (other profiles)
+
+- Joel and Arav retain the quick-add field and existing task actions, including sidebar **New task** and `N`.
+
+## Mobile LifeOS To Do (other profiles): document, not dashboard
 
 - The visible **Add task** header action focuses the existing quick-add field. From Completed or Track it first returns to the task list, then focuses the input. No separate modal or global floating plus is added.
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.

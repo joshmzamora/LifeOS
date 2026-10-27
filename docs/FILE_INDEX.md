@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 445 files in 40 sections (including this index).
+**Coverage:** 447 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -111,6 +111,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/css-ownership-contract.test.ts` — Regression tests for css ownership contract.
 - `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
+- `apps/web/src/components/google-docs-todo-view.test.tsx` — Tests for Josh's Google Docs To Do gateway and preserved tasks.
+- `apps/web/src/components/google-docs-todo-view.tsx` — Josh To Do Google Doc entry with a read-only archive of prior tasks.
 - `apps/web/src/components/gym-active-exercise-card.tsx` — UI module: gym active exercise card; style in app/lifeos.css.
 - `apps/web/src/components/gym-active-workout-view.tsx` — UI module: gym active workout view; style in app/lifeos.css.
 - `apps/web/src/components/gym-app-polish-contract.test.ts` — Regression tests for gym app polish contract.

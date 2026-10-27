@@ -20,6 +20,19 @@ describe("Calendar-only mobile quick add", () => {
     expect(app).toContain('window.dispatchEvent(new Event("lifeos:focus-todo-composer"))');
   });
 
+  it("routes Josh to Google Docs while preserving other profiles and the bottom navigation", () => {
+    const common = {
+      activeView: "todo" as const, navigationReady: true, loading: false, connection: "online",
+      onChange: () => undefined, onAdd: () => undefined, onCalendarAdd: () => undefined,
+    };
+    const josh = renderToStaticMarkup(createElement(LifeOSNavigationShell, { ...common, todoUsesGoogleDoc: true }));
+    expect(josh).toContain("Open To Do Doc");
+    expect(josh).not.toContain("New task");
+    expect(josh).not.toContain('class="mobile-quick-add"');
+    const other = renderToStaticMarkup(createElement(LifeOSNavigationShell, { ...common, todoUsesGoogleDoc: false }));
+    expect(other).toContain("New task");
+  });
+
   const screens: AppView[] = ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"];
 
   it("renders the floating plus only in Calendar and its Upcoming view", () => {
