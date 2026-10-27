@@ -90,6 +90,28 @@ describe("To Do list workflows", () => {
     expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
   });
 
+  it("offers one-tap task entry from Completed using the same composer", async () => {
+    await render();
+    const completed = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("Completed"))!;
+    await act(async () => completed.click());
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeTruthy();
+
+    await click("Add task");
+
+    const input = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+    await fill('textarea[aria-label="Add task to Personal"]', "Buy groceries");
+    await act(async () => host.querySelector('form[aria-label="Add tasks to Personal"]')!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(mutate).toHaveBeenCalledWith("create", expect.any(String), expect.objectContaining({
+      title: "Buy groceries",
+      notes: todoListMarker("personal"),
+    }));
+  });
+
   it("does not reopen the keyboard over a different list after an async task save", async () => {
     let releaseSave: (() => void) | undefined;
     mutate.mockImplementationOnce(() => new Promise<void>(resolve => { releaseSave = resolve; }));

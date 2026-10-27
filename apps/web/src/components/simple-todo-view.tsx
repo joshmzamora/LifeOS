@@ -6,7 +6,7 @@
  */
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
@@ -106,27 +106,28 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     onMoveTask: moveTask,
     onSelectTask: (task: typeof tasks[number]) => onOpenTask(task.id),
   } as const;
-  useEffect(() => {
-    const focusFromShell = () => {
-      // Reuse the one list-aware composer instead of opening a second task editor.
+  const focusQuickCreate = useCallback(() => {
+    // The header, sidebar, and keyboard shortcut share one list-aware add field.
+    setAddingList(false);
+    if (tab === "daily" || mobileCompleted) {
+      pendingQuickCreateFocus.current = true;
       setMobileCompleted(false);
-      setAddingList(false);
-      if (tab === "daily") {
-        pendingQuickCreateFocus.current = true;
-        changeTab("tasks");
-      } else {
-        draftInputRef.current?.focus();
-      }
-    };
-    window.addEventListener("lifeos:focus-todo-composer", focusFromShell);
-    return () => window.removeEventListener("lifeos:focus-todo-composer", focusFromShell);
-  }, [changeTab, draftInputRef, setAddingList, tab]);
+      if (tab === "daily") changeTab("tasks");
+    } else {
+      draftInputRef.current?.focus();
+    }
+  }, [changeTab, draftInputRef, mobileCompleted, setAddingList, tab]);
 
   useEffect(() => {
-    if (tab !== "tasks" || !pendingQuickCreateFocus.current) return;
+    window.addEventListener("lifeos:focus-todo-composer", focusQuickCreate);
+    return () => window.removeEventListener("lifeos:focus-todo-composer", focusQuickCreate);
+  }, [focusQuickCreate]);
+
+  useEffect(() => {
+    if (tab !== "tasks" || mobileCompleted || !pendingQuickCreateFocus.current) return;
     pendingQuickCreateFocus.current = false;
     draftInputRef.current?.focus();
-  }, [draftInputRef, tab]);
+  }, [draftInputRef, mobileCompleted, tab]);
 
   useEffect(() => {
     const openTrack = () => changeTab("daily");
@@ -152,7 +153,10 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab} data-mobile-completed={mobileCompleted || undefined} data-track-visible={sections.track || tab === "daily"}>
       <header className={styles.header}>
         <h1 className="lifeos-page-title">To Do</h1>
-        <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
+        <div className="todo-header-actions">
+          <button type="button" className="todo-quick-add" onClick={focusQuickCreate}><Plus size={16} aria-hidden="true" /> Add task</button>
+          <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
+        </div>
       </header>
 
       {tab === "daily" && <button className="lifeos-action" type="button" onClick={() => changeTab("tasks")}>Back to tasks</button>}
