@@ -50,8 +50,11 @@ export function LifeOSApp() {
   const [todoUsesGoogleDoc, setTodoUsesGoogleDoc] = useState(false);
   useEffect(() => {
     // Resolve profile after hydration; never read browser storage during render.
-    try { setTodoUsesGoogleDoc(resolvePersonalProfile(window.localStorage)?.id === "josh"); }
-    catch { setTodoUsesGoogleDoc(false); }
+    const frame = window.requestAnimationFrame(() => {
+      try { setTodoUsesGoogleDoc(resolvePersonalProfile(window.localStorage)?.id === "josh"); }
+      catch { setTodoUsesGoogleDoc(false); }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
   const store = useLifeOSStore();
