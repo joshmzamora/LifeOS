@@ -42,12 +42,26 @@ export function ConfirmActionSheet({
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => cancelButton.current?.focus({ preventScroll: true }), 0);
+    const focusTimer = window.setTimeout(() => {
+      const target = cancelButton.current?.disabled ? panel.current : cancelButton.current;
+      target?.focus({ preventScroll: true });
+    }, 0);
     return () => {
       window.clearTimeout(focusTimer);
       previous?.focus({ preventScroll: true });
     };
   }, [open]);
+
+  // Disabled actions cannot retain keyboard focus while a request is in flight.
+  // Keep focus in the dialog, then return it to Cancel if the request finishes.
+  useEffect(() => {
+    if (!open) return;
+    if (pending) {
+      panel.current?.focus({ preventScroll: true });
+    } else if (document.activeElement === panel.current) {
+      cancelButton.current?.focus({ preventScroll: true });
+    }
+  }, [open, pending]);
 
   useEffect(() => {
     if (!open) return;
