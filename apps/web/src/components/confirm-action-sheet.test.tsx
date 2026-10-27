@@ -107,4 +107,74 @@ describe("confirmation dialog keyboard isolation", () => {
     }
   });
 
+  it("focuses the dialog instead of disabled actions when opened pending", async () => {
+    vi.useFakeTimers();
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const props = {
+      open: true,
+      pending: true,
+      title: "Deleting event",
+      message: "Please wait.",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+    };
+    try {
+      await act(async () => root.render(createElement(ConfirmActionSheet, props)));
+      const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+      const cancel = dialog.querySelector<HTMLButtonElement>("button")!;
+      const cancelFocus = vi.spyOn(cancel, "focus");
+      await act(async () => {
+        vi.runOnlyPendingTimers();
+      });
+
+      expect(cancel.disabled).toBe(true);
+      expect(document.activeElement).toBe(dialog);
+      expect(cancelFocus).not.toHaveBeenCalled();
+
+      const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      await act(async () => dialog.dispatchEvent(tab));
+      expect(tab.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(dialog);
+
+      await act(async () => root.render(createElement(ConfirmActionSheet, { ...props, open: false })));
+      expect(document.activeElement).toBe(opener);
+    } finally {
+      vi.useRealTimers();
+      opener.remove();
+    }
+  });
+
+  it("keeps focus inside the dialog during pending transitions and restores Cancel", async () => {
+    vi.useFakeTimers();
+    const props = {
+      open: true,
+      pending: false,
+      title: "Delete event?",
+      message: "This cannot be undone.",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+    };
+    try {
+      await act(async () => root.render(createElement(ConfirmActionSheet, props)));
+      await act(async () => {
+        vi.runOnlyPendingTimers();
+      });
+      const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+      const cancel = dialog.querySelector<HTMLButtonElement>("button")!;
+      expect(document.activeElement).toBe(cancel);
+
+      await act(async () => root.render(createElement(ConfirmActionSheet, { ...props, pending: true })));
+      expect(cancel.disabled).toBe(true);
+      expect(document.activeElement).toBe(dialog);
+
+      await act(async () => root.render(createElement(ConfirmActionSheet, props)));
+      expect(cancel.disabled).toBe(false);
+      expect(document.activeElement).toBe(cancel);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
 });
