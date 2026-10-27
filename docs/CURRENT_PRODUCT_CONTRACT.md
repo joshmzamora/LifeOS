@@ -47,10 +47,11 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 ## Desktop To Do
 
-- The desktop To Do document starts directly with saved task lists. The redundant top "Add a task" composer and "All lists / New list" toolbar are hidden at desktop widths; the sidebar's **New task** action and `N` shortcut open the detailed task editor instead. The mobile list menu, task composer, and existing task/list data are unchanged.
+- The desktop To Do document has one compact quick-add field above saved lists; the redundant list toolbar remains hidden. The sidebar's **New task** action and `N` shortcut focus that same field rather than opening a second editor. Advanced task details remain available from task options. New tasks use the selected list and existing synced/offline storage.
 
 ## Mobile To Do: document, not dashboard
 
+- The visible **Add task** header action focuses the existing quick-add field. From Completed or Track it first returns to the task list, then focuses the input. No separate modal or global floating plus is added.
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.
 - The embedded Track surface follows the same phone control floor as the rest of LifeOS: filters, add/reset actions, steppers, done controls, dialog actions and close buttons are at least 44px regardless of whether Track is reached through To Do or another retained surface.
 - One shared add-task field without a redundant destination dropdown on desktop or mobile. Choose lists from their headings or the phone's flat menu. Enter submits, Shift+Enter multiline; errors retain unsaved input. List switching preserves separate unsent drafts.

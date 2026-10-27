@@ -196,7 +196,10 @@ export function LifeOSApp() {
         navigationReady={navigationReady}
         onChange={view => changeActiveView(view)}
         onUtdShortcut={section => changeActiveView("utd", section)}
-        onAdd={() => openAdd(activeView === "todo" ? "task" : "event")}
+        onAdd={() => {
+          if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
+          else openAdd("event");
+        }}
         onCalendarAdd={() => openCalendarAdd(selectedDate)}
         loading={store.loading}
         connection={store.connection}

@@ -222,11 +222,15 @@ body .workspace .simple-todo-view_view {
   font-size: 12px;
   cursor: pointer;
 }
+.todo-header-actions { display: flex; align-items: center; gap: 8px; }
+.todo-quick-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.todo-quick-add:active { background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
 .simple-todo-view_statusDot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); }
 .simple-todo-view_syncStatus[data-saved="true"] .simple-todo-view_statusDot { background: var(--green); }
-/* Desktop uses the sidebar task editor; avoid duplicating its controls above the task lists. */
+/* Desktop uses the same quick-add field while keeping advanced list tools out of the way. */
 @media (min-width: 721px) {
-  .simple-todo-view_view .simple-todo-view_commandBar { display: none; }
+  .simple-todo-view_view .simple-todo-view_commandBar { margin-bottom: 10px; }
+  .simple-todo-view_view .simple-todo-view_docToolbar { display: none; }
   .simple-todo-view_view .simple-todo-view_listHeading { cursor: default; }
 }
 
@@ -487,7 +491,8 @@ body .workspace .simple-todo-view_view {
 
 /* To Do on phones is a plain document with one flat list menu.
    No dropdowns, nested cards, or separate composers for each class. */
-.todo-mobile-menu, .todo-mobile-composer-target, .todo-mobile-completed, .todo-mobile-list-kind { display: none; }
+.todo-mobile-menu, .todo-mobile-completed, .todo-mobile-list-kind { display: none; }
+.todo-mobile-composer-target { display: block; margin: 0 0 2px; color: var(--ink-soft); font-size: 12px; }
 @media (max-width: 720px) {
   .simple-todo-view_view .todo-mobile-menu {
     display: flex;
@@ -556,12 +561,6 @@ body .workspace .simple-todo-view_view {
     font-weight: 700;
   }
   .simple-todo-view_view .simple-todo-view_listComposer > select { display: none; }
-  .simple-todo-view_view .todo-mobile-composer-target {
-    display: block;
-    margin: 0 0 2px;
-    color: var(--ink-soft);
-    font-size: 12px;
-  }
   .simple-todo-view_view .simple-todo-view_addRow {
     grid-template-columns: minmax(0, 1fr) auto;
     border: 0;
