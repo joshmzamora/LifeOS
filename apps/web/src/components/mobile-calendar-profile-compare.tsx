@@ -177,17 +177,22 @@ export function MobileCalendarProfileCompare() {
 
   function startSwipe(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if (swipe.current) return;
     swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   }
 
   function finishSwipe(event: ReactPointerEvent<HTMLDivElement>) {
     const gesture = swipe.current;
-    swipe.current = null;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
+    swipe.current = null;
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
     setDate((current) => addDays(current, dx < 0 ? 1 : -1));
+  }
+
+  function cancelSwipe(event: ReactPointerEvent<HTMLDivElement>) {
+    if (swipe.current?.pointerId === event.pointerId) swipe.current = null;
   }
 
   if (!mobile || !open) return null;
@@ -224,7 +229,7 @@ export function MobileCalendarProfileCompare() {
         <section className={styles.freeTogether} aria-label="Shared free time">
           <div><span>Everyone free</span><small>{freeWindows.length ? "Tap a window to scan it" : "No 30+ minute windows from 8 AM–10 PM"}</small></div>
           {freeWindows.length ? <div className={styles.freeChips}>{freeWindows.map((window) => <button type="button" key={window.start.toISOString()} onClick={() => {
-            document.getElementById(`mobile-compare-hour-${window.start.getHours()}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+            document.getElementById(`mobile-compare-hour-${window.start.getHours()}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
           }}>{formatRange(window.start, window.end)}</button>)}</div> : null}
         </section>
       ) : null}
@@ -233,7 +238,7 @@ export function MobileCalendarProfileCompare() {
         <button type="button" className={styles.addPersonHint} onClick={() => setPickerOpen(true)}>Add someone to compare with {PROFILE_LABELS[activeProfile]}</button>
       ) : null}
 
-      <div className={styles.timeline} onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={() => { swipe.current = null; }}>
+      <div className={styles.timeline} onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe}>
         {loading ? <div className={styles.loading}>Loading schedules…</div> : null}
         {hours.map((hour) => {
           const hourStart = new Date(date);
