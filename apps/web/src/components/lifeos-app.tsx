@@ -26,6 +26,8 @@ import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { JOSH_TODO_GOOGLE_DOC_URL } from "@/components/google-docs-todo-view";
 
 // Editors are only needed after an explicit action, not to display a saved plan.
 const AddItemSheet = dynamic(() => import("@/components/add-item-sheet").then(module => module.AddItemSheet));
@@ -45,6 +47,12 @@ export function LifeOSApp() {
   const { preferences, updatePreferences } = useLifeOSPreferences();
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [todoUsesGoogleDoc, setTodoUsesGoogleDoc] = useState(false);
+  useEffect(() => {
+    // Resolve profile after hydration; never read browser storage during render.
+    try { setTodoUsesGoogleDoc(resolvePersonalProfile(window.localStorage)?.id === "josh"); }
+    catch { setTodoUsesGoogleDoc(false); }
+  }, []);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
   const store = useLifeOSStore();
   const sharedTodos = useSharedTodos(store.data.tasks);
@@ -197,9 +205,12 @@ export function LifeOSApp() {
         onChange={view => changeActiveView(view)}
         onUtdShortcut={section => changeActiveView("utd", section)}
         onAdd={() => {
-          if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
-          else openAdd("event");
+          if (activeView === "todo") {
+            if (todoUsesGoogleDoc) window.open(JOSH_TODO_GOOGLE_DOC_URL, "_blank", "noopener,noreferrer");
+            else window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
+          } else openAdd("event");
         }}
+        todoUsesGoogleDoc={todoUsesGoogleDoc}
         onCalendarAdd={() => openCalendarAdd(selectedDate)}
         loading={store.loading}
         connection={store.connection}
@@ -221,6 +232,7 @@ export function LifeOSApp() {
           navigationReady={navigationReady}
           store={store}
           sharedTodos={sharedTodos}
+          todoUsesGoogleDoc={todoUsesGoogleDoc}
           weekAnchor={weekAnchor}
           selectedDate={selectedDate}
           preferences={preferences}

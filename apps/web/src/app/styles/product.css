@@ -194,6 +194,18 @@
 }
 
 
+/* Josh Google Docs To Do: no quick-add fields or separate task editor. */
+.todo-google-doc-view { width: min(760px, 100%); margin: 0 auto; display: grid; align-content: start; gap: 14px; padding-bottom: 24px; }
+.todo-google-doc-open { width: fit-content; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; padding-inline: 16px; text-decoration: none; font-size: 15px; font-weight: 650; }
+.todo-google-doc-hint { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+.todo-google-doc-archive { padding-top: 12px; border-top: 1px solid var(--line); }
+.todo-google-doc-archive summary { min-height: 44px; display: list-item; cursor: pointer; color: var(--ink-soft); font-size: 14px; }
+.todo-google-doc-archive section { padding-block: 4px 12px; }
+.todo-google-doc-archive h2 { font-size: 14px; margin: 4px 0 6px; }
+.todo-google-doc-archive ul { margin: 0; padding-left: 23px; }
+.todo-google-doc-archive li { line-height: 1.6; overflow-wrap: anywhere; }
+.todo-google-doc-archive li[data-completed="true"] { color: var(--ink-soft); text-decoration: line-through; }
+
 /* ===== simple-todo-view component layout and states ===== */
 body .workspace .simple-todo-view_view {
   width: min(760px, 100%);

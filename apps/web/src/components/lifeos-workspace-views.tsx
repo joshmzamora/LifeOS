@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { Activity } from "react";
 import { LifeOSMoreView } from "@/components/lifeos-more-view";
 import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
+import { GoogleDocsTodoView } from "@/components/google-docs-todo-view";
 import { WeekView } from "@/components/week-view";
 import type { AppView } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -30,6 +31,7 @@ interface LifeOSWorkspaceViewsProps {
   navigationReady: boolean;
   store: ReturnType<typeof useLifeOSStore>;
   sharedTodos: ReturnType<typeof useSharedTodos>;
+  todoUsesGoogleDoc: boolean;
   weekAnchor: Date;
   selectedDate: Date;
   preferences: LifeOSPreferences;
@@ -62,6 +64,7 @@ export function LifeOSWorkspaceViews({
   navigationReady,
   store,
   sharedTodos,
+  todoUsesGoogleDoc,
   weekAnchor,
   selectedDate,
   preferences,
@@ -123,7 +126,9 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} />
+          {todoUsesGoogleDoc
+            ? <GoogleDocsTodoView tasks={sharedTodos.tasks} />
+            : <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} />}
         </Activity>
       )}
 
