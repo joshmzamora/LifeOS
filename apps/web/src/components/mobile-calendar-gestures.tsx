@@ -51,7 +51,11 @@ function vibrate(pattern: number | number[]): void {
   }
 }
 
-function scrollSelectedDay(root: HTMLElement, behavior: ScrollBehavior = "smooth"): void {
+function calendarScrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function scrollSelectedDay(root: HTMLElement, behavior: ScrollBehavior = calendarScrollBehavior()): void {
   const scroller = root.querySelector<HTMLElement>('[class*="timelineScroll"]');
   const column = root.querySelector<HTMLElement>('[class*="dayColumn"][data-selected="true"]');
   if (!scroller || !column) return;
@@ -118,7 +122,7 @@ function autoScrollMobileCompare(panel: HTMLElement): void {
     const firstEvent = panel
       .querySelector<HTMLElement>('[class*="event"]')
       ?.closest<HTMLElement>('[class*="hourBlock"]');
-    (current ?? firstEvent)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    (current ?? firstEvent)?.scrollIntoView({ block: "start", behavior: calendarScrollBehavior() });
   }, 90);
 }
 
@@ -159,8 +163,8 @@ export function MobileCalendarGestures() {
 
     const handlePointerUp = (event: PointerEvent) => {
       const gesture = pointer;
-      pointer = null;
       if (!gesture || gesture.pointerId !== event.pointerId) return;
+      pointer = null;
 
       const dx = event.clientX - gesture.startX;
       const dy = event.clientY - gesture.startY;
@@ -196,8 +200,8 @@ export function MobileCalendarGestures() {
       }
     };
 
-    const handlePointerCancel = () => {
-      pointer = null;
+    const handlePointerCancel = (event: PointerEvent) => {
+      if (pointer?.pointerId === event.pointerId) pointer = null;
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
