@@ -3,7 +3,7 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 const CACHE_PREFIX = "lifeos-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v30`;
+const CACHE_NAME = `${CACHE_PREFIX}v31`;
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -47,6 +47,26 @@ self.addEventListener("fetch", (event) => {
     if (immutableAsset) {
       const cached = await caches.match(event.request);
       if (cached) return cached;
+    }
+
+    // The home screen is the installed PWA entrypoint. Serve its saved shell now,
+    // while checking for a fresh copy without holding up the first paint.
+    // Other paths remain network-first so unexpected routes preserve HTTP errors.
+    if (event.request.mode === "navigate" && url.pathname === "/") {
+      const cachedShell = await caches.match("/") || await caches.match(event.request);
+      if (cachedShell) {
+        event.waitUntil((async () => {
+          try {
+            const latest = await fetch(event.request);
+            if (latest.ok) {
+              await caches.open(CACHE_NAME).then((cache) => cache.put("/", latest.clone()));
+            }
+          } catch {
+            // Offline launches keep the saved shell; retry on the next navigation.
+          }
+        })());
+        return cachedShell;
+      }
     }
 
     try {
