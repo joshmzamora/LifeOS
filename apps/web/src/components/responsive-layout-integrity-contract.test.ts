@@ -120,6 +120,24 @@ describe("LifeOS responsive layout integrity", () => {
     expect(product).toContain('background: #93c5fd;');
   });
 
+  it("uses opaque phone content controls and a circular Calendar create action without changing the dock", () => {
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    const components = readSource(import.meta.url, "../app/styles/components.css");
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+    const segment = mobile.slice(mobile.indexOf("/* Opaque content segments"), mobile.indexOf("/* Small utility actions"));
+    const create = product.slice(product.indexOf("html body .app-shell .mobile-quick-add {"), product.indexOf("html body .app-shell:has(> .sheet-backdrop) .mobile-quick-add"));
+    expect(segment).toContain("background: var(--surface-muted) !important;");
+    expect(segment).toContain("backdrop-filter: none;");
+    expect(segment).not.toContain("blur(20px)");
+    expect(segment).not.toContain(".mobile-nav-wrap");
+    expect(components).toContain(".calendar-kind-switcher_switcher {\n    width: 100%;\n    border-color: var(--line);");
+    expect(product).toContain(".settings-workspace_sectionNav { background: var(--surface-muted);");
+    expect(create).toContain("border-radius: 50%;");
+    expect(create).toContain(".mobile-quick-add:focus-visible");
+    expect(create).not.toContain(".mobile-nav-wrap");
+    expect(create).not.toContain(".navigation-simple_");
+  });
+
   it("keeps Calendar creation singular on phones", () => {
     const css = stylesheet();
     expect(css).toContain('[data-week-calendar="true"] .week-controls {\n    display: none !important;');
