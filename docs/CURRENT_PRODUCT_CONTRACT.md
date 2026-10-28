@@ -31,6 +31,12 @@ Settings → Routines action buttons now soften press and hover colors over 120m
 
 More destination rows show an immediate, theme-aware press highlight on mobile and desktop. Their trailing chevrons move 2px on press or fine-pointer hover only when motion is allowed, without changing row geometry. This feedback is limited to More content and never targets the bottom navigation bar.
 
+## Mobile density and hierarchy (October 2026)
+
+- Narrow-screen content shares a 12px side gutter, a consistent 25px main title and tighter, 9px header separation. Sections use short, even gaps instead of stacking oversized cards; typography remains readable with generous line-height.
+- Upcoming event rows and controls, To Do document groups, campus Gym/Hours headings, More destination rows, and Settings sections share a compact visual rhythm. Important status text and secondary labels remain visible, not hidden merely to save space.
+- Keep **44px minimum interactive targets**, **16px mobile text inputs**, keyboard/safe-area support, light/dark contrast, and natural wrapping for long labels. The existing mobile bottom navigation, its sizes and behavior must not change as part of density work.
+
 ## Calendar and Upcoming
 
 The Calendar/Upcoming content switch softens its selected and hover colors over 140ms and provides brief 100ms press feedback on phones and desktop. Upcoming is the default every time the main Calendar tab is selected, while deliberate My Calendar links and switches remain available. On phones the Upcoming heading, date controls and filters adapt from 320px upward without clipping. Whole mobile pages switch without fade/opacity animation to avoid expensive full-surface compositing; Upcoming filter panels and touch controls retain restrained feedback. Reduced-motion users get immediate changes. None of these animations target the primary or bottom navigation.

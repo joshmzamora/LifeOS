@@ -77,6 +77,32 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain('[class*="chore-board_titleButton"] {\n    min-height: 44px;');
   });
 
+  it("uses one compact, readable phone hierarchy across Calendar, To Do, UTD, More and Settings", () => {
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+
+    expect(mobile).toContain("--m-gutter: 12px;");
+    expect(mobile).toContain("--lifeos-page-title-size: 25px;");
+    expect(mobile).toContain("margin: 0 0 9px !important;");
+    expect(mobile).toContain("font-size: 25px !important;");
+    expect(mobile).toContain(".unified-campus-view .utd-campus-section-heading h2 {");
+    expect(mobile).toContain("font-size: 18px;");
+    expect(mobile).toContain("min-height: 54px;\n    grid-template-columns: 28px minmax(0, 1fr) 20px;");
+
+    expect(product).toContain(".simple-todo-view_view .todo-mobile-menu button {");
+    expect(product).toContain("min-height: 44px;");
+    expect(product).toContain(".simple-todo-view_view .simple-todo-view_tasksDocument { gap: 0; padding: 4px 0 8px; }");
+    expect(product).toContain(".upcoming-calendar-view_topbar { gap: 8px; padding-bottom: 6px; }");
+    expect(product).toContain(".upcoming-calendar-view_viewNav { margin-top: 8px; }");
+    expect(product).toContain(".settings-workspace_subsectionDivider { margin-block: 12px; }");
+    expect(product).toContain(".upcoming-calendar-view_weekNav button {\n    min-height: 44px;");
+
+    // Density must come from content spacing, never shrinking the mobile dock.
+    const nav = readSource(import.meta.url, "./navigation.tsx");
+    expect(nav).toContain('onPointerUp={onPointerUp}');
+    expect(mobile).toContain("--m-nav: 70px;");
+  });
+
   it("keeps Calendar creation singular on phones", () => {
     const css = stylesheet();
     expect(css).toContain('[data-week-calendar="true"] .week-controls {\n    display: none !important;');
