@@ -79,6 +79,16 @@ describe("instant navigation and compact shared layout", () => {
     expect(week).toContain("} = useMemo(() => deriveWeekViewData({");
   });
 
+  it("does not refetch Upcoming every time a retained screen is revealed", () => {
+    const dataHook = readSource(import.meta.url, "../lib/planning/use-upcoming-calendar-data.ts");
+    expect(dataHook).toContain("const RETAINED_VIEW_REFRESH_MS = 5 * 60_000");
+    expect(dataHook).toContain("Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS");
+    expect(dataHook).toContain("resolved?.key === requestKey");
+    expect(dataHook).toContain("resolved.calendarEvents === calendarEvents");
+    expect(dataHook).toContain("resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now() }");
+    expect(dataHook).toContain("if (force) setRefreshing(true)");
+  });
+
   it("shows the selected mobile tab without animated lens or glyph delays", () => {
     const components = readSource(import.meta.url, "../app/lifeos.css");
     const nav = components.slice(components.indexOf("/* ===== navigation-simple component"), components.indexOf("/* ===== preferences component"));
