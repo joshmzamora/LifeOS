@@ -220,12 +220,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           showAllLists={showAllLists}
           draggingId={draggingId}
           onFocusList={list => {
-            if (window.matchMedia?.("(min-width: 721px)").matches) {
-              setActiveList(list);
-              window.requestAnimationFrame(() => draftInputRef.current?.focus());
-              return;
-            }
             focusComposer(list);
+            if (window.matchMedia?.("(min-width: 721px)").matches) setShowAllLists(true);
           }}
           onMoveTask={moveTask}
           onCreateTask={(title, list) => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(list) })}

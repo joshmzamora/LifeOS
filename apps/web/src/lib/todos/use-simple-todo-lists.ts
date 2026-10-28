@@ -35,6 +35,7 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
   const [addingList, setAddingList] = useState(false);
   const [listDraft, setListDraft] = useState("");
   const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [focusRequestedList, setFocusRequestedList] = useState<TodoList | null>(null);
   const listNameInputRef = useRef<HTMLInputElement | null>(null);
 
   const courses = useMemo<TodoCourseSection[]>(() => {
@@ -81,8 +82,15 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
   function focusComposer(list: TodoList) {
     setActiveList(list);
     setShowAllLists(false);
-    window.requestAnimationFrame(() => draftInputRef.current?.focus());
+    // Focus after React commits the newly selected inline editor, not the old list's node.
+    setFocusRequestedList(list);
   }
+
+  useEffect(() => {
+    if (focusRequestedList === null || focusRequestedList !== activeList) return;
+    draftInputRef.current?.focus();
+    setFocusRequestedList(null);
+  }, [focusRequestedList, activeList]);
 
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
