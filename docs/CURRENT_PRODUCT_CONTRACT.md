@@ -75,6 +75,12 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 - Upcoming fits search, Free only and Filters **on one 44px row**, including narrow phones; screen-reader labels convey icon-only controls. Week strips are 52px instead of about 60px, with tighter agenda and event rows.
 - To Do stays a flat, synchronized per-list document with 44px task targets and task-count headings. More list entries and UTD dining items use less vertical padding.
 
+## Reducing mobile information overload (October 2026)
+
+- Upcoming For You initially shows **two** top recommendations and **three** additional events on phones. Show more expands all recommendations; All events opens the full agenda. Desktop retains full lists. Details such as recommendation rationales remain available in an event's detail sheet.
+- Dining Hall West shows its selected meal and actual stations first. Phone search and dietary filters are behind one clearly labeled, 44px Search & filters control with expanded state. Filtered results remain labeled, and users can clear filters; desktop keeps the tools visible.
+- To Do phone list tabs omit repetitive per-list counts (task counts remain beside section headings); More destinations omit their secondary subtitles on phones. The primary dock, sync, task and menu data, date navigation, and accessibility minimum target sizes remain unchanged.
+
 ## UTD
 
 - UTD section switching happens in the shared UTD navigation popup (Gym, Hours, Dining); the UTD page omits the redundant page title and does not repeat these controls. **Dining is the default**. Section URLs and per-section scroll are retained. Do not preload unrelated Gym for Dining.

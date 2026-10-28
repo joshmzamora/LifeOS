@@ -1,6 +1,7 @@
 "use client";
 
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { useState } from "react";
 import {
   UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
   upcomingCategoryLabel as categoryLabel,
@@ -35,6 +36,8 @@ export function UpcomingForYou({
   onSelect,
   onOpenAgenda,
 }: UpcomingForYouProps) {
+  const [showAllRecommendations, setShowAllRecommendations] = useState(false);
+
   return (
     <div className={styles.forYou}>
       <section className={styles.summaryStrip} aria-label="Upcoming summary">
@@ -51,7 +54,7 @@ export function UpcomingForYou({
         {recommendations.length === 0 ? (
           <div className={styles.sectionEmpty}>No strongly matched events are showing under these filters.</div>
         ) : (
-          <div className={styles.recommendationGrid}>
+          <div className={styles.recommendationGrid} data-mobile-expanded={showAllRecommendations}>
             {recommendations.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
@@ -72,12 +75,17 @@ export function UpcomingForYou({
             })}
           </div>
         )}
+        {recommendations.length > 2 && (
+          <button className="upcoming-mobile-show-more" type="button" aria-expanded={showAllRecommendations} onClick={() => setShowAllRecommendations(value => !value)}>
+            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 2} more recommendations`}
+          </button>
+        )}
       </section>
 
       <section className={styles.nextSection}>
         <div className={styles.sectionHeading}>
           <div><h2>More this week</h2></div>
-          <button type="button" onClick={onOpenAgenda}>Open full agenda</button>
+          <button type="button" onClick={onOpenAgenda}>All events</button>
         </div>
         {nextEvents.length === 0 ? (
           <div className={styles.sectionEmpty}>Nothing else matches these filters.</div>
