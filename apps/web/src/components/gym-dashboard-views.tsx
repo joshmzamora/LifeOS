@@ -82,7 +82,6 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
     return (
       <GymHomeView
         state={props.state}
-        records={props.records}
         recentSeven={props.recentSeven}
         onEditRoutine={props.onEditRoutine}
         onOpenJoelProgram={props.onOpenJoelProgram}

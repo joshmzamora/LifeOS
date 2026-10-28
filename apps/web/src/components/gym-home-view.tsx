@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight, Copy, Dumbbell, Pencil, Plus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Copy, Dumbbell, Pencil, Plus, RotateCcw, Zap } from "lucide-react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import {
   completedSetCount,
   formatGymDate,
   formatWorkoutDuration,
   workoutDurationMinutes,
-  type ExerciseRecord,
   type GymRoutine,
   type GymState,
   type GymWorkoutLog,
@@ -16,7 +15,6 @@ import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHomeViewProps {
   state: GymState;
-  records: ExerciseRecord[];
   recentSeven: GymWorkoutLog[];
   onEditRoutine(id: string): void;
   onOpenJoelProgram(): void;
@@ -28,7 +26,6 @@ interface GymHomeViewProps {
 
 export function GymHomeView({
   state,
-  records,
   recentSeven,
   onEditRoutine,
   onOpenJoelProgram,
@@ -40,13 +37,30 @@ export function GymHomeView({
   const nextRoutine = recommendNextGymRoutine(state);
   const suggested = state.routines.find((routine) => routine.id === nextRoutine?.routineId);
   const last = state.history[0];
+  const trainedDates = new Set(recentSeven.map((workout) => new Date(workout.endedAt).toDateString()));
+  const lastWeek = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date();
+    day.setHours(12, 0, 0, 0);
+    day.setDate(day.getDate() - (6 - index));
+    return {
+      key: day.toDateString(),
+      label: day.toLocaleDateString(undefined, { weekday: "narrow" }),
+      description: day.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+      trained: trainedDates.has(day.toDateString()),
+      today: index === 6,
+    };
+  });
+  const trainingDays = lastWeek.filter((day) => day.trained).length;
 
   return (
     <div className={`${styles.screen} gym-home`}>
       <section className="gym-home-hero" aria-label="Start a workout">
-        <span className="gym-home-kicker">{suggested ? "UP NEXT" : "YOUR TRAINING"}</span>
-        <h2>{suggested ? suggested.name : "Start a workout"}</h2>
-        <p>{suggested ? `${suggested.exerciseIds.length} exercises · Pick up where you left off` : "Choose a routine or build your own session."}</p>
+        <div className="gym-home-hero-top">
+          <span className="gym-home-kicker">{suggested ? "TODAY'S MOVE" : "TRAINING MODE"}</span>
+          <span className="gym-home-hero-symbol" aria-hidden="true"><Zap size={19} /></span>
+        </div>
+        <h2>{suggested ? suggested.name : "Ready to move?"}</h2>
+        <p>{suggested ? `${suggested.exerciseIds.length} exercises ready to go` : "Pick a routine or create your own."}</p>
         <div className="gym-home-actions">
           {suggested ? (
             <button type="button" className="gym-home-primary" onClick={() => onStartRoutine(suggested)}>
@@ -57,14 +71,22 @@ export function GymHomeView({
               <Plus size={18} aria-hidden="true" /> Start workout <ArrowUpRight size={17} aria-hidden="true" />
             </button>
           )}
-          {suggested && <button type="button" className="gym-home-secondary" onClick={onStartQuickWorkout}><Plus size={17} aria-hidden="true" /> Start empty</button>}
+          {suggested && <button type="button" className="gym-home-secondary" aria-label="Start empty workout" onClick={onStartQuickWorkout}><Plus size={17} aria-hidden="true" /> Empty</button>}
         </div>
       </section>
 
-      <div className="gym-home-overview" aria-label="Training summary">
-        <span><strong>{recentSeven.length}</strong> Last 7 days</span>
-        <span><strong>{state.history.length}</strong> Total sessions</span>
-        <span><strong>{records.length}</strong> Best lifts</span>
+      <div className="gym-home-overview" aria-label="Training rhythm over the last 7 days">
+        <div className="gym-home-week-copy">
+          <span>YOUR WEEK</span>
+          <strong>{trainingDays}<small> / 7 active days</small></strong>
+        </div>
+        <div className="gym-home-week-track" role="img" aria-label={`${trainingDays} of the last 7 days had a workout`}>
+          {lastWeek.map((day) => (
+            <span key={day.key} data-trained={day.trained} data-today={day.today} aria-hidden="true" title={`${day.description}: ${day.trained ? "Trained" : "Rest"}`}>
+              <i /><small>{day.label}</small>
+            </span>
+          ))}
+        </div>
       </div>
 
       {Boolean(state.recoveredActiveWorkouts?.length) && (
@@ -118,7 +140,7 @@ export function GymHomeView({
       </section>
 
       {last && (
-        <section className={styles.nativeSection}>
+        <section className={`${styles.nativeSection} gym-home-last-session`}>
           <div className={styles.sectionTitle}><strong>Recent activity</strong></div>
           <button type="button" className={`${styles.lastWorkout} gym-home-recent`} onClick={() => onRepeatWorkout(last)} aria-label={`Repeat ${last.name}`}>
             <span><strong>{last.name}</strong><small>{formatGymDate(last.endedAt)} · {completedSetCount(last)} sets · {formatWorkoutDuration(workoutDurationMinutes(last))}</small></span>
