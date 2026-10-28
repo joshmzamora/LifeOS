@@ -68,6 +68,8 @@ export function useUpcomingCalendarData({
   }, []);
 
   const load = useCallback(async (force = false) => {
+    // Explicit Refresh must also invalidate the retained availability result.
+    if (force) resolvedWeekAvailability.current = null;
     if (force) setRefreshing(true);
     else setLoading(true);
     setMessage(null);
