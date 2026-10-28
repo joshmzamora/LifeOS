@@ -2752,30 +2752,11 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
 /* Desktop-first workspace pass: anchored desktop navigation, density and monitor layouts. */
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] .app-shell {
-    --lifeos-desktop-view-accent: #2563eb;
+    --lifeos-desktop-view-accent: var(--lifeos-content-accent);
     --lifeos-desktop-accent-ink: #fff;
   }
-  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="todo"] {
-    --lifeos-desktop-view-accent: #0f766e;
-  }
-  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="utd"] {
-    --lifeos-desktop-view-accent: #a16207;
-  }
-  html[data-lifeos-desktop-web="true"] .app-shell:is([data-active-view="more"], [data-active-view="roommates"], [data-active-view="settings"]) {
-    --lifeos-desktop-view-accent: #7c3aed;
-  }
   html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell {
-    --lifeos-desktop-view-accent: #93c5fd;
     --lifeos-desktop-accent-ink: #0b0b0d;
-  }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell[data-active-view="todo"] {
-    --lifeos-desktop-view-accent: #5eead4;
-  }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell[data-active-view="utd"] {
-    --lifeos-desktop-view-accent: #fbbf24;
-  }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell:is([data-active-view="more"], [data-active-view="roommates"], [data-active-view="settings"]) {
-    --lifeos-desktop-view-accent: #c4b5fd;
   }
 
   /* Keep the calendar full-width; center narrower reading surfaces on large screens. */
@@ -2784,21 +2765,20 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   }
 
   html[data-lifeos-desktop-web="true"] .brand-lockup .brand-mark {
-    background: var(--lifeos-desktop-view-accent) !important;
-    color: var(--lifeos-desktop-accent-ink) !important;
+    background: conic-gradient(from 0deg,
+      var(--lifeos-accent-calendar) 0 25%, var(--lifeos-accent-todo) 25% 50%,
+      var(--lifeos-accent-campus) 50% 75%, var(--lifeos-accent-more) 75% 100%) !important;
+    color: #111827 !important;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--lifeos-content-accent) 28%, transparent);
   }
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item {
     --lifeos-sidebar-target: var(--lifeos-desktop-view-accent);
     transition: background-color 140ms ease, color 140ms ease;
   }
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="week"] { --lifeos-sidebar-target: #2563eb; }
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="todo"] { --lifeos-sidebar-target: #0f766e; }
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="utd"] { --lifeos-sidebar-target: #a16207; }
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] { --lifeos-sidebar-target: #7c3aed; }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="week"] { --lifeos-sidebar-target: #93c5fd; }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="todo"] { --lifeos-sidebar-target: #5eead4; }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="utd"] { --lifeos-sidebar-target: #fbbf24; }
-  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="more"] { --lifeos-sidebar-target: #c4b5fd; }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="week"] { --lifeos-sidebar-target: var(--lifeos-accent-calendar); }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="todo"] { --lifeos-sidebar-target: var(--lifeos-accent-todo); }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="utd"] { --lifeos-sidebar-target: var(--lifeos-accent-campus); }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] { --lifeos-sidebar-target: var(--lifeos-accent-more); }
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item:hover {
     background: color-mix(in srgb, var(--lifeos-sidebar-target) 7%, var(--surface)) !important;
   }
@@ -2816,6 +2796,66 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   }
   html[data-lifeos-desktop-web="true"] .sidebar-add:hover {
     background: color-mix(in srgb, var(--lifeos-desktop-view-accent) 15%, var(--surface)) !important;
+  }
+
+
+  /* Unified expressive masthead: the same tinted edge and signature mark as phone. */
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace :is(
+    [data-week-calendar="true"] > header,
+    [data-upcoming-view="true"] > header,
+    [data-simple-todo-view="true"] > header,
+    [data-roommates-view="true"] > header,
+    .unified-more-view > .unified-section-header,
+    .settings-view > .view-header
+  ) {
+    min-height: 0 !important;
+    margin-bottom: 12px !important;
+    padding: 11px 16px !important;
+    border: 0 !important;
+    border-inline-start: 4px solid var(--lifeos-content-accent) !important;
+    border-radius: 12px !important;
+    background: linear-gradient(100deg,
+      color-mix(in srgb, var(--lifeos-content-accent) 16%, var(--surface)) 0%,
+      color-mix(in srgb, var(--lifeos-content-accent) 5%, var(--paper)) 70%,
+      var(--paper) 100%) !important;
+    box-shadow: none !important;
+  }
+
+  /* The strong accent is reserved for a selected choice, not every card. */
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace :is(
+    .calendar-kind-switcher_switcher button[aria-current="page"],
+    [data-upcoming-view="true"] .upcoming-calendar-view_viewNav button[data-active="true"],
+    [data-upcoming-view="true"] :is(.upcoming-calendar-view_freeToggle, .upcoming-calendar-view_filterButton)[data-active="true"]
+  ) {
+    color: var(--lifeos-accent-calendar) !important;
+    background: color-mix(in srgb, var(--lifeos-accent-calendar) 14%, var(--surface)) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lifeos-accent-calendar) 26%, transparent) !important;
+  }
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace .simple-todo-view_view .simple-todo-view_addRow:focus-within {
+    border-color: var(--lifeos-accent-todo);
+  }
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace .simple-todo-view_item[data-done="true"] .simple-todo-view_check::before {
+    background: var(--lifeos-accent-todo-fill);
+    border-color: var(--lifeos-accent-todo-fill);
+  }
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace .simple-todo-view_item[data-done="true"] .simple-todo-view_check {
+    color: var(--lifeos-accent-todo-on);
+  }
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace .unified-campus-view .utd-campus-section-heading h2 {
+    color: var(--lifeos-accent-campus);
+  }
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace .unified-campus-view :is(.dhw-period-tabs, .dhw-diet-filters, .hours-filter-tabs, .tracker-filters) button[data-active="true"] {
+    color: var(--lifeos-accent-campus) !important;
+    border-color: color-mix(in srgb, var(--lifeos-accent-campus) 36%, var(--line)) !important;
+    background: color-mix(in srgb, var(--lifeos-accent-campus) 13%, var(--surface)) !important;
+  }
+  html[data-lifeos-desktop-web="true"] body .app-shell .workspace :is(
+    .settings-workspace_sectionNav a[data-active="true"],
+    .settings-workspace_sectionNav a[aria-current="page"],
+    [data-roommates-view="true"] [role="tablist"] button[aria-selected="true"]
+  ) {
+    color: var(--lifeos-accent-more) !important;
+    background: color-mix(in srgb, var(--lifeos-accent-more) 13%, var(--surface)) !important;
   }
 
   html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_commandBar {

@@ -25,6 +25,32 @@
   color-scheme: dark;
 }
 
+/* One LifeOS destination palette across phone, tablet and desktop. */
+:root {
+  --lifeos-accent-calendar: #93c5fd;
+  --lifeos-accent-todo: #5eead4;
+  --lifeos-accent-campus: #fcd34d;
+  --lifeos-accent-more: #c4b5fd;
+  --lifeos-accent-coral: #fda4af;
+  --lifeos-accent-todo-fill: #14b8a6;
+  --lifeos-accent-todo-on: #052e2c;
+}
+html[data-lifeos-theme="light"] {
+  --lifeos-accent-calendar: #1d4ed8;
+  --lifeos-accent-todo: #0f766e;
+  --lifeos-accent-campus: #92400e;
+  --lifeos-accent-more: #6d28d9;
+  --lifeos-accent-coral: #be123c;
+  --lifeos-accent-todo-fill: #0f766e;
+  --lifeos-accent-todo-on: #fff;
+}
+.app-shell { --lifeos-content-accent: var(--lifeos-accent-calendar); }
+.app-shell[data-active-view="todo"] { --lifeos-content-accent: var(--lifeos-accent-todo); }
+.app-shell[data-active-view="utd"] { --lifeos-content-accent: var(--lifeos-accent-campus); }
+.app-shell:is([data-active-view="more"], [data-active-view="roommates"], [data-active-view="settings"]) {
+  --lifeos-content-accent: var(--lifeos-accent-more);
+}
+
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--paper); -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }

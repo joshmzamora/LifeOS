@@ -2557,32 +2557,14 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
    Static colors and background-color only; no page-wide effects or animations. */
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   html body .app-shell .workspace {
-    --lifeos-mobile-calendar: #93c5fd;
-    --lifeos-mobile-todo: #5eead4;
-    --lifeos-mobile-campus: #fcd34d;
-    --lifeos-mobile-more: #c4b5fd;
-    --lifeos-mobile-coral: #fda4af;
-    --lifeos-mobile-todo-fill: #14b8a6;
-    --lifeos-mobile-todo-on: #052e2c;
-    --lifeos-mobile-content-accent: var(--lifeos-mobile-calendar);
-  }
-  html[data-lifeos-theme="light"] body .app-shell .workspace {
-    --lifeos-mobile-calendar: #1d4ed8;
-    --lifeos-mobile-todo: #0f766e;
-    --lifeos-mobile-campus: #92400e;
-    --lifeos-mobile-more: #6d28d9;
-    --lifeos-mobile-coral: #be123c;
-    --lifeos-mobile-todo-fill: #0f766e;
-    --lifeos-mobile-todo-on: #ffffff;
-  }
-  html body .app-shell[data-active-view="todo"] .workspace {
-    --lifeos-mobile-content-accent: var(--lifeos-mobile-todo);
-  }
-  html body .app-shell[data-active-view="utd"] .workspace {
-    --lifeos-mobile-content-accent: var(--lifeos-mobile-campus);
-  }
-  html body .app-shell:is([data-active-view="more"], [data-active-view="settings"], [data-active-view="roommates"]) .workspace {
-    --lifeos-mobile-content-accent: var(--lifeos-mobile-more);
+    --lifeos-mobile-calendar: var(--lifeos-accent-calendar);
+    --lifeos-mobile-todo: var(--lifeos-accent-todo);
+    --lifeos-mobile-campus: var(--lifeos-accent-campus);
+    --lifeos-mobile-more: var(--lifeos-accent-more);
+    --lifeos-mobile-coral: var(--lifeos-accent-coral);
+    --lifeos-mobile-todo-fill: var(--lifeos-accent-todo-fill);
+    --lifeos-mobile-todo-on: var(--lifeos-accent-todo-on);
+    --lifeos-mobile-content-accent: var(--lifeos-content-accent);
   }
 
   /* Content masthead: a four-tile LifeOS signature and a compact destination color rail.
@@ -2601,31 +2583,15 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     border: 0 !important;
     border-inline-start: 3px solid var(--lifeos-mobile-content-accent) !important;
     border-radius: 10px !important;
-    background: color-mix(in srgb, var(--lifeos-mobile-content-accent) 8%, var(--paper)) !important;
+    background: linear-gradient(100deg,
+      color-mix(in srgb, var(--lifeos-mobile-content-accent) 15%, var(--paper)),
+      color-mix(in srgb, var(--lifeos-mobile-content-accent) 4%, var(--paper)) 90%) !important;
     box-shadow: none !important;
-  }
-  html body .app-shell .workspace .lifeos-page-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
   }
   /* Long month labels share 320px with Previous / Today / Next. */
   html body .app-shell .workspace [data-upcoming-view="true"] .upcoming-calendar-view_headingRow h1 {
     font-size: clamp(19px, 5vw, 23px) !important;
     letter-spacing: -.045em !important;
-  }
-  html body .app-shell .workspace .lifeos-page-title::before {
-    content: "";
-    display: block;
-    flex: 0 0 15px;
-    width: 15px;
-    height: 15px;
-    background:
-      linear-gradient(var(--lifeos-mobile-content-accent) 0 0) left top / 6px 6px no-repeat,
-      linear-gradient(var(--lifeos-mobile-content-accent) 0 0) right top / 6px 6px no-repeat,
-      linear-gradient(var(--lifeos-mobile-content-accent) 0 0) left bottom / 6px 6px no-repeat,
-      linear-gradient(color-mix(in srgb, var(--lifeos-mobile-content-accent) 36%, transparent) 0 0) right bottom / 6px 6px no-repeat;
-    pointer-events: none;
   }
 
   /* Calendar: emphasize selection and filter state, not every event card. */
@@ -2680,31 +2646,6 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     color: var(--lifeos-mobile-campus) !important;
     border-color: color-mix(in srgb, var(--lifeos-mobile-campus) 32%, var(--line)) !important;
     background: color-mix(in srgb, var(--lifeos-mobile-campus) 11%, var(--surface)) !important;
-  }
-
-  /* Colored pictograms provide scanning cues while More stays a short list. */
-  html body .app-shell .workspace .unified-more-list > button {
-    --lifeos-mobile-row-icon: var(--lifeos-mobile-more);
-  }
-  html body .app-shell .workspace .unified-more-list > button:nth-child(2) {
-    --lifeos-mobile-row-icon: var(--lifeos-mobile-todo);
-  }
-  html body .app-shell .workspace .unified-more-list > button:nth-child(3) {
-    --lifeos-mobile-row-icon: var(--lifeos-mobile-campus);
-  }
-  html body .app-shell .workspace .unified-more-list > button:nth-child(4) {
-    --lifeos-mobile-row-icon: var(--lifeos-mobile-calendar);
-  }
-  html body .app-shell .workspace .unified-more-list > button:nth-child(5) {
-    --lifeos-mobile-row-icon: var(--lifeos-mobile-coral);
-  }
-  html body .app-shell .workspace .unified-more-list > button > svg:first-child {
-    width: 28px;
-    height: 28px;
-    padding: 5px;
-    border-radius: 8px;
-    color: var(--lifeos-mobile-row-icon);
-    background: color-mix(in srgb, var(--lifeos-mobile-row-icon) 12%, var(--surface));
   }
 
   /* Settings and Roommates use the same accessible purple selection cue. */
