@@ -51,7 +51,7 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 ## Mobile To Do: document, not dashboard
 
-- Each class/list has its own plain editable checklist line directly under its tasks; tapping it brings up the keyboard. From Completed or Track, contextual New task returns to the selected list's inline entry. No separate modal, global quick-add field, header Add task button, or floating plus is added.
+- Each class/list has its own plain editable checklist line directly under its tasks; tapping it brings up the keyboard. A compact inline **Add** action appears only when the line has a task draft, giving touch users an alternative to Enter; it shows a disabled **Adding…** state during submission and disappears after saving. From Completed or Track, contextual New task returns to the selected list's inline entry. No separate modal, global quick-add field, header Add task button, or floating plus is added.
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.
 - The embedded Track surface follows the same phone control floor as the rest of LifeOS: filters, add/reset actions, steppers, done controls, dialog actions and close buttons are at least 44px regardless of whether Track is reached through To Do or another retained surface.
 - Section-specific inline entry uses the existing task queue and list markers. Enter saves, Shift+Enter allows multiline, errors retain unsaved input, and filtering lists preserves separate unsent drafts by keeping sections mounted.

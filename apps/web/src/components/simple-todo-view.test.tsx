@@ -199,6 +199,41 @@ describe("To Do list workflows", () => {
     expect(host.querySelectorAll("textarea").length).toBeGreaterThan(1);
   });
 
+  it("offers a compact inline Add action only when a class draft has text", async () => {
+    await render();
+    const section = host.querySelector('section[aria-label="PHYS 2325 list"]')!;
+    expect(section.querySelector('.todo-inline-save')).toBeNull();
+
+    await fill('textarea[aria-label="Add task to PHYS 2325"]', "Finish lab");
+    const add = section.querySelector<HTMLButtonElement>('.todo-inline-save')!;
+    expect(add).toBeTruthy();
+    expect(add.textContent).toBe("Add");
+    expect(add.getAttribute("aria-label")).toBe("Add task to PHYS 2325");
+    expect(section.querySelector('form')?.getAttribute('data-has-draft')).toBe("true");
+
+    await act(async () => add.click());
+    expect(mutate).toHaveBeenCalledWith("create", expect.any(String), expect.objectContaining({
+      title: "Finish lab",
+      notes: todoListMarker("academic:phys"),
+    }));
+    expect(section.querySelector('.todo-inline-save')).toBeNull();
+    expect(host.querySelector('.todo-quick-add')).toBeNull();
+  });
+
+  it("keeps the inline Add control disabled while a save is pending", async () => {
+    let finishSave: (() => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>(resolve => { finishSave = resolve; }));
+    await render();
+    await fill('textarea[aria-label="Add task to Personal"]', "One task");
+    const button = host.querySelector<HTMLButtonElement>('section[aria-label="Personal list"] .todo-inline-save')!;
+    await act(async () => { button.click(); await Promise.resolve(); });
+    const saving = host.querySelector<HTMLButtonElement>('section[aria-label="Personal list"] .todo-inline-save')!;
+    expect(saving.disabled).toBe(true);
+    expect(saving.textContent).toBe("Adding…");
+    await act(async () => { finishSave!(); await Promise.resolve(); });
+    expect(host.querySelector('section[aria-label="Personal list"] .todo-inline-save')).toBeNull();
+  });
+
   it("returns to Personal when the selected recovered list disappears", async () => {
     await render([{ id: "last", title: "Lab QC", notes: todoListMarker(personalTodoList("Research")), completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
     await chooseList(personalTodoList("Research"));
