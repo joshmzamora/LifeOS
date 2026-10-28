@@ -21,36 +21,82 @@ export function preloadLifeOSView(view: AppView): void {
   }
 }
 
-// Warm only frequently used lazy primary destinations after the first
-// screen is interactive. Imports are best-effort and never gate navigation.
+// Optional chunks can parse/evaluate during an urgent tab switch. Wait until
+// the user has stopped interacting, then warm one destination at a time.
+// Never place a forced idle deadline on low-end phones.
+const STARTUP_QUIET_MS = 5_000;
+const PRELOAD_GAP_MS = 1_500;
+
 export function schedulePrimaryViewPreloads(
   preload: (view: AppView) => void = preloadLifeOSView,
 ): () => void {
-  const timers: number[] = [];
-  const idleHandles: number[] = [];
+  const views: Array<"todo" | "utd"> = ["todo", "utd"];
+  let nextView = 0;
+  let lastInteraction = Date.now();
+  let timer: number | null = null;
+  let idle: number | null = null;
   let cancelled = false;
 
-  const schedule = (view: "todo" | "utd", delayMs: number) => {
-    timers.push(window.setTimeout(() => {
+  const clearPending = () => {
+    if (timer !== null) window.clearTimeout(timer);
+    if (idle !== null) window.cancelIdleCallback?.(idle);
+    timer = null;
+    idle = null;
+  };
+
+  const schedule = (delayMs: number) => {
+    if (cancelled || nextView >= views.length || document.visibilityState !== "visible") return;
+    clearPending();
+    timer = window.setTimeout(() => {
+      timer = null;
       if (cancelled || document.visibilityState !== "visible") return;
+      const remaining = STARTUP_QUIET_MS - (Date.now() - lastInteraction);
+      if (remaining > 0) {
+        schedule(remaining);
+        return;
+      }
       const warm = () => {
-        if (!cancelled && document.visibilityState === "visible") preload(view);
+        idle = null;
+        if (cancelled || document.visibilityState !== "visible") return;
+        const remainingQuiet = STARTUP_QUIET_MS - (Date.now() - lastInteraction);
+        if (remainingQuiet > 0) {
+          schedule(remainingQuiet);
+          return;
+        }
+        preload(views[nextView++]);
+        if (nextView < views.length) schedule(PRELOAD_GAP_MS);
       };
       if (typeof window.requestIdleCallback === "function") {
-        idleHandles.push(window.requestIdleCallback(warm, { timeout: 3_000 }));
+        idle = window.requestIdleCallback(warm);
       } else {
         warm();
       }
-    }, delayMs));
+    }, delayMs);
   };
 
-  // Leave startup and early touches clear of chunk evaluation.
-  schedule("todo", 1_200);
-  schedule("utd", 2_600);
+  const onInteraction = () => {
+    lastInteraction = Date.now();
+    schedule(STARTUP_QUIET_MS);
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") onInteraction();
+    else clearPending();
+  };
+
+  // The app's initial navigation effect has already resolved before this
+  // scheduling hook runs. Subsequent tab changes reset the quiet window.
+  window.addEventListener("pointerdown", onInteraction, { passive: true });
+  window.addEventListener("keydown", onInteraction);
+  window.addEventListener("lifeos:core-view-changed", onInteraction);
+  document.addEventListener("visibilitychange", onVisibility);
+  schedule(STARTUP_QUIET_MS);
 
   return () => {
     cancelled = true;
-    for (const timer of timers) window.clearTimeout(timer);
-    for (const idle of idleHandles) window.cancelIdleCallback?.(idle);
+    clearPending();
+    window.removeEventListener("pointerdown", onInteraction);
+    window.removeEventListener("keydown", onInteraction);
+    window.removeEventListener("lifeos:core-view-changed", onInteraction);
+    document.removeEventListener("visibilitychange", onVisibility);
   };
 }

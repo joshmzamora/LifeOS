@@ -123,6 +123,7 @@ export function useLifeOSStore(): LifeOSStore {
   const storeToken = useRef<object>({});
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const syncInFlight = useRef<Promise<void> | null>(null);
+  const refreshInFlight = useRef<Promise<LifeOSSnapshot | undefined> | null>(null);
   const [data, setData] = useState<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [connection, setConnection] = useState<LifeOSStore["connection"]>("online");
@@ -159,22 +160,34 @@ export function useLifeOSStore(): LifeOSStore {
     }
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<LifeOSSnapshot | undefined> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
     if (!repository.current) return EMPTY_SNAPSHOT;
-    const workspaceId = getWorkspaceId();
+    // Startup, pageshow and shared-To-Do events can all request the same
+    // workspace snapshot before the first request settles. Share that read
+    // without suppressing a later refresh after it finishes.
+    const pending = (async (): Promise<LifeOSSnapshot | undefined> => {
+      const workspaceId = getWorkspaceId();
+      try {
+        const snapshot = await repository.current!.getSnapshot();
+        const queued = await loadOfflineMutationState(workspaceId);
+        const projected = projectPendingOfflineMutations(snapshot, queued);
+        commitData(projected);
+        setConnection(repository.current!.lastReadSource === "cache" ? "cached" : "online");
+        setError(null);
+        return projected;
+      } catch {
+        await loadOfflineMutationState(workspaceId);
+        setConnection("unavailable");
+        setError("LifeOS can’t reach your workspace yet. Check your connection and try again.");
+        return undefined;
+      }
+    })();
+    refreshInFlight.current = pending;
     try {
-      const snapshot = await repository.current.getSnapshot();
-      const queued = await loadOfflineMutationState(workspaceId);
-      const projected = projectPendingOfflineMutations(snapshot, queued);
-      commitData(projected);
-      setConnection(repository.current.lastReadSource === "cache" ? "cached" : "online");
-      setError(null);
-      return projected;
-    } catch {
-      await loadOfflineMutationState(workspaceId);
-      setConnection("unavailable");
-      setError("LifeOS can’t reach your workspace yet. Check your connection and try again.");
-      return undefined;
+      return await pending;
+    } finally {
+      if (refreshInFlight.current === pending) refreshInFlight.current = null;
     }
   }, [commitData, loadOfflineMutationState]);
 
@@ -290,8 +303,10 @@ export function useLifeOSStore(): LifeOSStore {
 
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
+    let bootstrapping = true;
     const initialFrame = window.requestAnimationFrame(() => {
       let remoteState: "pending" | "success" | "failed" = "pending";
+      let hasPendingOfflineChanges = false;
       const remote = refresh().then((snapshot) => {
         remoteState = snapshot ? "success" : "failed";
         return snapshot;
@@ -300,20 +315,26 @@ export function useLifeOSStore(): LifeOSStore {
         readCachedSnapshot(getWorkspaceId()).catch(() => null),
         loadOfflineMutationState(getWorkspaceId()),
       ]).then(([cached, queued]) => {
+        hasPendingOfflineChanges = queued.some((record) => record.status === "pending");
         if (!cached || remoteState === "success") return;
         commitData(projectPendingOfflineMutations(cached, queued));
         setConnection("cached");
         setError(null);
         setLoading(false);
       }).finally(() => remote.finally(() => {
+        bootstrapping = false;
         setLoading(false);
-        if (navigator.onLine) void syncOfflineMutations();
+        // An empty offline queue does not need a second network snapshot
+        // immediately after the one requested above.
+        if (navigator.onLine && hasPendingOfflineChanges) void syncOfflineMutations();
       }));
     });
 
     let resumeTimer: number | undefined;
     const requestResumeRefresh = () => {
-      if (document.visibilityState !== "visible") return;
+      // pageshow and initial To Do socket snapshots can fire during hydration.
+      // The initial remote read is already doing their work.
+      if (bootstrapping || document.visibilityState !== "visible") return;
       if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
       resumeTimer = window.setTimeout(() => {
         resumeTimer = undefined;
