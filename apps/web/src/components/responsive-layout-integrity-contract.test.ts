@@ -131,6 +131,7 @@ describe("LifeOS responsive layout integrity", () => {
     expect(desktop).toContain("conic-gradient(from 0deg,");
     expect(desktop).toContain("border-inline-start: 4px solid var(--lifeos-content-accent)");
     expect(desktop).toContain("--lifeos-sidebar-target: var(--lifeos-accent-todo)");
+    expect(desktop).toContain('html[data-lifeos-desktop-web="true"] body .app-shell .sidebar .nav-item[data-active="true"]');
     expect(product).toContain("background: #1d4ed8;");
     expect(product).toContain("background: #93c5fd;");
   });
