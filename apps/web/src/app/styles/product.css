@@ -168,12 +168,14 @@
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_sectionNav { background: var(--ios27-glass, color-mix(in srgb, var(--surface) 58%, transparent)); }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_sectionNav strong { font-size: 14px; }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_settingsGrid { grid-template-columns: minmax(0, 1fr); }
-  html[data-lifeos-standalone="true"] .settings-workspace_view .settings-section { padding-block: 16px; }
+  html[data-lifeos-standalone="true"] .settings-workspace_view .settings-section { padding-block: 12px; }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-section p { font-size: 14px; }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_settingsGrid .add-button { min-height: 44px !important; }
 }
 
 @media (max-width: 720px) {
+  .settings-workspace_subsectionDivider { margin-block: 12px; }
+  .settings-workspace_sectionNav { margin-bottom: 6px; }
   .settings-workspace_sectionNav a[aria-current="page"],
   .settings-workspace_sectionNav a[data-active="true"],
   .settings-workspace_view:has(#todo-settings:target) .settings-workspace_sectionNav a[href="#todo-settings"],
@@ -489,11 +491,11 @@ body .workspace .simple-todo-view_view {
   .simple-todo-view_view .todo-mobile-menu {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     overflow-x: auto;
     width: 100%;
-    padding: 0 0 4px;
-    margin: 2px 0 14px;
+    padding: 0 0 2px;
+    margin: 0 0 10px;
     border-bottom: 1px solid var(--line);
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -571,12 +573,12 @@ body .workspace .simple-todo-view_view {
     font-weight: 650;
   }
   .simple-todo-view_view .simple-todo-view_docToolbar { display: none; }
-  .simple-todo-view_view .simple-todo-view_tasksDocument { gap: 0; padding: 6px 0 12px; }
+  .simple-todo-view_view .simple-todo-view_tasksDocument { gap: 0; padding: 4px 0 8px; }
   .simple-todo-view_view .simple-todo-view_section {
     border: 0;
     border-bottom: 1px solid var(--line);
     border-radius: 0;
-    padding: 8px 0 12px;
+    padding: 6px 0 10px;
     background: transparent;
   }
   .simple-todo-view_view .simple-todo-view_groupHeading { margin: 0 0 4px; font-size: 15px; }
@@ -600,7 +602,7 @@ body .workspace .simple-todo-view_view {
     padding-top: 10px;
   }
   .simple-todo-view_view .todo-mobile-completed h2 {
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     font-size: 15px;
     font-weight: 700;
   }
@@ -2093,6 +2095,9 @@ body .workspace .simple-todo-view_view {
 /* Phone Upcoming: week controls share the title row instead of consuming another row.
    The filters and view selector shrink without clipping labels at 320px. */
 @media (max-width: 720px) {
+  .upcoming-calendar-view_topbar { gap: 8px; padding-bottom: 6px; }
+  .upcoming-calendar-view_viewNav { margin-top: 8px; }
+  .upcoming-calendar-view_commandBar { gap: 6px; margin-top: 8px; }
   .upcoming-calendar-view_headingRow {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2105,7 +2110,7 @@ body .workspace .simple-todo-view_view {
     overflow-wrap: anywhere;
   }
   .upcoming-calendar-view_headingRow p {
-    margin-top: 4px;
+    margin-top: 3px;
     font-size: 12px;
     overflow-wrap: anywhere;
   }
@@ -5611,7 +5616,7 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
 /* Upcoming stays event-first on phones, like the personal calendar agenda. */
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   [data-upcoming-view="true"] .upcoming-calendar-view_summaryStrip { display: none; }
-  [data-upcoming-view="true"] .upcoming-calendar-view_forYou { gap: 16px; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_forYou { gap: 12px; }
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -5620,7 +5625,7 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard,
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child {
     min-height: 0;
-    padding: 14px 2px;
+    padding: 11px 2px;
     border: 0;
     border-bottom: 1px solid var(--line);
     border-radius: 0;
@@ -5637,26 +5642,26 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
   }
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard > strong,
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child > strong {
-    margin-top: 7px;
+    margin-top: 5px;
     font-size: 15px;
     line-height: 1.35;
   }
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard > p,
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child > p {
-    margin-top: 5px;
+    margin-top: 4px;
     font-size: 12px;
     line-height: 1.4;
     -webkit-line-clamp: 2;
   }
   [data-upcoming-view="true"] .upcoming-calendar-view_cardMeta {
-    margin-top: 8px;
+    margin-top: 6px;
     padding-top: 0;
     gap: 5px 10px;
   }
   [data-upcoming-view="true"] .upcoming-calendar-view_cardMeta span { font-size: 12px; }
   [data-upcoming-view="true"] .upcoming-calendar-view_sectionHeading > div > span { display: none; }
   [data-upcoming-view="true"] .upcoming-calendar-view_sectionHeading h2 {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 730;
   }
   [data-upcoming-view="true"] .upcoming-calendar-view_weekNav button {
