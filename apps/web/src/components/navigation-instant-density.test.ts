@@ -13,19 +13,27 @@ describe("instant navigation and compact shared layout", () => {
     expect(switcher).toContain("onPointerEnter={preloadPersonalCalendarView}");
     expect(preload).not.toContain('import("@/components/upcoming-view")');
   });
-  it("warms primary screen chunks after the first paint and cancels on unmount", () => {
+  it("defers optional chunks until a real idle window and cancels startup work on interaction", () => {
     vi.useFakeTimers();
     vi.stubGlobal("requestIdleCallback", undefined);
     const preload = vi.fn();
     try {
       const cancel = schedulePrimaryViewPreloads(preload);
-      vi.advanceTimersByTime(1_199);
+      vi.advanceTimersByTime(3_000);
+      expect(preload).not.toHaveBeenCalled();
+
+      // Touching a tab near the end of startup must leave the main thread clear.
+      window.dispatchEvent(new Event("pointerdown"));
+      vi.advanceTimersByTime(4_999);
       expect(preload).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1);
-      expect(preload).toHaveBeenCalledWith("todo");
       expect(preload).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(1_400);
-      expect(preload).toHaveBeenCalledWith("utd");
+      expect(preload).toHaveBeenCalledWith("todo");
+      vi.advanceTimersByTime(1_499);
+      expect(preload).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(preload).toHaveBeenCalledTimes(2);
+      expect(preload).toHaveBeenLastCalledWith("utd");
       cancel();
 
       const neverPreload = vi.fn();
@@ -33,6 +41,27 @@ describe("instant navigation and compact shared layout", () => {
       stop();
       vi.runAllTimers();
       expect(neverPreload).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancels a queued idle preload when the user switches tabs", () => {
+    vi.useFakeTimers();
+    const idle = vi.fn((_callback: IdleRequestCallback) => 42);
+    const cancelIdle = vi.fn();
+    vi.stubGlobal("requestIdleCallback", idle);
+    vi.stubGlobal("cancelIdleCallback", cancelIdle);
+    const preload = vi.fn();
+    try {
+      const cancel = schedulePrimaryViewPreloads(preload);
+      vi.advanceTimersByTime(5_000);
+      expect(idle).toHaveBeenCalledTimes(1);
+      window.dispatchEvent(new Event("lifeos:core-view-changed"));
+      expect(cancelIdle).toHaveBeenCalledWith(42);
+      expect(preload).not.toHaveBeenCalled();
+      cancel();
     } finally {
       vi.unstubAllGlobals();
       vi.useRealTimers();

@@ -12,6 +12,15 @@ describe("instant calendar opening", () => {
     expect(shellSource).toContain('loading\n            ? "Opening saved workspace…"');
   });
 
+  it("coalesces launch refresh requests and only replays a pending offline queue", () => {
+    expect(storeSource).toContain("if (refreshInFlight.current) return refreshInFlight.current;");
+    expect(storeSource).toContain("if (refreshInFlight.current === pending) refreshInFlight.current = null;");
+    expect(storeSource).toContain('let bootstrapping = true;');
+    expect(storeSource).toContain('hasPendingOfflineChanges = queued.some((record) => record.status === "pending");');
+    expect(storeSource).toContain('if (navigator.onLine && hasPendingOfflineChanges) void syncOfflineMutations();');
+    expect(storeSource).toContain('if (bootstrapping || document.visibilityState !== "visible") return;');
+  });
+
   it("hydrates the saved snapshot without waiting for the network request", () => {
     expect(storeSource).toContain("readCachedSnapshot(getWorkspaceId())");
     expect(storeSource).toContain("commitData(projectPendingOfflineMutations(cached, queued));");
