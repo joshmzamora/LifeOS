@@ -2782,8 +2782,9 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item:hover {
     background: color-mix(in srgb, var(--lifeos-sidebar-target) 7%, var(--surface)) !important;
   }
-  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
-    background: color-mix(in srgb, var(--lifeos-sidebar-target) 11%, var(--surface)) !important;
+  /* More specific than the late product shell rule: keep the destination color visible. */
+  html[data-lifeos-desktop-web="true"] body .app-shell .sidebar .nav-item[data-active="true"] {
+    background: color-mix(in srgb, var(--lifeos-sidebar-target) 15%, var(--surface)) !important;
     box-shadow: inset 3px 0 0 var(--lifeos-sidebar-target) !important;
   }
   html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] svg {
