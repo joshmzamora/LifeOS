@@ -217,17 +217,18 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain(".lifeos-field:focus-visible");
     expect(css).not.toContain(":global(");
   });
-  it("gives desktop centered reading surfaces and color-coded destinations without changing the mobile dock", () => {
+  it("keeps centered desktop layouts while sourcing destination colors from shared tokens", () => {
     const desktop = readSource(import.meta.url, "../app/styles/desktop.css");
+    const foundation = readSource(import.meta.url, "../app/styles/foundation.css");
 
-    expect(desktop).toContain('.app-shell[data-active-view="todo"]');
-    expect(desktop).toContain("--lifeos-desktop-view-accent: #0f766e;");
-    expect(desktop).toContain("--lifeos-sidebar-target: #c4b5fd;");
+    expect(foundation).toContain('.app-shell[data-active-view="todo"]');
+    expect(foundation).toContain("--lifeos-accent-todo: #0f766e;");
+    expect(desktop).toContain("--lifeos-desktop-view-accent: var(--lifeos-content-accent);");
+    expect(desktop).toContain("--lifeos-sidebar-target: var(--lifeos-accent-more);");
     expect(desktop).toContain(".app-shell .workspace > :is(.view, .error-banner, .connection-banner)");
     expect(desktop).toContain("grid-template-columns: minmax(0, 1.25fr) minmax(400px, .95fr);");
     expect(desktop).toContain("min-height: 76px;");
     expect(desktop).not.toContain(".mobile-nav-wrap");
-    // Desktop-only CSS owns these rules; no mobile navigation rules were edited.
   });
 
 });
