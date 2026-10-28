@@ -998,36 +998,24 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_summaryStrip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.upcoming-calendar-view_summaryStrip > div {
-  min-height: 58px;
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 12px;
-  border-right: 1px solid var(--line);
-}
-
-.upcoming-calendar-view_summaryStrip > div:last-child {
-  border-right: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--lifeos-accent-calendar);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--lifeos-accent-calendar) 7%, var(--surface));
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .upcoming-calendar-view_summaryStrip strong {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.upcoming-calendar-view_summaryStrip span {
-  color: var(--ink-soft);
-  font-size: 9px;
-  font-weight: 650;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
 }
 
 .upcoming-calendar-view_recommendationSection,
@@ -1930,18 +1918,6 @@ body .workspace .simple-todo-view_view {
 
   .upcoming-calendar-view_searchBox {
     grid-column: 1 / -1;
-  }
-
-  .upcoming-calendar-view_summaryStrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .upcoming-calendar-view_summaryStrip > div:nth-child(2) {
-    border-right: 0;
-  }
-
-  .upcoming-calendar-view_summaryStrip > div:nth-child(-n + 2) {
-    border-bottom: 1px solid var(--line);
   }
 
   .upcoming-calendar-view_recommendationGrid {
@@ -5649,8 +5625,36 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
 
 
 /* Optional detail controls live in the feature content, never in primary navigation. */
-.upcoming-mobile-show-more { display: none; }
+.upcoming-mobile-show-more,
+.upcoming-desktop-show-more { display: none; }
 .dhw-mobile-options-toggle { display: none; }
+
+/* Desktop defaults to a short, curated preview rather than showing a dense
+   event catalog. All events remains available through the Agenda view. */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 1025px) {
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid[data-desktop-expanded="false"] > button:nth-child(n + 5),
+  [data-upcoming-view="true"] .upcoming-calendar-view_compactList > button:nth-child(n + 6) {
+    display: none;
+  }
+  [data-upcoming-view="true"] .upcoming-desktop-show-more {
+    display: inline-flex;
+    min-height: 38px;
+    width: fit-content;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--lifeos-accent-calendar) 32%, var(--line));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--lifeos-accent-calendar) 9%, var(--surface));
+    color: var(--lifeos-accent-calendar);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  [data-upcoming-view="true"] .upcoming-desktop-show-more:hover {
+    background: color-mix(in srgb, var(--lifeos-accent-calendar) 16%, var(--surface));
+  }
+}
 
 /* Upcoming stays event-first on phones, like the personal calendar agenda. */
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
