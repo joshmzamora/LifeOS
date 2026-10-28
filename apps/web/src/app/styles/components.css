@@ -2674,7 +2674,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 .gym-home-hero::after {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   top: -72px;
   right: -72px;
   width: 178px;
@@ -2684,6 +2684,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   transform: rotate(-25deg);
   pointer-events: none;
 }
+.gym-home-hero > * { position: relative; z-index: 1; }
 .gym-home-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .gym-home-hero-symbol {
   width: 33px; height: 33px; display: grid; place-items: center;
@@ -3184,7 +3185,8 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 .gym-session-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .gym-session-overview-copy { min-width: 0; display: grid; gap: 3px; }
  .gym-session-overview-copy strong { color: var(--ink); font-size: 14px; font-weight: 740; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.gym-session-progress-percent { color: #157a56; font-size: 11px; font-variant-numeric: tabular-nums; }
+ .gym-session-progress-percent { color: #136a4a; font-size: 11px; font-variant-numeric: tabular-nums; }
+html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 .gym-session-overview-copy > span { color: var(--ink-soft); font-size: 12px; }
 .gym-session-next {
   min-width: 0;
