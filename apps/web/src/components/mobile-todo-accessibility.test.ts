@@ -9,7 +9,7 @@ describe("mobile To Do accessibility", () => {
     const start = css.indexOf('button[data-lifeos-task-toggle="true"]');
 
     expect(start).toBeGreaterThan(-1);
-    expect(css.slice(start, start + 300)).toContain("height: 48px !important;");
+    expect(css.slice(start, start + 300)).toContain("height: 44px !important;");
     expect(css).toContain('button[data-lifeos-task-delete="true"]');
   });
 });

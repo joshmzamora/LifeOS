@@ -2585,6 +2585,11 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     align-items: center;
     gap: 8px;
   }
+  /* Long month labels share 320px with Previous / Today / Next. */
+  html body .app-shell .workspace [data-upcoming-view="true"] .upcoming-calendar-view_headingRow h1 {
+    font-size: clamp(19px, 5vw, 23px) !important;
+    letter-spacing: -.045em !important;
+  }
   html body .app-shell .workspace .lifeos-page-title::before {
     content: "";
     display: block;
