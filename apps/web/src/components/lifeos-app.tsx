@@ -73,7 +73,9 @@ export function LifeOSApp() {
     closeRoutineSheet,
   } = editors;
   const proposeTaskStore = store.proposeTask;
+  const proposeEventStore = store.proposeEvent;
   const applyStoreProposal = store.applyLifeChangeProposal;
+  const calendarEvents = store.data.events;
 
   const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
@@ -137,10 +139,10 @@ export function LifeOSApp() {
   }, [applyTrackedMutation]);
 
   const rescheduleWeekEvent = useCallback(async (id: string, start: Date, end: Date): Promise<void> => {
-    const event = store.data.events.find((item) => item.id === id);
+    const event = calendarEvents.find((item) => item.id === id);
     if (!event) throw new Error("That event no longer exists. LifeOS refreshed your calendar.");
     await applyTrackedMutation(async () => {
-      const proposal = await store.proposeEvent({
+      const proposal = await proposeEventStore({
         title: event.title,
         start: start.toISOString(),
         end: end.toISOString(),
@@ -152,16 +154,16 @@ export function LifeOSApp() {
       if (proposal.status !== "ready_for_review") {
         throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before moving that event.");
       }
-      const applied = await store.applyLifeChangeProposal(proposal.id);
+      const applied = await applyStoreProposal(proposal.id);
       const date = start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
       const time = `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
       return { ...applied, summary: `Updated ${event.title} · ${date} · ${time}.` };
     }, "LifeOS couldn’t update that calendar event.");
-  }, [store.data.events, store.proposeEvent, store.applyLifeChangeProposal, applyTrackedMutation]);
+  }, [calendarEvents, proposeEventStore, applyStoreProposal, applyTrackedMutation]);
 
   const addUpcomingEvent = useCallback(async (event: UtdEventCandidate): Promise<void> => {
     await applyTrackedMutation(async () => {
-      const proposal = await store.proposeEvent({
+      const proposal = await proposeEventStore({
         title: event.title,
         start: event.start,
         end: event.end,
@@ -177,10 +179,10 @@ export function LifeOSApp() {
       if (proposal.status !== "ready_for_review") {
         throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that event.");
       }
-      const applied = await store.applyLifeChangeProposal(proposal.id);
+      const applied = await applyStoreProposal(proposal.id);
       return { ...applied, summary: `Added ${event.title} to Calendar.` };
     }, "LifeOS couldn’t add that event to Calendar.");
-  }, [applyTrackedMutation, store.proposeEvent, store.applyLifeChangeProposal]);
+  }, [applyTrackedMutation, proposeEventStore, applyStoreProposal]);
 
   const createClassTask = useCallback(async (classTitle: string, taskTitle: string, dueDate?: string): Promise<void> => {
     const proposal = await proposeTaskStore({

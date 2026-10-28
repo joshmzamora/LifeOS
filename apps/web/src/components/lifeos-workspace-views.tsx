@@ -103,13 +103,16 @@ export function LifeOSWorkspaceViews({
     [store.data, sharedTodos.tasks],
   );
   const onOpenTasks = useCallback(() => onChangeView("todo"), [onChangeView]);
+  const sharedTasks = sharedTodos.tasks;
+  const mutateSharedTask = sharedTodos.mutate;
+  const deleteStoredEvent = store.deleteEvent;
   const onToggleWeekTask = useCallback(async (id: string) => {
-    const task = sharedTodos.tasks.find((item) => item.id === id);
-    if (task) await sharedTodos.mutate("update", id, { completed: !task.completed });
-  }, [sharedTodos.tasks, sharedTodos.mutate]);
+    const task = sharedTasks.find((item) => item.id === id);
+    if (task) await mutateSharedTask("update", id, { completed: !task.completed });
+  }, [sharedTasks, mutateSharedTask]);
   const onDeleteWeekEvent = useCallback(
-    (id: string) => onApplyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").then(() => undefined, () => undefined),
-    [onApplyTrackedMutation, store.deleteEvent],
+    (id: string) => onApplyTrackedMutation(() => deleteStoredEvent(id), "LifeOS couldn’t delete that event.").then(() => undefined, () => undefined),
+    [onApplyTrackedMutation, deleteStoredEvent],
   );
   const onOpenSettings = useCallback(() => onChangeView("settings"), [onChangeView]);
   const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);
