@@ -103,6 +103,23 @@ describe("LifeOS responsive layout integrity", () => {
     expect(mobile).toContain("--m-nav: 70px;");
   });
 
+  it("uses light and dark content accents without restyling the primary mobile dock", () => {
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+    const accents = mobile.slice(mobile.indexOf("/* Phone content accents:"), mobile.indexOf("/* Keep press animations on lightweight controls."));
+    expect(accents).toContain('--lifeos-mobile-calendar: #93c5fd;');
+    expect(accents).toContain('--lifeos-mobile-calendar: #1d4ed8;');
+    expect(accents).toContain('--lifeos-mobile-todo: #0f766e;');
+    expect(accents).toContain('--lifeos-mobile-campus: #92400e;');
+    expect(accents).toContain('--lifeos-mobile-more: #6d28d9;');
+    expect(accents).toContain('.todo-mobile-menu button[data-active="true"]');
+    expect(accents).toContain('.unified-more-list > button > svg:first-child');
+    expect(accents).not.toContain(".mobile-nav-wrap");
+    expect(accents).not.toContain(".navigation-simple_item");
+    expect(product).toContain('background: #1d4ed8;');
+    expect(product).toContain('background: #93c5fd;');
+  });
+
   it("keeps Calendar creation singular on phones", () => {
     const css = stylesheet();
     expect(css).toContain('[data-week-calendar="true"] .week-controls {\n    display: none !important;');
