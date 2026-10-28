@@ -207,4 +207,17 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain(".lifeos-field:focus-visible");
     expect(css).not.toContain(":global(");
   });
+  it("gives desktop centered reading surfaces and color-coded destinations without changing the mobile dock", () => {
+    const desktop = readSource(import.meta.url, "../app/styles/desktop.css");
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    expect(desktop).toContain('.app-shell[data-active-view="todo"]');
+    expect(desktop).toContain("--lifeos-desktop-view-accent: #0f766e;");
+    expect(desktop).toContain("--lifeos-sidebar-target: #c4b5fd;");
+    expect(desktop).toContain(".app-shell .workspace > :is(.view, .error-banner, .connection-banner)");
+    expect(desktop).toContain("grid-template-columns: minmax(0, 1.25fr) minmax(400px, .95fr);");
+    expect(desktop).toContain("min-height: 76px;");
+    expect(desktop).not.toContain(".mobile-nav-wrap");
+    expect(mobile).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;");
+  });
+
 });
