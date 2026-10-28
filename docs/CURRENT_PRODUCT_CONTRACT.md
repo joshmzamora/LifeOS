@@ -90,6 +90,12 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 - Prefer actual meal stations before condiments, compact rows and readable period/filter controls. Keep the official menu link as fallback. The zero-results state provides the sole filter reset, and unavailable/unposted menu states provide a single official-source link rather than repeating one in the footer.
 - External UTD data are informational and can fail independently. NetID-only tools remain links, not scraped authenticated data.
 
+## Gym mobile training identity (October 2026)
+
+- Gym Home favors one energetic, high-contrast training launch card over a dashboard of summary tiles. Its accent is electric-lime on deep evergreen, with no blur, looping animation or additional dependencies. The main launch and quick empty-session paths still use their original callbacks.
+- The Home summary shows a seven-day, read-only training rhythm derived from actual completed session timestamps; no assumed goal, synthetic streak or saved-metric mutation. The other desktop totals move out of the phone Home hierarchy. On phones, routine rows are closer together and hide redundant descriptions/badges, while all start/edit buttons remain accessible. Recent workout actions stay in History; the old Home recent activity is hidden only on phones.
+- During a workout, the phone progress control emphasizes completed/total sets and actual percentage with a single Next exercise jump, and hides redundant passive metadata. All set-input hit targets, discard confirmation, recovery, the session action dock, workout history, and Gym's own bottom tabs remain unchanged. The **LifeOS global bottom dock remains entirely unchanged**.
+
 ## Gym session experience
 
 - Gym is a shared component across Josh, Joel and Arav profile workspaces; workout sessions, logs, custom routines and personal targets remain scoped to the selected profile. An explicitly published, **read-only reference** of Joel's original Push/Pull/Legs/Abs sheet (not his live routine edits or logs) is viewable from every Gym profile. Users may copy any routine or all three into their own profile using fresh routine IDs. Their local copies are independently editable and do not change Joel's data.

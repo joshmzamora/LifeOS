@@ -162,7 +162,9 @@ export function GymActiveWorkoutView({
         <section className="gym-session-overview" aria-label="Workout progress">
           <div className="gym-session-overview-head">
             <div className="gym-session-overview-copy">
-              <strong>{totalSets === 0 ? "Ready to build your workout" : `${completedSets} of ${totalSets} sets completed`}</strong>
+              <strong>{totalSets === 0 ? "Ready to build your workout" : `${completedSets} / ${totalSets} sets`}
+                {totalSets > 0 && <span className="gym-session-progress-percent">{Math.round((completedSets / totalSets) * 100)}%</span>}
+              </strong>
               <span>{active.exercises.length} exercises · {totalSets > 0 && completedSets === totalSets ? "Ready to finish" : "Keep going"}</span>
             </div>
             {nextExercise && (

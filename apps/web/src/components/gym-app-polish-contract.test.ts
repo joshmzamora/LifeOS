@@ -103,6 +103,13 @@ describe("Gym app presentation", () => {
     expect(history).toContain("Undo delete");
     expect(progress).toContain("exerciseStrengthTrend");
     expect(styles).toContain(".gym-home-hero");
+    expect(styles).toContain(".gym-home-hero-symbol");
+    expect(styles).toContain(".gym-home-week-track");
+    expect(home).toContain('className="gym-home-week-track"');
+    expect(home).toContain("trainingDays");
+    expect(home).toContain("data-trained={day.trained}");
+    expect(styles).toContain(".gym-home-actions { display: grid; grid-template-columns: minmax(0, 1fr) 105px;");
+    expect(styles).toContain(".gym-home-last-session { display: none; }");
     expect(styles).toContain(".gym-history-edit-set");
     expect(styles).toContain(".gym-trend-bars");
     expect(styles).toContain("background: var(--lifeos-panel-raised);");
@@ -127,6 +134,9 @@ describe("Gym app presentation", () => {
     expect(campus).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}');
     expect(campus).not.toContain('activeWorkout ? "Resume workout" :');
     expect(css).toContain(".gym-session-overview progress");
+    expect(session).toContain("gym-session-progress-percent");
+    expect(css).toContain(".gym-session-progress-percent");
+    expect(css).toContain(".gym-session-overview-head { display: flex; align-items: center; flex-direction: row; gap: 8px; }");
     expect(css).toContain(".gym-surface_completeSet { width: 44px; height: 44px; }");
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
   });

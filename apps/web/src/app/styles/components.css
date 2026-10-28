@@ -2657,33 +2657,68 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   .gym-app-polish_gymApp section[aria-label="Active workout"] > main { padding-inline: clamp(24px, 4vw, 56px); }
   .gym-surface_exerciseStack { max-width: 1080px; margin-inline: auto; }
 }
+/* A clear training identity: deep evergreen + electric lime, not more dashboard cards. */
 .gym-home-hero {
-  display: grid; gap: 8px;
-  padding: clamp(18px, 3vw, 26px);
-  border: 1px solid var(--lifeos-panel-border);
-  border-radius: 18px;
-  background: var(--lifeos-panel-raised);
+  --gym-volt: #d7ff8d;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 7px;
+  padding: clamp(17px, 3vw, 24px);
+  border: 1px solid #30594a;
+  border-radius: 19px;
+  background: #102e29;
+  color: #f4fff7;
+}
+.gym-home-hero::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -72px;
+  right: -72px;
+  width: 178px;
+  height: 178px;
+  border: 1px solid #426a53;
+  border-radius: 44px;
+  transform: rotate(-25deg);
+  pointer-events: none;
+}
+.gym-home-hero > * { position: relative; z-index: 1; }
+.gym-home-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gym-home-hero-symbol {
+  width: 33px; height: 33px; display: grid; place-items: center;
+  border: 1px solid #68814f; border-radius: 10px;
+  background: #2d4730; color: var(--gym-volt);
 }
 .gym-home-kicker { color: var(--green); font-size: 10px; font-weight: 780; letter-spacing: .09em; }
-.gym-home-hero h2 { margin: 0; color: var(--ink); font-size: clamp(21px,2.5vw,27px); line-height: 1.13; font-weight: 790; letter-spacing: -.035em; }
-.gym-home-hero p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+.gym-home-hero .gym-home-kicker { color: var(--gym-volt); }
+.gym-home-hero h2 { margin: 0; color: #f6fff4; font-size: clamp(24px, 3vw, 31px); line-height: 1.07; font-weight: 830; letter-spacing: -.04em; }
+.gym-home-hero p { margin: 0; color: #cbddce; font-size: 13px; line-height: 1.4; }
 .gym-home-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 9px; }
 .gym-home-actions button {
   min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
   gap: 8px; padding: 0 16px; border-radius: 11px; font-size: 13px; font-weight: 720; cursor: pointer;
 }
-.gym-home-primary { flex: 1 1 180px; min-width: 0; border: 1px solid var(--green); background: var(--green); color: white; }
+ .gym-home-primary { flex: 1 1 180px; min-width: 0; border: 1px solid var(--gym-volt); background: var(--gym-volt); color: #102e29; }
 .gym-home-primary svg:last-child { margin-left: auto; }
-.gym-home-secondary { flex: 0 1 auto; border: 1px solid var(--lifeos-panel-border); background: var(--surface); color: var(--ink); }
+ .gym-home-secondary { flex: 0 1 auto; border: 1px solid #527267; background: #193a33; color: #f3ffef; }
+/* One small seven-day rhythm instead of three competing totals. */
 .gym-home-overview {
-  display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 0; padding: 12px 0; border-top: 1px solid var(--lifeos-panel-border);
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px; align-items: center; padding: 10px 3px 12px;
   border-bottom: 1px solid var(--lifeos-panel-border);
 }
-.gym-home-overview > span { min-width: 0; display: grid; gap: 2px; padding: 0 10px; color: var(--ink-soft); font-size: 11px; line-height: 1.3; }
-.gym-home-overview > span:first-child { padding-left: 0; }
-.gym-home-overview > span + span { border-left: 1px solid var(--lifeos-panel-border); }
-.gym-home-overview strong { color: var(--ink); font-size: 19px; font-weight: 760; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gym-home-week-copy { display: grid; gap: 3px; min-width: 0; }
+.gym-home-week-copy > span { color: var(--ink-soft); font-size: 10px; font-weight: 750; letter-spacing: .05em; }
+.gym-home-week-copy strong { color: var(--ink); font-size: 25px; font-weight: 830; line-height: 1; font-variant-numeric: tabular-nums; }
+.gym-home-week-copy small { color: var(--ink-soft); font-size: 10px; font-weight: 550; white-space: nowrap; }
+.gym-home-week-track { min-width: 0; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
+.gym-home-week-track > span { min-width: 0; display: grid; justify-items: center; gap: 4px; }
+.gym-home-week-track i { display: block; width: 100%; max-width: 28px; height: 19px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
+.gym-home-week-track [data-trained="true"] i { background: #4eae8c; }
+.gym-home-week-track [data-today="true"] i { box-shadow: inset 0 0 0 2px #328b74; }
+.gym-home-week-track small { color: var(--ink-soft); font-size: 9px; font-weight: 700; }
 .gym-home-routines { display: grid; overflow: hidden; border: 1px solid var(--lifeos-panel-border); border-radius: 13px; background: var(--lifeos-panel-raised); }
 .gym-home-routines .gym-home-routine {
   min-height: 64px; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
@@ -2695,10 +2730,10 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 .gym-home .gym-surface_sectionTitle button { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; }
 .gym-home-recent { border-radius: 13px; }
 @media (max-width: 390px) {
-  .gym-home-hero { padding: 16px; }
-  .gym-home-actions { flex-direction: column; }
+   .gym-home-hero { padding: 14px; }
+  .gym-home-actions { grid-template-columns: minmax(0, 1fr) 95px; }
   .gym-home-primary, .gym-home-secondary { flex-basis: auto; width: 100%; }
-  .gym-home-overview > span { padding-inline: 7px; font-size: 10px; }
+  .gym-home-week-copy small { font-size: 9px; }
 }
 
 .gym-surface_quickWorkout {
@@ -3149,7 +3184,9 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 }
 .gym-session-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .gym-session-overview-copy { min-width: 0; display: grid; gap: 3px; }
-.gym-session-overview-copy strong { color: var(--ink); font-size: 14px; font-weight: 740; }
+ .gym-session-overview-copy strong { color: var(--ink); font-size: 14px; font-weight: 740; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+ .gym-session-progress-percent { color: #136a4a; font-size: 11px; font-variant-numeric: tabular-nums; }
+html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 .gym-session-overview-copy > span { color: var(--ink-soft); font-size: 12px; }
 .gym-session-next {
   min-width: 0;
@@ -6417,15 +6454,32 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-exercise-filters button:focus-visible, .gym-session-action-dock button:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
 
 @media (max-width: 720px) {
-  .gym-home { gap: 14px; }
-  .gym-home-hero { gap: 8px; padding: 16px; border-radius: 15px; }
-  .gym-home-hero h2 { font-size: 24px; line-height: 1.14; }
-  .gym-home-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
-  .gym-home-actions button { width: 100%; min-height: 50px; justify-content: flex-start; padding-inline: 16px; }
-  .gym-home-secondary { background: transparent; }
-  .gym-home-overview { padding-block: 11px; }
-  .gym-home-overview > span { padding-inline: 9px; }
-  .gym-home-routines .gym-home-routine { min-height: 66px; }
+  .gym-home { gap: 11px; }
+  .gym-home-hero { gap: 6px; padding: 15px; border-radius: 16px; }
+  .gym-home-hero h2 { font-size: 27px; line-height: 1.08; }
+  .gym-home-actions { display: grid; grid-template-columns: minmax(0, 1fr) 105px; gap: 7px; margin-top: 8px; }
+  .gym-home-actions button { width: 100%; min-width: 0; min-height: 48px; justify-content: center; gap: 6px; padding-inline: 9px; }
+  .gym-home-primary svg:first-child { display: none; }
+  .gym-home-primary svg:last-child { margin-left: auto; }
+  .gym-home-secondary { background: #193a33; }
+  .gym-home-overview { padding-block: 10px; gap: 9px; }
+  .gym-home-week-copy strong { font-size: 22px; }
+  .gym-home-week-track { gap: 4px; }
+  .gym-home-week-track i { height: 20px; }
+  .gym-home-routines .gym-home-routine { min-height: 52px; }
+  .gym-home-routines .gym-surface_rowCopy small,
+  .gym-home-routines .gym-routine-next { display: none; }
+  .gym-home-routines .gym-surface_rowIcon { width: 32px; height: 32px; border-radius: 9px; }
+  .gym-home-program-link { min-height: 50px; padding-block: 6px; }
+  .gym-home-program-link small { display: none; }
+  .gym-home-last-session { display: none; }
+  .gym-session-overview { gap: 8px; padding: 11px 12px; border-radius: 13px; border-color: color-mix(in srgb, #53b98b 26%, var(--lifeos-panel-border)); }
+  .gym-session-overview-head { display: flex; align-items: center; flex-direction: row; gap: 8px; }
+  .gym-session-overview-copy > span { display: none; }
+  .gym-session-overview-copy strong { font-size: 15px; }
+  .gym-session-next { flex: 0 1 52%; max-width: 52%; }
+  .gym-session-overview progress { height: 8px; }
+  .gym-surface_sessionMeta > span { display: none; }
   .gym-routines-heading { padding-top: 3px; }
   .gym-surface_routineActions { justify-content: stretch; }
   .gym-surface_routineActions button { flex: 1; font-size: 13px; }
