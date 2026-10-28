@@ -2749,6 +2749,122 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   }
 }
 
+/* Desktop-first workspace pass: anchored desktop navigation, density and monitor layouts. */
+@media (min-width: 900px) {
+  html[data-lifeos-desktop-web="true"] .app-shell {
+    --lifeos-desktop-view-accent: #2563eb;
+    --lifeos-desktop-accent-ink: #fff;
+  }
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="todo"] {
+    --lifeos-desktop-view-accent: #0f766e;
+  }
+  html[data-lifeos-desktop-web="true"] .app-shell[data-active-view="utd"] {
+    --lifeos-desktop-view-accent: #a16207;
+  }
+  html[data-lifeos-desktop-web="true"] .app-shell:is([data-active-view="more"], [data-active-view="roommates"], [data-active-view="settings"]) {
+    --lifeos-desktop-view-accent: #7c3aed;
+  }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell {
+    --lifeos-desktop-view-accent: #93c5fd;
+    --lifeos-desktop-accent-ink: #0b0b0d;
+  }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell[data-active-view="todo"] {
+    --lifeos-desktop-view-accent: #5eead4;
+  }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell[data-active-view="utd"] {
+    --lifeos-desktop-view-accent: #fbbf24;
+  }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .app-shell:is([data-active-view="more"], [data-active-view="roommates"], [data-active-view="settings"]) {
+    --lifeos-desktop-view-accent: #c4b5fd;
+  }
+
+  /* Keep the calendar full-width; center narrower reading surfaces on large screens. */
+  html[data-lifeos-desktop-web="true"] .app-shell .workspace > :is(.view, .error-banner, .connection-banner) {
+    margin-inline: auto !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .brand-lockup .brand-mark {
+    background: var(--lifeos-desktop-view-accent) !important;
+    color: var(--lifeos-desktop-accent-ink) !important;
+  }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item {
+    --lifeos-sidebar-target: var(--lifeos-desktop-view-accent);
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="week"] { --lifeos-sidebar-target: #2563eb; }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="todo"] { --lifeos-sidebar-target: #0f766e; }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="utd"] { --lifeos-sidebar-target: #a16207; }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-view="more"] { --lifeos-sidebar-target: #7c3aed; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="week"] { --lifeos-sidebar-target: #93c5fd; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="todo"] { --lifeos-sidebar-target: #5eead4; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="utd"] { --lifeos-sidebar-target: #fbbf24; }
+  html[data-lifeos-desktop-web="true"][data-lifeos-theme="dark"] .sidebar .nav-item[data-view="more"] { --lifeos-sidebar-target: #c4b5fd; }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item:hover {
+    background: color-mix(in srgb, var(--lifeos-sidebar-target) 7%, var(--surface)) !important;
+  }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] {
+    background: color-mix(in srgb, var(--lifeos-sidebar-target) 11%, var(--surface)) !important;
+    box-shadow: inset 3px 0 0 var(--lifeos-sidebar-target) !important;
+  }
+  html[data-lifeos-desktop-web="true"] .sidebar .nav-item[data-active="true"] svg {
+    color: var(--lifeos-sidebar-target);
+  }
+  html[data-lifeos-desktop-web="true"] .sidebar-add {
+    border-color: color-mix(in srgb, var(--lifeos-desktop-view-accent) 30%, var(--line)) !important;
+    background: color-mix(in srgb, var(--lifeos-desktop-view-accent) 8%, var(--surface)) !important;
+    color: var(--lifeos-desktop-view-accent);
+  }
+  html[data-lifeos-desktop-web="true"] .sidebar-add:hover {
+    background: color-mix(in srgb, var(--lifeos-desktop-view-accent) 15%, var(--surface)) !important;
+  }
+
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_commandBar {
+    grid-template-columns: minmax(220px, 360px) auto auto;
+    justify-content: start;
+  }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_summaryStrip > div {
+    min-height: 62px;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 16px;
+  }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_summaryStrip strong { font-size: 23px; }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_summaryStrip span { font-size: 11px; }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_recommendationCard > strong,
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_compactMain strong {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_cardMeta span,
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_compactMain small { font-size: 11px; }
+}
+
+@media (min-width: 1250px) {
+  /* Preserve the existing responsive two/three-column More grid, just reduce card height. */
+  html[data-lifeos-desktop-web="true"] body .workspace .unified-more-list > button {
+    min-height: 76px;
+    padding: 12px 16px;
+  }
+}
+
+@media (min-width: 1400px) {
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_forYou {
+    grid-template-columns: minmax(0, 1.25fr) minmax(400px, .95fr);
+    align-items: start;
+    column-gap: 22px;
+    row-gap: 16px;
+  }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_summaryStrip { grid-column: 1 / -1; }
+  html[data-lifeos-desktop-web="true"] :is(.upcoming-calendar-view_recommendationSection, .upcoming-calendar-view_nextSection) {
+    min-width: 0;
+    align-content: start;
+  }
+  html[data-lifeos-desktop-web="true"] .upcoming-calendar-view_compactList > button {
+    grid-template-columns: 86px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+}
+
 /* Desktop Calendar light-mode polish ------------------------------------- */
 @media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"][data-lifeos-theme="light"]
