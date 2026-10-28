@@ -106,24 +106,34 @@ describe("LifeOS responsive layout integrity", () => {
     expect(product).toContain("padding: 2px 0 4px;");
   });
 
-  it("uses light and dark content accents without restyling the primary mobile dock", () => {
+  it("uses one vibrant destination palette and signature on desktop and mobile without altering the dock", () => {
+    const foundation = readSource(import.meta.url, "../app/styles/foundation.css");
     const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    const desktop = readSource(import.meta.url, "../app/styles/desktop.css");
+    const components = readSource(import.meta.url, "../app/styles/components.css");
     const product = readSource(import.meta.url, "../app/styles/product.css");
-    const accents = mobile.slice(mobile.indexOf("/* Phone content accents:"), mobile.indexOf("/* Keep press animations on lightweight controls."));
-    expect(accents).toContain('--lifeos-mobile-calendar: #93c5fd;');
-    expect(accents).toContain('--lifeos-mobile-calendar: #1d4ed8;');
-    expect(accents).toContain('--lifeos-mobile-todo: #0f766e;');
-    expect(accents).toContain('--lifeos-mobile-campus: #92400e;');
-    expect(accents).toContain('--lifeos-mobile-more: #6d28d9;');
-    expect(accents).toContain('.todo-mobile-menu button[data-active="true"]');
-    expect(accents).toContain('.unified-more-list > button > svg:first-child');
-    expect(accents).toContain("/* Content masthead:");
-    expect(accents).toContain("border-inline-start: 3px solid var(--lifeos-mobile-content-accent)");
-    expect(accents).toContain(".lifeos-page-title::before");
-    expect(accents).not.toContain(".mobile-nav-wrap");
-    expect(accents).not.toContain(".navigation-simple_item");
-    expect(product).toContain('background: #1d4ed8;');
-    expect(product).toContain('background: #93c5fd;');
+    const mobileContent = mobile.slice(mobile.indexOf("/* Phone content accents:"), mobile.indexOf("/* Keep press animations on lightweight controls."));
+
+    expect(foundation).toContain("--lifeos-accent-calendar: #93c5fd;");
+    expect(foundation).toContain("--lifeos-accent-calendar: #1d4ed8;");
+    expect(foundation).toContain("--lifeos-accent-todo: #0f766e;");
+    expect(foundation).toContain("--lifeos-accent-campus: #92400e;");
+    expect(foundation).toContain("--lifeos-accent-more: #6d28d9;");
+    expect(foundation).toContain('--lifeos-content-accent: var(--lifeos-accent-campus);');
+    expect(mobileContent).toContain("--lifeos-mobile-calendar: var(--lifeos-accent-calendar);");
+    expect(mobileContent).toContain("--lifeos-mobile-content-accent: var(--lifeos-content-accent);");
+    expect(mobileContent).toContain(".todo-mobile-menu button[data-active=\"true\"]");
+    expect(mobileContent).toContain("/* Content masthead:");
+    expect(mobileContent).toContain("border-inline-start: 3px solid var(--lifeos-mobile-content-accent)");
+    expect(mobileContent).not.toContain(".mobile-nav-wrap");
+    expect(components).toContain(".lifeos-page-title::before");
+    expect(components).toContain(".unified-more-list > button > svg:first-child");
+    expect(desktop).toContain("conic-gradient(from 0deg,");
+    expect(desktop).toContain("border-inline-start: 4px solid var(--lifeos-content-accent)");
+    expect(desktop).toContain("--lifeos-sidebar-target: var(--lifeos-accent-todo)");
+    expect(desktop).toContain('html[data-lifeos-desktop-web="true"] body .app-shell .sidebar .nav-item[data-active="true"]');
+    expect(product).toContain("background: #1d4ed8;");
+    expect(product).toContain("background: #93c5fd;");
   });
 
   it("uses opaque phone content controls and a circular Calendar create action without changing the dock", () => {
@@ -207,17 +217,18 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain(".lifeos-field:focus-visible");
     expect(css).not.toContain(":global(");
   });
-  it("gives desktop centered reading surfaces and color-coded destinations without changing the mobile dock", () => {
+  it("keeps centered desktop layouts while sourcing destination colors from shared tokens", () => {
     const desktop = readSource(import.meta.url, "../app/styles/desktop.css");
+    const foundation = readSource(import.meta.url, "../app/styles/foundation.css");
 
-    expect(desktop).toContain('.app-shell[data-active-view="todo"]');
-    expect(desktop).toContain("--lifeos-desktop-view-accent: #0f766e;");
-    expect(desktop).toContain("--lifeos-sidebar-target: #c4b5fd;");
+    expect(foundation).toContain('.app-shell[data-active-view="todo"]');
+    expect(foundation).toContain("--lifeos-accent-todo: #0f766e;");
+    expect(desktop).toContain("--lifeos-desktop-view-accent: var(--lifeos-content-accent);");
+    expect(desktop).toContain("--lifeos-sidebar-target: var(--lifeos-accent-more);");
     expect(desktop).toContain(".app-shell .workspace > :is(.view, .error-banner, .connection-banner)");
     expect(desktop).toContain("grid-template-columns: minmax(0, 1.25fr) minmax(400px, .95fr);");
     expect(desktop).toContain("min-height: 76px;");
     expect(desktop).not.toContain(".mobile-nav-wrap");
-    // Desktop-only CSS owns these rules; no mobile navigation rules were edited.
   });
 
 });

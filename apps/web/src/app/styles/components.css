@@ -48,6 +48,42 @@
   letter-spacing: var(--lifeos-page-title-tracking);
 }
 
+/* The four-tile LifeOS signature is the same at every viewport. */
+.app-shell .workspace .lifeos-page-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-shell .workspace .lifeos-page-title::before {
+  content: "";
+  display: block;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  background:
+    linear-gradient(var(--lifeos-content-accent) 0 0) left top / 6px 6px no-repeat,
+    linear-gradient(var(--lifeos-content-accent) 0 0) right top / 6px 6px no-repeat,
+    linear-gradient(var(--lifeos-content-accent) 0 0) left bottom / 6px 6px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--lifeos-content-accent) 36%, transparent) 0 0) right bottom / 6px 6px no-repeat;
+  pointer-events: none;
+}
+
+/* More uses the same colorful pictogram chips, from rows on phones to desktop cards. */
+.app-shell .workspace .unified-more-list > button { --lifeos-row-icon: var(--lifeos-accent-more); }
+.app-shell .workspace .unified-more-list > button:nth-child(2) { --lifeos-row-icon: var(--lifeos-accent-todo); }
+.app-shell .workspace .unified-more-list > button:nth-child(3) { --lifeos-row-icon: var(--lifeos-accent-campus); }
+.app-shell .workspace .unified-more-list > button:nth-child(4) { --lifeos-row-icon: var(--lifeos-accent-calendar); }
+.app-shell .workspace .unified-more-list > button:nth-child(5) { --lifeos-row-icon: var(--lifeos-accent-coral); }
+html body .app-shell .workspace .unified-more-list > button > svg:first-child {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 8px;
+  color: var(--lifeos-row-icon);
+  background: color-mix(in srgb, var(--lifeos-row-icon) 16%, var(--surface));
+}
+
+
 :is(.lifeos-segmented, .settings-workspace_sectionNav, .week-view_controls) {
   gap: var(--lifeos-segment-gap);
   padding: var(--lifeos-segment-padding);
