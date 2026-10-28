@@ -5625,7 +5625,7 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
 
 
 /* Optional detail controls live in the feature content, never in primary navigation. */
-.upcoming-mobile-show-more,
+.upcoming-mobile-show-more { display: none; }
 .upcoming-desktop-show-more { display: none; }
 .dhw-mobile-options-toggle { display: none; }
 
