@@ -194,18 +194,6 @@
 }
 
 
-/* Josh Google Docs To Do: no quick-add fields or separate task editor. */
-.todo-google-doc-view { width: min(760px, 100%); margin: 0 auto; display: grid; align-content: start; gap: 14px; padding-bottom: 24px; }
-.todo-google-doc-open { width: fit-content; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; padding-inline: 16px; text-decoration: none; font-size: 15px; font-weight: 650; }
-.todo-google-doc-hint { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
-.todo-google-doc-archive { padding-top: 12px; border-top: 1px solid var(--line); }
-.todo-google-doc-archive summary { min-height: 44px; display: list-item; cursor: pointer; color: var(--ink-soft); font-size: 14px; }
-.todo-google-doc-archive section { padding-block: 4px 12px; }
-.todo-google-doc-archive h2 { font-size: 14px; margin: 4px 0 6px; }
-.todo-google-doc-archive ul { margin: 0; padding-left: 23px; }
-.todo-google-doc-archive li { line-height: 1.6; overflow-wrap: anywhere; }
-.todo-google-doc-archive li[data-completed="true"] { color: var(--ink-soft); text-decoration: line-through; }
-
 /* ===== simple-todo-view component layout and states ===== */
 body .workspace .simple-todo-view_view {
   width: min(760px, 100%);
@@ -234,19 +222,13 @@ body .workspace .simple-todo-view_view {
   font-size: 12px;
   cursor: pointer;
 }
-.todo-header-actions { display: flex; align-items: center; gap: 8px; }
-.todo-quick-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
-.todo-quick-add:active { background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
 .simple-todo-view_statusDot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); }
 .simple-todo-view_syncStatus[data-saved="true"] .simple-todo-view_statusDot { background: var(--green); }
-/* Desktop uses the same quick-add field while keeping advanced list tools out of the way. */
+/* Desktop keeps list-management actions; adding a task happens in its class section. */
 @media (min-width: 721px) {
-  .simple-todo-view_view .simple-todo-view_commandBar { margin-bottom: 10px; }
-  .simple-todo-view_view .simple-todo-view_docToolbar { display: none; }
-  .simple-todo-view_view .simple-todo-view_listHeading { cursor: default; }
+  .simple-todo-view_view .simple-todo-view_docToolbar { margin: 0 0 8px; }
 }
 
-.simple-todo-view_commandBar { width: 100%; display: grid; gap: 4px; }
 .simple-todo-view_composer { width: 100%; }
 .simple-todo-view_addRow {
   display: grid;
@@ -258,7 +240,7 @@ body .workspace .simple-todo-view_view {
   border-radius: 8px;
   background: transparent;
 }
-.simple-todo-view_addRow:focus-within, .simple-todo-view_commandBar[data-drop-target="true"] .simple-todo-view_addRow { border-color: var(--ink-soft); }
+.simple-todo-view_addRow:focus-within { border-color: var(--ink-soft); }
 .simple-todo-view_addRow textarea, .simple-todo-view_listComposer input {
   width: 100%;
   min-width: 0;
@@ -501,10 +483,8 @@ body .workspace .simple-todo-view_view {
 
 
 
-/* To Do on phones is a plain document with one flat list menu.
-   No dropdowns, nested cards, or separate composers for each class. */
+/* To Do on phones keeps a flat menu; editors live inside their lists. */
 .todo-mobile-menu, .todo-mobile-completed, .todo-mobile-list-kind { display: none; }
-.todo-mobile-composer-target { display: block; margin: 0 0 2px; color: var(--ink-soft); font-size: 12px; }
 @media (max-width: 720px) {
   .simple-todo-view_view .todo-mobile-menu {
     display: flex;
@@ -548,7 +528,6 @@ body .workspace .simple-todo-view_view {
     margin-left: auto;
     font-weight: 600;
   }
-  .simple-todo-view_view[data-mobile-completed="true"] .simple-todo-view_commandBar { display: none; }
   .simple-todo-view_view .todo-mobile-list-kind {
     display: flex;
     align-items: center;
@@ -625,6 +604,45 @@ body .workspace .simple-todo-view_view {
     font-size: 15px;
     font-weight: 700;
   }
+}
+
+/* Empty checklist lines are editable in place, like lines of a document. */
+.simple-todo-view_view .todo-inline-entry { margin: 2px 0 8px; }
+.simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow,
+.simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow:focus-within {
+  position: relative;
+  display: block;
+  padding: 0 0 0 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px;
+  opacity: .5;
+  pointer-events: none;
+}
+.simple-todo-view_view .todo-inline-entry textarea {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 0;
+  font-size: 15px;
+  line-height: 24px;
+}
+.simple-todo-view_view .todo-inline-entry textarea::placeholder { color: var(--ink-soft); opacity: .75; }
+@media (max-width: 720px) {
+  .simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow::before { top: 14px; }
+  .simple-todo-view_view .todo-inline-entry textarea { min-height: 44px; padding: 10px 2px; font-size: 16px; }
 }
 
 /* ===== upcoming-calendar-view component layout and states ===== */

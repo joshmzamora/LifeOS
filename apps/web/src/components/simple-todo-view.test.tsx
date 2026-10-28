@@ -87,7 +87,7 @@ describe("To Do list workflows", () => {
 
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe("Finish experiment");
-    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]').length).toBeGreaterThan(1);
   });
 
   it("offers one-tap task entry from Completed using the same composer", async () => {
@@ -97,12 +97,12 @@ describe("To Do list workflows", () => {
     await act(async () => completed.click());
     expect(host.querySelector('[data-mobile-completed="true"]')).toBeTruthy();
 
-    await click("Add task");
+    await act(async () => window.dispatchEvent(new Event("lifeos:focus-todo-composer")));
 
     const input = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
     expect(host.querySelector('[data-mobile-completed="true"]')).toBeNull();
     expect(document.activeElement).toBe(input);
-    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]').length).toBeGreaterThan(1);
     await fill('textarea[aria-label="Add task to Personal"]', "Buy groceries");
     await act(async () => host.querySelector('form[aria-label="Add tasks to Personal"]')!
       .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
@@ -180,19 +180,23 @@ describe("To Do list workflows", () => {
     expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
   });
 
-  it("uses exactly one add field and preserves separate drafts when switching lists", async () => {
+  it("keeps one editable checklist line per class with drafts retained when filtering", async () => {
     await render();
-    expect(host.querySelectorAll("textarea")).toHaveLength(1);
-    expect(host.textContent).not.toContain("Enter to add");
+    expect(host.querySelectorAll("textarea").length).toBeGreaterThan(1);
+    expect(host.querySelector(".simple-todo-view_commandBar")).toBeNull();
+    expect(host.querySelector(".todo-google-doc-view")).toBeNull();
+    expect(host.querySelector(".todo-quick-add")).toBeNull();
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"] .todo-inline-entry')).toBeTruthy();
+    expect(host.querySelector('section[aria-label="PHYS 2325 list"] .todo-inline-entry button')).toBeNull();
     await chooseList("academic:phys");
     await fill('textarea[aria-label="Add task to PHYS 2325"]', "Finish lab");
     await chooseList("personal");
     await fill('textarea[aria-label="Add task to Personal"]', "Call home");
     await chooseList("academic:phys");
-    expect(host.querySelector("textarea")?.value).toBe("Finish lab");
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to PHYS 2325"]')?.value).toBe("Finish lab");
     await chooseList("personal");
-    expect(host.querySelector("textarea")?.value).toBe("Call home");
-    expect(host.querySelectorAll("textarea")).toHaveLength(1);
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')?.value).toBe("Call home");
+    expect(host.querySelectorAll("textarea").length).toBeGreaterThan(1);
   });
 
   it("returns to Personal when the selected recovered list disappears", async () => {
@@ -206,7 +210,7 @@ describe("To Do list workflows", () => {
     expect(call[2].notes).toBe(todoListMarker("personal"));
   });
 
-  it("moves a task into an empty selected list by dropping on the shared add bar", async () => {
+  it("moves a task into an empty list by dropping on its section", async () => {
     await render([{ id: "move-me", title: "Call home", completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
     await newList("Calls");
     await click("All lists");
@@ -214,7 +218,8 @@ describe("To Do list workflows", () => {
     const start = new Event("dragstart", { bubbles: true });
     Object.defineProperty(start, "dataTransfer", { value: { setData: () => undefined } });
     await act(async () => row.dispatchEvent(start));
-    await act(async () => host.querySelector('[data-drop-target="true"]')!.dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })));
+    const destination = host.querySelector('section[aria-label="Calls list"]')!;
+    await act(async () => destination.dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })));
     const call = mutate.mock.calls[0] as unknown as [string, string, Partial<Task>];
     expect(call[0]).toBe("update");
     expect(call[1]).toBe("move-me");
@@ -225,9 +230,9 @@ describe("To Do list workflows", () => {
     const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
     await render([{ ...base, id: "p", title: "Call home" }, { ...base, id: "w", title: "Inspect robot", notes: todoListMarker(personalTodoList("Work")) }]);
     await chooseList(personalTodoList("Work"));
-    expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(1);
-    expect(host.textContent).toContain("Inspect robot");
-    expect(host.textContent).not.toContain("Call home");
+    expect(host.querySelectorAll('section:not([hidden]) [data-lifeos-task-row="true"]')).toHaveLength(1);
+    expect(host.querySelector('section[aria-label="Work list"]')?.textContent).toContain("Inspect robot");
+    expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
     await click("All lists");
     expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
   });
@@ -264,9 +269,9 @@ describe("To Do list workflows", () => {
     await render();
     await newList("Work");
     await newList("Shopping");
-    expect(host.querySelectorAll("textarea")).toHaveLength(1);
+    expect(host.querySelectorAll("textarea").length).toBeGreaterThan(1);
     expect(host.querySelector('select[aria-label="Task list"]')).toBeNull();
-    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]').length).toBeGreaterThan(1);
     await newList("work");
     expect([...host.querySelectorAll('nav[aria-label="To do lists"] button')].filter(button => button.textContent?.startsWith("Work"))).toHaveLength(1);
     await fill('textarea[aria-label="Add task to Work"]', "Inspect robots\nCall Seth");
@@ -285,7 +290,7 @@ describe("To Do list workflows", () => {
     expect(host.querySelector('textarea[aria-label="Add task to Shopping"]')).toBeTruthy();
   });
 
-  it("selects a newly created class in the single add bar without an empty class card", async () => {
+  it("creates entries directly within a newly created class", async () => {
     await render();
     await newList("Research seminar", "academic");
     expect(host.querySelector('textarea[aria-label="Add task to Research seminar"]')).toBeTruthy();
@@ -320,17 +325,17 @@ describe("To Do list workflows", () => {
 });
 
 
-  it("offers a flat mobile list menu without dropdowns and preserves one task composer", async () => {
+  it("offers a flat mobile list menu and in-section editors without dropdowns", async () => {
     await render();
     const menu = host.querySelector('nav[aria-label="To do lists"]')!;
     expect(menu).toBeTruthy();
     expect(menu.querySelectorAll("button").length).toBeGreaterThan(2);
     expect(menu.querySelector("select, details, summary")).toBeNull();
-    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]')).toHaveLength(1);
+    expect(host.querySelectorAll('textarea[aria-label^="Add task to"]').length).toBeGreaterThan(1);
     const course = [...menu.querySelectorAll("button")].find(button => button.textContent?.startsWith("PHYS 2325"))!;
     await act(async () => course.click());
     expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
-    expect(host.querySelector('section[aria-label="Personal list"]')).toBeNull();
+    expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
     expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
   });
 

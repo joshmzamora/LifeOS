@@ -1,13 +1,12 @@
 "use client";
 
 /**
- * Owns document-like To Do UI; phone menu is flat buttons, no dropdowns, one shared task composer.
+ * Owns document-like To Do UI; each class/list has a direct inline checklist entry, without a global quick-add.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useRef, useState } from "react";
-import { TodoTaskComposer } from "@/components/todo-task-composer";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
 import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
 import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
@@ -153,10 +152,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab} data-mobile-completed={mobileCompleted || undefined} data-track-visible={sections.track || tab === "daily"}>
       <header className={styles.header}>
         <h1 className="lifeos-page-title">To Do</h1>
-        <div className="todo-header-actions">
-          <button type="button" className="todo-quick-add" onClick={focusQuickCreate}><Plus size={16} aria-hidden="true" /> Add task</button>
-          <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
-        </div>
+        <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
       {tab === "daily" && <button className="lifeos-action" type="button" onClick={() => changeTab("tasks")}>Back to tasks</button>}
@@ -182,23 +178,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
         </nav>
       )}
 
-      <Activity mode={tab !== "daily" ? "visible" : "hidden"}>
-        <div className={styles.commandBar}
-          data-drop-target={Boolean(draggingId)}
-          onDragOver={event => { if (draggingId) event.preventDefault(); }}
-          onDrop={event => {
-            if (!draggingId) return;
-            event.preventDefault();
-            void moveTask(draggingId, selectedList);
-          }}>
-          <span className="todo-mobile-composer-target">Add to {activeLabel}</span>
-          <TodoTaskComposer
-            label={activeLabel}
-            destination={{ value: selectedList }}
-            inputRef={node => { draftInputRef.current = node; }}
-            create={title => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(selectedList) })}
-          />
-          <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
+      {tab !== "daily" && (
+        <div className={styles.docToolbar} role="toolbar" aria-label="To do actions">
             <div className={styles.listTools}><button type="button" data-active={showAllLists} aria-pressed={showAllLists} onClick={() => setShowAllLists(true)}>All lists</button><button type="button" onClick={openListComposer}><Plus size={14} /> New list</button></div>
             <details className={styles.moreActions}>
               <summary aria-label="Task options"><Ellipsis size={18} aria-hidden="true" /></summary>
@@ -209,8 +190,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
               </div>
             </details>
           </div>
-        </div>
-      </Activity>
+      )}
 
       {tab !== "daily" && addingList && (
         <form className={styles.listComposer} onSubmit={event => { event.preventDefault(); addList(); }} aria-label="New to do list">
@@ -240,13 +220,12 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           showAllLists={showAllLists}
           draggingId={draggingId}
           onFocusList={list => {
-            if (window.matchMedia?.("(min-width: 721px)").matches) {
-              setShowAllLists(true);
-              return;
-            }
             focusComposer(list);
+            if (window.matchMedia?.("(min-width: 721px)").matches) setShowAllLists(true);
           }}
           onMoveTask={moveTask}
+          onCreateTask={(title, list) => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(list) })}
+          onEditorRef={(list, node) => { if (list === selectedList) draftInputRef.current = node; }}
           taskListProps={taskListProps}
         />
         {mobileCompleted && <section className="todo-mobile-completed" aria-label="Completed tasks">

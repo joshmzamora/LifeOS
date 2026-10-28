@@ -35,6 +35,8 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
   const [addingList, setAddingList] = useState(false);
   const [listDraft, setListDraft] = useState("");
   const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const focusRequestedList = useRef<TodoList | null>(null);
+  const [focusRequestVersion, setFocusRequestVersion] = useState(0);
   const listNameInputRef = useRef<HTMLInputElement | null>(null);
 
   const courses = useMemo<TodoCourseSection[]>(() => {
@@ -79,10 +81,18 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
   }, [addingList]);
 
   function focusComposer(list: TodoList) {
+    focusRequestedList.current = list;
     setActiveList(list);
     setShowAllLists(false);
-    window.requestAnimationFrame(() => draftInputRef.current?.focus());
+    // A version bump also handles clicking the currently selected section again.
+    setFocusRequestVersion(version => version + 1);
   }
+
+  useEffect(() => {
+    if (focusRequestedList.current !== activeList) return;
+    draftInputRef.current?.focus();
+    focusRequestedList.current = null;
+  }, [focusRequestVersion, activeList]);
 
   function changeTab(nextTab: TodoTab) {
     setTab(nextTab);
