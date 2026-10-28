@@ -1624,7 +1624,7 @@
     white-space: nowrap;
   }
   .unified-campus-view .dhw-period-tabs button > span {
-    display: inline;
+    display: none;
     margin-left: 3px;
     padding: 0;
     border: 0;
@@ -1647,6 +1647,30 @@
     display: grid;
     gap: 8px;
   }
+
+  /* Dining menu first: advanced search and dietary chips open on demand. */
+  .unified-campus-view .dhw-mobile-options-toggle {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-muted);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .unified-campus-view .dhw-mobile-options-toggle > svg:last-child { margin-left: auto; }
+  .unified-campus-view .dhw-mobile-options-toggle > svg[data-open="true"] { transform: rotate(180deg); }
+  .unified-campus-view .dhw-panel .dhw-search-filters { display: none; }
+  .unified-campus-view .dhw-panel[data-options-open="true"] .dhw-search-filters { display: contents; }
+  .unified-campus-view .dhw-serving-summary { display: none; }
+  .unified-campus-view .dhw-panel .dhw-menu-tools:has([role="status"]) .dhw-serving-summary { display: flex; }
+  .unified-campus-view .dhw-serving-summary > span { display: none; }
 
   .unified-campus-view .dhw-location-summary {
     min-height: 0;
@@ -2135,7 +2159,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   /* Undo older desktop-sized rows: compact, readable destinations rather than a card wall. */
   html body .workspace .unified-more-list { overflow: visible; border: 0; border-radius: 0; }
   html body .workspace .unified-more-list > button {
-    min-height: 50px;
+    min-height: 48px;
     grid-template-columns: 28px minmax(0, 1fr) 20px;
     gap: 10px;
     padding: 6px 2px;
@@ -2147,7 +2171,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
   html body .workspace .unified-more-list > button strong { font-size: 14px; line-height: 1.25; }
   html body .workspace .unified-more-list > button small {
-    display: block;
+    display: none;
     max-width: 100%;
     overflow: hidden;
     color: var(--ink-soft);

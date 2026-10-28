@@ -163,7 +163,7 @@ describe("To Do list workflows", () => {
     expect(host.querySelector('section[aria-label="PHYS 2325 list"] [data-lifeos-task-row]')).toBeNull();
     await render([]);
     expect(host.querySelector('section[aria-label="PHYS 2325 list"]')).toBeTruthy();
-    await click("PHYS 2325");
+    await act(async () => host.querySelector<HTMLButtonElement>('section[aria-label="PHYS 2325 list"] h2 button')!.click());
     expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBe(document.activeElement);
     await fill('textarea[aria-label="Add task to PHYS 2325"]', "Next assignment");
     await act(async () => host.querySelector('form[aria-label="Add tasks to PHYS 2325"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));

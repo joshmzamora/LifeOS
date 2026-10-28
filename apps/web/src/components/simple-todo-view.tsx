@@ -165,13 +165,12 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
             setMobileCompleted(false);
           }}>All</button>
           {listOptions.map((option) => {
-            const count = todoTasksInList(taskModel, option.value).length;
             const active = !showAllLists && !mobileCompleted && selectedList === option.value;
             return <button type="button" key={option.value} aria-pressed={active} data-active={active} onClick={() => {
               setActiveList(option.value);
               setShowAllLists(false);
               setMobileCompleted(false);
-            }}>{option.label}<span aria-hidden="true"> · {count}</span></button>;
+            }}>{option.label}</button>;
           })}
           <button type="button" aria-pressed={mobileCompleted} data-active={mobileCompleted} onClick={() => setMobileCompleted(true)}>Completed<span aria-hidden="true"> · {completedTasks.length}</span></button>
           <button type="button" className="todo-mobile-new-list" onClick={openListComposer}><Plus size={14} aria-hidden="true" /> List</button>

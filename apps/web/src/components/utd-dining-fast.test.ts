@@ -33,6 +33,18 @@ describe("Dining Hall West instant mobile menu", () => {
     expect(hub).not.toContain("const UtdCampusPanel = dynamic(");
   });
 
+  it("shows the meal first with accessible opt-in search and dietary controls", () => {
+    const panel = readSource(import.meta.url, "./utd-dining-panel.tsx");
+    const css = readSource(import.meta.url, "../app/lifeos.css");
+    expect(panel).toContain('aria-expanded={showMenuOptions}');
+    expect(panel).toContain('aria-controls="dhw-search-filters"');
+    expect(panel).toContain('data-filtered={Boolean(menuQuery || dietFilter !== "all")}');
+    expect(panel).toContain('id="dhw-search-filters"');
+    expect(css).toContain('.dhw-panel[data-options-open="true"] .dhw-search-filters { display: contents; }');
+    expect(css).toContain('.dhw-mobile-options-toggle');
+    expect(css).toContain('min-height: 44px;');
+  });
+
   it("keeps mobile controls readable, horizontally scrollable, and thumb-sized", () => {
     const css = readSource(import.meta.url, "../app/lifeos.css");
     expect(css).toContain(".unified-campus-view .dhw-panel { gap: 10px; animation: none; }");

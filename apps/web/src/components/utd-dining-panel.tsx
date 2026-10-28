@@ -5,7 +5,7 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search, UtensilsCrossed } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   diningMenuCache,
@@ -79,6 +79,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const [clock, setClock] = useState(() => new Date());
   const [menuQuery, setMenuQuery] = useState("");
   const [dietFilter, setDietFilter] = useState<DiningDietFilter>("all");
+  const [showMenuOptions, setShowMenuOptions] = useState(false);
   const [loading, setLoading] = useState(() => !initialMenu);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -163,6 +164,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     setFollowCurrentPeriod(true);
     setMenuQuery("");
     setDietFilter("all");
+    setShowMenuOptions(false);
   };
   const choosePeriod = (nextPeriodId: string) => {
     setPeriodId(nextPeriodId);
@@ -170,10 +172,11 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     setFollowCurrentPeriod(false);
     setMenuQuery("");
     setDietFilter("all");
+    setShowMenuOptions(false);
   };
 
   return (
-    <div className="dhw-panel">
+    <div className="dhw-panel" data-options-open={showMenuOptions} data-filtered={Boolean(menuQuery || dietFilter !== "all")}>
       <div className="dhw-date-bar">
         <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} /></button>
         <div><strong>{dateLabel(date)}</strong><small>{new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</small></div>
@@ -192,7 +195,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       ) : (
         <>
           <nav className="dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
-          <section className="dhw-menu-tools">
+          <button className="dhw-mobile-options-toggle" type="button" aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}>
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>{menuQuery || dietFilter !== "all" ? "Filters active" : "Search & filters"}</span>
+            <ChevronDown size={16} aria-hidden="true" data-open={showMenuOptions || undefined} />
+          </button>
+          <div id="dhw-search-filters" className="dhw-search-filters">
+            <section className="dhw-menu-tools">
             <div className="dhw-serving-summary"><span>{allPeriodItems.length} dishes · {activePeriod?.categories.length ?? 0} stations</span>{refreshing && <small role="status">Updating menu…</small>}</div>
             <label><Search size={17} aria-hidden /><input value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes or stations" aria-label="Search Dining Hall West menu" /></label>
           </section>
@@ -200,6 +209,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
             <button type="button" data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>Everything <span>{allPeriodItems.length}</span></button>
             {availableDietFilters.map((filter) => <button type="button" key={filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label} <span>{filter.count}</span></button>)}
           </nav>}
+          </div>
           {(menuQuery || dietFilter !== "all") && visibleItemCount > 0 && <div className="dhw-results-note"><span>{visibleItemCount} matching dishes</span><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Clear filters</button></div>}
           {filteredCategories.length === 0 ? (
             <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><p>Try another term or clear the dietary filter.</p><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Show the full menu</button></div>

@@ -87,7 +87,7 @@ describe("LifeOS responsive layout integrity", () => {
     expect(mobile).toContain("font-size: 25px !important;");
     expect(mobile).toContain(".unified-campus-view .utd-campus-section-heading h2 {");
     expect(mobile).toContain("font-size: 18px;");
-    expect(mobile).toContain("min-height: 50px;\n    grid-template-columns: 28px minmax(0, 1fr) 20px;");
+    expect(mobile).toContain("min-height: 48px;\n    grid-template-columns: 28px minmax(0, 1fr) 20px;");
 
     expect(product).toContain(".simple-todo-view_view .todo-mobile-menu button {");
     expect(product).toContain("min-height: 44px;");
@@ -181,6 +181,19 @@ describe("LifeOS responsive layout integrity", () => {
     expect(motion).not.toContain(".workspace > :is(.view");
     expect(motion).toContain("transition: transform 110ms ease-out");
     expect(motion).toContain("prefers-reduced-motion: no-preference");
+  });
+
+  it("previews Upcoming briefly and keeps full events accessible on phones", () => {
+    const css = stylesheet();
+    const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");
+    const todo = readSource(import.meta.url, "./simple-todo-view.tsx");
+    expect(css).toContain('.upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > button:nth-child(n + 3)');
+    expect(css).toContain(".upcoming-calendar-view_compactList > button:nth-child(n + 4)");
+    expect(css).toContain(".upcoming-mobile-show-more { display: none; }");
+    expect(upcoming).toContain("Show ${recommendations.length - 2} more recommendations");
+    expect(upcoming).toContain('aria-expanded={showAllRecommendations}');
+    expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
+    expect(todo).not.toContain(" · {count}");
   });
 
   it("preserves tablet, desktop, and accessibility presentation owners", () => {
