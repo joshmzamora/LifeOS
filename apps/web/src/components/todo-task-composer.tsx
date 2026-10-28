@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * One composer for all lists; preserve per-list drafts, multiline input and unsaved suffix after errors.
+ * Inline task entry shared by class lists; preserve drafts, multiline paste and unsaved suffix after errors.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
@@ -58,7 +58,7 @@ export function TodoTaskComposer({ label, create, inputRef, destination, appeara
 
   return (
     <div className={`${styles.composer}${appearance === "inline" ? " todo-inline-entry" : ""}`}>
-      <form className={styles.addRow} onSubmit={event => { event.preventDefault(); void submit(); }} aria-label={`Add tasks to ${label}`}>
+      <form className={styles.addRow} data-has-draft={appearance === "inline" && (count > 0 || busy) ? "true" : undefined} onSubmit={event => { event.preventDefault(); void submit(); }} aria-label={`Add tasks to ${label}`}>
         <textarea
           ref={node => { input.current = node; inputRef(node); }}
           value={draft}
@@ -76,9 +76,16 @@ export function TodoTaskComposer({ label, create, inputRef, destination, appeara
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
         />
-        {appearance !== "inline" && <button type="submit" disabled={busy || count === 0} aria-label={count > 1 ? `Add ${count} tasks to ${label}` : `Add task to ${label}`}>
-          {busy ? "Adding…" : count > 1 ? `Add ${count}` : "Add"}
-        </button>}
+        {(appearance !== "inline" || count > 0 || busy) && (
+          <button
+            className={appearance === "inline" ? "todo-inline-save" : undefined}
+            type="submit"
+            disabled={busy || count === 0}
+            aria-label={count > 1 ? `Add ${count} tasks to ${label}` : `Add task to ${label}`}
+          >
+            {busy ? "Adding…" : count > 1 ? `Add ${count}` : "Add"}
+          </button>
+        )}
       </form>
       {error && <p className={styles.composerError} id={errorId} role="alert">{error}</p>}
     </div>
