@@ -49,7 +49,7 @@ describe("instant navigation and compact shared layout", () => {
   it("switches in one state update, retaining visited screens without idle mounting", () => {
     const app = readSource(import.meta.url, "./lifeos-app.tsx");
     const shell = readSource(import.meta.url, "./lifeos-navigation-shell.tsx");
-    expect(app).toContain("setVisited((previous) => previous.has(activeView) && previous.has(view)");
+    expect(app).toContain("setVisited((previous) => previous.has(previousView) && previous.has(view)");
     expect(app).toContain("navigate(view, utdSection)");
     expect(app).toContain("visited={visited}");
     expect(app).not.toContain("visited.current");
@@ -58,6 +58,35 @@ describe("instant navigation and compact shared layout", () => {
     expect(navigation).toContain('onPointerEnter={() => preloadLifeOSView(item.id)}');
     expect(navigation).toContain('onFocus={() => preloadLifeOSView(item.id)}');
     expect(navigation).toContain('onTouchStart={() => preloadLifeOSView(item.id)}');
+  });
+
+  it("keeps heavy retained screens stable when only the active tab changes", () => {
+    const app = readSource(import.meta.url, "./lifeos-app.tsx");
+    const views = readSource(import.meta.url, "./lifeos-workspace-views.tsx");
+    const upcoming = readSource(import.meta.url, "./upcoming-calendar-view.tsx");
+    const week = readSource(import.meta.url, "./week-view.tsx");
+
+    expect(app).toContain("const activeViewRef = useRef(activeView)");
+    expect(app).toContain("const previousView = activeViewRef.current;");
+    expect(app).toContain("}, [navigate]);");
+    expect(views).toContain("const WeekView = memo(dynamic(");
+    expect(views).toContain("const UpcomingView = memo(UpcomingViewComponent)");
+    expect(views).toContain("const SimpleTodoView = memo(");
+    expect(views).toContain("previous.shared.tasks === next.shared.tasks");
+    expect(views).toContain("const weekData = useMemo(");
+    expect(views).toContain("onOpenTasks={onOpenTasks}");
+    expect(upcoming).toContain("} = useMemo(() => buildUpcomingWeekModel({");
+    expect(week).toContain("} = useMemo(() => deriveWeekViewData({");
+  });
+
+  it("does not refetch Upcoming every time a retained screen is revealed", () => {
+    const dataHook = readSource(import.meta.url, "../lib/planning/use-upcoming-calendar-data.ts");
+    expect(dataHook).toContain("const RETAINED_VIEW_REFRESH_MS = 5 * 60_000");
+    expect(dataHook).toContain("Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS");
+    expect(dataHook).toContain("resolved?.key === requestKey");
+    expect(dataHook).toContain("resolved.calendarEvents === calendarEvents");
+    expect(dataHook).toContain("resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now() }");
+    expect(dataHook).toContain("if (force) setRefreshing(true)");
   });
 
   it("shows the selected mobile tab without animated lens or glyph delays", () => {

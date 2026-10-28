@@ -35,7 +35,8 @@ describe("Roommates navigation via More", () => {
     const routing = read("../lib/hooks/use-app-navigation.ts");
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
     expect(read("./lifeos-more-view.tsx")).toContain('onClick={onRoommates}');
-    expect(readLifeosAppSource()).toContain('onRoommates={() => onChangeView("roommates")}');
+    expect(readLifeosAppSource()).toContain('const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);');
+    expect(readLifeosAppSource()).toContain("onRoommates={onOpenRoommates}");
     expect(routing).toContain('if (value === "gym") return "roommates"');
     expect(readLifeosAppSource()).toContain("<RoommatesView />");
     expect(shell).toContain('<UtdCampusPanel part="gym" />');

@@ -7,22 +7,37 @@
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
-import { Activity } from "react";
-import { LifeOSMoreView } from "@/components/lifeos-more-view";
+import { Activity, memo, useCallback, useMemo } from "react";
+import { LifeOSMoreView as LifeOSMoreViewComponent } from "@/components/lifeos-more-view";
 import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
-import { UpcomingView } from "@/components/upcoming-view";
+import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-view";
 import type { AppView } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 
-// Upcoming is the Calendar landing screen on both phone and desktop.
-const WeekView = dynamic(() => import("@/components/week-view").then((module) => module.WeekView));
-const SimpleTodoView = dynamic(() => import("@/components/simple-todo-view").then((module) => module.SimpleTodoView));
-const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
-const UtdHub = dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub));
+// Heavy screens retain state across navigation, but cannot recompute their
+// data models on every unrelated tab tap.
+const WeekView = memo(dynamic(() => import("@/components/week-view").then((module) => module.WeekView)));
+const SimpleTodoView = memo(
+  dynamic(() => import("@/components/simple-todo-view").then((module) => module.SimpleTodoView)),
+  (previous, next) => (
+    previous.shared.tasks === next.shared.tasks
+    && previous.shared.status === next.shared.status
+    && previous.shared.mutate === next.shared.mutate
+    && previous.shared.retry === next.shared.retry
+    && previous.shared.flush === next.shared.flush
+    && previous.workSessions === next.workSessions
+    && previous.onAddDetailed === next.onAddDetailed
+    && previous.onOpenTask === next.onOpenTask
+  ),
+);
+const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView)));
+const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub)));
 const SettingsView = dynamic(() => import("@/components/settings-view").then((module) => module.SettingsView));
+const UpcomingView = memo(UpcomingViewComponent);
+const LifeOSMoreView = memo(LifeOSMoreViewComponent);
 
 interface LifeOSWorkspaceViewsProps {
   activeView: AppView;
@@ -81,6 +96,31 @@ export function LifeOSWorkspaceViews({
   onEditRoutine,
   onRunTrackedMutation,
 }: LifeOSWorkspaceViewsProps) {
+  // An inline spread produces new data on every tab tap, forcing the costly
+  // personal calendar derivations to run even when no event or task changed.
+  const weekData = useMemo(
+    () => ({ ...store.data, tasks: sharedTodos.tasks }),
+    [store.data, sharedTodos.tasks],
+  );
+  const onOpenTasks = useCallback(() => onChangeView("todo"), [onChangeView]);
+  const sharedTasks = sharedTodos.tasks;
+  const mutateSharedTask = sharedTodos.mutate;
+  const deleteStoredEvent = store.deleteEvent;
+  const onToggleWeekTask = useCallback(async (id: string) => {
+    const task = sharedTasks.find((item) => item.id === id);
+    if (task) await mutateSharedTask("update", id, { completed: !task.completed });
+  }, [sharedTasks, mutateSharedTask]);
+  const onDeleteWeekEvent = useCallback(
+    (id: string) => onApplyTrackedMutation(() => deleteStoredEvent(id), "LifeOS couldn’t delete that event.").then(() => undefined, () => undefined),
+    [onApplyTrackedMutation, deleteStoredEvent],
+  );
+  const onOpenSettings = useCallback(() => onChangeView("settings"), [onChangeView]);
+  const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);
+  const onOpenTrack = useCallback(() => {
+    onChangeView("todo");
+    requestAnimationFrame(() => window.dispatchEvent(new Event("lifeos:open-track")));
+  }, [onChangeView]);
+
   return (
     <>
       {navigationReady && (activeView === "week" || activeView === "upcoming") && (
@@ -89,7 +129,7 @@ export function LifeOSWorkspaceViews({
       {navigationReady && (activeView === "week" || visited.has("week")) && (
         <Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
-            data={{ ...store.data, tasks: sharedTodos.tasks }}
+            data={weekData}
             anchorDate={weekAnchor}
             selectedDate={selectedDate}
             onChangeAnchor={onChangeWeekAnchor}
@@ -98,11 +138,11 @@ export function LifeOSWorkspaceViews({
             onAddTask={onAddTask}
             onCreateClassTask={onCreateClassTask}
             onAddUpcomingEvent={onAddUpcomingEvent}
-            onOpenTasks={() => onChangeView("todo")}
+            onOpenTasks={onOpenTasks}
             onEditEvent={onEditEvent}
             onEditTask={onEditTask}
-            onToggleTask={async (id) => { const task = sharedTodos.tasks.find(item => item.id === id); if (task) await sharedTodos.mutate("update", id, { completed: !task.completed }); }}
-            onDeleteEvent={(id) => onApplyTrackedMutation(() => store.deleteEvent(id), "LifeOS couldn’t delete that event.").catch(() => undefined)}
+            onToggleTask={onToggleWeekTask}
+            onDeleteEvent={onDeleteWeekEvent}
             onRescheduleEvent={onRescheduleEvent}
             preferences={preferences}
           />
@@ -142,9 +182,9 @@ export function LifeOSWorkspaceViews({
       {navigationReady && (activeView === "more" || visited.has("more")) && (
         <Activity mode={activeView === "more" ? "visible" : "hidden"}>
           <LifeOSMoreView
-            onSettings={() => onChangeView("settings")}
-            onRoommates={() => onChangeView("roommates")}
-            onTrack={() => { onChangeView("todo"); requestAnimationFrame(() => window.dispatchEvent(new Event("lifeos:open-track"))); }}
+            onSettings={onOpenSettings}
+            onRoommates={onOpenRoommates}
+            onTrack={onOpenTrack}
           />
         </Activity>
       )}

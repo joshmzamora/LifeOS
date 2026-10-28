@@ -1,6 +1,6 @@
 "use client";
 import type { LifeOSSnapshot } from "@lifeos/core";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { addDays, getWeekDays, isSameLocalDay } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
@@ -165,7 +165,7 @@ export function WeekView({
   const [taskPanelFilter, setTaskPanelFilter] = useState<WeekTaskPanelFilter>("selected");
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
-  const days = getWeekDays(anchorDate, preferences.weekStartsOn);
+  const days = useMemo(() => getWeekDays(anchorDate, preferences.weekStartsOn), [anchorDate, preferences.weekStartsOn]);
   const [uncontrolledDayIndex, setSelectedDayIndex] = useState(() => {
     const index = days.findIndex((day) => isSameLocalDay(day, selectedDate ?? new Date()));
     return index >= 0 ? index : 0;
@@ -218,7 +218,7 @@ export function WeekView({
     hourHeight,
     timelineHeight,
     taskPanelTasks,
-  } = deriveWeekViewData({
+  } = useMemo(() => deriveWeekViewData({
     data,
     anchorDate,
     days,
@@ -236,7 +236,12 @@ export function WeekView({
     upcomingFreeOnly,
     focusedDayIndex,
     taskPanelFilter,
-  });
+  }), [
+    data, anchorDate, days, selectedDayIndex, selectedDay, now, preferences,
+    wholeDay, desktopCalendarLayout, timelineViewportHeight, calendarSearch,
+    showUpcoming, upcomingEvents, upcomingFilter, upcomingFreeOnly,
+    focusedDayIndex, taskPanelFilter,
+  ]);
 
   useEffect(() => {
     if (!desktopCalendarLayout || desktopInitialFocusApplied.current) return;

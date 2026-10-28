@@ -1,7 +1,7 @@
 "use client";
 
 import type { Event as LifeOSEvent } from "@lifeos/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWeekDays } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
@@ -14,6 +14,8 @@ import type { CalendarAvailability } from "@/lib/planning/calendar-availability"
 import { upcomingWeekEvents } from "@/lib/planning/upcoming-calendar-data";
 import { eventIsInCalendar } from "@/lib/planning/upcoming-calendar-presentation";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+
+const RETAINED_VIEW_REFRESH_MS = 5 * 60_000;
 
 interface UpcomingResponse {
   events?: UtdEventCandidate[];
@@ -38,6 +40,8 @@ export function useUpcomingCalendarData({
   calendarEvents,
   selected,
 }: UseUpcomingCalendarDataInput) {
+  const lastAutomaticLoadAt = useRef(0);
+  const resolvedWeekAvailability = useRef<{ key: string; calendarEvents: LifeOSEvent[]; at: number } | null>(null);
   const [initialResponse] = useState<UpcomingResponse | null>(() =>
     readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
     ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs));
@@ -64,6 +68,8 @@ export function useUpcomingCalendarData({
   }, []);
 
   const load = useCallback(async (force = false) => {
+    // Explicit Refresh must also invalidate the retained availability result.
+    if (force) resolvedWeekAvailability.current = null;
     if (force) setRefreshing(true);
     else setLoading(true);
     setMessage(null);
@@ -91,7 +97,13 @@ export function useUpcomingCalendarData({
   }, [loadAiEvents]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(false), 0);
+    // React Activity disconnects and reconnects effects when a retained screen
+    // is hidden/revealed. Re-entering a tab must not refetch everything.
+    if (Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS) return;
+    const timer = window.setTimeout(() => {
+      lastAutomaticLoadAt.current = Date.now();
+      void load(false);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
 
@@ -109,6 +121,15 @@ export function useUpcomingCalendarData({
       });
       return () => { active = false; };
     }
+
+    const requestKey = [
+      days[0]?.toDateString() ?? "",
+      ...candidates.map((event) => `${event.externalId}:${event.start}:${event.end}`),
+    ].join("|");
+    const resolved = resolvedWeekAvailability.current;
+    if (resolved?.key === requestKey
+      && resolved.calendarEvents === calendarEvents
+      && Date.now() - resolved.at < RETAINED_VIEW_REFRESH_MS) return;
 
     queueMicrotask(() => {
       if (!active) return;
@@ -148,11 +169,13 @@ export function useUpcomingCalendarData({
             next[id] = availabilityResult;
           }
         }
+        resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now() };
         setAvailabilityById(next);
         setWeekAvailabilityResolved(true);
       })
       .catch(() => {
         if (!active) return;
+        resolvedWeekAvailability.current = null;
         setAvailabilityById({});
         setWeekAvailabilityResolved(false);
       })
