@@ -188,7 +188,7 @@ export function LifeOSApp() {
 
   return (
     <div className="app-shell" data-active-view={activeView}>
-      <MobilePwaLaunchScreen ready={navigationReady && !store.loading} />
+      <MobilePwaLaunchScreen ready={navigationReady} />
       <MobileInstallGate />
       <MobileProfilesSurface />
       <LifeOSNavigationShell

@@ -47,6 +47,53 @@ async function simulateNavigationResponse(status: number, mode: "navigate" | "co
 }
 
 describe("service worker offline fallback", () => {
+  it("serves cached home immediately and updates it without blocking the launch", async () => {
+    type FetchEvent = {
+      request: Request;
+      respondWith(response: Promise<Response>): void;
+      waitUntil(work: Promise<unknown>): void;
+    };
+    let onFetch: ((event: FetchEvent) => void) | undefined;
+    let responsePromise: Promise<Response> | undefined;
+    let backgroundUpdate: Promise<unknown> | undefined;
+    let resolveNetwork: (response: Response) => void = () => undefined;
+    const network = new Promise<Response>((resolve) => { resolveNetwork = resolve; });
+    const updates: string[] = [];
+
+    runInNewContext(readServiceWorker(), {
+      self: {
+        location: { origin: "https://lifeos.example" },
+        addEventListener: (name: string, callback: (event: FetchEvent) => void) => {
+          if (name === "fetch") onFetch = callback;
+        },
+      },
+      URL,
+      fetch: () => network,
+      caches: {
+        match: async (key: Request | string) => key === "/" ? new Response("cached LifeOS shell") : undefined,
+        open: async () => ({
+          put: async (key: Request | string, response: Response) => {
+            updates.push(`${String(key)}:${await response.text()}`);
+          },
+        }),
+      },
+    });
+
+    if (!onFetch) throw new Error("Service worker fetch handler not registered");
+    onFetch({
+      request: { url: "https://lifeos.example/?view=todo", method: "GET", mode: "navigate" } as Request,
+      respondWith: (response) => { responsePromise = response; },
+      waitUntil: (work) => { backgroundUpdate = work; },
+    });
+    if (!responsePromise) throw new Error("Service worker did not handle navigation");
+    const first = await responsePromise;
+    expect(await first.text()).toBe("cached LifeOS shell");
+    expect(updates).toEqual([]);
+    resolveNetwork(new Response("fresh LifeOS shell"));
+    await backgroundUpdate;
+    expect(updates).toEqual(["/:fresh LifeOS shell"]);
+  });
+
   it("retires only LifeOS shell caches, preserving unrelated origin caches", async () => {
     let onActivate: ((event: { waitUntil(work: Promise<unknown>): void }) => void) | undefined;
     let activation: Promise<unknown> | undefined;
@@ -63,7 +110,7 @@ describe("service worker offline fallback", () => {
       },
     };
     const cacheStorage = {
-      keys: async () => ["unrelated-app-cache", "lifeos-shell-v29", "lifeos-shell-v30", "third-party-assets"],
+      keys: async () => ["unrelated-app-cache", "lifeos-shell-v30", "lifeos-shell-v31", "third-party-assets"],
       delete: async (name: string) => { deleted.push(name); return true; },
     };
 
@@ -72,7 +119,7 @@ describe("service worker offline fallback", () => {
     onActivate?.({ waitUntil: (work) => { activation = work; } });
     await activation;
 
-    expect(deleted).toEqual(["lifeos-shell-v29"]);
+    expect(deleted).toEqual(["lifeos-shell-v30"]);
   });
 
   it.each([500, 502, 503, 504, 520, 521, 522, 523, 524])(

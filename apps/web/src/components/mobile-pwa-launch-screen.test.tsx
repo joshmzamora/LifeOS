@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MobilePwaLaunchScreen } from "./mobile-pwa-launch-screen";
+import { readSource } from "@/test/read-source";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -23,6 +24,12 @@ afterEach(async () => {
 });
 
 describe("Mobile PWA launch screen", () => {
+  it("does not wait for the remote workspace before revealing navigation", () => {
+    const app = readSource(import.meta.url, "./lifeos-app.tsx");
+    expect(app).toContain("<MobilePwaLaunchScreen ready={navigationReady} />");
+    expect(app).not.toContain("ready={navigationReady && !store.loading}");
+  });
+
   it("renders a branded startup status while the workspace is still loading", async () => {
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: false })));
     expect(host.querySelector('[role="status"][aria-label="Opening LifeOS"]')).toBeTruthy();

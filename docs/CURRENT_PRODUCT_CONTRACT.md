@@ -106,8 +106,8 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 ## Mobile PWA startup and offline
 
-- Service worker handles shell/static caching and offline fallback; it must not register push-delivery listeners.
-- Startup overlay is visible in installed mobile/tablet standalone mode, not regular desktop/browser. It resolves when navigation and cached/live workspace are ready; 7-second fail-open timeout ensures it cannot block the app indefinitely.
+- Service worker serves the cached home shell immediately when available, then refreshes it in the background. An uncached first launch still uses the network; non-home navigations keep network-first error handling. It must not register push-delivery listeners.
+- The installed mobile/tablet startup overlay clears as soon as navigation is restored, without waiting for workspace network requests. Cached data can populate the visible screen afterward. No artificial minimum delay; its 7-second fail-open remains. Regular desktop/browser never shows the overlay.
 - No fabricated loading delay or full-screen animation on each internal tab navigation. In particular, page and workspace scroll restoration is instant (never CSS smooth-scroll). Primary To Do and UTD chunks preload as soon as the initial screen hydrates; secondary chunks preload while idle. Screens mount only on first visit, stay retained between destinations, and navigating does not trigger a separate visited-state render. The mobile dock commits stationary taps at touch release, with no selected-tab animation delay; keyboard, mouse, and swipe navigation still work. Support reduced motion and both themes.
 - Auto appearance defaults to Dallas/UTD sunrise and sunset without location permission or network access; open/suspended sessions update on a minute timer and resumption. Manual Light/Dark and device System remain available.
 - Do not request notification permission, show push reminders, or resurrect notification actions. Legacy persisted reminder rows may remain inert in existing Durable Objects, but notification runtime modules and routes are removed.
