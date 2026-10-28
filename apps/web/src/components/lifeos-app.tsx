@@ -8,7 +8,7 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
@@ -36,6 +36,8 @@ const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(mod
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
   const [visited, setVisited] = useState<Set<AppView>>(() => new Set());
+  const activeViewRef = useRef(activeView);
+  useLayoutEffect(() => { activeViewRef.current = activeView; }, [activeView]);
   const {
     selectedDate,
     weekAnchor,
@@ -75,16 +77,19 @@ export function LifeOSApp() {
 
   const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
-    // React batches these updates into one navigation render while retaining visited screens.
-    setVisited((previous) => previous.has(activeView) && previous.has(view)
-      ? previous : new Set([...previous, activeView, view]));
+    // Keep navigation callbacks stable so previously mounted, memoized workspaces
+    // are not recomputed on every tab switch. Preserve the view being left.
+    const previousView = activeViewRef.current;
+    activeViewRef.current = view;
+    setVisited((previous) => previous.has(previousView) && previous.has(view)
+      ? previous : new Set([...previous, previousView, view]));
     navigate(view, utdSection);
     // Upcoming already owns its own cache/load lifecycle. Only warm UTD's
     // independent menu source when opening Dining, after navigation paint.
     if (view === "utd" && (!utdSection || utdSection === "dining")) {
       window.requestAnimationFrame(() => warmLifeOSView("utd"));
     }
-  }, [activeView, navigate]);
+  }, [navigate]);
 
   useEffect(() => {
     if (!navigationReady) return;
@@ -131,7 +136,7 @@ export function LifeOSApp() {
     void applyTrackedMutation(action, fallback).catch(() => undefined);
   }, [applyTrackedMutation]);
 
-  async function rescheduleWeekEvent(id: string, start: Date, end: Date): Promise<void> {
+  const rescheduleWeekEvent = useCallback(async (id: string, start: Date, end: Date): Promise<void> => {
     const event = store.data.events.find((item) => item.id === id);
     if (!event) throw new Error("That event no longer exists. LifeOS refreshed your calendar.");
     await applyTrackedMutation(async () => {
@@ -152,9 +157,9 @@ export function LifeOSApp() {
       const time = `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
       return { ...applied, summary: `Updated ${event.title} · ${date} · ${time}.` };
     }, "LifeOS couldn’t update that calendar event.");
-  }
+  }, [store.data.events, store.proposeEvent, store.applyLifeChangeProposal, applyTrackedMutation]);
 
-  async function addUpcomingEvent(event: UtdEventCandidate): Promise<void> {
+  const addUpcomingEvent = useCallback(async (event: UtdEventCandidate): Promise<void> => {
     await applyTrackedMutation(async () => {
       const proposal = await store.proposeEvent({
         title: event.title,
@@ -175,7 +180,7 @@ export function LifeOSApp() {
       const applied = await store.applyLifeChangeProposal(proposal.id);
       return { ...applied, summary: `Added ${event.title} to Calendar.` };
     }, "LifeOS couldn’t add that event to Calendar.");
-  }
+  }, [applyTrackedMutation, store.proposeEvent, store.applyLifeChangeProposal]);
 
   const createClassTask = useCallback(async (classTitle: string, taskTitle: string, dueDate?: string): Promise<void> => {
     const proposal = await proposeTaskStore({
@@ -191,6 +196,9 @@ export function LifeOSApp() {
     await applyStoreProposal(proposal.id);
     setChangeError(null);
   }, [applyStoreProposal, preferences, proposeTaskStore, selectedDate]);
+
+  const addDetailedTask = useCallback(() => openAdd("task"), [openAdd]);
+  const editDetailedTask = useCallback((id: string) => { setDeletedDetailTask(null); setDetailTaskId(id); }, []);
 
   const detailTask = sharedTodos.tasks.find(task => task.id === detailTaskId) ?? deletedDetailTask;
 
@@ -235,12 +243,12 @@ export function LifeOSApp() {
           onChangeWeekAnchor={changeWeekAnchor}
           onSelectFromWeek={selectFromWeek}
           onAddOnDate={openCalendarAdd}
-          onAddTask={() => openAdd("task")}
+          onAddTask={addDetailedTask}
           onCreateClassTask={createClassTask}
           onAddUpcomingEvent={addUpcomingEvent}
           onChangeView={changeActiveView}
           onEditEvent={openEditEvent}
-          onEditTask={id => { setDeletedDetailTask(null); setDetailTaskId(id); }}
+          onEditTask={editDetailedTask}
           onApplyTrackedMutation={applyTrackedMutation}
           onRescheduleEvent={rescheduleWeekEvent}
           onChangePreferences={updatePreferences}

@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addDays } from "@/lib/dates/calendar";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { TimedEventOverflow } from "@/lib/planning/upcoming-calendar-layout";
@@ -110,7 +110,7 @@ export function UpcomingCalendarView({
     nextEvents,
     freeCount,
     conflictCount,
-  } = buildUpcomingWeekModel({
+  } = useMemo(() => buildUpcomingWeekModel({
     officialEvents: response?.events ?? [],
     aiEvents,
     calendarEvents,
@@ -121,7 +121,7 @@ export function UpcomingCalendarView({
     freeOnly,
     weekAvailabilityResolved,
     availabilityById,
-  });
+  }), [response, aiEvents, calendarEvents, days, filter, query, hideAdded, freeOnly, weekAvailabilityResolved, availabilityById]);
   const activeFilterCount = Number(filter !== "all") + Number(freeOnly) + Number(!hideAdded);
   const daySheetEvents = daySheetIndex === null ? [] : agendaByDay[daySheetIndex] ?? [];
   const daySheetDate = daySheetIndex === null ? null : days[daySheetIndex];
