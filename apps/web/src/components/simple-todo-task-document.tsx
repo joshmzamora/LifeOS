@@ -4,6 +4,7 @@ import type { Task } from "@lifeos/core";
 import type { DragEvent } from "react";
 import type { TodoCourseSection } from "@/lib/todos/simple-todo-persistence";
 import type { TodoList } from "@/lib/todos/simple-todo-model";
+import { TodoTaskComposer } from "@/components/todo-task-composer";
 import {
   SimpleTodoTaskList,
   type SimpleTodoTaskListProps,
@@ -35,6 +36,8 @@ interface SimpleTodoTaskDocumentProps {
   onFocusList(list: TodoList): void;
   onMoveTask(draggedId: string, targetList: TodoList, beforeId?: string): Promise<void>;
   taskListProps: TaskListSharedProps;
+  onCreateTask(title: string, list: TodoList): Promise<void>;
+  onEditorRef(list: TodoList, node: HTMLTextAreaElement | null): void;
 }
 
 export function SimpleTodoTaskDocument({
@@ -48,6 +51,8 @@ export function SimpleTodoTaskDocument({
   onFocusList,
   onMoveTask,
   taskListProps,
+  onCreateTask,
+  onEditorRef,
 }: SimpleTodoTaskDocumentProps) {
   const dropInto = (event: DragEvent<HTMLElement>, list: TodoList) => {
     event.preventDefault();
@@ -59,7 +64,7 @@ export function SimpleTodoTaskDocument({
     { name: "Personal", list: "personal" as TodoList, items: personalTasks },
     ...personalGroups,
     ...courseGroups.map(({ course, list, items }) => ({ name: course.code, list, items })),
-  ].filter(group => showAllLists || selectedList === group.list);
+  ];
 
   return (
     <main className={`${styles.document} ${styles.tasksDocument}`} aria-label="Tasks">
@@ -69,6 +74,7 @@ export function SimpleTodoTaskDocument({
           className={styles.section}
           key={list}
           aria-label={`${name} list`}
+          hidden={!showAllLists && selectedList !== list}
           onDragOver={event => { if (draggingId) event.preventDefault(); }}
           onDrop={event => dropInto(event, list)}
         >
@@ -76,6 +82,13 @@ export function SimpleTodoTaskDocument({
             <button className={styles.listHeading} type="button" onClick={() => onFocusList(list)}>{name}</button>
           </h2>
           <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
+          <TodoTaskComposer
+            appearance="inline"
+            label={name}
+            destination={{ value: list }}
+            inputRef={node => onEditorRef(list, node)}
+            create={title => onCreateTask(title, list)}
+          />
         </section>
       ))}
     </main>

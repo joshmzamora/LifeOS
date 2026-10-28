@@ -14,9 +14,10 @@ interface TodoTaskComposerProps {
   create(title: string): Promise<void>;
   inputRef(node: HTMLTextAreaElement | null): void;
   destination?: { value: string };
+  appearance?: "inline" | "bar";
 }
 
-export function TodoTaskComposer({ label, create, inputRef, destination }: TodoTaskComposerProps) {
+export function TodoTaskComposer({ label, create, inputRef, destination, appearance = "bar" }: TodoTaskComposerProps) {
   const errorId = useId();
   const draftKey = destination?.value ?? label;
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -56,7 +57,7 @@ export function TodoTaskComposer({ label, create, inputRef, destination }: TodoT
   }
 
   return (
-    <div className={styles.composer}>
+    <div className={`${styles.composer}${appearance === "inline" ? " todo-inline-entry" : ""}`}>
       <form className={styles.addRow} onSubmit={event => { event.preventDefault(); void submit(); }} aria-label={`Add tasks to ${label}`}>
         <textarea
           ref={node => { input.current = node; inputRef(node); }}
@@ -70,14 +71,14 @@ export function TodoTaskComposer({ label, create, inputRef, destination }: TodoT
               void submit();
             }
           }}
-          placeholder="Add a task…"
+          placeholder={appearance === "inline" ? "Write a task…" : "Add a task…"}
           aria-label={`Add task to ${label}`}
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
         />
-        <button type="submit" disabled={busy || count === 0} aria-label={count > 1 ? `Add ${count} tasks to ${label}` : `Add task to ${label}`}>
+        {appearance !== "inline" && <button type="submit" disabled={busy || count === 0} aria-label={count > 1 ? `Add ${count} tasks to ${label}` : `Add task to ${label}`}>
           {busy ? "Adding…" : count > 1 ? `Add ${count}` : "Add"}
-        </button>
+        </button>}
       </form>
       {error && <p className={styles.composerError} id={errorId} role="alert">{error}</p>}
     </div>

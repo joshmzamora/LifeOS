@@ -45,22 +45,16 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 - Date handling needs IANA timezone/DST awareness; test transitions, all-day and week boundaries.
 - On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; selecting a +more overflow stays in Month view and moves focus to the complete selected-day schedule, respecting reduced motion. Event/task actions continue to use their existing detail handlers. The mobile Next Up card reads exact local dates and event timestamps from Calendar elements rather than inferring dates from header text or parsing formatted times, so cross-year weeks and 12/24-hour display settings stay accurate.
 
-## Josh's Google Docs To Do
+## Desktop To Do
 
-- Josh's To Do destination links to his existing private Google Doc named **To Do**. The desktop sidebar action and `N` shortcut open the same document. Josh no longer sees quick-add task fields on his To Do page.
-- Previously saved LifeOS tasks remain untouched in the shared Worker/local queues, available in a read-only expandable archive grouped by original list markers. Google Docs edits are **not** automatically synchronized to LifeOS or its Calendar, and existing Google Doc access permissions are unchanged.
-- Joel and Arav retain their LifeOS checklists and task composer. Bottom navigation and Calendar task behavior are unchanged.
+- The desktop To Do view is a document-like checklist organized by Personal and each class/list. An empty, borderless checklist line under each section accepts typing directly; Enter saves it as a task in that list, Shift+Enter allows multiline paste, and errors keep unsaved text. No global quick-add box, external Google Doc link, or read-only task archive. The sidebar's **New task** action and `N` shortcut focus the selected list's inline entry. Lists and existing synced/offline tasks stay editable.
 
-## Desktop To Do (other profiles)
+## Mobile To Do: document, not dashboard
 
-- Joel and Arav retain the quick-add field and existing task actions, including sidebar **New task** and `N`.
-
-## Mobile LifeOS To Do (other profiles): document, not dashboard
-
-- The visible **Add task** header action focuses the existing quick-add field. From Completed or Track it first returns to the task list, then focuses the input. No separate modal or global floating plus is added.
+- Each class/list has its own plain editable checklist line directly under its tasks; tapping it brings up the keyboard. From Completed or Track, contextual New task returns to the selected list's inline entry. No separate modal, global quick-add field, header Add task button, or floating plus is added.
 - Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.
 - The embedded Track surface follows the same phone control floor as the rest of LifeOS: filters, add/reset actions, steppers, done controls, dialog actions and close buttons are at least 44px regardless of whether Track is reached through To Do or another retained surface.
-- One shared add-task field without a redundant destination dropdown on desktop or mobile. Choose lists from their headings or the phone's flat menu. Enter submits, Shift+Enter multiline; errors retain unsaved input. List switching preserves separate unsent drafts.
+- Section-specific inline entry uses the existing task queue and list markers. Enter saves, Shift+Enter allows multiline, errors retain unsaved input, and filtering lists preserves separate unsent drafts by keeping sections mounted.
 - Tasks appear as plain editable checklists with minimal chrome. Tap text to rename; checkbox toggles completion; secondary options open task details.
 - Completed is a menu destination on mobile, not an expandable dropdown; desktop continues to support advanced toolbar and completed disclosure.
 - Existing list markers, task ordering, profile-scoped storage and offline queue must survive UI changes. Do not convert unknown task markers to Personal. Live To Do uses WebSocket updates plus a bounded 60-second HTTP reconciliation while visible; Josh's devices intentionally share one original server workspace, while Joel/Arav retain isolated workspaces.
