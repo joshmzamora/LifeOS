@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Owns React Activity retained screens and lazy imports; Week stays eager and secondary screens load on demand.
+ * Owns React Activity retained screens and lazy imports; default Upcoming stays eager, other screens load on demand.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
@@ -10,15 +10,15 @@ import dynamic from "next/dynamic";
 import { Activity } from "react";
 import { LifeOSMoreView } from "@/components/lifeos-more-view";
 import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
-import { WeekView } from "@/components/week-view";
+import { UpcomingView } from "@/components/upcoming-view";
 import type { AppView } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 
-// Keep the main Week experience ready immediately; load secondary workspaces on demand.
-const UpcomingView = dynamic(() => import("@/components/upcoming-view").then((module) => module.UpcomingView));
+// Upcoming is the Calendar landing screen on both phone and desktop.
+const WeekView = dynamic(() => import("@/components/week-view").then((module) => module.WeekView));
 const SimpleTodoView = dynamic(() => import("@/components/simple-todo-view").then((module) => module.SimpleTodoView));
 const RoommatesView = dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView));
 const UtdHub = dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub));

@@ -97,6 +97,19 @@ describe("LifeOS responsive layout integrity", () => {
     expect(modal).not.toContain(".mobile-nav-wrap");
   });
 
+  it("keeps Upcoming usable on narrow phones and animates only content", () => {
+    const css = stylesheet();
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr) auto;");
+    expect(css).toContain(".upcoming-calendar-view_headingRow > div:first-child { min-width: 0; }");
+    expect(css).toContain(".upcoming-calendar-view_commandBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }");
+    expect(css).toContain("@keyframes lifeos-mobile-view-appear");
+    expect(css).toContain("@keyframes lifeos-upcoming-filter-enter");
+    const mobileCss = readSource(import.meta.url, "../app/styles/mobile.css");
+    const motion = mobileCss.slice(mobileCss.indexOf("/* Mobile content reveals and touch feedback only."));
+    expect(motion).not.toContain(".mobile-nav-wrap");
+    expect(motion).toContain("prefers-reduced-motion: no-preference");
+  });
+
   it("preserves tablet, desktop, and accessibility presentation owners", () => {
     const css = stylesheet();
     expect(css).toContain("@media (min-width: 900px)");

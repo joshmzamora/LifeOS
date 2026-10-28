@@ -2090,6 +2090,69 @@ body .workspace .simple-todo-view_view {
   }
 }
 
+/* Phone Upcoming: week controls share the title row instead of consuming another row.
+   The filters and view selector shrink without clipping labels at 320px. */
+@media (max-width: 720px) {
+  .upcoming-calendar-view_headingRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .upcoming-calendar-view_headingRow > div:first-child { min-width: 0; }
+  .upcoming-calendar-view_headingRow h1 {
+    font-size: clamp(20px, 5.7vw, 27px);
+    overflow-wrap: anywhere;
+  }
+  .upcoming-calendar-view_headingRow p {
+    margin-top: 4px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .upcoming-calendar-view_weekNav { width: auto; min-width: 0; }
+  .upcoming-calendar-view_weekNav button:nth-child(2) {
+    flex: 0 0 auto;
+    min-width: 48px;
+    padding-inline: 7px;
+  }
+  .upcoming-calendar-view_viewNav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  .upcoming-calendar-view_viewNav button { min-width: 0; padding-inline: 3px; }
+  .upcoming-calendar-view_commandBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .upcoming-calendar-view_freeToggle,
+  .upcoming-calendar-view_filterButton {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .upcoming-calendar-view_recommendationCard,
+  .upcoming-calendar-view_compactMain,
+  .upcoming-calendar-view_agendaMain { min-width: 0; }
+}
+
+@media (max-width: 350px) {
+  .upcoming-calendar-view_weekNav { gap: 3px; }
+  .upcoming-calendar-view_weekNav button[aria-label] { width: 44px; min-width: 44px; }
+  .upcoming-calendar-view_weekNav button:nth-child(2) { min-width: 44px; }
+}
+
+/* Opening filters should feel responsive without animating page scroll or the dock. */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .upcoming-calendar-view_filterPanel {
+    animation: lifeos-upcoming-filter-enter 140ms ease-out both;
+  }
+}
+@keyframes lifeos-upcoming-filter-enter {
+  from { opacity: .4; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   html[data-lifeos-standalone="true"] .upcoming-calendar-view_shell :is(.upcoming-calendar-view_calendarTabs, .upcoming-calendar-view_weekNav, .upcoming-calendar-view_topActions, .upcoming-calendar-view_viewNav, .upcoming-calendar-view_commandBar, .upcoming-calendar-view_filterPanel, .upcoming-calendar-view_sectionHeading, .upcoming-calendar-view_sheetHeader, .upcoming-calendar-view_detailHeader) button { min-height: 44px; min-width: 44px; font-size: 14px; }
   html[data-lifeos-standalone="true"] .upcoming-calendar-view_shell .upcoming-calendar-view_viewNav { width: 100%; }

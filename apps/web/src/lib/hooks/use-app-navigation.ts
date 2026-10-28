@@ -19,7 +19,7 @@ export function resolveView(value: unknown): AppView {
   if (value === "campus") return "utd";
   if (value === "gym") return "roommates";
   if (value === "track" || value === "inbox") return "todo";
-  return ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "week";
+  return ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "upcoming";
 }
 function stored(key: string): string | null {
   try { return profileSessionStorage().getItem(key); } catch { return null; }
@@ -33,9 +33,9 @@ function saveScroll(view: AppView) {
 
 /** One history owner for both navigation bars; URLs also work without storage. */
 export function useAppNavigation() {
-  const [activeView, setActiveView] = useState<AppView>("week");
+  const [activeView, setActiveView] = useState<AppView>("upcoming");
   const [ready, setReady] = useState(false);
-  const current = useRef<AppView>("week");
+  const current = useRef<AppView>("upcoming");
   const navigate = useCallback((requested: AppView, utdSection?: UtdSection) => {
     const view = resolveView(requested);
     const section = view === "utd" ? utdSection ?? resolveUtdTab(stored("lifeos.utd-tab.v1")) : null;
@@ -57,7 +57,9 @@ export function useAppNavigation() {
   useLayoutEffect(() => {
     const restore = () => {
       const url = new URL(location.href);
-      const requested = url.searchParams.get("view") ?? stored(KEY);
+      // Keep explicit My Calendar links working; retire the old saved default.
+      const savedView = stored(KEY);
+      const requested = url.searchParams.get("view") ?? (savedView === "week" ? "upcoming" : savedView);
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
       current.current = view;
       save(KEY, view);
