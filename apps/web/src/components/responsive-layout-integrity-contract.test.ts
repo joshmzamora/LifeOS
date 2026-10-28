@@ -193,6 +193,24 @@ describe("LifeOS responsive layout integrity", () => {
     expect(motion).toContain("prefers-reduced-motion: no-preference");
   });
 
+  it("keeps desktop Upcoming event-first instead of a four-metric dashboard", () => {
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+    const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");
+    const calendar = readSource(import.meta.url, "./upcoming-calendar-view.tsx");
+
+    expect(upcoming).toContain('aria-label="Upcoming schedule fit"');
+    expect(upcoming).not.toContain("filteredCount");
+    expect(upcoming).toContain('data-desktop-expanded={showAllRecommendations}');
+    expect(upcoming).toContain('className="upcoming-desktop-show-more"');
+    expect(upcoming).toContain("Show ${recommendations.length - 4} more recommendations");
+    expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
+    expect(calendar).not.toContain("filteredCount={filtered.length}");
+    expect(product).toContain('.upcoming-calendar-view_recommendationGrid[data-desktop-expanded="false"] > button:nth-child(n + 5)');
+    expect(product).toContain(".upcoming-calendar-view_compactList > button:nth-child(n + 6)");
+    expect(product).toContain(".upcoming-desktop-show-more:hover");
+    expect(product).not.toContain(".upcoming-calendar-view_summaryStrip > div:nth-child(2)");
+  });
+
   it("previews Upcoming briefly and keeps full events accessible on phones", () => {
     const css = stylesheet();
     const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");

@@ -234,7 +234,6 @@ export function UpcomingCalendarView({
         <div className={styles.loadingState}>Loading Upcoming…</div>
       ) : displayMode === "for-you" ? (
         <UpcomingForYou
-          filteredCount={filtered.length}
           recommendations={recommendations}
           nextEvents={nextEvents}
           weekAvailabilityResolved={weekAvailabilityResolved}

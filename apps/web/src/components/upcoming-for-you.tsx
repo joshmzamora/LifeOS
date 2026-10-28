@@ -14,7 +14,6 @@ import type { UpcomingModeSharedProps } from "./upcoming-calendar-mode-types";
 import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface UpcomingForYouProps extends UpcomingModeSharedProps {
-  filteredCount: number;
   recommendations: UtdEventCandidate[];
   nextEvents: UtdEventCandidate[];
   weekAvailabilityResolved: boolean;
@@ -24,7 +23,6 @@ interface UpcomingForYouProps extends UpcomingModeSharedProps {
 }
 
 export function UpcomingForYou({
-  filteredCount,
   recommendations,
   nextEvents,
   weekAvailabilityResolved,
@@ -40,11 +38,13 @@ export function UpcomingForYou({
 
   return (
     <div className={styles.forYou}>
-      <section className={styles.summaryStrip} aria-label="Upcoming summary">
-        <div><strong>{filteredCount}</strong><span>this week</span></div>
-        <div><strong>{recommendations.length}</strong><span>recommended</span></div>
-        <div><strong>{weekAvailabilityResolved ? freeCount : "…"}</strong><span>fit your schedule</span></div>
-        <div><strong>{weekAvailabilityResolved ? conflictCount : "…"}</strong><span>conflicts</span></div>
+      <section className={styles.summaryStrip} aria-label="Upcoming schedule fit">
+        {weekAvailabilityResolved ? (
+          <>
+            <span><strong>{freeCount}</strong> fit your schedule</span>
+            <span><strong>{conflictCount}</strong> conflicts</span>
+          </>
+        ) : <span>Checking schedule fit…</span>}
       </section>
 
       <section className={styles.recommendationSection}>
@@ -54,7 +54,7 @@ export function UpcomingForYou({
         {recommendations.length === 0 ? (
           <div className={styles.sectionEmpty}>No strongly matched events are showing under these filters.</div>
         ) : (
-          <div className={styles.recommendationGrid} data-mobile-expanded={showAllRecommendations}>
+          <div className={styles.recommendationGrid} data-mobile-expanded={showAllRecommendations} data-desktop-expanded={showAllRecommendations}>
             {recommendations.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
@@ -78,6 +78,11 @@ export function UpcomingForYou({
         {recommendations.length > 2 && (
           <button className="upcoming-mobile-show-more" type="button" aria-expanded={showAllRecommendations} onClick={() => setShowAllRecommendations(value => !value)}>
             {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 2} more recommendations`}
+          </button>
+        )}
+        {recommendations.length > 4 && (
+          <button className="upcoming-desktop-show-more" type="button" aria-expanded={showAllRecommendations} onClick={() => setShowAllRecommendations(value => !value)}>
+            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 4} more recommendations`}
           </button>
         )}
       </section>

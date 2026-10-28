@@ -79,6 +79,7 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 ## Reducing mobile information overload (October 2026)
 
+- Upcoming For You now also starts with **four** recommended cards and **five** additional events on desktops, with a Show more control for recommendations and All events opening the full agenda. The four metric cards on desktop have been replaced by one quiet schedule-fit summary, removing repeated total and recommendation counts already visible in the header/content. Existing mobile limits and full event details remain accessible.
 - Upcoming For You initially shows **two** top recommendations and **three** additional events on phones. Show more expands all recommendations; All events opens the full agenda. Desktop retains full lists. Details such as recommendation rationales remain available in an event's detail sheet.
 - Dining Hall West shows its selected meal and actual stations first. Phone search and dietary filters are behind one clearly labeled, 44px Search & filters control with expanded state. Filtered results remain labeled, and users can clear filters; desktop keeps the tools visible.
 - To Do phone list tabs omit repetitive per-list counts (task counts remain beside section headings); More destinations omit their secondary subtitles on phones. The primary dock, sync, task and menu data, date navigation, and accessibility minimum target sizes remain unchanged.
