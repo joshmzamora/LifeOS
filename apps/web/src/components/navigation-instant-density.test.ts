@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
 import { readSource } from "@/test/read-source";
-import { settleViewPreload } from "@/lib/navigation/view-preload";
+import { settleViewPreload, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 
 describe("instant navigation and compact shared layout", () => {
   it("treats successful and failed background view preloads as best-effort", async () => {
@@ -12,6 +13,32 @@ describe("instant navigation and compact shared layout", () => {
     expect(switcher).toContain("onPointerEnter={preloadPersonalCalendarView}");
     expect(preload).not.toContain('import("@/components/upcoming-view")');
   });
+  it("warms primary screen chunks after the first paint and cancels on unmount", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const preload = vi.fn();
+    try {
+      const cancel = schedulePrimaryViewPreloads(preload);
+      vi.advanceTimersByTime(1_199);
+      expect(preload).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(preload).toHaveBeenCalledWith("todo");
+      expect(preload).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1_400);
+      expect(preload).toHaveBeenCalledWith("utd");
+      cancel();
+
+      const neverPreload = vi.fn();
+      const stop = schedulePrimaryViewPreloads(neverPreload);
+      stop();
+      vi.runAllTimers();
+      expect(neverPreload).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it("restores view scroll positions without smooth animated transitions", () => {
     const hook = readSource(import.meta.url, "../lib/hooks/use-app-navigation.ts");
     const mobile = readSource(import.meta.url, "../app/styles/mobile.css");

@@ -20,3 +20,37 @@ export function preloadLifeOSView(view: AppView): void {
     default: break;
   }
 }
+
+// Warm only frequently used lazy primary destinations after the first
+// screen is interactive. Imports are best-effort and never gate navigation.
+export function schedulePrimaryViewPreloads(
+  preload: (view: AppView) => void = preloadLifeOSView,
+): () => void {
+  const timers: number[] = [];
+  const idleHandles: number[] = [];
+  let cancelled = false;
+
+  const schedule = (view: "todo" | "utd", delayMs: number) => {
+    timers.push(window.setTimeout(() => {
+      if (cancelled || document.visibilityState !== "visible") return;
+      const warm = () => {
+        if (!cancelled && document.visibilityState === "visible") preload(view);
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        idleHandles.push(window.requestIdleCallback(warm, { timeout: 3_000 }));
+      } else {
+        warm();
+      }
+    }, delayMs));
+  };
+
+  // Leave startup and early touches clear of chunk evaluation.
+  schedule("todo", 1_200);
+  schedule("utd", 2_600);
+
+  return () => {
+    cancelled = true;
+    for (const timer of timers) window.clearTimeout(timer);
+    for (const idle of idleHandles) window.cancelIdleCallback?.(idle);
+  };
+}
