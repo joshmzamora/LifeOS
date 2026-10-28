@@ -480,7 +480,11 @@ body .workspace .lifeos-action:not(:disabled):active {
     border-bottom: 0;
   }
   .lifeos-calendar-navigation-title { display: none; }
-  .calendar-kind-switcher_switcher { width: 100%; }
+  .calendar-kind-switcher_switcher {
+    width: 100%;
+    border-color: var(--line);
+    background: var(--surface-muted);
+  }
   .calendar-kind-switcher_switcher button { min-height: 44px; font-size: 14px; }
 }
 
