@@ -19,6 +19,7 @@ import {
   createQuickWorkout,
   createWorkoutExercise,
   createWorkoutFromRoutine,
+  createWorkoutFromHistory,
   exerciseRecords,
   latestExercisePerformance,
   loadGymState,
@@ -733,23 +734,10 @@ export function GymSurface({
   };
 
   const repeatWorkout = (log: GymWorkoutLog) => {
-    const routine = log.routineId ? state.routines.find((item) => item.id === log.routineId) : undefined;
-    if (routine) {
-      startRoutine(routine);
-      return;
-    }
-    const next = createQuickWorkout();
-    next.name = log.name;
-    next.exercises = log.exercises.map((exercise) => {
-      const definition = library.find((item) => item.id === exercise.exerciseId) ?? {
-        id: exercise.exerciseId,
-        name: exercise.name,
-        muscle: "Other",
-        equipment: "Other",
-      };
-      return createWorkoutExercise(definition, exercise);
+    setState((current) => current.activeWorkout ? current : {
+      ...current,
+      activeWorkout: createWorkoutFromHistory(log),
     });
-    setState((current) => current.activeWorkout ? current : { ...current, activeWorkout: next });
     setJustFinished(null);
     setView("workout");
   };

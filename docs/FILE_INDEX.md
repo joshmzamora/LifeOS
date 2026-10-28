@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 445 files in 40 sections (including this index).
+**Coverage:** 446 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -260,6 +260,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/gym
 
 - `apps/web/src/lib/gym/gym-cardio.test.ts` — Regression tests for gym cardio.
+- `apps/web/src/lib/gym/gym-history-repeat.test.ts` — Regression tests for repeating saved Gym workouts without relying on edited routines.
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.
 - `apps/web/src/lib/gym/gym-model.ts` — Reusable gym module: gym model.
