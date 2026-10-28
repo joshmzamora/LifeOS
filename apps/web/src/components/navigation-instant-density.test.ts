@@ -49,7 +49,7 @@ describe("instant navigation and compact shared layout", () => {
 
   it("cancels a queued idle preload when the user switches tabs", () => {
     vi.useFakeTimers();
-    const idle = vi.fn((_callback: IdleRequestCallback) => 42);
+    const idle = vi.fn(() => 42);
     const cancelIdle = vi.fn();
     vi.stubGlobal("requestIdleCallback", idle);
     vi.stubGlobal("cancelIdleCallback", cancelIdle);
