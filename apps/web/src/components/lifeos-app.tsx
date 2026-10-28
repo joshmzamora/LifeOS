@@ -22,6 +22,7 @@ import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
+import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
@@ -78,10 +79,17 @@ export function LifeOSApp() {
     setVisited((previous) => previous.has(activeView) && previous.has(view)
       ? previous : new Set([...previous, activeView, view]));
     navigate(view, utdSection);
-    if (view === "upcoming" || (view === "utd" && (!utdSection || utdSection === "dining"))) {
-      window.requestAnimationFrame(() => warmLifeOSView(view));
+    // Upcoming already owns its own cache/load lifecycle. Only warm UTD's
+    // independent menu source when opening Dining, after navigation paint.
+    if (view === "utd" && (!utdSection || utdSection === "dining")) {
+      window.requestAnimationFrame(() => warmLifeOSView("utd"));
     }
   }, [activeView, navigate]);
+
+  useEffect(() => {
+    if (!navigationReady) return;
+    return schedulePrimaryViewPreloads();
+  }, [navigationReady]);
 
   useEffect(() => {
     if (!navigationReady) return;

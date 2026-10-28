@@ -97,16 +97,18 @@ describe("LifeOS responsive layout integrity", () => {
     expect(modal).not.toContain(".mobile-nav-wrap");
   });
 
-  it("keeps Upcoming usable on narrow phones and animates only content", () => {
+  it("keeps Upcoming usable on narrow phones without expensive page-wide animation", () => {
     const css = stylesheet();
     expect(css).toContain("grid-template-columns: minmax(0, 1fr) auto;");
     expect(css).toContain(".upcoming-calendar-view_headingRow > div:first-child { min-width: 0; }");
     expect(css).toContain(".upcoming-calendar-view_commandBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }");
-    expect(css).toContain("@keyframes lifeos-mobile-view-appear");
+    expect(css).not.toContain("@keyframes lifeos-mobile-view-appear");
     expect(css).toContain("@keyframes lifeos-upcoming-filter-enter");
     const mobileCss = readSource(import.meta.url, "../app/styles/mobile.css");
-    const motion = mobileCss.slice(mobileCss.indexOf("/* Mobile content reveals and touch feedback only."));
+    const motion = mobileCss.slice(mobileCss.indexOf("/* Keep press animations on lightweight controls."));
     expect(motion).not.toContain(".mobile-nav-wrap");
+    expect(motion).not.toContain(".workspace > :is(.view");
+    expect(motion).toContain("transition: transform 110ms ease-out");
     expect(motion).toContain("prefers-reduced-motion: no-preference");
   });
 
