@@ -190,7 +190,7 @@ export function UpcomingCalendarView({
       <section className={styles.commandBar} aria-label="Upcoming search and filters">
         <label className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
-          <input aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events, places, organizers" />
+          <input aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events" />
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
         </label>
         <button
@@ -199,13 +199,14 @@ export function UpcomingCalendarView({
           data-active={freeOnly}
           aria-pressed={freeOnly}
           disabled={weekAvailabilityLoading && !weekAvailabilityResolved}
+          aria-label={weekAvailabilityLoading && !weekAvailabilityResolved ? "Checking schedule" : `Free only: ${freeOnly ? "on" : "off"}`}
           onClick={() => setFreeOnly((current) => !current)}
         >
           <Check size={14} />
-          {weekAvailabilityLoading && !weekAvailabilityResolved ? "Checking schedule" : "Free only"}
+          <span className="upcoming-free-label">{weekAvailabilityLoading && !weekAvailabilityResolved ? "Checking schedule" : "Free only"}</span>
         </button>
-        <button type="button" className={styles.filterButton} data-active={filtersOpen || activeFilterCount > 0} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((current) => !current)}>
-          <ListFilter size={15} /> Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+        <button type="button" className={styles.filterButton} data-active={filtersOpen || activeFilterCount > 0} aria-label={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((current) => !current)}>
+          <ListFilter size={17} /><span className="upcoming-filter-label">Filters</span>{activeFilterCount > 0 && <span className="upcoming-filter-count">{activeFilterCount}</span>}
         </button>
       </section>
 

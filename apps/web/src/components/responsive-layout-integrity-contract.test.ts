@@ -83,15 +83,15 @@ describe("LifeOS responsive layout integrity", () => {
 
     expect(mobile).toContain("--m-gutter: 12px;");
     expect(mobile).toContain("--lifeos-page-title-size: 25px;");
-    expect(mobile).toContain("margin: 0 0 9px !important;");
+    expect(mobile).toContain("margin: 0 0 6px !important;");
     expect(mobile).toContain("font-size: 25px !important;");
     expect(mobile).toContain(".unified-campus-view .utd-campus-section-heading h2 {");
     expect(mobile).toContain("font-size: 18px;");
-    expect(mobile).toContain("min-height: 54px;\n    grid-template-columns: 28px minmax(0, 1fr) 20px;");
+    expect(mobile).toContain("min-height: 50px;\n    grid-template-columns: 28px minmax(0, 1fr) 20px;");
 
     expect(product).toContain(".simple-todo-view_view .todo-mobile-menu button {");
     expect(product).toContain("min-height: 44px;");
-    expect(product).toContain(".simple-todo-view_view .simple-todo-view_tasksDocument { gap: 0; padding: 4px 0 8px; }");
+    expect(product).toContain(".simple-todo-view_view .simple-todo-view_tasksDocument { gap: 0; padding: 2px 0 4px; }");
     expect(product).toContain(".upcoming-calendar-view_topbar { gap: 8px; padding-bottom: 6px; }");
     expect(product).toContain(".upcoming-calendar-view_viewNav { margin-top: 8px; }");
     expect(product).toContain(".settings-workspace_subsectionDivider { margin-block: 12px; }");
@@ -101,6 +101,9 @@ describe("LifeOS responsive layout integrity", () => {
     const nav = readSource(import.meta.url, "./navigation.tsx");
     expect(nav).toContain('onPointerUp={onPointerUp}');
     expect(mobile).toContain("--m-nav: 70px;");
+    expect(mobile).toContain("grid-template-rows: 11px 27px 4px !important;");
+    expect(mobile).toContain("grid-template-columns: 78px minmax(0, 1fr)");
+    expect(product).toContain("padding: 2px 0 4px;");
   });
 
   it("uses light and dark content accents without restyling the primary mobile dock", () => {
@@ -114,6 +117,9 @@ describe("LifeOS responsive layout integrity", () => {
     expect(accents).toContain('--lifeos-mobile-more: #6d28d9;');
     expect(accents).toContain('.todo-mobile-menu button[data-active="true"]');
     expect(accents).toContain('.unified-more-list > button > svg:first-child');
+    expect(accents).toContain("/* Content masthead:");
+    expect(accents).toContain("border-inline-start: 3px solid var(--lifeos-mobile-content-accent)");
+    expect(accents).toContain(".lifeos-page-title::before");
     expect(accents).not.toContain(".mobile-nav-wrap");
     expect(accents).not.toContain(".navigation-simple_item");
     expect(product).toContain('background: #1d4ed8;');
@@ -162,8 +168,12 @@ describe("LifeOS responsive layout integrity", () => {
     const css = stylesheet();
     expect(css).toContain("grid-template-columns: minmax(0, 1fr) auto;");
     expect(css).toContain(".upcoming-calendar-view_headingRow > div:first-child { min-width: 0; }");
-    expect(css).toContain(".upcoming-calendar-view_commandBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }");
+    expect(css).toContain(".upcoming-calendar-view_commandBar { grid-template-columns: minmax(0, 1fr) 44px 44px; margin-top: 6px; }");
     expect(css).not.toContain("@keyframes lifeos-mobile-view-appear");
+    const upcoming = readSource(import.meta.url, "./upcoming-calendar-view.tsx");
+    expect(upcoming).toContain('className="upcoming-free-label"');
+    expect(upcoming).toContain('className="upcoming-filter-label"');
+    expect(css).toContain(".upcoming-calendar-view_searchBox { min-width: 0; grid-column: auto; min-height: 44px; }");
     expect(css).toContain("@keyframes lifeos-upcoming-filter-enter");
     const mobileCss = readSource(import.meta.url, "../app/styles/mobile.css");
     const motion = mobileCss.slice(mobileCss.indexOf("/* Keep press animations on lightweight controls."));

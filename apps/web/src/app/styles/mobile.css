@@ -412,7 +412,7 @@
     gap: 0 !important;
     top: 0 !important;
     z-index: 34 !important;
-    min-height: 60px !important;
+    min-height: 52px !important;
     display: grid !important;
     grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
     overflow: hidden !important;
@@ -432,9 +432,9 @@
 
   html body .app-shell .workspace [data-week-calendar="true"][data-outlook-calendar="true"] [class*="dayTab"] {
     min-width: 0 !important;
-    min-height: 59px !important;
+    min-height: 52px !important;
     display: grid !important;
-    grid-template-rows: 13px 30px 5px !important;
+    grid-template-rows: 11px 27px 4px !important;
     place-items: center !important;
     align-content: center !important;
     gap: 1px !important;
@@ -454,8 +454,8 @@
   }
 
   html body .app-shell .workspace [data-week-calendar="true"][data-outlook-calendar="true"] [class*="dayTab"] > strong {
-    width: 29px !important;
-    height: 29px !important;
+    width: 27px !important;
+    height: 27px !important;
     display: grid !important;
     place-items: center !important;
     border-radius: 50% !important;
@@ -1340,7 +1340,7 @@
 
 
   .unified-campus-view .utd-campus-section-heading {
-    margin-bottom: 9px;
+    margin-bottom: 5px;
   }
 
   .unified-campus-view .utd-campus-section-heading h2 {
@@ -1741,7 +1741,7 @@
 
   .unified-campus-view .dhw-item-list article {
     gap: 8px;
-    padding: 10px 0;
+    padding: 7px 0;
   }
   .unified-campus-view .dhw-item-list strong {
     font-size: 14px;
@@ -1949,7 +1949,7 @@
     .unified-more-view > .unified-section-header
   ) {
     min-height: 0 !important;
-    margin: 0 0 9px !important;
+    margin: 0 0 6px !important;
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -2084,12 +2084,12 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   html body .workspace [data-week-calendar="true"] [class*="dayStrip"] { position: static !important; }
   html body .workspace [data-week-calendar="true"] [class*="dayAgenda"] {
     margin: 0 !important;
-    padding: 14px 0 0 !important;
+    padding: 8px 0 0 !important;
     border: 0 !important;
     background: transparent !important;
   }
   html body .workspace [data-week-calendar="true"] [class*="dayAgenda"] > header button { display: none; }
-  html body .workspace [data-week-calendar="true"] [class*="agendaList"] button { min-height: 60px; grid-template-columns: 84px minmax(0, 1fr); gap: 3px 10px; padding: 12px 2px; }
+  html body .workspace [data-week-calendar="true"] [class*="agendaList"] button { min-height: 50px; grid-template-columns: 78px minmax(0, 1fr); gap: 2px 8px; padding: 7px 2px; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] strong { grid-column: 2; grid-row: 1; white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.35; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] span { grid-column: 1; grid-row: 1; font-size: 12px; line-height: 1.35; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] small { grid-column: 2; grid-row: 2; font-size: 12px; }
@@ -2135,7 +2135,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   /* Undo older desktop-sized rows: compact, readable destinations rather than a card wall. */
   html body .workspace .unified-more-list { overflow: visible; border: 0; border-radius: 0; }
   html body .workspace .unified-more-list > button {
-    min-height: 54px;
+    min-height: 50px;
     grid-template-columns: 28px minmax(0, 1fr) 20px;
     gap: 10px;
     padding: 6px 2px;
@@ -2561,6 +2561,44 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     --lifeos-mobile-content-accent: var(--lifeos-mobile-more);
   }
 
+  /* Content masthead: a four-tile LifeOS signature and a compact destination color rail.
+     Not a navigation style: do not change the primary mobile dock. */
+  html body .app-shell .workspace :is(
+    [data-week-calendar="true"] > header,
+    [data-upcoming-view="true"] > header,
+    [data-simple-todo-view="true"] > header,
+    [data-roommates-view="true"] > header,
+    .unified-more-view > .unified-section-header,
+    .settings-view > .view-header
+  ) {
+    min-height: 0 !important;
+    margin-bottom: 6px !important;
+    padding: 5px 9px !important;
+    border: 0 !important;
+    border-inline-start: 3px solid var(--lifeos-mobile-content-accent) !important;
+    border-radius: 10px !important;
+    background: color-mix(in srgb, var(--lifeos-mobile-content-accent) 8%, var(--paper)) !important;
+    box-shadow: none !important;
+  }
+  html body .app-shell .workspace .lifeos-page-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  html body .app-shell .workspace .lifeos-page-title::before {
+    content: "";
+    display: block;
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+    background:
+      linear-gradient(var(--lifeos-mobile-content-accent) 0 0) left top / 6px 6px no-repeat,
+      linear-gradient(var(--lifeos-mobile-content-accent) 0 0) right top / 6px 6px no-repeat,
+      linear-gradient(var(--lifeos-mobile-content-accent) 0 0) left bottom / 6px 6px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--lifeos-mobile-content-accent) 36%, transparent) 0 0) right bottom / 6px 6px no-repeat;
+    pointer-events: none;
+  }
+
   /* Calendar: emphasize selection and filter state, not every event card. */
   html body .app-shell .workspace .calendar-kind-switcher_switcher button[aria-current="page"],
   html body .app-shell .workspace [data-upcoming-view="true"] .upcoming-calendar-view_viewNav button[data-active="true"] {
@@ -2578,6 +2616,11 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
   html body .app-shell .workspace [data-upcoming-view="true"] .upcoming-calendar-view_searchBox:focus-within {
     border-color: var(--lifeos-mobile-calendar);
+  }
+
+  html body .app-shell .workspace [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] > strong {
+    background: var(--lifeos-mobile-calendar) !important;
+    color: var(--paper) !important;
   }
 
   /* To Do remains a flat document: teal for navigation, creation and checks. */

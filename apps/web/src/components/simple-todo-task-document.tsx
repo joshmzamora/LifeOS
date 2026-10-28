@@ -80,6 +80,7 @@ export function SimpleTodoTaskDocument({
         >
           <h2 className={styles.groupHeading}>
             <button className={styles.listHeading} type="button" onClick={() => onFocusList(list)}>{name}</button>
+            {items.length > 0 && <span className={styles.sectionCount} aria-label={`${items.length} tasks`}>{items.length}</span>}
           </h2>
           <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
           <TodoTaskComposer

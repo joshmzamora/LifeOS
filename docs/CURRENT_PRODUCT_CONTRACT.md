@@ -69,6 +69,12 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 - Josh’s To Do automatically uses the original shared Cloudflare list (`lifeos-shared-josh-todos-v1`) on every device, with no link or login. Joel/Arav keep independent workspace-scoped To Do lists. The Worker automatically and once-per-source restores tasks from Josh’s newer device-specific workspaces on HTTP/WebSocket access before serving the shared list, retaining those old workspaces and handling divergent task IDs without overwrites. Offline queue and local caches stay recoverable. **Security tradeoff explicitly accepted:** anyone with access to LifeOS who selects Josh can access and modify that shared list; this is not an authenticated private list.
 
+## Mobile density and LifeOS identity (October 2026)
+
+- Phone page headings use a compact four-tile LifeOS mark and subtly tinted accent rails, without altering the primary bottom navigation.
+- Upcoming fits search, Free only and Filters **on one 44px row**, including narrow phones; screen-reader labels convey icon-only controls. Week strips are 52px instead of about 60px, with tighter agenda and event rows.
+- To Do stays a flat, synchronized per-list document with 44px task targets and task-count headings. More list entries and UTD dining items use less vertical padding.
+
 ## UTD
 
 - UTD section switching happens in the shared UTD navigation popup (Gym, Hours, Dining); the UTD page omits the redundant page title and does not repeat these controls. **Dining is the default**. Section URLs and per-section scroll are retained. Do not preload unrelated Gym for Dining.
