@@ -541,6 +541,29 @@ export function createWorkoutFromRoutine(
   };
 }
 
+/** Recreate the selected session, independent of subsequent routine edits. */
+export function createWorkoutFromHistory(log: GymWorkoutLog): ActiveGymWorkout {
+  return {
+    id: freshId("workout"),
+    ...(log.routineId ? { routineId: log.routineId } : {}),
+    name: log.name,
+    startedAt: new Date().toISOString(),
+    notes: "",
+    restSeconds: log.restSeconds,
+    exercises: log.exercises.map((exercise) => ({
+      ...exercise,
+      id: freshId("exercise"),
+      targetReps: exercise.targetReps ? { ...exercise.targetReps } : undefined,
+      sets: exercise.sets.map((set) => ({
+        ...set,
+        id: freshId("set"),
+        completed: false,
+        cardio: set.cardio ? { ...set.cardio } : undefined,
+      })),
+    })),
+  };
+}
+
 export function createQuickWorkout(): ActiveGymWorkout {
   return {
     id: freshId("workout"),
