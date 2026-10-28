@@ -194,7 +194,7 @@ export function LifeOSApp() {
       <LifeOSNavigationShell
         activeView={activeView}
         navigationReady={navigationReady}
-        onChange={view => changeActiveView(view)}
+        onChange={view => changeActiveView(view === "week" ? "upcoming" : view)}
         onUtdShortcut={section => changeActiveView("utd", section)}
         onAdd={() => {
           if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));

@@ -13,7 +13,16 @@ describe("main navigation restoration", () => {
     for (const view of ["track", "inbox"]) expect(resolveView(view)).toBe("todo");
   });
   it("handles absent or corrupt session values", () => {
-    for (const view of [null, undefined, "", "unknown", {}, 1]) expect(resolveView(view)).toBe("week");
+    for (const view of [null, undefined, "", "unknown", {}, 1]) expect(resolveView(view)).toBe("upcoming");
+  });
+  it("starts with Upcoming but keeps explicit My Calendar deep links", () => {
+    const navigation = readSource(import.meta.url, "./use-app-navigation.ts");
+    const app = readSource(import.meta.url, "../../components/lifeos-app.tsx");
+    expect(navigation).toContain('useState<AppView>("upcoming")');
+    expect(navigation).toContain('savedView === "week" ? "upcoming" : savedView');
+    expect(navigation).toContain('url.searchParams.get("view") ??');
+    expect(resolveView("week")).toBe("week");
+    expect(app).toContain('view === "week" ? "upcoming" : view');
   });
   it("supports UTD shortcuts while the UTD screen is already active", () => {
     const source = readSource(import.meta.url, "./use-app-navigation.ts");

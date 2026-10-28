@@ -8,6 +8,9 @@ describe("instant navigation and compact shared layout", () => {
     await expect(settleViewPreload(Promise.reject(new Error("offline chunk unavailable")))).resolves.toBeUndefined();
     const preload = readSource(import.meta.url, "../lib/navigation/view-preload.ts");
     expect(preload.match(/void settleViewPreload\(import\(/g)).toHaveLength(5);
+    const switcher = readSource(import.meta.url, "./calendar-kind-switcher.tsx");
+    expect(switcher).toContain("onPointerEnter={preloadPersonalCalendarView}");
+    expect(preload).not.toContain('import("@/components/upcoming-view")');
   });
   it("restores view scroll positions without smooth animated transitions", () => {
     const hook = readSource(import.meta.url, "../lib/hooks/use-app-navigation.ts");

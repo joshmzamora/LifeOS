@@ -6,9 +6,13 @@ export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
   return preload.then(() => undefined, () => undefined);
 }
 
+/** The Calendar dock opens eager Upcoming; warm the personal calendar only on switch intent. */
+export function preloadPersonalCalendarView(): void {
+  void settleViewPreload(import("@/components/week-view"));
+}
+
 export function preloadLifeOSView(view: AppView): void {
   switch (view) {
-    case "upcoming": void settleViewPreload(import("@/components/upcoming-view")); break;
     case "todo": void settleViewPreload(import("@/components/simple-todo-view")); break;
     case "roommates": void settleViewPreload(import("@/components/roommates-view")); break;
     case "utd": void settleViewPreload(import("@/components/utd-hub")); break;

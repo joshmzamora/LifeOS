@@ -2529,3 +2529,39 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     opacity: .73;
   }
 }
+
+/* Mobile content reveals and touch feedback only. The primary navigation dock is untouched. */
+@keyframes lifeos-mobile-view-appear {
+  from { opacity: .56; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  html body .app-shell .workspace > :is(.view, .unified-campus-view, .unified-more-view) {
+    animation: lifeos-mobile-view-appear 160ms ease-out both !important;
+  }
+
+  html body .workspace :is(
+    .upcoming-calendar-view_weekNav button,
+    .upcoming-calendar-view_viewNav button,
+    .upcoming-calendar-view_freeToggle,
+    .upcoming-calendar-view_filterButton
+  ):not(:disabled) {
+    transition: transform 110ms ease-out, background-color 130ms ease-out, border-color 130ms ease-out;
+  }
+
+  html body .workspace :is(
+    .upcoming-calendar-view_weekNav button,
+    .upcoming-calendar-view_viewNav button,
+    .upcoming-calendar-view_freeToggle,
+    .upcoming-calendar-view_filterButton
+  ):not(:disabled):active {
+    transform: scale(.97);
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  html[data-lifeos-standalone="true"] body .app-shell .workspace > :is(.view, .unified-campus-view, .unified-more-view) {
+    animation: lifeos-mobile-view-appear 160ms ease-out both !important;
+  }
+}
