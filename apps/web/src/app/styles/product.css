@@ -5484,6 +5484,23 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     touch-action: manipulation;
     transition: transform var(--lifeos-shell-transition), background var(--lifeos-shell-transition);
   }
+  /* The Calendar-only create action is distinct from the unchanged dock. */
+  html[data-lifeos-theme="light"] body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .mobile-quick-add {
+    color: #fff;
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    box-shadow: 0 6px 18px rgba(29, 78, 216, .20);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html[data-lifeos-theme="dark"] body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .mobile-quick-add {
+    color: #0b1220;
+    background: #93c5fd;
+    border-color: #93c5fd;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   html body .app-shell .mobile-quick-add:active { transform: scale(.93); }
   html body .app-shell:has(> .sheet-backdrop) .mobile-quick-add { display: none; }
   html[data-lifeos-profiles-view="true"] body .app-shell .mobile-nav-wrap,
