@@ -44,12 +44,13 @@ export function releaseEligibility({
   now = new Date().toISOString(),
   mainChangedDuringRead = false,
   prListComplete = true,
+  mainVerified = true,
 } = {}) {
   const commitMs = Date.parse(mainCommittedAt ?? "");
   const nowMs = Date.parse(now);
   const validTime = Number.isFinite(commitMs) && Number.isFinite(nowMs) && commitMs <= nowMs;
   const eligibleAt = validTime ? new Date(commitMs + RELEASE_COOLDOWN_MS).toISOString() : null;
-  if (mainChangedDuringRead || !Array.isArray(pullRequests) || !prListComplete) {
+  if (!mainVerified || mainChangedDuringRead || !Array.isArray(pullRequests) || !prListComplete) {
     return { allowed: false, status: "unknown", reason: "Main or open-PR snapshot is incomplete or stale", eligibleAt };
   }
   if (pullRequests.length > 0) {
@@ -145,6 +146,7 @@ export function formatReport(snapshot) {
     }
   }
   if (remote.mainChangedDuringRead) lines.push("STALE SNAPSHOT: GitHub main moved during inspection; fetch latest status before editing.");
+  if (remote.prListChangedDuringRead) lines.push("STALE SNAPSHOT: Open PRs changed during inspection; fetch the latest PR list.");
   if (remote.targetPrChangedDuringRead) lines.push("STALE SNAPSHOT: target PR head moved during inspection; recheck the current PR.");
   if (remote.error) lines.push(`Remote lookup: ${remote.error}`);
   lines.push("Before editing: review PR diffs and owners. Before reporting success: check the submitted SHA, CI and Cloudflare separately.");
@@ -180,7 +182,7 @@ export function formatMarkdownSummary(snapshot) {
       for (const path of overlap.related.slice(0, 8)) rows.push(`  - #${overlap.number} shared source owner: \`${path.replaceAll("|", "_").replaceAll("`", "_").replaceAll("\r", "_").replaceAll("\n", "_")}\``);
     }
   }
-  if (r.mainChangedDuringRead || r.targetPrChangedDuringRead) {
+  if (r.mainChangedDuringRead || r.prListChangedDuringRead || r.targetPrChangedDuringRead) {
     rows.push("⚠️ **Stale snapshot:** main or this PR changed during inspection. Fetch the current state again.");
   }
   if (r.error) rows.push("⚠️ Some GitHub data was unavailable or incomplete; inspect the linked PRs manually.");
@@ -236,6 +238,7 @@ export async function getSnapshot({
       mainCommittedAt: null,
       release: releaseEligibility(),
       mainChangedDuringRead: false,
+      prListChangedDuringRead: false,
       targetPrChangedDuringRead: false,
       targetPr: null,
       pullRequests: null,
@@ -253,6 +256,8 @@ export async function getSnapshot({
     return snapshot;
   }
   const warnings = [];
+  let mainVerified = false;
+  let prListVerified = false;
   try {
     const head = await request("/commits/main");
     snapshot.remote.mainSha = head.sha;
@@ -324,10 +329,22 @@ export async function getSnapshot({
     }
     try {
       const current = await request("/commits/main");
+      mainVerified = true;
       snapshot.remote.mainChangedDuringRead = current.sha !== head.sha;
       if (snapshot.remote.mainChangedDuringRead) warnings.push("main changed during inspection; re-run status before editing.");
     } catch (error) {
       warnings.push(`Could not verify main is unchanged: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      const currentPrs = await request("/pulls?state=open&per_page=100");
+      if (!Array.isArray(currentPrs)) throw new Error("Unexpected final open PR response");
+      prListVerified = true;
+      const originalHeads = new Map(prs.map(entry => [entry.number, entry.head.sha]));
+      snapshot.remote.prListChangedDuringRead = currentPrs.length !== prs.length ||
+        currentPrs.some(entry => originalHeads.get(entry.number) !== entry.head?.sha);
+      if (snapshot.remote.prListChangedDuringRead) warnings.push("Open PRs changed during inspection; re-run preflight.");
+    } catch (error) {
+      warnings.push(`Could not verify open PRs are unchanged: ${error instanceof Error ? error.message : String(error)}`);
     }
   } catch (error) {
     warnings.push(error instanceof Error ? error.message : String(error));
@@ -338,7 +355,9 @@ export async function getSnapshot({
     pullRequests: snapshot.remote.pullRequests,
     now,
     mainChangedDuringRead: snapshot.remote.mainChangedDuringRead,
-    prListComplete: snapshot.remote.pullRequests === null || snapshot.remote.pullRequests.length < 100,
+    mainVerified,
+    prListComplete: prListVerified && !snapshot.remote.prListChangedDuringRead &&
+      snapshot.remote.pullRequests !== null && snapshot.remote.pullRequests.length < 100,
   });
   return snapshot;
 }

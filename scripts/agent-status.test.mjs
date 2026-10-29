@@ -260,3 +260,53 @@ test("release-gate CLI fails closed without GitHub credentials", () => {
     stdio: ["ignore", "pipe", "pipe"],
   }), error => error.status === 2);
 });
+
+test("final main verification failure blocks an otherwise clear release gate", async () => {
+  let reads = 0;
+  const snapshot = await getSnapshot({
+    token: "mock-token", now: "2026-10-29T06:30:00Z",
+    local: { branch: "audit", sha: "local", dirty: false },
+    request: async path => {
+      if (path === "/commits/main") {
+        if (++reads === 2) throw new Error("main unavailable");
+        return { sha: "stable", commit: { committer: { date: "2026-10-28T23:13:42Z" } } };
+      }
+      if (path === "/pulls?state=open&per_page=100") return [];
+      if (path.includes("check-runs")) return { check_runs: [] };
+      throw new Error("Unexpected request " + path);
+    },
+  });
+  assert.equal(snapshot.remote.release.allowed, false);
+  assert.equal(snapshot.remote.release.status, "unknown");
+  assert.match(snapshot.remote.error, /Could not verify main/);
+});
+
+test("new competing PR or failed final PR lookup blocks release", async () => {
+  for (const mode of ["new-pr", "lookup-failure"]) {
+    let reads = 0;
+    const snapshot = await getSnapshot({
+      token: "mock-token", now: "2026-10-29T06:30:00Z",
+      local: { branch: "audit", sha: "local", dirty: false },
+      request: async path => {
+        if (path === "/commits/main") {
+          return { sha: "stable", commit: { committer: { date: "2026-10-28T23:13:42Z" } } };
+        }
+        if (path === "/pulls?state=open&per_page=100") {
+          if (++reads === 1) return [];
+          if (mode === "lookup-failure") throw new Error("PR lookup unavailable");
+          return [{ number: 642, head: { sha: "competing-head" } }];
+        }
+        if (path.includes("check-runs")) return { check_runs: [] };
+        throw new Error("Unexpected request " + path);
+      },
+    });
+    assert.equal(snapshot.remote.release.allowed, false, mode);
+    assert.equal(snapshot.remote.release.status, "unknown", mode);
+    if (mode === "new-pr") {
+      assert.equal(snapshot.remote.prListChangedDuringRead, true);
+      assert.match(formatReport(snapshot), /STALE SNAPSHOT: Open PRs changed/);
+    } else {
+      assert.match(snapshot.remote.error, /Could not verify open PRs/);
+    }
+  }
+});
