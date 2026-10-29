@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 446 files in 40 sections (including this index).
+**Coverage:** 447 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -383,6 +383,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/upcoming-calendar-preferences.ts` — Reusable planning module: upcoming calendar preferences.
 - `apps/web/src/lib/planning/upcoming-calendar-presentation.test.ts` — Regression tests for upcoming calendar presentation.
 - `apps/web/src/lib/planning/upcoming-calendar-presentation.ts` — Reusable planning module: upcoming calendar presentation.
+- `apps/web/src/lib/planning/use-upcoming-calendar-data.test.tsx` — React regression tests for overlapping Upcoming loads, retained full listings, and optional-source failures.
 - `apps/web/src/lib/planning/use-upcoming-calendar-data.ts` — Reusable planning module: use upcoming calendar data.
 - `apps/web/src/lib/planning/use-week-upcoming-overlay.ts` — Reusable planning module: use week upcoming overlay.
 - `apps/web/src/lib/planning/use-week-view-environment.ts` — Reusable planning module: use week view environment.
