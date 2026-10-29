@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { act, createElement, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fetchClientViewSnapshot,
+  readClientViewSnapshot,
+} from "@/lib/integrations/utd/client-view-cache";
+import { useUpcomingCalendarData } from "./use-upcoming-calendar-data";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+
+vi.mock("@/lib/integrations/utd/client-view-cache", () => ({
+  UPCOMING_PREVIEW_CACHE: { key: "preview", url: "/preview", maxAgeMs: 1000 },
+  UPCOMING_FULL_CACHE: { key: "full", url: "/full", maxAgeMs: 1000 },
+  readClientViewSnapshot: vi.fn(() => null),
+  fetchClientViewSnapshot: vi.fn(),
+}));
+vi.mock("@/lib/storage/workspace", () => ({
+  WORKSPACE_HEADER: "x-workspace",
+  getWorkspaceId: () => "test-workspace",
+}));
+
+type Snapshot = ReturnType<typeof useUpcomingCalendarData>;
+type Feed = { events: UtdEventCandidate[] };
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+
+const anchorDate = new Date(2026, 9, 29, 12);
+const calendarEvents: never[] = [];
+let root: Root;
+let host: HTMLDivElement;
+let snapshot: Snapshot;
+
+function Harness() {
+  const value = useUpcomingCalendarData({
+    anchorDate,
+    weekStartsOn: 1,
+    calendarEvents,
+    selected: null,
+  });
+  // Expose committed hook state to the test only after React finishes rendering.
+  useEffect(() => { snapshot = value; }, [value]);
+  return null;
+}
+function feed(id: string): Feed {
+  return { events: [{
+    externalId: id,
+    title: `Event ${id}`,
+    start: "2027-01-01T15:00:00.000Z",
+    end: "2027-01-01T16:00:00.000Z",
+    allDay: false,
+    url: "https://example.com/event",
+    sourceIds: [],
+  }] };
+}
+function eventId() {
+  return snapshot.response?.events?.[0]?.externalId;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ events: [] }),
+  }));
+  vi.mocked(readClientViewSnapshot).mockReturnValue(null);
+  vi.mocked(fetchClientViewSnapshot).mockReset();
+  host = document.createElement("div");
+  document.body.appendChild(host);
+});
+afterEach(() => {
+  if (root) act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+async function mount() {
+  root = createRoot(host);
+  await act(async () => { root.render(createElement(Harness)); });
+}
+
+describe("Upcoming discovery request safety", () => {
+  it("ignores stale results and completion from an older load", async () => {
+    const older = deferred<Feed>();
+    const newer = deferred<Feed>();
+    let fullCalls = 0;
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key) => (
+      key === "preview" ? Promise.resolve(feed("preview"))
+        : (++fullCalls === 1 ? older.promise : newer.promise)
+    ) as never);
+    await mount();
+
+    await act(async () => {
+      void snapshot.load(false);
+      void snapshot.load(true);
+      await Promise.resolve();
+    });
+    expect(fullCalls).toBe(2);
+    expect(snapshot.refreshing).toBe(true);
+
+    await act(async () => { newer.resolve(feed("new")); await Promise.resolve(); });
+    expect(eventId()).toBe("new");
+    expect(snapshot.refreshing).toBe(false);
+
+    await act(async () => { older.resolve(feed("old")); await Promise.resolve(); });
+    expect(eventId()).toBe("new");
+    expect(snapshot.loading).toBe(false);
+  });
+
+  it("keeps a cached full listing visible while the preview and refresh load", async () => {
+    vi.mocked(readClientViewSnapshot).mockImplementation((key) => (
+      key === "full" ? feed("cached-full") : null
+    ) as never);
+    const pending = deferred<Feed>();
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key) => (
+      key === "preview" ? Promise.resolve(feed("small-preview")) : pending.promise
+    ) as never);
+    await mount();
+    expect(eventId()).toBe("cached-full");
+
+    await act(async () => { void snapshot.load(true); await Promise.resolve(); });
+    expect(eventId()).toBe("cached-full");
+    expect(snapshot.refreshing).toBe(true);
+
+    await act(async () => { pending.resolve(feed("updated-full")); await Promise.resolve(); });
+    expect(eventId()).toBe("updated-full");
+  });
+
+  it("loads the full feed even if the preview and optional AI request fail", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("AI unavailable")));
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key) => (
+      key === "preview" ? Promise.reject(new Error("Preview unavailable"))
+        : Promise.resolve(feed("full-feed"))
+    ) as never);
+    await mount();
+    await act(async () => { await snapshot.load(); });
+    expect(eventId()).toBe("full-feed");
+    expect(snapshot.message).toBeNull();
+    expect(snapshot.loading).toBe(false);
+  });
+});

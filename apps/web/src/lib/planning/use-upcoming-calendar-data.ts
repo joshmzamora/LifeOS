@@ -41,11 +41,15 @@ export function useUpcomingCalendarData({
   selected,
 }: UseUpcomingCalendarDataInput) {
   const lastAutomaticLoadAt = useRef(0);
+  const latestLoad = useRef(0);
   const resolvedWeekAvailability = useRef<{ key: string; calendarEvents: LifeOSEvent[]; at: number } | null>(null);
   const [initialResponse] = useState<UpcomingResponse | null>(() =>
     readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
     ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs));
   const [response, setResponse] = useState<UpcomingResponse | null>(initialResponse);
+  const hasFullResponse = useRef(Boolean(readClientViewSnapshot<UpcomingResponse>(
+    UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs,
+  )));
   const [aiEvents, setAiEvents] = useState<UtdEventCandidate[]>([]);
   const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
   const [availabilityById, setAvailabilityById] = useState<Record<string, CalendarAvailability>>({});
@@ -68,31 +72,50 @@ export function useUpcomingCalendarData({
   }, []);
 
   const load = useCallback(async (force = false) => {
+    const loadId = ++latestLoad.current;
     // Explicit Refresh must also invalidate the retained availability result.
     if (force) resolvedWeekAvailability.current = null;
     if (force) setRefreshing(true);
     else setLoading(true);
     setMessage(null);
+
+    // Attach rejection handling immediately, even if the preview/full feed fails first.
+    // AI discovery is optional and should not erase previously loaded AI events.
+    const aiPromise = loadAiEvents().catch(() => null);
     try {
-      const aiPromise = loadAiEvents();
-      const preview = await fetchClientViewSnapshot<UpcomingResponse>(
-        UPCOMING_PREVIEW_CACHE.key,
-        UPCOMING_PREVIEW_CACHE.url,
-        { ...UPCOMING_PREVIEW_CACHE, force },
-      );
-      setResponse(preview);
+      try {
+        const preview = await fetchClientViewSnapshot<UpcomingResponse>(
+          UPCOMING_PREVIEW_CACHE.key,
+          UPCOMING_PREVIEW_CACHE.url,
+          { ...UPCOMING_PREVIEW_CACHE, force },
+        );
+        // A preview must never replace an already complete event listing.
+        if (loadId === latestLoad.current && !hasFullResponse.current) setResponse(preview);
+      } catch {
+        // The smaller preview is optional; still attempt the complete feed.
+      }
+
       const full = await fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_FULL_CACHE.key,
         UPCOMING_FULL_CACHE.url,
         { ...UPCOMING_FULL_CACHE, force },
       );
-      setResponse(full);
-      setAiEvents(await aiPromise);
+      if (loadId === latestLoad.current) {
+        hasFullResponse.current = true;
+        setResponse(full);
+      }
+      const ai = await aiPromise;
+      if (loadId === latestLoad.current && ai !== null) setAiEvents(ai);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
+      if (loadId === latestLoad.current) {
+        setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      // An older request must not hide the spinner or re-enable Refresh for a newer one.
+      if (loadId === latestLoad.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [loadAiEvents]);
 
