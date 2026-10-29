@@ -48,6 +48,8 @@ import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dash
 import { GymExercisePicker } from "@/components/gym-overlays";
 import {
   convertExercise,
+  convertSetUnit,
+  convertWorkoutLogUnit,
   finishLog,
   numberFromInput,
   previousRoutineLog,
@@ -97,12 +99,12 @@ export function GymSurface({
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [sessionWarning, setSessionWarning] = useState<string | null>(null);
-  const [justFinished, setJustFinished] = useState<GymWorkoutLog | null>(null);
-  const [deletedWorkout, setDeletedWorkout] = useState<GymWorkoutLog | null>(null);
+  const [justFinished, setJustFinished] = useState<(GymWorkoutLog & { snapshotUnit: GymUnit }) | null>(null);
+  const [deletedWorkout, setDeletedWorkout] = useState<(GymWorkoutLog & { snapshotUnit: GymUnit }) | null>(null);
   const [syncConflict, setSyncConflict] = useState(false);
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
-  const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number } | null>(null);
+  const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number; unit: GymUnit } | null>(null);
   const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
@@ -283,7 +285,7 @@ export function GymSurface({
       history: [log, ...current.history],
     }));
     setSessionWarning(null);
-    setJustFinished(log);
+    setJustFinished({ ...log, snapshotUnit: state.unit });
     setExpandedHistoryId(log.id);
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
@@ -303,7 +305,7 @@ export function GymSurface({
     };
     setState((current) => current.activeWorkout ? current : ({
       ...current,
-      activeWorkout: restored,
+      activeWorkout: { ...restored, exercises: convertWorkoutLogUnit(justFinished, justFinished.snapshotUnit, current.unit).exercises },
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
     setJustFinished(null);
@@ -404,7 +406,7 @@ export function GymSurface({
     const index = exercise?.sets.findIndex((set) => set.id === setId) ?? -1;
     if (!active || !exercise || index < 0 || exercise.sets.length <= 1) return;
     const removed = exercise.sets[index];
-    setDeletedSet({ workoutId: active.id, exerciseId, set: removed, index });
+    setDeletedSet({ workoutId: active.id, exerciseId, set: removed, index, unit: state.unit });
     playHaptic("selection");
     updateActive((workout) => ({
       ...workout,
@@ -420,7 +422,7 @@ export function GymSurface({
       ...workout,
       exercises: workout.exercises.map((exercise) => exercise.id !== deletedSet.exerciseId || exercise.sets.some((set) => set.id === deletedSet.set.id)
         ? exercise : { ...exercise,
-          sets: [...exercise.sets.slice(0, deletedSet.index), deletedSet.set, ...exercise.sets.slice(deletedSet.index)],
+          sets: [...exercise.sets.slice(0, deletedSet.index), convertSetUnit(deletedSet.set, deletedSet.unit, state.unit), ...exercise.sets.slice(deletedSet.index)],
         }),
     }));
     setDeletedSet(null);
@@ -752,16 +754,17 @@ export function GymSurface({
   const deleteHistory = (id: string) => {
     const entry = state.history.find((workout) => workout.id === id);
     if (!entry || !window.confirm("Delete workout?")) return;
-    setDeletedWorkout(entry);
+    setDeletedWorkout({ ...entry, snapshotUnit: state.unit });
     setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
     setJustFinished(null);
   };
 
   const restoreDeleted = () => {
     if (!deletedWorkout) return;
+    const { snapshotUnit, ...log } = deletedWorkout;
     setState((current) => current.history.some((entry) => entry.id === deletedWorkout.id)
       ? current
-      : { ...current, history: [...current.history, deletedWorkout].sort((a,b) => b.endedAt.localeCompare(a.endedAt)) });
+      : { ...current, history: [...current.history, convertWorkoutLogUnit(log, snapshotUnit, current.unit)].sort((a,b) => b.endedAt.localeCompare(a.endedAt)) });
     setDeletedWorkout(null);
   };
 

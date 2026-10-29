@@ -61,6 +61,18 @@ export function convertExercise(exercise: GymWorkoutExercise, factor: number): G
   };
 }
 
+export function convertSetUnit(set: GymSet, source: GymUnit, target: GymUnit): GymSet {
+  if (source === target) return set;
+  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
+  return { ...set, weight: convertNumber(set.weight, factor) };
+}
+
+export function convertWorkoutLogUnit(log: GymWorkoutLog, source: GymUnit, target: GymUnit): GymWorkoutLog {
+  if (source === target) return log;
+  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
+  return { ...log, exercises: log.exercises.map((exercise) => convertExercise(exercise, factor)) };
+}
+
 export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
   const previous = latestExercisePerformance(history, exerciseId);
   return previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
