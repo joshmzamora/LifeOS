@@ -154,8 +154,10 @@ export function diningMenuCache(locationId: string, date: string) {
 
 export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all"): void {
   if (view === "upcoming" || view === "all") {
+    // Warm both independently: a slow or failed preview must not block the full feed.
     void fetchClientViewSnapshot(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.url, UPCOMING_PREVIEW_CACHE)
-      .then(() => fetchClientViewSnapshot(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url, UPCOMING_FULL_CACHE))
+      .catch(() => undefined);
+    void fetchClientViewSnapshot(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url, UPCOMING_FULL_CACHE)
       .catch(() => undefined);
   }
 

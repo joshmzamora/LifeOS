@@ -192,4 +192,24 @@ describe("Upcoming discovery request safety", () => {
     expect(snapshot.aiEvents[0]?.externalId).toBe("new-ai");
   });
 
+  it("finishes full loading while preview is pending and ignores a late preview", async () => {
+    const preview = deferred<Feed>();
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key) => (
+      key === "preview" ? preview.promise : Promise.resolve(feed("full-feed"))
+    ) as never);
+    await mount();
+
+    await act(async () => { await snapshot.load(true); });
+    expect(eventId()).toBe("full-feed");
+    expect(snapshot.loading).toBe(false);
+    expect(snapshot.refreshing).toBe(false);
+
+    await act(async () => {
+      preview.resolve(feed("late-preview"));
+      await Promise.resolve();
+    });
+    expect(eventId()).toBe("full-feed");
+  });
+
+
 });
