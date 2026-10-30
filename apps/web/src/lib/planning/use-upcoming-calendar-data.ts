@@ -88,19 +88,20 @@ export function useUpcomingCalendarData({
       .catch(() => {
         // Optional discovery failure must not erase previously loaded AI events.
       });
-    try {
-      try {
-        const preview = await fetchClientViewSnapshot<UpcomingResponse>(
-          UPCOMING_PREVIEW_CACHE.key,
-          UPCOMING_PREVIEW_CACHE.url,
-          { ...UPCOMING_PREVIEW_CACHE, force },
-        );
-        // A preview must never replace an already complete event listing.
-        if (loadId === latestLoad.current && !hasFullResponse.current) setResponse(preview);
-      } catch {
-        // The smaller preview is optional; still attempt the complete feed.
-      }
+    // Preview is optional. Start the complete feed immediately so a slow or
+    // stalled preview cannot delay results or keep Refresh spinning.
+    void fetchClientViewSnapshot<UpcomingResponse>(
+      UPCOMING_PREVIEW_CACHE.key,
+      UPCOMING_PREVIEW_CACHE.url,
+      { ...UPCOMING_PREVIEW_CACHE, force },
+    ).then((preview) => {
+      // Late previews must not replace full results or newer refreshes.
+      if (loadId === latestLoad.current && !hasFullResponse.current) setResponse(preview);
+    }).catch(() => {
+      // A preview failure must not prevent the complete feed.
+    });
 
+    try {
       const full = await fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_FULL_CACHE.key,
         UPCOMING_FULL_CACHE.url,

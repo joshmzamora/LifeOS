@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchClientViewSnapshot, readClientViewSnapshot } from "./client-view-cache";
+import { fetchClientViewSnapshot, readClientViewSnapshot, warmLifeOSView, UPCOMING_FULL_CACHE } from "./client-view-cache";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -84,4 +84,22 @@ describe("LifeOS client view cache", () => {
 
     expect(readClientViewSnapshot(key, 60_000)).toBeNull();
   });
+  it("starts the full Upcoming warm-up even when the preview never settles", () => {
+    const fetchMock = vi.fn((url: string) => (
+      url.includes("pages=1")
+        ? new Promise<Response>(() => undefined)
+        : Promise.resolve({
+          ok: true,
+          json: async () => ({ events: [{ id: "full" }] }),
+        })
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+
+    warmLifeOSView("upcoming");
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledWith(UPCOMING_FULL_CACHE.url, { cache: "default" });
+  });
+
+
 });
