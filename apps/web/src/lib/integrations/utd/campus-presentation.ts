@@ -72,3 +72,21 @@ export function liveDiningLocationFor(
     || area.includes(comparableDiningName(location.area))
   ));
 }
+
+/** A future day's schedule must not be overridden by today's live status. */
+export function isDiningClosedForDay(
+  item: UtdDiningScheduleItem,
+  live: UtdDiningLocation | undefined,
+  viewingToday: boolean,
+): boolean {
+  return item.closed || (viewingToday && live?.open === false);
+}
+
+/** Only a scheduled, explicitly live-open venue counts as open now. */
+export function isDiningOpenNow(
+  item: UtdDiningScheduleItem,
+  live: UtdDiningLocation | undefined,
+  viewingToday: boolean,
+): boolean {
+  return viewingToday && !item.closed && live?.open === true;
+}

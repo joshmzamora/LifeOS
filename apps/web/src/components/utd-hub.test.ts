@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { UtdHub } from "./utd-hub";
+import { isDiningClosedForDay, isDiningOpenNow } from "@/lib/integrations/utd/campus-presentation";
 
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
@@ -157,4 +158,30 @@ describe("UTD hub", () => {
     expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
     expect(css).not.toContain('.item[data-view="track"]');
   });
+  it("keeps today\'s live closures and future dining schedules distinct", () => {
+    const scheduled = { area: "Student Union", venue: "Coffee", windows: ["8 AM – 5 PM"], closed: false };
+    const noService = { ...scheduled, closed: true };
+    const liveOpen = { area: "Student Union", venue: "Coffee", hours: "Open", open: true, closingSoon: false, boost: false, deliveryRobot: false, sourceIds: ["dine-on-campus" as const] };
+    const liveClosed = { ...liveOpen, open: false };
+
+    expect(isDiningClosedForDay(scheduled, liveClosed, true)).toBe(true);
+    expect(isDiningOpenNow(scheduled, liveClosed, true)).toBe(false);
+    expect(isDiningClosedForDay(noService, liveOpen, true)).toBe(true);
+    expect(isDiningOpenNow(noService, liveOpen, true)).toBe(false);
+    expect(isDiningClosedForDay(scheduled, liveOpen, true)).toBe(false);
+    expect(isDiningOpenNow(scheduled, liveOpen, true)).toBe(true);
+    expect(isDiningClosedForDay(scheduled, undefined, true)).toBe(false);
+    expect(isDiningOpenNow(scheduled, undefined, true)).toBe(false);
+    expect(isDiningClosedForDay(scheduled, liveClosed, false)).toBe(false);
+    expect(isDiningOpenNow(scheduled, liveOpen, false)).toBe(false);
+    expect(isDiningClosedForDay(noService, liveOpen, false)).toBe(true);
+  });
+
+  it("applies the closed toggle to facilities without hiding unknown status", () => {
+    const hours = read("./utd-hours-panel.tsx");
+    expect(hours).toContain("if (!showClosed && facility.open === false) return false;");
+    expect(hours).toContain("isDiningClosedForDay(item, live, activeDay?.id === today)");
+    expect(hours).toContain("isDiningOpenNow(item, liveLocationFor(item, dining?.locations ?? []), true)");
+  });
+
 });
