@@ -7,6 +7,8 @@ import {
   campusDateLabel as dateLabel,
   dallasWeekday,
   liveDiningLocationFor as liveLocationFor,
+  isDiningClosedForDay,
+  isDiningOpenNow,
 } from "@/lib/integrations/utd/campus-presentation";
 import { matchesCampusPlace } from "@/lib/integrations/utd/place-search";
 import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
@@ -55,8 +57,8 @@ export function UtdHoursPanel({
     });
     for (const item of ranked) {
       const live = activeDay?.id === today ? liveLocationFor(item, dining?.locations ?? []) : undefined;
-      if (!showClosed && item.closed) continue;
-      if (filter === "open" && live?.open !== true) continue;
+      if (!showClosed && isDiningClosedForDay(item, live, activeDay?.id === today)) continue;
+      if (filter === "open" && !isDiningOpenNow(item, live, activeDay?.id === today)) continue;
       if (!matchesCampusPlace(normalizedQuery, `${item.area} ${item.venue} dining`)) continue;
       groups.set(item.area, [...(groups.get(item.area) ?? []), item]);
     }
@@ -65,12 +67,13 @@ export function UtdHoursPanel({
   const visibleFacilities = facilities.filter((facility) => {
     if (filter === "dining") return false;
     if (filter === "open" && facility.open !== true) return false;
+    if (!showClosed && facility.open === false) return false;
     return matchesCampusPlace(query, `${facility.name} campus facility ${campus?.library?.id === facility.id ? "library" : "recreation"}`);
   });
   const scheduledCount = activeDay?.items.filter((item) => !item.closed).length ?? 0;
   const viewingToday = activeDay?.id === today;
   const openDiningCount = viewingToday
-    ? (activeDay?.items ?? []).filter((item) => liveLocationFor(item, dining?.locations ?? [])?.open === true).length
+    ? (activeDay?.items ?? []).filter((item) => isDiningOpenNow(item, liveLocationFor(item, dining?.locations ?? []), true)).length
     : scheduledCount;
   const openFacilityCount = facilities.filter((facility) => facility.open === true).length;
   const hasResults = groupedDining.length > 0 || visibleFacilities.length > 0;
