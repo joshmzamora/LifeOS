@@ -2018,14 +2018,12 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   }
 
   html[data-lifeos-standalone="true"] .confirm-action-sheet_actions button:first-child {
-    order: 2;
-    border-radius: 18px;
+    border-radius: 18px 18px 0 0;
     color: var(--ink);
     font-weight: 700;
   }
 
   html[data-lifeos-standalone="true"] .confirm-action-sheet_actions button:last-child {
-    order: 1;
     margin-top: -8px;
     border-top-color: rgba(60, 60, 67, .08);
     border-radius: 0 0 18px 18px;
@@ -2063,6 +2061,10 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   .confirm-action-sheet_actions button {
     animation: none !important;
     transition: none !important;
+  }
+
+  html[data-lifeos-standalone="true"] .confirm-action-sheet_actions button:active {
+    transform: none !important;
   }
 }
 
