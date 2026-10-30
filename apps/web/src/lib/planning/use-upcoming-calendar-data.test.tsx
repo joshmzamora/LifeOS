@@ -143,4 +143,53 @@ describe("Upcoming discovery request safety", () => {
     expect(snapshot.message).toBeNull();
     expect(snapshot.loading).toBe(false);
   });
+  it("finishes the full feed without waiting for optional AI discovery", async () => {
+    const pendingAi = deferred<Response>();
+    vi.stubGlobal("fetch", vi.fn(() => pendingAi.promise));
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key) => (
+      Promise.resolve(feed(key === "preview" ? "preview" : "full-feed"))
+    ) as never);
+    await mount();
+
+    await act(async () => { await snapshot.load(true); });
+    expect(eventId()).toBe("full-feed");
+    expect(snapshot.loading).toBe(false);
+    expect(snapshot.refreshing).toBe(false);
+    expect(snapshot.aiEvents).toEqual([]);
+
+    await act(async () => {
+      pendingAi.resolve({ ok: true, json: async () => feed("late-ai") } as Response);
+      await Promise.resolve();
+    });
+    expect(snapshot.aiEvents[0]?.externalId).toBe("late-ai");
+  });
+
+  it("ignores AI discovery from a superseded refresh", async () => {
+    const olderAi = deferred<Response>();
+    const newerAi = deferred<Response>();
+    vi.stubGlobal("fetch", vi.fn()
+      .mockImplementationOnce(() => olderAi.promise)
+      .mockImplementationOnce(() => newerAi.promise));
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key) => (
+      Promise.resolve(feed(key === "preview" ? "preview" : "full-feed"))
+    ) as never);
+    await mount();
+
+    await act(async () => {
+      await snapshot.load(false);
+      await snapshot.load(true);
+    });
+    await act(async () => {
+      newerAi.resolve({ ok: true, json: async () => feed("new-ai") } as Response);
+      await Promise.resolve();
+    });
+    expect(snapshot.aiEvents[0]?.externalId).toBe("new-ai");
+
+    await act(async () => {
+      olderAi.resolve({ ok: true, json: async () => feed("old-ai") } as Response);
+      await Promise.resolve();
+    });
+    expect(snapshot.aiEvents[0]?.externalId).toBe("new-ai");
+  });
+
 });

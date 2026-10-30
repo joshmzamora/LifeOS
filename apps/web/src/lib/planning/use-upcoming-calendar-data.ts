@@ -79,9 +79,15 @@ export function useUpcomingCalendarData({
     else setLoading(true);
     setMessage(null);
 
-    // Attach rejection handling immediately, even if the preview/full feed fails first.
-    // AI discovery is optional and should not erase previously loaded AI events.
-    const aiPromise = loadAiEvents().catch(() => null);
+    // AI discovery is optional and must not hold the full feed's loading state open.
+    // Ignore late results from older refreshes, and retain AI events on failure.
+    void loadAiEvents()
+      .then((ai) => {
+        if (loadId === latestLoad.current) setAiEvents(ai);
+      })
+      .catch(() => {
+        // Optional discovery failure must not erase previously loaded AI events.
+      });
     try {
       try {
         const preview = await fetchClientViewSnapshot<UpcomingResponse>(
@@ -104,8 +110,6 @@ export function useUpcomingCalendarData({
         hasFullResponse.current = true;
         setResponse(full);
       }
-      const ai = await aiPromise;
-      if (loadId === latestLoad.current && ai !== null) setAiEvents(ai);
     } catch (error) {
       if (loadId === latestLoad.current) {
         setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
