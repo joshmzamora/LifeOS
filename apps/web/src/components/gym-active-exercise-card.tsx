@@ -9,6 +9,7 @@ import type {
 } from "@/lib/gym/gym-model";
 import {
   numberFromInput,
+  previousSet,
   previousSetLabel,
   setBadge,
   setType,
@@ -74,7 +75,7 @@ interface GymActiveExerciseCardProps {
   onPointerFinish(event: ReactPointerEvent<HTMLDivElement>): void;
   onCycleSetType(exerciseId: string, setId: string): void;
   onFillPrevious(exerciseId: string, setId: string, setIndex: number): void;
-  onRegisterInput(setId: string, field: "weight" | "reps", node: HTMLInputElement | null): void;
+  onRegisterInput(setId: string, field: "weight" | "reps" | "duration", node: HTMLInputElement | null): void;
   onFocusSet(setId: string, setIndex: number): void;
   onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
   onInputKey(
@@ -144,6 +145,7 @@ export function GymActiveExerciseCard({
           const offset = swipeOffsets[set.id] ?? 0;
           const isFocused = focusedSetId === set.id;
           const type = setType(set);
+          const hasPrevious = Boolean(previousSet(history, exercise.exerciseId, setIndex));
           const cardio: NonNullable<GymSet["cardio"]> = set.cardio ?? { durationSeconds: null, distanceKm: null };
           const updateCardio = (patch: Partial<NonNullable<GymSet["cardio"]>>) => onUpdateSet(exercise.id, set.id, { cardio: { ...cardio, ...patch } });
           return (
@@ -162,8 +164,9 @@ export function GymActiveExerciseCard({
                 {isCardio ? (
                   <>
                     <label className="gym-cardio-field"><span>Minutes</span><GymDecimalInput
+                      inputRef={(node) => onRegisterInput(set.id, "duration", node)}
                       ariaLabel={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
-                      value={cardio.durationSeconds == null ? null : Math.round(cardio.durationSeconds / 6) / 10}
+                      value={cardio.durationSeconds == null ? null : Number((cardio.durationSeconds / 60).toFixed(2))}
                       placeholder="0"
                       onFocus={() => onFocusSet(set.id, setIndex)}
                       onValueChange={(minutes) => updateCardio({ durationSeconds: minutes ? minutes * 60 : null })}
@@ -175,11 +178,11 @@ export function GymActiveExerciseCard({
                       onFocus={() => onFocusSet(set.id, setIndex)}
                       onValueChange={(distanceKm) => updateCardio({ distanceKm })}
                     /></label>
-                    <button type="button" className="gym-cardio-previous" onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
+                    <button type="button" className="gym-cardio-previous" disabled={!hasPrevious} aria-label={`Copy previous interval for ${exercise.name}, interval ${setIndex + 1}`} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
                   </>
                 ) : (
                 <>
-                <button type="button" className={styles.previous} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label={`Copy previous set for ${exercise.name}, set ${setIndex + 1}`}>{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
+                <button type="button" className={styles.previous} disabled={!hasPrevious} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label={`Copy previous set for ${exercise.name}, set ${setIndex + 1}`}>{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
                 <GymDecimalInput
                   inputRef={(node) => onRegisterInput(set.id, "weight", node)}
                   ariaLabel={`${exercise.name} set ${setIndex + 1} weight`}
@@ -207,15 +210,15 @@ export function GymActiveExerciseCard({
               </div>
               {isCardio && (
                 <div className="gym-cardio-extra">
-                  <label>Incline %<GymDecimalInput ariaLabel={`${exercise.name} incline percentage`} value={cardio.inclinePercent} placeholder="Optional" onValueChange={(inclinePercent) => updateCardio({ inclinePercent })} /></label>
-                  <label>Calories<input inputMode="numeric" aria-label={`${exercise.name} calories`} value={cardio.calories ?? ""} placeholder="Optional" onChange={(event) => updateCardio({ calories: numberFromInput(event.target.value) })} /></label>
+                  <label>Incline %<GymDecimalInput ariaLabel={`${exercise.name} interval ${setIndex + 1} incline percentage`} value={cardio.inclinePercent} placeholder="Optional" onValueChange={(inclinePercent) => updateCardio({ inclinePercent })} /></label>
+                  <label>Calories<input inputMode="numeric" aria-label={`${exercise.name} interval ${setIndex + 1} calories`} value={cardio.calories ?? ""} placeholder="Optional" onChange={(event) => updateCardio({ calories: numberFromInput(event.target.value) })} /></label>
                 </div>
               )}
 
               {isFocused && !isCardio && (
                 <div className={styles.quickSetTools}>
                   <button type="button" onClick={() => onAdjustWeight(exercise.id, set.id, -weightStep)}>−{weightStep}</button>
-                  <button type="button" onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
+                  <button type="button" disabled={!hasPrevious} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
                   <button type="button" onClick={() => onAdjustWeight(exercise.id, set.id, weightStep)}>+{weightStep}</button>
                   <button type="button" onClick={() => onOpenPlate(exercise.id, set.id)}><Calculator size={14} />Plates</button>
                 </div>
@@ -228,7 +231,7 @@ export function GymActiveExerciseCard({
       <button type="button" className={styles.addSet} onClick={() => onAddSet(exercise.id)}><Plus size={15} aria-hidden="true" />Add set</button>
       <details className={styles.exerciseNotes}>
         <summary>Notes</summary>
-        <textarea value={exercise.notes} placeholder="Add note" onChange={(event) => onNotesChange(event.target.value)} />
+        <textarea aria-label={`Notes for ${exercise.name}`} value={exercise.notes} placeholder="Add note" onChange={(event) => onNotesChange(event.target.value)} />
       </details>
     </article>
   );

@@ -1,5 +1,4 @@
 import {
-  latestExercisePerformance,
   type ActiveGymWorkout,
   type GymSet,
   type GymSetType,
@@ -19,6 +18,14 @@ export function secondsLabel(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const remainder = seconds % 60;
   return `${minutes}:${remainder.toString().padStart(2, "0")}`;
+}
+
+export function cardioDurationLabel(seconds: number): string {
+  const rounded = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(rounded / 60);
+  const remainder = rounded % 60;
+  if (!minutes) return `${remainder} sec`;
+  return remainder ? `${minutes} min ${remainder} sec` : `${minutes} min`;
 }
 
 export function supersetLabel(active: ActiveGymWorkout, group: string | undefined): string | null {
@@ -73,9 +80,26 @@ export function convertWorkoutLogUnit(log: GymWorkoutLog, source: GymUnit, targe
   return { ...log, exercises: log.exercises.map((exercise) => convertExercise(exercise, factor)) };
 }
 
+export function convertBodyweightDraft(value: string, source: GymUnit, target: GymUnit): string {
+  if (source === target || !value.trim()) return value;
+  const weight = numberFromInput(value);
+  if (weight === null) return value;
+  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
+  return String(Math.round(weight * factor * 10) / 10);
+}
+
 export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
-  const previous = latestExercisePerformance(history, exerciseId);
-  return previous?.sets[setIndex] ?? previous?.sets[previous.sets.length - 1];
+  // A finished session may still contain unfinished sets. Copy only recorded
+  // performances, falling back to an older session if none were completed.
+  for (const workout of history) {
+    const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
+    const completed = exercise?.sets.filter((set) => set.completed) ?? [];
+    if (!completed.length) continue;
+    return exercise?.sets[setIndex]?.completed
+      ? exercise.sets[setIndex]
+      : completed[completed.length - 1];
+  }
+  return undefined;
 }
 
 export function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {

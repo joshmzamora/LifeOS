@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { GymSet, GymWorkoutLog } from "@/lib/gym/gym-model";
 import {
+  cardioDurationLabel,
+  convertBodyweightDraft,
   convertSetUnit,
   convertWorkoutLogUnit,
   plateBreakdown,
+  previousSet,
   previousSetLabel,
   setBadge,
   setTypeName,
@@ -93,5 +96,50 @@ describe("Gym surface helpers", () => {
     }];
 
     expect(previousSetLabel(history, "bench-press", 0)).toBe("185 × 5");
+  });
+
+  it("never copies unfinished historical sets and falls back to older completed sessions", () => {
+    const workout = (id: string, sets: GymSet[]): GymWorkoutLog => ({
+      id, name: "Push", startedAt: "2026-10-01T18:00:00.000Z",
+      endedAt: "2026-10-01T19:00:00.000Z", restSeconds: 90, notes: "",
+      exercises: [{ id: `${id}-exercise`, exerciseId: "bench-press", name: "Bench Press", notes: "", sets }],
+    });
+    const history = [
+      workout("newest", [set({ id: "unfinished", weight: 225, reps: 3 })]),
+      workout("middle", [set({ id: "complete", weight: 185, reps: 5, completed: true }), set({ id: "draft", weight: 205, reps: 2 })]),
+      workout("oldest", [set({ id: "older", weight: 135, reps: 8, completed: true })]),
+    ];
+    expect(previousSet(history, "bench-press", 0)?.id).toBe("complete");
+    expect(previousSet(history, "bench-press", 1)?.id).toBe("complete");
+    expect(previousSetLabel(history, "bench-press", 1)).toBe("185 × 5");
+    expect(previousSet([history[0]], "bench-press", 0)).toBeUndefined();
+    expect(previousSet(history, "squat", 0)).toBeUndefined();
+  });
+
+  it("copies only completed cardio intervals when using Previous", () => {
+    const completed = set({ id: "cardio-complete", weight: null, reps: null, completed: true,
+      cardio: { durationSeconds: 75, distanceKm: 0.2, calories: 15 } });
+    const draft = set({ id: "cardio-draft", weight: null, reps: null,
+      cardio: { durationSeconds: 120, distanceKm: 0.4 } });
+    const history: GymWorkoutLog[] = [{ id: "cardio-log", name: "Cardio", startedAt: "2026-10-01T18:00:00.000Z",
+      endedAt: "2026-10-01T19:00:00.000Z", restSeconds: 90, notes: "",
+      exercises: [{ id: "cardio-exercise", exerciseId: "treadmill", name: "Treadmill", notes: "", sets: [completed, draft] }] }];
+    expect(previousSet(history, "treadmill", 1)?.cardio?.durationSeconds).toBe(75);
+    expect(previousSet(history, "treadmill", 0)?.cardio?.calories).toBe(15);
+  });
+
+  it("converts an unfinished bodyweight entry along with its unit", () => {
+    expect(convertBodyweightDraft("170", "lb", "kg")).toBe("77.1");
+    expect(convertBodyweightDraft("77.1", "kg", "lb")).toBe("170");
+    expect(convertBodyweightDraft("", "lb", "kg")).toBe("");
+    expect(convertBodyweightDraft("  ", "lb", "kg")).toBe("  ");
+    expect(convertBodyweightDraft("invalid", "lb", "kg")).toBe("invalid");
+    expect(convertBodyweightDraft("170", "lb", "lb")).toBe("170");
+  });
+
+  it("shows short cardio durations without rounding them to zero minutes", () => {
+    expect(cardioDurationLabel(30)).toBe("30 sec");
+    expect(cardioDurationLabel(75)).toBe("1 min 15 sec");
+    expect(cardioDurationLabel(600)).toBe("10 min");
   });
 });

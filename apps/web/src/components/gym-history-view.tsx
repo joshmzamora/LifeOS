@@ -11,7 +11,7 @@ import {
   type GymState,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
-import { numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
+import { cardioDurationLabel, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHistoryViewProps {
@@ -221,10 +221,13 @@ export function GymHistoryView({
                     </form>
                   ) : (
                     <>
+                      {Boolean(workout.notes.trim()) && <p className="gym-history-saved-note"><strong>Workout note:</strong> {workout.notes}</p>}
                       {workout.exercises.map((exercise) => (
                         <div key={exercise.id}><strong>{exercise.name}</strong><span>{exercise.sets.filter((set) => set.completed).map((set) => set.cardio?.durationSeconds
-                          ? `${Math.round(set.cardio.durationSeconds / 60)} min${set.cardio.distanceKm ? ` · ${set.cardio.distanceKm} km` : ""}`
-                          : `${setType(set) === "warmup" ? "W " : ""}${set.weight ?? 0} × ${set.reps ?? 0}`).join(" · ") || "—"}</span></div>
+                          ? `${cardioDurationLabel(set.cardio.durationSeconds)}${set.cardio.distanceKm ? ` · ${set.cardio.distanceKm} km` : ""}`
+                          : `${setType(set) === "warmup" ? "W " : ""}${set.weight ?? 0} × ${set.reps ?? 0}`).join(" · ") || "—"}</span>
+                          {Boolean(exercise.notes.trim()) && <p className="gym-history-saved-note"><strong>Note:</strong> {exercise.notes}</p>}
+                        </div>
                       ))}
                       <div className={styles.historyActions}>
                         <button type="button" onClick={() => onRepeatWorkout(workout)}><RotateCcw size={15} aria-hidden="true" />Repeat</button>
