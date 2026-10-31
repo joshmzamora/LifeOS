@@ -984,6 +984,31 @@ body .workspace .simple-todo-view_view {
   padding: 9px 11px;
 }
 
+.upcoming-calendar-view_message[data-upcoming-availability-error="true"] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.upcoming-calendar-view_message[data-upcoming-availability-error="true"] button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upcoming-calendar-view_message[data-upcoming-availability-error="true"] button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .upcoming-calendar-view_loadingState,
 .upcoming-calendar-view_emptyState {
   margin-top: 10px;

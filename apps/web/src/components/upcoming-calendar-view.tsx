@@ -1,5 +1,5 @@
 "use client";
-import type { Event as LifeOSEvent } from "@lifeos/core";
+import type { Event as LifeOSEvent, Task, WorkSession } from "@lifeos/core";
 import {
   CalendarDays,
   Check,
@@ -37,6 +37,8 @@ interface UpcomingCalendarViewProps {
   anchorDate: Date;
   weekStartsOn: 0 | 1;
   calendarEvents: LifeOSEvent[];
+  workSessions: WorkSession[];
+  tasks: Task[];
   onChangeAnchor(date: Date): void;
   onAddEvent(event: UtdEventCandidate): Promise<void>;
 }
@@ -45,6 +47,8 @@ export function UpcomingCalendarView({
   anchorDate,
   weekStartsOn,
   calendarEvents,
+  workSessions,
+  tasks,
   onChangeAnchor,
   onAddEvent,
 }: UpcomingCalendarViewProps) {
@@ -68,6 +72,8 @@ export function UpcomingCalendarView({
     availabilityLoading,
     weekAvailabilityLoading,
     weekAvailabilityResolved,
+    weekAvailabilityError,
+    retryWeekAvailability,
     loading,
     refreshing,
     message,
@@ -77,6 +83,8 @@ export function UpcomingCalendarView({
     anchorDate,
     weekStartsOn,
     calendarEvents,
+    workSessions,
+    tasks,
     selected,
   });
   useEffect(() => {
@@ -188,18 +196,18 @@ export function UpcomingCalendarView({
       </nav>
 
       <section className={styles.commandBar} aria-label="Upcoming search and filters">
-        <label className={styles.searchBox}>
+        <div className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
           <input aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events" />
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
-        </label>
+        </div>
         <button
           type="button"
           className={styles.freeToggle}
           data-active={freeOnly}
           aria-pressed={freeOnly}
-          disabled={weekAvailabilityLoading && !weekAvailabilityResolved}
-          aria-label={weekAvailabilityLoading && !weekAvailabilityResolved ? "Checking schedule" : `Free only: ${freeOnly ? "on" : "off"}`}
+          disabled={!weekAvailabilityResolved && !freeOnly}
+          aria-label={!weekAvailabilityResolved && !freeOnly ? "Schedule availability not yet confirmed" : `Free only: ${freeOnly ? "on" : "off"}`}
           onClick={() => setFreeOnly((current) => !current)}
         >
           <Check size={14} />
@@ -229,6 +237,15 @@ export function UpcomingCalendarView({
       )}
 
       {message && <p className={styles.message} role="status">{message}</p>}
+      {weekAvailabilityError && (
+        <div className={styles.message} role="alert" data-upcoming-availability-error="true">
+          <span>Schedule availability could not be checked.{freeOnly ? " Free only is paused, so all events are shown until availability is confirmed." : ""}</span>
+          <button type="button" onClick={retryWeekAvailability}>Retry availability</button>
+        </div>
+      )}
+      {freeOnly && !weekAvailabilityResolved && !weekAvailabilityError && (
+        <p className={styles.message} role="status">Checking schedule availability. Showing all events until availability is confirmed.</p>
+      )}
 
       {loading && !response ? (
         <div className={styles.loadingState}>Loading Upcoming…</div>
@@ -237,6 +254,7 @@ export function UpcomingCalendarView({
           recommendations={recommendations}
           nextEvents={nextEvents}
           weekAvailabilityResolved={weekAvailabilityResolved}
+          weekAvailabilityError={weekAvailabilityError}
           freeCount={freeCount}
           conflictCount={conflictCount}
           calendarEvents={calendarEvents}
@@ -271,7 +289,7 @@ export function UpcomingCalendarView({
         />
       )}
 
-      {!loading && filtered.length === 0 && <div className={styles.emptyState}>No Upcoming events match these filters this week.</div>}
+      {!loading && filtered.length === 0 && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError) && <div className={styles.emptyState}>No Upcoming events match these filters this week.</div>}
 
       {daySheetIndex !== null && daySheetDate && (
         <UpcomingDaySheet

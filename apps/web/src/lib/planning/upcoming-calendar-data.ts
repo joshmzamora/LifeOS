@@ -118,6 +118,7 @@ export function buildUpcomingWeekModel({
   const filtered = weekEvents
     .filter((event) => upcomingFilterMatches(event, filter))
     .filter((event) => !hideAdded || !addedEventIds.has(event.externalId))
+    // Until the week is verified, retain visible events instead of showing an unexplained empty calendar.
     .filter((event) => !freeOnly || !weekAvailabilityResolved || availabilityById[event.externalId]?.free === true)
     .filter((event) => (
       !normalizedQuery

@@ -47,6 +47,7 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 - Phone browser and installed PWA use the same 44px interaction floor for Upcoming tabs, week navigation, search clearing and filter controls; standalone-only CSS is reserved for material/safe-area differences.
 - Upcoming search has a persistent accessible name; Free only and category filters expose their selected state, and the Filters disclosure exposes its expanded state to screen readers without altering its appearance.
+- Upcoming schedule-fit checks distinguish loading from failure, offer a visible 44px retry in For You, Week, and Agenda even on phones, and never label unknown availability as free. Free only applies only after verified results; while checking or unavailable, events remain visible with an explanation that the filter is temporarily paused and can still be switched off. The search clear button is a separate accessible control rather than nested inside its input label.
 - Deterministic scheduling; event/task detail changes must respect validation and proposal/apply flow where used.
 - Avoid restoring retired Today, Plan Day, alternate Calendar UIs, Inbox or a hidden DOM relay.
 - Calendar retains week/date state and supports direct event creation; Upcoming is discovery, not automatic calendar mutation. Adding an external event requires user action.

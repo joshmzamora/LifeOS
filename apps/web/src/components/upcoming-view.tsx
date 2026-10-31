@@ -1,6 +1,6 @@
 "use client";
 
-import type { Event as LifeOSEvent } from "@lifeos/core";
+import type { Event as LifeOSEvent, Task, WorkSession } from "@lifeos/core";
 import { useEffect } from "react";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { UpcomingCalendarView } from "./upcoming-calendar-view";
@@ -10,10 +10,12 @@ interface UpcomingViewProps {
   weekStartsOn: 0 | 1;
   onChangeAnchor(date: Date): void;
   calendarEvents: LifeOSEvent[];
+  workSessions: WorkSession[];
+  tasks: Task[];
   onAddEvent(event: UtdEventCandidate): Promise<void>;
 }
 
-export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calendarEvents, onAddEvent }: UpcomingViewProps) {
+export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calendarEvents, workSessions, tasks, onAddEvent }: UpcomingViewProps) {
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -36,6 +38,8 @@ export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calenda
       weekStartsOn={weekStartsOn}
       onChangeAnchor={onChangeAnchor}
       calendarEvents={calendarEvents}
+      workSessions={workSessions}
+      tasks={tasks}
       onAddEvent={onAddEvent}
     />
   );

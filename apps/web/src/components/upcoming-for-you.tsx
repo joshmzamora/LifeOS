@@ -17,6 +17,7 @@ interface UpcomingForYouProps extends UpcomingModeSharedProps {
   recommendations: UtdEventCandidate[];
   nextEvents: UtdEventCandidate[];
   weekAvailabilityResolved: boolean;
+  weekAvailabilityError: boolean;
   freeCount: number;
   conflictCount: number;
   onOpenAgenda(): void;
@@ -26,6 +27,7 @@ export function UpcomingForYou({
   recommendations,
   nextEvents,
   weekAvailabilityResolved,
+  weekAvailabilityError,
   freeCount,
   conflictCount,
   calendarEvents,
@@ -44,7 +46,9 @@ export function UpcomingForYou({
             <span><strong>{freeCount}</strong> fit your schedule</span>
             <span><strong>{conflictCount}</strong> conflicts</span>
           </>
-        ) : <span>Checking schedule fit…</span>}
+        ) : weekAvailabilityError ? (
+          <span>Schedule fit unavailable</span>
+        ) : <span role="status">Checking schedule fit…</span>}
       </section>
 
       <section className={styles.recommendationSection}>

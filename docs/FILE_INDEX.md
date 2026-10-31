@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 447 files in 40 sections (including this index).
+**Coverage:** 448 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -191,6 +191,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/tracker-study-panel.tsx` — UI module: tracker study panel; style in app/lifeos.css.
 - `apps/web/src/components/unified-lifeos-shell.test.ts` — Regression tests for unified lifeos shell.
 - `apps/web/src/components/upcoming-agenda.tsx` — UI module: upcoming agenda; style in app/lifeos.css.
+- `apps/web/src/components/upcoming-availability-recovery.test.tsx` — Upcoming Calendar UI regression test for visible retry recovery across For You, Week, and Agenda, including the mobile-hidden summary boundary.
 - `apps/web/src/components/upcoming-calendar-mode-types.ts` — UI module: upcoming calendar mode types; style in app/lifeos.css.
 - `apps/web/src/components/upcoming-calendar-sheets.tsx` — UI module: upcoming calendar sheets; style in app/lifeos.css.
 - `apps/web/src/components/upcoming-calendar-view.tsx` — UI module: upcoming calendar view; style in app/lifeos.css.

@@ -84,6 +84,21 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("aria-pressed={filter === option.id}");
   });
 
+  it("keeps availability recovery visible on mobile in every Upcoming mode", () => {
+    const calendar = read("./upcoming-calendar-view.tsx");
+    const forYou = read("./upcoming-for-you.tsx");
+    const productCss = read("../app/lifeos.css");
+
+    // The mobile layout deliberately hides the For You summary, not the shared error banner.
+    expect(productCss).toContain('[data-upcoming-view="true"] .upcoming-calendar-view_summaryStrip { display: none; }');
+    expect(calendar).toContain('data-upcoming-availability-error="true"');
+    expect(calendar).toContain('weekAvailabilityError && (');
+    expect(calendar).not.toContain('weekAvailabilityError && displayMode !== "for-you"');
+    expect(forYou).not.toContain("onRetryAvailability");
+    expect(productCss).toContain('.upcoming-calendar-view_message[data-upcoming-availability-error="true"] button {\n  min-width: 44px;\n  min-height: 44px;');
+    expect(calendar).toContain("Free only is paused, so all events are shown until availability is confirmed.");
+  });
+
   it("supports slash-to-search without cluttering the visible toolbar", () => {
     const view = read("./upcoming-view.tsx");
 
