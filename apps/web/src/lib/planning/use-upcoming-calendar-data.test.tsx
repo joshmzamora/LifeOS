@@ -35,9 +35,9 @@ let root: Root;
 let host: HTMLDivElement;
 let snapshot: Snapshot;
 
-function Harness() {
+function Harness({ currentAnchor = anchorDate }: { currentAnchor?: Date }) {
   const value = useUpcomingCalendarData({
-    anchorDate,
+    anchorDate: currentAnchor,
     weekStartsOn: 1,
     calendarEvents,
     selected: null,
@@ -85,6 +85,47 @@ async function mount() {
 }
 
 describe("Upcoming discovery request safety", () => {
+  it("restores cached availability after navigating through an empty week", async () => {
+    const firstWeekEvent = {
+      ...feed("first-week").events[0],
+      start: "2026-10-29T15:00:00.000Z",
+      end: "2026-10-29T16:00:00.000Z",
+    };
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ events: [firstWeekEvent] } as never);
+    const availabilityRequests: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url, options?: RequestInit) => {
+      if (url === "/api/calendar/availability") {
+        const body = JSON.parse(String(options?.body)) as {
+          ranges: Array<{ id: string; start: string; end: string }>;
+        };
+        availabilityRequests.push(...body.ranges.map((range) => range.id));
+        return {
+          ok: true,
+          json: async () => ({
+            results: body.ranges.map((range) => ({ ...range, free: true, conflicts: [] })),
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({ events: [] }) };
+    }));
+    await mount();
+    await act(async () => { await snapshot.load(true); await Promise.resolve(); });
+    expect(snapshot.availabilityById["first-week"]?.free).toBe(true);
+
+    await act(async () => {
+      root.render(createElement(Harness, { currentAnchor: new Date(2026, 10, 5, 12) }));
+      await Promise.resolve();
+    });
+    expect(snapshot.availabilityById).toEqual({});
+
+    await act(async () => {
+      root.render(createElement(Harness, { currentAnchor: anchorDate }));
+      await Promise.resolve();
+    });
+    expect(snapshot.availabilityById["first-week"]?.free).toBe(true);
+    expect(availabilityRequests).toEqual(["first-week"]);
+  });
+
   it("ignores stale results and completion from an older load", async () => {
     const older = deferred<Feed>();
     const newer = deferred<Feed>();
