@@ -47,6 +47,7 @@ import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
 import { GymExercisePicker } from "@/components/gym-overlays";
 import {
+  convertBodyweightDraft,
   convertExercise,
   convertSetUnit,
   convertWorkoutLogUnit,
@@ -203,6 +204,8 @@ export function GymSurface({
   };
 
   const switchUnit = (nextUnit: GymUnit) => {
+    if (state.unit === nextUnit) return;
+    setBodyweightInput((draft) => convertBodyweightDraft(draft, state.unit, nextUnit));
     setState((current) => {
       if (current.unit === nextUnit) return current;
       const factor = current.unit === "lb" ? 0.45359237 : 2.2046226218;
@@ -452,7 +455,7 @@ export function GymSurface({
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
     if (!previous) return;
     updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps, cardio: previous.cardio ? { ...previous.cardio } : undefined });
-    window.setTimeout(() => inputRefs.current[`${setId}-reps`]?.focus(), 0);
+    window.setTimeout(() => inputRefs.current[`${setId}-${previous.cardio ? "duration" : "reps"}`]?.focus(), 0);
     playHaptic("selection");
   };
 

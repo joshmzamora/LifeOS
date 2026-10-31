@@ -2920,6 +2920,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_historyDetails > div:not(.gym-surface_historyActions) { min-height: 46px; display: grid; gap: 3px; padding: 7px 9px; border-radius: 11px; background: var(--surface); }
 .gym-surface_historyDetails > div > strong { font-size: 12px; }
 .gym-surface_historyDetails > div > span { overflow: hidden; color: rgba(60,60,67,.56); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_historyDetails .gym-history-saved-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .gym-surface_unitSwitch { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(118,118,128,.08); }
 .gym-surface_unitSwitch button { min-width: 37px; min-height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 12px; font-weight: 720; }

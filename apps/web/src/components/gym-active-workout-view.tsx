@@ -52,7 +52,7 @@ interface GymActiveWorkoutViewProps {
   onPointerFinish(event: ReactPointerEvent<HTMLDivElement>): void;
   onCycleSetType(exerciseId: string, setId: string): void;
   onFillPrevious(exerciseId: string, setId: string, setIndex: number): void;
-  onRegisterInput(setId: string, field: "weight" | "reps", node: HTMLInputElement | null): void;
+  onRegisterInput(setId: string, field: "weight" | "reps" | "duration", node: HTMLInputElement | null): void;
   onFocusSet(exerciseId: string, setId: string, setIndex: number): void;
   onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
   onInputKey(event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps", lastSet: boolean): void;

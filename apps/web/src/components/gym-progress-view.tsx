@@ -99,7 +99,7 @@ export function GymProgressView({
       </section>
 
       <section className={styles.nativeSection}>
-        <div className={styles.sectionTitle}><strong>Bodyweight</strong><div className={styles.unitSwitch}><button type="button" data-active={state.unit === "lb"} onClick={() => onSwitchUnit("lb")}>lb</button><button type="button" data-active={state.unit === "kg"} onClick={() => onSwitchUnit("kg")}>kg</button></div></div>
+        <div className={styles.sectionTitle}><strong>Bodyweight</strong><div className={styles.unitSwitch}><button type="button" data-active={state.unit === "lb"} aria-pressed={state.unit === "lb"} onClick={() => onSwitchUnit("lb")}>lb</button><button type="button" data-active={state.unit === "kg"} aria-pressed={state.unit === "kg"} onClick={() => onSwitchUnit("kg")}>kg</button></div></div>
         <div className={styles.weightEntry}><input inputMode="decimal" value={bodyweightInput} placeholder={`Weight (${state.unit})`} aria-label={`Weight in ${state.unit}`} onChange={(event) => onBodyweightInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onAddBodyweight(); }} /><button type="button" onClick={onAddBodyweight}>Log</button></div>
         {latestWeights.length > 0 && (
           <div className={styles.weightChart} aria-label="Bodyweight trend">

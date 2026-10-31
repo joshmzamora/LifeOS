@@ -1,30 +1,32 @@
 // @vitest-environment jsdom
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { GymState, GymWorkoutLog } from "@/lib/gym/gym-model";
 import { GymHistoryView } from "./gym-history-view";
+import { GymActiveExerciseCard } from "./gym-active-exercise-card";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-function mountHistory(cardioCompleted = true) {
+function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds = 600) {
   const workout: GymWorkoutLog = {
     id: "workout-1",
     name: "Push",
     startedAt: "2026-10-20T15:00:00Z",
     endedAt: "2026-10-20T16:00:00Z",
     restSeconds: 90,
-    notes: "",
+    notes: withNotes ? "Keep the session controlled" : "",
     exercises: [
       {
-        id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: "",
+        id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: withNotes ? "Pause at the bottom" : "",
         sets: [{ id: "set-1", weight: 135, reps: 8, rpe: null, completed: true }],
       },
       {
         id: "exercise-2", exerciseId: "run", name: "Run", notes: "",
         sets: [{
           id: "set-2", weight: null, reps: null, rpe: null, completed: cardioCompleted,
-          cardio: { durationSeconds: 600, distanceKm: 1.5, inclinePercent: 2, calories: 90 },
+          cardio: { durationSeconds: cardioSeconds, distanceKm: 1.5, inclinePercent: 2, calories: 90 },
         }],
       },
     ],
@@ -77,6 +79,18 @@ function mountHistory(cardioCompleted = true) {
 }
 
 describe("Gym History mobile number editing", () => {
+  it("shows saved workout and exercise notes and precise cardio intervals when expanded", () => {
+    const view = mountHistory(true, true, 75);
+    try {
+      const summary = view.host.querySelector<HTMLButtonElement>('[aria-expanded="false"]');
+      expect(summary).not.toBeNull();
+      act(() => summary?.click());
+      expect(view.host.textContent).toContain("Keep the session controlled");
+      expect(view.host.textContent).toContain("Pause at the bottom");
+      expect(view.host.textContent).toContain("1 min 15 sec");
+    } finally { view.cleanup(); }
+  });
+
   it("keeps fractional weights editable and does not save when the keyboard Done key is pressed", () => {
     const view = mountHistory();
     try {
@@ -154,5 +168,36 @@ describe("Gym History mobile number editing", () => {
       expect(view.onUpdateHistory).not.toHaveBeenCalled();
       expect(view.host.querySelector('[role="alert"]')?.textContent).toContain("Completed sets need");
     } finally { view.cleanup(); }
+  });
+});
+
+describe("Gym active cardio copy controls", () => {
+  it("disables unavailable Previous and labels each interval while preserving seconds", () => {
+    const exercise = {
+      id: "exercise-1", exerciseId: "treadmill", name: "Treadmill", notes: "",
+      sets: [
+        { id: "set-1", weight: null, reps: null, rpe: null, completed: false,
+          cardio: { durationSeconds: 75, distanceKm: 0.2 } },
+        { id: "set-2", weight: null, reps: null, rpe: null, completed: false,
+          cardio: { durationSeconds: 30, distanceKm: 0.1 } },
+      ],
+    };
+    const html = renderToStaticMarkup(createElement(GymActiveExerciseCard, {
+      exercise, exerciseIndex: 0, groupLabel: null, muscleLabel: "Cardio", unit: "lb",
+      history: [], isCardio: true, swipeOffsets: {}, focusedSetId: null, weightStep: 5,
+      onOpenActions: vi.fn(), onPointerDown: vi.fn(), onPointerMove: vi.fn(), onPointerFinish: vi.fn(),
+      onCycleSetType: vi.fn(), onFillPrevious: vi.fn(), onRegisterInput: vi.fn(), onFocusSet: vi.fn(),
+      onUpdateSet: vi.fn(), onInputKey: vi.fn(), onCompleteSet: vi.fn(), onAdjustWeight: vi.fn(),
+      onOpenPlate: vi.fn(), onAddSet: vi.fn(), onNotesChange: vi.fn(),
+    }));
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    const previous = host.querySelectorAll<HTMLButtonElement>(".gym-cardio-previous");
+    expect(previous).toHaveLength(2);
+    expect([...previous].every((button) => button.disabled)).toBe(true);
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 1 duration in minutes"]')?.value).toBe("1.25");
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 incline percentage"]')).not.toBeNull();
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 calories"]')).not.toBeNull();
+    expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Notes for Treadmill"]')).not.toBeNull();
   });
 });
