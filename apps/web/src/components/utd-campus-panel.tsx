@@ -38,39 +38,61 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
   const [loading, setLoading] = useState(() => part === "dining" ? !initialDining : !initialCampus && (part === "gym" || !initialDining));
   const [error, setError] = useState("");
   const initialLoadIsQuiet = useRef(Boolean(part === "dining" ? initialDining : initialCampus && (part === "gym" || initialDining)));
+  const latestRequest = useRef(0);
+  const requestPending = useRef(false);
 
   const loadCampus = useCallback(async (quiet = false, force = quiet) => {
+    // Focus, visibility and polling can fire together. In particular, a quiet
+    // cache hit must not supersede a still-pending explicit network retry.
+    if (quiet && requestPending.current) return;
+    const request = ++latestRequest.current;
+    requestPending.current = true;
+    const isLatest = () => latestRequest.current === request;
     if (!quiet) setLoading(true);
-    setError("");
+    // Dining's menu is independent of Gym/Hours status failures.
+    if (!quiet || part === "dining") setError("");
     try {
       const tasks: Array<Promise<unknown>> = part === "dining" ? [] : [
         fetchClientViewSnapshot<CampusStatusResponse>(
           CAMPUS_STATUS_CACHE.key,
           CAMPUS_STATUS_CACHE.url,
           { ...CAMPUS_STATUS_CACHE, force },
-        ).then(setCampus),
+        ).then((value) => { if (isLatest()) setCampus(value); }),
       ];
       if (part !== "gym") {
         tasks.push(fetchClientViewSnapshot<DiningResponse>(
           DINING_STATUS_CACHE.key,
           DINING_STATUS_CACHE.url,
           { ...DINING_STATUS_CACHE, force },
-        ).then(setDining));
+        ).then((value) => { if (isLatest()) setDining(value); }));
       }
       const results = await Promise.allSettled(tasks);
-      if (results.every((result) => result.status === "rejected")) throw new Error("Live UTD status could not be loaded.");
+      if (!isLatest() || part === "dining") return;
+      const failed = results.filter((result) => result.status === "rejected").length;
+      setError(failed === 0 ? "" : failed === results.length
+        ? "Live UTD status could not be loaded."
+        : "Some live UTD status could not be loaded.");
     } catch (loadError) {
       // The food menu is independent of the hours feed. Don't obscure saved
       // dishes with a status-service error.
-      if (!quiet && part !== "dining") setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
+      if (isLatest() && part !== "dining") setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
     } finally {
-      setLoading(false);
+      // A stale refresh must not dismiss the loading state of a newer request.
+      if (isLatest()) {
+        requestPending.current = false;
+        setLoading(false);
+      }
     }
   }, [part]);
 
   useEffect(() => {
     const loadTimer = window.setTimeout(() => void loadCampus(initialLoadIsQuiet.current, false), 0);
-    return () => window.clearTimeout(loadTimer);
+    return () => {
+      window.clearTimeout(loadTimer);
+      // Also invalidate requests when switching sections or unmounting.
+      latestRequest.current += 1;
+      requestPending.current = false;
+    };
   }, [loadCampus]);
 
   useEffect(() => {
@@ -106,7 +128,7 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
   return (
     <div className="utd-campus-shell" data-active-view={part} data-embedded="true">
       <section className="utd-campus-main" aria-label="UTD campus details">
-        {error && <div className="utd-campus-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus()}>Try again</button></div>}
+        {part !== "dining" && error && <div className="utd-campus-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus(false, true)}>Try again</button></div>}
         <section className="utd-campus-content" aria-live="polite">
           {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
           {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}
