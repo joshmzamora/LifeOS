@@ -114,7 +114,8 @@ describe("instant navigation and compact shared layout", () => {
     expect(dataHook).toContain("Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS");
     expect(dataHook).toContain("resolved?.key === requestKey");
     expect(dataHook).toContain("resolved.calendarEvents === calendarEvents");
-    expect(dataHook).toContain("resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now() }");
+    expect(dataHook).toContain("resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now(), results: next }");
+    expect(dataHook).toContain("setAvailabilityById(resolved.results)");
     expect(dataHook).toContain("if (force) setRefreshing(true)");
   });
 
