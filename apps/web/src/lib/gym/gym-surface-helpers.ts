@@ -53,7 +53,8 @@ export function finishLog(active: ActiveGymWorkout): GymWorkoutLog {
 }
 
 export function previousRoutineLog(state: GymState, routineId: string): GymWorkoutLog | undefined {
-  return state.history.find((workout) => workout.routineId === routineId);
+  return state.history.find((workout) => workout.routineId === routineId
+    && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed)));
 }
 
 function convertNumber(value: number | null, factor: number): number | null {

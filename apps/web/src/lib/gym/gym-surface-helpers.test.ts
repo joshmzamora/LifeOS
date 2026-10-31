@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { GymSet, GymWorkoutLog } from "@/lib/gym/gym-model";
+import { defaultGymStateForProfile, type GymSet, type GymWorkoutLog } from "@/lib/gym/gym-model";
 import {
   cardioDurationLabel,
   convertBodyweightDraft,
   convertSetUnit,
   convertWorkoutLogUnit,
   plateBreakdown,
+  previousRoutineLog,
   previousSet,
   previousSetLabel,
   setBadge,
@@ -114,6 +115,20 @@ describe("Gym surface helpers", () => {
     expect(previousSetLabel(history, "bench-press", 1)).toBe("185 × 5");
     expect(previousSet([history[0]], "bench-press", 0)).toBeUndefined();
     expect(previousSet(history, "squat", 0)).toBeUndefined();
+  });
+
+  it("skips routine sessions with no completed sets", () => {
+    const state = defaultGymStateForProfile("josh");
+    const routineId = state.routines[0].id;
+    const workout = (id: string, completed: boolean): GymWorkoutLog => ({
+      id, routineId, name: "Upper A", startedAt: "2026-10-01T18:00:00.000Z",
+      endedAt: "2026-10-01T19:00:00.000Z", restSeconds: 90, notes: "",
+      exercises: [{ id: `${id}-exercise`, exerciseId: "bench-press", name: "Bench Press", notes: "",
+        sets: [set({ completed })] }],
+    });
+    state.history = [workout("unfinished", false), workout("completed", true)];
+    expect(previousRoutineLog(state, routineId)?.id).toBe("completed");
+    expect(previousRoutineLog({ ...state, history: [state.history[0]] }, routineId)).toBeUndefined();
   });
 
   it("copies only completed cardio intervals when using Previous", () => {

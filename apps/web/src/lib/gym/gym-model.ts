@@ -482,10 +482,9 @@ export function isCardioExerciseDefinition(exercise: GymExerciseDefinition): boo
 }
 
 export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
-  // Reuse the most recent logged working-set structure so a routine does not
+  // Reuse the most recent completed set structure so a routine does not
   // ask users to tap "Add set" repeatedly every time they train.
-  const completedSets = previous?.sets.filter((set) => set.completed) ?? [];
-  const sourceSets = completedSets.length ? completedSets.slice(0, 12) : previous?.sets.slice(0, 12) ?? [];
+  const sourceSets = previous?.sets.filter((set) => set.completed).slice(0, 12) ?? [];
   const sets = sourceSets.length
     ? sourceSets.map((set) => ({
       ...blankSet(),
@@ -510,18 +509,26 @@ export function createWorkoutFromRoutine(
   previousLog?: GymWorkoutLog,
 ): ActiveGymWorkout {
   const library = allGymExercises(state);
+  // A recent routine may be only partly logged. Find a completed performance
+  // separately for each exercise, including older sessions when necessary.
+  const routineHistory = [
+    ...(previousLog ? [previousLog] : []),
+    ...state.history.filter((log) => log.routineId === routine.id && log.id !== previousLog?.id),
+  ];
   const exercises = routine.exerciseIds
     .map((id) => library.find((exercise) => exercise.id === id))
     .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise))
     .map((exercise) => {
-      const previous = previousLog?.exercises.find((item) => item.exerciseId === exercise.id);
-      const created = createWorkoutExercise(exercise, previous);
       const target = routine.targets?.[exercise.id];
+      const previous = routineHistory
+        .map((log) => log.exercises.find((item) => item.exerciseId === exercise.id))
+        .find((item) => item?.sets.some((set) => set.completed && (!target || !set.type || set.type === "working")));
+      const created = createWorkoutExercise(exercise, previous);
       if (!target) return created;
       const count = Math.max(1, Math.min(12, target.sets));
       // Prescriptions count working sets, not previous warmups/drop sets.
       // Keep only previous working-set performance as optional suggestions.
-      const previousWorking = previous?.sets.filter((set) => !set.type || set.type === "working") ?? [];
+      const previousWorking = previous?.sets.filter((set) => set.completed && (!set.type || set.type === "working")) ?? [];
       const sets = Array.from({ length: count }, (_, index) =>
         createGymSet(previousWorking[index] ?? previousWorking[previousWorking.length - 1]));
       return {
@@ -693,7 +700,7 @@ export function exerciseStrengthTrend(
 
 export function latestExercisePerformance(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise | undefined {
   for (const workout of history) {
-    const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
+    const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId && item.sets.some((set) => set.completed));
     if (exercise) return exercise;
   }
   return undefined;

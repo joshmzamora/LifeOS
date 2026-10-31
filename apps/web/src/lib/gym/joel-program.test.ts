@@ -4,7 +4,9 @@ import {
   JOEL_PROGRAM,
   copyGymRoutines,
   createWorkoutFromRoutine,
+  createWorkoutExercise,
   defaultGymStateForProfile,
+  latestExercisePerformance,
   loadGymState,
 } from "./gym-model";
 
@@ -82,6 +84,60 @@ describe("Joel's shareable Push/Pull/Legs program", () => {
     expect(resumed.exercises[0].sets.map((set) => set.weight)).toEqual([135, 135, 135]);
     expect(resumed.exercises[0].targetReps).toEqual({ min: 5, max: 7 });
     expect(resumed.exercises[0].sets.every((set) => !set.completed)).toBe(true);
+  });
+
+  it("prefills each prescribed exercise from its latest completed working sets, not unfinished drafts", () => {
+    const state = defaultGymStateForProfile("joel");
+    const older = createWorkoutFromRoutine(JOEL_PROGRAM[0], state);
+    older.exercises[0].sets[0] = { ...older.exercises[0].sets[0], weight: 135, reps: 6, completed: true };
+    older.exercises[1].sets[0] = { ...older.exercises[1].sets[0], weight: 55, reps: 8, completed: true };
+    const newest = createWorkoutFromRoutine(JOEL_PROGRAM[0], state);
+    newest.exercises[0].sets[0] = { ...newest.exercises[0].sets[0], weight: 185, reps: 5, completed: true };
+    newest.exercises[0].sets[1] = { ...newest.exercises[0].sets[1], weight: 225, reps: 2, completed: false };
+    newest.exercises[1].sets[0] = { ...newest.exercises[1].sets[0], weight: 70, reps: 5, completed: false };
+    newest.exercises[1].sets[1] = { ...newest.exercises[1].sets[1], type: "warmup", weight: 25, reps: 12, completed: true };
+    state.history = [
+      { ...newest, endedAt: "2026-10-31T12:00:00.000Z" },
+      { ...older, endedAt: "2026-10-30T12:00:00.000Z" },
+    ];
+
+    const next = createWorkoutFromRoutine(JOEL_PROGRAM[0], state, state.history[0]);
+    expect(next.exercises[0].sets.map((set) => set.weight)).toEqual([185, 185, 185]);
+    expect(next.exercises[1].sets.map((set) => set.weight)).toEqual([55, 55, 55]);
+    expect(next.exercises[0].sets.every((set) => !set.completed)).toBe(true);
+    expect(next.exercises[1].targetReps).toEqual({ min: 6, max: 8 });
+  });
+
+  it("does not prefill unfinished measurements when no completed performance exists", () => {
+    const state = defaultGymStateForProfile("joel");
+    const previous = createWorkoutFromRoutine(JOEL_PROGRAM[0], state);
+    previous.exercises[0].sets[0] = { ...previous.exercises[0].sets[0], weight: 315, reps: 2 };
+    const log = { ...previous, endedAt: "2026-10-31T12:00:00.000Z" };
+    state.history = [log];
+    const next = createWorkoutFromRoutine(JOEL_PROGRAM[0], state, log);
+    expect(next.exercises[0].sets).toHaveLength(3);
+    expect(next.exercises[0].sets.every((set) => set.weight === null && set.reps === null)).toBe(true);
+
+    const bench = EXERCISE_LIBRARY.find((exercise) => exercise.id === "bench-press")!;
+    expect(createWorkoutExercise(bench, previous.exercises[0]).sets).toHaveLength(1);
+    expect(createWorkoutExercise(bench, previous.exercises[0]).sets[0].weight).toBeNull();
+    expect(latestExercisePerformance(state.history, "bench-press")).toBeUndefined();
+  });
+
+  it("uses older completed exercise performance when adding an exercise to a session", () => {
+    const state = defaultGymStateForProfile("joel");
+    const previous = createWorkoutFromRoutine(JOEL_PROGRAM[0], state);
+    const older = createWorkoutFromRoutine(JOEL_PROGRAM[0], state);
+    previous.exercises[0].sets[0] = { ...previous.exercises[0].sets[0], weight: 225, reps: 3 };
+    older.exercises[0].sets[0] = { ...older.exercises[0].sets[0], weight: 155, reps: 6, completed: true };
+    state.history = [
+      { ...previous, endedAt: "2026-10-31T12:00:00.000Z" },
+      { ...older, endedAt: "2026-10-30T12:00:00.000Z" },
+    ];
+    const source = latestExercisePerformance(state.history, "bench-press");
+    expect(source?.sets[0].weight).toBe(155);
+    const next = createWorkoutExercise(EXERCISE_LIBRARY.find((item) => item.id === "bench-press")!, source);
+    expect(next.sets[0]).toMatchObject({ weight: 155, reps: 6, completed: false });
   });
 
   it("upgrades only untouched existing Joel defaults and never drops workout history", () => {

@@ -106,6 +106,21 @@ describe("Gym cardio model", () => {
     expect(next.exercises[0]?.sets[0]?.id).not.toBe(prior.exercises[0]?.sets[0]?.id);
   });
 
+  it("prefills cardio intervals from older completed sessions instead of unfinished recent intervals", () => {
+    const older = { ...workout(), id: "older", routineId: "cardio", endedAt: "2026-10-30T13:00:00.000Z" };
+    const unfinished = { ...workout(), id: "recent", routineId: "cardio", endedAt: "2026-10-31T13:00:00.000Z",
+      exercises: workout().exercises.map((exercise) => ({ ...exercise,
+        sets: exercise.sets.map((set) => ({ ...set, completed: false,
+          cardio: { ...set.cardio!, durationSeconds: 3_600 } })) })) };
+    const routine: GymRoutine = { id: "cardio", name: "Cardio", exerciseIds: ["treadmill"], restSeconds: 90 };
+    const state: GymState = { version: 1, unit: "lb", routines: [routine], customExercises: [],
+      activeWorkout: null, history: [unfinished, older], bodyweight: [], location: null };
+
+    const next = createWorkoutFromRoutine(routine, state, unfinished);
+    expect(next.exercises[0].sets.map((set) => set.cardio?.durationSeconds)).toEqual([900, 600]);
+    expect(next.exercises[0].sets.every((set) => !set.completed)).toBe(true);
+  });
+
   it("excludes cardio intervals from weighted personal-record counts", () => {
     const prior = { ...workout(), endedAt: "2026-08-18T13:00:00.000Z" };
     expect(exerciseRecords([prior])).toEqual([]);
