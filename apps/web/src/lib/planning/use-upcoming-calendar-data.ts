@@ -42,7 +42,12 @@ export function useUpcomingCalendarData({
 }: UseUpcomingCalendarDataInput) {
   const lastAutomaticLoadAt = useRef(0);
   const latestLoad = useRef(0);
-  const resolvedWeekAvailability = useRef<{ key: string; calendarEvents: LifeOSEvent[]; at: number } | null>(null);
+  const resolvedWeekAvailability = useRef<{
+    key: string;
+    calendarEvents: LifeOSEvent[];
+    at: number;
+    results: Record<string, CalendarAvailability>;
+  } | null>(null);
   const [initialResponse] = useState<UpcomingResponse | null>(() =>
     readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
     ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs));
@@ -157,7 +162,17 @@ export function useUpcomingCalendarData({
     const resolved = resolvedWeekAvailability.current;
     if (resolved?.key === requestKey
       && resolved.calendarEvents === calendarEvents
-      && Date.now() - resolved.at < RETAINED_VIEW_REFRESH_MS) return;
+      && Date.now() - resolved.at < RETAINED_VIEW_REFRESH_MS) {
+      // Restore the cached week's results after visiting an empty week.
+      // Otherwise the request is skipped while availabilityById stays empty.
+      queueMicrotask(() => {
+        if (!active) return;
+        setAvailabilityById(resolved.results);
+        setWeekAvailabilityLoading(false);
+        setWeekAvailabilityResolved(true);
+      });
+      return () => { active = false; };
+    }
 
     queueMicrotask(() => {
       if (!active) return;
@@ -197,7 +212,7 @@ export function useUpcomingCalendarData({
             next[id] = availabilityResult;
           }
         }
-        resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now() };
+        resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now(), results: next };
         setAvailabilityById(next);
         setWeekAvailabilityResolved(true);
       })
