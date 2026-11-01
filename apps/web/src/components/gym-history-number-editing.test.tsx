@@ -141,6 +141,21 @@ describe("Gym History mobile number editing", () => {
     } finally { view.cleanup(); }
   });
 
+  it("displays and saves a one-second interval without introducing fractional seconds", () => {
+    const view = mountHistory(true, false, 1);
+    try {
+      view.open();
+      const minutes = view.input("Run set 1 minutes");
+      expect(minutes.value).toBe("0.0167");
+      act(() => minutes.focus());
+      view.type(minutes, "0.0167");
+      act(() => minutes.blur());
+      view.save();
+      const saved = view.onUpdateHistory.mock.calls[0]?.[0] as GymWorkoutLog;
+      expect(saved.exercises[1].sets[0].cardio?.durationSeconds).toBe(1);
+    } finally { view.cleanup(); }
+  });
+
   it("keeps a cleared incomplete cardio duration empty instead of silently turning it into zero", () => {
     const view = mountHistory(false);
     try {
@@ -179,7 +194,7 @@ describe("Gym active cardio copy controls", () => {
         { id: "set-1", weight: null, reps: null, rpe: null, completed: false,
           cardio: { durationSeconds: 75, distanceKm: 0.2 } },
         { id: "set-2", weight: null, reps: null, rpe: null, completed: false,
-          cardio: { durationSeconds: 30, distanceKm: 0.1 } },
+          cardio: { durationSeconds: 1, distanceKm: 0.1 } },
       ],
     };
     const html = renderToStaticMarkup(createElement(GymActiveExerciseCard, {
@@ -196,6 +211,7 @@ describe("Gym active cardio copy controls", () => {
     expect(previous).toHaveLength(2);
     expect([...previous].every((button) => button.disabled)).toBe(true);
     expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 1 duration in minutes"]')?.value).toBe("1.25");
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 duration in minutes"]')?.value).toBe("0.0167");
     expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 incline percentage"]')).not.toBeNull();
     expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 calories"]')).not.toBeNull();
     expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Notes for Treadmill"]')).not.toBeNull();

@@ -8,6 +8,8 @@ import type {
   GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import {
+  cardioMinutesInputValue,
+  cardioSecondsFromMinutes,
   numberFromInput,
   previousSet,
   previousSetLabel,
@@ -166,10 +168,10 @@ export function GymActiveExerciseCard({
                     <label className="gym-cardio-field"><span>Minutes</span><GymDecimalInput
                       inputRef={(node) => onRegisterInput(set.id, "duration", node)}
                       ariaLabel={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
-                      value={cardio.durationSeconds == null ? null : Number((cardio.durationSeconds / 60).toFixed(2))}
+                      value={cardioMinutesInputValue(cardio.durationSeconds)}
                       placeholder="0"
                       onFocus={() => onFocusSet(set.id, setIndex)}
-                      onValueChange={(minutes) => updateCardio({ durationSeconds: minutes ? minutes * 60 : null })}
+                      onValueChange={(minutes) => updateCardio({ durationSeconds: cardioSecondsFromMinutes(minutes) })}
                     /></label>
                     <label className="gym-cardio-field"><span>km</span><GymDecimalInput
                       ariaLabel={`${exercise.name} interval ${setIndex + 1} distance in kilometers`}

@@ -11,7 +11,7 @@ import {
   type GymState,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
-import { cardioDurationLabel, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
+import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHistoryViewProps {
@@ -163,10 +163,10 @@ export function GymHistoryView({
                                 <>
                                   <label>Minutes{historyNumberInput(
                                     `${exercise.id}:${set.id}:minutes`,
-                                    set.cardio.durationSeconds == null ? null : set.cardio.durationSeconds / 60,
+                                     cardioMinutesInputValue(set.cardio.durationSeconds),
                                     `${exercise.name} set ${index + 1} minutes`,
                                     "decimal",
-                                    (minutes) => updateDraftCardio(exercise.id, set.id, { durationSeconds: minutes == null ? null : minutes * 60 }),
+                                     (minutes) => updateDraftCardio(exercise.id, set.id, { durationSeconds: cardioSecondsFromMinutes(minutes) }),
                                   )}</label>
                                   <label>Km{historyNumberInput(
                                     `${exercise.id}:${set.id}:distance`,
