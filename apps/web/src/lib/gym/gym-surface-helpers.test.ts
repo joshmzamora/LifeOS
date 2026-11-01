@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { defaultGymStateForProfile, type GymSet, type GymWorkoutLog } from "@/lib/gym/gym-model";
 import {
   cardioDurationLabel,
+  cardioMinutesInputValue,
+  cardioSecondsFromMinutes,
   convertBodyweightDraft,
   convertSetUnit,
   convertWorkoutLogUnit,
@@ -25,6 +27,19 @@ function set(overrides: Partial<GymSet> = {}): GymSet {
 }
 
 describe("Gym surface helpers", () => {
+  it("round-trips whole-second cardio intervals through readable minute inputs", () => {
+    expect(cardioMinutesInputValue(null)).toBeNull();
+    expect(cardioSecondsFromMinutes(null)).toBeNull();
+    expect(cardioSecondsFromMinutes(0)).toBeNull();
+    expect(cardioMinutesInputValue(1)).toBe(0.0167);
+    expect(cardioMinutesInputValue(75)).toBe(1.25);
+    expect(cardioSecondsFromMinutes(0.02)).toBeCloseTo(1.2);
+    expect(cardioSecondsFromMinutes(0.025)).toBe(1.5);
+    for (let seconds = 1; seconds <= 3_600; seconds += 1) {
+      expect(cardioSecondsFromMinutes(cardioMinutesInputValue(seconds))).toBe(seconds);
+    }
+  });
+
   it("builds an exact per-side plate breakdown", () => {
     expect(plateBreakdown(225, 45, "lb")).toEqual({
       plates: [{ weight: 45, count: 2 }],

@@ -28,6 +28,20 @@ export function cardioDurationLabel(seconds: number): string {
   return remainder ? `${minutes} min ${remainder} sec` : `${minutes} min`;
 }
 
+// Four decimal places in minutes distinguish every whole second while keeping
+// mobile inputs readable. Remove only conversion noise near whole seconds;
+// preserve intentionally entered fractional-second durations.
+export function cardioMinutesInputValue(seconds: number | null | undefined): number | null {
+  return seconds == null ? null : Number((seconds / 60).toFixed(4));
+}
+
+export function cardioSecondsFromMinutes(minutes: number | null): number | null {
+  if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return null;
+  const seconds = minutes * 60;
+  const nearestSecond = Math.round(seconds);
+  return Math.abs(seconds - nearestSecond) <= 0.0031 ? nearestSecond || null : seconds;
+}
+
 export function supersetLabel(active: ActiveGymWorkout, group: string | undefined): string | null {
   if (!group) return null;
   const groups = [...new Set(
