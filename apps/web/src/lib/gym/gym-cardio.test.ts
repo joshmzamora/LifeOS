@@ -6,6 +6,7 @@ import {
   createWorkoutFromRoutine,
   exerciseRecords,
   isCardioExerciseDefinition,
+  isCardioWorkoutExercise,
   mergeGymStates,
   workoutCardioSummary,
   workoutVolume,
@@ -60,6 +61,30 @@ describe("Gym cardio model", () => {
     expect(treadmill && isCardioExerciseDefinition(treadmill)).toBe(true);
     expect(stairs && isCardioExerciseDefinition(stairs)).toBe(true);
     expect(bench && isCardioExerciseDefinition(bench)).toBe(false);
+  });
+
+  it("keeps recovered cardio intervals editable after their custom definition disappears", () => {
+    const missingCardio = {
+      ...workout().exercises[0], exerciseId: "deleted-custom-cardio",
+      sets: [{ ...cardioSet("recovered", 75, 0.2), completed: false }],
+    };
+    const missingStrength = {
+      ...missingCardio, exerciseId: "deleted-custom-strength",
+      sets: [{ ...cardioSet("strength", 75, 0.2), cardio: undefined, reps: 8 }],
+    };
+    const bench = EXERCISE_LIBRARY.find((exercise) => exercise.id === "bench-press");
+    const treadmill = EXERCISE_LIBRARY.find((exercise) => exercise.id === "treadmill");
+
+    expect(isCardioWorkoutExercise(missingCardio)).toBe(true);
+    expect(isCardioWorkoutExercise(missingStrength)).toBe(false);
+    expect(isCardioWorkoutExercise(missingCardio, bench)).toBe(false);
+    expect(isCardioWorkoutExercise(missingStrength, treadmill)).toBe(true);
+    // Previous can restore the only cardio metrics, changing the visible/focused editor.
+    expect(isCardioWorkoutExercise({ ...missingStrength, sets: [{ ...missingStrength.sets[0],
+      cardio: cardioSet("previous", 75, 0.2).cardio }] })).toBe(true);
+    // A cleared duration still leaves the interval schema needed to render its editor.
+    expect(isCardioWorkoutExercise({ ...missingCardio, sets: [{ ...missingCardio.sets[0],
+      cardio: { durationSeconds: null, distanceKm: null } }] })).toBe(true);
   });
 
   it("summarizes completed cardio intervals separately from strength volume", () => {

@@ -481,6 +481,12 @@ export function isCardioExerciseDefinition(exercise: GymExerciseDefinition): boo
   return exercise.muscle.toLowerCase() === "cardio" || exercise.equipment.toLowerCase() === "cardio";
 }
 
+// A recovered workout can retain its sets after a custom definition is deleted.
+// Prefer the current definition when available, then the saved interval data.
+export function isCardioWorkoutExercise(exercise: GymWorkoutExercise, definition?: GymExerciseDefinition): boolean {
+  return definition ? isCardioExerciseDefinition(definition) : exercise.sets.some((set) => Boolean(set.cardio));
+}
+
 export function createWorkoutExercise(exercise: GymExerciseDefinition, previous?: GymWorkoutExercise): GymWorkoutExercise {
   // Reuse the most recent completed set structure so a routine does not
   // ask users to tap "Add set" repeatedly every time they train.
