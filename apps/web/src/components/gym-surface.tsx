@@ -52,10 +52,13 @@ import {
   convertSetUnit,
   convertWorkoutLogUnit,
   finishLog,
+  hasRequiredGymSetValues,
   numberFromInput,
+  patchGymSet,
   previousRoutineLog,
   previousSet,
   roundWeight,
+  setCompletionAction,
   setType,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
@@ -272,8 +275,19 @@ export function GymSurface({
     setState((current) => ({ ...current, activeWorkout: null }));
   };
 
+  const exerciseIsCardio = (exercise: ActiveGymWorkout["exercises"][number]) => {
+    const definition = library.find((item) => item.id === exercise.exerciseId);
+    // Recovered workouts can outlive deleted custom exercise definitions.
+    return definition ? isCardioExerciseDefinition(definition) : exercise.sets.some((set) => Boolean(set.cardio));
+  };
+
   const completeWorkout = () => {
     if (!active) return;
+    if (active.exercises.some((exercise) => exercise.sets.some((set) =>
+      set.completed && !hasRequiredGymSetValues(set, exerciseIsCardio(exercise))))) {
+      setSessionWarning("Fix missing reps or cardio duration in completed sets before finishing.");
+      return;
+    }
     const completed = active.exercises.reduce((count, exercise) => count + exercise.sets.filter((set) => set.completed).length, 0);
     const total = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
     if (completed === 0) {
@@ -320,7 +334,7 @@ export function GymSurface({
       ...workout,
       exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
         ...exercise,
-        sets: exercise.sets.map((set) => set.id === setId ? { ...set, ...patch } : set),
+        sets: exercise.sets.map((set) => set.id === setId ? patchGymSet(set, patch, exerciseIsCardio(exercise)) : set),
       }),
     }));
   };
@@ -346,27 +360,36 @@ export function GymSurface({
     return null;
   };
 
-  const completeSet = (exerciseId: string, setId: string, setIndex: number) => {
+  const completeSet = (exerciseId: string, setId: string, setIndex: number, intent: "toggle" | "complete" = "toggle") => {
     if (!active) return false;
     const exerciseIndex = active.exercises.findIndex((item) => item.id === exerciseId);
     const exercise = active.exercises[exerciseIndex];
     const currentSet = exercise?.sets.find((set) => set.id === setId);
     if (!exercise || !currentSet) return false;
 
-    if (currentSet.completed) {
+    const action = setCompletionAction(currentSet.completed, intent);
+    if (action === "undo") {
       updateSet(exerciseId, setId, { completed: false });
       playHaptic("confirm");
       return false;
     }
 
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
-    const isCardio = isCardioExerciseDefinition(library.find((item) => item.id === exercise.exerciseId) ?? { id: exercise.exerciseId, name: exercise.name, muscle: "Other", equipment: "Other" });
+    const isCardio = exerciseIsCardio(exercise);
+    if (action === "unchanged" && !hasRequiredGymSetValues(currentSet, isCardio)) {
+      updateSet(exerciseId, setId, { completed: false });
+      setSessionWarning(isCardio
+        ? "Enter a duration for the cardio interval before completing it."
+        : "Enter reps before completing this set.");
+      return false;
+    }
+    if (action === "unchanged") return true;
     if (isCardio && (!currentSet.cardio?.durationSeconds || currentSet.cardio.durationSeconds <= 0)) {
       setSessionWarning("Enter a duration for the cardio interval before completing it.");
       return false;
     }
     const resolvedWeight = currentSet.weight ?? previous?.weight ?? null;
-    const resolvedReps = currentSet.reps ?? previous?.reps ?? null;
+    const resolvedReps = currentSet.reps;
     if (!isCardio && (!resolvedReps || resolvedReps <= 0)) {
       setSessionWarning("Enter reps before completing this set.");
       return false;
@@ -571,13 +594,13 @@ export function GymSurface({
     const offset = swipe.offset;
     swipeRef.current = null;
     if (event.type !== "pointercancel") {
-      if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex);
+      if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex, "complete");
       if (offset < -62) removeSet(swipe.exerciseId, swipe.setId);
     }
     setSwipeOffsets((current) => ({ ...current, [swipe.setId]: 0 }));
   };
 
-  const onSetInputKey = (event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps", lastSet: boolean) => {
+  const onSetInputKey = (event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps" | "duration", lastSet: boolean) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     if (field === "weight") {
@@ -585,10 +608,10 @@ export function GymSurface({
       return;
     }
     // Keep focus on the invalid set so the user can correct it before advancing.
-    if (!completeSet(exerciseId, setId, setIndex)) return;
+    if (!completeSet(exerciseId, setId, setIndex, "complete")) return;
     const exercise = active?.exercises.find((item) => item.id === exerciseId);
     const next = exercise?.sets[setIndex + 1];
-    if (next) window.setTimeout(() => inputRefs.current[`${next.id}-weight`]?.focus(), 0);
+    if (next) window.setTimeout(() => inputRefs.current[`${next.id}-${field === "duration" ? "duration" : "weight"}`]?.focus(), 0);
     else if (lastSet) event.currentTarget.blur();
   };
 

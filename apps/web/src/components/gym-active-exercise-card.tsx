@@ -85,7 +85,7 @@ interface GymActiveExerciseCardProps {
     exerciseId: string,
     setId: string,
     setIndex: number,
-    field: "weight" | "reps",
+    field: "weight" | "reps" | "duration",
     lastSet: boolean,
   ): void;
   onCompleteSet(exerciseId: string, setId: string, setIndex: number): void;
@@ -168,10 +168,12 @@ export function GymActiveExerciseCard({
                     <label className="gym-cardio-field"><span>Minutes</span><GymDecimalInput
                       inputRef={(node) => onRegisterInput(set.id, "duration", node)}
                       ariaLabel={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
+                      enterKeyHint={setIndex < exercise.sets.length - 1 ? "next" : "done"}
                       value={cardioMinutesInputValue(cardio.durationSeconds)}
                       placeholder="0"
                       onFocus={() => onFocusSet(set.id, setIndex)}
                       onValueChange={(minutes) => updateCardio({ durationSeconds: cardioSecondsFromMinutes(minutes) })}
+                      onKeyDown={(event) => onInputKey(event, exercise.id, set.id, setIndex, "duration", setIndex === exercise.sets.length - 1)}
                     /></label>
                     <label className="gym-cardio-field"><span>km</span><GymDecimalInput
                       ariaLabel={`${exercise.name} interval ${setIndex + 1} distance in kilometers`}

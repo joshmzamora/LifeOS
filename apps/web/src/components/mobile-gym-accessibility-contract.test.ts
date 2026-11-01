@@ -58,8 +58,44 @@ describe("mobile Gym accessibility", () => {
     expect(completion).toMatch(/Enter reps before completing this set\."\);\s*return false;/);
     expect(completion).toMatch(/Enter a duration for the cardio interval before completing it\."\);\s*return false;/);
     expect(completion).toMatch(/playHaptic\(message \? "celebration" : "success"\);\s*return true;/);
-    expect(keyboard).toContain("if (!completeSet(exerciseId, setId, setIndex)) return;");
-    expect(keyboard.indexOf("if (!completeSet(")).toBeLessThan(keyboard.indexOf("const next = exercise?.sets[setIndex + 1];"));
+    expect(keyboard).toContain('if (!completeSet(exerciseId, setId, setIndex, "complete")) return;');
+    expect(keyboard.indexOf('if (!completeSet(')).toBeLessThan(keyboard.indexOf("const next = exercise?.sets[setIndex + 1];"));
+  });
+
+  it("keeps completed sets logged on Enter and swipe Done while preserving the checkmark toggle", () => {
+    const gym = read("./gym-surface.tsx");
+    const completion = gym.slice(gym.indexOf("  const completeSet = ("), gym.indexOf("  const addSet ="));
+    const swipe = gym.slice(gym.indexOf("  const finishSetSwipe = ("), gym.indexOf("  const onSetInputKey = ("));
+    const keyboard = gym.slice(gym.indexOf("  const onSetInputKey = ("), gym.indexOf("  const openExercisePicker ="));
+
+    expect(completion).toContain('intent: "toggle" | "complete" = "toggle"');
+    expect(completion).toContain('if (action === "unchanged") return true;');
+    expect(completion).toContain('if (action === "undo") {');
+    expect(swipe).toContain('completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex, "complete")');
+    expect(keyboard).toContain('completeSet(exerciseId, setId, setIndex, "complete")');
+    expect(gym).toContain('onCompleteSet={completeSet}');
+  });
+
+  it("validates completed sets before accepting Done or finishing and does not refill cleared reps", () => {
+    const gym = read("./gym-surface.tsx");
+    const completion = gym.slice(gym.indexOf("  const completeSet = ("), gym.indexOf("  const addSet ="));
+    const finish = gym.slice(gym.indexOf("  const completeWorkout = ("), gym.indexOf("  const undoFinish ="));
+    expect(completion.indexOf('!hasRequiredGymSetValues(currentSet, isCardio)'))
+      .toBeLessThan(completion.indexOf('if (action === "unchanged") return true;'));
+    expect(completion).toContain('const resolvedReps = currentSet.reps;');
+    expect(gym).toContain('patchGymSet(set, patch, exerciseIsCardio(exercise))');
+    expect(finish).toContain('set.completed && !hasRequiredGymSetValues(set, exerciseIsCardio(exercise))');
+  });
+
+  it("lets cardio Enter validate the duration and advance to the next interval", () => {
+    const gym = read("./gym-surface.tsx");
+    const card = read("./gym-active-exercise-card.tsx");
+    const keyboard = gym.slice(gym.indexOf("  const onSetInputKey = ("), gym.indexOf("  const openExercisePicker ="));
+    expect(card).toContain('field: "weight" | "reps" | "duration"');
+    expect(card).toContain('onKeyDown={(event) => onInputKey(event, exercise.id, set.id, setIndex, "duration", setIndex === exercise.sets.length - 1)}');
+    expect(card).toContain('enterKeyHint={setIndex < exercise.sets.length - 1 ? "next" : "done"}');
+    expect(keyboard).toContain('field: "weight" | "reps" | "duration"');
+    expect(keyboard).toContain('`${next.id}-${field === "duration" ? "duration" : "weight"}`');
   });
 
 });
