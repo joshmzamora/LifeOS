@@ -8,6 +8,8 @@ import {
 } from "@/lib/integrations/utd/client-view-cache";
 import { useUpcomingCalendarData } from "./use-upcoming-calendar-data";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import type { Task, WorkSession } from "@lifeos/core";
+import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 
 vi.mock("@/lib/integrations/utd/client-view-cache", () => ({
   UPCOMING_PREVIEW_CACHE: { key: "preview", url: "/preview", maxAgeMs: 1000 },
@@ -31,15 +33,27 @@ function deferred<T>() {
 
 const anchorDate = new Date(2026, 9, 29, 12);
 const calendarEvents: never[] = [];
+const emptyWorkSessions: WorkSession[] = [];
+const emptyTasks: Task[] = [];
 let root: Root;
 let host: HTMLDivElement;
 let snapshot: Snapshot;
 
-function Harness({ currentAnchor = anchorDate }: { currentAnchor?: Date }) {
+function Harness({
+  currentAnchor = anchorDate,
+  currentWorkSessions = emptyWorkSessions,
+  currentTasks = emptyTasks,
+}: {
+  currentAnchor?: Date;
+  currentWorkSessions?: WorkSession[];
+  currentTasks?: Task[];
+}) {
   const value = useUpcomingCalendarData({
     anchorDate: currentAnchor,
     weekStartsOn: 1,
     calendarEvents,
+    workSessions: currentWorkSessions,
+    tasks: currentTasks,
     selected: null,
   });
   // Expose committed hook state to the test only after React finishes rendering.
@@ -85,6 +99,97 @@ async function mount() {
 }
 
 describe("Upcoming discovery request safety", () => {
+  it("reports failed availability, keeps unverified events visible, and retries successfully", async () => {
+    const candidate = {
+      ...feed("retry").events[0],
+      start: "2026-10-29T15:00:00.000Z",
+      end: "2026-10-29T16:00:00.000Z",
+    };
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ events: [candidate] } as never);
+    let availabilityCalls = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url, options?: RequestInit) => {
+      if (url === "/api/calendar/availability") {
+        availabilityCalls += 1;
+        if (availabilityCalls === 1) throw new Error("Network unavailable");
+        const body = JSON.parse(String(options?.body)) as { ranges: Array<{ id: string; start: string; end: string }> };
+        return { ok: true, json: async () => ({
+          results: body.ranges.map((range) => ({ ...range, free: true, conflicts: [] })),
+        }) };
+      }
+      return { ok: true, json: async () => ({ events: [] }) };
+    }));
+    await mount();
+    await act(async () => { await snapshot.load(true); await Promise.resolve(); });
+    expect(snapshot.weekAvailabilityLoading).toBe(false);
+    expect(snapshot.weekAvailabilityResolved).toBe(false);
+    expect(snapshot.weekAvailabilityError).toBe(true);
+    const filtered = buildUpcomingWeekModel({
+      officialEvents: [candidate], aiEvents: [], calendarEvents, days: snapshot.days,
+      filter: "all", query: "", hideAdded: true, freeOnly: true,
+      weekAvailabilityResolved: snapshot.weekAvailabilityResolved,
+      availabilityById: snapshot.availabilityById,
+    });
+    expect(filtered.filtered).toEqual([candidate]);
+
+    await act(async () => { snapshot.retryWeekAvailability(); await Promise.resolve(); });
+    expect(availabilityCalls).toBe(2);
+    expect(snapshot.weekAvailabilityError).toBe(false);
+    expect(snapshot.weekAvailabilityResolved).toBe(true);
+    expect(snapshot.availabilityById.retry?.free).toBe(true);
+  });
+
+  it("invalidates availability after a work-session or task snapshot changes", async () => {
+    const candidate = {
+      ...feed("session-change").events[0],
+      start: "2026-10-29T15:00:00.000Z",
+      end: "2026-10-29T16:00:00.000Z",
+    };
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ events: [candidate] } as never);
+    let availabilityCalls = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url, options?: RequestInit) => {
+      if (url === "/api/calendar/availability") {
+        availabilityCalls += 1;
+        const body = JSON.parse(String(options?.body)) as { ranges: Array<{ id: string; start: string; end: string }> };
+        return { ok: true, json: async () => ({
+          results: body.ranges.map((range) => ({ ...range, free: availabilityCalls === 1, conflicts: [] })),
+        }) };
+      }
+      return { ok: true, json: async () => ({ events: [] }) };
+    }));
+    await mount();
+    await act(async () => { await snapshot.load(true); await Promise.resolve(); });
+    expect(snapshot.availabilityById["session-change"]?.free).toBe(true);
+    await act(async () => {
+      root.render(createElement(Harness, { currentWorkSessions: [{} as WorkSession] }));
+      await Promise.resolve();
+    });
+    expect(snapshot.availabilityById["session-change"]?.free).toBe(false);
+    await act(async () => {
+      root.render(createElement(Harness, { currentWorkSessions: [{} as WorkSession], currentTasks: [{} as Task] }));
+      await Promise.resolve();
+    });
+    expect(availabilityCalls).toBe(3);
+  });
+
+  it("rejects incomplete availability results instead of reporting zero conflicts", async () => {
+    const candidate = {
+      ...feed("missing").events[0],
+      start: "2026-10-29T15:00:00.000Z",
+      end: "2026-10-29T16:00:00.000Z",
+    };
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ events: [candidate] } as never);
+    vi.stubGlobal("fetch", vi.fn(async (url) => (
+      url === "/api/calendar/availability"
+        ? { ok: true, json: async () => ({ results: [] }) }
+        : { ok: true, json: async () => ({ events: [] }) }
+    )));
+    await mount();
+    await act(async () => { await snapshot.load(true); await Promise.resolve(); });
+    expect(snapshot.weekAvailabilityError).toBe(true);
+    expect(snapshot.weekAvailabilityResolved).toBe(false);
+    expect(snapshot.availabilityById).toEqual({});
+  });
+
   it("restores cached availability after navigating through an empty week", async () => {
     const firstWeekEvent = {
       ...feed("first-week").events[0],

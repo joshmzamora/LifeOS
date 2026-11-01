@@ -156,6 +156,8 @@ export function LifeOSWorkspaceViews({
             weekStartsOn={preferences.weekStartsOn}
             onChangeAnchor={onSelectFromWeek}
             calendarEvents={store.data.events}
+            workSessions={store.data.workSessions}
+            tasks={store.data.tasks}
             onAddEvent={onAddUpcomingEvent}
           />
         </Activity>

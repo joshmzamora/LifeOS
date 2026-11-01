@@ -1,6 +1,6 @@
 "use client";
 
-import type { Event as LifeOSEvent } from "@lifeos/core";
+import type { Event as LifeOSEvent, Task, WorkSession } from "@lifeos/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWeekDays } from "@/lib/dates/calendar";
 import {
@@ -31,6 +31,8 @@ interface UseUpcomingCalendarDataInput {
   anchorDate: Date;
   weekStartsOn: 0 | 1;
   calendarEvents: LifeOSEvent[];
+  workSessions: WorkSession[];
+  tasks: Task[];
   selected: UtdEventCandidate | null;
 }
 
@@ -38,6 +40,8 @@ export function useUpcomingCalendarData({
   anchorDate,
   weekStartsOn,
   calendarEvents,
+  workSessions,
+  tasks,
   selected,
 }: UseUpcomingCalendarDataInput) {
   const lastAutomaticLoadAt = useRef(0);
@@ -45,6 +49,8 @@ export function useUpcomingCalendarData({
   const resolvedWeekAvailability = useRef<{
     key: string;
     calendarEvents: LifeOSEvent[];
+    workSessions: WorkSession[];
+    tasks: Task[];
     at: number;
     results: Record<string, CalendarAvailability>;
   } | null>(null);
@@ -61,10 +67,16 @@ export function useUpcomingCalendarData({
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [weekAvailabilityLoading, setWeekAvailabilityLoading] = useState(false);
   const [weekAvailabilityResolved, setWeekAvailabilityResolved] = useState(false);
+  const [weekAvailabilityError, setWeekAvailabilityError] = useState(false);
+  const [availabilityRetry, setAvailabilityRetry] = useState(0);
   const [loading, setLoading] = useState(!initialResponse);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const days = useMemo(() => getWeekDays(anchorDate, weekStartsOn), [anchorDate, weekStartsOn]);
+  const retryWeekAvailability = useCallback(() => {
+    resolvedWeekAvailability.current = null;
+    setAvailabilityRetry((value) => value + 1);
+  }, []);
 
   const loadAiEvents = useCallback(async (): Promise<UtdEventCandidate[]> => {
     const result = await fetch("/api/upcoming/events", {
@@ -151,6 +163,7 @@ export function useUpcomingCalendarData({
         setAvailabilityById({});
         setWeekAvailabilityLoading(false);
         setWeekAvailabilityResolved(true);
+        setWeekAvailabilityError(false);
       });
       return () => { active = false; };
     }
@@ -162,6 +175,8 @@ export function useUpcomingCalendarData({
     const resolved = resolvedWeekAvailability.current;
     if (resolved?.key === requestKey
       && resolved.calendarEvents === calendarEvents
+      && resolved.workSessions === workSessions
+      && resolved.tasks === tasks
       && Date.now() - resolved.at < RETAINED_VIEW_REFRESH_MS) {
       // Restore the cached week's results after visiting an empty week.
       // Otherwise the request is skipped while availabilityById stays empty.
@@ -170,6 +185,7 @@ export function useUpcomingCalendarData({
         setAvailabilityById(resolved.results);
         setWeekAvailabilityLoading(false);
         setWeekAvailabilityResolved(true);
+        setWeekAvailabilityError(false);
       });
       return () => { active = false; };
     }
@@ -178,6 +194,8 @@ export function useUpcomingCalendarData({
       if (!active) return;
       setWeekAvailabilityLoading(true);
       setWeekAvailabilityResolved(false);
+      setWeekAvailabilityError(false);
+      setAvailabilityById({});
     });
 
     const chunks: UtdEventCandidate[][] = [];
@@ -206,28 +224,36 @@ export function useUpcomingCalendarData({
       .then((responses) => {
         if (!active) return;
         const next: Record<string, CalendarAvailability> = {};
+        const requestedIds = new Set(candidates.map((event) => event.externalId));
         for (const batch of responses) {
-          for (const item of batch.results ?? []) {
+          if (!Array.isArray(batch.results)) throw new Error("Incomplete availability response");
+          for (const item of batch.results) {
+            if (!item || !requestedIds.has(item.id) || typeof item.free !== "boolean" || !Array.isArray(item.conflicts)) {
+              throw new Error("Invalid availability response");
+            }
             const { id, ...availabilityResult } = item;
             next[id] = availabilityResult;
           }
         }
-        resolvedWeekAvailability.current = { key: requestKey, calendarEvents, at: Date.now(), results: next };
+        if (Object.keys(next).length !== requestedIds.size) throw new Error("Incomplete availability response");
+        resolvedWeekAvailability.current = { key: requestKey, calendarEvents, workSessions, tasks, at: Date.now(), results: next };
         setAvailabilityById(next);
         setWeekAvailabilityResolved(true);
+        setWeekAvailabilityError(false);
       })
       .catch(() => {
         if (!active) return;
         resolvedWeekAvailability.current = null;
         setAvailabilityById({});
         setWeekAvailabilityResolved(false);
+        setWeekAvailabilityError(true);
       })
       .finally(() => {
         if (active) setWeekAvailabilityLoading(false);
       });
 
     return () => { active = false; };
-  }, [aiEvents, calendarEvents, days, response]);
+  }, [aiEvents, calendarEvents, days, response, workSessions, tasks, availabilityRetry]);
 
   useEffect(() => {
     const selectedAdded = selected ? eventIsInCalendar(selected, calendarEvents) : false;
@@ -242,7 +268,7 @@ export function useUpcomingCalendarData({
       return () => { active = false; };
     }
 
-    const known = availabilityById[selected.externalId];
+    const known = weekAvailabilityResolved ? availabilityById[selected.externalId] : undefined;
     if (known) {
       queueMicrotask(() => {
         if (!active) return;
@@ -275,7 +301,7 @@ export function useUpcomingCalendarData({
       .finally(() => { if (active) setAvailabilityLoading(false); });
 
     return () => { active = false; };
-  }, [availabilityById, calendarEvents, selected]);
+  }, [availabilityById, calendarEvents, workSessions, tasks, selected, weekAvailabilityResolved, availabilityRetry]);
 
   return {
     days,
@@ -286,6 +312,8 @@ export function useUpcomingCalendarData({
     availabilityLoading,
     weekAvailabilityLoading,
     weekAvailabilityResolved,
+    weekAvailabilityError,
+    retryWeekAvailability,
     loading,
     refreshing,
     message,
