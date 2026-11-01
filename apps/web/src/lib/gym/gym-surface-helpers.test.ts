@@ -7,10 +7,13 @@ import {
   convertBodyweightDraft,
   convertSetUnit,
   convertWorkoutLogUnit,
+  hasRequiredGymSetValues,
+  patchGymSet,
   plateBreakdown,
   previousRoutineLog,
   previousSet,
   previousSetLabel,
+  setCompletionAction,
   setBadge,
   setTypeName,
 } from "./gym-surface-helpers";
@@ -27,6 +30,35 @@ function set(overrides: Partial<GymSet> = {}): GymSet {
 }
 
 describe("Gym surface helpers", () => {
+  it("makes Done and Enter idempotent without changing the explicit completion toggle", () => {
+    expect(setCompletionAction(false, "complete")).toBe("complete");
+    expect(setCompletionAction(true, "complete")).toBe("unchanged");
+    expect(setCompletionAction(false, "toggle")).toBe("complete");
+    expect(setCompletionAction(true, "toggle")).toBe("undo");
+  });
+
+  it("keeps valid logged strength sets completed but unlogs cleared or zero reps", () => {
+    const original = set({ completed: true });
+    expect(patchGymSet(original, { weight: 140 }, false)).toMatchObject({ completed: true, weight: 140, reps: 8 });
+    expect(patchGymSet(original, { reps: null }, false)).toMatchObject({ completed: false, reps: null });
+    expect(patchGymSet(original, { reps: 0 }, false)).toMatchObject({ completed: false, reps: 0 });
+    expect(patchGymSet(original, { reps: 10 }, false).completed).toBe(true);
+    expect(patchGymSet(original, { completed: false }, false).completed).toBe(false);
+    expect(original).toMatchObject({ completed: true, reps: 8, weight: 135 });
+  });
+
+  it("unlogs cardio only when its required duration becomes invalid", () => {
+    const original = set({ completed: true, reps: null, cardio: { durationSeconds: 75, distanceKm: 0.3 } });
+    expect(hasRequiredGymSetValues(original, true)).toBe(true);
+    expect(patchGymSet(original, { cardio: { durationSeconds: 75, distanceKm: null } }, true).completed).toBe(true);
+    expect(patchGymSet(original, { cardio: { durationSeconds: null, distanceKm: 0.3 } }, true))
+      .toMatchObject({ completed: false, cardio: { durationSeconds: null } });
+    expect(patchGymSet(original, { cardio: { durationSeconds: 0, distanceKm: 0.3 } }, true).completed).toBe(false);
+    expect(hasRequiredGymSetValues(set({ completed: true, reps: null }), true)).toBe(false);
+    expect(hasRequiredGymSetValues(set({ completed: true, reps: Number.NaN }), false)).toBe(false);
+    expect(original.cardio?.durationSeconds).toBe(75);
+  });
+
   it("round-trips whole-second cardio intervals through readable minute inputs", () => {
     expect(cardioMinutesInputValue(null)).toBeNull();
     expect(cardioSecondsFromMinutes(null)).toBeNull();

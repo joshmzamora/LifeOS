@@ -42,6 +42,27 @@ export function cardioSecondsFromMinutes(minutes: number | null): number | null 
   return Math.abs(seconds - nearestSecond) <= 0.0031 ? nearestSecond || null : seconds;
 }
 
+// A Done gesture or keyboard submission is idempotent. Only the explicit
+// completion button can reverse an already logged set.
+export function setCompletionAction(completed: boolean, intent: "toggle" | "complete"): "complete" | "undo" | "unchanged" {
+  if (!completed) return "complete";
+  return intent === "toggle" ? "undo" : "unchanged";
+}
+
+// Editing a logged set must never leave a completed flag on missing required data.
+// Optional weight, distance and other cardio metrics remain independently editable.
+export function hasRequiredGymSetValues(set: GymSet, isCardio: boolean): boolean {
+  const required = isCardio ? set.cardio?.durationSeconds : set.reps;
+  return typeof required === "number" && Number.isFinite(required) && required > 0;
+}
+
+export function patchGymSet(set: GymSet, patch: Partial<GymSet>, isCardio: boolean): GymSet {
+  const updated = { ...set, ...patch };
+  return updated.completed && !hasRequiredGymSetValues(updated, isCardio)
+    ? { ...updated, completed: false }
+    : updated;
+}
+
 export function supersetLabel(active: ActiveGymWorkout, group: string | undefined): string | null {
   if (!group) return null;
   const groups = [...new Set(
