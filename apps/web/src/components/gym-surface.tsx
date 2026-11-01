@@ -26,7 +26,7 @@ import {
   mergeGymStates,
   isGymState,
   workoutsInLastDays,
-  isCardioExerciseDefinition,
+  isCardioWorkoutExercise,
   type ActiveGymWorkout,
   type GymExerciseDefinition,
   type GymExerciseTarget,
@@ -277,8 +277,7 @@ export function GymSurface({
 
   const exerciseIsCardio = (exercise: ActiveGymWorkout["exercises"][number]) => {
     const definition = library.find((item) => item.id === exercise.exerciseId);
-    // Recovered workouts can outlive deleted custom exercise definitions.
-    return definition ? isCardioExerciseDefinition(definition) : exercise.sets.some((set) => Boolean(set.cardio));
+    return isCardioWorkoutExercise(exercise, definition);
   };
 
   const completeWorkout = () => {
@@ -477,8 +476,11 @@ export function GymSurface({
     if (!exercise) return;
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
     if (!previous) return;
-    updateSet(exerciseId, setId, { weight: previous.weight, reps: previous.reps, cardio: previous.cardio ? { ...previous.cardio } : undefined });
-    window.setTimeout(() => inputRefs.current[`${setId}-${previous.cardio ? "duration" : "reps"}`]?.focus(), 0);
+    const patch = { weight: previous.weight, reps: previous.reps, cardio: previous.cardio ? { ...previous.cardio } : undefined };
+    updateSet(exerciseId, setId, patch);
+    // Copying can restore the only cardio metrics in an orphaned exercise.
+    const updatedExercise = { ...exercise, sets: exercise.sets.map((set) => set.id === setId ? { ...set, ...patch } : set) };
+    window.setTimeout(() => inputRefs.current[`${setId}-${exerciseIsCardio(updatedExercise) ? "duration" : "reps"}`]?.focus(), 0);
     playHaptic("selection");
   };
 

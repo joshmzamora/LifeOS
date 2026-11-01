@@ -12,7 +12,7 @@ import {
   formatWorkoutDuration,
   workoutDurationMinutes,
   workoutVolume,
-  isCardioExerciseDefinition,
+  isCardioWorkoutExercise,
 } from "@/lib/gym/gym-model";
 import { supersetLabel } from "@/lib/gym/gym-surface-helpers";
 import type {
@@ -55,7 +55,7 @@ interface GymActiveWorkoutViewProps {
   onRegisterInput(setId: string, field: "weight" | "reps" | "duration", node: HTMLInputElement | null): void;
   onFocusSet(exerciseId: string, setId: string, setIndex: number): void;
   onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
-  onInputKey(event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps", lastSet: boolean): void;
+  onInputKey(event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps" | "duration", lastSet: boolean): void;
   onCompleteSet(exerciseId: string, setId: string, setIndex: number): void;
   onAdjustWeight(exerciseId: string, setId: string, delta: number): void;
   onOpenPlate(exerciseId: string, setId: string): void;
@@ -182,36 +182,39 @@ export function GymActiveWorkoutView({
         </div>
 
         <div className={styles.exerciseStack}>
-          {active.exercises.map((exercise, exerciseIndex) => (
-            <GymActiveExerciseCard
-              key={exercise.id}
-              exercise={exercise}
-              exerciseIndex={exerciseIndex}
-              groupLabel={supersetLabel(active, exercise.supersetGroup)}
-              muscleLabel={library.find((item) => item.id === exercise.exerciseId)?.muscle ?? "Exercise"}
-              isCardio={Boolean(library.find((item) => item.id === exercise.exerciseId && isCardioExerciseDefinition(item)))}
-              unit={state.unit}
-              history={state.history}
-              swipeOffsets={swipeOffsets}
-              focusedSetId={focusedSetId}
-              weightStep={weightStep}
-              onOpenActions={onOpenActions}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerFinish={onPointerFinish}
-              onCycleSetType={onCycleSetType}
-              onFillPrevious={onFillPrevious}
-              onRegisterInput={onRegisterInput}
-              onFocusSet={(setId, setIndex) => onFocusSet(exercise.id, setId, setIndex)}
-              onUpdateSet={onUpdateSet}
-              onInputKey={onInputKey}
-              onCompleteSet={onCompleteSet}
-              onAdjustWeight={onAdjustWeight}
-              onOpenPlate={onOpenPlate}
-              onAddSet={onAddSet}
-              onNotesChange={(notes) => onExerciseNotes(exercise.id, notes)}
-            />
-          ))}
+          {active.exercises.map((exercise, exerciseIndex) => {
+            const definition = library.find((item) => item.id === exercise.exerciseId);
+            return (
+              <GymActiveExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                exerciseIndex={exerciseIndex}
+                groupLabel={supersetLabel(active, exercise.supersetGroup)}
+                muscleLabel={definition?.muscle ?? "Exercise"}
+                isCardio={isCardioWorkoutExercise(exercise, definition)}
+                unit={state.unit}
+                history={state.history}
+                swipeOffsets={swipeOffsets}
+                focusedSetId={focusedSetId}
+                weightStep={weightStep}
+                onOpenActions={onOpenActions}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerFinish={onPointerFinish}
+                onCycleSetType={onCycleSetType}
+                onFillPrevious={onFillPrevious}
+                onRegisterInput={onRegisterInput}
+                onFocusSet={(setId, setIndex) => onFocusSet(exercise.id, setId, setIndex)}
+                onUpdateSet={onUpdateSet}
+                onInputKey={onInputKey}
+                onCompleteSet={onCompleteSet}
+                onAdjustWeight={onAdjustWeight}
+                onOpenPlate={onOpenPlate}
+                onAddSet={onAddSet}
+                onNotesChange={(notes) => onExerciseNotes(exercise.id, notes)}
+              />
+            );
+          })}
         </div>
 
         {active.exercises.length === 0 && <p className="gym-session-empty">Choose an exercise to start logging sets.</p>}

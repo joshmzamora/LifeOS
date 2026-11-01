@@ -3,9 +3,10 @@ import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { GymState, GymWorkoutLog } from "@/lib/gym/gym-model";
+import type { ActiveGymWorkout, GymState, GymWorkoutLog } from "@/lib/gym/gym-model";
 import { GymHistoryView } from "./gym-history-view";
 import { GymActiveExerciseCard } from "./gym-active-exercise-card";
+import { GymActiveWorkoutView } from "./gym-active-workout-view";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -215,5 +216,44 @@ describe("Gym active cardio copy controls", () => {
     expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 incline percentage"]')).not.toBeNull();
     expect(host.querySelector<HTMLInputElement>('[aria-label="Treadmill interval 2 calories"]')).not.toBeNull();
     expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Notes for Treadmill"]')).not.toBeNull();
+  });
+
+  it("renders duration and Previous for recovered cardio without a library definition", () => {
+    const active: ActiveGymWorkout = {
+      id: "recovered", name: "Recovered workout", startedAt: "2026-10-20T15:00:00Z",
+      restSeconds: 90, notes: "", exercises: [
+        { id: "orphan-cardio", exerciseId: "deleted-cardio", name: "Old Cardio", notes: "",
+          sets: [{ id: "interval", weight: null, reps: null, rpe: null, completed: false,
+            cardio: { durationSeconds: 75, distanceKm: 0.2 } }] },
+        { id: "orphan-strength", exerciseId: "deleted-strength", name: "Old Strength", notes: "",
+          sets: [{ id: "strength-set", weight: 100, reps: 8, rpe: null, completed: false }] },
+      ],
+    };
+    const state: GymState = { version: 1, unit: "lb", routines: [], customExercises: [],
+      activeWorkout: active, history: [], bodyweight: [], location: null };
+    const callback = vi.fn();
+    const html = renderToStaticMarkup(createElement(GymActiveWorkoutView, {
+      active, state, clock: Date.parse(active.startedAt) + 60_000, prToast: null,
+      warning: null, saveFailed: false, deletedSet: false, onUndoDeleteSet: callback,
+      syncConflict: false, onResolveSyncConflict: callback, recovering: false, recoveryStatus: null,
+      library: [], swipeOffsets: {}, focusedSetId: null, weightStep: 5,
+      onClose: callback, onRename: callback, onFinish: callback, onDiscard: callback,
+      onOpenActions: callback, onPointerDown: callback, onPointerMove: callback, onPointerFinish: callback,
+      onCycleSetType: callback, onFillPrevious: callback, onRegisterInput: callback,
+      onFocusSet: callback, onUpdateSet: callback, onInputKey: callback, onCompleteSet: callback,
+      onAdjustWeight: callback, onOpenPlate: callback, onAddSet: callback,
+      onExerciseNotes: callback, onAddExercise: callback, onWorkoutNotes: callback,
+      exerciseTarget: false, exerciseQuery: "", filteredExercises: [], onExerciseQuery: callback,
+      onCloseExercisePicker: callback, onSelectExercise: callback, onCreateExercise: callback,
+      exerciseMenuId: null, onCloseExerciseMenu: callback, onMoveExercise: callback,
+      onToggleSuperset: callback, onOpenPlateForExercise: callback, onRemoveExercise: callback,
+      plateCalc: null, onPlateTarget: callback, onPlateBar: callback, onClosePlate: callback, onUsePlate: callback,
+    }));
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Old Cardio interval 1 duration in minutes"]')?.value).toBe("1.25");
+    expect(host.querySelector<HTMLButtonElement>('[aria-label="Copy previous interval for Old Cardio, interval 1"]')).not.toBeNull();
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Old Cardio set 1 reps"]')).toBeNull();
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Old Strength set 1 reps"]')).not.toBeNull();
   });
 });
