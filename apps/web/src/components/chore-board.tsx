@@ -67,6 +67,11 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
         schedulingType: "flexible",
         notes: buildChoreNotes({ scope, frequency, assignee }),
       });
+      // The default view is Mine, while new shared chores default to Unassigned.
+      // Keep the new item visible even when its owner differs from the filter.
+      if (view !== "all" && (view === "mine" ? assignee !== activeProfileId : view !== assignee)) {
+        changeView("all");
+      }
       setDraft("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That chore could not be added.");

@@ -217,6 +217,7 @@ export function LifeOSApp() {
         onUtdShortcut={section => changeActiveView("utd", section)}
         onAdd={() => {
           if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
+          else if (activeView === "week" || activeView === "upcoming") openCalendarAdd(selectedDate);
           else openAdd("event");
         }}
         onCalendarAdd={() => openCalendarAdd(selectedDate)}

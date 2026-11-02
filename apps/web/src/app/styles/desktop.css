@@ -1918,6 +1918,93 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 }
 
 /* Desktop item composer ------------------------------------------------- */
+/* The tablet sidebar starts at 721px, before the desktop editor layout at
+   900px. Its intervening width must still display a true modal above navigation. */
+@media (min-width: 721px) and (max-width: 899px) {
+  body .app-shell > .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, .58);
+  }
+  body .app-shell > .sheet-backdrop > .add-sheet {
+    width: min(620px, 100%);
+    max-height: calc(100dvh - 40px);
+    margin: auto;
+    padding: 20px 22px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  body .add-sheet .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  body .add-sheet .sheet-header > button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+  body .add-sheet .kind-switch {
+    margin-bottom: 18px;
+  }
+  body .add-sheet .kind-switch button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  body .add-sheet .item-form {
+    display: grid;
+    gap: 16px;
+  }
+  body .add-sheet .item-form .field {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+  body .add-sheet .item-form .field > span {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  body .add-sheet .item-form .form-row-three {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+  }
+  body .add-sheet .item-form :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 10px;
+    font: inherit;
+  }
+  body .add-sheet .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  body .add-sheet .form-actions button {
+    padding-inline: 16px;
+  }
+}
 @media (min-width: 900px) {
 /* A proper desktop composer instead of a tall phone sheet. */
   html[data-lifeos-desktop-web="true"] .sheet-backdrop:has(.add-sheet[data-editor-kind]) {

@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 450 files in 40 sections (including this index).
+**Coverage:** 451 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -104,6 +104,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/calendar-profile-compare.tsx` — UI module: calendar profile compare; style in app/lifeos.css.
 - `apps/web/src/components/calendar-responsive-foundation-contract.test.ts` — Regression tests for calendar responsive foundation contract.
 - `apps/web/src/components/calendar-visibility-controls.tsx` — UI module: calendar visibility controls; style in app/lifeos.css.
+- `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — UI module: chore board; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.

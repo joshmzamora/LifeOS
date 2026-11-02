@@ -488,6 +488,9 @@ body .workspace .simple-todo-view_view {
 /* To Do on phones keeps a flat menu; editors live inside their lists. */
 .todo-mobile-menu, .todo-mobile-completed, .todo-mobile-list-kind { display: none; }
 @media (max-width: 720px) {
+  .simple-todo-view_view .simple-todo-view_syncStatus {
+    min-height: 44px;
+  }
   .simple-todo-view_view .todo-mobile-menu {
     display: flex;
     align-items: center;
@@ -504,11 +507,12 @@ body .workspace .simple-todo-view_view {
   .todo-mobile-menu::-webkit-scrollbar { display: none; }
   .simple-todo-view_view .todo-mobile-menu button {
     flex: 0 0 auto;
+    min-width: 44px;
     min-height: 44px;
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 0 0 7px;
+    padding: 0 3px 7px;
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: 0;

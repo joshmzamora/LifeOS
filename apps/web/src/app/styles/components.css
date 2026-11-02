@@ -2364,11 +2364,14 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     background: color-mix(in srgb, var(--surface) 96%, transparent);
   }
 
-  .gym-app-polish_gymApp section[aria-label="Gym"] > main {
+  /* Gym uses a scroll div, not a main element. Keep fixed navigation from
+     covering History and Routines content at desktop widths. */
+  .gym-app-polish_gymApp section[aria-label="Gym"] > [class*="gym-surface_mainScroll"] {
     padding: 152px 40px 44px;
+    scroll-padding-top: 152px;
   }
 
-  .gym-app-polish_gymApp section[aria-label="Gym"] > main > div {
+  .gym-app-polish_gymApp section[aria-label="Gym"] > [class*="gym-surface_mainScroll"] > [class*="gym-surface_screen"] {
     max-width: 1060px;
   }
 
@@ -2476,7 +2479,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 }
 
 @media (min-width: 1280px) {
-  .gym-app-polish_gymApp section[aria-label="Gym"] > main > div {
+  .gym-app-polish_gymApp section[aria-label="Gym"] > [class*="gym-surface_mainScroll"] > [class*="gym-surface_screen"] {
     max-width: 1140px;
   }
 
@@ -2910,9 +2913,9 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_historySummary strong { overflow: hidden; font-size: 15px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_routineSummary small,
 .gym-surface_historySummary small,
-.gym-surface_historySummary em { overflow: hidden; color: rgba(60,60,67,.56); font-size: 12px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_historySummary em { overflow: hidden; color: var(--ink-soft); font-size: 12px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_routineSummary svg,
-.gym-surface_historySummary svg { flex: 0 0 auto; color: rgba(60,60,67,.36); transition: transform 140ms ease; }
+.gym-surface_historySummary svg { flex: 0 0 auto; color: var(--ink-soft); transition: transform 140ms ease; }
 .gym-surface_routineSummary svg[data-open="true"],
 .gym-surface_historySummary svg[data-open="true"] { transform: rotate(180deg); }
 .gym-surface_routineActions,
@@ -2934,11 +2937,11 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_addRoutineExercise,
 .gym-surface_deleteAction { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: color-mix(in srgb,var(--green) 7%, var(--paper)); color: var(--green); font-size: 12px; font-weight: 720; }
 .gym-surface_deleteAction { background: transparent; color: #b3b3b3; }
-.gym-surface_emptyState { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: rgba(60,60,67,.44); }
-.gym-surface_emptyState strong { color: rgba(60,60,67,.68); font-size: 13px; }
+.gym-surface_emptyState { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ink-soft); }
+.gym-surface_emptyState strong { color: var(--ink); font-size: 13px; }
 .gym-surface_historyDetails > div:not(.gym-surface_historyActions) { min-height: 46px; display: grid; gap: 3px; padding: 7px 9px; border-radius: 11px; background: var(--surface); }
 .gym-surface_historyDetails > div > strong { font-size: 12px; }
-.gym-surface_historyDetails > div > span { overflow: hidden; color: rgba(60,60,67,.56); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_historyDetails > div > span { overflow: hidden; color: var(--ink-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_historyDetails .gym-history-saved-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .gym-surface_unitSwitch { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(118,118,128,.08); }
@@ -3357,11 +3360,12 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 .gym-undo-finish button {
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
+  border: 1px solid var(--lifeos-panel-border);
   border-radius: 10px;
-  background: var(--green);
-  color: white;
+  background: var(--lifeos-segment-selected);
+  color: var(--ink);
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 /* Compact workout corrections and strength trends share the existing Gym surfaces. */
