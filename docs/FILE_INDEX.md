@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 451 files in 40 sections (including this index).
+**Coverage:** 454 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -201,6 +201,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/upcoming-view.tsx` — Upcoming event discovery screen; events remain suggestions until explicitly added.
 - `apps/web/src/components/upcoming-week-grid.test.tsx` — Regression tests for Upcoming week day focusing and accessible date/event labels.
 - `apps/web/src/components/upcoming-week-grid.tsx` — UI module: upcoming week grid; style in app/lifeos.css.
+- `apps/web/src/components/use-managed-modal-keyboard.test.tsx` — Web accessibility regression for modal focus transfer, Tab wrapping, Escape and opener restoration.
+- `apps/web/src/components/use-managed-modal-keyboard.ts` — Web UI keyboard/focus owner for the non-native event editor and Calendar comparison modal.
 - `apps/web/src/components/utd-campus-loading.tsx` — UI module: utd campus loading; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-panel.tsx` — Independent UTD source loading, campus and dining composition.
 - `apps/web/src/components/utd-campus-refresh.test.tsx` — Regression tests for hidden-tab polling, cache-aware resume, and campus refresh cleanup.
@@ -287,6 +289,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/lib/hooks/use-app-navigation.test.ts` — Regression tests for use app navigation.
 - `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration, and scroll state.
+- `apps/web/src/lib/hooks/use-calendar-profile-compare.test.tsx` — Browser-state hook regression: stale comparison data cannot appear during pending date changes.
 - `apps/web/src/lib/hooks/use-calendar-profile-compare.ts` — Reusable hooks module: use calendar profile compare.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.

@@ -18,6 +18,7 @@ import {
 } from "@/lib/planning/calendar-profile-compare-data";
 import { useCalendarProfileCompare } from "@/lib/hooks/use-calendar-profile-compare";
 import { calendarProfileCompareStyles as styles } from "@/components/lifeos-style-classes";
+import { useManagedModalKeyboard } from "./use-managed-modal-keyboard";
 
 const PIXELS_PER_MINUTE = 1.05;
 
@@ -65,6 +66,16 @@ export function CalendarProfileCompare() {
     setFullscreen(false);
     setProfilePickerOpen(true);
   }
+
+  useManagedModalKeyboard({
+    open,
+    selector: '[role="dialog"][aria-label="Compare profile calendars"]',
+    stage: `${openVersion}:${profilePickerOpen}`,
+    initialSelector: profilePickerOpen
+      ? '[role="dialog"][aria-label="Choose profiles to compare"] input:not(:disabled)'
+      : 'button[aria-haspopup="dialog"]',
+    onEscape: () => { if (profilePickerOpen) setProfilePickerOpen(false); else setOpen(false); },
+  });
 
   const comparedProfiles = useMemo(
     () => orderedProfiles.filter((profileId) => profileId !== activeProfile),
@@ -167,6 +178,7 @@ export function CalendarProfileCompare() {
         role="dialog"
         aria-modal="true"
         aria-label="Compare profile calendars"
+        tabIndex={-1}
         data-fullscreen={fullscreen}
         data-profile-count={orderedProfiles.length}
       >
@@ -336,8 +348,8 @@ export function CalendarProfileCompare() {
         {fallbackProfiles.length > 0 && <p className="lifeos-compare-fallback" role="status">
           Showing example schedules for {fallbackProfiles.map(profile => PROFILE_LABELS[profile]).join(", ")}. Their live calendars could not be confirmed; check directly before relying on availability.
         </p>}
-        <div className={styles.timelineScroller}>
-          {loading ? <div className={styles.loading}>Loading selected schedules…</div> : null}
+        <div className={styles.timelineScroller} aria-busy={loading}>
+          {loading ? <div className={styles.loading} role="status">Loading selected schedules…</div> : null}
           <div className={styles.timelineGrid}>
             <aside className={styles.timeRail} style={{ height: canvasHeight }} aria-hidden="true">
               {hourMarks.map((minute) => {

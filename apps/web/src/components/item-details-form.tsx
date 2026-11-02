@@ -69,7 +69,7 @@ export function ItemDetailsForm({
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && !deleteConfirmationOpen && onClose()}>
-      <section className="add-sheet" data-editor-kind={kind} data-editor-stage="details" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title">
+      <section className="add-sheet" data-editor-kind={kind} data-editor-stage="details" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title" tabIndex={-1}>
         <header className="sheet-header">
           <div>
             <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>
@@ -107,7 +107,6 @@ export function ItemDetailsForm({
             <span>Title</span>
             <input
               name="title"
-              autoFocus
               required
               defaultValue={draftString(draft, "title", editing?.title ?? "")}
               placeholder={kind === "event" ? "Event title" : "Task title"}

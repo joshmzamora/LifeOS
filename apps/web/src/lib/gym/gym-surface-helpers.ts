@@ -87,6 +87,34 @@ export function finishLog(active: ActiveGymWorkout): GymWorkoutLog {
   };
 }
 
+/** A rapid second Finish must not append the same session twice. */
+export function recordFinishedWorkout(current: GymState, log: GymWorkoutLog): GymState {
+  if (current.activeWorkout?.id !== log.id || current.history.some((item) => item.id === log.id)) return current;
+  return { ...current, activeWorkout: null, history: [log, ...current.history] };
+}
+
+/** Workout duration is rounded to minutes; wake only when that label changes. */
+export function millisecondsUntilWorkoutMinuteChange(startedAt: string, now: number): number {
+  const started = Date.parse(startedAt);
+  if (!Number.isFinite(started)) return 60_000;
+  const phase = ((now - started + 30_000) % 60_000 + 60_000) % 60_000;
+  return 60_000 - phase + 25;
+}
+
+/** Apply quick-weight taps to the latest pending workout, not render-captured weight. */
+export function incrementWorkoutSetWeight(workout: ActiveGymWorkout, exerciseId: string, setId: string, delta: number): ActiveGymWorkout {
+  if (!workout.exercises.some((exercise) => exercise.id === exerciseId && exercise.sets.some((set) => set.id === setId))) return workout;
+  return {
+    ...workout,
+    exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
+      ...exercise,
+      sets: exercise.sets.map((set) => set.id === setId
+        ? { ...set, weight: roundWeight((set.weight ?? 0) + delta) }
+        : set),
+    }),
+  };
+}
+
 export function previousRoutineLog(state: GymState, routineId: string): GymWorkoutLog | undefined {
   return state.history.find((workout) => workout.routineId === routineId
     && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed)));

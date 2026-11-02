@@ -12,7 +12,10 @@ vi.mock("@/lib/gym/gym-model", () => ({
   saveGymState: vi.fn(() => true),
 }));
 vi.mock("@/lib/gym/gym-native-preferences", () => ({ saveNativeGymPrefs: vi.fn() }));
-vi.mock("@/lib/gym/gym-surface-helpers", () => ({ previousRoutineLog: vi.fn() }));
+vi.mock("@/lib/gym/gym-surface-helpers", () => ({
+  previousRoutineLog: vi.fn(),
+  millisecondsUntilWorkoutMinuteChange: vi.fn(() => 30_000),
+}));
 
 const state = {
   activeWorkout: null,

@@ -82,7 +82,9 @@ export function useCalendarProfileCompare(mode: CompareMode) {
   }, [activeProfile, date, open, requestKey, requestedProfiles]);
 
   const loading = open && loaded.key !== requestKey;
-  const schedules = mode === "mobile" && loading ? emptySchedules() : loaded.schedules;
+  // The selected day and profile chips update before the asynchronous request
+  // resolves. Never display the previous selection under the new heading.
+  const schedules = useMemo(() => loading ? emptySchedules() : loaded.schedules, [loaded.schedules, loading]);
   const fallbackProfiles = loading ? [] : loaded.fallbackProfiles;
 
   const visibleSchedules = useMemo<DaySchedules>(() => {

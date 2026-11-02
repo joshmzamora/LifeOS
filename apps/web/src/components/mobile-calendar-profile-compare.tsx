@@ -264,7 +264,7 @@ export function MobileCalendarProfileCompare() {
                             <strong>{event.title}</strong>
                             <span>{formatRange(event.start, event.end)}</span>
                           </article>
-                        )) : <span className={styles.free}>Free</span>}
+                        )) : loading ? <span className={styles.free}>Checking…</span> : <span className={styles.free}>Free</span>}
                       </div>
                     </div>
                   );

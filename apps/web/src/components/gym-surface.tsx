@@ -52,12 +52,14 @@ import {
   convertSetUnit,
   convertWorkoutLogUnit,
   finishLog,
+  incrementWorkoutSetWeight,
   hasRequiredGymSetValues,
   numberFromInput,
   patchGymSet,
   previousRoutineLog,
   previousSet,
   roundWeight,
+  recordFinishedWorkout,
   setCompletionAction,
   setType,
 } from "@/lib/gym/gym-surface-helpers";
@@ -115,6 +117,7 @@ export function GymSurface({
   const [prToast, setPrToast] = useState<string | null>(null);
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const swipeRef = useRef<SwipeState | null>(null);
+  const finishingWorkoutIdRef = useRef<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
@@ -282,6 +285,7 @@ export function GymSurface({
 
   const completeWorkout = () => {
     if (!active) return;
+    if (finishingWorkoutIdRef.current === active.id) return;
     if (active.exercises.some((exercise) => exercise.sets.some((set) =>
       set.completed && !hasRequiredGymSetValues(set, exerciseIsCardio(exercise))))) {
       setSessionWarning("Fix missing reps or cardio duration in completed sets before finishing.");
@@ -295,11 +299,8 @@ export function GymSurface({
     }
     if (completed < total && !window.confirm(`Finish with ${total - completed} incomplete sets?`)) return;
     const log = finishLog(active);
-    setState((current) => ({
-      ...current,
-      activeWorkout: null,
-      history: [log, ...current.history],
-    }));
+    finishingWorkoutIdRef.current = active.id;
+    setState((current) => recordFinishedWorkout(current, log));
     setSessionWarning(null);
     setJustFinished({ ...log, snapshotUnit: state.unit });
     setExpandedHistoryId(log.id);
@@ -310,6 +311,7 @@ export function GymSurface({
 
   const undoFinish = () => {
     if (!justFinished) return;
+    finishingWorkoutIdRef.current = null;
     const restored: ActiveGymWorkout = {
       id: justFinished.id,
       routineId: justFinished.routineId,
@@ -464,10 +466,7 @@ export function GymSurface({
   };
 
   const adjustWeight = (exerciseId: string, setId: string, delta: number) => {
-    const exercise = active?.exercises.find((item) => item.id === exerciseId);
-    const current = exercise?.sets.find((set) => set.id === setId);
-    if (!current) return;
-    updateSet(exerciseId, setId, { weight: roundWeight((current.weight ?? 0) + delta) });
+    updateActive((workout) => incrementWorkoutSetWeight(workout, exerciseId, setId, delta));
     playHaptic("tap");
   };
 

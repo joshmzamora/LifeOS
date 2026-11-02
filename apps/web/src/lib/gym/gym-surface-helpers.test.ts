@@ -8,11 +8,14 @@ import {
   convertSetUnit,
   convertWorkoutLogUnit,
   hasRequiredGymSetValues,
+  incrementWorkoutSetWeight,
+  millisecondsUntilWorkoutMinuteChange,
   patchGymSet,
   plateBreakdown,
   previousRoutineLog,
   previousSet,
   previousSetLabel,
+  recordFinishedWorkout,
   setCompletionAction,
   setBadge,
   setTypeName,
@@ -30,6 +33,51 @@ function set(overrides: Partial<GymSet> = {}): GymSet {
 }
 
 describe("Gym surface helpers", () => {
+  it("records one finished workout even when Finish is invoked twice before React renders", () => {
+    const state = defaultGymStateForProfile("josh");
+    const active = {
+      id: "session-quick-finish",
+      name: "Upper",
+      startedAt: "2026-11-02T15:00:00.000Z",
+      restSeconds: 90,
+      notes: "",
+      exercises: [{ id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: "", sets: [set({ completed: true })] }],
+    };
+    const original = { ...state, activeWorkout: active };
+    const log = { ...active, endedAt: "2026-11-02T15:15:00.000Z" };
+    const once = recordFinishedWorkout(original, log);
+    expect(once.history.filter((item) => item.id === active.id)).toHaveLength(1);
+    expect(once.activeWorkout).toBeNull();
+    expect(recordFinishedWorkout(once, log)).toBe(once);
+    expect(recordFinishedWorkout({ ...original, activeWorkout: { ...active, id: "another-session" } }, log).history).toHaveLength(0);
+  });
+
+  it("accumulates rapid +5 and -5 adjustments against the current workout", () => {
+    const active = {
+      id: "session-weight",
+      name: "Upper",
+      startedAt: "2026-11-02T15:00:00.000Z",
+      restSeconds: 90,
+      notes: "",
+      exercises: [{ id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: "", sets: [set({ weight: 100 })] }],
+    };
+    const plusFive = incrementWorkoutSetWeight(active, "exercise-1", "set-1", 5);
+    const plusTen = incrementWorkoutSetWeight(plusFive, "exercise-1", "set-1", 5);
+    expect(plusTen.exercises[0].sets[0].weight).toBe(110);
+    expect(incrementWorkoutSetWeight(plusTen, "exercise-1", "set-1", -5).exercises[0].sets[0].weight).toBe(105);
+    expect(incrementWorkoutSetWeight(active, "unknown", "set-1", 5)).toBe(active);
+    expect(active.exercises[0].sets[0].weight).toBe(100);
+  });
+
+  it("schedules the workout clock at the next rounded-minute boundary instead of every second", () => {
+    const start = "2026-11-02T15:00:00.000Z";
+    const base = Date.parse(start);
+    expect(millisecondsUntilWorkoutMinuteChange(start, base)).toBe(30_025);
+    expect(millisecondsUntilWorkoutMinuteChange(start, base + 29_000)).toBe(1_025);
+    expect(millisecondsUntilWorkoutMinuteChange(start, base + 30_000)).toBe(60_025);
+    expect(millisecondsUntilWorkoutMinuteChange(start, base + 90_000)).toBe(60_025);
+  });
+
   it("makes Done and Enter idempotent without changing the explicit completion toggle", () => {
     expect(setCompletionAction(false, "complete")).toBe("complete");
     expect(setCompletionAction(true, "complete")).toBe("unchanged");

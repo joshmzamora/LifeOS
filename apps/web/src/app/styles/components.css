@@ -1405,6 +1405,13 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   background: var(--surface);
   color: var(--ink);
 }
+/* The shared .lifeos-filters rule is more specific and used to dim the
+   selected roommate filter to an insufficient dark-theme contrast. */
+body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="true"] {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
 
 .chore-board_composer {
   display: grid;
@@ -2973,7 +2980,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_sessionTitle { min-width: 0; flex: 1; display: grid; gap: 1px; text-align: center; }
 .gym-surface_sessionTitle input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 760; text-align: center; }
 .gym-surface_sessionTitle span { color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
-.gym-surface_finishTop { min-width: 116px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--green); color: white; font-size: 13px; font-weight: 760; }
+.gym-surface_finishTop { min-width: 116px; min-height: 44px; padding: 0 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--lifeos-segment-selected); color: var(--ink); font-size: 13px; font-weight: 760; }
 
 .gym-surface_sessionMeta { width: 100%; max-width: 680px; min-height: 40px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 6px; margin: 0 auto 10px; padding: 0 3px; }
 .gym-surface_sessionMeta span,
@@ -3027,9 +3034,9 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_quickSetTools button { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 730; }
 .gym-surface_quickSetTools button:nth-child(2) { color: var(--ink-soft); }
 
-.gym-surface_addSet { width: calc(100% - 16px); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; }
+.gym-surface_addSet { width: calc(100% - 16px); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 720; }
 .gym-surface_exerciseNotes { margin: 0 8px 8px; border-top: 1px solid var(--lifeos-panel-border); }
-.gym-surface_exerciseNotes summary { min-height: 44px; display: flex; align-items: center; color: rgba(60,60,67,.52); font-size: 12px; font-weight: 650; list-style: none; }
+.gym-surface_exerciseNotes summary { min-height: 44px; display: flex; align-items: center; color: var(--ink); font-size: 12px; font-weight: 650; list-style: none; }
 .gym-surface_exerciseNotes summary::-webkit-details-marker { display: none; }
 .gym-surface_exerciseNotes textarea,
 .gym-surface_workoutNotes textarea { width: 100%; min-height: 68px; resize: vertical; padding: 9px 10px; border: 1px solid rgba(60,60,67,.09); border-radius: 10px; outline: 0; background: var(--surface); color: var(--ink); font-size: 13px; }
@@ -3261,7 +3268,7 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
   border: 1px solid var(--lifeos-panel-border);
   border-radius: 11px;
   background: var(--surface);
-  color: var(--green);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 710;
   cursor: pointer;
@@ -3284,7 +3291,7 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
   padding: 3px 6px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--green) 10%, var(--surface));
-  color: var(--green);
+  color: var(--ink);
   font-size: 11px;
   font-style: normal;
   font-weight: 750;
@@ -3303,7 +3310,7 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 .rcw-active-session > div { min-width: 0; display: grid; gap: 3px; }
 .rcw-active-session strong { overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .rcw-active-session span { color: var(--ink-soft); font-size: 12px; }
-.rcw-active-session button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 0 12px; border: 0; border-radius: 11px; background: var(--green); color: white; font-size: 13px; font-weight: 720; cursor: pointer; }
+.rcw-active-session button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 0 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--lifeos-segment-selected); color: var(--ink); font-size: 13px; font-weight: 720; cursor: pointer; }
 
 @media (max-width: 720px) {
   .gym-session-overview { padding: 10px 12px; gap: 8px; }
@@ -6503,7 +6510,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 /* Gym controls that stay within thumb reach on a phone. */
 .gym-session-action-dock { display: none; }
-.gym-exercise-completion { display: none; color: var(--green); font-size: 11px; font-weight: 720; }
+.gym-exercise-completion { display: none; color: var(--ink); font-size: 11px; font-weight: 720; }
 .gym-routines-heading { margin: 0 2px; color: var(--ink); font-size: 17px; font-weight: 740; }
 .gym-routines-empty { margin: 0; padding: 16px 12px; color: var(--ink-soft); font-size: 13px; }
 .gym-exercise-filters { display: flex; gap: 7px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 12px 10px; scrollbar-width: none; }
