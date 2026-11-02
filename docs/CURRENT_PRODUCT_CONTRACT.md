@@ -5,6 +5,7 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 ## Navigation
 
 - Keyboard users can skip directly to the single workspace landmark. Secondary Roommates and Settings screens provide an explicit More return action. More → Track survives first-use To Do bundle loading and opens Track directly; Gym start/resume taps are retained across first-use Gym bundle loading so the requested routine opens reliably.
+- Embedded To Do and Track content remains within the single workspace main landmark. Track dialogs trap focus, close on Escape, and return focus to their opener. Reset today restores the earlier recurring completion baseline when clearing today's recorded action. Desktop Calendar keyboard commands yield to dialogs and the shared N shortcut has one owner.
 
 - Installed-mobile sheet drags keep the initiating pointer in control. A new drag cancels its prior settle/dismiss callback, interrupted capture snaps back, and animations read the current reduced-motion preference. Removed sheets cannot send delayed dismissal actions to a newer surface. Rapid UTD section switches cancel both scroll-restoration animation frames.
 

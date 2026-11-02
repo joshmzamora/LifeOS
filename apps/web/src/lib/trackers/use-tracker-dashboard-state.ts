@@ -5,6 +5,8 @@ import {
   CLASS_MEETINGS,
   STARTER_TRACKER_IDS,
   cloneTrackerTemplates,
+  completeTrackerOnDay,
+  clearTrackerDay,
   trackerDayKey,
   type StudyState,
   type Tracker,
@@ -93,11 +95,7 @@ export function useTrackerDashboardState() {
 
   function markDone(id: string) {
     const tracker = stateRef.current.trackers.find((item) => item.id === id);
-    updateTracker(id, `${tracker?.name ?? "Tracker"} completed`, (item) => ({
-      ...item,
-      lastDone: today,
-      logs: { ...item.logs, [today]: 1 },
-    }));
+    updateTracker(id, `${tracker?.name ?? "Tracker"} completed`, (item) => completeTrackerOnDay(item, today));
   }
 
   function changeStudy(courseId: string, delta: number) {
@@ -114,12 +112,7 @@ export function useTrackerDashboardState() {
     setUndo({ label: "Today reset", trackers: stateRef.current, study: studyStateRef.current });
     const nextTrackers = {
       ...stateRef.current,
-      trackers: stateRef.current.trackers.map((tracker) => {
-        if (!(today in tracker.logs)) return tracker;
-        const logs = { ...tracker.logs };
-        delete logs[today];
-        return { ...tracker, logs };
-      }),
+      trackers: stateRef.current.trackers.map((tracker) => clearTrackerDay(tracker, today)),
     };
     const nextStudy = { ...studyStateRef.current };
     delete nextStudy[today];

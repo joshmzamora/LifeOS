@@ -19,4 +19,12 @@ describe("first-open Gym intent", () => {
     expect(takePendingGymOpen()).toEqual({ routineId: "lower-b" });
     window.removeEventListener(OPEN_GYM_EVENT, listener);
   });
+  it("discards a first-open request if the user leaves Gym before its bundle is ready", () => {
+    requestGymOpen("upper-a");
+    window.dispatchEvent(new CustomEvent("lifeos:core-view-changed", { detail: "more" }));
+    expect(takePendingGymOpen()).toBeNull();
+    requestGymOpen("lower-b");
+    window.dispatchEvent(new CustomEvent("lifeos:core-view-changed", { detail: "utd" }));
+    expect(takePendingGymOpen()).toEqual({ routineId: "lower-b" });
+  });
 });

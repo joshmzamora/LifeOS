@@ -1600,11 +1600,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     padding-inline: 10px;
     font-size: 14px;
   }
-  .chore-board_rowControls select {
-    min-height: 44px;
-    max-width: 100%;
-    font-size: 16px;
-  }
 }
 
 .chore-board_rowControls {
@@ -1631,6 +1626,13 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   height: 29px;
   padding: 0 7px;
   font-size: 12px;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .chore-board_rowControls select {
+    min-height: 44px;
+    max-width: 100%;
+    font-size: 16px;
+  }
 }
 
 .chore-board_delete {

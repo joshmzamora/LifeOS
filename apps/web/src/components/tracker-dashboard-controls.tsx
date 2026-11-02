@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Minus, Plus, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import {
   beginOutlookCalendarAuthorization,
   type OutlookCalendarChoice,
@@ -56,6 +57,39 @@ interface AddTrackerDialogProps {
   onAdd(): void;
 }
 
+function useTrackerDialogKeyboard(onClose: () => void) {
+  const dialogRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const focusables = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]',
+    ) ?? []).filter((element) => element.getClientRects().length > 0 || element.offsetParent !== null);
+    if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) focusables()[0]?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [onClose]);
+  return dialogRef;
+}
+
 export function AddTrackerDialog({
   name,
   category,
@@ -72,9 +106,10 @@ export function AddTrackerDialog({
   onClose,
   onAdd,
 }: AddTrackerDialogProps) {
+  const dialogRef = useTrackerDialogKeyboard(onClose);
   return (
     <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section className="tracker-dialog" role="dialog" aria-modal="true" aria-labelledby="add-tracker-title">
+      <section ref={dialogRef} className="tracker-dialog" role="dialog" aria-modal="true" aria-labelledby="add-tracker-title">
         <div className="tracker-dialog-heading"><div><p>New tracker</p><h2 id="add-tracker-title">Add tracker</h2></div><button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
         <label>Name<input autoFocus value={name} onChange={(event) => onNameChange(event.target.value)} placeholder="Vacuum, vitamins, club meeting…" /></label>
         <label>Category<input value={category} onChange={(event) => onCategoryChange(event.target.value)} placeholder="Room" /></label>
@@ -110,9 +145,10 @@ export function OutlookCalendarDialog({
   onToggleCalendar,
   onDisconnect,
 }: OutlookCalendarDialogProps) {
+  const dialogRef = useTrackerDialogKeyboard(onClose);
   return (
     <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section className="tracker-dialog outlook-dialog" role="dialog" aria-modal="true" aria-labelledby="outlook-title">
+      <section ref={dialogRef} className="tracker-dialog outlook-dialog" role="dialog" aria-modal="true" aria-labelledby="outlook-title">
         <div className="tracker-dialog-heading"><div><p>Study source</p><h2 id="outlook-title">Outlook calendars</h2></div><button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
 
         {!outlook.configured ? (

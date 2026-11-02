@@ -86,7 +86,8 @@ describe("desktop Calendar experience", () => {
 
     expect(week).toContain('placeholder={calendarScale === "month" ? "Search month" : "Search calendar"}');
     expect(week).toContain('if (event.key === "/" && !typing)');
-    expect(week).toContain('".lifeos-outlook-new-event"');
+    expect(week).toContain('document.querySelector(\'dialog[open], [aria-modal="true"], .sheet-backdrop\')');
+    expect(week).not.toContain('key === "n"');
     expect(css).toContain(".lifeos-outlook-search");
     expect(css).toContain('button.week-native-event[data-category="class"]');
   });

@@ -66,6 +66,8 @@ export function useWeekViewEnvironment({
     if (!desktopCalendarLayout) return;
     const handleKeyboard = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // Dialogs own their keyboard input, even when focus sits on a button.
+      if (document.querySelector('dialog[open], [aria-modal="true"], .sheet-backdrop')) return;
       const target = event.target as HTMLElement | null;
       const typing = Boolean(target && (
         target.tagName === "INPUT"
@@ -81,7 +83,7 @@ export function useWeekViewEnvironment({
       if (typing) return;
       const key = event.key.toLowerCase();
       if (key === "t") document.querySelector<HTMLButtonElement>(".lifeos-outlook-today")?.click();
-      if (key === "n") document.querySelector<HTMLButtonElement>(".lifeos-outlook-new-event")?.click();
+      // The shared navigation shell already owns N (including its modal guard).
       if (key === "[" || key === "]") {
         const navigation = document.querySelectorAll<HTMLButtonElement>(".lifeos-outlook-nav-button");
         navigation.item(key === "[" ? 0 : 1)?.click();
