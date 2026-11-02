@@ -7,7 +7,7 @@
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
-import { Activity, memo, useCallback, useMemo } from "react";
+import { Activity, memo, useCallback, useMemo, useState } from "react";
 import { LifeOSMoreView as LifeOSMoreViewComponent } from "@/components/lifeos-more-view";
 import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
 import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-view";
@@ -29,6 +29,7 @@ const SimpleTodoView = memo(
     && previous.shared.retry === next.shared.retry
     && previous.shared.flush === next.shared.flush
     && previous.workSessions === next.workSessions
+    && previous.trackRequest === next.trackRequest
     && previous.onAddDetailed === next.onAddDetailed
     && previous.onOpenTask === next.onOpenTask
   ),
@@ -96,6 +97,7 @@ export function LifeOSWorkspaceViews({
   onEditRoutine,
   onRunTrackedMutation,
 }: LifeOSWorkspaceViewsProps) {
+  const [trackRequest, setTrackRequest] = useState(0);
   // An inline spread produces new data on every tab tap, forcing the costly
   // personal calendar derivations to run even when no event or task changed.
   const weekData = useMemo(
@@ -117,8 +119,9 @@ export function LifeOSWorkspaceViews({
   const onOpenSettings = useCallback(() => onChangeView("settings"), [onChangeView]);
   const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);
   const onOpenTrack = useCallback(() => {
+    // Keep the intent until the lazily imported To Do workspace has mounted.
+    setTrackRequest(current => current + 1);
     onChangeView("todo");
-    requestAnimationFrame(() => window.dispatchEvent(new Event("lifeos:open-track")));
   }, [onChangeView]);
 
   return (
@@ -165,13 +168,13 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} />
+          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} trackRequest={trackRequest} onAddDetailed={onAddTask} onOpenTask={onEditTask} />
         </Activity>
       )}
 
       {navigationReady && (activeView === "roommates" || visited.has("roommates")) && (
         <Activity mode={activeView === "roommates" ? "visible" : "hidden"}>
-          <div className="view unified-campus-view"><RoommatesView /></div>
+          <div className="view unified-campus-view"><RoommatesView onBack={() => onChangeView("more")} /></div>
         </Activity>
       )}
 
@@ -194,6 +197,7 @@ export function LifeOSWorkspaceViews({
       {navigationReady && (activeView === "settings" || visited.has("settings")) && (
         <Activity mode={activeView === "settings" ? "visible" : "hidden"}>
           <SettingsView
+            onBack={() => onChangeView("more")}
             routines={store.data.routines}
             preferences={preferences}
             onChangePreferences={onChangePreferences}

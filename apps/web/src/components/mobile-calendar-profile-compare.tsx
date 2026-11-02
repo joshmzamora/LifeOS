@@ -7,7 +7,6 @@ import {
   PROFILE_IDS,
   PROFILE_LABELS,
   addDays,
-  emptySchedules,
   startOfDay,
   type DayEvent,
   type DaySchedules,
@@ -84,6 +83,7 @@ export function MobileCalendarProfileCompare() {
     classesOnly,
     setClassesOnly,
     loading,
+    fallbackProfiles,
     schedules,
     visibleSchedules,
     orderedProfiles,
@@ -163,7 +163,7 @@ export function MobileCalendarProfileCompare() {
   }, [mobile, open, pickerOpen, setOpen]);
 
 
-  const freeWindows = useMemo(() => sharedFreeWindows(orderedProfiles, loading ? emptySchedules() : schedules, date).slice(0, 4), [date, loading, orderedProfiles, schedules]);
+  const freeWindows = useMemo(() => fallbackProfiles.length || loading ? [] : sharedFreeWindows(orderedProfiles, schedules, date).slice(0, 4), [date, fallbackProfiles.length, loading, orderedProfiles, schedules]);
   const allEvents = orderedProfiles.flatMap((profileId) => visibleSchedules[profileId]);
   const earliestHour = allEvents.length ? Math.max(6, Math.min(8, Math.floor(Math.min(...allEvents.map((event) => event.start.getHours()))))) : 8;
   const latestHour = allEvents.length ? Math.min(24, Math.max(22, Math.ceil(Math.max(...allEvents.map((event) => event.end.getHours() + event.end.getMinutes() / 60))))) : 22;
@@ -225,7 +225,10 @@ export function MobileCalendarProfileCompare() {
         </div>
       </div>
 
-      {orderedProfiles.length > 1 && !loading ? (
+      {fallbackProfiles.length > 0 && <p className="lifeos-compare-fallback" role="status">
+        Showing example schedules for {fallbackProfiles.map(profile => PROFILE_LABELS[profile]).join(", ")}. Live calendar data could not be confirmed, so shared free time is unavailable.
+      </p>}
+      {orderedProfiles.length > 1 && !loading && fallbackProfiles.length === 0 ? (
         <section className={styles.freeTogether} aria-label="Shared free time">
           <div><span>Everyone free</span><small>{freeWindows.length ? "Tap a window to scan it" : "No 30+ minute windows from 8 AM–10 PM"}</small></div>
           {freeWindows.length ? <div className={styles.freeChips}>{freeWindows.map((window) => <button type="button" key={window.start.toISOString()} onClick={() => {

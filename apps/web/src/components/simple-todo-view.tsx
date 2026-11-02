@@ -26,12 +26,14 @@ import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classe
 interface SimpleTodoViewProps {
   shared: ReturnType<typeof useSharedTodos>;
   workSessions: WorkSession[];
+  trackRequest?: number;
   onAddDetailed(): void;
   onOpenTask(id: string): void;
 }
 
-export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask }: SimpleTodoViewProps) {
+export function SimpleTodoView({ shared, workSessions, trackRequest = 0, onAddDetailed, onOpenTask }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
+  const handledTrackRequest = useRef(0);
   const [mobileCompleted, setMobileCompleted] = useState(false);
   const pendingQuickCreateFocus = useRef(false);
   const tasks = shared.tasks;
@@ -133,6 +135,11 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     window.addEventListener("lifeos:open-track", openTrack);
     return () => window.removeEventListener("lifeos:open-track", openTrack);
   }, [changeTab]);
+  useEffect(() => {
+    if (!trackRequest || trackRequest <= handledTrackRequest.current) return;
+    handledTrackRequest.current = trackRequest;
+    changeTab("daily");
+  }, [trackRequest, changeTab]);
   const saved = shared.status.startsWith("All changes saved");
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;

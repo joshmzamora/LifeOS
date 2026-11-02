@@ -21,9 +21,9 @@ import {
   type NativeGymPrefs,
 } from "@/lib/gym/gym-native-preferences";
 import { previousRoutineLog } from "@/lib/gym/gym-surface-helpers";
+import { OPEN_GYM_EVENT, takePendingGymOpen } from "@/lib/gym/gym-open-request";
 import type { GymView } from "@/components/gym-dashboard-views";
 
-const OPEN_GYM_EVENT = "lifeos:open-gym";
 const CLOSE_GYM_EVENT = "lifeos:close-gym";
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 
@@ -92,6 +92,8 @@ export function useGymRuntime({
 
   useEffect(() => {
     const openGym = (event: Event) => {
+      // Clear a queued request when the listener is already mounted.
+      takePendingGymOpen();
       const nextState = loadGymState();
       const routineId = (event as CustomEvent<{ routineId?: string }>).detail?.routineId;
       const requestedRoutine = routineId
@@ -112,6 +114,8 @@ export function useGymRuntime({
     const closeGym = () => setOpen(false);
     window.addEventListener(OPEN_GYM_EVENT, openGym);
     window.addEventListener(CLOSE_GYM_EVENT, closeGym);
+    const queued = takePendingGymOpen();
+    if (queued) openGym(new CustomEvent(OPEN_GYM_EVENT, { detail: queued }));
     return () => {
       window.removeEventListener(OPEN_GYM_EVENT, openGym);
       window.removeEventListener(CLOSE_GYM_EVENT, closeGym);

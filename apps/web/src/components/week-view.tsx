@@ -301,9 +301,9 @@ export function WeekView({
     setSlotDraft(null);
     autoScrolledWeek.current = null;
 
-    // Navigation follows the browsed period; selectedDate may still be in an older week.
+    // Keep the selected day in the visible period so creation always starts there.
     const target = targetDate ?? anchorDate;
-    onChangeAnchor(target);
+    onSelectDate(target);
 
     if (nextScale === "month") {
       setFocusedDayIndex(null);
@@ -336,7 +336,8 @@ export function WeekView({
     setEventPreview(null);
     setSlotDraft(null);
     setWeekDirection(offset > 0 ? "forward" : "backward");
-    onChangeAnchor(addDays(anchorDate, offset * 7));
+    // Preserve the weekday the user was viewing, including the mobile + date.
+    onSelectDate(addDays(selectedDay, offset * 7));
     if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
     weekDirectionTimer.current = window.setTimeout(() => setWeekDirection(null), 260);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(6);

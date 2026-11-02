@@ -409,7 +409,7 @@ describe("Desktop calendar navigation state", () => {
     const scale = week.slice(week.indexOf("function changeCalendarScale"), week.indexOf("function toggleUpcomingOverlay"));
     expect(scale).toContain("const target = targetDate ?? anchorDate;");
     expect(scale).not.toContain("targetDate ?? selectedDate");
-    expect(scale).toContain("onChangeAnchor(target)");
+    expect(scale).toContain("onSelectDate(target)");
   });
 
   it("does not repopulate a discovered event after the last suggestion is added", () => {

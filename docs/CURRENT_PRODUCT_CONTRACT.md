@@ -4,6 +4,8 @@ Snapshot: 2026-10-14. This document describes current LifeOS behavior; see sourc
 
 ## Navigation
 
+- Keyboard users can skip directly to the single workspace landmark. Secondary Roommates and Settings screens provide an explicit More return action. More → Track survives first-use To Do bundle loading and opens Track directly; Gym start/resume taps are retained across first-use Gym bundle loading so the requested routine opens reliably.
+
 - Installed-mobile sheet drags keep the initiating pointer in control. A new drag cancels its prior settle/dismiss callback, interrupted capture snaps back, and animations read the current reduced-motion preference. Removed sheets cannot send delayed dismissal actions to a newer surface. Rapid UTD section switches cancel both scroll-restoration animation frames.
 
 - Core navigation destinations: Calendar (defaults to `upcoming`), `todo`, `utd`, `more`. My Calendar (`week`) remains one tap away in the Calendar content switch and direct `?view=week` links still work. Roommates is reached from More; Settings remains secondary.
@@ -42,6 +44,8 @@ More destination rows show an immediate, theme-aware press highlight on mobile a
 Mobile color is applied only within content surfaces: blue Calendar controls and floating event creation, teal To Do selection/completion, amber campus selection, and small purple/multicolor More/Settings cues. These semantic accents have light and dark variants and preserve readable text, the flat To Do menu, 44px touch targets, instant screen changes, and the original bottom navigation entirely unchanged. The floating Calendar create control is an opaque, circular 54px action with visible keyboard focus. Content segmented controls use opaque raised surfaces rather than persistent blurs, leaving the bottom navigation's glass appearance unchanged.
 
 ## Calendar and Upcoming
+
+- Week navigation moves the selected day with the visible week. Mobile floating creation and desktop event creation start from the browsed period, including after a Month/Week switch. Month selected-day details fall back to the visible month when a previously selected date is no longer in view. Long recommendation venues remain inside their cards on desktop.
 
 The Calendar/Upcoming content switch softens its selected and hover colors over 140ms and provides brief 100ms press feedback on phones and desktop. Upcoming is the default every time the main Calendar tab is selected, while deliberate My Calendar links and switches remain available. On phones the Upcoming heading, date controls and filters adapt from 320px upward without clipping. Whole mobile pages switch without fade/opacity animation to avoid expensive full-surface compositing; Upcoming filter panels and touch controls retain restrained feedback. Reduced-motion users get immediate changes. None of these animations target the primary or bottom navigation.
 

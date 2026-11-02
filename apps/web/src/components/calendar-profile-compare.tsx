@@ -51,6 +51,7 @@ export function CalendarProfileCompare() {
     classesOnly,
     setClassesOnly,
     loading,
+    fallbackProfiles,
     visibleSchedules,
     orderedProfiles,
     allSelected,
@@ -332,6 +333,9 @@ export function CalendarProfileCompare() {
           </button>
         ) : null}
 
+        {fallbackProfiles.length > 0 && <p className="lifeos-compare-fallback" role="status">
+          Showing example schedules for {fallbackProfiles.map(profile => PROFILE_LABELS[profile]).join(", ")}. Their live calendars could not be confirmed; check directly before relying on availability.
+        </p>}
         <div className={styles.timelineScroller}>
           {loading ? <div className={styles.loading}>Loading selected schedules…</div> : null}
           <div className={styles.timelineGrid}>

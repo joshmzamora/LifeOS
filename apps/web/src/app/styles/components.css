@@ -1594,6 +1594,19 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   background: var(--green-soft);
 }
 
+@media (max-width: 720px), (pointer: coarse) {
+  .chore-board_editDetails {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .chore-board_rowControls select {
+    min-height: 44px;
+    max-width: 100%;
+    font-size: 16px;
+  }
+}
+
 .chore-board_rowControls {
   display: flex;
   flex-wrap: wrap;
@@ -1806,6 +1819,10 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   .chore-board_check::before { content: ''; position: absolute; width: 18px; height: 18px; border: 1.4px solid var(--ink-soft); border-radius: 50%; }
   .chore-board_check svg { position: relative; }
   .chore-board_delete { width: 44px; opacity: 1; }
+}
+
+@media (max-width: 720px) {
+  .roommates-view_editor header button { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {

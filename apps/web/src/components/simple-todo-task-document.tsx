@@ -67,7 +67,7 @@ export function SimpleTodoTaskDocument({
   ];
 
   return (
-    <main className={`${styles.document} ${styles.tasksDocument}`} aria-label="Tasks">
+    <div className={`${styles.document} ${styles.tasksDocument}`} role="region" aria-label="Tasks">
       {groups.length === 0 && <p className={styles.completedEmpty}>{showAllLists ? "Nothing to do. Add a task above." : `No tasks in ${activeLabel}.`}</p>}
       {groups.map(({ name, list, items }) => (
         <section
@@ -92,6 +92,6 @@ export function SimpleTodoTaskDocument({
           />
         </section>
       ))}
-    </main>
+    </div>
   );
 }

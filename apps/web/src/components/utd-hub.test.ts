@@ -54,7 +54,7 @@ describe("UTD hub", () => {
     const navigation = read("./navigation.tsx");
 
     expect(page).toContain("<LifeOSApp />");
-    expect(app).toContain('<RoommatesView />');
+    expect(app).toContain('<RoommatesView onBack=');
     expect(app).toContain('<UtdHub />');
     expect(shell).not.toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('const UTD_TABS = ["gym", "hours", "dining"] as const;');
@@ -99,7 +99,7 @@ describe("UTD hub", () => {
     expect(shell).toContain('"lower-b"');
     expect(shell).toContain("Upper / lower · 4 days");
     expect(shell).toContain("recommendNextGymRoutine");
-    expect(shell).toContain("new CustomEvent(OPEN_GYM_EVENT");
+    expect(shell).toContain("requestGymOpen(routineId)");
     expect(gym).toContain("detail?.routineId");
     expect(gym).toContain("createWorkoutFromRoutine");
     expect(shell).toContain("Facility details");

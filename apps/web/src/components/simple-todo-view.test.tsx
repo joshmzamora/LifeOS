@@ -441,7 +441,7 @@ describe("document checklist editing", () => {
 
   it("shows open tasks together and keeps completed tasks in a collapsed disclosure", async () => {
     await render([base, { ...base, id: "old", title: "Old assignment", due: "2020-01-01T12:00:00Z", notes: todoListMarker("academic:phys") }, { ...base, id: "done", title: "Finished", completed: true }]);
-    const document = host.querySelector('main[aria-label="Tasks"]')!;
+    const document = host.querySelector('[role="region"][aria-label="Tasks"]')!;
     expect(document.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
     expect(document.textContent).not.toContain("Finished");
     const completed = host.querySelector<HTMLDetailsElement>(".simple-todo-view_completedDocument")!;

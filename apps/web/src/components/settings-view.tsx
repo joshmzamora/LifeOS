@@ -1,7 +1,7 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouchFeedbackEnabled, subscribeTouchFeedback } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
@@ -13,6 +13,7 @@ import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
 interface SettingsViewProps {
+  onBack?: () => void;
   routines: Routine[];
   preferences: LifeOSPreferences;
   onChangePreferences(patch: Partial<LifeOSPreferences>): void;
@@ -33,6 +34,7 @@ function daysLabel(daysOfWeek: number[]): string {
 }
 
 export function SettingsView({
+  onBack,
   routines,
   preferences,
   onChangePreferences,
@@ -52,7 +54,8 @@ export function SettingsView({
     <>
       <div className={`view settings-view ${layoutStyles.view}`}>
         <header className="view-header">
-          <div>
+          <div className="lifeos-secondary-heading">
+            {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
             <h1 className="lifeos-page-title">Settings</h1>
           </div>
         </header>

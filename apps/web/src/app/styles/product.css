@@ -1228,6 +1228,11 @@ body .workspace .simple-todo-view_view {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.upcoming-calendar-view_cardMeta span:nth-child(3) {
+  /* Venue names can be longer than a card; keep them inside their own row. */
+  flex: 0 1 100%;
+  width: 100%;
+}
 
 .upcoming-calendar-view_compactList {
   overflow: hidden;
@@ -5759,4 +5764,93 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
     border-radius: 9px;
     font-size: 14px;
   }
+}
+.lifeos-skip-link {
+  position: fixed;
+  z-index: 10000;
+  top: -90px;
+  left: max(12px, env(safe-area-inset-left));
+  padding: 12px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lifeos-skip-link:focus {
+  top: max(12px, env(safe-area-inset-top));
+}
+.lifeos-secondary-heading {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.lifeos-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lifeos-back-link:hover { color: var(--ink); }
+.lifeos-back-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+.lifeos-load-state {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  font-size: 14px;
+}
+.lifeos-load-state p { margin: 0; }
+body .workspace .lifeos-workspace-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lifeos-workspace-banner > span { flex: 1; min-width: 0; }
+.lifeos-workspace-banner > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lifeos-workspace-banner > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.lifeos-workspace-banner > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.lifeos-compare-fallback {
+  margin: 10px 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
 }
