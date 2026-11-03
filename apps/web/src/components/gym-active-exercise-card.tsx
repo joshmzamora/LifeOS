@@ -11,13 +11,13 @@ import {
   cardioMinutesInputValue,
   cardioSecondsFromMinutes,
   numberFromInput,
-  previousSet,
-  previousSetLabel,
+  previousSetDisplayLabel,
+  previousSetsForExercise,
   setBadge,
   setType,
   setTypeName,
 } from "@/lib/gym/gym-surface-helpers";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
@@ -123,6 +123,10 @@ export function GymActiveExerciseCard({
   onNotesChange,
 }: GymActiveExerciseCardProps) {
   const completedSets = exercise.sets.filter((set) => set.completed).length;
+  const previousSets = useMemo(
+    () => previousSetsForExercise(history, exercise.exerciseId, exercise.sets.length),
+    [history, exercise.exerciseId, exercise.sets.length],
+  );
   return (
     <article id={`gym-session-${exercise.id}`} className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} data-finished={exercise.sets.every((set) => set.completed)}>
       {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
@@ -147,7 +151,8 @@ export function GymActiveExerciseCard({
           const offset = swipeOffsets[set.id] ?? 0;
           const isFocused = focusedSetId === set.id;
           const type = setType(set);
-          const hasPrevious = Boolean(previousSet(history, exercise.exerciseId, setIndex));
+          const previous = previousSets[setIndex];
+          const hasPrevious = Boolean(previous);
           const cardio: NonNullable<GymSet["cardio"]> = set.cardio ?? { durationSeconds: null, distanceKm: null };
           const updateCardio = (patch: Partial<NonNullable<GymSet["cardio"]>>) => onUpdateSet(exercise.id, set.id, { cardio: { ...cardio, ...patch } });
           return (
@@ -186,7 +191,7 @@ export function GymActiveExerciseCard({
                   </>
                 ) : (
                 <>
-                <button type="button" className={styles.previous} disabled={!hasPrevious} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label={`Copy previous set for ${exercise.name}, set ${setIndex + 1}`}>{previousSetLabel(history, exercise.exerciseId, setIndex)}</button>
+                <button type="button" className={styles.previous} disabled={!hasPrevious} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)} aria-label={`Copy previous set for ${exercise.name}, set ${setIndex + 1}`}>{previousSetDisplayLabel(previous)}</button>
                 <GymDecimalInput
                   inputRef={(node) => onRegisterInput(set.id, "weight", node)}
                   ariaLabel={`${exercise.name} set ${setIndex + 1} weight`}

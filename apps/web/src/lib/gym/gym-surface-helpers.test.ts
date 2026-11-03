@@ -14,6 +14,7 @@ import {
   plateBreakdown,
   previousRoutineLog,
   previousSet,
+  previousSetsForExercise,
   previousSetLabel,
   recordFinishedWorkout,
   setCompletionAction,
@@ -208,6 +209,15 @@ describe("Gym surface helpers", () => {
     expect(previousSet(history, "bench-press", 0)?.id).toBe("complete");
     expect(previousSet(history, "bench-press", 1)?.id).toBe("complete");
     expect(previousSetLabel(history, "bench-press", 1)).toBe("185 × 5");
+    expect(previousSetsForExercise(history, "bench-press", 3).map((item) => item?.id)).toEqual(["complete", "complete", "complete"]);
+    expect(previousSetsForExercise([history[0]], "bench-press", 2)).toEqual([undefined, undefined]);
+    const mixed = workout("mixed", [
+      set({ id: "first", weight: 115, reps: 10, completed: true }),
+      set({ id: "pending", weight: 225, reps: 2 }),
+      set({ id: "last", weight: 145, reps: 8, completed: true }),
+    ]);
+    expect(previousSetsForExercise([mixed], "bench-press", 4).map((item) => item?.id))
+      .toEqual(["first", "last", "last", "last"]);
     expect(previousSet([history[0]], "bench-press", 0)).toBeUndefined();
     expect(previousSet(history, "squat", 0)).toBeUndefined();
   });

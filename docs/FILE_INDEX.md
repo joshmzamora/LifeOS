@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 454 files in 40 sections (including this index).
+**Coverage:** 455 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -400,6 +400,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/week-mode.ts` — Reusable planning module: week mode.
 - `apps/web/src/lib/planning/week-view-data.ts` — Reusable planning module: week view data.
 - `apps/web/src/lib/planning/week-view-derived-data.ts` — Reusable planning module: week view derived data.
+- `apps/web/src/lib/planning/week-view-month-projection.test.tsx` — Regression tests for deferred 42-day Month projection and calendar data correctness.
 - `apps/web/src/lib/planning/week-view-preferences.ts` — Reusable planning module: week view preferences.
 - `apps/web/src/lib/planning/week-view-presentation.ts` — Reusable planning module: week view presentation.
 

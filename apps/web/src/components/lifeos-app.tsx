@@ -32,6 +32,9 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 const AddItemSheet = dynamic(() => import("@/components/add-item-sheet").then(module => module.AddItemSheet));
 const TodoTaskActions = dynamic(() => import("@/components/todo-task-actions").then(module => module.TodoTaskActions));
 const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(module => module.RoutineSheet));
+// The default Upcoming screen does not need the Week calendar DOM enhancements.
+const MobileCalendarNextUp = dynamic(() => import("@/components/mobile-calendar-next-up").then(module => module.MobileCalendarNextUp));
+const MobileCalendarGestures = dynamic(() => import("@/components/mobile-calendar-gestures").then(module => module.MobileCalendarGestures));
 
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
@@ -269,6 +272,9 @@ export function LifeOSApp() {
       </main>
 
 
+
+      {navigationReady && activeView === "week" && <MobileCalendarNextUp />}
+      {navigationReady && (activeView === "week" || activeView === "roommates") && <MobileCalendarGestures />}
 
       {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
           onSave={patch => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch).then(() => { setDeletedDetailTask(null); })}

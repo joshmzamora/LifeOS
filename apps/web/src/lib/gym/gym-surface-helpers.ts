@@ -152,24 +152,38 @@ export function convertBodyweightDraft(value: string, source: GymUnit, target: G
   return String(Math.round(weight * factor * 10) / 10);
 }
 
-export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
+function recordedExerciseSets(history: GymWorkoutLog[], exerciseId: string): { sets: GymSet[]; fallback: GymSet } | undefined {
   // A finished session may still contain unfinished sets. Copy only recorded
   // performances, falling back to an older session if none were completed.
   for (const workout of history) {
     const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
-    const completed = exercise?.sets.filter((set) => set.completed) ?? [];
+    if (!exercise) continue;
+    const completed = exercise.sets.filter((set) => set.completed);
     if (!completed.length) continue;
-    return exercise?.sets[setIndex]?.completed
-      ? exercise.sets[setIndex]
-      : completed[completed.length - 1];
+    return { sets: exercise.sets, fallback: completed[completed.length - 1] };
   }
   return undefined;
 }
 
-export function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
-  const set = previousSet(history, exerciseId, setIndex);
+export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
+  const recorded = recordedExerciseSets(history, exerciseId);
+  return recorded?.sets[setIndex]?.completed ? recorded.sets[setIndex] : recorded?.fallback;
+}
+
+/** Resolve all displayed rows with one history lookup, then reuse while set inputs change. */
+export function previousSetsForExercise(history: GymWorkoutLog[], exerciseId: string, setCount: number): Array<GymSet | undefined> {
+  const recorded = recordedExerciseSets(history, exerciseId);
+  return Array.from({ length: setCount }, (_, index) =>
+    recorded?.sets[index]?.completed ? recorded.sets[index] : recorded?.fallback);
+}
+
+export function previousSetDisplayLabel(set: GymSet | undefined): string {
   if (!set || set.weight === null || set.reps === null) return "—";
   return `${set.weight} × ${set.reps}`;
+}
+
+export function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
+  return previousSetDisplayLabel(previousSet(history, exerciseId, setIndex));
 }
 
 export function setType(set: GymSet): GymSetType {

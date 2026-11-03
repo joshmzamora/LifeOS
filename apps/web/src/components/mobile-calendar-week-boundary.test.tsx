@@ -3,6 +3,8 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MobileCalendarGestures } from "./mobile-calendar-gestures";
+import { MobileCalendarNextUp } from "./mobile-calendar-next-up";
+import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "./navigation";
 
 function touchEvent(type: string, clientX: number): Event {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY: 120 });
@@ -17,6 +19,7 @@ function touchEvent(type: string, clientX: number): Event {
 describe("mobile Calendar week-boundary swipes", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    delete document.documentElement.dataset.lifeosActiveView;
     document.body.replaceChildren();
   });
 
@@ -24,11 +27,13 @@ describe("mobile Calendar week-boundary swipes", () => {
     { direction: "next", startX: 180, endX: 0, initialIndex: 6, targetIndex: 0 },
     { direction: "previous", startX: 0, endX: 180, initialIndex: 0, targetIndex: 6 },
   ])("selects the $direction week's edge day only after the new week renders", async ({ direction, startX, endX, initialIndex, targetIndex }) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("matchMedia", vi.fn(() => ({
       matches: true,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })));
+    document.documentElement.dataset.lifeosActiveView = "week";
 
     const host = document.createElement("div");
     document.body.append(host);
@@ -74,6 +79,61 @@ describe("mobile Calendar week-boundary swipes", () => {
       await act(async () => { reactRoot.unmount(); });
       calendar.remove();
       host.remove();
+    }
+  });
+});
+
+describe("mobile Calendar background work", () => {
+  it("runs phone observers only for Calendar and Roommates comparisons", async () => {
+    const observed: number[] = [];
+    const disconnected: number[] = [];
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("matchMedia", vi.fn(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    vi.stubGlobal("MutationObserver", class {
+      observe() { observed.push(1); }
+      disconnect() { disconnected.push(1); }
+    });
+    vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    const host = document.createElement("div");
+    document.body.append(host);
+    const reactRoot = createRoot(host);
+    try {
+      document.documentElement.dataset.lifeosActiveView = "upcoming";
+      await act(async () => reactRoot.render(createElement("div", null,
+        createElement(MobileCalendarGestures), createElement(MobileCalendarNextUp),
+      )));
+      expect(observed).toHaveLength(0);
+
+      await act(async () => {
+        document.documentElement.dataset.lifeosActiveView = "week";
+        window.dispatchEvent(new Event(LIFEOS_CORE_VIEW_CHANGED_EVENT));
+      });
+      expect(observed).toHaveLength(2);
+
+      // Roommates uses the same gesture helper for mobile comparisons.
+      await act(async () => {
+        document.documentElement.dataset.lifeosActiveView = "roommates";
+        window.dispatchEvent(new Event(LIFEOS_CORE_VIEW_CHANGED_EVENT));
+      });
+      expect(observed).toHaveLength(2);
+      expect(disconnected).toHaveLength(1);
+
+      await act(async () => {
+        document.documentElement.dataset.lifeosActiveView = "todo";
+        window.dispatchEvent(new Event(LIFEOS_CORE_VIEW_CHANGED_EVENT));
+      });
+      expect(disconnected).toHaveLength(2);
+    } finally {
+      await act(async () => reactRoot.unmount());
+      host.remove();
+      delete document.documentElement.dataset.lifeosActiveView;
+      vi.unstubAllGlobals();
     }
   });
 });
