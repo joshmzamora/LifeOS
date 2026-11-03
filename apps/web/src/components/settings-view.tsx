@@ -124,18 +124,18 @@ export function SettingsView({
                   </div>
                   <div className={styles.routineActions} aria-label={`Manage ${routine.title}`}>
                     <button type="button" onClick={() => onEditRoutine(routine)}>
-                      <Pencil aria-hidden="true" size={15} /> Edit
+                      <Pencil aria-hidden="true" size={15} /> <span className={styles.actionLabel}>Edit</span>
                     </button>
                     <button type="button" onClick={() => onSetRoutineActive(routine.id, !routine.active)}>
                       <Power aria-hidden="true" size={15} />
-                      {routine.active ? "Deactivate" : "Activate"}
+                      <span className={styles.actionLabel}>{routine.active ? "Deactivate" : "Activate"}</span>
                     </button>
                     <button
                       type="button"
                       className={styles.danger}
                       onClick={() => setDeleteRoutine(routine)}
                     >
-                      <Trash2 aria-hidden="true" size={15} /> Delete
+                      <Trash2 aria-hidden="true" size={15} /> <span className={styles.actionLabel}>Delete</span>
                     </button>
                   </div>
                 </li>

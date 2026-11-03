@@ -173,6 +173,17 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain(".week-view_monthDay[data-selected=\"true\"]");
   });
 
+  it("keeps phone text at a readable floor and routine rows compact", () => {
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+    const settings = readSource(import.meta.url, "./settings-view.tsx");
+    // Calendar weekday letters, hour rail and next-up labels used 9-9.5px on phones.
+    expect(mobile).not.toMatch(/font-size:\s*[5-9](\.\d+)?px/);
+    expect(product).toContain("/* Phone readability floor");
+    // Three labelled buttons per routine became three 44px icon actions with hidden labels.
+    expect(settings.match(/className=\{styles\.actionLabel\}/g)).toHaveLength(3);
+  });
+
   it("leaves backdrop-filter prefixing to the CSS build", () => {
     // Lightning CSS collapses `backdrop-filter` followed by a hand-written `-webkit-backdrop-filter`
     // into the prefixed form only, so Chrome and Android lost every blur and the dock let text show through.

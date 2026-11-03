@@ -2253,9 +2253,6 @@ body .workspace .simple-todo-view_view {
   html[data-lifeos-standalone="true"] .upcoming-calendar-view_searchBox input { min-height: 44px; font-size: 16px; }
   html[data-lifeos-standalone="true"] .upcoming-calendar-view_shell :is(.upcoming-calendar-view_headingRow p, .upcoming-calendar-view_cardMeta, .upcoming-calendar-view_compactMain small, .upcoming-calendar-view_agendaMain small, .upcoming-calendar-view_sectionHeading small) { font-size: 13px; }
   html[data-lifeos-standalone="true"] .upcoming-calendar-view_shell :is(.upcoming-calendar-view_recommendationCard strong, .upcoming-calendar-view_compactMain strong, .upcoming-calendar-view_agendaMain strong) { font-size: 16px; }
-  html[data-lifeos-standalone="true"] .upcoming-calendar-view_commandBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-lifeos-standalone="true"] .upcoming-calendar-view_searchBox { grid-column: 1 / -1; }
-  html[data-lifeos-standalone="true"] .upcoming-calendar-view_headingRow { flex-wrap: wrap; }
   html[data-lifeos-standalone="true"] .upcoming-calendar-view_detailActions :is(button, a) { min-height: 44px; font-size: 14px; }
 }
 
@@ -5937,4 +5934,23 @@ body .workspace .lifeos-workspace-banner {
   color: var(--ink);
   font-size: 13px;
   line-height: 1.5;
+}
+
+/* Phone readability floor: secondary labels stay at 11px or larger. The now-time label
+   is the one exception, because it must fit inside the narrow time rail. */
+@media (max-width: 720px) {
+  .hours-area-group > header > span,
+  body .workspace .hours-status,
+  .routine-management_routineStatus {
+    font-size: 11px;
+  }
+
+  .preferences_preferenceNote {
+    font-size: 12px;
+  }
+
+  .hours-links a,
+  .appearance-preference_copy strong {
+    font-size: 13px;
+  }
 }

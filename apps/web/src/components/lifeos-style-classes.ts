@@ -298,6 +298,7 @@ export const roommatesViewStyles = {
 } as const;
 
 export const routineManagementStyles = {
+  "actionLabel": "routine-management_actionLabel",
   "activeToggle": "routine-management_activeToggle",
   "adaptiveFields": "routine-management_adaptiveFields",
   "adaptivePanel": "routine-management_adaptivePanel",
