@@ -173,6 +173,14 @@ describe("LifeOS responsive layout integrity", () => {
     expect(css).toContain(".week-view_monthDay[data-selected=\"true\"]");
   });
 
+  it("leaves backdrop-filter prefixing to the CSS build", () => {
+    // Lightning CSS collapses `backdrop-filter` followed by a hand-written `-webkit-backdrop-filter`
+    // into the prefixed form only, so Chrome and Android lost every blur and the dock let text show through.
+    const css = stylesheet().replace(/@supports[^{]*\{/g, "");
+    expect(css).not.toMatch(/-webkit-backdrop-filter\s*:/);
+    expect(css).toMatch(/\.mobile-nav-wrap \{[^}]*backdrop-filter: blur\(32px\)/);
+  });
+
   it("animates native modal entry without movement and honors reduced motion", () => {
     const css = stylesheet();
     const modal = cssSection(css, "/* Native modal entry uses opacity only", "/* Section changes reveal retained content directly");

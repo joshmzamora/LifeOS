@@ -134,7 +134,6 @@
     background: var(--ios27-glass, color-mix(in srgb, var(--surface) 58%, transparent));
     box-shadow: inset 0 1px 0 var(--ios27-glass-highlight, rgba(255,255,255,.18)), 0 8px 24px color-mix(in srgb, var(--ink) 7%, transparent);
     backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
   }
 
   .settings-workspace_settingsGrid {
@@ -174,8 +173,22 @@
   }
 }
 
+/* Equal quarters leave "Appearance" touching its neighbours on 320px phones;
+   size each tab by its label instead. */
+@media (max-width: 400px) {
+  .settings-workspace_sectionNav {
+    display: flex;
+    gap: 2px;
+  }
+
+  .settings-workspace_sectionNav a {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+  }
+}
+
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
-  html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_sectionNav { background: var(--surface-muted); border-color: var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_sectionNav { background: var(--surface-muted); border-color: var(--line); backdrop-filter: none; }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_sectionNav strong { font-size: 14px; }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-workspace_settingsGrid { grid-template-columns: minmax(0, 1fr); }
   html[data-lifeos-standalone="true"] .settings-workspace_view .settings-section { padding-block: 12px; }
@@ -201,7 +214,6 @@
   .settings-workspace_sectionNav {
     background: var(--surface) !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 }
 
@@ -373,7 +385,6 @@ body .workspace .simple-todo-view_view {
 .optional-sections { margin-block: 20px; }
 .optional-sections > p { color: var(--ink-soft); font-size: 14px; }
 .optional-sections label { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
-.optional-sections input { width: 20px; height: 20px; accent-color: var(--ink); }
 .task-detail-kicker { margin: 0 0 4px; color: var(--ink-soft); font-size: 12px; }
 .task-detail-body { min-width: 0; padding-block: 8px; }
 .task-detail-fields { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 16px; }
@@ -1037,6 +1048,37 @@ body .workspace .simple-todo-view_view {
   margin-top: 10px;
   padding: 18px;
   text-align: center;
+}
+
+.upcoming-calendar-view_emptyState {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 18px;
+  font-size: 13px;
+}
+
+.upcoming-calendar-view_emptyState strong {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.upcoming-calendar-view_emptyState button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.upcoming-calendar-view_emptyState button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .upcoming-calendar-view_forYou {
@@ -2180,8 +2222,16 @@ body .workspace .simple-todo-view_view {
   .upcoming-calendar-view_weekNav { gap: 3px; }
   .upcoming-calendar-view_weekNav button[aria-label] { width: 44px; min-width: 44px; }
   .upcoming-calendar-view_weekNav button:nth-child(2) { min-width: 44px; padding-inline: 4px; }
-  /* Keep "November 2026" on one line beside the week controls on 320px phones. */
-  .upcoming-calendar-view_headingRow h1 { font-size: 19px; white-space: nowrap; overflow-wrap: normal; }
+  /* 320px phones cannot fit "November 2026" beside three 44px week controls, so the title
+     takes its own line and the week range shares a row with the controls. */
+  .upcoming-calendar-view_headingRow {
+    grid-template-areas: "title title" "meta nav";
+    row-gap: 2px;
+  }
+  .upcoming-calendar-view_headingRow > div:first-child { display: contents; }
+  .upcoming-calendar-view_headingRow h1 { grid-area: title; font-size: 22px; white-space: nowrap; overflow-wrap: normal; }
+  .upcoming-calendar-view_headingRow p { grid-area: meta; align-self: center; margin-top: 0; }
+  .upcoming-calendar-view_weekNav { grid-area: nav; }
 }
 
 /* Opening filters should feel responsive without animating page scroll or the dock. */
@@ -2317,7 +2367,6 @@ body .workspace .simple-todo-view_view {
   background: var(--lifeos-segment-background);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.74), 0 5px 18px rgba(25,32,30,.045);
   backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
 }
 
 .week-view_controls button {
@@ -2877,7 +2926,6 @@ body .workspace .simple-todo-view_view {
     background: transparent !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 
   html[data-lifeos-standalone="true"] .week-view_headerCopy {
@@ -2907,7 +2955,6 @@ body .workspace .simple-todo-view_view {
     background: transparent;
     box-shadow: none;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   html[data-lifeos-standalone="true"] .week-view_controls button {
@@ -2949,7 +2996,6 @@ body .workspace .simple-todo-view_view {
     background: color-mix(in srgb, var(--surface) 82%, transparent);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.72);
     backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
   }
 
   html[data-lifeos-standalone="true"] .week-view_dayStripSpacer {
@@ -5541,7 +5587,6 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     color: var(--ink);
     box-shadow: var(--lifeos-nav-shadow), inset 0 1px 0 var(--lifeos-nav-specular);
     backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
     cursor: pointer;
     touch-action: manipulation;
     transition: transform var(--lifeos-shell-transition), background var(--lifeos-shell-transition);
@@ -5553,7 +5598,6 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     border-color: #1d4ed8;
     box-shadow: 0 6px 18px rgba(29, 78, 216, .20);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   html[data-lifeos-theme="dark"] body .app-shell:is([data-active-view="week"], [data-active-view="upcoming"]) .mobile-quick-add {
     color: #0b1220;
@@ -5561,7 +5605,6 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     border-color: #93c5fd;
     box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   html body .app-shell .mobile-quick-add:focus-visible {
     outline: 3px solid var(--ink);
@@ -5585,7 +5628,6 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   html body .app-shell .mobile-quick-add {
     background: var(--surface-raised);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

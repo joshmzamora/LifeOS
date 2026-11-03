@@ -82,7 +82,7 @@ export function SettingsView({
         <section id="todo-settings" className="settings-section optional-sections" aria-labelledby="optional-sections-title">
           <h2 id="optional-sections-title">To Do sections</h2>
           <p>Choose whether Track appears in To Do. Roommates is available in More.</p>
-          <label><span>Track in To Do</span><input type="checkbox" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
+          <label><span>Track in To Do</span><input type="checkbox" role="switch" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
         </section>
 
         <div className={layoutStyles.settingsGrid}>
@@ -153,7 +153,7 @@ export function SettingsView({
           <div className={preferenceStyles.preferenceList}>
             <label className={preferenceStyles.preferenceRow}>
               <span>Touch feedback</span>
-              <input type="checkbox" checked={touchFeedback} onChange={event => {
+              <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
                 const enabled = event.currentTarget.checked;
                 setTouchFeedbackEnabled(enabled);
                 if (enabled) playHaptic("selection");

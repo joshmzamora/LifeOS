@@ -38,7 +38,6 @@
     background: var(--paper-deep);
     box-shadow: none;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   html[data-lifeos-desktop-web="true"] .brand-lockup {
@@ -324,7 +323,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     border-bottom: 1px solid var(--lifeos-desktop-border);
     background: color-mix(in srgb, var(--surface) 96%, transparent);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
 
   html[data-lifeos-desktop-web="true"] .sheet-header h2 {
@@ -712,7 +710,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] .sheet-backdrop {
     background: rgba(20, 32, 27, .14);
     backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
   }
 }
 
@@ -799,7 +796,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     background: var(--surface) !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 
   html[data-lifeos-desktop-web="true"] :is(
@@ -2037,7 +2033,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     padding: 0 0 8px;
     background: transparent;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header h2 {
@@ -2309,7 +2304,7 @@ html[data-lifeos-theme="dark"] option {
 }
 
 html[data-lifeos-theme="dark"] [class*="preferenceRow"] select,
-html[data-lifeos-theme="dark"] [class*="preferenceRow"] input,
+html[data-lifeos-theme="dark"] [class*="preferenceRow"] input:not([role="switch"]),
 html[data-lifeos-theme="dark"] [class*="backupPanel"] {
   border-color: var(--line-dark) !important;
   background: var(--surface-raised) !important;
