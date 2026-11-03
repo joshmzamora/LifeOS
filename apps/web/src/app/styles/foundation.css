@@ -3068,6 +3068,11 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   box-shadow: none;
 }
 
+/* Rows sit inside the bordered list card, so they need an inset from its edge. */
+.settings-view [class*="routineList"] > li {
+  padding-inline: 14px;
+}
+
 @media (min-width: 721px) and (max-width: 1100px) {
   :root {
     --lifeos-sidebar-width: 184px;

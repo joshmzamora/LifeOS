@@ -16,8 +16,8 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
   padding: 0 13px;
   border-radius: calc(var(--lifeos-segment-radius) - 3px);
   color: var(--ink-soft);
@@ -36,8 +36,10 @@
 }
 
 .settings-workspace_sectionNav strong {
+  flex: none;
   font-size: 13px;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .settings-workspace_sectionNav span {
@@ -145,6 +147,14 @@
 
 }
 
+/* Sub-labels only fit beside their tab label on wide desktops; narrower
+   widths show the label alone instead of truncated fragments. */
+@media (max-width: 1279px) {
+  .settings-workspace_sectionNav span {
+    display: none;
+  }
+}
+
 @media (max-width: 520px) {
   .settings-workspace_sectionNav {
     top: calc(env(safe-area-inset-top) + 6px);
@@ -225,7 +235,7 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 .simple-todo-view_statusDot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); }
-.simple-todo-view_syncStatus[data-saved="true"] .simple-todo-view_statusDot { background: var(--green); }
+.simple-todo-view_syncStatus[data-saved="true"] .simple-todo-view_statusDot { background: var(--lifeos-accent-todo, var(--green)); }
 /* Desktop keeps list-management actions; adding a task happens in its class section. */
 @media (min-width: 721px) {
   .simple-todo-view_view .simple-todo-view_docToolbar { margin: 0 0 8px; }
@@ -284,7 +294,8 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_listComposer select { min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
 .simple-todo-view_tasksDocument { display: flex; flex-direction: column; width: 100%; gap: 6px; padding: 4px 0 12px; }
 .simple-todo-view_section { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; }
-.simple-todo-view_groupHeading { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.5; }
+.simple-todo-view_groupHeading { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 15px; font-weight: 650; line-height: 1.5; }
+.simple-todo-view_sectionCount { color: var(--ink-soft); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .simple-todo-view_listHeading { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .simple-todo-view_list { display: flex; flex-direction: column; gap: 0; padding: 0; margin: 0; list-style: none; }
 .simple-todo-view_item { display: grid; width: 100%; min-width: 0; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: start; gap: 4px; min-height: 28px; border-radius: 4px; }
@@ -342,8 +353,9 @@ body .workspace .simple-todo-view_view {
   .simple-todo-view_item:hover .simple-todo-view_rowOptions, .simple-todo-view_item:focus-within .simple-todo-view_rowOptions { opacity: 1; }
 }
 @media (max-width: 700px) {
-  .simple-todo-view_syncStatus > span[role="status"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .simple-todo-view_syncStatus { width: 44px; justify-content: center; }
+  /* A bare dot is ambiguous on phones; keep the short status readable and truncate long offline text. */
+  .simple-todo-view_syncStatus { min-width: 44px; max-width: 46%; justify-content: flex-end; }
+  .simple-todo-view_syncStatus > span[role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .simple-todo-view_addRow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
   .simple-todo-view_addRow :is(textarea, select, button), .simple-todo-view_docToolbar button { min-height: 44px; }
   .simple-todo-view_addRow textarea { padding-block: 10px; }
@@ -677,6 +689,13 @@ body .workspace .simple-todo-view_view {
   .simple-todo-view_view .todo-inline-entry textarea { min-height: 44px; padding: 10px 2px; font-size: 16px; }
   .simple-todo-view_view .todo-inline-entry .todo-inline-save { min-height: 44px; font-size: 14px; }
 }
+/* Phone task rows use a 44px checkbox column; the inline entry line matches it so
+   its placeholder box and text line up with the tasks above. */
+@media (max-width: 700px) {
+  .simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow,
+  .simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow:focus-within { padding-left: 48px; }
+  .simple-todo-view_view .todo-inline-entry .simple-todo-view_addRow::before { left: 14px; }
+}
 
 /* ===== upcoming-calendar-view component layout and states ===== */
 .upcoming-calendar-view_shell {
@@ -868,7 +887,7 @@ body .workspace .simple-todo-view_view {
   cursor: default;
 }
 
-.upcoming-calendar-view_filterButton > span {
+.upcoming-calendar-view_filterButton > .upcoming-filter-count {
   min-width: 17px;
   height: 17px;
   display: grid;
@@ -1946,14 +1965,6 @@ body .workspace .simple-todo-view_view {
     display: none;
   }
 
-  .upcoming-calendar-view_commandBar {
-    grid-template-columns: 1fr auto;
-  }
-
-  .upcoming-calendar-view_searchBox {
-    grid-column: 1 / -1;
-  }
-
   .upcoming-calendar-view_recommendationGrid {
     grid-template-columns: 1fr;
   }
@@ -2168,7 +2179,9 @@ body .workspace .simple-todo-view_view {
 @media (max-width: 350px) {
   .upcoming-calendar-view_weekNav { gap: 3px; }
   .upcoming-calendar-view_weekNav button[aria-label] { width: 44px; min-width: 44px; }
-  .upcoming-calendar-view_weekNav button:nth-child(2) { min-width: 44px; }
+  .upcoming-calendar-view_weekNav button:nth-child(2) { min-width: 44px; padding-inline: 4px; }
+  /* Keep "November 2026" on one line beside the week controls on 320px phones. */
+  .upcoming-calendar-view_headingRow h1 { font-size: 19px; white-space: nowrap; overflow-wrap: normal; }
 }
 
 /* Opening filters should feel responsive without animating page scroll or the dock. */
@@ -2662,6 +2675,7 @@ body .workspace .simple-todo-view_view {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
   line-height: 1;
+  white-space: nowrap;
   transform: translateY(-50%);
 }
 
@@ -4954,6 +4968,27 @@ body .workspace .simple-todo-view_view {
   }
 }
 
+/* Short events (about 30 minutes) put title and time on one line instead of
+   stacking two lines into a block too short to show either. */
+.week-view_timedEvent[data-compact="true"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding-block: 2px !important;
+}
+.week-view_timedEvent[data-compact="true"] > :is(strong, span) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+  -webkit-line-clamp: unset;
+}
+.week-view_timedEvent[data-compact="true"] > strong { flex: 0 1 auto; }
+.week-view_timedEvent[data-compact="true"] > span { flex: 1 1 0; }
+.week-view_timedEvent[data-compact="true"] > small { display: none; }
+
 .week-view_phoneControls { display: none; }
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   .week-view_phoneControls { display: grid; gap: 8px; min-width: 0; }
@@ -4963,6 +4998,9 @@ body .workspace .simple-todo-view_view {
   .week-view_phoneControls .lifeos-mobile-calendar-views button { min-width: 0; min-height: 44px; border-radius: 9px; font-size: 13px; font-weight: 650; }
   .week-view_phoneControls .lifeos-mobile-calendar-views button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .09); }
   .week-view_phoneControls button:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+  /* The phone time rail is narrower than "10:45 AM"; anchor the now label to the
+     rail's left edge so it overlaps the grid instead of being clipped. */
+  .week-view_nowTimeLabel { left: 0; right: auto; padding-inline: 1px; letter-spacing: -.03em; }
 }
 
 /* The detailed month agenda is a phone affordance; desktop retains the full event grid. */

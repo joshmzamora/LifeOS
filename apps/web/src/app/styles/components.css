@@ -3544,6 +3544,163 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 }
 
 
+/* ===== shared editor sheets: event, task and routine details and review =====
+   The details/review sheets use plain `.field`, `.form-row`, `.scheduling-type`
+   and `.button-primary/.button-secondary` markup. These low-specificity rules are
+   the only base presentation for that markup, so no breakpoint falls back to
+   browser-default controls. Buttons carry one class of specificity so global
+   `button { color: inherit }` resets cannot hide their labels; phone, tablet and
+   desktop rules keep owning geometry. */
+:where(.add-sheet) :where(.item-form, .item-options-content) {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+:where(.add-sheet) :where(.field) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+:where(.add-sheet) :where(.field) > :where(span:first-child) {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+:where(.add-sheet) :where(.field) > :where(span:first-child) :where(small) {
+  margin-left: 4px;
+  font-weight: 500;
+  opacity: .8;
+}
+:where(.add-sheet) :where(.form-row, .form-row-three) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+:where(.add-sheet) :where(.form-row-three) {
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+}
+:where(.add-sheet) :where(input:not([type="radio"], [type="checkbox"], [type="range"]), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--lifeos-control-height, 44px);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+:where(.add-sheet) :where(textarea) {
+  min-height: 76px;
+  padding: 10px 12px;
+  line-height: 1.4;
+  resize: vertical;
+}
+:where(.add-sheet) :where(input, textarea)::placeholder { color: var(--ink-soft); opacity: 1; }
+:where(.add-sheet) :where(.scheduling-type) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where(.add-sheet) :where(.scheduling-type) > :where(legend) {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label) {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label) > :where(input) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label) > :where(span) {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius, 8px);
+  background: var(--surface);
+  text-align: center;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label:has(input:checked)) > :where(span) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label:has(input:focus-visible)) > :where(span) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(i) { display: none; }
+:where(.add-sheet) :where(.scheduling-type) :where(strong) {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(small) {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.25;
+}
+:where(.add-sheet) :where(.form-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+:where(.add-sheet) :is(.button-primary, .button-secondary) {
+  min-height: var(--lifeos-control-height, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:where(.add-sheet) .button-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+:where(.add-sheet) .button-secondary:hover:not(:disabled) { background: var(--surface-raised); }
+:where(.add-sheet) .button-primary:hover:not(:disabled) { opacity: .9; }
+:where(.add-sheet) :is(.button-primary, .button-secondary):disabled { opacity: .55; cursor: default; }
+:where(.add-sheet) :is(.button-primary, .button-secondary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 /* ===== item-management component layout and states ===== */
 
 
@@ -5295,18 +5452,21 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   margin-top: auto;
 }
 
-@media (min-width: 900px) {
+/* Every sidebar (tablet and desktop) keeps More with the other destinations. */
+@media (min-width: 721px) {
   .navigation-simple_nav {
     flex: 0 0 auto;
   }
 
+  .navigation-simple_item[data-view="more"] {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] .sidebar .navigation-simple_nav {
     visibility: visible;
     pointer-events: auto;
-  }
-
-  .navigation-simple_item[data-view="more"] {
-    margin-top: 0;
   }
 }
 
@@ -6197,7 +6357,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .routine-management_days input:checked + span {
   border-color: var(--green);
   background: var(--green);
-  color: white;
+  color: var(--paper);
   box-shadow: 0 5px 12px rgba(23, 63, 56, 0.14);
 }
 
@@ -6313,6 +6473,18 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
   .routine-management_routineActions {
     justify-content: flex-start;
+  }
+
+  /* Phone floor: readable schedule text and 44px management actions. */
+  .routine-management_routineCopy p,
+  .routine-management_routineCopy small {
+    font-size: 12px;
+  }
+
+  .routine-management_routineActions button {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 13px;
   }
 
   .routine-management_activeToggle {

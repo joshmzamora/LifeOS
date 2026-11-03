@@ -23,7 +23,7 @@ import {
 } from "@/lib/planning/upcoming-calendar-preferences";
 import {
   UPCOMING_FILTERS as FILTERS,
-  upcomingWeekTitle as weekTitle,
+  upcomingWeekRangeLabel as weekRangeLabel,
   type UpcomingFilterId as FilterId,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
@@ -167,7 +167,7 @@ export function UpcomingCalendarView({
           <div className={styles.headingRow}>
             <div>
               <h1 className="lifeos-page-title">{anchorDate.toLocaleDateString("en", { month: "long", year: "numeric" })}</h1>
-              <p>{weekTitle(days)} · {filtered.length} upcoming events</p>
+              <p>{weekRangeLabel(days)} · {filtered.length} {filtered.length === 1 ? "event" : "events"}</p>
             </div>
             <div className={styles.weekNav} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>

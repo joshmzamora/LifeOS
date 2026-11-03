@@ -157,9 +157,20 @@ describe("LifeOS responsive layout integrity", () => {
   it("keeps Calendar creation singular on phones", () => {
     const css = stylesheet();
     expect(css).toContain('[data-week-calendar="true"] .week-controls {\n    display: none !important;');
+    // A more specific phone rule once re-displayed the header Today/+ controls.
+    expect(css).not.toMatch(/\[data-outlook-calendar="true"\] \.week-controls\s*\{[^}]*display:\s*inline-flex/);
     expect(css).toContain(".mobile-quick-add {");
     expect(css).toContain("width: 54px;");
     expect(css).toContain("height: 54px;");
+  });
+
+  it("targets Month cells and items by exact class instead of colliding substrings", () => {
+    const css = stylesheet();
+    // [class*="monthDay"] also matches monthDayNumber and [class*="monthItem"] matches the
+    // monthItems container, which stretched the selected day and painted empty-day chips.
+    expect(css).not.toContain('[class*="monthDay"]');
+    expect(css).not.toContain('[class*="monthItem"]');
+    expect(css).toContain(".week-view_monthDay[data-selected=\"true\"]");
   });
 
   it("animates native modal entry without movement and honors reduced motion", () => {

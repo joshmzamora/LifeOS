@@ -49,6 +49,9 @@ Mobile color is applied only within content surfaces: blue Calendar controls and
 
 - Week navigation moves the selected day with the visible week. Mobile floating creation and desktop event creation start from the browsed period, including after a Month/Week switch. Month selected-day details fall back to the visible month when a previously selected date is no longer in view. Long recommendation venues remain inside their cards on desktop.
 - The sidebar New item action in Calendar/Upcoming uses the selected calendar date, including when a tablet is browsing another week. Between 721px and 899px, event/task creation and review remain centered, padded modal surfaces above the sidebar with accessible inputs and actions; a sidebar must never intercept the editor.
+- Event, task and routine editors (details and review) share one base in `components.css` for labelled fields, two/three-column rows, the Fixed/Flexible/Optional choice cards and Cancel/primary actions, so no breakpoint shows browser-default controls. Desktop uses a single-column stacked composer (620px) with an action divider; phones give the actions equal full-width buttons. Routine editors open as the same centered desktop modal, with switches kept as switches.
+- On phones the Calendar header shows only the title: Today/period controls live in the phone control row and the floating + remains the single create action. Events about 30 minutes long render title and time on one line in Week and Timeline. Month cells use exact `.week-view_monthDay`/`.week-view_monthItem` classes, so the selected day stays a circle, dots reflect each day's items, and empty days show none.
+- The Upcoming header subtitle is the week's date range and event count (for example "Nov 1 – 7 · 3 events") because the title already names the month; on tablets search, Free only and Filters share one row.
 - Calendar/Upcoming event and task editors trap keyboard focus in their active Details or Review stage, move focus into the newly displayed review, and return focus to the launcher on close. A nested destructive confirmation temporarily owns keyboard focus. The Roommates schedule comparison likewise traps focus, returns it when dismissed, and Escape first closes its nested people picker.
 - A changed date or selected profile in schedule comparison never renders the prior selection's events or claims an hour is Free while new data is pending. Both desktop and mobile show a loading state until matching schedule data arrives.
 
@@ -86,7 +89,7 @@ The Calendar/Upcoming content switch softens its selected and hover colors over 
 
 - Phone page headings use a compact four-tile LifeOS mark and subtly tinted accent rails, without altering the primary bottom navigation.
 - Upcoming fits search, Free only and Filters **on one 44px row**, including narrow phones; screen-reader labels convey icon-only controls. Week strips are 52px instead of about 60px, with tighter agenda and event rows.
-- To Do stays a flat, synchronized per-list document with 44px task targets and task-count headings. More list entries and UTD dining items use less vertical padding.
+- To Do stays a flat, synchronized per-list document with 44px task targets and task-count headings. Section counts sit beside their list name at every width, phone inline entry lines align with task rows, and the phone sync indicator shows its short status text rather than a bare dot. More list entries and UTD dining items use less vertical padding.
 
 ## Reducing mobile information overload (October 2026)
 
