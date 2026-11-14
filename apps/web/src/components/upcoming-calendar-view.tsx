@@ -166,8 +166,8 @@ export function UpcomingCalendarView({
         <div className={styles.identity}>
           <div className={styles.headingRow}>
             <div>
-              <h1 className="lifeos-page-title">{anchorDate.toLocaleDateString("en", { month: "long", year: "numeric" })}</h1>
-              <p>{weekTitle(days)} · {filtered.length} upcoming events</p>
+              <h1 className="lifeos-page-title">Upcoming</h1>
+              <p>{weekTitle(days)} · {filtered.length} events</p>
             </div>
             <div className={styles.weekNav} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -198,7 +198,7 @@ export function UpcomingCalendarView({
       <section className={styles.commandBar} aria-label="Upcoming search and filters">
         <div className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
-          <input aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search events" />
+          <input type="search" aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Find an event" />
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
         </div>
         <button
@@ -221,7 +221,7 @@ export function UpcomingCalendarView({
       {filtersOpen && (
         <section className={styles.filterPanel} aria-label="Upcoming filters">
           <div className={styles.filterPanelHeader}>
-            <div><strong>Show me</strong><span>Keep the main screen quiet. Narrow only when you need to.</span></div>
+            <div><strong>Filter events</strong><span>Choose a category or show only open times.</span></div>
             <button type="button" onClick={clearFilters}>Reset</button>
           </div>
           <div className={styles.categoryGrid}>

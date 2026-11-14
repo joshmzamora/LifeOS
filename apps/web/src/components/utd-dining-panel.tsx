@@ -6,9 +6,10 @@
  */
 
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   diningMenuCache,
+  isCacheableDiningMenu,
   fetchClientViewSnapshot,
   readClientViewSnapshot,
   DHW_LOCATION_ID,
@@ -60,13 +61,15 @@ function initialCollapsedCategories(periods: UtdDiningMenuPeriod[], periodId: st
   if (typeof window === "undefined" || typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 720px)").matches) return new Set();
   const period = periods.find((item) => item.id === periodId) ?? periods[0];
   const categories = orderedDiningCategories(period?.categories ?? []);
-  const foodStations = categories.filter((category) => !isCondimentStation(category.name)).slice(0, 2);
+  // One open food station keeps the first iPhone screen useful and the station list easy to scan.
+  const foodStations = categories.filter((category) => !isCondimentStation(category.name)).slice(0, 1);
   const expanded = new Set((foodStations.length > 0 ? foodStations : categories.slice(0, 1)).map((category) => category.id));
   return new Set(categories.filter((category) => !expanded.has(category.id)).map((category) => category.id));
 }
 
 export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLocation; loadingLocations: boolean }) {
   const [date, setDate] = useState(() => dallasDate());
+  const [followToday, setFollowToday] = useState(true);
   const [initialMenu] = useState(() => {
     const day = dallasDate();
     return readClientViewSnapshot<MenuResponse>(
@@ -74,6 +77,9 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     );
   });
   const [menu, setMenu] = useState<MenuResponse | null>(initialMenu);
+  const lastGoodMenu = useRef<{ date: string; value: MenuResponse } | null>(
+    initialMenu && !initialMenu.unavailable && initialMenu.periods.length > 0 ? { date, value: initialMenu } : null,
+  );
   const [periodId, setPeriodId] = useState("");
   const [followCurrentPeriod, setFollowCurrentPeriod] = useState(true);
   const [clock, setClock] = useState(() => new Date());
@@ -83,6 +89,8 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const [loading, setLoading] = useState(() => !initialMenu);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
     () => initialCollapsedCategories(
       initialMenu?.periods ?? [],
@@ -90,23 +98,64 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     ),
   );
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  useLayoutEffect(() => {
+    const syncDay = () => {
+      setClock(new Date());
+      const today = dallasDate();
+      if (!followToday && date === today) {
+        // A date picked in advance becomes the live day once midnight arrives.
+        setFollowToday(true);
+        return;
+      }
+      if (!followToday || date === today) return;
+      // Installed PWAs can stay mounted overnight. A saved yesterday menu must
+      // never remain the default after Dallas crosses into a new day.
+      const saved = readClientViewSnapshot<MenuResponse>(
+        diningMenuCache(location?.id ?? DHW_LOCATION_ID, today).key,
+        DINING_MENU_STALE_MAX_AGE_MS,
+      );
+      if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: today, value: saved };
+      setDate(today);
+      setMenu(saved);
+      setLoading(!saved);
+      setPeriodId("");
+      setFollowCurrentPeriod(true);
+      setMenuQuery("");
+      setDietFilter("all");
+      setShowMenuOptions(false);
+      setRetryCount(0);
+    };
+    const timer = window.setInterval(syncDay, 60_000);
+    window.addEventListener("focus", syncDay);
+    document.addEventListener("visibilitychange", syncDay);
+    // React Activity reconnects layout effects before paint when Dining is
+    // revealed, even if window focus and visibility did not change.
+    syncDay();
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncDay);
+      document.removeEventListener("visibilitychange", syncDay);
+    };
+  }, [date, followToday, location?.id]);
 
   useEffect(() => {
     let cancelled = false;
     const locationId = location?.id ?? DHW_LOCATION_ID;
     const load = async () => {
       const cache = diningMenuCache(locationId, date);
-      const cached = readClientViewSnapshot<MenuResponse>(cache.key, DINING_MENU_STALE_MAX_AGE_MS);
+      const saved = readClientViewSnapshot<MenuResponse>(cache.key, DINING_MENU_STALE_MAX_AGE_MS);
+      // The fetch cache can hold an unavailable response after a provider outage.
+      // A manual retry must keep the good menu already visible in this view.
+      const cached = retryCount > 0 && lastGoodMenu.current?.date === date
+        ? lastGoodMenu.current.value : saved;
       const fresh = readClientViewSnapshot<MenuResponse>(cache.key, cache.maxAgeMs);
+      if (cached && !cached.unavailable && cached.periods.length > 0) lastGoodMenu.current = { date, value: cached };
       setMenu(cached);
       setLoading(!cached);
-      setRefreshing(Boolean(cached && !fresh));
+      setRefreshing(Boolean(cached && (!fresh || retryCount > 0)));
       setError("");
-      if (cached) {
+      setRefreshError("");
+      if (cached && retryCount === 0) {
         const nextPeriodId = preferredDiningMenuPeriodId(cached.periods, date) ?? "";
         setPeriodId(nextPeriodId);
         setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
@@ -114,9 +163,21 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       }
       try {
         const body = await fetchClientViewSnapshot<MenuResponse>(
-          cache.key, cache.url, { ...cache, force: Boolean(cached && !fresh) },
+          cache.key, cache.url, {
+            ...cache,
+            force: Boolean((cached && !fresh) || retryCount > 0),
+            shouldCache: (value) => isCacheableDiningMenu(value, date),
+          },
         );
         if (cancelled) return;
+        if (body.date && body.date !== date) throw new Error("The menu returned for a different day. Please try again.");
+        // The provider can return a valid HTTP response with unavailable=true.
+        // Keep the saved menu for this date rather than replacing it with an error.
+        if (body.unavailable && cached && !cached.unavailable && cached.periods.length > 0) {
+          setRefreshError("The latest menu is unavailable. Showing saved dishes.");
+          return;
+        }
+        if (!body.unavailable && body.periods.length > 0) lastGoodMenu.current = { date, value: body };
         setMenu(body);
         if (!cached) {
           const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
@@ -125,7 +186,11 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         }
         // A quiet background refresh must not reset the user's chosen meal or open stations.
       } catch (loadError) {
-        if (!cancelled && !cached) setError(loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.");
+        if (!cancelled) {
+          const message = loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.";
+          if (cached && !cached.unavailable && cached.periods.length > 0) setRefreshError(`${message} Showing saved dishes.`);
+          else setError(message);
+        }
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -135,37 +200,44 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     };
     void load();
     return () => { cancelled = true; };
-  }, [date, location?.id]);
+  }, [date, location?.id, retryCount]);
 
   const resolvedPeriodId = followCurrentPeriod && menu
     ? preferredDiningMenuPeriodId(menu.periods, date, clock)
     : periodId;
   const activePeriod = menu?.periods.find((period) => period.id === resolvedPeriodId) ?? menu?.periods[0];
-  const canGoBack = date > dallasDate();
-  const allPeriodItems = activePeriod?.categories.flatMap((category) => category.items) ?? [];
-  const availableDietFilters = DINING_FILTERS.map((filter) => ({
+  const today = dallasDate();
+  const canGoBack = date > today;
+  const allPeriodItems = useMemo(() => activePeriod?.categories.flatMap((category) => category.items) ?? [], [activePeriod]);
+  const availableDietFilters = useMemo(() => DINING_FILTERS.map((filter) => ({
     ...filter,
     count: allPeriodItems.filter((item) => matchesDiningDiet(item, filter.id)).length,
-  })).filter((filter) => filter.count > 0);
-  const filteredCategories = filterDiningMenuCategories(
+  })).filter((filter) => filter.count > 0), [allPeriodItems]);
+  const filteredCategories = useMemo(() => filterDiningMenuCategories(
     orderedDiningCategories(activePeriod?.categories ?? []),
     menuQuery,
     dietFilter,
-  );
+  ), [activePeriod, menuQuery, dietFilter]);
   const visibleItemCount = filteredCategories.reduce((total, category) => total + category.items.length, 0);
-  const changeDate = (offset: number) => {
-    const nextDate = shiftDate(date, offset);
+  const showDate = (nextDate: string) => {
     const nextCache = diningMenuCache(location?.id ?? DHW_LOCATION_ID, nextDate);
     const saved = readClientViewSnapshot<MenuResponse>(nextCache.key, DINING_MENU_STALE_MAX_AGE_MS);
     // Swap data by date immediately so switching days never flashes yesterday's dishes.
+    if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: nextDate, value: saved };
+    setFollowToday(nextDate === dallasDate());
     setDate(nextDate);
     setMenu(saved);
     setLoading(!saved);
+    setPeriodId("");
     setFollowCurrentPeriod(true);
     setMenuQuery("");
     setDietFilter("all");
     setShowMenuOptions(false);
+    setError("");
+    setRefreshError("");
+    setRetryCount(0);
   };
+  const changeDate = (offset: number) => showDate(shiftDate(date, offset));
   const choosePeriod = (nextPeriodId: string) => {
     setPeriodId(nextPeriodId);
     setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], nextPeriodId));
@@ -179,7 +251,11 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     <div className="dhw-panel" data-options-open={showMenuOptions} data-filtered={Boolean(menuQuery || dietFilter !== "all")}>
       <div className="dhw-date-bar">
         <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} /></button>
-        <div><strong>{dateLabel(date)}</strong><small>{new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</small></div>
+        <div>
+          <strong>{dateLabel(date)}</strong>
+          <small>{new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</small>
+          {date !== today && <button className="dhw-return-today" type="button" onClick={() => showDate(today)}>Back to today</button>}
+        </div>
         <button type="button" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18} /></button>
       </div>
 
@@ -189,12 +265,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       </section>
 
       {loading ? <UtdCampusLoadingRows /> : error || menu?.unavailable ? (
-        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Today’s menu is temporarily unavailable</strong><p>{error || menu?.message}</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open Dine On Campus <ArrowUpRight size={14} /></a></div>
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Menu temporarily unavailable for {dateLabel(date).toLowerCase()}</strong><p>{error || menu?.message}</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open Dine On Campus <ArrowUpRight size={14} /></a></div>
       ) : !menu || menu.periods.length === 0 ? (
-        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Check again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>
       ) : (
         <>
-          <nav className="dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
+          <nav className="dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} aria-pressed={activePeriod?.id === period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
+          {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button></div>}
           <button className="dhw-mobile-options-toggle" type="button" aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}>
             <SlidersHorizontal size={16} aria-hidden="true" />
             <span>{menuQuery || dietFilter !== "all" ? "Filters active" : "Search & filters"}</span>
@@ -206,8 +283,8 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
             <label><Search size={17} aria-hidden /><input value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes or stations" aria-label="Search Dining Hall West menu" /></label>
           </section>
           {availableDietFilters.length > 0 && <nav className="dhw-diet-filters" aria-label="Dietary filters">
-            <button type="button" data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>Everything <span>{allPeriodItems.length}</span></button>
-            {availableDietFilters.map((filter) => <button type="button" key={filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label} <span>{filter.count}</span></button>)}
+            <button type="button" aria-pressed={dietFilter === "all"} data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>Everything <span>{allPeriodItems.length}</span></button>
+            {availableDietFilters.map((filter) => <button type="button" key={filter.id} aria-pressed={dietFilter === filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label} <span>{filter.count}</span></button>)}
           </nav>}
           </div>
           {(menuQuery || dietFilter !== "all") && visibleItemCount > 0 && <div className="dhw-results-note"><span>{visibleItemCount} matching dishes</span><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Clear filters</button></div>}

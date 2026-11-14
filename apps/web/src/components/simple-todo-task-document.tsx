@@ -32,6 +32,7 @@ interface SimpleTodoTaskDocumentProps {
   selectedList: TodoList;
   activeLabel: string;
   showAllLists: boolean;
+  tasksVisible: boolean;
   draggingId: string | null;
   onFocusList(list: TodoList): void;
   onMoveTask(draggedId: string, targetList: TodoList, beforeId?: string): Promise<void>;
@@ -47,6 +48,7 @@ export function SimpleTodoTaskDocument({
   selectedList,
   activeLabel,
   showAllLists,
+  tasksVisible,
   draggingId,
   onFocusList,
   onMoveTask,
@@ -87,6 +89,7 @@ export function SimpleTodoTaskDocument({
             appearance="inline"
             label={name}
             destination={{ value: list }}
+            active={tasksVisible && (showAllLists || selectedList === list)}
             inputRef={node => onEditorRef(list, node)}
             create={title => onCreateTask(title, list)}
           />

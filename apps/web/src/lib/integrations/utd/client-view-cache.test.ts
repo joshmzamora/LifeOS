@@ -1,11 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchClientViewSnapshot, readClientViewSnapshot, warmLifeOSView, UPCOMING_FULL_CACHE } from "./client-view-cache";
+import { fetchClientViewSnapshot, isCacheableDiningMenu, readClientViewSnapshot, warmLifeOSView, UPCOMING_FULL_CACHE } from "./client-view-cache";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("LifeOS client view cache", () => {
+  it("retains the last good daily menu when the provider returns HTTP 200 unavailable", async () => {
+    const key = `dining-last-good-${Date.now()}`;
+    const today = "2026-11-14";
+    const good = { date: today, unavailable: false, periods: [{ id: "lunch" }] };
+    const outage = { date: today, unavailable: true, periods: [] };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => good })
+      .mockResolvedValueOnce({ ok: true, json: async () => outage });
+    vi.stubGlobal("fetch", fetchMock);
+    const options = { maxAgeMs: 30 * 60_000, shouldCache: (value: unknown) => isCacheableDiningMenu(value, today) };
+
+    await expect(fetchClientViewSnapshot(key, "/menu", options)).resolves.toEqual(good);
+    await expect(fetchClientViewSnapshot(key, "/menu", { ...options, force: true })).resolves.toEqual(outage);
+    expect(readClientViewSnapshot(key, 24 * 60 * 60_000)).toEqual(good);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(isCacheableDiningMenu({ ...good, date: "2026-11-15" }, today)).toBe(false);
+  });
   it("shares one in-flight request and serves its result immediately", async () => {
     const key = `dedupe-${Date.now()}`;
     const fetchMock = vi.fn(async () => ({

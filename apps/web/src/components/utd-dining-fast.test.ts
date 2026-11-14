@@ -25,7 +25,7 @@ describe("Dining Hall West instant mobile menu", () => {
     expect(menu).toContain("useState<MenuResponse | null>(initialMenu)");
     expect(menu).toContain("DINING_MENU_STALE_MAX_AGE_MS");
     expect(menu).toContain("setMenu(saved)");
-    expect(menu).toContain("force: Boolean(cached && !fresh)");
+    expect(menu).toContain("force: Boolean((cached && !fresh) || retryCount > 0)");
     expect(menu).not.toContain("loadingLocations || loading");
     expect(campus).toContain('part === "dining" ? []');
     expect(campus).toContain('location={diningHallWest}');

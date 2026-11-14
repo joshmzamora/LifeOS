@@ -133,8 +133,8 @@
     border-radius: 27px;
     background: var(--lifeos-nav-fill);
     box-shadow: var(--lifeos-nav-shadow), inset 0 1px 0 var(--lifeos-nav-specular);
-    backdrop-filter: blur(32px) saturate(185%);
-    -webkit-backdrop-filter: blur(32px) saturate(185%);
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
     isolation: isolate;
   }
 
@@ -147,7 +147,7 @@
     background:
       linear-gradient(180deg, var(--lifeos-nav-specular), transparent 46%),
       radial-gradient(75% 130% at 24% -35%, var(--lifeos-nav-specular), transparent 70%);
-    opacity: .75;
+    opacity: .55;
     pointer-events: none;
   }
 
@@ -2547,7 +2547,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
 
 /* Instant touch-down visual response, including browsers without programmable haptics. */
 @media (hover: none) and (pointer: coarse) {
-  :where(.mobile-nav-wrap .nav-item, .todo-mobile-menu button, .lifeos-utd-shortcuts button, .mobile-quick-add, [data-lifeos-task-toggle="true"], .gym-session-next):active:not(:disabled) {
+  :where(.mobile-nav-wrap .nav-item, .todo-mobile-menu button, .mobile-quick-add, [data-lifeos-task-toggle="true"], .gym-session-next):active:not(:disabled) {
     opacity: .73;
   }
 }

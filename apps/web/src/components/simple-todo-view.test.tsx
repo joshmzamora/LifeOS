@@ -16,8 +16,8 @@ const mutate = vi.fn<(operation: string, id: string, input: TodoTaskPatch) => Pr
 const retry = vi.fn(async () => undefined);
 const openTask = vi.fn();
 
-async function render(tasks: Task[] = []) {
-  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask })); });
+async function render(tasks: Task[] = [], trackOpenRequest = 0, onTrackRequestHandled?: (request: number) => void) {
+  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask, trackOpenRequest, onTrackRequestHandled })); });
 }
 
 async function click(text: string) {
@@ -76,6 +76,20 @@ afterEach(async () => {
 });
 
 describe("To Do list workflows", () => {
+  it("opens Track when a request arrives before the lazy To Do component mounts", async () => {
+    const handled = vi.fn();
+    await render([], 1, handled);
+    expect(host.querySelector('[data-simple-todo-view="true"]')?.getAttribute("data-active-tab")).toBe("daily");
+    expect(handled).toHaveBeenCalledExactlyOnceWith(1);
+
+    // Acknowledging the request allows the user to return to Tasks without
+    // the retained screen reopening Track on its next render.
+    await render([], 0, handled);
+    await click("Back to tasks");
+    await render([], 0, handled);
+    expect(host.querySelector('[data-simple-todo-view="true"]')?.getAttribute("data-active-tab")).toBe("tasks");
+    expect(handled).toHaveBeenCalledTimes(1);
+  });
   it("focuses the existing composer for the selected list without losing a draft", async () => {
     await render();
     await chooseList("academic:phys");
@@ -132,6 +146,77 @@ describe("To Do list workflows", () => {
 
     expect(document.activeElement).toBe(course);
     expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
+  });
+
+  it("does not refocus a hidden list when an iPhone tap changes lists during a save", async () => {
+    let finishSave: (() => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>(resolve => { finishSave = resolve; }));
+    await render();
+    await fill('textarea[aria-label="Add task to Personal"]', "Keep this draft");
+    const personalInput = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
+    await act(async () => {
+      personalInput.focus();
+      host.querySelector('form[aria-label="Add tasks to Personal"]')!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    const course = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("PHYS 2325"))!;
+    await act(async () => {
+      course.click();
+      course.focus();
+      course.blur(); // iOS Safari does not always keep focus on tapped buttons.
+    });
+    await act(async () => { finishSave!(); await Promise.resolve(); });
+
+    expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+    expect(document.activeElement).not.toBe(personalInput);
+  });
+
+  it("does not reopen a checklist keyboard after switching to Completed during a save", async () => {
+    let finishSave: (() => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>(resolve => { finishSave = resolve; }));
+    await render();
+    await fill('textarea[aria-label="Add task to Personal"]', "Add later");
+    const personalInput = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
+    await act(async () => {
+      personalInput.focus();
+      host.querySelector('form[aria-label="Add tasks to Personal"]')!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    const completed = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("Completed"))!;
+    await act(async () => {
+      completed.click();
+      completed.focus();
+      completed.blur();
+    });
+    await act(async () => { finishSave!(); await Promise.resolve(); });
+
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeTruthy();
+    expect(document.activeElement).not.toBe(personalInput);
+  });
+
+  it("does not reopen a checklist keyboard after visiting Track during a save", async () => {
+    let finishSave: (() => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>(resolve => { finishSave = resolve; }));
+    await render();
+    await fill('textarea[aria-label="Add task to Personal"]', "Later task");
+    const personalInput = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
+    await act(async () => {
+      personalInput.focus();
+      host.querySelector('form[aria-label="Add tasks to Personal"]')!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    await act(async () => window.dispatchEvent(new Event("lifeos:open-track")));
+    const back = [...host.querySelectorAll<HTMLButtonElement>("button")]
+      .find(button => button.textContent === "Back to tasks")!;
+    await act(async () => { back.focus(); back.blur(); });
+    await act(async () => { finishSave!(); await Promise.resolve(); });
+
+    expect(host.querySelector('[data-active-tab="daily"]')).toBeTruthy();
+    expect(document.activeElement).not.toBe(personalInput);
   });
 
   it("names a task in its completion control for assistive technology", async () => {
@@ -449,5 +534,10 @@ describe("document checklist editing", () => {
     expect(completed.querySelector("summary")?.textContent).toBe("Completed (1)");
     expect(host.querySelector('[aria-label="Task deadlines"]')).toBeNull();
     expect(host.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("keeps the overdue date visible so late tasks can be scanned quickly", async () => {
+    await render([{ ...base, due: "2020-01-01T12:00:00Z" }]);
+    expect(host.querySelector('.todo-task-due')?.textContent).toBe("Overdue · Jan 1, 2020");
   });
 });

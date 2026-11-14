@@ -487,6 +487,21 @@ body .workspace .simple-todo-view_view {
 
 /* To Do on phones keeps a flat menu; editors live inside their lists. */
 .todo-mobile-menu, .todo-mobile-completed, .todo-mobile-list-kind { display: none; }
+.dhw-date-bar .dhw-return-today {
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dhw-date-bar .dhw-return-today:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 720px) {
   .simple-todo-view_view .todo-mobile-menu {
     display: flex;
@@ -2137,6 +2152,7 @@ body .workspace .simple-todo-view_view {
   /* One search + two accessible 44px icon filters, even on a 320px phone. */
   .upcoming-calendar-view_commandBar { grid-template-columns: minmax(0, 1fr) 44px 44px; margin-top: 6px; }
   .upcoming-calendar-view_searchBox { min-width: 0; grid-column: auto; min-height: 44px; }
+  .upcoming-calendar-view_searchBox input { min-height: 44px; font-size: 16px; }
   .upcoming-calendar-view_freeToggle, .upcoming-calendar-view_filterButton {
     position: relative; width: 44px; height: 44px; min-width: 44px;
     justify-content: center; gap: 0; padding: 0; white-space: nowrap;
@@ -5684,8 +5700,8 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
 /* Upcoming stays event-first on phones, like the personal calendar agenda. */
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   [data-upcoming-view="true"] .upcoming-calendar-view_summaryStrip { display: none; }
-  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > button:nth-child(n + 3),
-  [data-upcoming-view="true"] .upcoming-calendar-view_compactList > button:nth-child(n + 4) { display: none; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > button:nth-child(n + 4),
+  [data-upcoming-view="true"] .upcoming-calendar-view_compactList > button:nth-child(n + 6) { display: none; }
   [data-upcoming-view="true"] .upcoming-mobile-show-more {
     display: inline-flex;
     align-items: center;

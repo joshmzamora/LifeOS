@@ -20,14 +20,17 @@ describe("More navigation contract", () => {
     const navigation = read("./navigation.tsx");
     const desktop = read("../app/lifeos.css");
 
-    expect(navigation).toContain('{ id: "week", label: "Calendar"');
+    expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
-    expect(navigation).toContain('{ id: "utd", label: "UTD"');
+    expect(navigation).toContain('{ id: "utd", label: "Dining"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(navigation).not.toContain('{ id: "today", label: "Today"');
 
     expect(app).toContain("<strong>Profiles</strong>");
+    expect(app).toContain("<strong>Gym</strong>");
+    expect(app).toContain("<strong>Campus hours</strong>");
+    expect(app).toContain('onOpenUtd={onOpenUtd}');
     expect(app).toContain("<strong>Roommates</strong>");
     expect(app).toContain('const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);');
     expect(app).toContain("onRoommates={onOpenRoommates}");

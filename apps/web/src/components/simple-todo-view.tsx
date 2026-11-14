@@ -28,12 +28,16 @@ interface SimpleTodoViewProps {
   workSessions: WorkSession[];
   onAddDetailed(): void;
   onOpenTask(id: string): void;
+  trackOpenRequest?: number;
+  onTrackRequestHandled?(request: number): void;
 }
 
-export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask }: SimpleTodoViewProps) {
+export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask, trackOpenRequest = 0, onTrackRequestHandled }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
   const [mobileCompleted, setMobileCompleted] = useState(false);
+  const lastHandledTrackRequest = useRef(0);
   const pendingQuickCreateFocus = useRef(false);
+  const mobileListMenuRef = useRef<HTMLElement | null>(null);
   const tasks = shared.tasks;
   const mutate = shared.mutate;
   const onCreateTask = useSimpleTodoTaskCreation(tasks, mutate);
@@ -133,7 +137,19 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     window.addEventListener("lifeos:open-track", openTrack);
     return () => window.removeEventListener("lifeos:open-track", openTrack);
   }, [changeTab]);
+  useEffect(() => {
+    if (!trackOpenRequest || lastHandledTrackRequest.current === trackOpenRequest) return;
+    lastHandledTrackRequest.current = trackOpenRequest;
+    changeTab("daily");
+    onTrackRequestHandled?.(trackOpenRequest);
+  }, [trackOpenRequest, changeTab, onTrackRequestHandled]);
   const saved = shared.status.startsWith("All changes saved");
+  useEffect(() => {
+    if (!window.matchMedia?.("(max-width: 720px)").matches) return;
+    // A newly created or far-right class should be visible in the flat list picker.
+    mobileListMenuRef.current?.querySelector<HTMLButtonElement>('button[data-active="true"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [selectedList, showAllLists, mobileCompleted, listOptions.length]);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const desktop = window.matchMedia("(min-width: 721px)");
@@ -158,7 +174,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
       {tab === "daily" && <button className="lifeos-action" type="button" onClick={() => changeTab("tasks")}>Back to tasks</button>}
 
       {tab !== "daily" && (
-        <nav className="todo-mobile-menu" aria-label="To do lists">
+        <nav ref={mobileListMenuRef} className="todo-mobile-menu" aria-label="To do lists">
           <button type="button" aria-pressed={showAllLists && !mobileCompleted} data-active={showAllLists && !mobileCompleted} onClick={() => {
             setActiveList("personal");
             setShowAllLists(true);
@@ -217,6 +233,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           selectedList={selectedList}
           activeLabel={activeLabel}
           showAllLists={showAllLists}
+          tasksVisible={tab !== "daily" && !mobileCompleted}
           draggingId={draggingId}
           onFocusList={list => {
             focusComposer(list);

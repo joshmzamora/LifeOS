@@ -57,13 +57,13 @@ describe("unified LifeOS product shell", () => {
     expect(page).toContain("<LifeOSApp />");
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
     expect(navigation).not.toContain('{ id: "today", label: "Today"');
-    expect(navigation).toContain('{ id: "week", label: "Calendar"');
+    expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
     expect(app).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
     expect(app).not.toContain("<strong>Upcoming events</strong>");
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
     expect(app).toContain("<strong>Roommates</strong>");
-    expect(navigation).toContain('{ id: "utd", label: "UTD"');
+    expect(navigation).toContain('{ id: "utd", label: "Dining"');
     expect(navigation).toContain('{ id: "more", label: "More"');
     expect(app).toContain('activeView === "todo"');
     expect(app).not.toContain('<TodayView');
@@ -80,7 +80,7 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('onChangeView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('const SECONDARY_VIEWS: AppView[] = ["settings"]');
+    expect(navigation).toContain('if (view === "utd" && onUtdShortcut) onUtdShortcut("dining")');
   });
 
   it("owns one main workspace landmark and keeps retained screens as sections", () => {

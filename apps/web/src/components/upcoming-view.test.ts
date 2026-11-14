@@ -31,7 +31,7 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("Upcoming");
     expect(calendar).toContain("Add to My Calendar");
     expect(presentation).toContain("eventIsInCalendar");
-    expect(navigation).toContain('item.id === "week" && activeView === "upcoming"');
+    expect(navigation).toContain('item.id === "upcoming" && activeView === "week"');
     expect(utdHub).not.toContain('id: "upcoming"');
   });
 
@@ -43,7 +43,7 @@ describe("Upcoming calendar view", () => {
 
     expect(preferences).toContain('UpcomingDisplayMode = "for-you" | "week" | "agenda"');
     expect(calendar).toContain("For You");
-    expect(calendar).toContain("Worth your attention");
+    expect(calendar).toContain("Recommended");
     expect(calendar).toContain("More this week");
     expect(calendar).toContain("Free only");
     expect(calendar).toContain("Hide events already on My Calendar");
@@ -66,7 +66,7 @@ describe("Upcoming calendar view", () => {
     const css = read("../app/lifeos.css");
 
     expect(calendar).toContain("filtersOpen");
-    expect(calendar).toContain("Keep the main screen quiet");
+    expect(calendar).toContain("Choose a category or show only open times.");
     expect(calendar).toContain("categoryGrid");
     expect(calendar).toContain("Reset");
     expect(css).toContain(".upcoming-calendar-view_filterPanel");

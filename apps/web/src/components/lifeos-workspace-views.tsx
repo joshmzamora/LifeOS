@@ -7,11 +7,11 @@
 
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
-import { Activity, memo, useCallback, useMemo } from "react";
+import { Activity, memo, useCallback, useMemo, useRef, useState } from "react";
 import { LifeOSMoreView as LifeOSMoreViewComponent } from "@/components/lifeos-more-view";
 import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
 import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-view";
-import type { AppView } from "@/components/navigation";
+import type { AppView, UtdSection } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -31,6 +31,8 @@ const SimpleTodoView = memo(
     && previous.workSessions === next.workSessions
     && previous.onAddDetailed === next.onAddDetailed
     && previous.onOpenTask === next.onOpenTask
+    && previous.trackOpenRequest === next.trackOpenRequest
+    && previous.onTrackRequestHandled === next.onTrackRequestHandled
   ),
 );
 const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView)));
@@ -55,6 +57,7 @@ interface LifeOSWorkspaceViewsProps {
   onCreateClassTask(classTitle: string, taskTitle: string, dueDate?: string): Promise<void>;
   onAddUpcomingEvent(event: UtdEventCandidate): Promise<void>;
   onChangeView(view: AppView): void;
+  onOpenUtd(section: UtdSection): void;
   onEditEvent(id: string): void;
   onEditTask(id: string): void;
   onApplyTrackedMutation(
@@ -87,6 +90,7 @@ export function LifeOSWorkspaceViews({
   onCreateClassTask,
   onAddUpcomingEvent,
   onChangeView,
+  onOpenUtd,
   onEditEvent,
   onEditTask,
   onApplyTrackedMutation,
@@ -116,9 +120,16 @@ export function LifeOSWorkspaceViews({
   );
   const onOpenSettings = useCallback(() => onChangeView("settings"), [onChangeView]);
   const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);
+  const [trackOpenRequest, setTrackOpenRequest] = useState(0);
+  const trackRequestSequence = useRef(0);
+  const onTrackRequestHandled = useCallback((request: number) => {
+    setTrackOpenRequest((current) => current === request ? 0 : current);
+  }, []);
   const onOpenTrack = useCallback(() => {
+    // Keep intent in React state until the lazily loaded To Do screen mounts.
+    // One animation frame is not enough on a slow connection or first visit.
+    setTrackOpenRequest(++trackRequestSequence.current);
     onChangeView("todo");
-    requestAnimationFrame(() => window.dispatchEvent(new Event("lifeos:open-track")));
   }, [onChangeView]);
 
   return (
@@ -165,7 +176,7 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} />
+          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} trackOpenRequest={trackOpenRequest} onTrackRequestHandled={onTrackRequestHandled} />
         </Activity>
       )}
 
@@ -187,6 +198,7 @@ export function LifeOSWorkspaceViews({
             onSettings={onOpenSettings}
             onRoommates={onOpenRoommates}
             onTrack={onOpenTrack}
+            onOpenUtd={onOpenUtd}
           />
         </Activity>
       )}

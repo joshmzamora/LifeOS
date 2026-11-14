@@ -215,10 +215,10 @@ describe("LifeOS responsive layout integrity", () => {
     const css = stylesheet();
     const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");
     const todo = readSource(import.meta.url, "./simple-todo-view.tsx");
-    expect(css).toContain('.upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > button:nth-child(n + 3)');
-    expect(css).toContain(".upcoming-calendar-view_compactList > button:nth-child(n + 4)");
+    expect(css).toContain('.upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > button:nth-child(n + 4)');
+    expect(css).toContain(".upcoming-calendar-view_compactList > button:nth-child(n + 6)");
     expect(css).toContain(".upcoming-mobile-show-more { display: none; }");
-    expect(upcoming).toContain("Show ${recommendations.length - 2} more recommendations");
+    expect(upcoming).toContain("Show ${recommendations.length - 3} more recommendations");
     expect(upcoming).toContain('aria-expanded={showAllRecommendations}');
     expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
     expect(todo).not.toContain(" · {count}");

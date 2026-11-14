@@ -249,6 +249,7 @@ export function LifeOSApp() {
           onCreateClassTask={createClassTask}
           onAddUpcomingEvent={addUpcomingEvent}
           onChangeView={changeActiveView}
+          onOpenUtd={section => changeActiveView("utd", section)}
           onEditEvent={openEditEvent}
           onEditTask={editDetailedTask}
           onApplyTrackedMutation={applyTrackedMutation}

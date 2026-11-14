@@ -58,7 +58,7 @@ describe("UTD hub", () => {
     expect(app).toContain('<UtdHub />');
     expect(shell).not.toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('const UTD_TABS = ["gym", "hours", "dining"] as const;');
-    expect(navigation).toContain('aria-label="UTD quick sections"');
+    expect(navigation).toContain('onUtdShortcut("dining")');
     expect(shell).toContain('window.addEventListener("lifeos:utd-route", restore)');
     expect(shell).not.toContain('role="tablist"');
     expect(shell).toContain('<UtdCampusPanel part="gym" />');

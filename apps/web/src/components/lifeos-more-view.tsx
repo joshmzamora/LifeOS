@@ -3,22 +3,28 @@
 import {
   Activity,
   ChevronRight,
+  Clock3,
   Download,
+  Dumbbell,
   Settings,
   UsersRound,
 } from "lucide-react";
+import type { UtdSection } from "./navigation";
 
 interface LifeOSMoreViewProps {
   onSettings(): void;
   onRoommates(): void;
   onTrack(): void;
+  onOpenUtd(section: UtdSection): void;
 }
 
-export function LifeOSMoreView({ onSettings, onRoommates, onTrack }: LifeOSMoreViewProps) {
+export function LifeOSMoreView({ onSettings, onRoommates, onTrack, onOpenUtd }: LifeOSMoreViewProps) {
   return (
     <div className="view unified-more-view">
       <header className="unified-section-header"><h1 className="lifeos-page-title">More</h1></header>
       <nav className="unified-more-list" aria-label="More sections">
+        <button type="button" onClick={() => onOpenUtd("gym")}><Dumbbell aria-hidden="true" size={18} /><span><strong>Gym</strong><small>UTD gym, workouts and routines</small></span><ChevronRight aria-hidden="true" size={16} /></button>
+        <button type="button" onClick={() => onOpenUtd("hours")}><Clock3 aria-hidden="true" size={18} /><span><strong>Campus hours</strong><small>What’s open at UT Dallas</small></span><ChevronRight aria-hidden="true" size={16} /></button>
         <button type="button" onClick={() => window.dispatchEvent(new Event("lifeos:open-profiles"))}>
           <UsersRound aria-hidden="true" size={18} />
           <span><strong>Profiles</strong><small>Switch between Josh, Joel, and Arav</small></span>

@@ -15,9 +15,10 @@ interface TodoTaskComposerProps {
   inputRef(node: HTMLTextAreaElement | null): void;
   destination?: { value: string };
   appearance?: "inline" | "bar";
+  active?: boolean;
 }
 
-export function TodoTaskComposer({ label, create, inputRef, destination, appearance = "bar" }: TodoTaskComposerProps) {
+export function TodoTaskComposer({ label, create, inputRef, destination, appearance = "bar", active = true }: TodoTaskComposerProps) {
   const errorId = useId();
   const draftKey = destination?.value ?? label;
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -29,6 +30,8 @@ export function TodoTaskComposer({ label, create, inputRef, destination, appeara
   const input = useRef<HTMLTextAreaElement | null>(null);
   const currentDestination = useRef(draftKey);
   useEffect(() => { currentDestination.current = draftKey; }, [draftKey]);
+  const activeRef = useRef(active);
+  useEffect(() => { activeRef.current = active; }, [active]);
   const count = todoDraftTitles(draft).length;
 
   async function submit() {
@@ -46,10 +49,10 @@ export function TodoTaskComposer({ label, create, inputRef, destination, appeara
     } finally {
       submitting.current = false;
       setBusy(false);
-      // Async saves may finish after someone switches lists or navigates away.
-      // Never reopen the keyboard over a destination they have left.
+      // A save can finish after the user filters lists, opens Completed or visits Track.
+      // Only restore typing focus while this destination is still visible.
       requestAnimationFrame(() => {
-        if (currentDestination.current !== submittedTo) return;
+        if (currentDestination.current !== submittedTo || !activeRef.current) return;
         if (document.activeElement !== document.body && document.activeElement !== input.current) return;
         input.current?.focus();
       });

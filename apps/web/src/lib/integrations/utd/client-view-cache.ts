@@ -10,9 +10,11 @@ type CacheEntry<T> = {
   value: T;
 };
 
-type FetchOptions = {
+type FetchOptions<T> = {
   force?: boolean;
   maxAgeMs: number;
+  /** Preserve the last usable snapshot if a provider responds with a 200 error payload. */
+  shouldCache?: (value: T) => boolean;
 };
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
@@ -47,6 +49,15 @@ const MENU_MAX_AGE_MS = 30 * 60_000;
 // Keep a previously fetched menu for its *own* day while a fresh copy loads.
 // Never fall back to another date's dishes.
 export const DINING_MENU_STALE_MAX_AGE_MS = 24 * 60 * 60_000;
+
+export function isCacheableDiningMenu(value: unknown, expectedDate: string): boolean {
+  if (!value || typeof value !== "object") return false;
+  const menu = value as { unavailable?: unknown; periods?: unknown; date?: unknown };
+  return menu.unavailable !== true
+    && Array.isArray(menu.periods)
+    && menu.periods.length > 0
+    && (menu.date === undefined || menu.date === expectedDate);
+}
 
 function browserStorage(): Storage | null {
   if (typeof window === "undefined") return null;
@@ -111,11 +122,11 @@ function writeClientViewSnapshot<T>(key: string, value: T): void {
 export async function fetchClientViewSnapshot<T>(
   key: string,
   url: string,
-  { force = false, maxAgeMs }: FetchOptions,
+  { force = false, maxAgeMs, shouldCache }: FetchOptions<T>,
 ): Promise<T> {
   if (!force) {
     const cached = readClientViewSnapshot<T>(key, maxAgeMs);
-    if (cached) return cached;
+    if (cached && (!shouldCache || shouldCache(cached))) return cached;
   }
 
   const existing = inFlight.get(key) as Promise<T> | undefined;
@@ -125,7 +136,7 @@ export async function fetchClientViewSnapshot<T>(
     .then(async (response) => {
       if (!response.ok) throw new Error(`LifeOS data request failed (${response.status}).`);
       const value = await response.json() as T;
-      writeClientViewSnapshot(key, value);
+      if (!shouldCache || shouldCache(value)) writeClientViewSnapshot(key, value);
       return value;
     })
     .finally(() => inFlight.delete(key));
@@ -170,7 +181,10 @@ export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all")
     // Preload today's known DHW menu in parallel. Dining status can be slow and
     // is only needed for the open/closed label, never for obtaining the menu.
     const menu = diningMenuCache(DHW_LOCATION_ID, dallasDate());
-    void fetchClientViewSnapshot(menu.key, menu.url, menu).catch(() => undefined);
+    void fetchClientViewSnapshot(menu.key, menu.url, {
+      ...menu,
+      shouldCache: (value) => isCacheableDiningMenu(value, dallasDate()),
+    }).catch(() => undefined);
     void fetchClientViewSnapshot(
       DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.url, DINING_STATUS_CACHE,
     ).catch(() => undefined);

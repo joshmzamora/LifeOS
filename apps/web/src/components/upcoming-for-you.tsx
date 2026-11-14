@@ -53,7 +53,7 @@ export function UpcomingForYou({
 
       <section className={styles.recommendationSection}>
         <div className={styles.sectionHeading}>
-          <div><h2>Worth your attention</h2></div>
+          <div><h2>Recommended</h2></div>
         </div>
         {recommendations.length === 0 ? (
           <div className={styles.sectionEmpty}>No strongly matched events are showing under these filters.</div>
@@ -79,9 +79,9 @@ export function UpcomingForYou({
             })}
           </div>
         )}
-        {recommendations.length > 2 && (
+        {recommendations.length > 3 && (
           <button className="upcoming-mobile-show-more" type="button" aria-expanded={showAllRecommendations} onClick={() => setShowAllRecommendations(value => !value)}>
-            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 2} more recommendations`}
+            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 3} more recommendations`}
           </button>
         )}
         {recommendations.length > 4 && (

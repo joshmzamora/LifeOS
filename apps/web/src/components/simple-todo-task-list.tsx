@@ -11,11 +11,11 @@ import {
 } from "@/lib/todos/simple-todo-model";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
-function dueLabel(task: Task): string | null {
+function dueLabel(task: Task, dueState: ReturnType<typeof todoDueState>): string | null {
   const dueAt = todoDueTime(task);
   if (dueAt === null) return null;
   const due = new Date(dueAt);
-  if (todoDueState(task) === "overdue") return "Overdue";
+  if (dueState === "overdue") return `Overdue · ${displayDate(due)}`;
   return displayDate(due);
 }
 
@@ -96,8 +96,8 @@ export function SimpleTodoTaskList({
   return (
     <ul className={styles.list}>
       {items.map((task) => {
-        const due = dueLabel(task);
         const dueState = todoDueState(task);
+        const due = dueLabel(task, dueState);
 
         return (
           <li
