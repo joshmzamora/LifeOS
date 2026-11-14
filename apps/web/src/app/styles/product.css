@@ -502,7 +502,7 @@ body .workspace .simple-todo-view_view {
   touch-action: manipulation;
 }
 .dhw-date-bar .dhw-return-today:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   .simple-todo-view_view .todo-mobile-menu {
     display: flex;
     align-items: center;
@@ -999,14 +999,14 @@ body .workspace .simple-todo-view_view {
   padding: 9px 11px;
 }
 
-.upcoming-calendar-view_message[data-upcoming-availability-error="true"] {
+.upcoming-calendar-view_message:is([data-upcoming-availability-error="true"], [data-upcoming-feed-error="true"]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
 
-.upcoming-calendar-view_message[data-upcoming-availability-error="true"] button {
+.upcoming-calendar-view_message:is([data-upcoming-availability-error="true"], [data-upcoming-feed-error="true"]) button {
   min-width: 44px;
   min-height: 44px;
   padding: 8px 12px;
@@ -1019,7 +1019,7 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.upcoming-calendar-view_message[data-upcoming-availability-error="true"] button:focus-visible {
+.upcoming-calendar-view_message:is([data-upcoming-availability-error="true"], [data-upcoming-feed-error="true"]) button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -5563,9 +5563,10 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
   html body .app-shell .sidebar .sidebar-add { transition: none; }
 }
 
-/* Gym is a full-screen destination; never stack the global dock or quick-create above its own controls. */
-html body .app-shell:has(.gym-surface_shell) .mobile-nav-wrap,
-html body .app-shell:has(.gym-surface_shell) .mobile-quick-add {
+/* React Activity retains hidden Gym DOM after leaving its section. Only the
+   visibly selected Gym may hide global navigation, so Back keeps the dock. */
+html[data-lifeos-active-view="utd"] body .app-shell:has([data-utd-active-section="gym"] .gym-surface_shell) .mobile-nav-wrap,
+html[data-lifeos-active-view="utd"] body .app-shell:has([data-utd-active-section="gym"] .gym-surface_shell) .mobile-quick-add {
   display: none !important;
 }
 

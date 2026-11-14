@@ -95,7 +95,7 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain('weekAvailabilityError && (');
     expect(calendar).not.toContain('weekAvailabilityError && displayMode !== "for-you"');
     expect(forYou).not.toContain("onRetryAvailability");
-    expect(productCss).toContain('.upcoming-calendar-view_message[data-upcoming-availability-error="true"] button {\n  min-width: 44px;\n  min-height: 44px;');
+    expect(productCss).toContain('.upcoming-calendar-view_message:is([data-upcoming-availability-error="true"], [data-upcoming-feed-error="true"]) button {\n  min-width: 44px;\n  min-height: 44px;');
     expect(calendar).toContain("Free only is paused, so all events are shown until availability is confirmed.");
   });
 

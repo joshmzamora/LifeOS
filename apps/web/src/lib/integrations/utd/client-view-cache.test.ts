@@ -9,7 +9,11 @@ describe("LifeOS client view cache", () => {
   it("retains the last good daily menu when the provider returns HTTP 200 unavailable", async () => {
     const key = `dining-last-good-${Date.now()}`;
     const today = "2026-11-14";
-    const good = { date: today, unavailable: false, periods: [{ id: "lunch" }] };
+    const good = { date: today, unavailable: false, periods: [{
+      id: "lunch", name: "Lunch", categories: [{
+        id: "grill", name: "Grill", items: [{ id: "burger", name: "Burger", labels: [] }],
+      }],
+    }] };
     const outage = { date: today, unavailable: true, periods: [] };
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => good })
@@ -22,6 +26,13 @@ describe("LifeOS client view cache", () => {
     expect(readClientViewSnapshot(key, 24 * 60 * 60_000)).toEqual(good);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(isCacheableDiningMenu({ ...good, date: "2026-11-15" }, today)).toBe(false);
+  });
+  it("rejects malformed persisted Dining payloads before the panel renders them", () => {
+    const today = "2026-11-14";
+    expect(isCacheableDiningMenu({ unavailable: false, date: today, periods: [{ id: "breakfast", name: "Breakfast", categories: null }] }, today)).toBe(false);
+    expect(isCacheableDiningMenu({ unavailable: false, date: today, periods: [{ id: "breakfast", name: "Breakfast", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "egg", name: "Eggs", labels: null }] },
+    ] }] }, today)).toBe(false);
   });
   it("shares one in-flight request and serves its result immediately", async () => {
     const key = `dedupe-${Date.now()}`;

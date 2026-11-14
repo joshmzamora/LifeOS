@@ -107,7 +107,7 @@ export function UtdHub() {
   }
 
   return (
-    <div className={styles.hub}>
+    <div className={styles.hub} data-utd-active-section={activeTab}>
       <div
         className={styles.content}
         role="region"

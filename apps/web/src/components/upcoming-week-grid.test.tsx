@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { Activity, act, createElement, memo } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -26,8 +26,53 @@ const allDayEvent: UtdEventCandidate = {
   title: "Lab tour",
   allDay: true,
 };
+const StableUpcomingWeekGrid = memo(UpcomingWeekGrid);
 
 describe("Upcoming week grid date navigation", () => {
+  it.each(["active", "reveal"])("updates the current day marker after midnight while %s", (mode) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 14, 23, 59));
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const anchor = new Date(2026, 10, 14, 12);
+    const week = getWeekDays(anchor, 1);
+    const props = {
+      days: week,
+      focusedDate: anchor,
+      allDayByDay: week.map(() => []),
+      timedByDay: week.map(() => []),
+      agendaByDay: week.map(() => []),
+      calendarEvents: [],
+      availabilityById: {},
+      weekAvailabilityLoading: false,
+      desktopCalendarLayout: true,
+      onSelect: vi.fn(),
+      onOpenDay: vi.fn(),
+      onOverflow: vi.fn(),
+    };
+    const render = (visibility: "visible" | "hidden") => <Activity mode={visibility}><StableUpcomingWeekGrid {...props} /></Activity>;
+    const header = (key: string) => host.querySelector<HTMLButtonElement>(`button[data-calendar-date="${key}"]`);
+    try {
+      act(() => { root.render(render("visible")); });
+      expect(header("2026-11-14")?.getAttribute("aria-current")).toBe("date");
+      if (mode === "reveal") act(() => { root.render(render("hidden")); });
+      if (mode === "active") act(() => { vi.advanceTimersByTime(2 * 60_000); });
+      else vi.setSystemTime(new Date(2026, 10, 15, 0, 1));
+      if (mode === "reveal") act(() => { root.render(render("visible")); });
+
+      expect(header("2026-11-14")?.hasAttribute("aria-current")).toBe(false);
+      expect(header("2026-11-14")?.getAttribute("data-today")).toBe("false");
+      expect(header("2026-11-15")?.getAttribute("aria-current")).toBe("date");
+      expect(header("2026-11-15")?.getAttribute("data-today")).toBe("true");
+    } finally {
+      act(() => { root.unmount(); });
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("announces full dates and event details without changing the visual grid", () => {
     vi.useFakeTimers();
     vi.setSystemTime(day);

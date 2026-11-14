@@ -23,4 +23,12 @@ describe("mobile navigation safe-area sizing", () => {
     expect(css).toContain("html body .workspace .unified-more-list > button small {");
     expect(css).toContain("text-overflow: ellipsis;");
   });
+
+  it("does not hide the dock when Gym remains mounted in a hidden Activity", () => {
+    const css = read("../app/lifeos.css");
+    const hub = read("./utd-hub.tsx");
+    expect(hub).toContain("data-utd-active-section={activeTab}");
+    expect(css).toContain('html[data-lifeos-active-view="utd"] body .app-shell:has([data-utd-active-section="gym"] .gym-surface_shell) .mobile-nav-wrap');
+    expect(css).not.toContain(".app-shell:has(.gym-surface_shell) .mobile-nav-wrap");
+  });
 });

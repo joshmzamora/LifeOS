@@ -121,6 +121,13 @@ export function LifeOSWorkspaceViews({
   const onOpenSettings = useCallback(() => onChangeView("settings"), [onChangeView]);
   const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);
   const [trackOpenRequest, setTrackOpenRequest] = useState(0);
+  const [previousView, setPreviousView] = useState(activeView);
+  if (previousView !== activeView) {
+    // Adjust the pending intent during the route transition, before any lazy
+    // To Do child can consume a request abandoned on a different screen.
+    setPreviousView(activeView);
+    if (activeView !== "todo" && trackOpenRequest !== 0) setTrackOpenRequest(0);
+  }
   const trackRequestSequence = useRef(0);
   const onTrackRequestHandled = useCallback((request: number) => {
     setTrackOpenRequest((current) => current === request ? 0 : current);

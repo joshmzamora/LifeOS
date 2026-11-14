@@ -223,6 +223,12 @@ describe("LifeOS responsive layout integrity", () => {
     expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
     expect(todo).not.toContain(" · {count}");
   });
+  it("uses the flat To Do picker in short iPhone landscape as well as portrait", () => {
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    expect(product).toContain("@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {\n  .simple-todo-view_view .todo-mobile-menu");
+    expect(mobile).toContain("@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)");
+  });
 
   it("preserves tablet, desktop, and accessibility presentation owners", () => {
     const css = stylesheet();

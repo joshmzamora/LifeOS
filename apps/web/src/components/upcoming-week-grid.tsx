@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { isSameLocalDay, toDateInputValue } from "@/lib/dates/calendar";
+import { toDateInputValue } from "@/lib/dates/calendar";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
   layoutUpcomingTimedEvents,
@@ -45,6 +46,7 @@ export function UpcomingWeekGrid({
   onOverflow,
 }: UpcomingWeekGridProps) {
   const weekFrameRef = useRef<HTMLElement>(null);
+  const todayKey = useLocalDay();
   const focusedDayKey = toDateInputValue(focusedDate);
   const weekStartKey = days[0] ? toDateInputValue(days[0]) : "";
 
@@ -92,14 +94,15 @@ export function UpcomingWeekGrid({
   return (
     <section ref={weekFrameRef} className={styles.weekFrame} aria-label="Upcoming week calendar">
       <div className={styles.weekCorner} />
-      {days.map((day, index) => (
-        <button
+      {days.map((day, index) => {
+        const isToday = toDateInputValue(day) === todayKey;
+        return <button
           key={day.toISOString()}
           type="button"
           className={styles.weekDayHeader}
           data-calendar-date={toDateInputValue(day)}
-          data-today={isSameLocalDay(day, new Date())}
-          aria-current={isSameLocalDay(day, new Date()) ? "date" : undefined}
+          data-today={isToday}
+          aria-current={isToday ? "date" : undefined}
           aria-label={`${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, ${agendaByDay[index]?.length ?? 0} ${agendaByDay[index]?.length === 1 ? "event" : "events"}`}
           onClick={() => onOpenDay(index)}
           onKeyDown={(event) => {
@@ -118,8 +121,8 @@ export function UpcomingWeekGrid({
           <span>{day.toLocaleDateString(undefined, { weekday: "short" })}</span>
           <strong>{day.getDate()}</strong>
           <small>{agendaByDay[index]?.length ?? 0}</small>
-        </button>
-      ))}
+        </button>;
+      })}
 
       <div className={styles.allDayLabel}>all-day</div>
       {allDayByDay.map((events, index) => (

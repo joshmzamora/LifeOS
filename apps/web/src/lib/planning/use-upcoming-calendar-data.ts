@@ -72,6 +72,7 @@ export function useUpcomingCalendarData({
   const [loading, setLoading] = useState(!initialResponse);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const days = useMemo(() => getWeekDays(anchorDate, weekStartsOn), [anchorDate, weekStartsOn]);
   const retryWeekAvailability = useCallback(() => {
     resolvedWeekAvailability.current = null;
@@ -95,6 +96,7 @@ export function useUpcomingCalendarData({
     if (force) setRefreshing(true);
     else setLoading(true);
     setMessage(null);
+    setLoadError(false);
 
     // AI discovery is optional and must not hold the full feed's loading state open.
     // Ignore late results from older refreshes, and retain AI events on failure.
@@ -128,9 +130,10 @@ export function useUpcomingCalendarData({
         hasFullResponse.current = true;
         setResponse(full);
       }
-    } catch (error) {
+    } catch {
       if (loadId === latestLoad.current) {
-        setMessage(error instanceof Error ? error.message : "Upcoming events could not be loaded.");
+        setLoadError(true);
+        setMessage("Could not update Upcoming events. Try again.");
       }
     } finally {
       // An older request must not hide the spinner or re-enable Refresh for a newer one.
@@ -317,6 +320,7 @@ export function useUpcomingCalendarData({
     loading,
     refreshing,
     message,
+    loadError,
     setMessage,
     load,
   };

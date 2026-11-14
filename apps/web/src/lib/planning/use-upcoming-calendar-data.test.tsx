@@ -99,6 +99,20 @@ async function mount() {
 }
 
 describe("Upcoming discovery request safety", () => {
+  it("shows a readable feed error, offers retry and clears it after a successful refresh", async () => {
+    vi.mocked(fetchClientViewSnapshot).mockRejectedValue(new Error("LifeOS data request failed (503)."));
+    await mount();
+    await act(async () => { await snapshot.load(true); });
+    expect(snapshot.loadError).toBe(true);
+    expect(snapshot.message).toBe("Could not update Upcoming events. Try again.");
+    expect(snapshot.response).toBeNull();
+
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ events: [] } as never);
+    await act(async () => { await snapshot.load(true); });
+    expect(snapshot.loadError).toBe(false);
+    expect(snapshot.message).toBeNull();
+    expect(snapshot.response).toEqual({ events: [] });
+  });
   it("reports failed availability, keeps unverified events visible, and retries successfully", async () => {
     const candidate = {
       ...feed("retry").events[0],

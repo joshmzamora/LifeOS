@@ -126,6 +126,37 @@ describe("To Do list workflows", () => {
     }));
   });
 
+  it.each(["personal", "academic"] as const)("reveals a new %s list created from Completed", async (kind) => {
+    await render();
+    const completed = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("Completed"))!;
+    await act(async () => completed.click());
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeTruthy();
+
+    await click("List");
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeNull();
+    const name = kind === "personal" ? "Field notes" : "Research 3300";
+    await fill('input[aria-label="New list name"]', name);
+    const kindSelect = [...host.querySelectorAll("select")]
+      .find(select => select.getAttribute("aria-label") === "List type")!;
+    await act(async () => { kindSelect.value = kind; kindSelect.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("Create list");
+
+    const section = host.querySelector<HTMLElement>(`section[aria-label="${name} list"]`)!;
+    const composer = section.querySelector<HTMLTextAreaElement>(`textarea[aria-label="Add task to ${name}"]`)!;
+    expect(section.hasAttribute("hidden")).toBe(false);
+    expect(host.querySelector('[data-mobile-completed="true"]')).toBeNull();
+    expect(document.activeElement).toBe(composer);
+    const selected = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.trim() === name)!;
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await render();
+    expect(host.querySelector(`section[aria-label="${name} list"]`)).toBeTruthy();
+  });
+
   it("does not reopen the keyboard over a different list after an async task save", async () => {
     let releaseSave: (() => void) | undefined;
     mutate.mockImplementationOnce(() => new Promise<void>(resolve => { releaseSave = resolve; }));
@@ -350,7 +381,7 @@ describe("To Do list workflows", () => {
     const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
     await render([{ ...base, id: "p", title: "Call home" }, { ...base, id: "w", title: "Inspect robot", notes: todoListMarker(personalTodoList("Work")) }]);
     await chooseList(personalTodoList("Work"));
-    expect(host.querySelectorAll('section:not([hidden]) [data-lifeos-task-row="true"]')).toHaveLength(1);
+    expect(host.querySelectorAll('section[aria-label$=" list"]:not([hidden]) [data-lifeos-task-row="true"]')).toHaveLength(1);
     expect(host.querySelector('section[aria-label="Work list"]')?.textContent).toContain("Inspect robot");
     expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
     await click("All lists");
@@ -375,6 +406,33 @@ describe("To Do list workflows", () => {
     await act(async () => course.click());
     expect(host.querySelector('textarea[aria-label="Add task to PHYS 2325"]')).toBeTruthy();
     expect(document.activeElement).not.toBe(host.querySelector("textarea"));
+  });
+
+  it("keeps the list picker and heading focus in mobile mode on short landscape screens", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("orientation: landscape") || query === "(min-width: 721px)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+    try {
+      await render();
+      const menu = host.querySelector('nav[aria-label="To do lists"]')!;
+      const course = [...menu.querySelectorAll("button")].find(button => button.textContent?.startsWith("PHYS 2325"))!;
+      await act(async () => course.click());
+      expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+      expect(course.getAttribute("aria-pressed")).toBe("true");
+      expect(scrollIntoView).toHaveBeenCalled();
+
+      const heading = host.querySelector<HTMLButtonElement>('section[aria-label="PHYS 2325 list"] h2 button')!;
+      await act(async () => heading.click());
+      expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+    } finally {
+      if (originalScrollIntoView) HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      else delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    }
   });
 
 
@@ -526,14 +584,28 @@ describe("document checklist editing", () => {
 
   it("shows open tasks together and keeps completed tasks in a collapsed disclosure", async () => {
     await render([base, { ...base, id: "old", title: "Old assignment", due: "2020-01-01T12:00:00Z", notes: todoListMarker("academic:phys") }, { ...base, id: "done", title: "Finished", completed: true }]);
-    const document = host.querySelector('main[aria-label="Tasks"]')!;
-    expect(document.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
-    expect(document.textContent).not.toContain("Finished");
+    const documentSection = host.querySelector('section[aria-label="Tasks"]')!;
+    expect(documentSection.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
+    expect(documentSection.textContent).not.toContain("Finished");
     const completed = host.querySelector<HTMLDetailsElement>(".simple-todo-view_completedDocument")!;
     expect(completed.open).toBe(false);
     expect(completed.querySelector("summary")?.textContent).toBe("Completed (1)");
     expect(host.querySelector('[aria-label="Task deadlines"]')).toBeNull();
     expect(host.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("exposes a Tasks region without introducing a nested main landmark", async () => {
+    await render();
+    const workspace = document.createElement("main");
+    workspace.setAttribute("aria-label", "LifeOS workspace");
+    host.replaceWith(workspace);
+    workspace.append(host);
+    try {
+      expect(workspace.querySelectorAll("main")).toHaveLength(0);
+      expect(workspace.querySelector('section[aria-label="Tasks"]')).toBeTruthy();
+    } finally {
+      workspace.replaceWith(host);
+    }
   });
 
   it("keeps the overdue date visible so late tasks can be scanned quickly", async () => {

@@ -48,6 +48,13 @@ const DINING_FILTERS = [
 
 const DHW_MENU_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
 
+function readDiningMenuSnapshot(locationId: string, day: string, maxAgeMs: number): MenuResponse | null {
+  const snapshot = readClientViewSnapshot<MenuResponse>(diningMenuCache(locationId, day).key, maxAgeMs);
+  // Old persisted snapshots were not date-validated. Never render a menu for a
+  // different date, even if it lives under today's key in browser storage.
+  return isCacheableDiningMenu(snapshot, day) ? snapshot : null;
+}
+
 function isCondimentStation(name: string): boolean {
   return /condiments?|toppings?|dressings?|sauces?|fixings/i.test(name);
 }
@@ -72,9 +79,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const [followToday, setFollowToday] = useState(true);
   const [initialMenu] = useState(() => {
     const day = dallasDate();
-    return readClientViewSnapshot<MenuResponse>(
-      diningMenuCache(DHW_LOCATION_ID, day).key, DINING_MENU_STALE_MAX_AGE_MS,
-    );
+    return readDiningMenuSnapshot(DHW_LOCATION_ID, day, DINING_MENU_STALE_MAX_AGE_MS);
   });
   const [menu, setMenu] = useState<MenuResponse | null>(initialMenu);
   const lastGoodMenu = useRef<{ date: string; value: MenuResponse } | null>(
@@ -110,10 +115,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       if (!followToday || date === today) return;
       // Installed PWAs can stay mounted overnight. A saved yesterday menu must
       // never remain the default after Dallas crosses into a new day.
-      const saved = readClientViewSnapshot<MenuResponse>(
-        diningMenuCache(location?.id ?? DHW_LOCATION_ID, today).key,
-        DINING_MENU_STALE_MAX_AGE_MS,
-      );
+      const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, today, DINING_MENU_STALE_MAX_AGE_MS);
       if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: today, value: saved };
       setDate(today);
       setMenu(saved);
@@ -143,12 +145,12 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     const locationId = location?.id ?? DHW_LOCATION_ID;
     const load = async () => {
       const cache = diningMenuCache(locationId, date);
-      const saved = readClientViewSnapshot<MenuResponse>(cache.key, DINING_MENU_STALE_MAX_AGE_MS);
+      const saved = readDiningMenuSnapshot(locationId, date, DINING_MENU_STALE_MAX_AGE_MS);
       // The fetch cache can hold an unavailable response after a provider outage.
       // A manual retry must keep the good menu already visible in this view.
       const cached = retryCount > 0 && lastGoodMenu.current?.date === date
         ? lastGoodMenu.current.value : saved;
-      const fresh = readClientViewSnapshot<MenuResponse>(cache.key, cache.maxAgeMs);
+      const fresh = readDiningMenuSnapshot(locationId, date, cache.maxAgeMs);
       if (cached && !cached.unavailable && cached.periods.length > 0) lastGoodMenu.current = { date, value: cached };
       setMenu(cached);
       setLoading(!cached);
@@ -170,7 +172,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
           },
         );
         if (cancelled) return;
+        if (!body || !Array.isArray(body.periods) || typeof body.unavailable !== "boolean") {
+          throw new Error("Dining menu response could not be read. Please try again.");
+        }
         if (body.date && body.date !== date) throw new Error("The menu returned for a different day. Please try again.");
+        if (!body.unavailable && body.periods.length > 0 && !isCacheableDiningMenu(body, date)) {
+          throw new Error("Dining menu response could not be read. Please try again.");
+        }
         // The provider can return a valid HTTP response with unavailable=true.
         // Keep the saved menu for this date rather than replacing it with an error.
         if (body.unavailable && cached && !cached.unavailable && cached.periods.length > 0) {
@@ -185,11 +193,14 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
           setCollapsedCategories(initialCollapsedCategories(body.periods, nextPeriodId));
         }
         // A quiet background refresh must not reset the user's chosen meal or open stations.
-      } catch (loadError) {
+      } catch {
         if (!cancelled) {
-          const message = loadError instanceof Error ? loadError.message : "Dining Hall West menu could not be loaded.";
-          if (cached && !cached.unavailable && cached.periods.length > 0) setRefreshError(`${message} Showing saved dishes.`);
-          else setError(message);
+          // Upstream network/HTTP/parser errors are implementation details.
+          if (cached && !cached.unavailable && cached.periods.length > 0) {
+            setRefreshError("Could not update the menu. Showing saved dishes.");
+          } else {
+            setError("Dining Hall West menu could not be loaded. Please try again.");
+          }
         }
       } finally {
         if (!cancelled) {
@@ -206,6 +217,15 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     ? preferredDiningMenuPeriodId(menu.periods, date, clock)
     : periodId;
   const activePeriod = menu?.periods.find((period) => period.id === resolvedPeriodId) ?? menu?.periods[0];
+  const collapseScope = `${date}:${activePeriod?.id ?? ""}`;
+  const previousCollapseScope = useRef(collapseScope);
+  useLayoutEffect(() => {
+    if (previousCollapseScope.current === collapseScope) return;
+    previousCollapseScope.current = collapseScope;
+    // A clock-driven meal switch must open the first station for that meal,
+    // not keep breakfast's station IDs (or expand every new lunch station).
+    setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], activePeriod?.id ?? ""));
+  }, [collapseScope, menu?.periods, activePeriod?.id]);
   const today = dallasDate();
   const canGoBack = date > today;
   const allPeriodItems = useMemo(() => activePeriod?.categories.flatMap((category) => category.items) ?? [], [activePeriod]);
@@ -220,8 +240,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   ), [activePeriod, menuQuery, dietFilter]);
   const visibleItemCount = filteredCategories.reduce((total, category) => total + category.items.length, 0);
   const showDate = (nextDate: string) => {
-    const nextCache = diningMenuCache(location?.id ?? DHW_LOCATION_ID, nextDate);
-    const saved = readClientViewSnapshot<MenuResponse>(nextCache.key, DINING_MENU_STALE_MAX_AGE_MS);
+    const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, nextDate, DINING_MENU_STALE_MAX_AGE_MS);
     // Swap data by date immediately so switching days never flashes yesterday's dishes.
     if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: nextDate, value: saved };
     setFollowToday(nextDate === dallasDate());
@@ -264,7 +283,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         <b>{loadingLocations ? "Checking" : location?.open === true ? location.closingSoon ? "Closing soon" : "Open now" : location?.open === false ? "Closed now" : "Check hours"}</b>
       </section>
 
-      {loading ? <UtdCampusLoadingRows /> : error || menu?.unavailable ? (
+      {loading ? <div role="status" aria-label={`Loading Dining Hall West menu for ${dateLabel(date)}`}><UtdCampusLoadingRows /></div> : error || menu?.unavailable ? (
         <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Menu temporarily unavailable for {dateLabel(date).toLowerCase()}</strong><p>{error || menu?.message}</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open Dine On Campus <ArrowUpRight size={14} /></a></div>
       ) : !menu || menu.periods.length === 0 ? (
         <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Check again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>

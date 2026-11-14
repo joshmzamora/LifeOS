@@ -77,6 +77,7 @@ export function UpcomingCalendarView({
     loading,
     refreshing,
     message,
+    loadError,
     setMessage,
     load,
   } = useUpcomingCalendarData({
@@ -236,7 +237,10 @@ export function UpcomingCalendarView({
         </section>
       )}
 
-      {message && <p className={styles.message} role="status">{message}</p>}
+      {message && <div className={styles.message} role={loadError ? "alert" : "status"} data-upcoming-feed-error={loadError || undefined}>
+        <span>{message}</span>
+        {loadError && <button type="button" onClick={() => void load(true)} disabled={refreshing}>Retry events</button>}
+      </div>}
       {weekAvailabilityError && (
         <div className={styles.message} role="alert" data-upcoming-availability-error="true">
           <span>Schedule availability could not be checked.{freeOnly ? " Free only is paused, so all events are shown until availability is confirmed." : ""}</span>
@@ -289,7 +293,9 @@ export function UpcomingCalendarView({
         />
       )}
 
-      {!loading && filtered.length === 0 && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError) && <div className={styles.emptyState}>No Upcoming events match these filters this week.</div>}
+      {!loading && filtered.length === 0 && (!loadError || response || aiEvents.length > 0)
+        && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError)
+        && <div className={styles.emptyState}>No Upcoming events match these filters this week.</div>}
 
       {daySheetIndex !== null && daySheetDate && (
         <UpcomingDaySheet

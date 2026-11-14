@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act } from "react";
+import { Activity, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DhwMenuPanel } from "./utd-dining-panel";
@@ -17,7 +17,8 @@ type Menu = {
 };
 
 const snapshots = vi.hoisted(() => new Map<string, unknown>());
-vi.mock("@/lib/integrations/utd/client-view-cache", () => ({
+vi.mock("@/lib/integrations/utd/client-view-cache", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/integrations/utd/client-view-cache")>(),
   DHW_LOCATION_ID: "dhw",
   DINING_MENU_STALE_MAX_AGE_MS: 86_400_000,
   diningMenuCache: (_location: string, date: string) => ({ key: date, url: `/menu/${date}`, maxAgeMs: 1_800_000 }),
@@ -125,7 +126,8 @@ it("offers a retry after an initial failure without requiring a page reload", as
   fetchMock.mockRejectedValueOnce(new Error("Dining service offline"))
     .mockResolvedValueOnce(menuFor("2026-11-14") as never);
   await mount();
-  expect(host.textContent).toContain("Dining service offline");
+  expect(host.textContent).toContain("Dining Hall West menu could not be loaded");
+  expect(host.textContent).not.toContain("Dining service offline");
   await click(buttonNamed("Try again"));
   expect(host.textContent).toContain("Breakfast eggs");
   expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -147,4 +149,153 @@ it("keeps saved dishes on provider outage and during a manual retry", async () =
   await act(async () => { finishRetry(menuFor("2026-11-14", "Updated eggs")); });
   expect(host.textContent).toContain("Updated eggs");
   expect(host.textContent).not.toContain("Showing saved dishes");
+});
+
+it("never paints cached dishes whose embedded day disagrees with their date key", async () => {
+  // An older client could have persisted this payload before date validation.
+  snapshots.set("2026-11-14", menuFor("2026-11-13", "Yesterday's eggs"));
+  let finishLoad!: (value: Menu) => void;
+  fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishLoad = resolve; }) as never);
+
+  await mount();
+  expect(host.textContent).not.toContain("Yesterday's eggs");
+  expect(host.querySelector(".utd-campus-loading")).not.toBeNull();
+
+  await act(async () => { finishLoad(menuFor("2026-11-14")); });
+  expect(host.textContent).toContain("Breakfast eggs");
+});
+
+it("rejects malformed persisted menu periods before rendering the station list", async () => {
+  snapshots.set("2026-11-14", {
+    date: "2026-11-14", unavailable: false, periods: [{ id: "breakfast", name: "Breakfast", categories: null }],
+  });
+  let finishLoad!: (value: Menu) => void;
+  fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishLoad = resolve; }) as never);
+
+  await mount();
+  expect(host.querySelector(".utd-campus-loading")).not.toBeNull();
+  await act(async () => { finishLoad(menuFor("2026-11-14")); });
+  expect(host.textContent).toContain("Breakfast eggs");
+});
+
+it("shows a retryable error instead of crashing on an invalid provider response", async () => {
+  fetchMock.mockResolvedValueOnce({
+    date: "2026-11-14", unavailable: false, periods: [{ id: "breakfast", name: "Breakfast", categories: null }],
+  } as never);
+  await mount();
+  expect(host.textContent).toContain("Dining Hall West menu could not be loaded");
+  expect(buttonNamed("Try again")).not.toBeNull();
+});
+
+it("keeps saved dishes and hides technical fetch errors after refresh failures", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  fetchMock.mockRejectedValueOnce(new Error("HTTP 503 internal backend exception"));
+  await mount();
+  expect(host.textContent).toContain("Breakfast eggs");
+  expect(host.textContent).toContain("Showing saved dishes");
+  expect(host.textContent).not.toContain("HTTP 503 internal backend exception");
+});
+
+it("starts with one food station when the preferred meal changes at 10:30 in Dallas", async () => {
+  vi.setSystemTime(new Date("2026-11-14T16:29:00Z"));
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  await mount();
+  expect(host.textContent).toContain("Breakfast eggs");
+
+  await act(async () => { vi.advanceTimersByTime(120_000); });
+  expect(host.textContent).toContain("Lunch pasta");
+  expect(host.textContent).not.toContain("Cheese slice");
+  expect(host.querySelector('.dhw-category-heading[aria-expanded="false"]')?.textContent).toContain("Pizza");
+});
+
+it("retains the chosen meal and expanded stations when a background update completes", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  let finishRefresh!: (value: Menu) => void;
+  fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishRefresh = resolve; }) as never);
+  await mount();
+  await click(buttonNamed("Lunch2"));
+  await click(buttonNamed("Pizza1"));
+  expect(host.textContent).toContain("Cheese slice");
+
+  await act(async () => { finishRefresh(menuFor("2026-11-14", "Breakfast eggs", "Fresh lunch pasta")); });
+  expect(host.textContent).toContain("Fresh lunch pasta");
+  expect(host.textContent).toContain("Cheese slice");
+  expect(host.querySelector<HTMLButtonElement>('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
+});
+
+it("does not paint a late result from the previously selected day", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  snapshots.set("2026-11-15", menuFor("2026-11-15", "Sunday waffles"));
+  let finishOldDay!: (value: Menu) => void;
+  fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishOldDay = resolve; }) as never)
+    .mockResolvedValueOnce(menuFor("2026-11-15", "Sunday waffles") as never);
+  await mount();
+  await click(host.querySelector<HTMLButtonElement>('button[aria-label="Next day"]'));
+  expect(host.textContent).toContain("Sunday waffles");
+
+  await act(async () => { finishOldDay(menuFor("2026-11-14", "Late breakfast")); });
+  expect(host.textContent).toContain("Sunday waffles");
+  expect(host.textContent).not.toContain("Late breakfast");
+});
+
+it("updates the Dallas date when React Activity reveals Dining without a focus event", async () => {
+  vi.setSystemTime(new Date("2026-11-15T05:59:00Z"));
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  snapshots.set("2026-11-15", menuFor("2026-11-15", "Sunday waffles"));
+  await act(async () => { root.render(<Activity mode="visible"><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  expect(host.textContent).toContain("Lunch pasta");
+
+  await act(async () => { root.render(<Activity mode="hidden"><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  vi.setSystemTime(new Date("2026-11-15T06:01:00Z"));
+  await act(async () => { root.render(<Activity mode="visible"><DhwMenuPanel loadingLocations={false} /></Activity>); });
+
+  expect(host.textContent).toContain("Sunday waffles");
+  expect(host.textContent).not.toContain("Lunch pasta");
+  expect(host.querySelector('.dhw-date-bar strong')?.textContent).toBe("Today");
+});
+
+it("reselects the current meal when a hidden React Activity view resumes", async () => {
+  vi.setSystemTime(new Date("2026-11-14T16:29:00Z"));
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  await act(async () => { root.render(<Activity mode="visible"><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  expect(host.textContent).toContain("Breakfast eggs");
+  await act(async () => { root.render(<Activity mode="hidden"><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  vi.setSystemTime(new Date("2026-11-14T16:31:00Z"));
+  await act(async () => { root.render(<Activity mode="visible"><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  expect(host.textContent).toContain("Lunch pasta");
+  expect(host.textContent).not.toContain("Cheese slice");
+});
+
+it.each([
+  ["spring DST", "2026-03-08T05:59:00Z", "2026-03-08T06:01:00Z", "2026-03-07", "2026-03-08"],
+  ["fall DST", "2026-11-01T04:59:00Z", "2026-11-01T05:01:00Z", "2026-10-31", "2026-11-01"],
+])("advances the day at Dallas midnight during %s", async (_name, before, after, oldDay, newDay) => {
+  vi.setSystemTime(new Date(before));
+  snapshots.set(oldDay, menuFor(oldDay, "Breakfast eggs", "Yesterday's dinner"));
+  snapshots.set(newDay, menuFor(newDay, "Today's breakfast"));
+  await mount();
+  expect(host.textContent).toContain("Yesterday's dinner");
+
+  vi.setSystemTime(new Date(after));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(host.textContent).toContain("Today's breakfast");
+  expect(host.textContent).not.toContain("Yesterday's dinner");
+});
+
+it("shows loading, a real empty response, then recovers through Check again", async () => {
+  let finishLoad!: (value: Menu) => void;
+  fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishLoad = resolve; }) as never)
+    .mockResolvedValueOnce(menuFor("2026-11-14") as never);
+
+  await mount();
+  expect(host.querySelector(".utd-campus-loading")).not.toBeNull();
+  expect(host.querySelector('[role="status"][aria-label="Loading Dining Hall West menu for Today"]')).not.toBeNull();
+  expect(host.textContent).not.toContain("Breakfast eggs");
+  await act(async () => { finishLoad({ ...menuFor("2026-11-14"), periods: [] }); });
+  expect(host.textContent).toContain("No menu is posted for this day");
+  expect(host.textContent).not.toContain("Menu temporarily unavailable");
+
+  await click(buttonNamed("Check again"));
+  expect(host.textContent).toContain("Breakfast eggs");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });

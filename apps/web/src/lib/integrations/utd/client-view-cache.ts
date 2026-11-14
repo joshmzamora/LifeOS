@@ -50,13 +50,32 @@ const MENU_MAX_AGE_MS = 30 * 60_000;
 // Never fall back to another date's dishes.
 export const DINING_MENU_STALE_MAX_AGE_MS = 24 * 60 * 60_000;
 
+function isMenuRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function isCacheableDiningMenu(value: unknown, expectedDate: string): boolean {
-  if (!value || typeof value !== "object") return false;
-  const menu = value as { unavailable?: unknown; periods?: unknown; date?: unknown };
+  if (!isMenuRecord(value)) return false;
+  const menu = value;
   return menu.unavailable !== true
     && Array.isArray(menu.periods)
     && menu.periods.length > 0
-    && (menu.date === undefined || menu.date === expectedDate);
+    && (menu.date === undefined || menu.date === expectedDate)
+    && menu.periods.every((period: unknown) => isMenuRecord(period)
+      && typeof period.id === "string"
+      && typeof period.name === "string"
+      && Array.isArray(period.categories)
+      && period.categories.length > 0
+      && period.categories.every((category: unknown) => isMenuRecord(category)
+        && typeof category.id === "string"
+        && typeof category.name === "string"
+        && Array.isArray(category.items)
+        && category.items.length > 0
+        && category.items.every((item: unknown) => isMenuRecord(item)
+          && typeof item.id === "string"
+          && typeof item.name === "string"
+          && Array.isArray(item.labels)
+          && item.labels.every((label: unknown) => typeof label === "string"))));
 }
 
 function browserStorage(): Storage | null {

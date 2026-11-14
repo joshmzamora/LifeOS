@@ -32,6 +32,8 @@ interface SimpleTodoViewProps {
   onTrackRequestHandled?(request: number): void;
 }
 
+const MOBILE_LIST_VIEWPORT = "(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)";
+
 export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask, trackOpenRequest = 0, onTrackRequestHandled }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
   const [mobileCompleted, setMobileCompleted] = useState(false);
@@ -145,22 +147,22 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   }, [trackOpenRequest, changeTab, onTrackRequestHandled]);
   const saved = shared.status.startsWith("All changes saved");
   useEffect(() => {
-    if (!window.matchMedia?.("(max-width: 720px)").matches) return;
+    if (!window.matchMedia?.(MOBILE_LIST_VIEWPORT).matches) return;
     // A newly created or far-right class should be visible in the flat list picker.
     mobileListMenuRef.current?.querySelector<HTMLButtonElement>('button[data-active="true"]')
       ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [selectedList, showAllLists, mobileCompleted, listOptions.length]);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const desktop = window.matchMedia("(min-width: 721px)");
+    const mobile = window.matchMedia(MOBILE_LIST_VIEWPORT);
     const showOverview = () => {
-      if (!desktop.matches) return;
+      if (mobile.matches) return;
       setShowAllLists(true);
       setMobileCompleted(false);
     };
-    desktop.addEventListener?.("change", showOverview);
+    mobile.addEventListener?.("change", showOverview);
     showOverview();
-    return () => desktop.removeEventListener?.("change", showOverview);
+    return () => mobile.removeEventListener?.("change", showOverview);
   }, [setShowAllLists]);
 
 
@@ -189,7 +191,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
             }}>{option.label}</button>;
           })}
           <button type="button" aria-pressed={mobileCompleted} data-active={mobileCompleted} onClick={() => setMobileCompleted(true)}>Completed<span aria-hidden="true"> · {completedTasks.length}</span></button>
-          <button type="button" className="todo-mobile-new-list" onClick={openListComposer}><Plus size={14} aria-hidden="true" /> List</button>
+          <button type="button" className="todo-mobile-new-list" onClick={() => { setMobileCompleted(false); openListComposer(); }}><Plus size={14} aria-hidden="true" /> List</button>
         </nav>
       )}
 
@@ -237,7 +239,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           draggingId={draggingId}
           onFocusList={list => {
             focusComposer(list);
-            if (window.matchMedia?.("(min-width: 721px)").matches) setShowAllLists(true);
+            if (window.matchMedia?.(MOBILE_LIST_VIEWPORT).matches === false) setShowAllLists(true);
           }}
           onMoveTask={moveTask}
           onCreateTask={(title, list) => onCreateTask({ title, priority: "normal", schedulingType: "flexible", notes: todoListMarker(list) })}

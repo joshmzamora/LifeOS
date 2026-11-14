@@ -28,6 +28,15 @@ function nativeView(value: string | undefined): NativeView | null {
   return VIEW_IDS.includes(value as NativeView) ? value as NativeView : null;
 }
 
+/** React Activity retains hidden pages as direct .view siblings. Animate only
+ * the visible one during an installed-app edge-back gesture. */
+export function activeMobileWorkspaceView(workspace: HTMLElement | null): HTMLElement | null {
+  if (!workspace) return null;
+  return Array.from(workspace.children).find((node): node is HTMLElement => (
+    node instanceof HTMLElement && node.classList.contains("view") && node.getClientRects().length > 0
+  )) ?? null;
+}
+
 export function installNativeAppChrome(): (() => void) | undefined {
     const root = document.documentElement;
     const standalone = root.dataset.lifeosStandalone === "true";
@@ -213,7 +222,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
         && !edgeBackGesture
         && !taskSwipeGesture
       ) {
-        const view = document.querySelector<HTMLElement>(".workspace > .view");
+        const view = activeMobileWorkspaceView(workspace);
         if (!view) return;
         edgeBackGesture = {
           pointerId: event.pointerId,

@@ -4,6 +4,7 @@ import type { Task } from "@lifeos/core";
 import { Check, Ellipsis } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { displayDate } from "@/lib/dates/display-date";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 import {
   todoDueState,
   todoDueTime,
@@ -11,12 +12,12 @@ import {
 } from "@/lib/todos/simple-todo-model";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
-function dueLabel(task: Task, dueState: ReturnType<typeof todoDueState>): string | null {
+function dueLabel(task: Task, dueState: ReturnType<typeof todoDueState>, today: Date): string | null {
   const dueAt = todoDueTime(task);
   if (dueAt === null) return null;
   const due = new Date(dueAt);
-  if (dueState === "overdue") return `Overdue · ${displayDate(due)}`;
-  return displayDate(due);
+  if (dueState === "overdue") return `Overdue · ${displayDate(due, today)}`;
+  return displayDate(due, today);
 }
 
 export interface SimpleTodoTaskListProps {
@@ -93,11 +94,13 @@ export function SimpleTodoTaskList({
   onSelectTask,
   onRenameTask,
 }: SimpleTodoTaskListProps) {
+  const currentDay = useLocalDay();
+  const today = new Date(`${currentDay}T00:00:00`);
   return (
     <ul className={styles.list}>
       {items.map((task) => {
-        const dueState = todoDueState(task);
-        const due = dueLabel(task, dueState);
+        const dueState = todoDueState(task, today.getTime());
+        const due = dueLabel(task, dueState, today);
 
         return (
           <li

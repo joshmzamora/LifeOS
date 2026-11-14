@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 448 files in 40 sections (including this index).
+**Coverage:** 453 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -136,6 +136,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/lifeos-navigation-shell.test.tsx` — Regression tests for lifeos navigation shell.
 - `apps/web/src/components/lifeos-navigation-shell.tsx` — Desktop sidebar, mobile dock, Calendar-only floating create button.
 - `apps/web/src/components/lifeos-style-classes.ts` — UI module: lifeos style classes; style in app/lifeos.css.
+- `apps/web/src/components/lifeos-workspace-views.test.tsx` — Retained lazy To Do navigation regression tests for Track intent delivery and cancellation.
 - `apps/web/src/components/lifeos-workspace-views.tsx` — Retained React Activity screens and on-demand imports.
 - `apps/web/src/components/mobile-add-sheet-kind-switch-accessibility-contract.test.ts` — Regression tests for mobile add sheet kind switch accessibility contract.
 - `apps/web/src/components/mobile-calendar-compare-accessibility-contract.test.ts` — Regression tests for mobile calendar compare accessibility contract.
@@ -177,6 +178,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/settings-routines.test.tsx` — Regression tests for settings routines.
 - `apps/web/src/components/settings-view.tsx` — UI module: settings view; style in app/lifeos.css.
 - `apps/web/src/components/simple-todo-task-document.tsx` — UI module: simple todo task document; style in app/lifeos.css.
+- `apps/web/src/components/simple-todo-task-list-date.test.tsx` — Mounted and retained To Do due-label rollover, DST, and shared midnight subscription tests.
 - `apps/web/src/components/simple-todo-task-list.tsx` — Editable task rows, checkboxes, drag support, task details.
 - `apps/web/src/components/simple-todo-view.test.tsx` — Regression tests for simple todo view.
 - `apps/web/src/components/simple-todo-view.tsx` — To Do UI, flat mobile menu, composer connection, Completed state.
@@ -205,6 +207,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/utd-campus-refresh.test.tsx` — Regression tests for hidden-tab polling, cache-aware resume, and campus refresh cleanup.
 - `apps/web/src/components/utd-campus-types.ts` — UI module: utd campus types; style in app/lifeos.css.
 - `apps/web/src/components/utd-dining-fast.test.ts` — Regression tests for utd dining fast.
+- `apps/web/src/components/utd-dining-panel.test.tsx` — Dining Hall West interaction regressions for meal selection, day rollover, retries, and cached menu recovery.
 - `apps/web/src/components/utd-dining-panel.tsx` — Dining menu cached first paint, background refresh, station ordering.
 - `apps/web/src/components/utd-gym-panel.tsx` — UTD Gym presentation and entry to embedded workout surface.
 - `apps/web/src/components/utd-hours-panel.tsx` — UTD Hours UI with facility/day lookup and fallback states.
@@ -257,6 +260,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/dates/calendar.ts` — Reusable dates module: calendar.
 - `apps/web/src/lib/dates/display-date.test.ts` — Regression tests for display date.
 - `apps/web/src/lib/dates/display-date.ts` — Reusable dates module: display date.
+- `apps/web/src/lib/dates/use-local-day.ts` — Shared local-midnight subscription for Today and overdue labels with Activity resume and focus handling.
 
 ## apps/web/src/lib/gym
 
@@ -416,6 +420,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/editor-recovery.ts` — Reusable pwa module: editor recovery.
 - `apps/web/src/lib/pwa/ios-install.test.ts` — Regression tests for ios install.
 - `apps/web/src/lib/pwa/ios-install.ts` — Reusable pwa module: ios install.
+- `apps/web/src/lib/pwa/native-app-chrome-active-view.test.ts` — Selects visible React Activity page for installed-app edge-back gesture animation.
 - `apps/web/src/lib/pwa/native-app-chrome-gestures.ts` — Reusable pwa module: native app chrome gestures.
 - `apps/web/src/lib/pwa/native-app-chrome-runtime.ts` — Installed app keyboard, viewport and native gesture lifecycle.
 - `apps/web/src/lib/pwa/native-touch-gestures.test.ts` — Regression tests for native touch gestures.

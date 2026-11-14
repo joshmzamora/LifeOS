@@ -11,8 +11,9 @@ describe("Gym app presentation", () => {
     expect(gym).toContain('aria-current={view === tab.id ? "page" : undefined}');
     expect(gym).toContain('onKeyDown={onGymTabKeyDown}');
     expect(gym).toContain('event.key === "ArrowRight"');
-    expect(css).toContain(".app-shell:has(.gym-surface_shell) .mobile-nav-wrap");
-    expect(css).toContain(".app-shell:has(.gym-surface_shell) .mobile-quick-add");
+    expect(read("./utd-hub.tsx")).toContain("data-utd-active-section={activeTab}");
+    expect(css).toContain('html[data-lifeos-active-view="utd"] body .app-shell:has([data-utd-active-section="gym"] .gym-surface_shell) .mobile-nav-wrap');
+    expect(css).toContain('html[data-lifeos-active-view="utd"] body .app-shell:has([data-utd-active-section="gym"] .gym-surface_shell) .mobile-quick-add');
     expect(css).toContain("background: var(--lifeos-nav-fill,");
     expect(css).toContain("color: var(--ink-soft); cursor: pointer;");
   });
