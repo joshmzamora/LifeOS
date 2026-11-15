@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 453 files in 40 sections (including this index).
+**Coverage:** 455 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -65,6 +65,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/styles/components.css` — Shared component-family presentation layer.
 - `apps/web/src/app/styles/desktop.css` — Desktop shell, calendar, and theme presentation layer.
 - `apps/web/src/app/styles/foundation.css` — Foundation tokens, shared cross-view rules, and base presentation.
+- `apps/web/src/app/styles/glass.css` — Phone-only iOS Liquid Glass material: glass tokens, ambient backdrop, floating dock, and glass presentation of To Do, Dining, Upcoming, More and Gym.
 - `apps/web/src/app/styles/mobile.css` — Phone, installed-mobile, and tablet presentation layer.
 - `apps/web/src/app/styles/product.css` — Late product/view-specific presentation and responsive rules.
 
@@ -532,6 +533,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — Documentation: CURRENT PRODUCT CONTRACT. Check currency against current product.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — Documentation: DOCUMENTATION MAINTENANCE. Check currency against current product.
 - `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
+- `docs/LIQUID_GLASS.md` — Rules, tokens and verification steps for the phone Liquid Glass layer (`glass.css`).
 - `docs/RUNTIME_DATA_FLOW.md` — Documentation: RUNTIME DATA FLOW. Check currency against current product.
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Documentation: UI ARCHITECTURE. Check currency against current product.

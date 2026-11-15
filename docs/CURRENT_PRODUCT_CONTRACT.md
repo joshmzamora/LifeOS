@@ -1,6 +1,18 @@
 # Current product and UI contracts
 
-Snapshot: 2026-11-14. This document describes current LifeOS behavior; see source and tests for exact implementation.
+Snapshot: 2026-11-15. This document describes current LifeOS behavior; see source and tests for exact implementation.
+
+## iPhone Liquid Glass (2026-11-15)
+
+This section supersedes older statements below about phone mastheads, the four-tile title mark on phones, flat To Do rows, an untinted dock, and "no blur" on phone Gym. Desktop statements are unaffected.
+
+- Phones and the installed PWA use one glass material owned by `app/styles/glass.css` (`docs/LIQUID_GLASS.md`): a static accent-tinted backdrop per destination, translucent cards with a specular edge, capsule controls, the iOS system font and 34px plain large titles.
+- The dock and Gym's tab bar / workout action bar are floating blurred capsules; the active dock tab takes the destination accent. Only floating chrome (dock, Gym bars, the To Do undo toast, the Calendar create button) uses real `backdrop-filter`; scrolling cards never do.
+- `prefers-reduced-transparency` replaces every glass fill with an opaque surface and removes blur and the backdrop tint.
+- **To Do:** a summary line under the title (`N open · N overdue · N due today`, or `All clear`); the flat list picker is a row of capsules; each list is one grouped card with a count, round checks, inset hairlines and a "+" entry line at its foot; a list with no open tasks collapses to one row (name + entry). High-priority tasks get a coral check ring; overdue and due-today labels are colored. Storage, list markers, ordering, drafts and 44px targets are unchanged.
+- **Dining:** stations are glass cards; each dish is one line with calories and diet tags on the right.
+- **Upcoming:** the content switch, view switch, search and week stepper are glass capsules; recommendations and the event list are glass cards with truncating location text.
+- **Gym:** the UTD Gym entry is a facility card with one full-width **Workout log** action; the workout app shares the glass backdrop, and primary actions (Start, Finish, Log, completed sets) use the training green with a readable on-accent text color in both themes.
 
 ## Navigation
 

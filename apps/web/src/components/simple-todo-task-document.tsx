@@ -76,6 +76,8 @@ export function SimpleTodoTaskDocument({
           className={styles.section}
           key={list}
           aria-label={`${name} list`}
+          data-empty={items.length === 0 || undefined}
+          data-list-kind={list.startsWith("academic:") ? "class" : "personal"}
           hidden={!showAllLists && selectedList !== list}
           onDragOver={event => { if (draggingId) event.preventDefault(); }}
           onDrop={event => dropInto(event, list)}

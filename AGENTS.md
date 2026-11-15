@@ -43,10 +43,10 @@ This file is the persistent working contract for Codex and other coding agents i
 ## CSS ownership
 
 `apps/web/src/app/lifeos.css` is the single root entrypoint imported by
-`apps/web/src/app/layout.tsx`. It imports five ordered ownership layers:
+`apps/web/src/app/layout.tsx`. It imports six ordered ownership layers:
 `styles/foundation.css`, `styles/mobile.css`, `styles/desktop.css`,
-`styles/components.css`, and `styles/product.css`. Preserve that order unless
-the cascade is deliberately redesigned.
+`styles/components.css`, `styles/product.css`, and `styles/glass.css`.
+Preserve that order unless the cascade is deliberately redesigned.
 
 - Use `.lifeos-page-title` for primary destination headings and
   `.lifeos-segmented` for tab/segmented control surfaces; adjust the shared
@@ -60,6 +60,11 @@ the cascade is deliberately redesigned.
   installed-mobile rules in `mobile.css`, desktop/theme rules in `desktop.css`,
   shared component families in `components.css`, and late product/view-specific
   rules in `product.css`.
+- `glass.css` is last and owns the **phone-only iOS Liquid Glass material**:
+  `--glass-*` tokens, the ambient backdrop, iOS type, and the glass shape of
+  the dock, To Do, Dining, Upcoming, More and Gym. Read `docs/LIQUID_GLASS.md`
+  before touching phone presentation. Put phone material changes there; keep
+  layout, behavior and desktop presentation with their existing owners.
 - `apps/web/src/components/lifeos-style-classes.ts` contains TypeScript mappings
   for existing namespaced component classes. It is not a stylesheet.
 - Do not create `*.module.css`, per-page stylesheets, CSS-in-JS substitutes,

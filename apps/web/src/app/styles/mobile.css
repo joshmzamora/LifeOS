@@ -2567,40 +2567,8 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     --lifeos-mobile-content-accent: var(--lifeos-content-accent);
   }
 
-  /* Content masthead: a four-tile LifeOS signature and a compact destination color rail.
-     Not a navigation style: do not change the primary mobile dock. */
-  html body .app-shell .workspace :is(
-    [data-week-calendar="true"] > header,
-    [data-upcoming-view="true"] > header,
-    [data-simple-todo-view="true"] > header,
-    [data-roommates-view="true"] > header,
-    .unified-more-view > .unified-section-header,
-    .settings-view > .view-header
-  ) {
-    min-height: 0 !important;
-    margin-bottom: 6px !important;
-    padding: 5px 9px !important;
-    border: 0 !important;
-    border-inline-start: 3px solid var(--lifeos-mobile-content-accent) !important;
-    border-radius: 10px !important;
-    background: linear-gradient(100deg,
-      color-mix(in srgb, var(--lifeos-mobile-content-accent) 15%, var(--paper)),
-      color-mix(in srgb, var(--lifeos-mobile-content-accent) 4%, var(--paper)) 90%) !important;
-    box-shadow: none !important;
-  }
-  /* Long month labels share 320px with Previous / Today / Next. */
-  html body .app-shell .workspace [data-upcoming-view="true"] .upcoming-calendar-view_headingRow h1 {
-    font-size: clamp(19px, 5vw, 23px) !important;
-    letter-spacing: -.045em !important;
-  }
-
-  /* Calendar: emphasize selection and filter state, not every event card. */
-  html body .app-shell .workspace .calendar-kind-switcher_switcher button[aria-current="page"],
-  html body .app-shell .workspace [data-upcoming-view="true"] .upcoming-calendar-view_viewNav button[data-active="true"] {
-    color: var(--lifeos-mobile-calendar) !important;
-    background: color-mix(in srgb, var(--lifeos-mobile-calendar) 13%, var(--surface)) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lifeos-mobile-calendar) 23%, transparent) !important;
-  }
+  /* Calendar: emphasize selection and filter state, not every event card.
+     Page mastheads and segmented selection material live in glass.css. */
   html body .app-shell .workspace [data-week-calendar="true"] [class*="dayTab"][data-selected="true"] {
     background: color-mix(in srgb, var(--lifeos-mobile-calendar) 15%, var(--surface)) !important;
   }
@@ -2618,18 +2586,7 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
     color: var(--paper) !important;
   }
 
-  /* To Do remains a flat document: teal for navigation, creation and checks. */
-  html body .app-shell .workspace .simple-todo-view_view .todo-mobile-menu button[data-active="true"],
-  html body .app-shell .workspace .simple-todo-view_view .todo-mobile-list-kind button[aria-pressed="true"] {
-    color: var(--lifeos-mobile-todo);
-    border-bottom-color: var(--lifeos-mobile-todo);
-  }
-  html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_addRow:focus-within {
-    border-bottom-color: var(--lifeos-mobile-todo);
-  }
-  html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_addRow button:not(:disabled) {
-    color: var(--lifeos-mobile-todo);
-  }
+  /* To Do: teal completion checks; list and entry material lives in glass.css. */
   html body .app-shell .workspace .simple-todo-view_item[data-done="true"] .simple-todo-view_check::before {
     background: var(--lifeos-mobile-todo-fill);
     border-color: var(--lifeos-mobile-todo-fill);

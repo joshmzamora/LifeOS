@@ -109,6 +109,19 @@ export function todoDueState(task: Task, now = Date.now()): TodoDueState {
   return "upcoming";
 }
 
+/** Open-task counts for the To Do header; completed and unknown-list tasks are excluded. */
+export function todoOpenSummary(tasks: Task[], now = Date.now()): { open: number; overdue: number; today: number } {
+  const summary = { open: 0, overdue: 0, today: 0 };
+  for (const task of tasks) {
+    if (task.completed || !todoTaskList(task)) continue;
+    summary.open += 1;
+    const state = todoDueState(task, now);
+    if (state === "overdue") summary.overdue += 1;
+    else if (state === "today") summary.today += 1;
+  }
+  return summary;
+}
+
 export function todoMatchesFocus(task: Task, filter: TodoFocusFilter, now = Date.now()): boolean {
   return !task.completed && todoTaskList(task) !== null && (filter === "all" || todoDueState(task, now) === filter);
 }

@@ -5,6 +5,7 @@ import {
   todoDueState,
   todoListMarker,
   todoMatchesFocus,
+  todoOpenSummary,
   todoPlacedNotes,
   todoTaskList,
   personalTodoList,
@@ -90,5 +91,19 @@ describe("simple todo model", () => {
     expect(todoDueState(task("late", { due: new Date(2026, 9, 3, 23, 0, 0).toISOString() }), now)).toBe("overdue");
     expect(todoDueState(task("today", { due: new Date(2026, 9, 4, 18, 0, 0).toISOString() }), now)).toBe("today");
     expect(todoDueState(task("next", { due: new Date(2026, 9, 5, 9, 0, 0).toISOString() }), now)).toBe("upcoming");
+  });
+
+  it("summarizes open, overdue and due-today tasks without completed or unknown-list tasks", () => {
+    const now = new Date(2026, 9, 4, 12, 0, 0).getTime();
+    const tasks = [
+      task("plain"),
+      task("late", { due: new Date(2026, 9, 3, 23, 0, 0).toISOString() }),
+      task("today", { due: new Date(2026, 9, 4, 18, 0, 0).toISOString(), notes: todoListMarker("academic:course") }),
+      task("next", { due: new Date(2026, 9, 5, 9, 0, 0).toISOString() }),
+      task("done-late", { due: new Date(2026, 9, 1, 9, 0, 0).toISOString(), completed: true }),
+      task("unknown", { due: new Date(2026, 9, 1, 9, 0, 0).toISOString(), notes: "LifeOS list: future:thing" }),
+    ];
+    expect(todoOpenSummary(tasks, now)).toEqual({ open: 4, overdue: 1, today: 1 });
+    expect(todoOpenSummary([], now)).toEqual({ open: 0, overdue: 0, today: 0 });
   });
 });

@@ -112,6 +112,7 @@ describe("LifeOS responsive layout integrity", () => {
     const desktop = readSource(import.meta.url, "../app/styles/desktop.css");
     const components = readSource(import.meta.url, "../app/styles/components.css");
     const product = readSource(import.meta.url, "../app/styles/product.css");
+    const glass = readSource(import.meta.url, "../app/styles/glass.css");
     const mobileContent = mobile.slice(mobile.indexOf("/* Phone content accents:"), mobile.indexOf("/* Keep press animations on lightweight controls."));
 
     expect(foundation).toContain("--lifeos-accent-calendar: #93c5fd;");
@@ -122,9 +123,10 @@ describe("LifeOS responsive layout integrity", () => {
     expect(foundation).toContain('--lifeos-content-accent: var(--lifeos-accent-campus);');
     expect(mobileContent).toContain("--lifeos-mobile-calendar: var(--lifeos-accent-calendar);");
     expect(mobileContent).toContain("--lifeos-mobile-content-accent: var(--lifeos-content-accent);");
-    expect(mobileContent).toContain(".todo-mobile-menu button[data-active=\"true\"]");
-    expect(mobileContent).toContain("/* Content masthead:");
-    expect(mobileContent).toContain("border-inline-start: 3px solid var(--lifeos-mobile-content-accent)");
+    // Phone mastheads and list-picker selection moved to the Liquid Glass layer.
+    expect(mobileContent).not.toContain("/* Content masthead:");
+    expect(glass).toContain(".todo-mobile-menu button[data-active=\"true\"]");
+    expect(glass).toContain("--lifeos-page-title-size: 34px;");
     expect(mobileContent).not.toContain(".mobile-nav-wrap");
     expect(components).toContain(".lifeos-page-title::before");
     expect(components).toContain(".unified-more-list > button > svg:first-child");

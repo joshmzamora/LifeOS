@@ -211,6 +211,8 @@ body .workspace .simple-todo-view_view {
   gap: 10px;
   margin-bottom: 6px;
 }
+.todo-title-block { min-width: 0; }
+.todo-summary { margin: 2px 0 0; color: var(--ink-soft); font-size: 13px; }
 .simple-todo-view_syncStatus {
   display: inline-flex;
   min-height: 32px;

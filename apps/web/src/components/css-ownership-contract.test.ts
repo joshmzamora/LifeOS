@@ -26,6 +26,7 @@ describe("LifeOS stylesheet ownership contract", () => {
       "app/styles/components.css",
       "app/styles/desktop.css",
       "app/styles/foundation.css",
+      "app/styles/glass.css",
       "app/styles/mobile.css",
       "app/styles/product.css",
     ].sort());
@@ -44,7 +45,29 @@ describe("LifeOS stylesheet ownership contract", () => {
       "./styles/desktop.css",
       "./styles/components.css",
       "./styles/product.css",
+      "./styles/glass.css",
     ]);
+  });
+
+  it("keeps the Liquid Glass layer phone-only, blur-frugal and transparency-safe", () => {
+    const glass = readFileSync(new URL("../app/styles/glass.css", import.meta.url), "utf8");
+    const phoneBlock = "@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {";
+    // Every rule lives in the phone block or the reduced-transparency fallback.
+    expect([...glass.matchAll(/^@media[^{]+\{/gm)].map((match) => match[0])).toEqual([
+      phoneBlock,
+      "@media (prefers-reduced-transparency: reduce) {",
+    ]);
+    expect(glass).not.toContain("data-lifeos-desktop-web");
+    // Real blur is reserved for floating chrome; scrolling cards use fills only.
+    const blurred = [...glass.matchAll(/^ {2}([^{}\r\n]+) \{[^}]*backdrop-filter:/gm)].map((match) => match[1].trim());
+    expect(blurred.length).toBeGreaterThan(0);
+    for (const selector of blurred) {
+      expect(selector).toMatch(/mobile-nav-wrap|mobile-quick-add|simple-todo-view_message|gym-surface_bottomTabs|gym-session-action-dock/);
+    }
+    // The toolchain adds the -webkit- prefix; a hand-written pair gets collapsed to the prefixed one.
+    expect(glass).not.toContain("-webkit-backdrop-filter");
+    expect(glass).toContain("--glass-blur: none;");
+    expect(glass).toContain("--glass-fill: var(--surface);");
   });
 
   it("does not read removed stylesheets in any source regression test", () => {

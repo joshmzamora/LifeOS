@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-11-14. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-11-15. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -17,6 +17,9 @@ LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 
 ## Recent design decisions that must survive future edits
 
 - **2026-10-14: Notifications removed.** No permission prompts, push notifications, chore alerts, or automatic morning/evening reminders. The old notification client, action, coordinator, VAPID, and delivery modules have been deleted. Only one-time browser push cleanup and a delete-only Durable Object alarm hook remain to retire older installs.
+- **2026-11-15: iPhone Liquid Glass.** The installed phone app uses an iOS 26-style glass material: ambient tinted backdrop, floating blurred dock, large plain titles, capsule controls and grouped glass cards. `app/styles/glass.css` is the single owner (phone media query only; desktop untouched); see `docs/LIQUID_GLASS.md`. Real blur is reserved for floating chrome, never scrolling cards. Do not bring back the boxed accent-rail phone masthead, the four-tile title mark on phones, or flat pure-black phone pages.
+- **2026-11-15: To Do is grouped cards.** Each list is one glass card with round checks, an open/overdue/due-today summary under the title, a capsule list picker, and a "+" entry line at the foot of the card. An empty list collapses to a single name + entry row. Data, markers, drafts and the flat (non-dropdown) picker are unchanged.
+- **2026-11-15: Gym accent.** On phones Gym's `--green` accent is the training green (lime on dark, evergreen on light) so primary actions no longer look disabled, and Gym text colors are theme-aware instead of fixed light-theme grays.
 - **2026-11-14: Daily-first navigation.** The dock opens Upcoming, To Do, and Dining in one tap; More provides direct Gym and Campus hours links. The Dining destination always selects the Dining section, even if the UTD hub is showing another section. Preserve instant touch-release, keyboard tab selection and dock swipes; do not reintroduce the intermediate UTD shortcuts menu.
 - **2026-10-14: Performance first.** Show cached content immediately and refresh quietly. Secondary workspaces load on demand. Do not block Dining on gym/campus status, force unnecessary page reloads, or add new startup waterfalls.
 - **2026-11-14: UTD Dining.** Dining is the default UTD section. Dining Hall West uses an independently requested daily menu; same-day cached dishes may remain visible up to 24 hours old while a normal 30-minute refresh is revalidated. Installed PWAs following Today advance at Dallas midnight; manual retries keep saved dishes visible on source failure. Do not show another date's dishes. Put prepared-food stations above condiments. Compact iPhone list layout.
@@ -43,7 +46,7 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |
 | PWA splash/offline/gestures | `components/mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `public/sw.js`, `lib/pwa/` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
 | Persistent entities/commands | `src/worker/`, `src/server/`, `packages/core/`, `packages/commands/` | `docs/RUNTIME_DATA_FLOW.md` |
-| Styling | `apps/web/src/app/lifeos.css` entrypoint + ordered `app/styles/*` layers | `docs/UI_ARCHITECTURE.md` |
+| Styling | `apps/web/src/app/lifeos.css` entrypoint + ordered `app/styles/*` layers; phone material in `glass.css` | `docs/UI_ARCHITECTURE.md`, `docs/LIQUID_GLASS.md` |
 
 ## Cross-chat consistency
 

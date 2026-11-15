@@ -13,10 +13,12 @@ import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   todoListMarker,
+  todoOpenSummary,
   todoTasksInList,
   personalTodoList,
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
 import { useSimpleTodoTaskCreation } from "@/lib/todos/use-simple-todo-task-creation";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
@@ -146,6 +148,9 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     onTrackRequestHandled?.(trackOpenRequest);
   }, [trackOpenRequest, changeTab, onTrackRequestHandled]);
   const saved = shared.status.startsWith("All changes saved");
+  // Recomputed at local midnight so "due today" never shows yesterday's count.
+  const localDay = useLocalDay();
+  const summary = todoOpenSummary(tasks, new Date(`${localDay}T12:00:00`).getTime());
   useEffect(() => {
     if (!window.matchMedia?.(MOBILE_LIST_VIEWPORT).matches) return;
     // A newly created or far-right class should be visible in the flat list picker.
@@ -169,7 +174,14 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   return (
     <div className={`view ${styles.view}`} data-simple-todo-view="true" data-active-tab={tab} data-mobile-completed={mobileCompleted || undefined} data-track-visible={sections.track || tab === "daily"}>
       <header className={styles.header}>
-        <h1 className="lifeos-page-title">To Do</h1>
+        <div className="todo-title-block">
+          <h1 className="lifeos-page-title">To Do</h1>
+          <p className="todo-summary">
+            {summary.open === 0 ? "All clear" : `${summary.open} open`}
+            {summary.overdue > 0 && <span data-due-state="overdue"> · {summary.overdue} overdue</span>}
+            {summary.today > 0 && <span data-due-state="today"> · {summary.today} due today</span>}
+          </p>
+        </div>
         <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
 
