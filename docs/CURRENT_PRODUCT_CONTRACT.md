@@ -299,7 +299,7 @@ Check every UI change at:
   - empty, error and offline states
   - reduced motion and reduced transparency
 
-Chromium iPhone emulation does not prove Safari or standalone behavior. Say what was and wasn't checked on a device.
+Run `npm run test:e2e` for To Do, Gym and Dining flows. Browser emulation, including that WebKit suite, does not prove Safari or standalone behavior. Say what was and wasn't checked on a device.
 
 ## Validation and delivery
 

@@ -1,0 +1,37 @@
+import { expect, openDockTab, test } from "./fixtures";
+
+test.describe("Gym on iPhone", () => {
+  test("logs a set in a routine workout and finds it in History", async ({ page }) => {
+    await page.goto("/");
+    await openDockTab(page, "More");
+    await page.getByRole("button", { name: "Gym", exact: true }).click();
+    await expect(page).toHaveURL(/view=utd#gym/);
+
+    await page.getByRole("button", { name: "Workout log" }).click();
+    await page.getByRole("button", { name: "Start Upper A workout" }).click();
+
+    // The full-screen workout hides the LifeOS dock.
+    await expect(page.locator(".mobile-nav-wrap")).toBeHidden();
+
+    await page.getByLabel("Smith Bench Press set 1 weight").fill("95");
+    await page.getByLabel("Smith Bench Press set 1 reps").fill("8");
+    await page.getByRole("button", { name: "Smith Bench Press, set 1: complete set" }).click();
+    const completed = page.getByRole("button", { name: "Smith Bench Press, set 1: mark incomplete" });
+    await expect(completed).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/1 \/ \d+ sets/)).toBeVisible();
+
+    // Finishing with sets left asks for confirmation (a native confirm dialog).
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: /^Finish workout/ }).click();
+
+    await page.getByRole("button", { name: "History", exact: true }).click();
+    const entry = page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true });
+    await expect(entry).toHaveCount(1);
+
+    // The finished workout survives a reload (persisted, not only in memory).
+    await page.reload();
+    await page.getByRole("button", { name: "Workout log" }).click();
+    await page.getByRole("button", { name: "History", exact: true }).click();
+    await expect(page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true })).toHaveCount(1);
+  });
+});

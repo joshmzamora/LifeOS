@@ -7,7 +7,7 @@ Cloudflare Workers Builds is connected to the GitHub repository and automaticall
 | Change | Minimum local checks | Additional checks |
 | --- | --- | --- |
 | Docs and agent instructions | `npm run docs:check`; `npm run docs:test` when editing index tooling | Validate all new paths/anchors and code references |
-| UI markup and styling | Targeted Vitest + lint/typecheck | 320/375/390/430px, landscape, desktop; light/dark, keyboard, safe areas, long/empty/error data |
+| UI markup and styling | Targeted Vitest + lint/typecheck; `npm run test:e2e` for To Do, Gym or Dining flows | 320/375/390/430px, landscape, desktop; light/dark, keyboard, safe areas, long/empty/error data |
 | Cache or PWA service worker | Focused cache/worker tests + worker build | Offline/online transition, reload, stale code after update, installed iOS |
 | Storage / migrations / commands | Affected tests, typecheck, Worker build | Old snapshots, retries, idempotency, profile switch, duplicate/conflicting updates |
 | Scheduling and timezone | Scheduler/date tests with explicit timezone | DST, overnight, recurrence, task/work-session boundaries |
@@ -28,7 +28,20 @@ npm run lint
 npm run typecheck
 npm test
 npm run build:worker
+npm run test:e2e   # builds the Worker, starts it with empty local state, runs iPhone WebKit flows
 ```
+
+## iPhone end-to-end tests
+
+`npm run test:e2e` (Playwright, `apps/web/e2e/*.e2e.ts`) runs real user flows at an iPhone 15 viewport in WebKit against the real OpenNext Worker with local Durable Objects:
+
+- To Do: inline add, complete, persist across reloads, offline queue then sync to a second device, per-list drafts.
+- Gym: start a routine, log a set, finish with confirmation, find it in History after a reload.
+- Dining: show today's menu when the status feed is down, keep same-day dishes when a refresh fails.
+
+Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. CI runs the suite on every PR after the Worker build (`E2E_SKIP_BUILD=1` reuses that build) and uploads the Playwright report on failure.
+
+Prefer an end-to-end test over a new source-shape "contract" test (asserting CSS strings or markup) when the behavior can be exercised in a browser. Contract tests break on every redesign without proving the app works; retire one when an e2e test covers the same behavior. WebKit emulation still does not prove installed-PWA standalone behavior, safe areas or the real keyboard; report those as unverified unless checked on a device.
 
 `npm run dev:ui` uses Next dev without full Cloudflare API behavior. `npm run dev` builds the Worker and uses Wrangler's local state. Do not confuse UI-only render success with Cloudflare persistence correctness.
 
