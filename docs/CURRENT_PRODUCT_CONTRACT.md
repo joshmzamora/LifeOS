@@ -1,175 +1,311 @@
-# Current product and UI contracts
+# Current product contract
 
-Snapshot: 2026-11-15. This document describes current LifeOS behavior; see source and tests for exact implementation.
+This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
-## iPhone Liquid Glass (2026-11-15)
+Rules for editing this file:
 
-This section supersedes older statements below about phone mastheads, the four-tile title mark on phones, flat To Do rows, an untinted dock, and "no blur" on phone Gym. Desktop statements are unaffected.
+- Describe the current behavior only. If a change replaces a behavior, **rewrite** the old statement instead of adding a new section that "supersedes" it.
+- Record why and when a decision was made in [`DECISIONS.md`](./DECISIONS.md), not here.
+- Keep each rule in one place. Phone material lives in [`LIQUID_GLASS.md`](./LIQUID_GLASS.md), storage and network in [`RUNTIME_DATA_FLOW.md`](./RUNTIME_DATA_FLOW.md), and persisted formats in [`STATE_COMPATIBILITY.md`](./STATE_COMPATIBILITY.md).
 
-- Phones and the installed PWA use one glass material owned by `app/styles/glass.css` (`docs/LIQUID_GLASS.md`): a static accent-tinted backdrop per destination, translucent cards with a specular edge, capsule controls, the iOS system font and 34px plain large titles.
-- The dock and Gym's tab bar / workout action bar are floating blurred capsules; the active dock tab takes the destination accent. Only floating chrome (dock, Gym bars, the To Do undo toast, the Calendar create button) uses real `backdrop-filter`; scrolling cards never do.
+## Product shape
+
+LifeOS is a personal scheduling, tasks, routines and campus companion. It is used mostly as an **installed iPhone PWA**. Desktop is a supported second surface with a sidebar, keyboard shortcuts and denser layouts.
+
+Profiles: Josh, Joel and Arav. Each profile has its own workspace. The one deliberate exception is Josh's To Do list (see [To Do](#to-do)).
+
+Deterministic domain commands and the scheduler own real commitments. Upcoming and AI discovery never write to the calendar by themselves.
+
+## Design language
+
+### Phone (installed PWA and Safari)
+
+- One **iOS Liquid Glass** material owned by `app/styles/glass.css`. It includes a static accent-tinted backdrop per destination, translucent cards with a specular edge, capsule controls, the iOS system font and **34px plain large titles**. See [`LIQUID_GLASS.md`](./LIQUID_GLASS.md) for rules.
+- Real blur (`backdrop-filter`) is only for floating chrome: the dock, Gym's tab bar and workout action bar, the To Do undo toast, and the Calendar create button. Scrolling cards never blur.
+- Phone page titles have **no** four-tile LifeOS mark and **no** boxed accent-rail masthead. Pages are never flat pure black.
+- Destination accents come from `foundation.css` in light and dark themes: blue Calendar/Upcoming, teal To Do, amber UTD/Dining, purple More/Settings. The active dock tab takes its destination's accent.
 - `prefers-reduced-transparency` replaces every glass fill with an opaque surface and removes blur and the backdrop tint.
-- **To Do:** a summary line under the title (`N open · N overdue · N due today`, or `All clear`); the flat list picker is a row of capsules; each list is one grouped card with a count, round checks, inset hairlines and a "+" entry line at its foot; a list with no open tasks collapses to one row (name + entry). High-priority tasks get a coral check ring; overdue and due-today labels are colored. Storage, list markers, ordering, drafts and 44px targets are unchanged.
-- **Dining:** stations are glass cards; each dish is one line with calories and diet tags on the right.
-- **Upcoming:** the content switch, view switch, search and week stepper are glass capsules; recommendations and the event list are glass cards with truncating location text.
-- **Gym:** the UTD Gym entry is a facility card with one full-width **Workout log** action; the workout app shares the glass backdrop, and primary actions (Start, Finish, Log, completed sets) use the training green with a readable on-accent text color in both themes.
+- Hierarchy is content-first. Use list rows and grouped cards, not dashboard walls or nested cards. Spend the first screenful on content, not controls, helper copy or decoration.
 
-## Navigation
+### Desktop
 
-- Installed-mobile sheet drags keep the initiating pointer in control. A new drag cancels its prior settle/dismiss callback, interrupted capture snaps back, and animations read the current reduced-motion preference. Removed sheets cannot send delayed dismissal actions to a newer surface. Rapid UTD section switches cancel both scroll-restoration animation frames.
+- Sidebar navigation with subtle per-destination accent cues. Page headers keep the four-tile LifeOS title mark and an accent rail.
+- Reading surfaces are centered at monitor widths. Wide layouts use extra columns where they help: Upcoming recommendations beside the weekly list, two-column Gym exercise cards, a denser More grid.
+- Keyboard, hover and focus states are first-class. Desktop presentation lives in `desktop.css`, never in `glass.css`.
 
-- Core dock destinations: Upcoming (`upcoming`), To Do (`todo`), Dining (`utd#dining`), and More (`more`). My Calendar (`week`) remains one tap away in the Upcoming content switch and direct `?view=week` links still work. More contains direct links to Gym (`utd#gym`) and Campus hours (`utd#hours`), along with Roommates and Settings.
-- Upcoming loads eagerly as the default dock screen on phones and desktops; My Calendar and other secondary screens load on demand. To Do and Dining bundles warm only after five seconds without taps, keyboard input, or navigation (separately, with browser idle priority when available), not during initial render or an active tab switch. When a secondary page is requested sooner its navigation touch still initiates the normal import immediately. My Calendar preloads on switch intent. The Upcoming dock never forces Week to load. Editors load when opened. Visited views retain their state.
-- `navigation.tsx` defines the nav IDs; `use-app-navigation.ts` is the URL/history owner; `lifeos-workspace-views.tsx` mounts retained screens using React Activity, lazy-loading secondary workspaces. A stable navigation handler and memoized retained views avoid recalculating Calendar, Upcoming and To Do content on unrelated tab taps. The Week view snapshot is reused until events/tasks change; both Calendar models cache expensive layout/filter derivations. Independent view state and live task updates must still invalidate the relevant view. React Activity resumes are not treated as automatic data invalidation: Upcoming reuses recent event/availability results for five minutes unless underlying calendar data changes; explicit Refresh still fetches immediately.
-- In installed mobile mode, the dock stays visible unless an editor, keyboard, gym full-screen surface or another takeover requires it to hide. Each dock destination navigates immediately on touch release, including Dining while a different UTD section is selected. Horizontal dock swipes and arrow/Home/End keyboard navigation remain available. The UTD popup was removed; Gym and Campus hours are direct destinations in More.
-- Full-screen Gym hides the dock only while its Gym section is the active UTD destination. Its retained hidden React Activity must not hide the dock when navigating back to Upcoming or To Do. Installed-app edge-back moves the currently visible page rather than the first hidden retained page. Short phone landscape keeps the same flat To Do list picker, large targets, and keyboard handling as portrait.
-- Profiles is intentionally a fast profile switcher. On phones it is a true full-screen modal takeover: the dock and floating create action are hidden while open, keyboard focus moves inside and remains trapped, Escape closes it, and focus returns to the opener. Calendar subscription creation, copying, regeneration and disable controls live in Settings → Calendar instead of the Profiles takeover.
-- On phones, in both Safari tabs and installed PWA mode, an open software keyboard hides the bottom dock so text inputs remain unobstructed. More uses compact, touch-safe destination rows; Upcoming is directly available from the dock and retains the My Calendar content switch.
-- Desktop has a sidebar and `N` shortcut for creation. The **global mobile floating + only exists in Calendar/Upcoming** and is the single primary create affordance on phone; the Calendar header does not duplicate it. No generic global + on other views.
-- The mobile/desktop visual identity now shares one palette from foundation.css. Each destination uses the same blue Calendar, teal To Do, amber UTD, and purple More/Settings accents in light and dark themes. Shared titles display four LifeOS tiles, More destination icon chips use the same palette, desktop page headers gain a stronger accent rail/gradient, and desktop selected content controls match mobile. This is purely presentational: the mobile bottom bar, responsive geometry, navigation, persisted data and dependencies are unchanged.
-- Desktop presentation centers reading surfaces at monitor widths; Calendar, To Do, UTD, and More have subtle blue, teal, amber, and purple sidebar cues in both themes. On larger monitors More keeps its existing responsive grid with denser rows, and Upcoming places recommended events alongside the weekly list. Only presentation changes: no mobile dock, data, or navigation behavior changes.
+### Baseline for every surface
 
-The app shell owns one primary `<main className="workspace">` landmark. Retained destination components use sections/divs internally so landmark semantics do not change between tabs.
+- **44px minimum hit targets** for persistent controls on phones. A target can look smaller if a pseudo-element extends the hit area.
+- **16px text in inputs** on iPhone, so focusing doesn't zoom.
+- Secondary phone labels at least about 11px. Don't solve density with unreadable type.
+- Correct safe areas, light/dark themes, reduced motion and reduced transparency.
+- Primary content never scrolls horizontally. Horizontal scrolling is only for intentional secondary rails, such as the To Do list picker and Hours quick access.
+- Essential labels are never clipped mid-word. Long labels wrap.
 
-## Touch feedback
+## Navigation and shell
 
-- One opt-out, device-local preference (Settings → Appearance → Touch feedback) gates subtle feedback on supported touch hardware; no login, sync, startup request or extra navigation delay.
-- Stationary taps on interactive controls use short pulses, with slightly more distinct signals for task completion. Primary navigation taps and swipes, direct Dining selection, and Gym's workout actions use intentional feedback without double-firing.
-- Gesture cancellation, scrolling, long-press navigation and disabled controls never trigger generic tap haptics. Unsupported iPhone/Safari/browser combinations silently fall back to immediate CSS press states. No audio fallback; never promise programmable iOS vibrations.
+- **Phone dock:** Upcoming (`upcoming`), To Do (`todo`), Dining (`utd#dining`) and More (`more`).
+  - The dock is a floating blurred glass capsule.
+  - Each tab navigates on touch release, with no selected-tab animation delay.
+  - Horizontal dock swipes and arrow/Home/End keyboard navigation work.
+  - The Dining tab always selects the Dining section, even when another UTD section is showing.
+- **My Calendar** (`week`) is one tap away through the persistent My calendar / Upcoming switch above both surfaces. `?view=week` links still work.
+- **More** has direct rows for Gym (`utd#gym`), Campus hours (`utd#hours`), Roommates, Settings and Profiles. There is no intermediate UTD shortcuts menu.
+- **Desktop** has a sidebar with the same destinations, a **New item** action and the `N` shortcut.
+- **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. Full-screen Gym hides the dock only while Gym is the visible UTD destination. A hidden retained Gym never hides the dock on other screens.
+- **Create button:** the floating create button exists **only** on My Calendar and Upcoming. It is a 54px circular control that opens a new event for the selected day. Never show a global + on To Do, UTD, Roommates, More or Settings. The Calendar header does not duplicate it.
+- **Retained screens:**
+  - `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state.
+  - Upcoming loads eagerly. Other screens lazy-load on first visit, and editors load when opened.
+  - To Do and Dining bundles warm in the background only after **five quiet seconds** with no taps, typing or navigation (`lib/navigation/view-preload.ts`). A navigation touch starts its import immediately.
+  - My Calendar preloads on switch intent. Upcoming never forces Week to load.
+- **No transitions between pages.** Whole-page switches have no fade or opacity animation. Scroll restoration is instant. Installed-app edge-back moves the visible page, not a hidden retained one.
+- **One `<main className="workspace">` landmark.** Retained destinations use sections and divs inside it.
+- **Profiles** is a fast switcher. On phones it is a full-screen modal: the dock and create button hide, focus is trapped, Escape closes it, and focus returns to the opener. Switching profiles reloads the app.
 
-Content-level segmented selections in Roommates and Settings fade between their selected, hover, and idle colors over 140ms on mobile and desktop. This changes only background, text color, and shadow, never layout or position. Reduced-motion users get immediate state changes. The primary bottom navigation bar is explicitly excluded from this motion treatment.
+## Upcoming and My Calendar
 
-Shared workspace action buttons now soften hover background and border changes over 130ms, with a brief 100ms opacity response on press. Disabled actions do not animate or show press feedback; reduced-motion preferences remove these transitions. This treatment is scoped to `.workspace .lifeos-action` and never targets the bottom navigation dock or desktop sidebar.
+### Upcoming
 
-Settings → Appearance choices soften selected and hover colors over 120ms, with a slight press response only when motion is allowed. Reduced-motion users see immediate changes. This is scoped to the appearance picker and does not affect the bottom navigation bar.
-Settings → Routines action buttons now soften press and hover colors over 120ms, while routine active/inactive status and dimming ease over 140ms. The feedback is scoped to routine content controls, introduces no layout movement, and is immediate for reduced-motion users; the bottom navigation is unchanged.
+Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event without an explicit Add.
 
-More destination rows show an immediate, theme-aware press highlight on mobile and desktop. Their trailing chevrons move 2px on press or fine-pointer hover only when motion is allowed, without changing row geometry. This feedback is limited to More content and never targets the bottom navigation bar.
+**Modes**
 
-## Mobile density and hierarchy (October 2026)
+- **For You** (default) answers "what should I pay attention to?" It shows three recommendations on phones and four on desktop, with Show more, then a short list of next events. All events opens the Agenda.
+- **Week** shows where events sit in time and what collides. Collision stacks are capped with +N overflow.
+  - On screens 820px wide or narrower, the horizontal grid aligns to the shared selected date, including after week navigation. Ordinary resizes and re-renders don't override a manual day swipe.
+  - Day headers support Left/Right/Home/End focus navigation. Activating a header opens that day.
+- **Agenda** is the chronological list.
 
-- Narrow-screen content shares a 12px side gutter, a consistent 25px main title and tighter, 9px header separation. Sections use short, even gaps instead of stacking oversized cards; typography remains readable with generous line-height.
-- Upcoming event rows and controls, To Do document groups, campus Gym/Hours headings, More destination rows, and Settings sections share a compact visual rhythm. Important status text and secondary labels remain visible, not hidden merely to save space.
-- Keep **44px minimum interactive targets**, **16px mobile text inputs**, keyboard/safe-area support, light/dark contrast, and natural wrapping for long labels. The existing mobile bottom navigation, its sizes and behavior must not change as part of density work.
+**Ranking**
 
-Mobile color is applied only within content surfaces: blue Calendar controls and floating event creation, teal To Do selection/completion, amber campus selection, and small purple/multicolor More/Settings cues. These semantic accents have light and dark variants and preserve readable text, the flat To Do menu, 44px touch targets, instant screen changes, and the original bottom navigation entirely unchanged. The floating Calendar create control is an opaque, circular 54px action with visible keyboard focus. Content segmented controls use opaque raised surfaces rather than persistent blurs, leaving the bottom navigation's glass appearance unchanged.
+1. Explicit AI priority (`must_attend`, then `high_value`).
+2. Official Career, Engineering, Research, Innovation and Honors categories when AI metadata is missing.
+3. Free time raises rank. A conflict lowers rank but does not hide a high-value event.
 
-## Calendar and Upcoming
+**Controls**
 
-The Calendar/Upcoming content switch softens its selected and hover colors over 140ms and provides brief 100ms press feedback on phones and desktop. Upcoming is the default dock destination, while deliberate My Calendar links and switches remain available. On phones the Upcoming heading, date controls and filters adapt from 320px upward without clipping. Whole mobile pages switch without fade/opacity animation to avoid expensive full-surface compositing; Upcoming filter panels and touch controls retain restrained feedback. Reduced-motion users get immediate changes. None of these animations target the primary or bottom navigation.
+- Search, Free only and Filters share one 44px row, even on narrow phones. Category filters sit behind Filters, which exposes its expanded state.
+- The search clear button is a separate accessible control.
+- Events already added to My Calendar are hidden from discovery by default but never deleted.
 
-- Phone browser and installed PWA use the same 44px interaction floor for Upcoming tabs, week navigation, search clearing and filter controls; standalone-only CSS is reserved for material/safe-area differences.
-- Upcoming search has a persistent accessible name; Free only and category filters expose their selected state, and the Filters disclosure exposes its expanded state to screen readers without altering its appearance.
-- If an Upcoming feed refresh fails, show a readable Retry events action with a 44px target; do not expose raw request errors or suggest there are no events when the feed itself is unavailable. Previously cached discovery events remain visible if present.
-- Upcoming schedule-fit checks distinguish loading from failure, offer a visible 44px retry in For You, Week, and Agenda even on phones, and never label unknown availability as free. Free only applies only after verified results; while checking or unavailable, events remain visible with an explanation that the filter is temporarily paused and can still be switched off. The search clear button is a separate accessible control rather than nested inside its input label.
-- Deterministic scheduling; event/task detail changes must respect validation and proposal/apply flow where used.
-- Avoid restoring retired Today, Plan Day, alternate Calendar UIs, Inbox or a hidden DOM relay.
-- Calendar retains week/date state and supports direct event creation; Upcoming is discovery, not automatic calendar mutation. Adding an external event requires user action.
-- A single persistent My calendar / Upcoming navigation switch lives above both retained surfaces. Upcoming shares the Calendar week anchor and week-start preference, and moving its week synchronizes the selected date before returning to Calendar. Upcoming recommendations use equal-sized desktop cards and compact event rows on phones; extraneous AI-ranking chrome and mobile metric tiles are not shown.
-- Upcoming Week aligns its horizontal grid to the shared selected date on narrow screens (820px and below), including after week navigation or a desktop-to-narrow breakpoint change. Ordinary viewport resizes and unrelated rerenders do not override manual day swipes. Desktop positioning stays unchanged. Day headers and event buttons expose full dates and useful event context to assistive technology; today is marked as the current date.
-- Date handling needs IANA timezone/DST awareness; test transitions, all-day and week boundaries.
-- On phones Calendar uses one direct Schedule/Timeline/Month switch and separate previous/Today/next controls. Switching between Schedule and Timeline in the same week does not reset the browsing date. Month day cells have full-size taps, concise dots, and a selected-day agenda below the grid; selecting a +more overflow stays in Month view and moves focus to the complete selected-day schedule, respecting reduced motion. Event/task actions continue to use their existing detail handlers. The mobile Next Up card reads exact local dates and event timestamps from Calendar elements rather than inferring dates from header text or parsing formatted times, so cross-year weeks and 12/24-hour display settings stay accurate.
+**Schedule-fit checks**
 
-## Desktop To Do
+- Checks use the actual My Calendar schedule.
+- Loading and failure are distinct states, with a visible 44px retry in For You, Week and Agenda.
+- Unknown availability is never labeled free. While checks are loading or unavailable, Free only is paused with an explanation and events stay visible.
 
-- The desktop To Do view is a document-like checklist organized by Personal and each class/list. An empty, borderless checklist line under each section accepts typing directly; Enter saves it as a task in that list, Shift+Enter allows multiline paste, and errors keep unsaved text. No global quick-add box, external Google Doc link, or read-only task archive. The sidebar's **New task** action and `N` shortcut focus the selected list's inline entry. Lists and existing synced/offline tasks stay editable.
+**Failures and caching**
 
-## Mobile To Do: document, not dashboard
+- A failed feed refresh shows a readable Retry events action. Raw errors are never shown, and an unavailable feed is never presented as "no events". Cached events stay visible.
+- Optional AI discovery never blocks Refresh.
+- After an Activity resume, event and availability results are reused for five minutes unless calendar data changed. Refresh always fetches.
 
-- Each class/list has its own plain editable checklist line directly under its tasks; tapping it brings up the keyboard. A compact inline **Add** action appears only when the line has a task draft, giving touch users an alternative to Enter; it shows a disabled **Adding…** state during submission and disappears after saving. From Completed or Track, contextual New task returns to the selected list's inline entry. No separate modal, global quick-add field, header Add task button, or floating plus is added.
-- Flat horizontal menu of **buttons**, including All, Personal, class/list entries and Completed; **no dropdown navigation**.
-- The embedded Track surface follows the same phone control floor as the rest of LifeOS: filters, add/reset actions, steppers, done controls, dialog actions and close buttons are at least 44px regardless of whether Track is reached through To Do or another retained surface.
-- Section-specific inline entry uses the existing task queue and list markers. Enter saves, Shift+Enter allows multiline, errors retain unsaved input, and filtering lists preserves separate unsent drafts by keeping sections mounted.
-- Tasks appear as plain editable checklists with minimal chrome. Tap text to rename; checkbox toggles completion; secondary options open task details.
-- Completed is a menu destination on mobile, not an expandable dropdown; desktop continues to support advanced toolbar and completed disclosure.
-- Existing list markers, task ordering, profile-scoped storage and offline queue must survive UI changes. Do not convert unknown task markers to Personal. Live To Do uses WebSocket updates plus a bounded 60-second HTTP reconciliation while visible; Josh's devices intentionally share one original server workspace, while Joel/Arav retain isolated workspaces.
+**Shared week anchor**
 
-- Josh’s To Do automatically uses the original shared Cloudflare list (`lifeos-shared-josh-todos-v1`) on every device, with no link or login. Joel/Arav keep independent workspace-scoped To Do lists. The Worker automatically and once-per-source restores tasks from Josh’s newer device-specific workspaces on HTTP/WebSocket access before serving the shared list, retaining those old workspaces and handling divergent task IDs without overwrites. Offline queue and local caches stay recoverable. **Security tradeoff explicitly accepted:** anyone with access to LifeOS who selects Josh can access and modify that shared list; this is not an authenticated private list.
+- Upcoming shares the Calendar week anchor and week-start preference.
+- Moving the Upcoming week moves the selected date before returning to Calendar.
+- The Today marker updates at local midnight, including after an Activity resume.
 
-## Mobile density and LifeOS identity (October 2026)
+### My Calendar
 
-- Phone page headings use a compact four-tile LifeOS mark and subtly tinted accent rails, without altering the primary bottom navigation.
-- Upcoming fits search, Free only and Filters **on one 44px row**, including narrow phones; screen-reader labels convey icon-only controls. Week strips are 52px instead of about 60px, with tighter agenda and event rows.
-- To Do stays a flat, synchronized per-list document with 44px task targets and task-count headings. More list entries and UTD dining items use less vertical padding.
+- Phone views are Schedule (default), Timeline and Month in one switch, with separate previous/Today/next controls.
+  - Switching between Schedule and Timeline in the same week keeps the browsing date.
+- Month:
+  - Day cells have full-size tap targets and per-event dots, with a selected-day agenda below the grid.
+  - Selecting a +more overflow stays in Month and moves focus to that day's full schedule.
+- Keyboard focus:
+  - Week day tabs support Left/Right/Home/End focus movement.
+  - Month supports Left/Right (day), Up/Down (week) and Home/End.
+  - Focus alone never changes the selected date.
+- The phone Next Up card reads exact dates and timestamps from Calendar data, never from formatted header text. This keeps cross-year weeks and 12/24-hour displays correct.
+- Date logic is IANA-timezone and DST aware. Test transitions, all-day events and week boundaries.
+- Event and task changes go through validation and the proposal/apply flow where it is used.
+- Planning preferences (planning-day start and end, week start, 12/24-hour display) are editable and persisted.
 
-## Reducing mobile information overload (October 2026)
+## To Do
 
-- Upcoming For You now also starts with **four** recommended cards and **five** additional events on desktops, with a Show more control for recommendations and All events opening the full agenda. The four metric cards on desktop have been replaced by one quiet schedule-fit summary, removing repeated total and recommendation counts already visible in the header/content. Existing mobile limits and full event details remain accessible.
-- Upcoming For You initially shows **three** top recommendations and **five** additional events on phones. Show more expands all recommendations; All events opens the full agenda. Desktop retains full lists. Details such as recommendation rationales remain available in an event's detail sheet.
-- Dining Hall West shows its selected meal and actual stations first. Phone search and dietary filters are behind one clearly labeled, 44px Search & filters control with expanded state. Filtered results remain labeled, and users can clear filters; desktop keeps the tools visible.
-- To Do phone list tabs omit repetitive per-list counts (task counts remain beside section headings); More destinations omit their secondary subtitles on phones. The primary dock, sync, task and menu data, date navigation, and accessibility minimum target sizes remain unchanged.
-- To Do due labels and Upcoming Week's Today marker update when the local day changes, including React Activity resume without a task/event edit. Multiple retained screens share the same midnight observer instead of one polling timer per task.
+### Layout
 
-## UTD
+- **Phone:**
+  - A summary line under the title: `N open · N overdue · N due today`, or `All clear`.
+  - A **flat, horizontally scrolling row of capsule buttons** for All, Personal, each class or list, and Completed. **Never a dropdown.**
+  - Each list is one grouped glass card with a count, round checks, inset hairlines and a "+" entry line at its foot. A list with no open tasks collapses to one row (name and entry line).
+  - The selected list scrolls into view.
+  - Short phone landscape uses the same picker and targets as portrait.
+- **Desktop:** a document-like checklist grouped by Personal and each class or list. Sidebar New task and `N` focus the selected list's inline entry instead of opening a second editor. The completed disclosure and advanced toolbar are desktop-only.
 
-- **Dining is the default UTD section** and has a dedicated dock button. Gym and Campus hours have direct More entries. Section URLs and per-section scroll remain retained. Do not preload unrelated Gym for Dining.
-- Phone Hours keeps persistent actions at least 44px, avoids sub-11px persistent labels, and uses a horizontal quick-access rail so search/filter/schedule content stays above the fold instead of becoming a two-column shortcut dashboard. Dining is always directly accessible in the dock; a contextual View menu action also remains on the Dining Hall West row.
-- Dining Hall West menu is queried independently of open-status and campus-status fetches; a status failure must not erase cached dishes. Installed PWAs following Today advance to the new Dallas date at midnight or on screen reactivation. Users browsing future dates can jump Back to today. An unavailable refresh keeps already saved dishes on screen and offers a manual retry. Meal and dietary choices expose their active state to assistive technology.
-- Cache is keyed by **location and day**. Display validated same-day saved menu immediately (stale up to 24 hours), fetch fresh results behind it; 30 minutes remains normal freshness. Reject mismatched-day or malformed saved/provider payloads before painting or overwriting a good cache. Switching dates never paints dishes from another date. Automatic breakfast/lunch/dinner transitions restore the appropriate station collapse state, preserving manually chosen sections across ordinary same-meal refreshes.
-- Prefer actual meal stations before condiments, compact rows and readable period/filter controls. Keep the official menu link as fallback. The zero-results state provides the sole filter reset, and unavailable/unposted menu states provide a single official-source link rather than repeating one in the footer.
-- External UTD data are informational and can fail independently. NetID-only tools remain links, not scraped authenticated data.
+### Entry
 
-## Gym mobile training identity (October 2026)
+- Each list has its own inline entry line. Enter saves. Shift+Enter allows multiline paste, which creates one task per line.
+- On phones, an inline Add action appears only while a draft exists and shows "Adding…" while saving.
+- Errors keep the unsaved text. After a partial failure, only the unsaved remainder is kept.
+- Drafts are kept per list, because sections stay mounted while hidden by filtering.
+- There is no global quick-add field, header Add button, modal composer or floating +.
 
-- Gym Home favors one energetic, high-contrast training launch card over a dashboard of summary tiles. Its accent is electric-lime on deep evergreen, with no blur, looping animation or additional dependencies. The main launch and quick empty-session paths still use their original callbacks.
-- The Home summary shows a seven-day, read-only training rhythm derived from actual completed session timestamps; no assumed goal, synthetic streak or saved-metric mutation. The other desktop totals move out of the phone Home hierarchy. On phones, routine rows are closer together and hide redundant descriptions/badges, while all start/edit buttons remain accessible. Recent workout actions stay in History; the old Home recent activity is hidden only on phones.
-- During a workout, the phone progress control emphasizes completed/total sets and actual percentage with a single Next exercise jump, and hides redundant passive metadata. All set-input hit targets, discard confirmation, recovery, the session action dock, workout history, and Gym's own bottom tabs remain unchanged. The **LifeOS global bottom dock remains entirely unchanged**.
+### Tasks
 
-## Gym session experience
+- Tap a title to rename it. The checkbox toggles completion. The options sheet offers Move to list, details and Delete with Undo.
+- High-priority tasks get a coral check ring. Overdue and due-today labels are colored and update at local midnight.
+- An async save never refocuses a hidden composer after switching to another list, Completed or Track.
 
-- Gym is a shared component across Josh, Joel and Arav profile workspaces; workout sessions, logs, custom routines and personal targets remain scoped to the selected profile. An explicitly published, **read-only reference** of Joel's original Push/Pull/Legs/Abs sheet (not his live routine edits or logs) is viewable from every Gym profile. Users may copy any routine or all three into their own profile using fresh routine IDs. Their local copies are independently editable and do not change Joel's data.
-- New Joel Gym profiles start with the original three routines in sheet order: six exercises each with their exact prescribed sets and rep ranges. Only untouched legacy Joel defaults with no workout history or active workout migrate automatically; edited and established states are preserved. Routine editors support exercise addition/removal/reordering, workout addition/removal/reordering, and set/min-max rep targets. Starting a prescribed routine creates the specified number of working sets and displays its rep targets; existing logs retain their recorded sets.
-- In the UTD Gym view, an active session is shown before routine cards, with completed and total sets and a single clear Resume action. While a session is active, the facility shortcut and per-routine Start controls do not duplicate Resume; routines remain informational until the session ends. Otherwise, the workout log shortcut and per-routine Start controls remain available.
-- A workout session shows set completion progress and a one-tap jump to the next unfinished exercise, with an explicit empty-workout hint. Finishing, discarding, and copying previous sets retain their behavior. **Rest countdowns and rest controls are removed** by request; old persisted rest metadata remains readable for compatibility.
-- On phones, persistent Gym controls—including close/finish, set inputs, previous/add-set actions, routine/history actions, modal close buttons and cardio inputs—keep a 44px minimum hit target, while keyboard/safe-area rules still apply. When Enter is used to log a strength set, validation failures keep focus on that set so users can correct missing reps instead of jumping to the next input; successful logging retains the existing next-set keyboard flow. Enter and right-swipe Done preserve an already completed set rather than undoing it; only the explicit completion checkmark toggles it incomplete. On wide desktops, exercise cards use a two-column layout; routine launch recommendations remain informational and use profile-local history.
-- On phones, active sessions have a bottom Add exercise / Finish workout action dock that moves out of the way for the software keyboard. Set counts are visible in exercise headers. Gym Home prioritizes the recommended routine, the Routines view puts personal editable routines before Joel’s reference program, and the exercise picker offers muscle-group filters. These are presentation changes only: workout/session IDs, profile separation, logging, and sync formats remain unchanged.
-- Gym Routines has immediate My workouts / Joel's program switching. A personal workout opens a dedicated editor for renaming, reordering, adding/removing exercises and editing set and rep targets; edits retain the existing autosave and profile-scoped persistence. Joel’s published program can be browsed directly from Gym Home and copied individually or in full. Copying one template opens its personal editable workout; copying all three shows the My workouts list and a confirmation so every imported routine is visible. Copies never link to live Joel history. Workout History offers a direct Edit action, while backup/recovery stays available in a collapsed disclosure.
+### Track
 
-## Gym session recovery and UI reliability (October 2026)
+Track is embedded in To Do and follows the same 44px phone floor. A Track request from More waits until the lazy To Do screen mounts, then runs exactly once.
 
-- Rest countdown, rest dock, routine rest selection and automatic rest vibration are removed; old `restSeconds` and `restEndsAt` fields remain compatible but no new rest countdown is started.
-- Deleted sets can be restored within the current active workout. Completion checkmarks remain visible before finishing, with 44px mobile touch targets. Desktop Home uses a two-column layout.
-- Gym History provides profile-tagged JSON backup export and explicit import. Import requires the **same** selected profile, merges history by workout ID, keeps both conflicting copies with stable recovery IDs, and does not overwrite another profile. For Joel's session on another device, select Joel there, export, then select Joel on this device and import. Neither GitHub nor a new installation can discover an unknown old workspace automatically.
-- A Gym sync conflict offers an explicit Merge Gym changes action, preserving server and device snapshots. Divergent same-ID routines become separately editable recovery copies, and competing active workouts remain unfinished recovery drafts that can be resumed from Gym Home after the active workout ends. Recoveries normalize weights to the cloud snapshot's unit before merging. Prescribed sets always start as working sets, even if older logs contained warmups or drops. Failed routine autosaves display a warning without discarding the editor state. Cloud hydration does not overwrite edits made while network requests were in flight. Completed history edits require valid reps or cardio duration.
-- Removing all routines is respected; an intentionally empty routine list does not silently restore defaults.
+### Data rules
 
-## Gym usability and conflict safety (October 2026)
+These are enforced in code. See the To Do section of root `AGENTS.md` for owners.
 
-- Gym Home uses one primary training action, an optional empty workout secondary action, quiet routine rows and a compact summary rather than nested dashboard cards. The persistent Gym navigation is the single route to Routines and History; redundant Manage and History links in Home section headings are omitted. The active session uses a clear Finish workout control and theme-consistent surfaces on phone and desktop; desktop Home uses its current markup, not retired quick-workout selectors.
-- Completed Gym History workouts can be corrected in place (name, notes, weight/reps or cardio duration/distance, and set completion). Numeric edits preserve unfinished decimal text on phones, and the keyboard Done key dismisses input without prematurely saving the form. Deletions have an explicit Undo action; neither action silently resets workout IDs or other profiles.
-- Previous-set copying uses only completed historical sets, falling back to older completed sessions instead of copying unfinished drafts. Unavailable Previous actions are disabled, and copied cardio intervals focus the duration field. Bodyweight unit changes convert an unfinished entry as well as stored readings. Short cardio intervals retain second-level detail in History; saved workout and exercise notes are visible when a session is expanded. Cardio interval fields and exercise notes have distinct accessible labels. These changes do not alter persisted formats, the Gym or global navigation, or desktop interactions.
-- Automatic routine and add-exercise prefill uses completed historical performances only, looking through older sessions per exercise when a recent session is unfinished. Prescribed routines still create their exact working-set counts, while explicitly repeating a selected history workout retains that session's original values by design.
-- Active and History cardio minute editors display up to four decimal places so even one-second intervals remain readable and round-trip to exact whole seconds when edited. Displaying or opening an existing interval never rewrites its stored duration.
-- Editing a completed active set preserves completion while its required reps or cardio duration remain valid. Clearing required values marks the set incomplete, and finishing rejects any older invalid completed flags. Enter on a cardio duration completes the interval and advances to the next duration when valid. Enter and swipe Done do not toggle an already completed set off; only the explicit checkmark toggles it. Recovered cardio workouts retain their interval inputs when a custom exercise definition is missing, and Previous focuses the input actually shown.
-- Progress includes a per-exercise chronological trend for valid completed working-set best weight and total volume. Incomplete, warmup and cardio entries do not inflate strength charts.
-- Gym cloud writes no longer automatically overwrite another device's newer version on a revision conflict. Pending local changes and server conflict snapshots remain recoverable, and the Gym UI warns users about unresolved conflicting changes. Existing profile/workspace scope is unchanged. Linking independent device workspaces without authentication is not part of this change.
+- Tasks without a list marker are Personal.
+- Named personal lists use `personal:<encoded name>`.
+- Unknown markers are never reassigned to Personal.
+- Physical browser keys containing `shared-josh-todos` stay stable.
 
-## Gym audit fixes (October 2026)
+### Sync
 
-- Workout duration keeps updating during all active sessions, not just rest periods; background tabs recompute elapsed time when visible.
-- Completing a strength set requires reps; cardio intervals log minutes, distance, incline and calories and require duration. Routine starts recover recent completed set counts and targets.
-- Finishing an empty workout is blocked, partial completion requires explicit confirmation, and the newly saved workout can be undone from History. A cancelled swipe must not complete or delete a set. Quick set swipes use the last observed pointer position on release, rather than a potentially delayed React render, so a fast swipe can still complete or remove a set reliably.
-- Gym exercise dialogs handle Escape, retain keyboard focus inside the modal, and dismiss on touch or mouse backdrop taps without closing when the gesture starts inside the sheet. Desktop set rows follow light/dark surface tokens; small-screen cardio controls remain tappable.
-- Browser storage failures show a warning during active workouts; raw unreadable Gym snapshots are backed up before replacement. Gym cloud sync already exists through namespaced personal state for each workspace; the mounted Gym surface now listens for applied remote snapshots. Independent profile workspaces are not merged across devices automatically.
-- Retired Gym rest-notification permission prompts and the Gym rest countdown are absent. Workout action haptics remain optional.
+Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable.
 
-## Mobile PWA startup and offline
+### Josh's shared list
 
-- Service worker serves the cached home shell immediately when available, then refreshes it in the background. An uncached first launch still uses the network; non-home navigations keep network-first error handling. It must not register push-delivery listeners.
-- The installed mobile/tablet startup overlay clears as soon as navigation is restored, without waiting for workspace network requests. Cached data can populate the visible screen afterward. No artificial minimum delay; its 7-second fail-open remains. Regular desktop/browser never shows the overlay.
-- No fabricated loading delay or full-screen animation on each internal tab navigation. In particular, page and workspace scroll restoration is instant (never CSS smooth-scroll). Primary To Do and UTD chunks preload as soon as the initial screen hydrates; secondary chunks preload while idle. Screens mount only on first visit, stay retained between destinations, and navigating does not trigger a separate visited-state render. The mobile dock commits stationary taps at touch release, with no selected-tab animation delay; keyboard, mouse, and swipe navigation still work. Support reduced motion and both themes.
-- Auto appearance defaults to Dallas/UTD sunrise and sunset without location permission or network access; open/suspended sessions update on a minute timer and resumption. Manual Light/Dark and device System remain available.
-- Do not request notification permission, show push reminders, or resurrect notification actions. Legacy persisted reminder rows may remain inert in existing Durable Objects, but notification runtime modules and routes are removed.
+Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-josh-todos-v1`) on every device, with no link or login.
 
-## Native modal motion
+- The Worker restores tasks from Josh's older per-device workspaces once per source without deleting the originals. Recovery failure never blocks the current list.
+- Joel and Arav keep isolated workspaces.
+- **Accepted security tradeoff:** anyone who can open LifeOS and pick Josh can read and change this list. Never extend this exception to Calendar or other profiles.
 
-- Native `ModalSheet` dialogs fade in over 160ms, including their backdrop, on mobile and desktop. Entry is opacity-only: no translate/scale, page shift, or change to bottom navigation. Reduced-motion preferences disable both animations; Escape, focus containment and restoration remain native.
-- Destructive confirmation sheets consume Escape before it can close the event/task editor or other page beneath them. Escape cancels an idle confirmation only; while an action is pending it cannot dismiss the confirmation or the underlying editor.
+## UTD: Dining, Hours and Gym
 
-## Design quality checks for every UI PR
+### General
 
-Check 320/375/390/430px portrait, phone landscape, tablet, desktop; light/dark; browser vs installed PWA; safe areas; keyboard open; navigation away/back; long content; empty/error/offline states. Persistent mobile controls keep at least a 44px hit target even when the visible chrome stays compact. On device, verify actual iOS PWA behavior if available; Chromium viewport emulation is not proof of Safari correctness. Make controls obvious, avoid giant empty panels, nested cards, decorative badges, and repeated headings.
+- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained.
+- Dining, Hours and Gym data fail independently. Dining never waits on Gym or campus status.
+- NetID-only tools stay links. LifeOS never scrapes authenticated data.
+
+### Dining (Dining Hall West)
+
+- The menu is requested independently of open-status and campus-status fetches. A status failure never erases cached dishes.
+- The cache is keyed by **location and day**:
+  - A validated same-day saved menu (up to 24 hours old) paints immediately, and a refresh runs behind it. Normal freshness is 30 minutes.
+  - Mismatched-day or malformed saved or provider payloads are rejected before they paint or overwrite a good cache.
+  - Another date's dishes are never shown.
+- Installed PWAs following Today advance to the new Dallas date at midnight or when the screen comes back. When browsing a future date, users can jump Back to today.
+- A failed refresh keeps saved dishes on screen and offers a manual retry.
+- Prepared-food stations come before condiments. Each dish is one line, with calories and diet tags on the right.
+- The breakfast/lunch/dinner change restores the matching station collapse state. Sections the user chose manually survive ordinary same-meal refreshes.
+- Phone search and dietary filters sit behind one 44px Search & filters control. Desktop keeps them visible. The zero-results state has the only filter reset. Unposted menus show one official-source link.
+
+### Hours
+
+- Search, place type, day and open/closed filters come before results.
+- Open/closed filters follow live status and scheduled closures.
+- Quick access is a horizontal rail, so search and results stay above the fold.
+- Dining Hall West's row has a contextual View menu action.
+
+### Gym
+
+See the next section. Gym Home is a facility card with one full-width **Workout log** action. An active session appears first with a single Resume action, and routine Start buttons don't duplicate it.
+
+## Gym
+
+### Profiles and routines
+
+- Sessions, logs, routines and targets are scoped to the selected profile.
+- Joel's original Push/Pull/Legs program is a **read-only published reference** that every profile can view and copy, one routine or all three. Copies get fresh IDs and never link to Joel's data.
+- New Joel profiles start with that program. Only untouched legacy Joel defaults with no history migrate automatically. An intentionally empty routine list stays empty.
+- Routines has My workouts / Joel's program switching. Personal workouts open a dedicated editor for renaming, reordering, adding and removing exercises and editing set and rep targets. The editor autosaves, and a failed save shows a warning without losing the editor.
+
+### Home
+
+On phones, Home has one primary training action, an optional empty-workout action, quiet routine rows and a seven-day training rhythm. The rhythm comes from actual completed sessions, with no synthetic streaks or goals. Gym's own tab bar is the only route to Routines and History. Desktop Home uses two columns.
+
+### Active workout
+
+- **Progress and navigation:** progress shows completed/total sets with one Next exercise jump. The phone action dock (Add exercise / Finish workout) moves aside for the keyboard.
+- **Starting a routine:** a prescribed routine creates its exact working-set count and shows its rep targets. Prefill uses completed historical performances only, looking past unfinished sessions.
+- **Logging sets:**
+  - A strength set needs reps.
+  - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.
+  - Enter logs a set and moves to the next one. If validation fails, focus stays on the set.
+  - Enter and swipe Done never un-complete a set. Only the checkmark toggles completion.
+  - Editing a completed set keeps it complete while its values stay valid.
+- **Undo:** deleted sets can be restored during the workout.
+- **Finishing:**
+  - An empty workout can't be finished.
+  - A partial finish needs confirmation.
+  - The saved workout can be undone from History.
+- **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
+- **Clock:** the workout clock keeps running in background tabs.
+
+### History, progress and recovery
+
+- Completed workouts can be edited in place, deleted with Undo and repeated from their snapshot.
+- Progress shows per-exercise trends of valid completed working-set best weight and volume. Warmups, incomplete sets and cardio are excluded.
+- Profile-tagged JSON export and import work only into the **same** profile. Imports merge by workout ID and keep both conflicting copies with stable recovery IDs.
+- **Sync conflicts:**
+  - Cloud writes never overwrite a newer version from another device.
+  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Competing active workouts become resumable recovery drafts.
+  - Weights are normalized to the cloud unit before merging.
+  - Cloud hydration never overwrites edits made while a request was in flight.
+- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement.
+
+### Look
+
+On phones, Gym uses the training green as its accent (lime on dark, evergreen on light) with readable on-accent text, so primary actions never look disabled. Text colors follow the theme.
+
+## Roommates, More and Settings
+
+- **Roommates:**
+  - Chores and calendar comparison.
+  - Chore capture is compact: the name and Add sit together, and assignment and repeat expand on demand.
+- **More:** compact destination rows with a press highlight. Phone rows omit subtitles. Optional install help lives here.
+- **Settings:** Appearance, Routines, planning preferences, and Calendar (subscription feed create/copy/regenerate/disable and ICS import).
+  - Auto appearance follows Dallas/UTD sunrise and sunset without location permission. Light, Dark and System are manual choices.
+- **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. Unsupported devices fall back silently to CSS press states.
+
+## Motion
+
+- Content segmented controls, More rows, Settings choices and action buttons ease color and background changes over 100–160ms. Motion never moves layout and never applies to the dock or sidebar.
+- `ModalSheet` dialogs fade in over 160ms, opacity only.
+- Reduced motion makes every change immediate.
+- Destructive confirmations consume Escape before the editor beneath them can. While an action is pending, Escape does nothing.
+- Interrupted sheet drags stay with the pointer that started them. A removed sheet never sends a late dismissal to a newer surface.
+
+## PWA startup and offline
+
+- The service worker serves the cached home shell immediately and refreshes it in the background. An uncached first launch uses the network. Other navigations are network-first.
+- A minimal splash appears only in installed mobile and tablet standalone mode.
+  - It clears as soon as navigation is restored, including when cached data is shown.
+  - It has no artificial minimum and fails open after seven seconds.
+  - It respects reduced motion.
+- Cached content shows first, then refreshes quietly. Don't add startup waterfalls or forced reloads.
+- **There are no notifications:** no permission prompts, push, reminders or chore alerts. Only one-time cleanup of old push subscriptions and a delete-only Durable Object alarm hook remain.
+
+## Retired: do not restore without an explicit product decision
+
+Today, Inbox, Coordinator, Notes, Plan Day, the browser-assistant bridge or DOM relay, workspace-backup UI, alternate mobile navigation, the UTD shortcuts popup, notifications, Gym rest timers, the Google Doc–backed To Do, and the old `TodoView`/`TodoSurface` generations. Research documents in `docs/archive/` are background only.
+
+## UI review checklist
+
+Check every UI change at:
+
+- **Sizes:** 320, 375, 390 and 430px portrait, 844×390 landscape, tablet (820px) and desktop (1440px).
+- **Themes:** light and dark.
+- **Modes:** Safari and installed PWA.
+- **States:**
+  - keyboard open
+  - navigation away and back
+  - long content
+  - empty, error and offline states
+  - reduced motion and reduced transparency
+
+Chromium iPhone emulation does not prove Safari or standalone behavior. Say what was and wasn't checked on a device.
 
 ## Validation and delivery
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run build:worker` are available. Running them or deployment is a separate action from editing documentation. `main` is the canonical branch. GitHub Actions automatically validates it, while Cloudflare Workers Builds independently auto-builds/deploys successful `main` pushes. `legacy/main` is the read-only pre-cutover recovery snapshot; `clean-main` is retained only as the staging branch used for the clean-history migration. Never say a test was run simply because it was added. **Do not manually trigger a deployment** without an explicit instruction; verify Cloudflare's check before claiming the live site is updated.
+See [`VALIDATION_AND_RELEASE.md`](./VALIDATION_AND_RELEASE.md).
+
+- **CI:** GitHub Actions `validate` runs on pull requests to `main`, not on post-merge pushes.
+- **Deploys:** Cloudflare Workers Builds deploys successful `main` pushes.
+- **No manual deploys:** never dispatch workflows or deploy by hand without an explicit request.
+- **Production claims:** verify the `Workers Builds: lifeos` check and the served revision before saying production is updated.

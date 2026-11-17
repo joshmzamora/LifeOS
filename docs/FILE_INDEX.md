@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 455 files in 40 sections (including this index).
+**Coverage:** 457 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -529,21 +529,23 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/AGENT_COORDINATION.md` — Cross-chat agent coordination rules, live GitHub evidence hierarchy, PR handoffs and truthful completion status.
 - `docs/AI_DEBUGGING_RUNBOOK.md` — Symptom-to-owner diagnosis and safe regression troubleshooting playbooks.
 - `docs/AI_HANDOFF.md` — Documentation: AI HANDOFF. Check currency against current product.
-- `docs/APPLE_LIQUID_GLASS.md` — Documentation: APPLE LIQUID GLASS. Check currency against current product.
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — Documentation: CURRENT PRODUCT CONTRACT. Check currency against current product.
+- `docs/DECISIONS.md` — Dated product decision log (why LifeOS works as it does); current behavior stays in CURRENT_PRODUCT_CONTRACT.md.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — Documentation: DOCUMENTATION MAINTENANCE. Check currency against current product.
 - `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
 - `docs/LIQUID_GLASS.md` — Rules, tokens and verification steps for the phone Liquid Glass layer (`glass.css`).
 - `docs/RUNTIME_DATA_FLOW.md` — Documentation: RUNTIME DATA FLOW. Check currency against current product.
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Documentation: UI ARCHITECTURE. Check currency against current product.
-- `docs/UPCOMING_UI_RESEARCH_V2.md` — Documentation: UPCOMING UI RESEARCH V2. Check currency against current product.
 - `docs/VALIDATION_AND_RELEASE.md` — Verification, automatic CI, Cloudflare release, stale-client, and completion-report guidance.
-- `docs/mobile-first-ui.md` — Documentation: mobile first ui. Check currency against current product.
-- `docs/mobile-visual-audit.md` — Documentation: mobile visual audit. Check currency against current product.
-- `docs/upcoming-ui-product-contract.md` — Documentation: upcoming ui product contract. Check currency against current product.
-- `docs/upcoming-ui-research-sources.md` — Documentation: upcoming ui research sources. Check currency against current product.
-- `docs/upcoming-ui-research.md` — Documentation: upcoming ui research. Check currency against current product.
+- `docs/archive/APPLE_LIQUID_GLASS.md` — Archived: superseded early Liquid Glass notes; current rules are in docs/LIQUID_GLASS.md.
+- `docs/archive/README.md` — Explains that docs/archive holds superseded contracts and research, not instructions.
+- `docs/archive/UPCOMING_UI_RESEARCH_V2.md` — Archived: Upcoming UI research and audit (background only).
+- `docs/archive/mobile-first-ui.md` — Archived: superseded October mobile-first UI contract (background only).
+- `docs/archive/mobile-visual-audit.md` — Archived: mobile visual audit (background only).
+- `docs/archive/upcoming-ui-product-contract.md` — Archived: superseded Upcoming contract; folded into CURRENT_PRODUCT_CONTRACT.md.
+- `docs/archive/upcoming-ui-research-sources.md` — Archived: sources for Upcoming UI research (background only).
+- `docs/archive/upcoming-ui-research.md` — Archived: Upcoming UI research (background only).
 
 ## packages/AGENTS.md
 

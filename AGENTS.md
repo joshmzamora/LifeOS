@@ -11,6 +11,7 @@ This file is the persistent working contract for Codex and other coding agents i
 ## Cross-agent work and status
 
 - Follow `docs/AGENT_COORDINATION.md` for short-lived agent branches, draft PR ownership, avoiding overlap, and the shared ChatGPT completion report. Open PRs indicate current work; old `agent/*` branches alone do not.
+- **Scheduled or self-directed runs** work only from open GitHub issues labeled `agent-ready`, one open autonomous PR at a time, never a direct `main` push. With no such issue, change nothing. See "Autonomous and scheduled runs" in `docs/AGENT_COORDINATION.md`.
 - Each session rechecks the latest GitHub `main` and current open PRs before modifying overlapping code; recheck the specific submitted SHA and its CI/Cloudflare checks before reporting completion. `npm run agents:status -- --paths <file[,file]>` checks for open-PR overlaps and a moving `main` locally when GitHub credentials are available. The ChatGPT GitHub connector can retrieve the same facts directly.
 - Every PR also gets a read-only, non-blocking GitHub Actions overlap summary: direct file overlaps and related source-owner changes are **review hints**, not guaranteed conflicts. Verify PR head and upstream state again before merge.
 - Use `main` only for canonical production code; never force-push it or mistake successful GitHub commit for deployed/served production. Parallel changes default to a branch and PR. Do not delete another agent's branch as part of status cleanup.
