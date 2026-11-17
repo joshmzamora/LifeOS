@@ -21,6 +21,7 @@ export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calenda
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"], .sheet-backdrop')) return;
       const input = document.querySelector<HTMLInputElement>('[aria-label="Upcoming search and filters"] input');
       // A retained Upcoming screen may be hidden when the Calendar shortcut fires.
       if (!input || !input.getClientRects().length) return;

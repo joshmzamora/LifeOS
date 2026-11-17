@@ -68,7 +68,9 @@ export function WeekMonthView({
     });
   }
 
-  const activeDate = selectedDate ?? selectedDay;
+  const inCurrentMonth = (day: Date) => day.getMonth() === monthStart.getMonth() && day.getFullYear() === monthStart.getFullYear();
+  const activeDate = selectedDate && inCurrentMonth(selectedDate) ? selectedDate
+    : inCurrentMonth(selectedDay) ? selectedDay : monthStart;
   const activeIndex = monthDays.findIndex((day) => isSameLocalDay(day, activeDate));
   const activeEntries = activeIndex >= 0 ? entriesByDay[activeIndex] ?? [] : [];
   const activeTasks = activeIndex >= 0 ? dueTasksByDay[activeIndex] ?? [] : [];
@@ -88,7 +90,7 @@ export function WeekMonthView({
           const visibleItems = items.slice(0, 4);
           const hiddenCount = Math.max(0, items.length - visibleItems.length);
           const outsideMonth = day.getMonth() !== monthStart.getMonth();
-          const selected = isSameLocalDay(day, selectedDate ?? selectedDay);
+          const selected = isSameLocalDay(day, activeDate);
 
           return (
             <div

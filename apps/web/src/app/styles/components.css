@@ -536,7 +536,6 @@ body .workspace .lifeos-action:not(:disabled):active {
   border: 0;
   background: rgba(0, 0, 0, .42);
   backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
 }
 
 .calendar-profile-compare_panel {
@@ -934,7 +933,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   font-size: 12px;
   text-align: center;
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .calendar-profile-compare_timelineGrid {
@@ -1001,7 +999,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   border-bottom: 1px solid var(--compare-line);
   background: color-mix(in srgb, var(--compare-surface) 94%, transparent);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .calendar-profile-compare_avatar {
@@ -1405,6 +1402,13 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   background: var(--surface);
   color: var(--ink);
 }
+/* The shared .lifeos-filters rule is more specific and used to dim the
+   selected roommate filter to an insufficient dark-theme contrast. */
+body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="true"] {
+  border-color: var(--line-dark);
+  background: var(--surface);
+  color: var(--ink);
+}
 
 .chore-board_composer {
   display: grid;
@@ -1594,6 +1598,14 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   background: var(--green-soft);
 }
 
+@media (max-width: 720px), (pointer: coarse) {
+  .chore-board_editDetails {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}
+
 .chore-board_rowControls {
   display: flex;
   flex-wrap: wrap;
@@ -1618,6 +1630,13 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   height: 29px;
   padding: 0 7px;
   font-size: 12px;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .chore-board_rowControls select {
+    min-height: 44px;
+    max-width: 100%;
+    font-size: 16px;
+  }
 }
 
 .chore-board_delete {
@@ -1808,6 +1827,10 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   .chore-board_delete { width: 44px; opacity: 1; }
 }
 
+@media (max-width: 720px) {
+  .roommates-view_editor header button { min-width: 44px; min-height: 44px; }
+}
+
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   html[data-lifeos-standalone="true"] .chore-board_board .chore-board_topline { gap: 8px; }
   html[data-lifeos-standalone="true"] .chore-board_board .chore-board_empty { min-height: 0; margin-block: 8px; padding: 8px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 14px; }
@@ -1847,7 +1870,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   padding: 24px;
   background: rgba(18, 24, 22, .22);
   backdrop-filter: blur(4px) saturate(108%);
-  -webkit-backdrop-filter: blur(4px) saturate(108%);
   animation: confirm-action-sheet_confirm-backdrop-in 140ms ease both;
 }
 
@@ -1960,7 +1982,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     padding: 12px 8px calc(8px + env(safe-area-inset-bottom));
     background: rgba(18, 24, 22, .24);
     backdrop-filter: blur(4px) saturate(108%);
-    -webkit-backdrop-filter: blur(4px) saturate(108%);
   }
 
   html[data-lifeos-standalone="true"] .confirm-action-sheet_panel {
@@ -1981,7 +2002,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     background: var(--ios27-glass-strong, color-mix(in srgb, var(--surface) 76%, transparent));
     box-shadow: none;
     backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
-    -webkit-backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
   }
 
   html[data-lifeos-standalone="true"] .confirm-action-sheet_copy h2 {
@@ -2010,7 +2030,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     background: var(--ios27-glass-strong, color-mix(in srgb, var(--surface) 76%, transparent));
     box-shadow: none;
     backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
-    -webkit-backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
     color: var(--green);
     font-size: 16px;
     font-weight: 650;
@@ -2074,7 +2093,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   .confirm-action-sheet_actions button {
     background: var(--surface) !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 }
 
@@ -2210,7 +2228,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     background: color-mix(in srgb, var(--surface) 96%, transparent);
     box-shadow: 0 -6px 20px rgba(20, 24, 22, .05);
     backdrop-filter: blur(22px) saturate(145%);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
   }
 
   .gym-app-polish_gymApp nav[aria-label="Gym navigation"] button {
@@ -2345,11 +2362,14 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
     background: color-mix(in srgb, var(--surface) 96%, transparent);
   }
 
-  .gym-app-polish_gymApp section[aria-label="Gym"] > main {
+  /* Gym uses a scroll div, not a main element. Keep fixed navigation from
+     covering History and Routines content at desktop widths. */
+  .gym-app-polish_gymApp section[aria-label="Gym"] > [class*="gym-surface_mainScroll"] {
     padding: 152px 40px 44px;
+    scroll-padding-top: 152px;
   }
 
-  .gym-app-polish_gymApp section[aria-label="Gym"] > main > div {
+  .gym-app-polish_gymApp section[aria-label="Gym"] > [class*="gym-surface_mainScroll"] > [class*="gym-surface_screen"] {
     max-width: 1060px;
   }
 
@@ -2457,7 +2477,7 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
 }
 
 @media (min-width: 1280px) {
-  .gym-app-polish_gymApp section[aria-label="Gym"] > main > div {
+  .gym-app-polish_gymApp section[aria-label="Gym"] > [class*="gym-surface_mainScroll"] > [class*="gym-surface_screen"] {
     max-width: 1140px;
   }
 
@@ -2629,7 +2649,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   border-bottom: 1px solid var(--lifeos-panel-border);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(24px) saturate(145%);
-  -webkit-backdrop-filter: blur(24px) saturate(145%);
 }
 
 .gym-surface_topBar > div:first-child { min-width: 0; display: flex; align-items: center; gap: 8px; }
@@ -2859,7 +2878,6 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   background: var(--lifeos-nav-fill, color-mix(in srgb, var(--surface-raised) 86%, transparent));
   box-shadow: var(--lifeos-nav-shadow, 0 12px 34px rgba(0, 0, 0, .16)), inset 0 1px 0 color-mix(in srgb, var(--ink) 11%, transparent);
   backdrop-filter: blur(26px) saturate(145%);
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
   transition: opacity 150ms ease, transform 160ms ease;
 }
 .gym-surface_bottomTabs button { min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 1px; border: 0; border-radius: 17px; background: transparent; color: var(--ink-soft); cursor: pointer; }
@@ -2951,7 +2969,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_sessionTitle { min-width: 0; flex: 1; display: grid; gap: 1px; text-align: center; }
 .gym-surface_sessionTitle input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 760; text-align: center; }
 .gym-surface_sessionTitle span { color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
-.gym-surface_finishTop { min-width: 116px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--green); color: white; font-size: 13px; font-weight: 760; }
+.gym-surface_finishTop { min-width: 116px; min-height: 44px; padding: 0 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--lifeos-segment-selected); color: var(--ink); font-size: 13px; font-weight: 760; }
 
 .gym-surface_sessionMeta { width: 100%; max-width: 680px; min-height: 40px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 6px; margin: 0 auto 10px; padding: 0 3px; }
 .gym-surface_sessionMeta span,
@@ -3005,7 +3023,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_quickSetTools button { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 730; }
 .gym-surface_quickSetTools button:nth-child(2) { color: var(--ink-soft); }
 
-.gym-surface_addSet { width: calc(100% - 16px); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--green); font-size: 12px; font-weight: 720; }
+.gym-surface_addSet { width: calc(100% - 16px); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 720; }
 .gym-surface_exerciseNotes { margin: 0 8px 8px; border-top: 1px solid var(--lifeos-panel-border); }
 .gym-surface_exerciseNotes summary { min-height: 44px; display: flex; align-items: center; color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 12px; font-weight: 650; list-style: none; }
 .gym-surface_exerciseNotes summary::-webkit-details-marker { display: none; }
@@ -3015,13 +3033,13 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_workoutNotes { width: 100%; max-width: 680px; display: grid; gap: 6px; margin: 13px auto 0; }
 .gym-surface_workoutNotes > span { padding-left: 3px; color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 12px; font-weight: 700; }
 
-.gym-surface_restDock { position: fixed; left: 10px; right: 10px; bottom: max(8px,env(safe-area-inset-bottom)); z-index: 30; min-height: 62px; display: grid; grid-template-columns: minmax(92px,1fr) 54px 54px 54px; align-items: center; gap: 4px; padding: 5px; border: 1px solid var(--lifeos-panel-border); border-radius: 16px; background: var(--lifeos-panel-raised); box-shadow: 0 12px 30px color-mix(in srgb,var(--ink) 12%,transparent); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+.gym-surface_restDock { position: fixed; left: 10px; right: 10px; bottom: max(8px,env(safe-area-inset-bottom)); z-index: 30; min-height: 62px; display: grid; grid-template-columns: minmax(92px,1fr) 54px 54px 54px; align-items: center; gap: 4px; padding: 5px; border: 1px solid var(--lifeos-panel-border); border-radius: 16px; background: var(--lifeos-panel-raised); box-shadow: 0 12px 30px color-mix(in srgb,var(--ink) 12%,transparent); backdrop-filter: blur(24px) saturate(140%); }
 .gym-surface_restDock[data-done="true"] { background: color-mix(in srgb,var(--green) 10%, var(--paper)); }
 .gym-surface_restDock > div { min-width: 0; display: flex; align-items: center; gap: 7px; padding-left: 10px; color: var(--green); }
 .gym-surface_restDock strong { font-size: 19px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .gym-surface_restDock button { min-height: 48px; border: 0; border-radius: 11px; background: var(--lifeos-segment-background); color: var(--green); font-size: 12px; font-weight: 720; }
 
-.gym-surface_prToast { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; z-index: 80; width: min(calc(100vw - 28px),360px); min-height: 58px; display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; gap: 9px; transform: translateX(-50%); padding: 8px 12px; border: 1px solid rgba(10, 10, 10,.85); border-radius: 10px; background: rgba(10,10,10,.96); color: var(--ink-soft); box-shadow: 0 12px 30px rgba(60,44,10,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: gym-surface_prIn 220ms cubic-bezier(.2,.85,.25,1); }
+.gym-surface_prToast { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; z-index: 80; width: min(calc(100vw - 28px),360px); min-height: 58px; display: grid; grid-template-columns: 38px minmax(0,1fr); align-items: center; gap: 9px; transform: translateX(-50%); padding: 8px 12px; border: 1px solid rgba(10, 10, 10,.85); border-radius: 10px; background: rgba(10,10,10,.96); color: var(--ink-soft); box-shadow: 0 12px 30px rgba(60,44,10,.14); backdrop-filter: blur(18px); animation: gym-surface_prIn 220ms cubic-bezier(.2,.85,.25,1); }
 .gym-surface_prToast > svg { width: 34px; height: 34px; padding: 8px; border-radius: 11px; background: var(--surface-raised); }
 .gym-surface_prToast > span { min-width: 0; display: grid; gap: 1px; }
 .gym-surface_prToast strong { font-size: 12px; }
@@ -3084,7 +3102,7 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
 
 /* Bottom sheets */
 .gym-surface_pickerBackdrop,
-.gym-surface_actionBackdrop { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; background: rgba(10,14,12,.25); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.gym-surface_actionBackdrop { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; background: rgba(10,14,12,.25); backdrop-filter: blur(4px); }
 .gym-surface_picker,
 .gym-surface_actionSheet,
 .gym-surface_plateSheet { width: min(100%,680px); max-height: 85dvh; overflow: hidden; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--surface); box-shadow: 0 -18px 50px rgba(10,14,12,.18); }
@@ -3239,7 +3257,7 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
   border: 1px solid var(--lifeos-panel-border);
   border-radius: 11px;
   background: var(--surface);
-  color: var(--green);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 710;
   cursor: pointer;
@@ -3262,7 +3280,7 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
   padding: 3px 6px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--green) 10%, var(--surface));
-  color: var(--green);
+  color: var(--ink);
   font-size: 11px;
   font-style: normal;
   font-weight: 750;
@@ -3281,7 +3299,7 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 .rcw-active-session > div { min-width: 0; display: grid; gap: 3px; }
 .rcw-active-session strong { overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .rcw-active-session span { color: var(--ink-soft); font-size: 12px; }
-.rcw-active-session button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 0 12px; border: 0; border-radius: 11px; background: var(--green); color: white; font-size: 13px; font-weight: 720; cursor: pointer; }
+.rcw-active-session button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 0 12px; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--lifeos-segment-selected); color: var(--ink); font-size: 13px; font-weight: 720; cursor: pointer; }
 
 @media (max-width: 720px) {
   .gym-session-overview { padding: 10px 12px; gap: 8px; }
@@ -3338,11 +3356,12 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 .gym-undo-finish button {
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
+  border: 1px solid var(--lifeos-panel-border);
   border-radius: 10px;
-  background: var(--green);
-  color: white;
+  background: var(--lifeos-segment-selected);
+  color: var(--ink);
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 /* Compact workout corrections and strength trends share the existing Gym surfaces. */
@@ -3487,7 +3506,6 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
     border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
     background: var(--ios27-glass-strong, color-mix(in srgb, var(--surface) 76%, transparent));
     backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
-    -webkit-backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
   }
 
   .ios-install-prompt_sheet header button {
@@ -3509,10 +3527,171 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
   .ios-install-prompt_sheet header button {
     background: var(--surface) !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 }
 
+
+/* ===== shared editor sheets: event, task and routine details and review =====
+   The details/review sheets use plain `.field`, `.form-row`, `.scheduling-type`
+   and `.button-primary/.button-secondary` markup. These low-specificity rules are
+   the only base presentation for that markup, so no breakpoint falls back to
+   browser-default controls. Buttons carry one class of specificity so global
+   `button { color: inherit }` resets cannot hide their labels; phone, tablet and
+   desktop rules keep owning geometry. */
+:where(.add-sheet) :where(.item-form, .item-options-content) {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The Event/Task switch sits between the sheet header and the form; give it room on both sides. */
+:where(.add-sheet) :where(.kind-switch) {
+  margin-block: 12px 16px;
+}
+:where(.add-sheet) :where(.field) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+:where(.add-sheet) :where(.field) > :where(span:first-child) {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+:where(.add-sheet) :where(.field) > :where(span:first-child) :where(small) {
+  margin-left: 4px;
+  font-weight: 500;
+  opacity: .8;
+}
+:where(.add-sheet) :where(.form-row, .form-row-three) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+:where(.add-sheet) :where(.form-row-three) {
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+}
+:where(.add-sheet) :where(input:not([type="radio"], [type="checkbox"], [type="range"]), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--lifeos-control-height, 44px);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+:where(.add-sheet) :where(textarea) {
+  min-height: 76px;
+  padding: 10px 12px;
+  line-height: 1.4;
+  resize: vertical;
+}
+:where(.add-sheet) :where(input, textarea)::placeholder { color: var(--ink-soft); opacity: 1; }
+:where(.add-sheet) :where(.scheduling-type) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where(.add-sheet) :where(.scheduling-type) > :where(legend) {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label) {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label) > :where(input) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label) > :where(span) {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius, 8px);
+  background: var(--surface);
+  text-align: center;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label:has(input:checked)) > :where(span) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+:where(.add-sheet) :where(.scheduling-type) :where(label:has(input:focus-visible)) > :where(span) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(i) { display: none; }
+:where(.add-sheet) :where(.scheduling-type) :where(strong) {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+:where(.add-sheet) :where(.scheduling-type) :where(small) {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.25;
+}
+:where(.add-sheet) :where(.form-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+:where(.add-sheet) :is(.button-primary, .button-secondary) {
+  min-height: var(--lifeos-control-height, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--lifeos-radius, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:where(.add-sheet) .button-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+:where(.add-sheet) .button-secondary:hover:not(:disabled) { background: var(--surface-raised); }
+:where(.add-sheet) .button-primary:hover:not(:disabled) { opacity: .9; }
+:where(.add-sheet) :is(.button-primary, .button-secondary):disabled { opacity: .55; cursor: default; }
+:where(.add-sheet) :is(.button-primary, .button-secondary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
 
 /* ===== item-management component layout and states ===== */
 
@@ -4227,7 +4406,6 @@ html[data-lifeos-theme="dark"] .mobile-calendar-profile-compare_panel {
   border-bottom: 1px solid var(--mobile-compare-line);
   background: color-mix(in srgb, var(--mobile-compare-surface) 94%, transparent);
   backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .mobile-calendar-profile-compare_header > div {
@@ -4437,7 +4615,6 @@ html[data-lifeos-theme="dark"] .mobile-calendar-profile-compare_panel {
   font-size: 11px;
   text-align: center;
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .mobile-calendar-profile-compare_hourBlock {
@@ -4618,7 +4795,6 @@ html[data-lifeos-theme="dark"] .mobile-calendar-profile-compare_panel {
   border: 0;
   background: rgba(0, 0, 0, .42);
   backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
 }
 
 .mobile-calendar-profile-compare_picker {
@@ -4983,7 +5159,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     border-bottom-color: color-mix(in srgb, var(--ink) 8%, transparent);
     background: var(--ios27-glass-strong, color-mix(in srgb, var(--surface) 76%, transparent));
     backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
-    -webkit-backdrop-filter: var(--ios27-blur, blur(28px) saturate(180%));
   }
 
   .mobile-profiles-surface_header span {
@@ -5006,7 +5181,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     background: var(--ios27-glass, color-mix(in srgb, var(--surface) 58%, transparent));
     box-shadow: inset 0 1px 0 var(--ios27-glass-highlight, rgba(255,255,255,.18));
     backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
   }
 
   .mobile-profiles-surface_list {
@@ -5180,7 +5354,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   .mobile-profiles-surface_headerActions button {
     background: var(--surface) !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 }
 
@@ -5256,18 +5429,21 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   margin-top: auto;
 }
 
-@media (min-width: 900px) {
+/* Every sidebar (tablet and desktop) keeps More with the other destinations. */
+@media (min-width: 721px) {
   .navigation-simple_nav {
     flex: 0 0 auto;
   }
 
+  .navigation-simple_item[data-view="more"] {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 900px) {
   html[data-lifeos-desktop-web="true"] .sidebar .navigation-simple_nav {
     visibility: visible;
     pointer-events: auto;
-  }
-
-  .navigation-simple_item[data-view="more"] {
-    margin-top: 0;
   }
 }
 
@@ -5380,7 +5556,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .mobile-nav-wrap .navigation-simple_selection {
       backdrop-filter: blur(12px) saturate(150%);
-      -webkit-backdrop-filter: blur(12px) saturate(150%);
     }
   }
 
@@ -5405,7 +5580,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   .mobile-nav-wrap .navigation-simple_selection {
     background: var(--surface-raised);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -5425,10 +5599,12 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   border-top: 1px solid var(--line);
 }
 
+/* Controls size to their content: a fixed 220px control column overflowed the narrow
+   desktop Appearance card and stranded switches mid-row. */
 .preferences_preferenceRow {
   min-height: 64px;
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(220px, auto);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 20px;
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -5490,6 +5666,11 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     justify-content: flex-start;
   }
 
+  /* A switch row keeps its label and control on one line instead of stacking. */
+  .preferences_preferenceRow:has(> input[role="switch"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
   html[data-lifeos-standalone="true"] .preferences_preferenceList {
     overflow: hidden;
     margin-top: 10px;
@@ -5501,7 +5682,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
       0 7px 24px rgba(25, 32, 30, 0.05),
       inset 0 1px 0 rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
   }
 
   html[data-lifeos-standalone="true"] .preferences_preferenceRow {
@@ -5766,7 +5946,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     background: var(--ios27-glass, color-mix(in srgb, var(--surface) 58%, transparent));
     box-shadow: inset 0 1px 0 var(--ios27-glass-highlight, rgba(255,255,255,.18));
     backdrop-filter: blur(20px) saturate(165%);
-    -webkit-backdrop-filter: blur(20px) saturate(165%);
   }
 
   .roommates-view_tabs button {
@@ -5834,7 +6013,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   .roommates-view_tabs {
     background: var(--surface) !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 }
 
@@ -6002,10 +6180,14 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   transform: scale(0.995);
 }
 
-.routine-management_activeToggle input {
+/* [type] keeps the switch above the themed `html[data-lifeos-theme] input` field fill. */
+.routine-management_activeToggle input[type="checkbox"],
+.settings-view input[type="checkbox"][role="switch"] {
   width: 44px;
   height: 26px;
+  min-height: 0;
   margin: 0;
+  padding: 0;
   flex: 0 0 auto;
   appearance: none;
   -webkit-appearance: none;
@@ -6019,7 +6201,8 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.routine-management_activeToggle input:checked {
+.routine-management_activeToggle input:checked,
+.settings-view input[type="checkbox"][role="switch"]:checked {
   border-color: var(--green);
   background:
     radial-gradient(circle at calc(100% - 12px) 50%, white 0 8px, transparent 8.5px),
@@ -6027,7 +6210,8 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
 }
 
-.routine-management_activeToggle input:focus-visible {
+.routine-management_activeToggle input:focus-visible,
+.settings-view input[type="checkbox"][role="switch"]:focus-visible {
   outline: 3px solid rgba(63, 120, 144, 0.28);
   outline-offset: 2px;
 }
@@ -6108,7 +6292,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .routine-management_days input:checked + span {
   border-color: var(--green);
   background: var(--green);
-  color: white;
+  color: var(--paper);
   box-shadow: 0 5px 12px rgba(23, 63, 56, 0.14);
 }
 
@@ -6204,9 +6388,15 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 }
 
 @media (max-width: 720px) {
-  .routine-management_settingsSectionHeading,
-  .routine-management_routineList > li {
+  .routine-management_settingsSectionHeading {
     grid-template-columns: 1fr;
+  }
+
+  /* Phone rows keep the copy beside three 44px icon actions instead of spending a
+     second row of labelled buttons on every routine. Labels remain for assistive tech. */
+  .routine-management_routineList > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
   }
 
   .routine-management_settingsSectionHeading {
@@ -6215,7 +6405,12 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
   .routine-management_settingsSectionHeading .add-button {
     width: auto;
-    padding: 0 14px;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    border: 0;
   }
 
   .routine-management_settingsSectionHeading .add-button span {
@@ -6223,7 +6418,31 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   }
 
   .routine-management_routineActions {
-    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  /* Phone floor: readable schedule text and 44px management actions. */
+  .routine-management_routineCopy p,
+  .routine-management_routineCopy small {
+    font-size: 12px;
+  }
+
+  .routine-management_routineActions button {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .routine-management_actionLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .routine-management_activeToggle {
@@ -6275,7 +6494,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
   html[data-lifeos-standalone="true"] .routine-management_settingsSectionHeading .add-button {
     min-height: 44px;
-    justify-self: start;
     border-radius: 13px;
   }
 
@@ -6289,7 +6507,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
       0 6px 20px rgba(25, 32, 30, 0.045),
       inset 0 1px 0 rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
   }
 
   html[data-lifeos-standalone="true"] .routine-management_routineList {
@@ -6308,7 +6525,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
       0 6px 20px rgba(25, 32, 30, 0.045),
       inset 0 1px 0 rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
     transition: transform 170ms cubic-bezier(.2,.9,.2,1.06), opacity 170ms ease, background 170ms ease;
   }
 
@@ -6327,31 +6543,17 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
   html[data-lifeos-standalone="true"] .routine-management_routineStatus {
     padding: 3px 7px;
-    background: rgba(10, 10, 10, 0.4);
-  }
-
-  html[data-lifeos-standalone="true"] .routine-management_routineActions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
   }
 
   html[data-lifeos-standalone="true"] .routine-management_routineActions button {
-    min-width: 0;
-    min-height: 42px;
-    justify-content: center;
-    padding-inline: 7px;
     border-color: color-mix(in srgb, var(--line-dark) 74%, transparent);
     border-radius: 11px;
-    background: rgba(10, 10, 10, 0.36);
-    font-size: 9.5px;
     transition: transform 120ms ease, background 120ms ease;
   }
 
   html[data-lifeos-standalone="true"] .routine-management_routineActions button:active {
     transform: scale(.96);
-    background: rgba(10, 10, 10, 0.68);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   html[data-lifeos-standalone="true"] .routine-management_routineActions .routine-management_danger {
@@ -6363,13 +6565,13 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 @media (max-width: 390px) {
   .routine-management_days > div { gap: 4px; }
-  .routine-management_days span { min-height: 40px; font-size: 7.5px; }
+  .routine-management_days span { min-height: 40px; font-size: 11px; }
+}
 
-  html[data-lifeos-standalone="true"] .routine-management_routineActions button {
-    gap: 3px;
-    padding-inline: 4px;
-    font-size: 8.8px;
-  }
+/* 320px: long routine titles take the full width; the icon actions sit beneath them. */
+@media (max-width: 360px) {
+  .routine-management_routineList > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .routine-management_routineActions { justify-content: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6381,13 +6583,10 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   html[data-lifeos-standalone="true"] .routine-management_routineEmpty { min-height: 0; padding-block: 16px; background: var(--surface); border-radius: 0; box-shadow: none; font-size: 14px; }
-  html[data-lifeos-standalone="true"] .routine-management_routineList > li { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   html[data-lifeos-standalone="true"] :is(.routine-management_routineList, .routine-management_routineEmpty) { background: var(--surface) !important; border-radius: 0; box-shadow: none; }
   html[data-lifeos-standalone="true"] .routine-management_routineList > li { background: transparent !important; }
   html[data-lifeos-standalone="true"] .routine-management_routineTitleRow strong { font-size: 16px; }
   html[data-lifeos-standalone="true"] .routine-management_routineCopy p { font-size: 14px; }
-  html[data-lifeos-standalone="true"] .routine-management_routineActions { justify-content: flex-start; }
-  html[data-lifeos-standalone="true"] .routine-management_routineActions button { min-height: 44px; font-size: 14px; }
 }
 
 
@@ -6421,7 +6620,7 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 /* Gym controls that stay within thumb reach on a phone. */
 .gym-session-action-dock { display: none; }
-.gym-exercise-completion { display: none; color: var(--green); font-size: 11px; font-weight: 720; }
+.gym-exercise-completion { display: none; color: var(--ink); font-size: 11px; font-weight: 720; }
 .gym-routines-heading { margin: 0 2px; color: var(--ink); font-size: 17px; font-weight: 740; }
 .gym-routines-empty { margin: 0; padding: 16px 12px; color: var(--ink-soft); font-size: 13px; }
 .gym-exercise-filters { display: flex; gap: 7px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 12px 10px; scrollbar-width: none; }
@@ -6480,7 +6679,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     background: color-mix(in srgb, var(--surface) 96%, transparent);
     box-shadow: 0 -7px 22px color-mix(in srgb, var(--ink) 6%, transparent);
     backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
   }
   .gym-session-action-dock button { min-width: 0; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: 10px; border-radius: 12px; font-size: 13px; font-weight: 750; }
   .gym-session-dock-add { border: 1px solid var(--lifeos-panel-border); background: var(--lifeos-panel-raised); color: var(--ink); }

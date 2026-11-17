@@ -20,9 +20,10 @@ function readCalendarProfileCompareSource(): string {
 
 describe("mobile calendar refresh", () => {
   it("mounts the mobile day and comparison enhancements", () => {
-    const page = read("../app/page.tsx");
+    const shell = read("./lifeos-app.tsx");
     const roommates = read("./roommates-view.tsx");
-    expect(page).toContain("<MobileCalendarNextUp />");
+    expect(shell).toContain('import("@/components/mobile-calendar-next-up")');
+    expect(shell).toContain('activeView === "week" && <MobileCalendarNextUp />');
     expect(roommates).toContain('import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";');
     expect(roommates).toContain("<MobileCalendarProfileCompare />");
   });

@@ -86,7 +86,8 @@ describe("desktop Calendar experience", () => {
 
     expect(week).toContain('placeholder={calendarScale === "month" ? "Search month" : "Search calendar"}');
     expect(week).toContain('if (event.key === "/" && !typing)');
-    expect(week).toContain('".lifeos-outlook-new-event"');
+    expect(week).toContain('document.querySelector(\'dialog[open], [aria-modal="true"], .sheet-backdrop\')');
+    expect(week).not.toContain('key === "n"');
     expect(css).toContain(".lifeos-outlook-search");
     expect(css).toContain('button.week-native-event[data-category="class"]');
   });
@@ -118,10 +119,9 @@ describe("desktop Calendar experience", () => {
     expect(sheet).toContain("setDraftVersion((current) => current + 1)");
     expect(sheet).toContain('data-task-plan="true"');
     expect(css).toContain(".add-sheet[data-editor-kind][data-editor-stage=\"details\"]");
-    expect(css).toContain("width: min(760px, calc(100vw - 64px));");
+    expect(css).toContain("width: min(620px, calc(100vw - 64px));");
     expect(css).toContain("min-height: 38px;");
     expect(css).toContain('.add-sheet[data-editor-kind="task"] [data-task-plan="true"]');
-    expect(css).toContain('.add-sheet[data-editor-kind="task"] .scheduling-type');
     expect(itemCss).toContain(".item-management_quickTaskSheet");
     expect(itemCss).toContain("grid-template-columns: 1fr 1fr");
   });
@@ -135,7 +135,12 @@ describe("desktop Calendar experience", () => {
     expect(sheet).toContain('kind === "event" ? "Review event" : "Review task"');
     expect(sheet).toContain('kind === "event" ? "Save event" : "Save task"');
     expect(css).toContain(".add-sheet[data-editor-kind][data-editor-stage=\"details\"]");
-    expect(css).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);");
+    // Every breakpoint shares one base for editor fields, rows, choices and actions,
+    // so no editor falls back to browser-default controls.
+    expect(css).toContain(":where(.add-sheet) :where(.field) {");
+    expect(css).toContain(":where(.add-sheet) :where(.form-row, .form-row-three) {");
+    expect(css).toContain(":where(.add-sheet) :where(.scheduling-type) {");
+    expect(css).toContain(":where(.add-sheet) .button-primary {");
   });
 });
 
@@ -409,7 +414,7 @@ describe("Desktop calendar navigation state", () => {
     const scale = week.slice(week.indexOf("function changeCalendarScale"), week.indexOf("function toggleUpcomingOverlay"));
     expect(scale).toContain("const target = targetDate ?? anchorDate;");
     expect(scale).not.toContain("targetDate ?? selectedDate");
-    expect(scale).toContain("onChangeAnchor(target)");
+    expect(scale).toContain("onSelectDate(target)");
   });
 
   it("does not repopulate a discovered event after the last suggestion is added", () => {

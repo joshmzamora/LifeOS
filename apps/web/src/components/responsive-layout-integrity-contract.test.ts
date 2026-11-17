@@ -159,9 +159,39 @@ describe("LifeOS responsive layout integrity", () => {
   it("keeps Calendar creation singular on phones", () => {
     const css = stylesheet();
     expect(css).toContain('[data-week-calendar="true"] .week-controls {\n    display: none !important;');
+    // A more specific phone rule once re-displayed the header Today/+ controls.
+    expect(css).not.toMatch(/\[data-outlook-calendar="true"\] \.week-controls\s*\{[^}]*display:\s*inline-flex/);
     expect(css).toContain(".mobile-quick-add {");
     expect(css).toContain("width: 54px;");
     expect(css).toContain("height: 54px;");
+  });
+
+  it("targets Month cells and items by exact class instead of colliding substrings", () => {
+    const css = stylesheet();
+    // [class*="monthDay"] also matches monthDayNumber and [class*="monthItem"] matches the
+    // monthItems container, which stretched the selected day and painted empty-day chips.
+    expect(css).not.toContain('[class*="monthDay"]');
+    expect(css).not.toContain('[class*="monthItem"]');
+    expect(css).toContain(".week-view_monthDay[data-selected=\"true\"]");
+  });
+
+  it("keeps phone text at a readable floor and routine rows compact", () => {
+    const mobile = readSource(import.meta.url, "../app/styles/mobile.css");
+    const product = readSource(import.meta.url, "../app/styles/product.css");
+    const settings = readSource(import.meta.url, "./settings-view.tsx");
+    // Calendar weekday letters, hour rail and next-up labels used 9-9.5px on phones.
+    expect(mobile).not.toMatch(/font-size:\s*[5-9](\.\d+)?px/);
+    expect(product).toContain("/* Phone readability floor");
+    // Three labelled buttons per routine became three 44px icon actions with hidden labels.
+    expect(settings.match(/className=\{styles\.actionLabel\}/g)).toHaveLength(3);
+  });
+
+  it("leaves backdrop-filter prefixing to the CSS build", () => {
+    // Lightning CSS collapses `backdrop-filter` followed by a hand-written `-webkit-backdrop-filter`
+    // into the prefixed form only, so Chrome and Android lost every blur and the dock let text show through.
+    const css = stylesheet().replace(/@supports[^{]*\{/g, "");
+    expect(css).not.toMatch(/-webkit-backdrop-filter\s*:/);
+    expect(css).toMatch(/\.mobile-nav-wrap \{[^}]*backdrop-filter: blur\(32px\)/);
   });
 
   it("animates native modal entry without movement and honors reduced motion", () => {

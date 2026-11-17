@@ -24,7 +24,7 @@ import {
 } from "@/lib/planning/week-view-data";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
-import { deriveWeekViewData } from "@/lib/planning/week-view-derived-data";
+import { deriveWeekMonthData, deriveWeekViewData } from "@/lib/planning/week-view-derived-data";
 import { useWeekUpcomingOverlay } from "@/lib/planning/use-week-upcoming-overlay";
 import { useWeekViewEnvironment } from "@/lib/planning/use-week-view-environment";
 import { WeekCalendarRails } from "./week-calendar-rails";
@@ -166,6 +166,15 @@ export function WeekView({
   const [expandedAllDayDay, setExpandedAllDayDay] = useState<string | null>(null);
   const [weekDirection, setWeekDirection] = useState<"forward" | "backward" | null>(null);
   const days = useMemo(() => getWeekDays(anchorDate, preferences.weekStartsOn), [anchorDate, preferences.weekStartsOn]);
+  const monthYear = anchorDate.getFullYear();
+  const monthIndex = anchorDate.getMonth();
+  const monthStart = useMemo(() => new Date(monthYear, monthIndex, 1), [monthYear, monthIndex]);
+  const monthData = useMemo(() => calendarScale === "month"
+    ? deriveWeekMonthData(data, monthStart, preferences.weekStartsOn, calendarSearch)
+    : null, [calendarScale, data, monthStart, preferences.weekStartsOn, calendarSearch]);
+  const monthDays = monthData?.monthDays ?? [];
+  const visibleMonthEntriesByDay = monthData?.visibleMonthEntriesByDay ?? [];
+  const visibleMonthDueTasksByDay = monthData?.visibleMonthDueTasksByDay ?? [];
   const [uncontrolledDayIndex, setSelectedDayIndex] = useState(() => {
     const index = days.findIndex((day) => isSameLocalDay(day, selectedDate ?? new Date()));
     return index >= 0 ? index : 0;
@@ -197,8 +206,6 @@ export function WeekView({
     searchInput,
   });
   const {
-    monthStart,
-    monthDays,
     entriesByDay,
     dueTasksByDay,
     workload,
@@ -208,8 +215,6 @@ export function WeekView({
     selectedAgendaTasks,
     plannedTaskIds,
     openCalendarTasks,
-    visibleMonthEntriesByDay,
-    visibleMonthDueTasksByDay,
     visibleEntriesByDay,
     visibleDueTasksByDay,
     upcomingVisibleCount,
@@ -301,9 +306,9 @@ export function WeekView({
     setSlotDraft(null);
     autoScrolledWeek.current = null;
 
-    // Navigation follows the browsed period; selectedDate may still be in an older week.
+    // Keep the selected day in the visible period so creation always starts there.
     const target = targetDate ?? anchorDate;
-    onChangeAnchor(target);
+    onSelectDate(target);
 
     if (nextScale === "month") {
       setFocusedDayIndex(null);
@@ -336,7 +341,8 @@ export function WeekView({
     setEventPreview(null);
     setSlotDraft(null);
     setWeekDirection(offset > 0 ? "forward" : "backward");
-    onChangeAnchor(addDays(anchorDate, offset * 7));
+    // Preserve the weekday the user was viewing, including the mobile + date.
+    onSelectDate(addDays(selectedDay, offset * 7));
     if (weekDirectionTimer.current !== undefined) window.clearTimeout(weekDirectionTimer.current);
     weekDirectionTimer.current = window.setTimeout(() => setWeekDirection(null), 260);
     if (navigator.vibrate && standaloneApp()) navigator.vibrate(6);

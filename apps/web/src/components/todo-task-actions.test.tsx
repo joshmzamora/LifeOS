@@ -75,4 +75,40 @@ describe("shared task detail sheet", () => {
     expect(apply).not.toHaveBeenCalled(); expect(host.textContent).toContain("Reserve calendar time");
     await click("Reserve time"); expect(apply).toHaveBeenCalledWith("review"); expect(openCalendar).toHaveBeenCalledWith(new Date("2026-10-12T14:00:00Z")); expect(close).toHaveBeenCalledOnce();
   });
+  it("saves unsaved edits before completing a task, and keeps them when saving fails", async () => {
+    const toggle = vi.fn(async () => undefined);
+    await act(async () => root.render(createElement(TodoTaskActions, { task, tasks: [task], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: toggle, onDelete: remove, onOpenCalendar: openCalendar, onClose: close })));
+    await fill("Task title", "Call family");
+    save.mockRejectedValueOnce(new Error("Sync unavailable"));
+    await click("Complete");
+    expect(toggle).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Sync unavailable");
+    await click("Complete");
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call family" }));
+    expect(save.mock.invocationCallOrder.at(-1)).toBeLessThan(toggle.mock.invocationCallOrder[0]);
+    expect(close).toHaveBeenCalledOnce();
+  });
+  it("completes an unchanged task in one request without a redundant detail save", async () => {
+    const toggle = vi.fn(async () => undefined);
+    await act(async () => root.render(createElement(TodoTaskActions, { task, tasks: [task], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: toggle, onDelete: remove, onOpenCalendar: openCalendar, onClose: close })));
+    await click("Complete");
+    expect(save).not.toHaveBeenCalled();
+    expect(toggle).toHaveBeenCalledOnce();
+  });
+  it("retains newer untouched shared fields when saving a notes-only change", async () => {
+    await fill("Task notes", "Bring groceries");
+    const updatedTask = { ...task, title: "Call Dad", priority: "high" as const, updatedAt: "2026-10-02T12:00:00Z" };
+    await act(async () => root.render(createElement(TodoTaskActions, { task: updatedTask, tasks: [updatedTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onOpenCalendar: openCalendar, onClose: close })));
+    await click("Save details");
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ title: "Call Dad", priority: "high", notes: expect.stringContaining("Bring groceries") }));
+  });
+  it("blocks a conflicting remote field update instead of overwriting it", async () => {
+    await fill("Task title", "Call Mom");
+    const updatedTask = { ...task, title: "Call Dad", updatedAt: "2026-10-02T12:00:00Z" };
+    await act(async () => root.render(createElement(TodoTaskActions, { task: updatedTask, tasks: [updatedTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onOpenCalendar: openCalendar, onClose: close })));
+    await click("Save details");
+    expect(save).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("changed on another device");
+  });
 });

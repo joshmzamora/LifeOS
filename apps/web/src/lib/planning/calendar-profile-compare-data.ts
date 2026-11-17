@@ -235,13 +235,18 @@ export async function profileEventsForDay(
   profileId: ProfileId,
   date: Date,
   active: boolean,
+  onFallback?: () => void,
 ): Promise<DayEvent[]> {
   try {
     const workspaceId = active ? undefined : profileWorkspaceId(profileId) ?? undefined;
-    if (!active && !workspaceId) return staticEventsForDay(PROFILE_EVENTS[profileId], date);
+    if (!active && !workspaceId) {
+      onFallback?.();
+      return staticEventsForDay(PROFILE_EVENTS[profileId], date);
+    }
     const snapshot = await new WorkerLifeOSRepository({ workspaceId }).getSnapshot();
     return normalizeExpandedEvents(snapshot.events, date);
   } catch {
+    onFallback?.();
     return staticEventsForDay(PROFILE_EVENTS[profileId], date);
   }
 }

@@ -189,7 +189,7 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "roommates" || visited.has("roommates")) && (
         <Activity mode={activeView === "roommates" ? "visible" : "hidden"}>
-          <div className="view unified-campus-view"><RoommatesView /></div>
+          <div className="view unified-campus-view"><RoommatesView onBack={() => onChangeView("more")} /></div>
         </Activity>
       )}
 
@@ -213,6 +213,7 @@ export function LifeOSWorkspaceViews({
       {navigationReady && (activeView === "settings" || visited.has("settings")) && (
         <Activity mode={activeView === "settings" ? "visible" : "hidden"}>
           <SettingsView
+            onBack={() => onChangeView("more")}
             routines={store.data.routines}
             preferences={preferences}
             onChangePreferences={onChangePreferences}

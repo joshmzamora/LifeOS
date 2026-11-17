@@ -91,7 +91,7 @@ describe("unified LifeOS product shell", () => {
     const gym = read("./gym-surface.tsx");
     const profiles = read("./mobile-profiles-surface.tsx");
 
-    expect(app).toContain('<main className="workspace" aria-label="LifeOS workspace">');
+    expect(app).toContain('id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="LifeOS workspace"');
     expect(roommates).not.toContain("<main");
     expect(todo).not.toContain("<main");
     expect(campus).not.toContain("<main");

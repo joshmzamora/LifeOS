@@ -384,6 +384,8 @@ describe("To Do list workflows", () => {
     expect(host.querySelectorAll('section[aria-label$=" list"]:not([hidden]) [data-lifeos-task-row="true"]')).toHaveLength(1);
     expect(host.querySelector('section[aria-label="Work list"]')?.textContent).toContain("Inspect robot");
     expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+    expect(host.querySelector('section[aria-label="Personal list"] [data-lifeos-task-row]')).toBeNull();
+    expect(host.querySelector('section[aria-label="Personal list"] textarea[aria-label="Add task to Personal"]')).toBeTruthy();
     await click("All lists");
     expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
   });

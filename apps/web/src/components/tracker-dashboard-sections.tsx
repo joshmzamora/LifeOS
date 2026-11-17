@@ -32,8 +32,9 @@ export function TrackerSetupView({
   onToggleStarter,
   onFinishSetup,
 }: TrackerSetupViewProps) {
+  const Root = embedded ? "section" : "main";
   return (
-    <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`}>
+    <Root className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`} aria-label={embedded ? "Track setup" : undefined}>
       {!embedded && <header className="tracker-topbar"><div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div></header>}
       <div className="tracker-page">
         {!ready ? (
@@ -65,7 +66,7 @@ export function TrackerSetupView({
           </section>
         )}
       </div>
-    </main>
+    </Root>
   );
 }
 

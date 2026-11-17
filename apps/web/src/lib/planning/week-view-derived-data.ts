@@ -71,19 +71,7 @@ export function deriveWeekViewData({
 }: DeriveWeekViewDataInput) {
   const weekEnd = addDays(days[6], 1);
   const calendarEvents = data.events.filter((event) => !isSleepTargetEvent(event.title));
-
-  const monthStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-  const monthGridStart = getWeekDays(monthStart, preferences.weekStartsOn)[0];
-  const monthDays = Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index));
-  const monthGridEnd = addDays(monthGridStart, 42);
-  const { entriesByDay: monthEntriesByDay } = buildRangeEntries(data, calendarEvents, monthDays, monthGridEnd);
   const { entriesByDay, sessions } = buildRangeEntries(data, calendarEvents, days, weekEnd);
-
-  const monthDueTasksByDay = monthDays.map((day) => data.tasks.filter((task) => (
-    !task.completed
-    && task.due
-    && isSameLocalDay(new Date(task.due), day)
-  )));
 
   const workload = createWeekWorkloadSummary(
     { ...data, events: calendarEvents },
@@ -124,16 +112,6 @@ export function deriveWeekViewData({
   const openCalendarTasks = sortOpenCalendarTasks(data.tasks);
 
   const normalizedCalendarSearch = calendarSearch.trim().toLowerCase();
-  const visibleMonthEntriesByDay = normalizedCalendarSearch
-    ? monthEntriesByDay.map((entries) => entries.filter((entry) => (
-      entry.title.toLowerCase().includes(normalizedCalendarSearch)
-      || (entry.kind === "event" && (entry.category ?? "").toLowerCase().includes(normalizedCalendarSearch))
-    )))
-    : monthEntriesByDay;
-  const visibleMonthDueTasksByDay = normalizedCalendarSearch
-    ? monthDueTasksByDay.map((tasksForDay) => tasksForDay.filter((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
-    : monthDueTasksByDay;
-
   const visibleEntriesByDay = normalizedCalendarSearch
     ? entriesByDay.map((entries) => entries.filter((entry) => (
       entry.title.toLowerCase().includes(normalizedCalendarSearch)
@@ -215,8 +193,6 @@ export function deriveWeekViewData({
   });
 
   return {
-    monthStart,
-    monthDays,
     entriesByDay,
     dueTasksByDay,
     workload,
@@ -226,8 +202,6 @@ export function deriveWeekViewData({
     selectedAgendaTasks,
     plannedTaskIds,
     openCalendarTasks,
-    visibleMonthEntriesByDay,
-    visibleMonthDueTasksByDay,
     visibleEntriesByDay,
     visibleDueTasksByDay,
     upcomingVisibleCount,
@@ -237,4 +211,38 @@ export function deriveWeekViewData({
     timelineHeight,
     taskPanelTasks,
   };
+}
+
+// Month cells expand six weeks of recurring events. Keep this independent of
+// Week's clock, selected day, gestures and task-panel state so the normal
+// mobile Schedule/Timeline path does not pay for a hidden month grid.
+export function deriveWeekMonthData(
+  data: LifeOSSnapshot,
+  monthStart: Date,
+  weekStartsOn: 0 | 1,
+  calendarSearch: string,
+) {
+  const monthGridStart = getWeekDays(monthStart, weekStartsOn)[0];
+  const monthDays = Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index));
+  const monthGridEnd = addDays(monthGridStart, 42);
+  const calendarEvents = data.events.filter((event) => !isSleepTargetEvent(event.title));
+  const { entriesByDay: monthEntriesByDay } = buildRangeEntries(data, calendarEvents, monthDays, monthGridEnd);
+  const monthDueTasksByDay = monthDays.map((day) => data.tasks.filter((task) => (
+    !task.completed
+    && task.due
+    && isSameLocalDay(new Date(task.due), day)
+  )));
+
+  const normalizedCalendarSearch = calendarSearch.trim().toLowerCase();
+  const visibleMonthEntriesByDay = normalizedCalendarSearch
+    ? monthEntriesByDay.map((entries) => entries.filter((entry) => (
+      entry.title.toLowerCase().includes(normalizedCalendarSearch)
+      || (entry.kind === "event" && (entry.category ?? "").toLowerCase().includes(normalizedCalendarSearch))
+    )))
+    : monthEntriesByDay;
+  const visibleMonthDueTasksByDay = normalizedCalendarSearch
+    ? monthDueTasksByDay.map((tasksForDay) => tasksForDay.filter((task) => task.title.toLowerCase().includes(normalizedCalendarSearch)))
+    : monthDueTasksByDay;
+
+  return { monthDays, visibleMonthEntriesByDay, visibleMonthDueTasksByDay };
 }

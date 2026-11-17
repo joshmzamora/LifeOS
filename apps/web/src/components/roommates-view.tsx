@@ -2,8 +2,8 @@
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
 import type { Task } from "@lifeos/core";
-import { CalendarRange, ListChecks, UsersRound, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CalendarRange, ChevronLeft, ListChecks, UsersRound, X } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ChoreBoard } from "@/components/chore-board";
 import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
@@ -38,13 +38,47 @@ function taskUpdateInput(task: Task, title: string): NewTaskInput {
   };
 }
 
-export function RoommatesView() {
+export function RoommatesView({ onBack }: { onBack?: () => void } = {}) {
   const store = useLifeOSStore();
   const [tab, setTab] = useState<RoommatesTab>(readTab);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [savingTitle, setSavingTitle] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const editorRef = useRef<HTMLElement>(null);
+  const editorOpener = useRef<HTMLElement | null>(null);
+  const savingTitleRef = useRef(false);
+  useEffect(() => { savingTitleRef.current = savingTitle; }, [savingTitle]);
+
+  useEffect(() => {
+    if (!editingTask) return;
+    const opener = editorOpener.current;
+    const handleKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!savingTitleRef.current) setEditingTask(null);
+        return;
+      }
+      if (event.key !== "Tab" || !editorRef.current) return;
+      const buttons = Array.from(editorRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)'));
+      if (!buttons.length) return;
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !editorRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !editorRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeys, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeys, true);
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [editingTask]);
 
   useEffect(() => {
     try { profileSessionStorage().setItem(TAB_STORAGE_KEY, tab); } catch { /* Optional view memory. */ }
@@ -64,6 +98,8 @@ export function RoommatesView() {
   function editTask(id: string): void {
     const task = store.data.tasks.find((item) => item.id === id);
     if (!task) return;
+    editorOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setMessage(null);
     setEditingTask(task);
     setEditingTitle(task.title);
   }
@@ -99,15 +135,28 @@ export function RoommatesView() {
     setTab(next);
   }
 
+  function handleTabKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const next = event.key === "Home" ? "chores" : event.key === "End" ? "compare"
+      : event.key === "ArrowRight" ? (tab === "chores" ? "compare" : "chores")
+      : (tab === "compare" ? "chores" : "compare");
+    event.preventDefault();
+    chooseTab(next);
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-roommates-tab="${next}"]`)?.focus();
+  }
+
   return (
     <div className={styles.view} data-roommates-view="true">
       <header className={styles.header}>
-        <h1 className="lifeos-page-title">Roommates</h1>
+        <div className="lifeos-secondary-heading">
+          {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
+          <h1 className="lifeos-page-title">Roommates</h1>
+        </div>
       </header>
 
-      <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="Roommates sections">
+      <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="Roommates sections" onKeyDown={handleTabKeyDown}>
         {(["chores", "compare"] as const).map((section) => (
-          <button key={section} type="button" role="tab" aria-selected={tab === section} data-active={tab === section} onClick={() => chooseTab(section)}>
+          <button key={section} type="button" role="tab" tabIndex={tab === section ? 0 : -1} aria-selected={tab === section} data-roommates-tab={section} data-active={tab === section} onClick={() => chooseTab(section)}>
             {section === "compare" ? <CalendarRange aria-hidden="true" size={16} /> : <ListChecks aria-hidden="true" size={16} />}
             {section === "compare" ? "Calendars" : "Chores"}
           </button>
@@ -118,14 +167,23 @@ export function RoommatesView() {
 
       {tab === "chores" ? (
         <section className={styles.content} role="tabpanel">
-          <ChoreBoard
-            tasks={store.data.tasks}
-            onCreateTask={createTask}
-            onToggleTask={async (id) => { await store.toggleTask(id); }}
-            onUpdateTask={updateTask}
-            onEditTask={editTask}
-            onDeleteTask={async (id) => { await store.deleteTask(id); }}
-          />
+          {store.loading && store.data.tasks.length === 0 ? (
+            <p className="lifeos-load-state" role="status">Loading chores…</p>
+          ) : store.error && store.data.tasks.length === 0 ? (
+            <div className="lifeos-load-state" role="alert">
+              <p>Chores couldn’t load. Try reconnecting.</p>
+              <button type="button" className="lifeos-action" onClick={() => void store.refresh()}>Try again</button>
+            </div>
+          ) : (
+            <ChoreBoard
+              tasks={store.data.tasks}
+              onCreateTask={createTask}
+              onToggleTask={async (id) => { await store.toggleTask(id); }}
+              onUpdateTask={updateTask}
+              onEditTask={editTask}
+              onDeleteTask={async (id) => { await store.deleteTask(id); }}
+            />
+          )}
         </section>
       ) : (
         <section className={`lifeos-panel ${styles.compare}`} role="tabpanel">
@@ -139,10 +197,11 @@ export function RoommatesView() {
       )}
 
       {editingTask ? (
-        <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setEditingTask(null); }}>
-          <section className={`lifeos-panel ${styles.editor}`} role="dialog" aria-modal="true" aria-label="Edit chore name">
-            <header><div><span>Chore</span><h2>Edit name</h2></div><button type="button" aria-label="Close" onClick={() => setEditingTask(null)}><X aria-hidden="true" size={18} /></button></header>
+        <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target && !savingTitle) setEditingTask(null); }}>
+          <section ref={editorRef} className={`lifeos-panel ${styles.editor}`} role="dialog" aria-modal="true" aria-label="Edit chore name">
+            <header><div><span>Chore</span><h2>Edit name</h2></div><button type="button" aria-label="Close" disabled={savingTitle} onClick={() => setEditingTask(null)}><X aria-hidden="true" size={18} /></button></header>
             <input className="lifeos-field" autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveTaskTitle(); }} aria-label="Chore name" />
+            {message && <p className={styles.message} role="alert">{message}</p>}
             <button className={`lifeos-action ${styles.save}`} type="button" disabled={!editingTitle.trim() || savingTitle} onClick={() => void saveTaskTitle()}>{savingTitle ? "Saving…" : "Save"}</button>
           </section>
         </div>

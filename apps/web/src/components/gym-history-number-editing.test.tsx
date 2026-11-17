@@ -3,7 +3,7 @@ import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ActiveGymWorkout, GymState, GymWorkoutLog } from "@/lib/gym/gym-model";
+import type { ActiveGymWorkout, GymSet, GymState, GymWorkoutExercise, GymWorkoutLog } from "@/lib/gym/gym-model";
 import { GymHistoryView } from "./gym-history-view";
 import { GymActiveExerciseCard } from "./gym-active-exercise-card";
 import { GymActiveWorkoutView } from "./gym-active-workout-view";
@@ -184,6 +184,81 @@ describe("Gym History mobile number editing", () => {
       expect(view.onUpdateHistory).not.toHaveBeenCalled();
       expect(view.host.querySelector('[role="alert"]')?.textContent).toContain("Completed sets need");
     } finally { view.cleanup(); }
+  });
+});
+
+describe("Gym active Previous rendering", () => {
+  it("reuses one history lookup across set input edits without losing focus or fallback labels", () => {
+    const priorSet = (id: string, weight: number, completed: boolean): GymSet =>
+      ({ id, weight, reps: 8, rpe: null, completed });
+    const historical = (weight: number): GymWorkoutLog => ({
+      id: "prior", name: "Push", startedAt: "2026-10-20T15:00:00Z",
+      endedAt: "2026-10-20T16:00:00Z", restSeconds: 90, notes: "",
+      exercises: [{ id: "prior-exercise", exerciseId: "bench-press", name: "Bench Press", notes: "",
+        sets: [priorSet("prior-first", weight, true), priorSet("prior-incomplete", 225, false)] }],
+    });
+    const exercise: GymWorkoutExercise = {
+      id: "live-exercise", exerciseId: "bench-press", name: "Bench Press", notes: "",
+      sets: [{ id: "set-1", weight: null, reps: null, rpe: null, completed: false },
+        { id: "set-2", weight: null, reps: null, rpe: null, completed: false }],
+    };
+    let scans = 0;
+    const history = new Proxy([historical(135)], {
+      get(target, key, receiver) {
+        if (key === Symbol.iterator) scans++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const noop = vi.fn();
+    const onFillPrevious = vi.fn();
+    const updates: Array<{ setId: string; patch: Partial<GymSet> }> = [];
+    function Harness({ entries }: { entries: GymWorkoutLog[] }) {
+      const [draft, setDraft] = useState(exercise);
+      return createElement(GymActiveExerciseCard, {
+        exercise: draft, exerciseIndex: 0, groupLabel: null, muscleLabel: "Chest", unit: "lb",
+        history: entries, isCardio: false, swipeOffsets: {}, focusedSetId: null, weightStep: 5,
+        onOpenActions: noop, onPointerDown: noop, onPointerMove: noop, onPointerFinish: noop,
+        onCycleSetType: noop, onFillPrevious, onRegisterInput: noop, onFocusSet: noop,
+        onUpdateSet: (_exerciseId: string, setId: string, patch: Partial<GymSet>) => {
+          updates.push({ setId, patch });
+          setDraft((current) => ({
+            ...current, sets: current.sets.map((set) => set.id === setId ? { ...set, ...patch } : set),
+          }));
+        },
+        onInputKey: noop, onCompleteSet: noop, onAdjustWeight: noop,
+        onOpenPlate: noop, onAddSet: noop, onNotesChange: noop,
+      });
+    }
+    try {
+      act(() => root.render(createElement(Harness, { entries: history })));
+      const previous = () => [...host.querySelectorAll<HTMLButtonElement>('button[aria-label^="Copy previous set"]')];
+      expect(previous().map((button) => button.textContent)).toEqual(["135 × 8", "135 × 8"]);
+      expect(scans).toBe(1);
+
+      const weight = host.querySelector<HTMLInputElement>('[aria-label="Bench Press set 1 weight"]')!;
+      act(() => weight.focus());
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(weight, "2.");
+        weight.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(updates).toEqual([{ setId: "set-1", patch: { weight: 2 } }]);
+      expect(weight.value).toBe("2.");
+      expect(document.activeElement).toBe(weight);
+      expect(scans).toBe(1);
+      expect(previous().map((button) => button.textContent)).toEqual(["135 × 8", "135 × 8"]);
+      act(() => previous()[1].click());
+      expect(onFillPrevious).toHaveBeenCalledWith("live-exercise", "set-2", 1);
+
+      act(() => root.render(createElement(Harness, { entries: [historical(155)] })));
+      expect(previous().map((button) => button.textContent)).toEqual(["155 × 8", "155 × 8"]);
+      expect(document.activeElement).toBe(weight);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
   });
 });
 

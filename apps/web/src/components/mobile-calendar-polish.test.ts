@@ -5,10 +5,11 @@ const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 describe("mobile calendar second-pass polish", () => {
   it("mounts the gesture layer with the single canonical stylesheet", () => {
-    const page = read("../app/page.tsx");
+    const shell = read("./lifeos-app.tsx");
     expect(read("../app/layout.tsx")).toContain('import "./lifeos.css";');
-    expect(page).toContain("MobileCalendarGestures");
-    expect(page).toContain("<MobileCalendarGestures />");
+    expect(shell).toContain('import("@/components/mobile-calendar-gestures")');
+    expect(shell).toContain('activeView === "week" || activeView === "roommates"');
+    expect(shell).toContain("<MobileCalendarGestures />");
   });
 
   it("supports day swipes and quick empty-time creation on phones", () => {

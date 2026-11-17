@@ -50,6 +50,7 @@ function currentProfileLabel(): string {
 export function CalendarFeedSettings() {
   const [feed, setFeed] = useState<CalendarFeedState>({ enabled: false });
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -60,11 +61,14 @@ export function CalendarFeedSettings() {
   }, [feed]);
 
   const refresh = useCallback(async () => {
+    setLoading(true);
     try {
       setFeed(await calendarFeedRequest("GET"));
       setMessage(null);
+      setLoadFailed(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Calendar link could not be loaded.");
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -143,7 +147,14 @@ export function CalendarFeedSettings() {
           </div>
         </div>
 
-        {feed.enabled ? (
+        {loadFailed ? (
+          <div className={styles.enableRow} role="alert">
+            <p>{message ?? "Calendar link status is unavailable."} Your existing link may still be active.</p>
+            <button type="button" className={`lifeos-action ${styles.primary}`} onClick={() => void refresh()}>
+              <RefreshCw size={15} aria-hidden="true" /> Retry status
+            </button>
+          </div>
+        ) : feed.enabled ? (
           <>
             <div className={styles.linkRow}>
               <input className="lifeos-field" aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
@@ -176,7 +187,7 @@ export function CalendarFeedSettings() {
           </div>
         )}
 
-        {message && <p className={styles.message} role="status">{message}</p>}
+        {message && !loadFailed && <p className={styles.message} role="status">{message}</p>}
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock3 } from "lucide-react";
+import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "@/components/navigation";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,6 +15,19 @@ type NextUp = {
 };
 
 const MOBILE_QUERY = "(max-width: 720px)";
+function isWeekVisible(): boolean {
+  return document.documentElement.dataset.lifeosActiveView === "week";
+}
+
+function sameNextUp(previous: NextUp | null, next: NextUp | null): boolean {
+  return previous === next || Boolean(previous && next
+    && previous.target === next.target
+    && previous.label === next.label
+    && previous.title === next.title
+    && previous.time === next.time
+    && previous.relative === next.relative);
+}
+
 function startOfDay(date: Date): Date {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
@@ -115,7 +129,7 @@ export function MobileCalendarNextUp() {
 
     const sync = () => {
       frame = 0;
-      if (!media.matches) {
+      if (!media.matches || !isWeekVisible()) {
         setHost(null);
         setNextUp(null);
         return;
@@ -133,7 +147,10 @@ export function MobileCalendarNextUp() {
         shell.parentElement?.insertBefore(inserted, shell);
       }
       setHost(inserted);
-      setNextUp(nextUpFromCalendar(root));
+      // A document observer also sees our portal's changes. Reuse unchanged
+      // state to avoid a scan -> render -> mutation -> scan feedback loop.
+      const next = nextUpFromCalendar(root);
+      setNextUp(previous => sameNextUp(previous, next) ? previous : next);
     };
 
     const schedule = () => {
@@ -142,7 +159,7 @@ export function MobileCalendarNextUp() {
 
     const observer = new MutationObserver(schedule);
     const activate = () => {
-      if (!media.matches) return;
+      if (!media.matches || !isWeekVisible()) return;
       if (!observing) {
         observer.observe(document.body, {
           childList: true,
@@ -175,16 +192,18 @@ export function MobileCalendarNextUp() {
       setNextUp(null);
     };
 
-    const onMediaChange = () => {
-      if (media.matches) activate();
+    const onContextChange = () => {
+      if (media.matches && isWeekVisible()) activate();
       else deactivate();
     };
 
-    media.addEventListener?.("change", onMediaChange);
-    if (media.matches) activate();
+    media.addEventListener?.("change", onContextChange);
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, onContextChange);
+    onContextChange();
 
     return () => {
-      media.removeEventListener?.("change", onMediaChange);
+      media.removeEventListener?.("change", onContextChange);
+      window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, onContextChange);
       deactivate();
     };
   }, []);

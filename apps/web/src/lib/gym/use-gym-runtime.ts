@@ -20,10 +20,10 @@ import {
   saveNativeGymPrefs,
   type NativeGymPrefs,
 } from "@/lib/gym/gym-native-preferences";
-import { previousRoutineLog } from "@/lib/gym/gym-surface-helpers";
+import { millisecondsUntilWorkoutMinuteChange, previousRoutineLog } from "@/lib/gym/gym-surface-helpers";
+import { OPEN_GYM_EVENT, takePendingGymOpen } from "@/lib/gym/gym-open-request";
 import type { GymView } from "@/components/gym-dashboard-views";
 
-const OPEN_GYM_EVENT = "lifeos:open-gym";
 const CLOSE_GYM_EVENT = "lifeos:close-gym";
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 
@@ -92,6 +92,8 @@ export function useGymRuntime({
 
   useEffect(() => {
     const openGym = (event: Event) => {
+      // Clear a queued request when the listener is already mounted.
+      takePendingGymOpen();
       const nextState = loadGymState();
       const routineId = (event as CustomEvent<{ routineId?: string }>).detail?.routineId;
       const requestedRoutine = routineId
@@ -112,6 +114,8 @@ export function useGymRuntime({
     const closeGym = () => setOpen(false);
     window.addEventListener(OPEN_GYM_EVENT, openGym);
     window.addEventListener(CLOSE_GYM_EVENT, closeGym);
+    const queued = takePendingGymOpen();
+    if (queued) openGym(new CustomEvent(OPEN_GYM_EVENT, { detail: queued }));
     return () => {
       window.removeEventListener(OPEN_GYM_EVENT, openGym);
       window.removeEventListener(CLOSE_GYM_EVENT, closeGym);
@@ -119,20 +123,28 @@ export function useGymRuntime({
   }, [setOpen, setState, setView]);
 
   const activeWorkoutId = active?.id;
+  const activeStartedAt = active?.startedAt;
   useEffect(() => {
     if (!open || !activeWorkoutId) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") setClock(Date.now());
-    }, 1_000);
+    // The only consumer renders a rounded minute label. Align to its actual
+    // transition instead of rerendering every exercise card once per second.
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === "visible") setClock(Date.now());
+        schedule();
+      }, millisecondsUntilWorkoutMinuteChange(activeStartedAt ?? "", Date.now()));
+    };
+    schedule();
     const onVisibility = () => {
       if (document.visibilityState === "visible") setClock(Date.now());
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [open, activeWorkoutId]);
+  }, [open, activeWorkoutId, activeStartedAt]);
 
   useEffect(() => {
     if (!open || !activeWorkoutId || !prefs.keepAwake) return;

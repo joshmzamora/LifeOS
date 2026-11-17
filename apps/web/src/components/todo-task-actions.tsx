@@ -30,6 +30,7 @@ const noop = () => {};
 /** One detail sheet and task identity from either To Do or Calendar. */
 export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onPreview, onApply, onToggle, onDelete, onOpenCalendar, onClose }: TodoTaskActionsProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const openedTask = useRef(task);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -65,13 +66,44 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
     finally { setBusy(false); }
   }
 
-  async function save() {
+  async function save(onlyIfChanged = false) {
     if (!title.trim()) throw new Error("Give this task a title.");
     const estimate = minutes ? Number(minutes) : null;
     if (estimate !== null && (!Number.isSafeInteger(estimate) || estimate < 1 || estimate > 10080)) throw new Error("Enter a duration from 1 to 10,080 minutes.");
-    await onSave({ title: title.trim(), due: due ? taskDueFromDateInput(due) : null,
-      estimatedMinutes: estimate, priority,
-      notes: todoDetailNotes(task, list, notes) });
+    const initial = openedTask.current;
+    const initialDue = initial.due ? toDateInputValue(new Date(initial.due)) : "";
+    const currentDue = task.due ? toDateInputValue(new Date(task.due)) : "";
+    const initialEstimate = initial.estimatedMinutes?.toString() ?? "";
+    const currentEstimate = task.estimatedMinutes?.toString() ?? "";
+    const initialList = todoSavedList(initial);
+    const currentList = todoSavedList(task);
+    const initialNotes = todoHumanNotes(initial);
+    const currentNotes = todoHumanNotes(task);
+    if (onlyIfChanged
+      && title.trim() === initial.title && due === initialDue
+      && minutes === initialEstimate && priority === initial.priority
+      && list === initialList && notes === initialNotes) return;
+    const changes = [
+      [title.trim(), initial.title, task.title],
+      [due, initialDue, currentDue],
+      [minutes, initialEstimate, currentEstimate],
+      [priority, initial.priority, task.priority],
+      [list, initialList, currentList],
+      [notes, initialNotes, currentNotes],
+    ];
+    if (changes.some(([local, before, latest]) => local !== before && latest !== before && local !== latest)) {
+      throw new Error("This task changed on another device. Close and reopen it to review the latest details before saving.");
+    }
+    // Fresh synced fields win when the user has not changed them in this sheet.
+    const chosenList = list === initialList ? currentList : list;
+    const chosenNotes = notes === initialNotes ? currentNotes : notes;
+    await onSave({
+      title: title.trim() === initial.title ? task.title : title.trim(),
+      due: due === initialDue ? task.due ?? null : due ? taskDueFromDateInput(due) : null,
+      estimatedMinutes: minutes === initialEstimate ? task.estimatedMinutes ?? null : estimate,
+      priority: priority === initial.priority ? task.priority : priority,
+      notes: todoDetailNotes(task, chosenList, chosenNotes),
+    });
   }
 
   async function preview() {
@@ -104,7 +136,7 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
             {activeSessions.length > 0 && <section className="task-existing-sessions" aria-label="Scheduled work"><h3>On your calendar</h3>{activeSessions.map(session => <button className="lifeos-action" key={session.id} type="button" disabled={busy} onClick={() => { onOpenCalendar(new Date(session.plannedStart)); onClose(); }}>{new Date(session.plannedStart).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {formatTime(new Date(session.plannedStart), timeFormat)}</button>)}</section>}
             {!task.completed && <section className="task-schedule-controls" aria-label="Schedule task"><h3>Find time</h3><p className="task-detail-hint">Choose a day. Review the available time before saving.</p><label>Schedule on<input disabled={busy} className="lifeos-field" type="date" aria-label="Schedule on" value={date} min={toDateInputValue(new Date())} onInput={event => setDate(event.currentTarget.value)} /></label><button className="lifeos-action" type="button" disabled={busy} onClick={() => void run(preview)}><CalendarClock size={18} aria-hidden="true" /> Find available time</button></section>}
           </div>
-          <div className="task-detail-footer"><button className="lifeos-action" type="button" disabled={busy} onClick={() => void run(async () => { await onToggle(); onClose(); })}><Check size={16} aria-hidden="true" />{task.completed ? "Reopen" : "Complete"}</button><button className="lifeos-action task-detail-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save details"}</button></div>
+          <div className="task-detail-footer"><button className="lifeos-action" type="button" disabled={busy} onClick={() => void run(async () => { await save(true); await onToggle(); onClose(); })}><Check size={16} aria-hidden="true" />{task.completed ? "Reopen" : "Complete"}</button><button className="lifeos-action task-detail-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save details"}</button></div>
           <button className={styles.taskDelete} data-lifeos-task-delete="true" type="button" disabled={busy} onClick={() => void run(async () => { await onDelete(); setDeleted(true); })}>Delete task</button>
         </form>}
       {notice && <p className="task-detail-feedback" role="status">{notice}</p>}{error && <p className="task-detail-feedback" role="alert">{error}</p>}
