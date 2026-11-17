@@ -38,7 +38,6 @@
     background: var(--paper-deep);
     box-shadow: none;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   html[data-lifeos-desktop-web="true"] .brand-lockup {
@@ -284,12 +283,13 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   /* ------------------------------------------------------------------- */
 
   html[data-lifeos-desktop-web="true"] .sheet-backdrop {
+    position: fixed;
     inset: 0;
+    z-index: 100;
     display: grid;
     place-items: center;
     padding: 28px;
-
-
+    overflow-y: auto;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet {
@@ -314,13 +314,15 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     position: sticky;
     top: -20px;
     z-index: 4;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
     align-items: center;
     margin: -2px -4px 12px;
     padding: 10px 4px 13px;
     border-bottom: 1px solid var(--lifeos-desktop-border);
     background: color-mix(in srgb, var(--surface) 96%, transparent);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
 
   html[data-lifeos-desktop-web="true"] .sheet-header h2 {
@@ -356,7 +358,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     border-radius: 11px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet input,
+  html[data-lifeos-desktop-web="true"] .add-sheet input:not([type="checkbox"], [type="radio"]),
   html[data-lifeos-desktop-web="true"] .add-sheet select,
   html[data-lifeos-desktop-web="true"] .add-sheet textarea {
     min-height: 44px;
@@ -366,7 +368,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     color: var(--ink);
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet input:focus,
+  html[data-lifeos-desktop-web="true"] .add-sheet input:not([type="checkbox"], [type="radio"]):focus,
   html[data-lifeos-desktop-web="true"] .add-sheet select:focus,
   html[data-lifeos-desktop-web="true"] .add-sheet textarea:focus {
     border-color: color-mix(in srgb, var(--ink) 34%, var(--line));
@@ -664,15 +666,14 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   }
 
 
+  /* Settings sections are cards (surface + card shadow are applied with the other
+     desktop surfaces below), so their content needs inset padding, not a flat rule. */
   html[data-lifeos-desktop-web="true"] .settings-section,
   html[data-lifeos-desktop-web="true"] .settings-section:first-of-type {
     margin-top: 0;
-    padding: 24px 0;
-    border: 0;
-    border-bottom: 1px solid var(--lifeos-desktop-border);
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    padding: 20px 22px;
+    border: 1px solid var(--lifeos-desktop-border);
+    border-radius: 16px;
   }
 
   html[data-lifeos-desktop-web="true"] .settings-section h2 {
@@ -683,7 +684,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 
   html[data-lifeos-desktop-web="true"] .settings-section [class*="routineList"] li {
     min-height: 62px;
-    padding: 11px 0;
+    padding: 11px 14px;
     border-radius: 0;
     border-inline: 0;
     border-top: 0;
@@ -709,7 +710,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] .sheet-backdrop {
     background: rgba(20, 32, 27, .14);
     backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
   }
 }
 
@@ -796,7 +796,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     background: var(--surface) !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
   }
 
   html[data-lifeos-desktop-web="true"] :is(
@@ -1582,7 +1581,7 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     color: color-mix(in srgb, var(--outlook-text) 74%, var(--outlook-canvas));
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthDay"][data-past="true"]:not([data-today="true"]) {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthDay[data-past="true"]:not([data-today="true"]) {
     background: color-mix(in srgb, var(--outlook-muted) 4%, var(--outlook-canvas));
   }
 
@@ -1853,28 +1852,28 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     text-transform: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthDay"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthDay {
     padding: 5px 5px 4px;
     border-right-color: var(--outlook-grid);
     border-bottom-color: var(--outlook-grid);
     background: var(--outlook-canvas);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthDay"][data-outside-month="true"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthDay[data-outside-month="true"] {
     background: color-mix(in srgb, var(--outlook-muted) 3%, var(--outlook-canvas));
     color: color-mix(in srgb, var(--outlook-muted) 68%, transparent);
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthDay"][data-selected="true"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthDay[data-selected="true"] {
     background: color-mix(in srgb, var(--outlook-blue) 4%, var(--outlook-canvas));
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthDay"][data-today="true"] [class*="monthDayNumber"] span {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthDay[data-today="true"] [class*="monthDayNumber"] span {
     background: var(--outlook-today);
     color: #fff;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthItem"] {
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthItem {
     min-height: 20px;
     padding: 2px 4px 2px 6px;
     border: 0;
@@ -1885,11 +1884,11 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     box-shadow: none;
   }
 
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthItem"][data-category="class"] { --calendar-color: #0f6cbd; }
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthItem"][data-category="work"] { --calendar-color: #107c10; }
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthItem"][data-category="personal"] { --calendar-color: #8764b8; }
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthItem"][data-category="chores"] { --calendar-color: #c239b3; }
-  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] [class*="monthItem"][data-category="task"] { --calendar-color: #ca5010; }
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthItem[data-category="class"] { --calendar-color: #0f6cbd; }
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthItem[data-category="work"] { --calendar-color: #107c10; }
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthItem[data-category="personal"] { --calendar-color: #8764b8; }
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthItem[data-category="chores"] { --calendar-color: #c239b3; }
+  html[data-lifeos-desktop-web="true"] [data-outlook-calendar="true"] .week-view_monthItem[data-category="task"] { --calendar-color: #ca5010; }
 
 @media (min-width: 900px) {
   /* Focused day is the primary working surface: let it fill the viewport instead
@@ -1918,6 +1917,93 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
 }
 
 /* Desktop item composer ------------------------------------------------- */
+/* The tablet sidebar starts at 721px, before the desktop editor layout at
+   900px. Its intervening width must still display a true modal above navigation. */
+@media (min-width: 721px) and (max-width: 899px) {
+  body .app-shell > .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, .58);
+  }
+  body .app-shell > .sheet-backdrop > .add-sheet {
+    width: min(620px, 100%);
+    max-height: calc(100dvh - 40px);
+    margin: auto;
+    padding: 20px 22px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  body .add-sheet .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  body .add-sheet .sheet-header > button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+  body .add-sheet .kind-switch {
+    margin-bottom: 18px;
+  }
+  body .add-sheet .kind-switch button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  body .add-sheet .item-form {
+    display: grid;
+    gap: 16px;
+  }
+  body .add-sheet .item-form .field {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+  body .add-sheet .item-form .field > span {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  body .add-sheet .item-form .form-row-three {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+  }
+  body .add-sheet .item-form :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 10px;
+    font: inherit;
+  }
+  body .add-sheet .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  body .add-sheet .form-actions button {
+    padding-inline: 16px;
+  }
+}
 @media (min-width: 900px) {
 /* A proper desktop composer instead of a tall phone sheet. */
   html[data-lifeos-desktop-web="true"] .sheet-backdrop:has(.add-sheet[data-editor-kind]) {
@@ -1929,10 +2015,10 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind][data-editor-stage="details"] {
-    width: min(760px, calc(100vw - 64px));
+    width: min(620px, calc(100vw - 64px));
     max-height: calc(100dvh - 40px);
-    padding: 16px 20px 16px;
-    overflow: hidden;
+    padding: 16px 22px 18px;
+    overflow-y: auto;
     border-radius: 16px;
   }
 
@@ -1947,7 +2033,6 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     padding: 0 0 8px;
     background: transparent;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .sheet-header h2 {
@@ -1965,145 +2050,54 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
     margin: 0 0 10px;
   }
 
+  /* Stacked labels on a calm grid: the shared editor base in components.css owns
+     controls; desktop only sets density, sizing and the action divider. */
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title {
-    grid-column: 1 / -1;
-    min-height: 50px;
-    display: grid;
-    grid-template-columns: 82px minmax(0, 1fr);
-    align-items: center;
-    padding: 0 12px;
-    border-radius: 12px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title > span {
-    display: block;
-    color: var(--ink-soft);
-    font-size: 12px;
-    font-weight: 700;
+    gap: 14px;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field-title input {
-    min-height: 46px;
-    padding: 2px 0;
-    font-size: 20px;
+    min-height: 48px;
+    font-size: 17px;
+    font-weight: 600;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row-three {
-    grid-column: 1 / -1;
-    grid-template-columns: 1.35fr 1fr 1fr;
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .field :is(input, select) {
+    min-height: 40px;
+    font-size: 14px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row-three > .field:first-child {
-    grid-column: auto;
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-options summary {
+    min-height: 0;
+    padding: 12px 0;
+    font-size: 14px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-row:not(.form-row-three) {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) > .field {
-    min-height: 52px;
-    grid-template-columns: 1fr;
-    align-content: center;
-    gap: 1px;
-    padding: 5px 11px;
-    border-right: 1px solid var(--editor-divider);
-    border-bottom: 0;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) > .field:last-child {
-    border-right: 0;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) .field > span {
-    color: var(--ink-soft);
-    font-size: 10px;
-    font-weight: 720;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] :is(.form-row, .form-row-three) :is(input, select) {
-    width: 100%;
-    min-height: 27px;
-    padding: 0;
-    color: var(--ink);
-    font-size: 13px;
-    text-align: left;
-    text-align-last: left;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type {
-    grid-column: 1;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-radius: 12px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type legend {
-    grid-column: 1 / -1;
-    padding-top: 5px;
-    font-size: 10px;
+  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-options-content {
+    gap: 14px;
+    padding-bottom: 14px;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type label > span {
-    min-height: 56px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 5px 4px;
-    text-align: center;
+    min-height: 54px;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type strong {
-    font-size: 12px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .scheduling-type small {
-    font-size: 10px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form > .field:not(.field-title) {
-    grid-column: 2;
-    min-height: 78px;
-    display: block;
-    padding: 8px 11px;
-    border-radius: 12px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .item-form > .field:not(.field-title) textarea {
-    width: 100%;
-    min-height: 44px;
-    resize: none;
-    text-align: left;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions,
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] [role="alert"] {
-    grid-column: 1 / -1;
+    font-size: 13px;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions {
-    justify-content: flex-end;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions {
-    margin-top: 1px;
-    padding-top: 8px;
-    border-top: 1px solid var(--editor-divider);
+    position: static;
+    margin-top: 2px;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--lifeos-desktop-border);
+    background: transparent;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .form-actions button {
-    min-height: 38px;
-    min-width: 100px;
+    min-height: 40px;
+    min-width: 96px;
   }
 
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind][data-editor-stage="review"] {
@@ -2122,35 +2116,13 @@ html[data-lifeos-desktop-web="true"] .connection-banner {
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind] .kind-switch button {
     min-height: 36px;
     padding-inline: 12px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] [data-task-plan="true"] small {
-    font-size: 9px;
-    line-height: 1.3;
-  }
-
-  /* Task creation stays on the same desktop composer as Event. */
   html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] [data-task-plan="true"] {
-    min-height: 78px;
-    grid-column: 1;
     margin: 0;
-    align-content: center;
     padding: 10px 12px;
     border-radius: 12px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .scheduling-type {
-    grid-column: 2;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .item-form > .field:not(.field-title) {
-    grid-column: 1 / -1;
-    min-height: 70px;
-  }
-
-  html[data-lifeos-desktop-web="true"] .add-sheet[data-editor-kind="task"] .item-form > .field:not(.field-title) textarea {
-    min-height: 38px;
   }
 
 }
@@ -2332,7 +2304,7 @@ html[data-lifeos-theme="dark"] option {
 }
 
 html[data-lifeos-theme="dark"] [class*="preferenceRow"] select,
-html[data-lifeos-theme="dark"] [class*="preferenceRow"] input,
+html[data-lifeos-theme="dark"] [class*="preferenceRow"] input:not([role="switch"]),
 html[data-lifeos-theme="dark"] [class*="backupPanel"] {
   border-color: var(--line-dark) !important;
   background: var(--surface-raised) !important;

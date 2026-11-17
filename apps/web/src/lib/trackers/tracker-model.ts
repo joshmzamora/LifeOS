@@ -189,6 +189,29 @@ export function trackerValue(tracker: Tracker, today: string): number {
   return tracker.logs[today] ?? 0;
 }
 
+/** Keep an existing last-completion baseline recoverable when Done is tapped again. */
+export function completeTrackerOnDay(tracker: Tracker, today: string): Tracker {
+  const previousCompletion = tracker.lastDone && tracker.lastDone !== today
+    ? { [tracker.lastDone]: 1 } : {};
+  return {
+    ...tracker,
+    lastDone: today,
+    logs: { ...previousCompletion, ...tracker.logs, [today]: 1 },
+  };
+}
+
+/** Clearing a day also restores the latest earlier recurring completion. */
+export function clearTrackerDay(tracker: Tracker, today: string): Tracker {
+  if (!(today in tracker.logs)) return tracker;
+  const logs = { ...tracker.logs };
+  delete logs[today];
+  if (tracker.lastDone !== today) return { ...tracker, logs };
+  const priorDates = Object.keys(logs)
+    .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today && logs[date] > 0)
+    .sort();
+  return { ...tracker, logs, lastDone: priorDates[priorDates.length - 1] };
+}
+
 export function trackerNeedsAttention(tracker: Tracker, today: string): boolean {
   if (tracker.type === "lastDone") {
     if (!(tracker.lastDone ?? tracker.createdAt)) return false;

@@ -78,7 +78,10 @@ export function WeekViewToolbar({
   onFullDay,
   onModeChange,
 }: WeekViewToolbarProps) {
-  const addDate = calendarScale === "month" ? (selectedDate ?? monthStart) : selectedDay;
+  const selectedDateInMonth = selectedDate
+    && selectedDate.getMonth() === monthStart.getMonth()
+    && selectedDate.getFullYear() === monthStart.getFullYear();
+  const addDate = calendarScale === "month" ? (selectedDateInMonth ? selectedDate : monthStart) : selectedDay;
   const monthTitle = monthStart.toLocaleDateString("en", { month: "long", year: "numeric" });
 
   function changePhoneView(view: PhoneCalendarView | "month") {

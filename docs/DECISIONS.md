@@ -10,6 +10,14 @@ When a decision changes, add a new entry and update the contract. Never edit the
 - Superseded research and contracts moved to `docs/archive/`.
 - Autonomous and scheduled agent runs now work only from GitHub issues labeled `agent-ready`, at most one open PR at a time (see `AGENT_COORDINATION.md`). Hourly self-directed sweeps had produced many small polish PRs, some of which reversed each other.
 
+## 2026-11-17: stale agent PRs salvaged
+
+Draft PRs #657 and #658 (Nov 2–3) held real bug fixes but conflicted with the Nov 14–15 redesign. They were rebased onto the Liquid Glass `main` as one change. Where both touched the same behavior, `main`'s newer version won: Track request handling, To Do landmarks, the phone sync dot and Gym contrast. The fixes kept include:
+
+- chore visibility after creation, focus trapping and duplicate-finish protection
+- the editor base styles and Calendar month selectors
+- removing hand-written `-webkit-backdrop-filter`, which disabled blur in Chrome
+
 ## 2026-11-15: iPhone Liquid Glass
 
 The installed iPhone app adopted an iOS 26-style glass material, owned by `glass.css` and phone-only (see `LIQUID_GLASS.md`). It replaced the boxed accent-rail phone masthead, the four-tile phone title mark, flat pure-black phone pages and the untinted dock.

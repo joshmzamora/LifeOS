@@ -1,6 +1,6 @@
 "use client";
 import { Plus, RotateCcw, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   hasTrackerLog,
   isDailyTarget,
@@ -48,12 +48,25 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
   } = trackerState;
   const [filter, setFilter] = useState("Today");
   const [addOpen, setAddOpen] = useState(false);
+  const dialogOpener = useRef<HTMLElement | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Life");
   const [type, setType] = useState<TrackerType>("done");
   const [unit, setUnit] = useState("");
   const [goal, setGoal] = useState(1);
   const [intervalDays, setIntervalDays] = useState(7);
+  function rememberDialogOpener() {
+    dialogOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  function restoreDialogFocus() {
+    window.requestAnimationFrame(() => {
+      if (dialogOpener.current?.isConnected) dialogOpener.current.focus({ preventScroll: true });
+    });
+  }
+  function openAddTracker() { rememberDialogOpener(); setAddOpen(true); }
+  function closeAddTracker() { setAddOpen(false); restoreDialogFocus(); }
+  function openOutlookDialog() { rememberDialogOpener(); setOutlookOpen(true); }
+  function closeOutlookDialog() { setOutlookOpen(false); restoreDialogFocus(); }
 
   const trackerOutlook = useTrackerOutlook(ready);
   const {
@@ -132,7 +145,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     setUnit("");
     setGoal(1);
     setIntervalDays(7);
-    setAddOpen(false);
+    closeAddTracker();
   }
 
   const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
@@ -150,11 +163,12 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     );
   }
 
+  const Root = embedded ? "section" : "main";
   return (
-    <main className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`}>
+    <Root className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`} aria-label={embedded ? "Track" : undefined}>
       {!embedded && <header className="tracker-topbar">
         <div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div>
-        <button className="tracker-add-button" type="button" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>
+        <button className="tracker-add-button" type="button" onClick={openAddTracker}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>
       </header>}
 
       <div className="tracker-page">
@@ -163,7 +177,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           <div className="tracker-heading-meta">
             {!compact && overdueCount > 0 && <span className="tracker-overdue-count"><strong>{overdueCount}</strong> overdue</span>}
             <button className="tracker-reset" type="button" aria-label="Reset today" onClick={resetToday}><RotateCcw size={14} aria-hidden="true" /><span>Reset today</span></button>
-            {embedded && <button className="tracker-add-button" type="button" aria-label="Add tracker" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
+            {embedded && <button className="tracker-add-button" type="button" aria-label="Add tracker" onClick={openAddTracker}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>}
           </div>
         </section>
 
@@ -183,7 +197,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
             studyToday={studyToday}
             studyTotal={studyTotal}
             weekday={new Date().getDay()}
-            onOpenOutlook={() => setOutlookOpen(true)}
+            onOpenOutlook={openOutlookDialog}
             onSelectedCourseId={setSelectedCourseId}
             onChangeStudy={changeStudy}
           />
@@ -220,7 +234,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           onUnitChange={setUnit}
           onGoalChange={setGoal}
           onIntervalDaysChange={setIntervalDays}
-          onClose={() => setAddOpen(false)}
+          onClose={closeAddTracker}
           onAdd={addTracker}
         />
       )}
@@ -232,13 +246,13 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           selectedCalendarIds={selectedCalendarIds}
           loading={outlookLoading}
           error={outlookError}
-          onClose={() => setOutlookOpen(false)}
+          onClose={closeOutlookDialog}
           onRefresh={() => void loadOutlookCalendars()}
           onToggleCalendar={toggleCalendar}
           onDisconnect={handleDisconnect}
         />
       )}
-    </main>
+    </Root>
   );
 }
 

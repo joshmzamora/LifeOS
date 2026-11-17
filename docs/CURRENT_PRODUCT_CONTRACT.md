@@ -60,7 +60,10 @@ Deterministic domain commands and the scheduler own real commitments. Upcoming a
   - To Do and Dining bundles warm in the background only after **five quiet seconds** with no taps, typing or navigation (`lib/navigation/view-preload.ts`). A navigation touch starts its import immediately.
   - My Calendar preloads on switch intent. Upcoming never forces Week to load.
 - **No transitions between pages.** Whole-page switches have no fade or opacity animation. Scroll restoration is instant. Installed-app edge-back moves the visible page, not a hidden retained one.
-- **One `<main className="workspace">` landmark.** Retained destinations use sections and divs inside it.
+- **One `<main className="workspace">` landmark.** Retained destinations, including embedded To Do and Track, use sections and divs inside it. A skip link jumps straight to it.
+- **First-use loading never drops a request:** More → Track, and Gym start/resume taps, are kept until the lazily loaded screen mounts, then run once.
+- Secondary Roommates and Settings screens show an explicit back-to-More action on phones.
+- Desktop Calendar keyboard commands yield to open dialogs. The `N` shortcut has one owner.
 - **Profiles** is a fast switcher. On phones it is a full-screen modal: the dock and create button hide, focus is trapped, Escape closes it, and focus returns to the opener. Switching profiles reloads the app.
 
 ## Upcoming and My Calendar
@@ -85,6 +88,8 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 
 **Controls**
 
+- The header subtitle is the week range and count (`Nov 15 – 21 · 12 events`).
+- When nothing shows for the week, one empty state offers Reset filters (if filters or search are active) or Next week.
 - Search, Free only and Filters share one 44px row, even on narrow phones. Category filters sit behind Filters, which exposes its expanded state.
 - The search clear button is a separate accessible control.
 - Events already added to My Calendar are hidden from discovery by default but never deleted.
@@ -112,7 +117,7 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 - Phone views are Schedule (default), Timeline and Month in one switch, with separate previous/Today/next controls.
   - Switching between Schedule and Timeline in the same week keeps the browsing date.
 - Month:
-  - Day cells have full-size tap targets and per-event dots, with a selected-day agenda below the grid.
+  - Day cells have full-size tap targets and one dot per event (empty days have none), with a selected-day agenda below the grid.
   - Selecting a +more overflow stays in Month and moves focus to that day's full schedule.
 - Keyboard focus:
   - Week day tabs support Left/Right/Home/End focus movement.
@@ -120,7 +125,7 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
   - Focus alone never changes the selected date.
 - The phone Next Up card reads exact dates and timestamps from Calendar data, never from formatted header text. This keeps cross-year weeks and 12/24-hour displays correct.
 - Date logic is IANA-timezone and DST aware. Test transitions, all-day events and week boundaries.
-- Event and task changes go through validation and the proposal/apply flow where it is used.
+- Event and task changes go through validation and the proposal/apply flow where it is used. Event, task and routine editors share one base style for fields, choices and primary/secondary buttons. On desktop the composer is a stacked centered layout and routine sheets are centered modals.
 - Planning preferences (planning-day start and end, week start, 12/24-hour display) are editable and persisted.
 
 ## To Do
@@ -133,7 +138,7 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
   - Each list is one grouped glass card with a count, round checks, inset hairlines and a "+" entry line at its foot. A list with no open tasks collapses to one row (name and entry line).
   - The selected list scrolls into view.
   - Short phone landscape uses the same picker and targets as portrait.
-- **Desktop:** a document-like checklist grouped by Personal and each class or list. Sidebar New task and `N` focus the selected list's inline entry instead of opening a second editor. The completed disclosure and advanced toolbar are desktop-only.
+- **Desktop:** a document-like checklist grouped by Personal and each class or list. Section counts sit beside the list name. Sidebar New task and `N` focus the selected list's inline entry instead of opening a second editor. The completed disclosure and advanced toolbar are desktop-only.
 
 ### Entry
 
@@ -151,7 +156,7 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 
 ### Track
 
-Track is embedded in To Do and follows the same 44px phone floor. A Track request from More waits until the lazy To Do screen mounts, then runs exactly once.
+Track is embedded in To Do and follows the same 44px phone floor. A Track request from More waits until the lazy To Do screen mounts, then runs exactly once. Track dialogs trap focus, close on Escape and return focus to their opener. Reset today restores the earlier recurring completion baseline.
 
 ### Data rules
 
@@ -233,9 +238,10 @@ On phones, Home has one primary training action, an optional empty-workout actio
 - **Finishing:**
   - An empty workout can't be finished.
   - A partial finish needs confirmation.
+  - Repeated Finish taps save the session only once.
   - The saved workout can be undone from History.
 - **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
-- **Clock:** the workout clock keeps running in background tabs.
+- **Weights and clock:** rapid +5/−5 taps accumulate against the latest state. The workout clock keeps running in background tabs and its minute label updates at the real minute boundary, without re-rendering every exercise card each second.
 
 ### History, progress and recovery
 
@@ -251,13 +257,15 @@ On phones, Home has one primary training action, an optional empty-workout actio
 
 ### Look
 
-On phones, Gym uses the training green as its accent (lime on dark, evergreen on light) with readable on-accent text, so primary actions never look disabled. Text colors follow the theme.
+On phones, Gym uses the training green as its accent (lime on dark, evergreen on light) with readable on-accent text, so primary actions never look disabled. Text colors, History metadata and the post-finish Undo use theme tokens and stay readable in dark mode. On desktop, Gym's scroll container owns the top inset, so the fixed Gym tabs never cover Routines or History headings.
 
 ## Roommates, More and Settings
 
 - **Roommates:**
   - Chores and calendar comparison.
   - Chore capture is compact: the name and Add sit together, and assignment and repeat expand on demand.
+  - A newly created chore stays visible. If the current roommate filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
+  - Comparison never labels a stale or unverified schedule as free. It says "Checking" until the request resolves.
 - **More:** compact destination rows with a press highlight. Phone rows omit subtitles. Optional install help lives here.
 - **Settings:** Appearance, Routines, planning preferences, and Calendar (subscription feed create/copy/regenerate/disable and ICS import).
   - Auto appearance follows Dallas/UTD sunrise and sunset without location permission. Light, Dark and System are manual choices.

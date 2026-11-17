@@ -26,9 +26,10 @@ export function useCalendarProfileCompare(mode: CompareMode) {
     mode === "mobile" ? () => [...PROFILE_IDS] : ["josh"],
   );
   const [classesOnly, setClassesOnly] = useState(true);
-  const [loaded, setLoaded] = useState<{ key: string; schedules: DaySchedules }>(() => ({
+  const [loaded, setLoaded] = useState<{ key: string; schedules: DaySchedules; fallbackProfiles: ProfileId[] }>(() => ({
     key: "",
     schedules: emptySchedules(),
+    fallbackProfiles: [],
   }));
 
   useEffect(() => {
@@ -63,24 +64,28 @@ export function useCalendarProfileCompare(mode: CompareMode) {
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
+    const fallbackProfiles: ProfileId[] = [];
 
     void Promise.all(
       requestedProfiles.map(async (profileId) => [
         profileId,
-        await profileEventsForDay(profileId, date, profileId === activeProfile),
+        await profileEventsForDay(profileId, date, profileId === activeProfile, () => fallbackProfiles.push(profileId)),
       ] as const),
     ).then((entries) => {
       if (cancelled) return;
       const schedules = emptySchedules();
       for (const [profileId, events] of entries) schedules[profileId] = events;
-      setLoaded({ key: requestKey, schedules });
+      setLoaded({ key: requestKey, schedules, fallbackProfiles });
     });
 
     return () => { cancelled = true; };
   }, [activeProfile, date, open, requestKey, requestedProfiles]);
 
   const loading = open && loaded.key !== requestKey;
-  const schedules = mode === "mobile" && loading ? emptySchedules() : loaded.schedules;
+  // The selected day and profile chips update before the asynchronous request
+  // resolves. Never display the previous selection under the new heading.
+  const schedules = useMemo(() => loading ? emptySchedules() : loaded.schedules, [loaded.schedules, loading]);
+  const fallbackProfiles = loading ? [] : loaded.fallbackProfiles;
 
   const visibleSchedules = useMemo<DaySchedules>(() => {
     if (!classesOnly) return schedules;
@@ -127,6 +132,7 @@ export function useCalendarProfileCompare(mode: CompareMode) {
     schedules,
     visibleSchedules,
     loading,
+    fallbackProfiles,
     orderedProfiles,
     allSelected,
     toggleProfile,

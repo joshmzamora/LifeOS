@@ -74,7 +74,7 @@ export function ItemProposalReview({
 
     return (
       <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
-        <section className={`add-sheet ${styles.quickTaskSheet}`} data-editor-kind="task" data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
+        <section className={`add-sheet ${styles.quickTaskSheet}`} data-editor-kind="task" data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="quick-task-title" tabIndex={-1}>
           <div className={styles.quickTaskHandle} aria-hidden="true" />
           <header className={styles.quickTaskHeader}>
             <div>
@@ -164,7 +164,7 @@ export function ItemProposalReview({
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
-      <section className="add-sheet" data-editor-kind={kind} data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title">
+      <section className="add-sheet" data-editor-kind={kind} data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="proposal-sheet-title" tabIndex={-1}>
         <header className="sheet-header">
           <div>
             <p className="eyebrow">Review</p>

@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { recurringDueState } from "@/lib/trackers/tracker-model";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { clearTrackerDay, completeTrackerOnDay, recurringDueState } from "@/lib/trackers/tracker-model";
+import { TrackerSetupView } from "./tracker-dashboard-sections";
+import { AddTrackerDialog } from "./tracker-dashboard-controls";
 
 type RecurringTracker = Parameters<typeof recurringDueState>[0];
 
@@ -44,6 +50,57 @@ describe("recurringDueState", () => {
     const result = recurringDueState(tracker({ createdAt: "2026-08-29" }), new Date("2026-08-29T12:00:00"));
 
     expect(result).toMatchObject({ kind: "not-due", label: "Due in 7d" });
+  });
+  it("undoes today's recurring completion without losing the previous due-date baseline", () => {
+    const previous = tracker({ lastDone: "2026-08-20", logs: {} });
+    const completed = completeTrackerOnDay(previous, "2026-08-29");
+    expect(completed.lastDone).toBe("2026-08-29");
+    const reset = clearTrackerDay(completed, "2026-08-29");
+    expect(reset.lastDone).toBe("2026-08-20");
+    expect(reset.logs).toEqual({ "2026-08-20": 1 });
+    expect(recurringDueState(reset, new Date("2026-08-29T12:00:00")).kind).toBe("overdue");
+  });
+  it("clears a first completion and preserves other days during Reset today", () => {
+    const completed = completeTrackerOnDay(tracker(), "2026-08-29");
+    expect(clearTrackerDay(completed, "2026-08-29")).toMatchObject({ lastDone: undefined, logs: {} });
+    expect(clearTrackerDay(tracker({ lastDone: "2026-08-20", logs: { "2026-08-20": 1 } }), "2026-08-29").lastDone).toBe("2026-08-20");
+  });
+});
+
+describe("embedded Track accessibility", () => {
+  it("uses a named section inside LifeOS and retains standalone main outside the shell", () => {
+    const base = { ready: false, compact: true, starterIds: [], onToggleStarter: () => {}, onFinishSetup: () => {} };
+    expect(renderToStaticMarkup(createElement(TrackerSetupView, { ...base, embedded: true }))).toContain('<section class="tracker-app tracker-app--embedded tracker-app--compact" aria-label="Track setup">');
+    expect(renderToStaticMarkup(createElement(TrackerSetupView, { ...base, embedded: false }))).toContain('<main class="tracker-app tracker-app--compact">');
+  });
+
+  it("traps keyboard navigation and closes the Add Tracker dialog on Escape", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const close = vi.fn();
+    const mockRects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(() => ({ length: 1 } as DOMRectList));
+    const noop = () => {};
+    try {
+      await act(async () => root.render(createElement(AddTrackerDialog, {
+        name: "Laundry", category: "Room", type: "lastDone", unit: "", goal: 1, intervalDays: 7,
+        onNameChange: noop, onCategoryChange: noop, onTypeChange: noop, onUnitChange: noop,
+        onGoalChange: noop, onIntervalDaysChange: noop, onClose: close, onAdd: noop,
+      })));
+      const first = host.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!;
+      const last = [...host.querySelectorAll("button")].at(-1)!;
+      first.focus();
+      await act(async () => first.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(last);
+      await act(async () => last.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      mockRects.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });
 

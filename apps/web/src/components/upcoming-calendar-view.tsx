@@ -23,7 +23,7 @@ import {
 } from "@/lib/planning/upcoming-calendar-preferences";
 import {
   UPCOMING_FILTERS as FILTERS,
-  upcomingWeekTitle as weekTitle,
+  upcomingWeekRangeLabel as weekRangeLabel,
   type UpcomingFilterId as FilterId,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
@@ -132,6 +132,11 @@ export function UpcomingCalendarView({
     availabilityById,
   }), [response, aiEvents, calendarEvents, days, filter, query, hideAdded, freeOnly, weekAvailabilityResolved, availabilityById]);
   const activeFilterCount = Number(filter !== "all") + Number(freeOnly) + Number(!hideAdded);
+  const narrowed = activeFilterCount > 0 || query.trim().length > 0;
+  // One empty state for the whole week; For You would otherwise stack its own per-section empties under it.
+  const showEmptyWeek = !loading && filtered.length === 0
+    && (!loadError || Boolean(response) || aiEvents.length > 0)
+    && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError);
   const daySheetEvents = daySheetIndex === null ? [] : agendaByDay[daySheetIndex] ?? [];
   const daySheetDate = daySheetIndex === null ? null : days[daySheetIndex];
 
@@ -168,7 +173,7 @@ export function UpcomingCalendarView({
           <div className={styles.headingRow}>
             <div>
               <h1 className="lifeos-page-title">Upcoming</h1>
-              <p>{weekTitle(days)} · {filtered.length} events</p>
+              <p>{weekRangeLabel(days)} · {filtered.length} {filtered.length === 1 ? "event" : "events"}</p>
             </div>
             <div className={styles.weekNav} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -254,7 +259,7 @@ export function UpcomingCalendarView({
       {loading && !response ? (
         <div className={styles.loadingState}>Loading Upcoming…</div>
       ) : displayMode === "for-you" ? (
-        <UpcomingForYou
+        showEmptyWeek ? null : <UpcomingForYou
           recommendations={recommendations}
           nextEvents={nextEvents}
           weekAvailabilityResolved={weekAvailabilityResolved}
@@ -293,9 +298,14 @@ export function UpcomingCalendarView({
         />
       )}
 
-      {!loading && filtered.length === 0 && (!loadError || response || aiEvents.length > 0)
-        && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError)
-        && <div className={styles.emptyState}>No Upcoming events match these filters this week.</div>}
+      {showEmptyWeek && (
+        <div className={styles.emptyState} data-upcoming-empty={narrowed ? "filtered" : "week"}>
+          <strong>{narrowed ? "Nothing matches these filters this week." : "No Upcoming events this week."}</strong>
+          {narrowed
+            ? <button type="button" onClick={clearFilters}>Reset filters</button>
+            : <button type="button" onClick={() => onChangeAnchor(addDays(anchorDate, 7))}>Next week</button>}
+        </div>
+      )}
 
       {daySheetIndex !== null && daySheetDate && (
         <UpcomingDaySheet

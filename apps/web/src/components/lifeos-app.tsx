@@ -6,7 +6,7 @@
  */
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
@@ -32,6 +32,9 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 const AddItemSheet = dynamic(() => import("@/components/add-item-sheet").then(module => module.AddItemSheet));
 const TodoTaskActions = dynamic(() => import("@/components/todo-task-actions").then(module => module.TodoTaskActions));
 const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(module => module.RoutineSheet));
+// The default Upcoming screen does not need the Week calendar DOM enhancements.
+const MobileCalendarNextUp = dynamic(() => import("@/components/mobile-calendar-next-up").then(module => module.MobileCalendarNextUp));
+const MobileCalendarGestures = dynamic(() => import("@/components/mobile-calendar-gestures").then(module => module.MobileCalendarGestures));
 
 export function LifeOSApp() {
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
@@ -78,6 +81,7 @@ export function LifeOSApp() {
   const calendarEvents = store.data.events;
 
   const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {
+    setChangeError(null);
     window.dispatchEvent(new Event("lifeos:close-profiles"));
     // Keep navigation callbacks stable so previously mounted, memoized workspaces
     // are not recomputed on every tab switch. Preserve the view being left.
@@ -216,6 +220,7 @@ export function LifeOSApp() {
         onUtdShortcut={section => changeActiveView("utd", section)}
         onAdd={() => {
           if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
+          else if (activeView === "week" || activeView === "upcoming") openCalendarAdd(selectedDate);
           else openAdd("event");
         }}
         onCalendarAdd={() => openCalendarAdd(selectedDate)}
@@ -224,15 +229,21 @@ export function LifeOSApp() {
       />
 
 
-      <main className="workspace" aria-label="LifeOS workspace">
-        {changeError && <div className="error-banner" role="alert">{changeError}</div>}
+      <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="LifeOS workspace">
+        {changeError && <div className="error-banner lifeos-workspace-banner" role="alert">
+          <span>{changeError}</span>
+          <button type="button" aria-label="Dismiss error" onClick={() => setChangeError(null)}><X size={16} aria-hidden="true" /></button>
+        </div>}
         {store.connection === "cached" && (
           <div className="connection-banner" role="status">
             <span>You’re offline. You can read your last saved plan; changes will resume when LifeOS reconnects.</span>
             <button type="button" onClick={() => void store.refresh()}><RefreshCw aria-hidden="true" size={14} /> Try again</button>
           </div>
         )}
-        {store.error && <div className="error-banner" role="alert">{store.error}</div>}
+        {store.error && <div className="error-banner lifeos-workspace-banner" role="alert">
+          <span>{store.error}</span>
+          <button type="button" onClick={() => void store.refresh()}><RefreshCw size={15} aria-hidden="true" /> Retry</button>
+        </div>}
         <LifeOSWorkspaceViews
           activeView={activeView}
           visited={visited}
@@ -262,6 +273,9 @@ export function LifeOSApp() {
       </main>
 
 
+
+      {navigationReady && activeView === "week" && <MobileCalendarNextUp />}
+      {navigationReady && (activeView === "week" || activeView === "roommates") && <MobileCalendarGestures />}
 
       {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
           onSave={patch => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch).then(() => { setDeletedDetailTask(null); })}

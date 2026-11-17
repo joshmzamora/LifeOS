@@ -1,7 +1,7 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouchFeedbackEnabled, subscribeTouchFeedback } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
@@ -13,6 +13,7 @@ import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
 interface SettingsViewProps {
+  onBack?: () => void;
   routines: Routine[];
   preferences: LifeOSPreferences;
   onChangePreferences(patch: Partial<LifeOSPreferences>): void;
@@ -33,6 +34,7 @@ function daysLabel(daysOfWeek: number[]): string {
 }
 
 export function SettingsView({
+  onBack,
   routines,
   preferences,
   onChangePreferences,
@@ -52,7 +54,8 @@ export function SettingsView({
     <>
       <div className={`view settings-view ${layoutStyles.view}`}>
         <header className="view-header">
-          <div>
+          <div className="lifeos-secondary-heading">
+            {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
             <h1 className="lifeos-page-title">Settings</h1>
           </div>
         </header>
@@ -79,7 +82,7 @@ export function SettingsView({
         <section id="todo-settings" className="settings-section optional-sections" aria-labelledby="optional-sections-title">
           <h2 id="optional-sections-title">To Do sections</h2>
           <p>Choose whether Track appears in To Do. Roommates is available in More.</p>
-          <label><span>Track in To Do</span><input type="checkbox" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
+          <label><span>Track in To Do</span><input type="checkbox" role="switch" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
         </section>
 
         <div className={layoutStyles.settingsGrid}>
@@ -121,18 +124,18 @@ export function SettingsView({
                   </div>
                   <div className={styles.routineActions} aria-label={`Manage ${routine.title}`}>
                     <button type="button" onClick={() => onEditRoutine(routine)}>
-                      <Pencil aria-hidden="true" size={15} /> Edit
+                      <Pencil aria-hidden="true" size={15} /> <span className={styles.actionLabel}>Edit</span>
                     </button>
                     <button type="button" onClick={() => onSetRoutineActive(routine.id, !routine.active)}>
                       <Power aria-hidden="true" size={15} />
-                      {routine.active ? "Deactivate" : "Activate"}
+                      <span className={styles.actionLabel}>{routine.active ? "Deactivate" : "Activate"}</span>
                     </button>
                     <button
                       type="button"
                       className={styles.danger}
                       onClick={() => setDeleteRoutine(routine)}
                     >
-                      <Trash2 aria-hidden="true" size={15} /> Delete
+                      <Trash2 aria-hidden="true" size={15} /> <span className={styles.actionLabel}>Delete</span>
                     </button>
                   </div>
                 </li>
@@ -150,7 +153,7 @@ export function SettingsView({
           <div className={preferenceStyles.preferenceList}>
             <label className={preferenceStyles.preferenceRow}>
               <span>Touch feedback</span>
-              <input type="checkbox" checked={touchFeedback} onChange={event => {
+              <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
                 const enabled = event.currentTarget.checked;
                 setTouchFeedbackEnabled(enabled);
                 if (enabled) playHaptic("selection");

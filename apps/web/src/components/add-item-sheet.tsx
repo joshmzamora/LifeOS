@@ -26,6 +26,7 @@ import {
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 import { ItemDetailsForm } from "./item-details-form";
 import { ItemProposalReview } from "./item-proposal-review";
+import { useManagedModalKeyboard } from "./use-managed-modal-keyboard";
 
 interface AddItemSheetProps {
   open: boolean;
@@ -118,15 +119,14 @@ export function AddItemSheet({
     return () => window.cancelAnimationFrame(frame);
   }, [draftKey, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (deleteConfirmationOpen) return;
-      if (event.key === "Escape" && !submitting && !deleting && !applying) closeSheet();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [applying, closeSheet, deleteConfirmationOpen, deleting, open, submitting]);
+  useManagedModalKeyboard({
+    open,
+    selector: '.add-sheet[data-editor-stage][role="dialog"]',
+    stage: proposal ? "review" : `details-${kind}`,
+    initialSelector: proposal ? undefined : 'input[name="title"]',
+    suspended: deleteConfirmationOpen,
+    onEscape: () => { if (!submitting && !deleting && !applying) closeSheet(); },
+  });
 
   if (!open) return null;
 

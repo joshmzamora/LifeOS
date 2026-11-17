@@ -273,7 +273,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
       </Activity>
 
 
-      {tab === "daily" && <section className={`${styles.document} ${styles.daily}`} role="tabpanel"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></section>}
+      {tab === "daily" && <section className={`${styles.document} ${styles.daily}`} aria-label="Daily tracking"><div className={styles.dailyIntro}><Clock3 size={17} /><span><strong>Keep this lightweight.</strong> Track only signals that change what you do next.</span></div><TrackerDashboardV2 embedded compact showStudyPanel={false} /></section>}
     </div>
   );
 }

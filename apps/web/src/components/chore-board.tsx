@@ -21,6 +21,7 @@ import {
 } from "@/lib/todos/chore-model";
 import { useChoreView } from "@/lib/todos/use-chore-view";
 import { ChoreSections } from "./chore-sections";
+import { ConfirmActionSheet } from "./confirm-action-sheet";
 import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 
 interface ChoreBoardProps {
@@ -41,6 +42,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
 
   const chores = useMemo(() => tasks.filter(isChore), [tasks]);
   const { activeProfileId, view, changeView } = useChoreView();
@@ -65,6 +67,11 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
         schedulingType: "flexible",
         notes: buildChoreNotes({ scope, frequency, assignee }),
       });
+      // The default view is Mine, while new shared chores default to Unassigned.
+      // Keep the new item visible even when its owner differs from the filter.
+      if (view !== "all" && (view === "mine" ? assignee !== activeProfileId : view !== assignee)) {
+        changeView("all");
+      }
       setDraft("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That chore could not be added.");
@@ -115,14 +122,17 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     }
   }
 
-  async function deleteChore(task: Task) {
-    if (busy) return;
+  async function deleteChore() {
+    if (busy || !pendingDelete) return;
+    const task = pendingDelete;
     setBusy(task.id);
     setMessage(null);
     try {
       await onDeleteTask(task.id);
+      setPendingDelete(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That chore could not be deleted.");
+      setPendingDelete(null);
     } finally {
       setBusy(null);
     }
@@ -186,7 +196,17 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
         onOpenTask={onEditTask}
         onEditingChange={setEditingId}
         onReplace={replaceChore}
-        onDelete={deleteChore}
+        onDelete={async task => { if (!busy) setPendingDelete(task); }}
+      />
+      <ConfirmActionSheet
+        open={pendingDelete !== null}
+        title="Delete chore?"
+        message={pendingDelete ? `“${pendingDelete.title}” will be removed. This cannot be undone.` : ""}
+        confirmLabel="Delete chore"
+        destructive
+        pending={Boolean(busy)}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void deleteChore()}
       />
     </div>
   );

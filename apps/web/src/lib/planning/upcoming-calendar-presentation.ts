@@ -121,13 +121,15 @@ export function upcomingRangePosition(
   };
 }
 
-export function upcomingWeekTitle(days: Date[]): string {
+/** Subtitle range for the Upcoming header, which already shows the month as its title. */
+export function upcomingWeekRangeLabel(days: Date[]): string {
   const first = days[0];
   const last = days[6];
-  if (first.getMonth() === last.getMonth()) {
-    return first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  }
-  return `${first.toLocaleDateString(undefined, { month: "short" })} – ${last.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`;
+  const start = first.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const end = first.getMonth() === last.getMonth()
+    ? last.toLocaleDateString(undefined, { day: "numeric" })
+    : last.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `${start} – ${end}`;
 }
 
 export function upcomingSourceLabel(event: UtdEventCandidate): string {

@@ -7,6 +7,7 @@ import { allGymExercises, completedSetCount, loadGymState, type GymState } from 
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
+import { requestGymOpen } from "@/lib/gym/gym-open-request";
 
 const SPLIT_META: Record<string, { day: string; focus: string }> = {
   "upper-a": { day: "Day 1", focus: "Chest · back · shoulders" },
@@ -17,7 +18,6 @@ const SPLIT_META: Record<string, { day: string; focus: string }> = {
 
 const UREC_URL = "https://urec.utdallas.edu/";
 const RCW_FACILITIES_URL = "https://urec.utdallas.edu/urec-facilities/";
-const OPEN_GYM_EVENT = "lifeos:open-gym";
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 
@@ -53,9 +53,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
   const splitIsUpperLower = ["upper-a", "lower-a", "upper-b", "lower-b"]
     .every((id) => gymState.routines.some((routine) => routine.id === id));
 
-  const openWorkoutLog = (routineId?: string) => window.dispatchEvent(new CustomEvent(OPEN_GYM_EVENT, {
-    detail: routineId ? { routineId } : undefined,
-  }));
+  const openWorkoutLog = (routineId?: string) => requestGymOpen(routineId);
   const nextRoutineId = activeWorkout?.routineId ?? recommendation?.routineId;
 
   return (

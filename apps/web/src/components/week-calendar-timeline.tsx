@@ -246,6 +246,7 @@ export function WeekCalendarTimeline({
                         data-clipped-start={layout.startsBeforeWindow}
                         data-clipped-end={layout.endsAfterWindow}
                         data-has-class-tasks={classTasks.length > 0 || undefined}
+                        data-compact={layout.height < 40 || undefined}
                         style={{ top: layout.top, height: layout.height, ...desktopPosition, zIndex: 2 + lane }}
                         title={`${entry.title} · ${formatTime(entry.start, timeFormat)}–${formatTime(entry.end, timeFormat)}`}
                         data-calendar-start={entry.start.toISOString()}

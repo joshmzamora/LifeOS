@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 463 files in 40 sections (including this index).
+**Coverage:** 470 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -111,6 +111,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/calendar-profile-compare.tsx` — UI module: calendar profile compare; style in app/lifeos.css.
 - `apps/web/src/components/calendar-responsive-foundation-contract.test.ts` — Regression tests for calendar responsive foundation contract.
 - `apps/web/src/components/calendar-visibility-controls.tsx` — UI module: calendar visibility controls; style in app/lifeos.css.
+- `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — UI module: chore board; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
@@ -209,6 +210,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/upcoming-view.tsx` — Upcoming event discovery screen; events remain suggestions until explicitly added.
 - `apps/web/src/components/upcoming-week-grid.test.tsx` — Regression tests for Upcoming week day focusing and accessible date/event labels.
 - `apps/web/src/components/upcoming-week-grid.tsx` — UI module: upcoming week grid; style in app/lifeos.css.
+- `apps/web/src/components/use-managed-modal-keyboard.test.tsx` — Web accessibility regression for modal focus transfer, Tab wrapping, Escape and opener restoration.
+- `apps/web/src/components/use-managed-modal-keyboard.ts` — Web UI keyboard/focus owner for the non-native event editor and Calendar comparison modal.
 - `apps/web/src/components/utd-campus-loading.tsx` — UI module: utd campus loading; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-panel.tsx` — Independent UTD source loading, campus and dining composition.
 - `apps/web/src/components/utd-campus-refresh.test.tsx` — Regression tests for hidden-tab polling, cache-aware resume, and campus refresh cleanup.
@@ -277,6 +280,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.
 - `apps/web/src/lib/gym/gym-model.ts` — Reusable gym module: gym model.
 - `apps/web/src/lib/gym/gym-native-preferences.ts` — Reusable gym module: gym native preferences.
+- `apps/web/src/lib/gym/gym-open-request.test.ts` — Regression checks for Gym start/resume requests dispatched before the workout UI mounts.
+- `apps/web/src/lib/gym/gym-open-request.ts` — Holds the pending Gym open/routine intent across on-demand component loading.
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
 - `apps/web/src/lib/gym/joel-program.test.ts` — Regression tests for Joel’s shareable three-day workout program and isolated copies.
@@ -295,6 +300,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/lib/hooks/use-app-navigation.test.ts` — Regression tests for use app navigation.
 - `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration, and scroll state.
+- `apps/web/src/lib/hooks/use-calendar-profile-compare.test.tsx` — Browser-state hook regression: stale comparison data cannot appear during pending date changes.
 - `apps/web/src/lib/hooks/use-calendar-profile-compare.ts` — Reusable hooks module: use calendar profile compare.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.
@@ -405,6 +411,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/week-mode.ts` — Reusable planning module: week mode.
 - `apps/web/src/lib/planning/week-view-data.ts` — Reusable planning module: week view data.
 - `apps/web/src/lib/planning/week-view-derived-data.ts` — Reusable planning module: week view derived data.
+- `apps/web/src/lib/planning/week-view-month-projection.test.tsx` — Regression tests for deferred 42-day Month projection and calendar data correctness.
 - `apps/web/src/lib/planning/week-view-preferences.ts` — Reusable planning module: week view preferences.
 - `apps/web/src/lib/planning/week-view-presentation.ts` — Reusable planning module: week view presentation.
 

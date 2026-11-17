@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "@/components/navigation";
 
 const MOBILE_QUERY = "(max-width: 720px)";
 const DAY_SWIPE_DISTANCE = 72;
 const TAP_DISTANCE = 9;
 const TAP_MAX_MS = 320;
+
+function activeCalendarGestureView(): "week" | "roommates" | null {
+  const view = document.documentElement.dataset.lifeosActiveView;
+  return view === "week" || view === "roommates" ? view : null;
+}
 
 type CalendarPointer = {
   pointerId: number;
@@ -139,6 +145,7 @@ export function MobileCalendarGestures() {
     let lastDay = "";
     let hadMobileCompare = false;
     let dayScrollTimer: number | undefined;
+    let syncFrame = 0;
     let active = false;
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -227,7 +234,7 @@ export function MobileCalendarGestures() {
     };
 
     const sync = () => {
-      const root = weekRoot();
+      const root = activeCalendarGestureView() === "week" ? weekRoot() : null;
       if (root) {
         const identity = selectedDayIdentity(root);
         if (identity && identity !== lastDay) {
@@ -245,10 +252,19 @@ export function MobileCalendarGestures() {
       hadMobileCompare = Boolean(mobileCompare);
     };
 
-    const observer = new MutationObserver(sync);
+    // Several calendar DOM mutations often happen in one React commit. Scan
+    // once on the next frame instead of re-querying the DOM for each mutation.
+    const scheduleSync = () => {
+      if (!active || syncFrame) return;
+      syncFrame = window.requestAnimationFrame(() => {
+        syncFrame = 0;
+        if (active) sync();
+      });
+    };
+    const observer = new MutationObserver(scheduleSync);
 
     const activate = () => {
-      if (active || !media.matches) return;
+      if (active || !media.matches || !activeCalendarGestureView()) return;
       active = true;
       observer.observe(document.body, {
         childList: true,
@@ -260,7 +276,7 @@ export function MobileCalendarGestures() {
       document.addEventListener("pointerup", handlePointerUp, true);
       document.addEventListener("pointercancel", handlePointerCancel, true);
       window.addEventListener("keydown", handleKeyDown);
-      window.addEventListener("resize", sync);
+      window.addEventListener("resize", scheduleSync);
       sync();
     };
 
@@ -272,7 +288,11 @@ export function MobileCalendarGestures() {
       document.removeEventListener("pointerup", handlePointerUp, true);
       document.removeEventListener("pointercancel", handlePointerCancel, true);
       window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", sync);
+      window.removeEventListener("resize", scheduleSync);
+      if (syncFrame) {
+        window.cancelAnimationFrame(syncFrame);
+        syncFrame = 0;
+      }
       pointer = null;
       lastDay = "";
       hadMobileCompare = false;
@@ -282,16 +302,18 @@ export function MobileCalendarGestures() {
       }
     };
 
-    const handleMediaChange = () => {
-      if (media.matches) activate();
+    const handleContextChange = () => {
+      if (media.matches && activeCalendarGestureView()) activate();
       else deactivate();
     };
 
-    media.addEventListener?.("change", handleMediaChange);
-    if (media.matches) activate();
+    media.addEventListener?.("change", handleContextChange);
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, handleContextChange);
+    handleContextChange();
 
     return () => {
-      media.removeEventListener?.("change", handleMediaChange);
+      media.removeEventListener?.("change", handleContextChange);
+      window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, handleContextChange);
       deactivate();
     };
   }, []);
