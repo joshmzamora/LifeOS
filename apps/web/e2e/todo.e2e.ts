@@ -1,0 +1,68 @@
+import { devices } from "@playwright/test";
+import { expect, expectTodoSaved, openDockTab, test, uniqueTitle } from "./fixtures";
+
+test.describe("To Do on iPhone", () => {
+  test("adds a task inline, completes it, and keeps it after a reload", async ({ page }) => {
+    const title = uniqueTitle("E2E groceries");
+    await page.goto("/");
+    await openDockTab(page, "To Do");
+
+    const entry = page.getByRole("textbox", { name: "Add task to Personal" });
+    await entry.fill(title);
+    await entry.press("Enter");
+
+    const row = page.locator('[data-lifeos-task-row="true"]', { hasText: title });
+    await expect(row).toBeVisible();
+    await expect(entry).toHaveValue("");
+    await expectTodoSaved(page);
+
+    // Saved to the Worker, not only to this tab: a fresh load still has it.
+    await page.reload();
+    await expect(page.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible();
+
+    await page.getByRole("button", { name: `Mark ${title} complete` }).click();
+    await expectTodoSaved(page);
+    await expect(page.locator('[data-lifeos-task-row="true"][data-lifeos-task-completed="false"]', { hasText: title })).toHaveCount(0);
+
+    await page.getByRole("button", { name: /^Completed/ }).click();
+    await expect(page.locator('[data-lifeos-task-row="true"][data-lifeos-task-completed="true"]', { hasText: title }).filter({ visible: true })).toHaveCount(1);
+  });
+
+  test("queues a task while offline and syncs it when the connection returns", async ({ page, context, browser, baseURL }) => {
+    const title = uniqueTitle("E2E offline");
+    await page.goto("/?view=todo");
+    await expectTodoSaved(page);
+
+    await context.setOffline(true);
+    const entry = page.getByRole("textbox", { name: "Add task to Personal" });
+    await entry.fill(title);
+    await entry.press("Enter");
+
+    // The task appears immediately from the local queue, before any server write.
+    await expect(page.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Retry task sync\. All changes saved/ })).toHaveCount(0);
+
+    await context.setOffline(false);
+    await page.getByRole("button", { name: /^Retry task sync/ }).click();
+    await expectTodoSaved(page);
+
+    // A second device (a fresh browser context) sees the synced task.
+    const otherDevice = await browser.newContext({ ...devices["iPhone 15"], baseURL });
+    const other = await otherDevice.newPage();
+    await other.goto("/?view=todo");
+    await expect(other.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible({ timeout: 15_000 });
+    await otherDevice.close();
+  });
+
+  test("keeps each list's unsent draft when switching lists", async ({ page }) => {
+    await page.goto("/?view=todo");
+    const personal = page.getByRole("textbox", { name: "Add task to Personal" });
+    await personal.fill("E2E draft that is not sent");
+
+    const picker = page.locator(".todo-mobile-menu");
+    await picker.getByRole("button", { name: "Completed", exact: false }).click();
+    await picker.getByRole("button", { name: "Personal", exact: true }).click();
+
+    await expect(page.getByRole("textbox", { name: "Add task to Personal" })).toHaveValue("E2E draft that is not sent");
+  });
+});

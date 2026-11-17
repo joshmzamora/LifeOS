@@ -36,4 +36,4 @@ Phone presentation = Liquid Glass (`glass.css`, phone media query only). Dock = 
 
 ## Validation
 
-Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build are available. GitHub Actions validates pull requests to `main`; Cloudflare Workers Builds deploys `main`. Only user authorizes deployment.
+Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build and the iPhone WebKit suite (`npm run test:e2e`) are available. GitHub Actions validates pull requests to `main`; Cloudflare Workers Builds deploys `main`. Only user authorizes deployment.

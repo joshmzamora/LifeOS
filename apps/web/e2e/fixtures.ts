@@ -1,0 +1,39 @@
+import { test as base, expect, type Page, type Route } from "@playwright/test";
+
+/**
+ * Shared fixtures for the iPhone end-to-end suite.
+ *
+ * The app talks to the real local Worker and Durable Objects. Only third-party campus feeds
+ * (UTD events, dining status, campus status, transit) are stubbed, so runs are deterministic
+ * and never depend on UTD's servers. Individual specs can override a route with `page.route`.
+ */
+export const test = base.extend<{ stubCampusFeeds: void }>({
+  stubCampusFeeds: [async ({ page }, use) => {
+    const unavailable = (route: Route) => route.fulfill({ status: 503, json: { error: "stubbed in e2e" } });
+    await page.route("**/api/upcoming/events**", unavailable);
+    await page.route("**/api/integrations/utd/events**", unavailable);
+    await page.route("**/api/integrations/utd/campus-status**", unavailable);
+    await page.route("**/api/integrations/utd/transit**", unavailable);
+    await page.route("**/api/integrations/utd/dining", unavailable);
+    await page.route("**/api/integrations/utd/dining?**", unavailable);
+    await page.route("**/api/integrations/utd/dining/menu**", unavailable);
+    await use();
+  }, { auto: true }],
+});
+
+export { expect };
+
+/** Unique per test run, because Josh's To Do list is one shared workspace across tests. */
+export function uniqueTitle(label: string): string {
+  return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Opens a dock destination the way a phone user does. */
+export async function openDockTab(page: Page, name: "Upcoming" | "To Do" | "Dining" | "More"): Promise<void> {
+  await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
+}
+
+/** Waits for the To Do sync indicator to report that every change reached the Worker. */
+export async function expectTodoSaved(page: Page): Promise<void> {
+  await expect(page.getByRole("button", { name: /Retry task sync\. All changes saved/ })).toBeVisible({ timeout: 15_000 });
+}

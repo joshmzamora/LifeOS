@@ -10,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## LifeOS instructions
 
-Keep the generated Next.js block above. Inherit `../../AGENTS.md`, read `../../docs/AI_HANDOFF.md` and the nearest `src/**/AGENTS.md` before edits. App CSS exists only in `src/app/lifeos.css`. No automatic deployments, no automatic CI, no push notifications.
+Keep the generated Next.js block above. Inherit `../../AGENTS.md`, read `../../docs/AI_HANDOFF.md` and the nearest `src/**/AGENTS.md` before edits. App CSS enters only through `src/app/lifeos.css`. Agents never deploy or dispatch workflows manually (Cloudflare deploys `main`; GitHub Actions validates PRs). No push notifications. iPhone end-to-end tests live in `e2e/` (`npm run test:e2e`).
