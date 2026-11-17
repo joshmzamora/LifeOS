@@ -1,0 +1,58 @@
+# Product decisions log
+
+This is a dated record of **why** LifeOS works the way it does, newest first. Current behavior lives in [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md). This file explains how the product got there, so agents don't undo a deliberate choice.
+
+When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
+
+## 2026-11-17: current-state documentation and issue-driven agents
+
+- `CURRENT_PRODUCT_CONTRACT.md` was rewritten to describe only current behavior. Older dated sections had begun to contradict each other.
+- Superseded research and contracts moved to `docs/archive/`.
+- Autonomous and scheduled agent runs now work only from GitHub issues labeled `agent-ready`, at most one open PR at a time (see `AGENT_COORDINATION.md`). Hourly self-directed sweeps had produced many small polish PRs, some of which reversed each other.
+
+## 2026-11-15: iPhone Liquid Glass
+
+The installed iPhone app adopted an iOS 26-style glass material, owned by `glass.css` and phone-only (see `LIQUID_GLASS.md`). It replaced the boxed accent-rail phone masthead, the four-tile phone title mark, flat pure-black phone pages and the untinted dock.
+
+- **To Do** became grouped glass cards with round checks, a summary line and a capsule list picker.
+- **Gym** on phones uses the training green with theme-aware text, so primary actions no longer look disabled.
+
+## 2026-11-14: daily-first phone navigation
+
+- The dock became Upcoming, To Do, Dining and More, so the daily flows are one tap away.
+- More links straight to Gym and Campus hours. The intermediate UTD shortcuts popup was removed.
+- Dining became the default UTD section, with a day-keyed, cache-first menu.
+
+## 2026-10-28: Upcoming is the default calendar screen
+
+Upcoming became the default dock destination, and My Calendar is reached through the content switch. For You shows short previews (three recommendations on phones, four on desktop) instead of metric dashboards.
+
+## 2026-10-27/28: To Do stays native
+
+For a few hours To Do used Josh's Google Doc instead of in-app entry (PR #624). That was reversed the same day (#625): tasks are edited inside class checklists in LifeOS. The Google Doc integration is retired.
+
+## 2026-10-16: clean-history cutover
+
+`main` became the canonical branch. `legacy/main` is a read-only recovery snapshot, and `clean-main` was the staging branch for the migration.
+
+## 2026-10-15: Josh's shared To Do list
+
+Josh's list is shared across all his devices through one predictable Durable Object, with no login. This was chosen for zero setup despite the unauthenticated access risk. Joel and Arav stay isolated. Older per-device Josh lists are recovered once without deleting the originals.
+
+## 2026-10-14: notifications, performance and mobile To Do
+
+- **Notifications removed:** no permission prompts, push, chore alerts or morning/evening reminders. Only cleanup hooks remain.
+- **Performance first:** cached content shows immediately and refreshes quietly. Secondary screens load on demand.
+- **Mobile To Do** uses a flat button menu, never a dropdown, with inline per-list entry and Completed as a menu choice.
+- **Floating +** appears only on Calendar and Upcoming.
+- **PWA splash:** only in installed standalone mode. It clears on readiness and fails open after seven seconds.
+
+## October 2026: Gym
+
+- Rest countdowns and rest controls were removed by request. Old rest fields stay readable.
+- Joel's Push/Pull/Legs program is a read-only published reference that other profiles copy, never a live link.
+- Gym sync conflicts are merged explicitly. Cloud writes never overwrite another device's newer version.
+
+## August 2026: planning architecture
+
+The deterministic scheduler, WorkSessions, academic course model and life-change proposals were introduced (issue #85). The server-side planning, deadline pacing and adaptive routine code remains. The Today and Plan Day screens that exposed it were retired in October. Bringing back a planning surface is an open product decision.

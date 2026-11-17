@@ -1,5 +1,7 @@
 # LifeOS Liquid Glass implementation notes
 
+> **Historical, superseded.** Kept for background only. Current behavior is in [`docs/CURRENT_PRODUCT_CONTRACT.md`](../CURRENT_PRODUCT_CONTRACT.md); phone material rules are in [`docs/LIQUID_GLASS.md`](../LIQUID_GLASS.md).
+
 This file records the design constraints for the installed mobile PWA so future changes stay aligned with Apple's Liquid Glass guidance instead of turning the whole interface into decorative blur.
 
 - Liquid Glass is a functional layer for navigation and controls, not a general content-card material.

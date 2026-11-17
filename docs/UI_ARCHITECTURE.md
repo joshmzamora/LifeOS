@@ -1,6 +1,6 @@
 # LifeOS UI architecture — current
 
-Updated 2026-10-14. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are the agent entrypoints; historical research is not an active spec.
+Updated 2026-11-17. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are the agent entrypoints; historical research is not an active spec.
 
 ## Application entry and navigation
 
@@ -26,14 +26,14 @@ Updated 2026-10-14. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are t
 
 ## CSS ownership (single entrypoint)
 
-**All application CSS enters through `apps/web/src/app/lifeos.css`.** That entrypoint imports ordered layers in `app/styles/`: foundation/shared tokens, mobile shell, desktop/theme rules, shared component families, and late product/view-specific rules. `components/lifeos-style-classes.ts` maps class strings, but is **not** a CSS module. `globals.css`, `lifeos-ui.css`, `mobile-first.css`, `shared-presentation.css`, `desktop-web.css`, `dark-theme.css` and component CSS Modules are retired. Do not recreate them or add unordered override/refinement stacks.
+**All application CSS enters through `apps/web/src/app/lifeos.css`.** That entrypoint imports ordered layers in `app/styles/`: foundation/shared tokens, mobile shell, desktop/theme rules, shared component families, late product/view-specific rules, and finally `glass.css`, the phone-only Liquid Glass material (see `docs/LIQUID_GLASS.md`). `components/lifeos-style-classes.ts` maps class strings, but is **not** a CSS module. `globals.css`, `lifeos-ui.css`, `mobile-first.css`, `shared-presentation.css`, `desktop-web.css`, `dark-theme.css` and component CSS Modules are retired. Do not recreate them or add unordered override/refinement stacks.
 
 Before editing: find all matching selectors in the canonical file and inspect later cascade rules, including iOS-specific overrides. Update one owner and validate light/dark, Safari/standalone and desktop behavior.
 
 ## Current UX invariants
 
-Mobile To Do = flat button menu, no dropdown navigation, single composer and plain checklist. UTD = Dining default, per-day cached-first menu, independent data requests. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
+Phone presentation = Liquid Glass (`glass.css`, phone media query only). Dock = Upcoming, To Do, Dining, More. Mobile To Do = flat capsule list picker (no dropdown), grouped list cards with inline per-list entry, no global quick-add. UTD = Dining default, per-day cached-first menu, independent data requests. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
 
 ## Validation
 
-Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build are available; GitHub CI is intentionally manual-only. Only user authorizes deployment.
+Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build are available. GitHub Actions validates pull requests to `main`; Cloudflare Workers Builds deploys `main`. Only user authorizes deployment.

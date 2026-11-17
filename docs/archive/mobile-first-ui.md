@@ -1,5 +1,7 @@
 # LifeOS mobile-first UI contract
 
+> **Historical, superseded.** Kept for background only. Current behavior is in [`docs/CURRENT_PRODUCT_CONTRACT.md`](../CURRENT_PRODUCT_CONTRACT.md); phone material rules are in [`docs/LIQUID_GLASS.md`](../LIQUID_GLASS.md).
+
 LifeOS is a phone-first personal operating system. Desktop can expose more density, but phone layouts must be designed as phone layouts rather than desktop views compressed to a narrow viewport.
 
 ## Mobile hierarchy

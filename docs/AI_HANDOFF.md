@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-11-15. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-11-17. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -14,23 +14,19 @@ Updated 2026-11-15. This is an orientation document, not a substitute for readin
 
 LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. The primary navigation prioritizes Upcoming, To Do, Dining, and More. My Calendar remains accessible from Upcoming; Gym, campus hours, Roommates, and Settings remain accessible from More. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace, **except the user-explicit original Josh To Do shared-list mode** which uses one predictable Cloudflare Durable Object without login. Never carry that exception over to Calendar or other profiles; do not hardcode personal information into shared UI.
 
-## Recent design decisions that must survive future edits
+## Guardrails that must survive future edits
 
-- **2026-10-14: Notifications removed.** No permission prompts, push notifications, chore alerts, or automatic morning/evening reminders. The old notification client, action, coordinator, VAPID, and delivery modules have been deleted. Only one-time browser push cleanup and a delete-only Durable Object alarm hook remain to retire older installs.
-- **2026-11-15: iPhone Liquid Glass.** The installed phone app uses an iOS 26-style glass material: ambient tinted backdrop, floating blurred dock, large plain titles, capsule controls and grouped glass cards. `app/styles/glass.css` is the single owner (phone media query only; desktop untouched); see `docs/LIQUID_GLASS.md`. Real blur is reserved for floating chrome, never scrolling cards. Do not bring back the boxed accent-rail phone masthead, the four-tile title mark on phones, or flat pure-black phone pages.
-- **2026-11-15: To Do is grouped cards.** Each list is one glass card with round checks, an open/overdue/due-today summary under the title, a capsule list picker, and a "+" entry line at the foot of the card. An empty list collapses to a single name + entry row. Data, markers, drafts and the flat (non-dropdown) picker are unchanged.
-- **2026-11-15: Gym accent.** On phones Gym's `--green` accent is the training green (lime on dark, evergreen on light) so primary actions no longer look disabled, and Gym text colors are theme-aware instead of fixed light-theme grays.
-- **2026-11-14: Daily-first navigation.** The dock opens Upcoming, To Do, and Dining in one tap; More provides direct Gym and Campus hours links. The Dining destination always selects the Dining section, even if the UTD hub is showing another section. Preserve instant touch-release, keyboard tab selection and dock swipes; do not reintroduce the intermediate UTD shortcuts menu.
-- **2026-10-14: Performance first.** Show cached content immediately and refresh quietly. Secondary workspaces load on demand. Do not block Dining on gym/campus status, force unnecessary page reloads, or add new startup waterfalls.
-- **2026-11-14: UTD Dining.** Dining is the default UTD section. Dining Hall West uses an independently requested daily menu; same-day cached dishes may remain visible up to 24 hours old while a normal 30-minute refresh is revalidated. Installed PWAs following Today advance at Dallas midnight; manual retries keep saved dishes visible on source failure. Do not show another date's dishes. Put prepared-food stations above condiments. Compact iPhone list layout.
-- **2026-10-15: Original Josh To Do restored.** Zero-setup automatic sharing of the original Josh list across devices is intentional despite its unauthenticated access risk. The Worker must migrate post-October per-device Josh tasks without deleting original copies. No pairing screen or user actions required. Joel/Arav stay independent.
-- **2026-10-14: Mobile To Do.** A flat, horizontally scrollable **button menu** for All, Personal, classes, and Completed. **No dropdown menu on mobile To Do.** One composer, simple document-like checklist, tap-to-edit, completed view as a direct menu choice. Desktop advanced actions may remain. On desktop To Do, sidebar **New task** and the `N` shortcut focus that same composer instead of opening a duplicate editor; existing per-list drafts are retained.
-- **2026-11-14: To Do focus and Track navigation.** Scroll the selected list into view. An async task save must not refocus a hidden composer after switching lists, Completed, or Track; keep each list's unsent draft. A Track request from More stays pending until the lazy To Do component mounts, then is consumed exactly once.
-- **2026-10-14: Floating +.** Only rendered for Calendar (Week and Upcoming) after navigation restoration, opens an event for the selected day. Never display that global button on To Do, UTD, Roommates, More, or Settings. Preserve the desktop sidebar action.
-- **2026-10-14: PWA startup.** A minimal LifeOS splash is limited to installed mobile/tablet standalone mode; disappears when the workspace is ready (including cached data), no artificial minimum, seven-second fail-open fallback, reduced-motion support.
-- **Long-running UI preference.** Native-feeling installed iPhone PWA, compact content-first hierarchy, readable labels, 44px hit targets, 16px text inputs, light/dark and safe-area correctness. Desktop uses sidebar, denser interactions, keyboard/hover. Avoid over-designed nested cards, generic marketing prose, or excessive whitespace.
-- **Delivery constraint.** `main` is the canonical branch after the 2026-10-16 clean-history cutover. Cloudflare Workers Builds automatically builds/deploys successful `main` pushes, while GitHub Actions validates `main` automatically. `legacy/main` is the read-only pre-cutover recovery snapshot; `clean-main` is retained only as the staging branch used for the migration. Do not manually dispatch CI or call Vercel, Cloudflare deploy, or Wrangler deploy unless explicitly requested. Confirm CI, the Cloudflare build check, and the served revision before claiming the live app is updated; never claim tests passed without actually running them.
-- **Execution constraint.** Prefer editing existing owners, avoid unrelated refactors, excessive CI runs, and chains of micro-commits. Document new durable behavior in this file and the most specific contract.
+Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
+
+- **Phone presentation** is the Liquid Glass material in `glass.css`, phone media query only (`docs/LIQUID_GLASS.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
+- **Dock:** Upcoming, To Do, Dining, More. The floating + exists only on Calendar and Upcoming.
+- **Mobile To Do:** a flat capsule list picker, never a dropdown. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
+- **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
+- **Notifications** stay removed.
+- **Josh's shared To Do** is intentionally unauthenticated. Never extend that to other data or profiles.
+- **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
+- **Delivery:** `main` is canonical. PR CI validates, and Cloudflare Workers Builds deploys `main`. Never deploy or dispatch workflows manually without a request. Never claim checks you didn't run.
+- **Scope:** edit existing owners, avoid unrelated refactors and chains of micro-commits. Autonomous runs work only from `agent-ready` issues (`docs/AGENT_COORDINATION.md`).
 
 ## Decision precedence
 

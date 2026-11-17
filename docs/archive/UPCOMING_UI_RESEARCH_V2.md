@@ -1,6 +1,6 @@
 # Upcoming UI research follow-up
 
-> **Historical research / audit, not current implementation instructions.** Use [Current product contract](./CURRENT_PRODUCT_CONTRACT.md) and [UI architecture](./UI_ARCHITECTURE.md) for today's behavior. Read this file for design rationale, not to reintroduce removed UI.
+> **Historical research / audit, not current implementation instructions.** Use [Current product contract](../CURRENT_PRODUCT_CONTRACT.md) and [UI architecture](../UI_ARCHITECTURE.md) for today's behavior. Read this file for design rationale, not to reintroduce removed UI.
 
 
 The Upcoming experience is intentionally decision-first rather than a seven-day grid with every campus event competing for equal attention.

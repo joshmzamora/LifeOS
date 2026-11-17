@@ -1,5 +1,7 @@
 # Upcoming product contract
 
+> **Historical, superseded.** Kept for background only. Current behavior is in [`docs/CURRENT_PRODUCT_CONTRACT.md`](../CURRENT_PRODUCT_CONTRACT.md); phone material rules are in [`docs/LIQUID_GLASS.md`](../LIQUID_GLASS.md).
+
 Upcoming is a discovery surface, not a commitment surface.
 
 ## Views
