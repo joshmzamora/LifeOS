@@ -38,6 +38,13 @@ function renderSettings(routines: Routine[]): string {
 }
 
 describe("routine management UI", () => {
+  it("marks exactly one settings section as current for the sticky section nav", () => {
+    const html = renderSettings([routine()]);
+    expect(html.match(/aria-current="location"/g)).toHaveLength(1);
+    expect(html).toMatch(/href="#todo-settings" aria-current="location"/);
+    expect(html).toContain("1 saved");
+  });
+
   it("offers routine creation from an empty settings state without removed recovery or coordinator setup", () => {
     const html = renderSettings([]);
     expect(html).toContain("Routines");

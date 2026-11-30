@@ -1850,8 +1850,6 @@ body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="tr
   html[data-lifeos-standalone="true"] .chore-board_board .chore-board_rowControls select { min-height: 44px; max-width: 65%; font-size: 16px; }
 }
 
-.chore-board_mobileFilter { display: none; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 14px; }
-.chore-board_mobileFilter select { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font: inherit; font-size: 16px; }
 .chore-board_composerOptions { grid-column: 1 / -1; }
 .chore-board_composerOptions summary { min-height: 44px; display: list-item; padding: 12px 0; cursor: pointer; color: var(--ink-soft); font-size: 14px; }
 .chore-board_composerOptions > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

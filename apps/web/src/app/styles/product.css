@@ -78,10 +78,8 @@
   scroll-margin-top: 24px;
 }
 
-.settings-workspace_view:has(#todo-settings:target) .settings-workspace_sectionNav a[href="#todo-settings"],
-.settings-workspace_view:has(#appearance-settings:target) .settings-workspace_sectionNav a[href="#appearance-settings"],
-.settings-workspace_view:has(#routine-settings:target) .settings-workspace_sectionNav a[href="#routine-settings"],
-.settings-workspace_view:has(#calendar-settings:target) .settings-workspace_sectionNav a[href="#calendar-settings"] {
+/* settings-view.tsx marks the section being read with aria-current="location". */
+.settings-workspace_sectionNav a[aria-current="location"] {
   background: var(--lifeos-segment-selected);
   color: var(--ink);
   font-weight: 700;

@@ -2824,7 +2824,7 @@ html[data-lifeos-desktop-web="true"] .add-sheet textarea {
   }
   html[data-lifeos-desktop-web="true"] body .app-shell .workspace :is(
     .settings-workspace_sectionNav a[data-active="true"],
-    .settings-workspace_sectionNav a[aria-current="page"],
+    .settings-workspace_sectionNav a[aria-current="location"],
     [data-roommates-view="true"] [role="tablist"] button[aria-selected="true"]
   ) {
     color: var(--lifeos-accent-more) !important;

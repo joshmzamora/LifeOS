@@ -2099,8 +2099,6 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   .unified-campus-view .tracker-filters { flex-wrap: wrap; overflow: visible; }
   .unified-campus-view .tracker-filters button { min-height: 44px; font-size: 13px; }
 
-  html body .workspace [data-roommates-view="true"] nav[aria-label="Filter chores by roommate"] { display: none !important; }
-  html body .workspace [data-roommates-view="true"] [class*="mobileFilter"] { display: flex !important; }
   html body .workspace [data-roommates-view="true"] [class*="topline"] > div { display: none; }
   html body .workspace [data-roommates-view="true"] [class*="composer"] { grid-template-columns: minmax(0, 1fr) auto !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
   html body .workspace [data-roommates-view="true"] [class*="composer"] > input { grid-column: 1 !important; }

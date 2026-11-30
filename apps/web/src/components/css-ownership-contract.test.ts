@@ -58,11 +58,11 @@ describe("LifeOS stylesheet ownership contract", () => {
       "@media (prefers-reduced-transparency: reduce) {",
     ]);
     expect(glass).not.toContain("data-lifeos-desktop-web");
-    // Real blur is reserved for floating chrome; scrolling cards use fills only.
+    // Real blur is reserved for floating chrome (dock, toasts, sticky nav); scrolling cards use fills only.
     const blurred = [...glass.matchAll(/^ {2}([^{}\r\n]+) \{[^}]*backdrop-filter:/gm)].map((match) => match[1].trim());
     expect(blurred.length).toBeGreaterThan(0);
     for (const selector of blurred) {
-      expect(selector).toMatch(/mobile-nav-wrap|mobile-quick-add|simple-todo-view_message|gym-surface_bottomTabs|gym-session-action-dock/);
+      expect(selector).toMatch(/mobile-nav-wrap|mobile-quick-add|simple-todo-view_message|gym-surface_bottomTabs|gym-session-action-dock|settings-workspace_sectionNav/);
     }
     // The toolchain adds the -webkit- prefix; a hand-written pair gets collapsed to the prefixed one.
     expect(glass).not.toContain("-webkit-backdrop-filter");
