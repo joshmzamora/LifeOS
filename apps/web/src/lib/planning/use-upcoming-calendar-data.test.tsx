@@ -286,9 +286,46 @@ describe("Upcoming discovery request safety", () => {
     await act(async () => { void snapshot.load(true); await Promise.resolve(); });
     expect(eventId()).toBe("cached-full");
     expect(snapshot.refreshing).toBe(true);
+    expect(vi.mocked(fetchClientViewSnapshot).mock.calls.map(([key]) => key)).toEqual(["full"]);
 
     await act(async () => { pending.resolve(feed("updated-full")); await Promise.resolve(); });
     expect(eventId()).toBe("updated-full");
+  });
+
+  it("does not re-read the full cache on unrelated renders or fetch a preview after full results", async () => {
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue(feed("full") as never);
+    await mount();
+    const initialReads = vi.mocked(readClientViewSnapshot).mock.calls.length;
+    await act(async () => { await snapshot.load(true); });
+    expect(vi.mocked(fetchClientViewSnapshot).mock.calls.map(([key]) => key)).toEqual(["preview", "full"]);
+    await act(async () => { await snapshot.load(true); });
+    expect(vi.mocked(fetchClientViewSnapshot).mock.calls.map(([key]) => key)).toEqual(["preview", "full", "full"]);
+    expect(vi.mocked(readClientViewSnapshot).mock.calls.length).toBe(initialReads);
+  });
+
+  it("aborts obsolete availability requests when changing weeks", async () => {
+    const candidate = {
+      ...feed("abort").events[0],
+      start: "2026-10-29T15:00:00.000Z",
+      end: "2026-10-29T16:00:00.000Z",
+    };
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ events: [candidate] } as never);
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url, options?: RequestInit) => {
+      if (url === "/api/calendar/availability") {
+        if (options?.signal) signals.push(options.signal);
+        return new Promise<Response>(() => undefined);
+      }
+      return { ok: true, json: async () => ({ events: [] }) };
+    }));
+    await mount();
+    await act(async () => { await snapshot.load(true); });
+    expect(signals.length).toBe(1);
+    expect(signals[0].aborted).toBe(false);
+    await act(async () => {
+      root.render(createElement(Harness, { currentAnchor: new Date(2026, 10, 5, 12) }));
+    });
+    expect(signals[0].aborted).toBe(true);
   });
 
   it("loads the full feed even if the preview and optional AI request fail", async () => {
