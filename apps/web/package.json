@@ -15,13 +15,15 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:perf": "playwright test -c playwright.perf.config.ts"
   },
   "dependencies": {
     "@lifeos/commands": "*",
     "@lifeos/core": "*",
     "@lifeos/scheduler": "*",
     "@opennextjs/cloudflare": "1.20.2",
+    "@tanstack/react-virtual": "^3.14.30",
     "idb": "8.0.3",
     "lucide-react": "1.30.0",
     "next": "16.3.0",

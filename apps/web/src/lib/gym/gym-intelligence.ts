@@ -38,14 +38,14 @@ function timestamp(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function sortedHistory(history: GymWorkoutLog[]): GymWorkoutLog[] {
-  return [...history].sort((a, b) => timestamp(b.endedAt) - timestamp(a.endedAt));
-}
-
-function routineDurationEstimate(routine: GymRoutine, history: GymWorkoutLog[]): number {
-  const durations = sortedHistory(history)
-    .filter((workout) => workout.routineId === routine.id)
-    .slice(0, 5)
+function routineDurationEstimate(routine: GymRoutine, sortedHistory: GymWorkoutLog[]): number {
+  const recent: GymWorkoutLog[] = [];
+  for (const workout of sortedHistory) {
+    if (workout.routineId !== routine.id) continue;
+    recent.push(workout);
+    if (recent.length === 5) break;
+  }
+  const durations = recent
     .map((workout) => workoutDurationMinutes(workout))
     .filter((minutes) => minutes >= 15 && minutes <= 180)
     .sort((a, b) => a - b);
@@ -53,9 +53,9 @@ function routineDurationEstimate(routine: GymRoutine, history: GymWorkoutLog[]):
   return Math.min(90, Math.max(40, 20 + routine.exerciseIds.length * 7));
 }
 
-function nextRoutine(state: GymState): GymRoutine | undefined {
+function nextRoutine(state: GymState, history: GymWorkoutLog[]): GymRoutine | undefined {
   if (state.routines.length === 0) return undefined;
-  const latest = sortedHistory(state.history).find((workout) => workout.routineId);
+  const latest = history.find((workout) => workout.routineId);
   if (!latest?.routineId) return state.routines[0];
   const index = state.routines.findIndex((routine) => routine.id === latest.routineId);
   return index < 0 ? state.routines[0] : state.routines[(index + 1) % state.routines.length];
@@ -66,9 +66,14 @@ export function recommendNextGymRoutine(
   now = new Date(),
   minimumRecoveryHours = 20,
 ): GymRoutineRecommendation | null {
-  const routine = nextRoutine(state);
+  if (!state.routines.length) return null;
+  // Parse each timestamp once, sort once, and share the ordered history
+  // between rotation, recovery and duration estimation.
+  const history = state.history.map(workout => ({ workout, time: timestamp(workout.endedAt) }))
+    .sort((a, b) => b.time - a.time).map(entry => entry.workout);
+  const routine = nextRoutine(state, history);
   if (!routine) return null;
-  const latest = sortedHistory(state.history)[0];
+  const latest = history[0];
   const hours = latest
     ? Math.max(0, (now.getTime() - timestamp(latest.endedAt)) / 3_600_000)
     : Number.POSITIVE_INFINITY;
@@ -76,7 +81,7 @@ export function recommendNextGymRoutine(
   return {
     routineId: routine.id,
     routineName: routine.name,
-    estimatedMinutes: routineDurationEstimate(routine, state.history),
+    estimatedMinutes: routineDurationEstimate(routine, history),
     ready,
     recoveryHours: Number.isFinite(hours) ? Math.round(hours * 10) / 10 : Number.POSITIVE_INFINITY,
     reason: ready
@@ -91,10 +96,16 @@ function workingSets(exercise: GymWorkoutExercise) {
   return exercise.sets.filter((set) => set.completed && set.type !== "warmup" && (set.reps ?? 0) > 0);
 }
 
-function recentExerciseLogs(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise[] {
-  return sortedHistory(history)
-    .map((workout) => workout.exercises.find((exercise) => exercise.exerciseId === exerciseId))
-    .filter((exercise): exercise is GymWorkoutExercise => Boolean(exercise));
+function latestExerciseLog(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise | undefined {
+  let latest: GymWorkoutExercise | undefined;
+  let latestTime = -Infinity;
+  for (const workout of history) {
+    const time = timestamp(workout.endedAt);
+    if (time <= latestTime) continue;
+    const exercise = workout.exercises.find(item => item.exerciseId === exerciseId);
+    if (exercise) { latest = exercise; latestTime = time; }
+  }
+  return latest;
 }
 
 export function suggestExerciseProgression(
@@ -103,7 +114,7 @@ export function suggestExerciseProgression(
   unit: GymUnit,
   targetRepCeiling = 10,
 ): ExerciseProgressionSuggestion | null {
-  const [latest] = recentExerciseLogs(history, exerciseId);
+  const latest = latestExerciseLog(history, exerciseId);
   if (!latest) return null;
   const sets = workingSets(latest);
   if (sets.length === 0) return null;

@@ -41,6 +41,8 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 
 Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. CI runs the suite on every PR after the Worker build (`E2E_SKIP_BUILD=1` reuses that build) and uploads the Playwright report on failure.
 
+`npm run test:perf` (in `apps/web`, config `playwright.perf.config.ts`, specs `e2e/*.perf.ts`) is opt-in profiling and never runs in CI. It seeds thousands of tasks and workouts, checks that virtualized To Do and Gym History stay bounded, and logs launch, navigation and scroll timings. Compare numbers only between runs on the same machine.
+
 Prefer an end-to-end test over a new source-shape "contract" test (asserting CSS strings or markup) when the behavior can be exercised in a browser. Contract tests break on every redesign without proving the app works; retire one when an e2e test covers the same behavior. WebKit emulation still does not prove installed-PWA standalone behavior, safe areas or the real keyboard; report those as unverified unless checked on a device.
 
 `npm run dev:ui` uses Next dev without full Cloudflare API behavior. `npm run dev` builds the Worker and uses Wrangler's local state. Do not confuse UI-only render success with Cloudflare persistence correctness.

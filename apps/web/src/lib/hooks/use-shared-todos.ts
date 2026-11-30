@@ -7,7 +7,7 @@
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 import type { Task } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseTodoOperation, projectTodo, type TodoOperation, type TodoSnapshot } from "@/lib/storage/shared-todos";
+import { parseTodoOperation, projectTodo, sameTodoTaskList, shareTodoTaskReferences, type TodoOperation, type TodoSnapshot } from "@/lib/storage/shared-todos";
 import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -61,7 +61,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [status, setStatus] = useState("Connecting…");
   const channel = useRef<BroadcastChannel | null>(null);
-  const rendered = useRef("");
+  const renderedTasks = useRef<Task[]>([]);
   const cacheScopeKey = "lifeos.shared-todo-cache-scope.v1";
   const live = useRef(false);
   const redraw = useCallback(() => {
@@ -71,10 +71,10 @@ export function useSharedTodos(legacyTasks: Task[]) {
       (list, op) => projectTodo(list, op, new Date(op.queuedAt ?? 0).toISOString()),
       base.current.tasks,
     );
-    const signature = JSON.stringify(next);
-    if (signature !== rendered.current) {
-      rendered.current = signature;
-      setTasks(next);
+    const shared = shareTodoTaskReferences(renderedTasks.current, next);
+    if (shared !== renderedTasks.current) {
+      renderedTasks.current = shared;
+      setTasks(shared);
     }
   }, [getStorage]);
 
@@ -102,7 +102,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
         const snapshot = await response.json() as TodoSnapshot;
         if (!Array.isArray(snapshot.tasks) || !Number.isSafeInteger(snapshot.revision)) throw new Error("Invalid sync response.");
         if (snapshot.revision >= base.current.revision) {
-          const changed = JSON.stringify(base.current.tasks) !== JSON.stringify(snapshot.tasks);
+          const changed = !sameTodoTaskList(base.current.tasks, snapshot.tasks);
           base.current = snapshot;
           if (changed) window.dispatchEvent(new Event("lifeos:tasks-synced"));
         }
@@ -143,7 +143,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const scope = getScope();
     const stopLive = connectSharedTodos(snapshot => {
       if (snapshot.revision < base.current.revision) return;
-      const changed = JSON.stringify(base.current.tasks) !== JSON.stringify(snapshot.tasks);
+      const changed = !sameTodoTaskList(base.current.tasks, snapshot.tasks);
       base.current = snapshot;
       if (changed) window.dispatchEvent(new Event("lifeos:tasks-synced"));
       try {
@@ -206,17 +206,23 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const storage = getStorage();
     const migrationFrame = requestAnimationFrame(() => {
       // Insert-only server imports are safe to repeat across devices, and respect tombstones.
+      let queued = false;
       for (const task of legacyTasks) {
       try {
         if (hasTodoImportMarker(storage, task.id)) continue;
         const op = parseTodoOperation({ id: `import:${task.id}`, taskId: task.id, kind: "import", patch: task, queuedAt: nextQueuedAt() });
         if (!op) continue;
         queueTodoOperation(storage, op);
+        queued = true;
         markTodoImported(storage, task.id);
       } catch { setStatus("Could not save migration locally. Free browser storage and retry."); }
     }
+    // A calendar refresh can return a new array containing only already-imported
+    // tasks. It must not cause an otherwise redundant To Do GET and redraw.
+    if (queued) {
       redraw();
       void sync();
+    }
     });
     return () => cancelAnimationFrame(migrationFrame);
   }, [getStorage, legacyTasks, redraw, sync]);

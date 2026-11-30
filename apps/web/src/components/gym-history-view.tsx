@@ -1,7 +1,8 @@
 "use client";
 
 import { ChevronDown, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
   completedSetCount,
   formatGymDate,
@@ -9,10 +10,15 @@ import {
   workoutDurationMinutes,
   workoutVolume,
   type GymState,
+  type GymUnit,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { useLocalDay } from "@/lib/dates/use-local-day";
+
+const VIRTUAL_INITIAL_RECT = { width: 420, height: 640 };
+const estimateGymHistoryRowSize = () => 78;
 
 interface GymHistoryViewProps {
   state: GymState;
@@ -29,6 +35,37 @@ interface GymHistoryViewProps {
   onUndoFinish(): void;
 }
 
+// History edits are local to one expanded workout. Keep summaries for every
+// other workout out of that input's render path.
+const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expanded, onExpandedHistoryId, onEdit, currentYear }: {
+  workout: GymWorkoutLog;
+  unit: GymUnit;
+  expanded: boolean;
+  onExpandedHistoryId(id: string | null): void;
+  onEdit(workout: GymWorkoutLog): void;
+  currentYear: number;
+}) {
+  const date = formatGymDate(workout.endedAt, currentYear);
+  return <div className="gym-history-card-top">
+    <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
+      <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
+      <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
+    </button>
+    <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${date}`}
+      onClick={() => onEdit(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
+  </div>;
+});
+
+function workoutMatchesSearch(workout: GymWorkoutLog, terms: readonly string[], currentYear: number): boolean {
+  if (terms.length === 0) return true;
+  const text = [
+    workout.name, workout.notes, workout.startedAt, workout.endedAt,
+    formatGymDate(workout.endedAt, currentYear),
+    ...workout.exercises.flatMap(exercise => [exercise.name, exercise.notes]),
+  ].join(" ").toLocaleLowerCase();
+  return terms.every(term => text.includes(term));
+}
+
 export function GymHistoryView({
   state,
   expandedHistoryId,
@@ -43,7 +80,149 @@ export function GymHistoryView({
   finishedWorkoutId,
   onUndoFinish,
 }: GymHistoryViewProps) {
+  const currentYear = Number(useLocalDay().slice(0, 4));
+  const [searchQuery, setSearchQuery] = useState("");
   const [editing, setEditing] = useState<GymWorkoutLog | null>(null);
+  const searchTerms = useMemo(() => searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [searchQuery]);
+  // Match the full history once per query; the result is shared by the count
+  // and visible records so large archives do not repeatedly format dates.
+  const matchingWorkoutIds = useMemo(() => searchTerms.length === 0 ? null : new Set(state.history
+    .filter(workout => workoutMatchesSearch(workout, searchTerms, currentYear))
+    .map(workout => workout.id)), [currentYear, searchTerms, state.history]);
+  const matchCount = matchingWorkoutIds?.size ?? state.history.length;
+  // An in-progress edit remains in the rendered results until it is saved or
+  // cancelled, even if the user searches for a different workout.
+  const visibleHistory = useMemo(() => matchingWorkoutIds === null ? state.history
+    : state.history.filter(workout => matchingWorkoutIds.has(workout.id) || editing?.id === workout.id),
+  [editing?.id, matchingWorkoutIds, state.history]);
+  const historyListRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef(visibleHistory);
+  historyRef.current = visibleHistory;
+  const previousWorkoutIds = useRef<string[]>([]);
+  const previousColumns = useRef(1);
+  const previousScrollMargin = useRef(0);
+  const marginInitialized = useRef(false);
+  const scrollAnchor = useRef<{ id: string; index: number; offset: number } | null>(null);
+  const previousQuery = useRef(searchQuery);
+  const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  const scrollMarginRef = useRef(scrollMargin);
+  scrollMarginRef.current = scrollMargin;
+  const [lanes, setLanes] = useState(1);
+  const [focusedHistoryId, setFocusedHistoryId] = useState<string | null>(null);
+  const [keyboardTarget, setKeyboardTarget] = useState<{ id: string; reverse: boolean } | null>(null);
+  // A virtual row contains one card on phones/tablets or two side-by-side
+  // cards on desktop. Measuring their wrapper preserves chronological order.
+  const columns = lanes;
+  const rowCount = Math.ceil(visibleHistory.length / columns);
+  const pinnedIndexes = useMemo(() => [...new Set([expandedHistoryId, editing?.id, focusedHistoryId, keyboardTarget?.id]
+    .filter((id): id is string => Boolean(id))
+    .map(id => visibleHistory.findIndex(workout => workout.id === id))
+    .filter(index => index >= 0)
+    .map(index => Math.floor(index / columns)))],
+    [columns, editing?.id, expandedHistoryId, focusedHistoryId, keyboardTarget, visibleHistory]);
+  const rangeExtractor = useCallback((range: Parameters<typeof defaultRangeExtractor>[0]) =>
+    [...new Set([...defaultRangeExtractor(range), ...pinnedIndexes])].sort((a, b) => a - b), [pinnedIndexes]);
+  // Stable option callbacks retain TanStack's measured-size/position cache
+  // through focus and inline editor updates; item-order changes still rekey it.
+  const getScrollElement = useCallback(() => scrollElement, [scrollElement]);
+  const getItemKey = useCallback((index: number) => visibleHistory[index * columns]?.id ?? index,
+    [columns, visibleHistory]);
+  // TanStack Virtual owns mutable measurement/scroll state and must not be React-Compiler memoized.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const historyVirtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement,
+    initialRect: VIRTUAL_INITIAL_RECT,
+    estimateSize: estimateGymHistoryRowSize,
+    overscan: 8,
+    gap: columns === 2 ? 12 : 9,
+    scrollMargin,
+    getItemKey,
+    rangeExtractor,
+    directDomUpdates: true,
+    directDomUpdatesMode: "transform",
+  });
+  const setHistoryListRef = useCallback((node: HTMLDivElement | null) => {
+    historyListRef.current = node;
+    if (scrollElement) historyVirtualizer.containerRef(node);
+  }, [historyVirtualizer, scrollElement]);
+  useLayoutEffect(() => {
+    const element = historyListRef.current;
+    if (!element) return;
+    const scroller = element.closest<HTMLElement>(".gym-surface_mainScroll");
+    if (!scroller) return;
+    if (scroller !== scrollElement) setScrollElement(scroller);
+    const update = () => setScrollMargin(element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop);
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    let previous = element.previousElementSibling as HTMLElement | null;
+    while (previous) {
+      observer?.observe(previous);
+      previous = previous.previousElementSibling as HTMLElement | null;
+    }
+    window.addEventListener("resize", update, { passive: true });
+    return () => { observer?.disconnect(); window.removeEventListener("resize", update); };
+  }, [deletedWorkout, expandedHistoryId, finishedWorkoutId, scrollElement, searchTerms.length, visibleHistory.length]);
+  useLayoutEffect(() => {
+    if (!scrollElement) return;
+    const captureAnchor = () => {
+      const viewportStart = scrollElement.scrollTop;
+      const viewportEnd = viewportStart + scrollElement.clientHeight;
+      const listStart = scrollMarginRef.current;
+      const listEnd = listStart + historyVirtualizer.getTotalSize();
+      // Read the measurement for the viewport position directly. Virtual rows
+      // may update after this scroll listener, especially in WebKit.
+      const firstVisible = viewportEnd > listStart && viewportStart < listEnd
+        ? historyVirtualizer.getVirtualItemForOffset(Math.max(viewportStart, listStart))
+        : null;
+      const workout = firstVisible ? historyRef.current[firstVisible.index * columns] : undefined;
+      if (firstVisible && workout) scrollAnchor.current = {
+        id: workout.id,
+        index: firstVisible.index,
+        offset: scrollElement.scrollTop - firstVisible.start,
+      };
+      else scrollAnchor.current = null;
+    };
+    scrollElement.addEventListener("scroll", captureAnchor, { passive: true });
+    captureAnchor();
+    return () => scrollElement.removeEventListener("scroll", captureAnchor);
+  }, [columns, historyVirtualizer, scrollElement]);
+  useLayoutEffect(() => {
+    const previous = previousWorkoutIds.current;
+    const queryChanged = previousQuery.current !== searchQuery;
+    const orderChanged = previous.length !== visibleHistory.length || visibleHistory.some((workout, index) => workout.id !== previous[index]);
+    const columnsChanged = previousColumns.current !== columns;
+    const marginChanged = previousScrollMargin.current !== scrollMargin;
+    const marginWasInitialized = marginInitialized.current;
+    if (scrollElement) marginInitialized.current = true;
+    if (queryChanged) scrollAnchor.current = null;
+    if (!queryChanged && marginWasInitialized && previous.length && marginChanged && !orderChanged && !columnsChanged && scrollElement && scrollElement.scrollTop > 0) {
+      scrollElement.scrollTop += scrollMargin - previousScrollMargin.current;
+    }
+    if (!queryChanged && previous.length && (scrollElement?.scrollTop ?? 0) > 0 && (orderChanged || columnsChanged) && scrollAnchor.current) {
+      const anchor = scrollAnchor.current;
+      const index = visibleHistory.findIndex(workout => workout.id === anchor.id);
+      const targetIndex = index >= 0 ? Math.floor(index / columns) : Math.min(anchor.index, rowCount - 1);
+      const offset = targetIndex >= 0 ? historyVirtualizer.getOffsetForIndex(targetIndex, "start")?.[0] : undefined;
+      if (offset !== undefined) historyVirtualizer.scrollToOffset(Math.max(0, offset + anchor.offset));
+    }
+    previousColumns.current = columns;
+    previousScrollMargin.current = scrollMargin;
+    previousQuery.current = searchQuery;
+    previousWorkoutIds.current = visibleHistory.map(workout => workout.id);
+  }, [columns, historyVirtualizer, rowCount, scrollElement, scrollMargin, searchQuery, visibleHistory]);
+  useLayoutEffect(() => {
+    const media = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 900px)") : null;
+    const update = () => setLanes(media?.matches ? 2 : 1);
+    update();
+    media?.addEventListener?.("change", update);
+    return () => media?.removeEventListener?.("change", update);
+  }, []);
+  const shouldVirtualize = Boolean(scrollElement) || rowCount > 80;
+  const virtualItems = shouldVirtualize
+    ? historyVirtualizer.getVirtualItems()
+    : Array.from({ length: rowCount }, (_, index) => ({ index, start: 0 }));
   const [editError, setEditError] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   // Keep partial values such as "2." on screen while a phone keyboard is open.
@@ -104,38 +283,90 @@ export function GymHistoryView({
     } : null);
   };
 
-  const beginEditing = (workout: GymWorkoutLog) => {
+  const beginEditing = useCallback((workout: GymWorkoutLog) => {
     setEditError(null);
     setNumberDrafts({});
     setEditing({ ...workout, exercises: workout.exercises.map((exercise) => ({
       ...exercise, sets: exercise.sets.map((set) => ({ ...set, cardio: set.cardio ? { ...set.cardio } : undefined })),
     })) });
     onExpandedHistoryId(workout.id);
-  };
+  }, [onExpandedHistoryId]);
+
+  useLayoutEffect(() => {
+    if (!keyboardTarget) return;
+    const card = [...(historyListRef.current?.querySelectorAll<HTMLElement>("[data-workout-id]") ?? [])]
+      .find(element => element.dataset.workoutId === keyboardTarget.id);
+    if (!card) return;
+    const controls = [...card.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])')];
+    const target = keyboardTarget.reverse ? controls.at(-1) : controls[0];
+    target?.focus();
+    if (document.activeElement === target) requestAnimationFrame(() => setKeyboardTarget(null));
+  }, [keyboardTarget, virtualItems]);
 
   return (
     <div className={styles.screen}>
       <div className="gym-history-heading"><h2>Past workouts</h2><span>{state.history.length} sessions</span></div>
+      <div role="search" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <input className="lifeos-field" type="search" aria-label="Search workout history"
+          placeholder="Search workouts and exercises" value={searchQuery}
+          onChange={event => setSearchQuery(event.target.value)}
+          style={{ minWidth: 0, flex: "1 1 auto", minHeight: 44, fontSize: 16 }} />
+        {searchQuery && <button type="button" className="lifeos-action" style={{ minHeight: 44 }}
+          onClick={() => setSearchQuery("")}>Clear</button>}
+        {searchTerms.length > 0 && <span role="status" style={{ color: "var(--ink-soft)", fontSize: 12, whiteSpace: "nowrap" }}>
+          {matchCount} found
+        </span>}
+      </div>
       {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts in this workspace yet</strong></div>}
+      {searchTerms.length > 0 && matchCount === 0 && !editing && <p role="status" style={{ margin: 0, color: "var(--ink-soft)", fontSize: 14 }}>No workouts match this search.</p>}
       {deletedWorkout && (
         <div className="gym-undo-finish" role="status"><span>Workout deleted</span><button type="button" onClick={onRestoreDeleted}>Undo delete</button></div>
       )}
-      {state.history.some((workout) => workout.id === finishedWorkoutId) && (
+      {finishedWorkoutId !== null && state.history.some((workout) => workout.id === finishedWorkoutId) && (
         <div className="gym-undo-finish" role="status"><span>Workout saved</span><button type="button" onClick={onUndoFinish}>Undo finish</button></div>
       )}
-      <div className={styles.historyList}>
-        {state.history.map((workout) => {
-          const expanded = expandedHistoryId === workout.id;
+      <div ref={setHistoryListRef} className={styles.historyList} role="list" aria-label="Workout history" onFocusCapture={event => {
+        const card = (event.target as HTMLElement).closest<HTMLElement>("[data-workout-id]");
+        if (card?.dataset.workoutId) setFocusedHistoryId(card.dataset.workoutId);
+      }} onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedHistoryId(null);
+      }} onKeyDown={event => {
+        if (event.key !== "Tab") return;
+        const card = (event.target as HTMLElement).closest<HTMLElement>("[data-history-index]");
+        if (!card) return;
+        const controls = [...card.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])')];
+        const boundary = event.shiftKey ? controls[0] === event.target : controls.at(-1) === event.target;
+        if (!boundary) return;
+        const nextIndex = Number(card.dataset.historyIndex) + (event.shiftKey ? -1 : 1);
+        if (nextIndex < 0 || nextIndex >= visibleHistory.length) return;
+        event.preventDefault();
+        const mountedCard = historyListRef.current?.querySelector<HTMLElement>(`[data-history-index="${nextIndex}"]`);
+        if (mountedCard) {
+          const nextControls = [...mountedCard.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])')];
+          const next = event.shiftKey ? nextControls.at(-1) : nextControls[0];
+          next?.focus();
+          if (document.activeElement === next) {
+            setKeyboardTarget(current => current === null ? current : null);
+            return;
+          }
+        }
+        setKeyboardTarget({ id: visibleHistory[nextIndex].id, reverse: event.shiftKey });
+        historyVirtualizer.scrollToIndex(Math.floor(nextIndex / columns), { align: "auto" });
+      }} style={shouldVirtualize ? { position: "relative", display: "block", height: historyVirtualizer.getTotalSize() } : undefined}>
+        {virtualItems.map((virtualItem) => {
           return (
-            <article className={styles.historyCard} key={workout.id}>
-              <div className="gym-history-card-top">
-                <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
-                  <span><small>{formatGymDate(workout.endedAt)}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {state.unit}</em></span>
-                  <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
-                </button>
-                <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${formatGymDate(workout.endedAt)}`}
-                  onClick={() => beginEditing(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
-              </div>
+            <div key={visibleHistory[virtualItem.index * columns]?.id ?? virtualItem.index}
+              ref={shouldVirtualize ? historyVirtualizer.measureElement : undefined}
+              data-index={virtualItem.index}
+              style={shouldVirtualize ? { position: "absolute", top: 0, left: 0, width: "100%",
+                display: "grid", gridTemplateColumns: columns === 2 ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 12 }
+                : { display: "grid", gridTemplateColumns: columns === 2 ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 12 }}>
+              {visibleHistory.slice(virtualItem.index * columns, (virtualItem.index + 1) * columns).map((workout, cardIndex) => {
+                const historyIndex = virtualItem.index * columns + cardIndex;
+                const expanded = expandedHistoryId === workout.id;
+                return <article role="listitem" aria-setsize={visibleHistory.length} aria-posinset={historyIndex + 1}
+                  data-history-index={historyIndex} data-workout-id={workout.id} className={styles.historyCard} key={workout.id}>
+              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} currentYear={currentYear} />
               {expanded && (
                 <div className={styles.historyDetails}>
                   {editing?.id === workout.id ? (
@@ -237,7 +468,9 @@ export function GymHistoryView({
                   )}
                 </div>
               )}
-            </article>
+                </article>;
+              })}
+            </div>
           );
         })}
       </div>

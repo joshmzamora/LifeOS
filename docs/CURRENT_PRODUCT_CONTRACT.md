@@ -140,6 +140,11 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
   - Short phone landscape uses the same picker and targets as portrait.
 - **Desktop:** a document-like checklist grouped by Personal and each class or list. Section counts sit beside the list name. Sidebar New task and `N` focus the selected list's inline entry instead of opening a second editor. The completed disclosure and advanced toolbar are desktop-only.
 
+### Search
+
+- One search field above the lists searches task titles, notes and due dates across the current view, including rows not yet rendered. It shows `N found` or `No matches`, and Clear resets it. A task being edited stays visible while the search changes.
+- Long lists are virtualized: only rows near the viewport are mounted, so search, not in-page find, is how to reach a task far down a long list.
+
 ### Entry
 
 - Each list has its own inline entry line. Enter saves. Shift+Enter allows multiline paste, which creates one task per line.

@@ -295,6 +295,12 @@ body .workspace .simple-todo-view_view {
 }
 .simple-todo-view_addRow button:not(:disabled), .simple-todo-view_docToolbar button[data-active="true"] { color: var(--ink); }
 .simple-todo-view_addRow button:disabled { opacity: .5; cursor: default; }
+/* Full-data task search: virtualized lists only mount nearby rows, so in-page find can't reach them. */
+.simple-todo-view_search { display: flex; align-items: center; gap: 8px; margin-block: 6px 10px; }
+.simple-todo-view_search > input { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: 16px; }
+.simple-todo-view_search > input::-webkit-search-cancel-button { display: none; }
+.simple-todo-view_search > button { min-height: 44px; }
+.simple-todo-view_searchCount { flex: 0 0 auto; color: var(--ink-soft); font-size: 12px; }
 .simple-todo-view_docToolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .simple-todo-view_listTools { display: flex; align-items: center; gap: 4px; }
 .simple-todo-view_moreActions { position: relative; }

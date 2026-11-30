@@ -10,6 +10,44 @@ export type TodoOperation = {
   patch: TodoTaskPatch;
 };
 
+/** Compare all persisted data, including nested audit/source metadata and
+ * future fields. Object key order is not part of the task's data. */
+function samePersistedValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right)
+      && left.length === right.length
+      && left.every((value, index) => samePersistedValue(value, right[index]));
+  }
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord);
+  if (leftKeys.length !== Object.keys(rightRecord).length) return false;
+  return leftKeys.every(key => Object.prototype.hasOwnProperty.call(rightRecord, key)
+    && samePersistedValue(leftRecord[key], rightRecord[key]));
+}
+
+export function sameTodoTaskList(previous: Task[], incoming: Task[]): boolean {
+  return previous === incoming || (previous.length === incoming.length
+    && previous.every((task, index) => samePersistedValue(task, incoming[index])));
+}
+
+/** Preserve unchanged rows and the array itself across equivalent snapshots.
+ * Incoming order, additions and deletions win, even with equal timestamps. */
+export function shareTodoTaskReferences(previous: Task[], incoming: Task[]): Task[] {
+  if (sameTodoTaskList(previous, incoming)) return previous;
+  const byId = new Map(previous.map(task => [task.id, task]));
+  let unchangedOrder = previous.length === incoming.length;
+  const shared = incoming.map((task, index) => {
+    const old = byId.get(task.id);
+    const row = old && samePersistedValue(old, task) ? old : task;
+    if (unchangedOrder && previous[index] !== row) unchangedOrder = false;
+    return row;
+  });
+  return unchangedOrder ? previous : shared;
+}
+
 export function parseTodoOperation(value: unknown): TodoOperation | null {
   if (!value || typeof value !== "object") return null;
   const op = value as TodoOperation;

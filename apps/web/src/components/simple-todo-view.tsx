@@ -6,10 +6,10 @@
  */
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, Plus } from "lucide-react";
-import { Activity, useCallback, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
-import { SimpleTodoTaskList } from "@/components/simple-todo-task-list";
-import { TrackerDashboardV2 } from "@/components/tracker-dashboard-v2";
+import { SimpleTodoTaskList, taskMatchesFullSearch } from "@/components/simple-todo-task-list";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   todoListMarker,
@@ -35,10 +35,17 @@ interface SimpleTodoViewProps {
 }
 
 const MOBILE_LIST_VIEWPORT = "(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)";
+const TrackerDashboardV2 = dynamic(() => import("@/components/tracker-dashboard-v2").then(module => module.TrackerDashboardV2), {
+  loading: () => <p role="status">Loading tracking…</p>,
+});
 
 export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask, trackOpenRequest = 0, onTrackRequestHandled }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
   const [mobileCompleted, setMobileCompleted] = useState(false);
+  const [desktopCompletedOpen, setDesktopCompletedOpen] = useState(false);
+  const [desktopCompletedVisited, setDesktopCompletedVisited] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [editingTaskIds, setEditingTaskIds] = useState<Set<string>>(() => new Set());
   const lastHandledTrackRequest = useRef(0);
   const pendingQuickCreateFocus = useRef(false);
   const mobileListMenuRef = useRef<HTMLElement | null>(null);
@@ -104,6 +111,25 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     const list = `academic:${course.id}` as TodoList;
     return { course, list, items: taskModel.academic.get(course.id) ?? [] };
   });
+  const searchTerms = useMemo(() => searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [searchQuery]);
+  const completedSearchCount = desktopCompletedOpen && !mobileCompleted && searchTerms.length > 0
+    ? completedTasks.filter(task => taskMatchesFullSearch(task, searchTerms)).length : 0;
+  const searchCount = searchTerms.length === 0 ? 0 : mobileCompleted
+    ? completedTasks.filter(task => taskMatchesFullSearch(task, searchTerms)).length
+    : showAllLists
+      ? [personalTasks, ...personalGroups.map(group => group.items), ...courseGroups.map(group => group.items)]
+        .reduce((count, group) => count + group.filter(task => taskMatchesFullSearch(task, searchTerms)).length, completedSearchCount)
+      : todoTasksInList(taskModel, selectedList).filter(task => taskMatchesFullSearch(task, searchTerms)).length + completedSearchCount;
+  const onEditingChange = useCallback((id: string, editing: boolean) => {
+    setEditingTaskIds(current => {
+      if (current.has(id) === editing) return current;
+      const next = new Set(current);
+      if (editing) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const selectTask = useCallback((task: typeof tasks[number]) => onOpenTask(task.id), [onOpenTask]);
   const taskListProps = {
     completingIds,
     draggingId,
@@ -111,7 +137,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     onRenameTask: renameTask,
     onDraggingChange: setDraggingId,
     onMoveTask: moveTask,
-    onSelectTask: (task: typeof tasks[number]) => onOpenTask(task.id),
+    onSelectTask: selectTask,
+    onEditingChange,
   } as const;
   const focusQuickCreate = useCallback(() => {
     // The header, sidebar, and keyboard shortcut share one list-aware add field.
@@ -150,7 +177,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   const saved = shared.status.startsWith("All changes saved");
   // Recomputed at local midnight so "due today" never shows yesterday's count.
   const localDay = useLocalDay();
-  const summary = todoOpenSummary(tasks, new Date(`${localDay}T12:00:00`).getTime());
+  const summary = useMemo(() => todoOpenSummary(tasks, new Date(`${localDay}T12:00:00`).getTime()), [tasks, localDay]);
   useEffect(() => {
     if (!window.matchMedia?.(MOBILE_LIST_VIEWPORT).matches) return;
     // A newly created or far-right class should be visible in the flat list picker.
@@ -221,6 +248,15 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           </div>
       )}
 
+      {tab !== "daily" && (
+        <div role="search" className={styles.search}>
+          <input className="lifeos-field" type="search" aria-label="Search tasks" placeholder="Search all tasks in this view"
+            value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
+          {searchQuery && <button type="button" className="lifeos-action" onClick={() => setSearchQuery("")}>Clear</button>}
+          {searchTerms.length > 0 && <span role="status" className={styles.searchCount}>{searchCount === 0 ? "No matches" : `${searchCount} found`}</span>}
+        </div>
+      )}
+
       {tab !== "daily" && addingList && (
         <form className={styles.listComposer} onSubmit={event => { event.preventDefault(); addList(); }} aria-label="New to do list">
           <div className="todo-mobile-list-kind" role="group" aria-label="List type">
@@ -245,6 +281,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           personalGroups={personalGroups}
           courseGroups={courseGroups}
           selectedList={selectedList}
+          searchQuery={mobileCompleted ? "" : searchQuery}
+          editingTaskIds={editingTaskIds}
           activeLabel={activeLabel}
           showAllLists={showAllLists}
           tasksVisible={tab !== "daily" && !mobileCompleted}
@@ -261,14 +299,20 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
         {mobileCompleted && <section className="todo-mobile-completed" aria-label="Completed tasks">
           <h2>Completed</h2>
           {completedTasks.length > 0
-            ? <SimpleTodoTaskList items={completedTasks} {...taskListProps} />
+            ? <SimpleTodoTaskList items={completedTasks} searchQuery={searchQuery} {...taskListProps} />
             : <p className={styles.completedEmpty}>No completed tasks</p>}
         </section>}
-        <details className={`${styles.document} ${styles.completedDocument}`}>
+        <details className={`${styles.document} ${styles.completedDocument}`} onToggle={event => {
+          const open = event.currentTarget.open;
+          setDesktopCompletedOpen(open);
+          if (open) setDesktopCompletedVisited(true);
+        }}>
           <summary>Completed{completedTasks.length > 0 ? ` (${completedTasks.length})` : ""}</summary>
-          {completedTasks.length > 0
-            ? <SimpleTodoTaskList items={completedTasks} {...taskListProps} />
-            : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
+          {desktopCompletedVisited && <Activity mode={desktopCompletedOpen && !mobileCompleted ? "visible" : "hidden"}>
+            {completedTasks.length > 0
+              ? <SimpleTodoTaskList items={completedTasks} searchQuery={searchQuery} {...taskListProps} />
+              : <p className={styles.completedEmpty}>Nothing completed yet.</p>}
+          </Activity>}
         </details>
       </Activity>
 
