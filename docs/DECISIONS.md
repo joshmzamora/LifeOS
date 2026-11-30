@@ -41,7 +41,9 @@ For a few hours To Do used Josh's Google Doc instead of in-app entry (PR #624). 
 
 ## 2026-10-16: clean-history cutover
 
-`main` became the canonical branch. `legacy/main` is a read-only recovery snapshot, and `clean-main` was the staging branch for the migration.
+`main` became the canonical branch. `legacy/main` was a read-only recovery snapshot, and `clean-main` was the staging branch for the migration.
+
+**2026-11-30:** both branches were retired so `main` is the only long-lived branch. `clean-main` was fully merged into `main`; the pre-cutover history is kept as the `legacy-main-2026-10-15` tag.
 
 ## 2026-10-15: Josh's shared To Do list
 

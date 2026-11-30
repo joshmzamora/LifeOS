@@ -40,7 +40,7 @@ Start with `apps/web/src/app/lifeos.css`, which imports `styles/foundation.css`,
 
 ## Scenario: release appears unchanged
 
-Cloudflare Workers Builds **automatically builds and deploys eligible `main` pushes when its build succeeds**; GitHub Actions validation is independent and runs on pushes and pull requests targeting both `main` and retained `clean-main` (see `.github/workflows/ci.yml`). CI cancels in-progress runs superseded by newer commits on the same ref, so verify checks for the actual latest SHA rather than treating a cancelled older run as a failed validation. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
+Cloudflare Workers Builds **automatically builds and deploys eligible `main` pushes when its build succeeds**; GitHub Actions validation is independent and runs on pull requests targeting `main` (see `.github/workflows/ci.yml`). CI cancels in-progress runs superseded by newer commits on the same ref, so verify checks for the actual latest SHA rather than treating a cancelled older run as a failed validation. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
 
 ## How to report
 

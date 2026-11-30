@@ -31,7 +31,7 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 → `worker/lifeos-user-with-calendar-feed.ts`
 → `worker/lifeos-user-with-shared-todos.ts`.
 
-`custom-worker.ts` exports the most derived class as `LifeOSUser`, so read the entire fetch-override chain when changing a route; `super.fetch(request)` may handle paths in an ancestor. Notes and notifications are retired and their routes are removed. Existing legacy SQL/KV rows are left untouched rather than deleted; `legacy/main` preserves the historical implementation if recovery is ever required.
+`custom-worker.ts` exports the most derived class as `LifeOSUser`, so read the entire fetch-override chain when changing a route; `super.fetch(request)` may handle paths in an ancestor. Notes and notifications are retired and their routes are removed. Existing legacy SQL/KV rows are left untouched rather than deleted; The `legacy-main-2026-10-15` tag preserves the historical implementation if recovery is ever required.
 
 ## Safe change protocol
 
