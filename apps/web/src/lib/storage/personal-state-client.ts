@@ -366,6 +366,7 @@ export async function hydratePersonalState<T>(
   namespace: PersonalStateNamespace,
   localPayload: T,
   hasPersistedLocalValue: boolean,
+  onRemoteChecked?: () => void,
 ): Promise<PersonalStateHydration<T>> {
   const workspaceId = getWorkspaceId();
   let cached = await readState(workspaceId, namespace);
@@ -403,13 +404,14 @@ export async function hydratePersonalState<T>(
     const remote = await getRemote(workspaceId, namespace);
     if (!remote) {
       if (namespace === "gym" && !hasPersistedLocalValue) {
+        onRemoteChecked?.();
         if (cached) return { payload: cached.payload as T, source: "cache", changed: cached.fingerprint !== localFingerprint };
         return { payload: localPayload, source: "local", changed: false };
       }
       if (hasPersistedLocalValue || localPayload !== undefined) {
         await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
-        await flushPersonalStateForWorkspace(workspaceId, namespace);
-      }
+        if (await flushPersonalStateForWorkspace(workspaceId, namespace) === "cloud") onRemoteChecked?.();
+      } else onRemoteChecked?.();
       return { payload: localPayload, source: "local", changed: false };
     }
 

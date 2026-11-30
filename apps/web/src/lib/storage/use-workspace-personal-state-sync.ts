@@ -173,6 +173,10 @@ export function useWorkspacePersonalStateSync() {
 
   useEffect(() => {
     let cancelled = false;
+    let initializing = true;
+    const deferred = new Set<PersonalStateNamespace>();
+    const pendingInitial = new Set(PERSONAL_STATE_NAMESPACES);
+    let reconcilePending = false;
     let localScanInterval = 0;
     let remoteReconcileInterval = 0;
     // The five-second scan only needs to normalize namespaces whose persisted
@@ -187,8 +191,12 @@ export function useWorkspacePersonalStateSync() {
         try {
           const beforeBytes = readBytes(namespace);
           const local = currentPayload(namespace);
-          const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace));
+          let remoteChecked = false;
+          const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace), () => { remoteChecked = true; });
           if (cancelled) return;
+          // A foreground trigger while this namespace is hydrating is satisfied
+          // by a successful cloud read; cache/offline results still need retry.
+          if (!remoteChecked && hydrated.source !== "cloud") deferred.add(namespace);
           const afterBytes = readBytes(namespace);
           const after = beforeBytes === afterBytes ? local : currentPayload(namespace);
           const localFingerprint = JSON.stringify(local);
@@ -196,6 +204,12 @@ export function useWorkspacePersonalStateSync() {
           if (afterFingerprint !== localFingerprint) {
             // Any local edit made while hydration was pending must win over stale cloud data.
             await queuePersonalStateSync(namespace, after);
+            if (cancelled) return;
+            deferred.add(namespace);
+            // The edit was durably queued during hydration. Re-enter the normal
+            // reconciliation path after initialization so it flushes promptly
+            // instead of waiting for the 60-second freshness poll.
+            reconcilePending = true;
             fingerprints.current.set(namespace, afterFingerprint);
             scannedBytes.set(namespace, afterBytes);
             return;
@@ -207,6 +221,9 @@ export function useWorkspacePersonalStateSync() {
           if (!hydrated.changed) scannedBytes.set(namespace, afterBytes);
         } catch {
           // A storage/backend failure in one namespace must not disable syncing for the others.
+          deferred.add(namespace);
+        } finally {
+          pendingInitial.delete(namespace);
         }
       }));
     };
@@ -218,6 +235,10 @@ export function useWorkspacePersonalStateSync() {
         await work();
       } finally {
         syncing.current = false;
+        if (reconcilePending && !cancelled) {
+          reconcilePending = false;
+          void reconcileRemote();
+        }
       }
     };
 
@@ -251,9 +272,24 @@ export function useWorkspacePersonalStateSync() {
       }));
     });
 
-    const reconcileRemote = () => runExclusive(async () => {
+    const reconcileRemote = (force = false, namespaces = PERSONAL_STATE_NAMESPACES) => {
+      if (cancelled) return;
+      if (initializing) {
+        // A focus/visibility signal is covered by pending hydration, but a
+        // namespace already settled needs a new read. Reconnect always retries.
+        for (const namespace of PERSONAL_STATE_NAMESPACES) {
+          if (force || !pendingInitial.has(namespace)) deferred.add(namespace);
+        }
+        reconcilePending = true;
+        return;
+      }
+      if (syncing.current) {
+        reconcilePending = true;
+        return;
+      }
+      return runExclusive(async () => {
       if (navigator.onLine === false) return;
-      await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
+      await Promise.all(namespaces.map(async (namespace) => {
         if (cancelled) return;
         try {
           // A remote reconciliation can change the fingerprint independently of
@@ -274,6 +310,7 @@ export function useWorkspacePersonalStateSync() {
             payload,
             hasPersistedLocalValue(namespace),
           );
+          if (cancelled) return;
           if (hydrated.changed) {
             if (JSON.stringify(currentPayload(namespace)) !== nextFingerprint) {
               const latest = currentPayload(namespace);
@@ -290,10 +327,16 @@ export function useWorkspacePersonalStateSync() {
           // Retry this namespace on the next scheduled/focus/online sync.
         }
       }));
-    });
+      });
+    };
 
     void initialize().then(() => {
       if (cancelled) return;
+      initializing = false;
+      if (reconcilePending) {
+        reconcilePending = false;
+        if (deferred.size) void reconcileRemote(false, [...deferred]);
+      }
       localScanInterval = window.setInterval(() => void pushLocalChanges(), LOCAL_CHANGE_SCAN_MS);
       remoteReconcileInterval = window.setInterval(() => {
         if (document.visibilityState === "visible") void reconcileRemote();
@@ -301,7 +344,7 @@ export function useWorkspacePersonalStateSync() {
     });
 
     const onFocus = () => void reconcileRemote();
-    const onOnline = () => void reconcileRemote();
+    const onOnline = () => void reconcileRemote(true);
     const onVisibility = () => {
       if (document.visibilityState === "visible") void reconcileRemote();
     };
