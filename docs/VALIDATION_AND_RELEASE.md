@@ -1,6 +1,6 @@
 # Verification and release guide
 
-Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to canonical production `main`. GitHub Actions validates pull requests targeting `main` (and retained `clean-main`) before merge; it does not repeat full CI on every production push. It can also be dispatched manually when explicitly requested. `legacy/main` is the read-only pre-cutover recovery snapshot; `clean-main` is retained only as the staging branch used for the 2026-10-16 clean-history migration. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
+Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to canonical production `main`. GitHub Actions validates pull requests targeting `main` before merge; it does not repeat full CI on every production push. It can also be dispatched manually when explicitly requested. The pre-cutover history is the read-only `legacy-main-2026-10-15` tag. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
 
 ## Which checks matter?
 

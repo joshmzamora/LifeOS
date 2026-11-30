@@ -72,7 +72,7 @@ npm run build
 npm run build:worker
 ```
 
-**`main` is now the canonical LifeOS branch.** `.github/workflows/ci.yml` validates pull requests targeting `main` (and the retained `clean-main` staging branch), plus explicitly requested `workflow_dispatch` reruns. It deliberately does not re-run the same full CI after a merge to `main`, because Cloudflare already builds and deploys that commit. The clean-history cutover completed on 2026-10-16 at commit `a5e41b7`. `legacy/main` is the read-only recovery snapshot of the pre-cutover production tree and should not be advanced. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
+**`main` is now the canonical LifeOS branch.** `.github/workflows/ci.yml` validates pull requests targeting `main`, plus explicitly requested `workflow_dispatch` reruns. It deliberately does not re-run the same full CI after a merge to `main`, because Cloudflare already builds and deploys that commit. The clean-history cutover completed on 2026-10-16 at commit `a5e41b7`. The pre-cutover production tree is preserved read-only as the `legacy-main-2026-10-15` tag. The documentation index has a separate `npm run docs:check` consistency check and `npm run docs:test` for its generator; stage new files before refreshing with `npm run docs:index`.
 
 ## PWA behavior
 

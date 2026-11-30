@@ -7,7 +7,6 @@ on:
   workflow_dispatch:
   pull_request:
     branches:
-      - clean-main
       - main
 
 concurrency:
