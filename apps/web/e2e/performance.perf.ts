@@ -1,5 +1,78 @@
 import { expect, test } from "./fixtures";
 
+test("profiles personal-state hydration during focus and warm reload", async ({ page }) => {
+  const requests: { method: string; path: string; start: number; end?: number }[] = [];
+  const active = new Map<import("@playwright/test").Request, typeof requests[number]>();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let gated = true;
+  await page.route("**/api/personal-state/**", async route => {
+    if (gated && route.request().method() === "GET") await gate;
+    await route.continue();
+  });
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (!/^\/api\/(personal-state\/|data$|commands\/proposals$|proposals\/)/.test(path)) return;
+    const record = { method: request.method(), path, start: Date.now() };
+    requests.push(record);
+    active.set(request, record);
+  });
+  page.on("requestfinished", request => {
+    const record = active.get(request);
+    if (record) record.end = Date.now();
+    active.delete(request);
+  });
+  const reads = () => requests.filter(r => r.method === "GET" && r.path.startsWith("/api/personal-state/"));
+  const start = Date.now();
+  await page.goto("/?view=todo");
+  await expect.poll(() => reads().length).toBeGreaterThanOrEqual(6);
+  const beforeFocus = reads().length;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(page.getByRole("searchbox", { name: "Search tasks" })).toBeVisible();
+  const interactionStart = Date.now();
+  await page.getByRole("searchbox", { name: "Search tasks" }).fill("sync probe");
+  await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+  const interactionMs = Date.now() - interactionStart;
+  const duringFocus = reads().length;
+  gated = false;
+  release();
+  await expect.poll(() => reads().filter(r => r.end !== undefined).length).toBeGreaterThanOrEqual(duringFocus);
+  const hydrationMs = Date.now() - start;
+  console.log("PERF_SYNC_OVERLAP", JSON.stringify({ beforeFocus, duringFocus, interactionMs, hydrationMs, reads: reads().map(r => ({ path: r.path, ms: (r.end ?? Date.now()) - r.start })) }));
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(key => key.includes("personal-profile.seed") && localStorage.getItem(key) === "done"))).toBe(true);
+  console.log("PERF_SYNC_TOTAL", JSON.stringify({ total: reads().length, requests: reads().map(r => ({ path: r.path, start: r.start - start, end: r.end === undefined ? null : r.end - start })) }));
+  const seededProposals = requests.filter(r => r.path === "/api/commands/proposals").length;
+  expect(beforeFocus).toBe(6);
+  expect(duringFocus).toBe(6);
+  expect(seededProposals).toBe(34);
+  // Observe past the local scan and upload debounce, before the minute poll.
+  await page.waitForTimeout(5_500);
+  expect(reads()).toHaveLength(6);
+  const laterFocus = Date.now();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => reads().filter(r => r.end !== undefined).length).toBe(12);
+  expect(reads().slice(6).every(r => r.start >= laterFocus)).toBe(true);
+  console.log("PERF_SYNC_FRESHNESS", JSON.stringify({ beforeLaterFocus: 6, afterLaterFocus: reads().length, snapshotReads: requests.filter(r => r.path === "/api/data" && r.method === "GET").length }));
+  requests.length = 0;
+  const warmStart = Date.now();
+  await page.reload();
+  await expect(page.getByRole("searchbox", { name: "Search tasks" })).toBeVisible();
+  const warmMs = Date.now() - warmStart;
+  await expect.poll(() => reads().filter(r => r.end !== undefined).length).toBeGreaterThanOrEqual(6);
+  const warmReads = reads().length;
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Track/ }).click();
+  await expect(page.locator(".tracker-app")).toBeVisible();
+  console.log("PERF_SYNC_WARM", JSON.stringify({ seededProposals, warmMs, warmReads, afterNavigationReads: reads().length, proposals: requests.filter(r => r.path === "/api/commands/proposals").length }));
+  expect(warmReads).toBe(6);
+  expect(reads()).toHaveLength(6);
+  expect(requests.filter(r => r.path === "/api/commands/proposals")).toHaveLength(0);
+});
+
 test("profiles cold launch and first mobile destination interactions", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
