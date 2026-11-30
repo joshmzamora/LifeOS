@@ -468,7 +468,7 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
   };
 }
 
-export function allGymExercises(state: GymState): GymExerciseDefinition[] {
+export function allGymExercises(state: Pick<GymState, "customExercises">): GymExerciseDefinition[] {
   const seen = new Set<string>();
   return [...EXERCISE_LIBRARY, ...state.customExercises].filter((exercise) => {
     if (seen.has(exercise.id)) return false;
@@ -739,10 +739,16 @@ export function formatWorkoutDuration(minutes: number): string {
   return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
 }
 
-export function formatGymDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    year: new Date(value).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  }).format(new Date(value));
+const gymDateFormatters: Partial<Record<"short" | "long", Intl.DateTimeFormat>> = {};
+export function formatGymDate(value: string, currentYear = new Date().getFullYear()): string {
+  const date = new Date(value);
+  const style = date.getFullYear() === currentYear ? "short" : "long";
+  const formatter = gymDateFormatters[style] ??= new Intl.DateTimeFormat(undefined, {
+    month: "short", day: "numeric", year: style === "long" ? "numeric" : undefined, timeZone: "UTC",
+  });
+  // Format the current local calendar day, even if the device changed time
+  // zones while the PWA remained open. Cached Intl instances use fixed UTC.
+  const localDay = new Date(0);
+  localDay.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  return formatter.format(localDay);
 }

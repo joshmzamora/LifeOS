@@ -1,5 +1,5 @@
 /** Warm secondary view JavaScript without mounting screens or fetching their data. */
-import type { AppView } from "@/components/navigation";
+import type { AppView, UtdSection } from "@/components/navigation";
 
 /** Background preloads are optional: a missing offline chunk must not cause an unhandled rejection. */
 export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
@@ -11,11 +11,21 @@ export function preloadPersonalCalendarView(): void {
   void settleViewPreload(import("@/components/week-view"));
 }
 
-export function preloadLifeOSView(view: AppView): void {
+export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
   switch (view) {
     case "todo": void settleViewPreload(import("@/components/simple-todo-view")); break;
     case "roommates": void settleViewPreload(import("@/components/roommates-view")); break;
-    case "utd": void settleViewPreload(import("@/components/utd-hub")); break;
+    case "utd":
+      void settleViewPreload(import("@/components/utd-hub"));
+      // Start both levels together on Gym/Hours intent rather than waiting
+      // for the parent to download, mount and discover its lazy children.
+      if (section === "gym") {
+        void settleViewPreload(import("@/components/utd-gym-panel"));
+        void settleViewPreload(import("@/components/embedded-gym-surface"));
+      } else if (section === "hours") {
+        void settleViewPreload(import("@/components/utd-hours-panel"));
+      }
+      break;
     case "settings": void settleViewPreload(import("@/components/settings-view")); break;
     default: break;
   }

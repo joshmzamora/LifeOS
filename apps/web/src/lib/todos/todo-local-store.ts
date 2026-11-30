@@ -7,6 +7,7 @@ import {
   type TodoOperation,
   type TodoSnapshot,
 } from "@/lib/storage/shared-todos";
+import { listStorageKeys } from "@/lib/storage/profile-storage";
 
 // These physical key names are intentionally stable for backward compatibility.
 // Profile isolation is provided by profileLocalStorage(), not by changing these keys.
@@ -17,9 +18,8 @@ const TODO_IMPORTED_MARKER_PREFIX = "lifeos.shared-josh-todos.imported:";
 export function readPendingTodoOperations(storage: Storage): TodoOperation[] {
   const operations: TodoOperation[] = [];
 
-  for (let index = 0; index < storage.length; index++) {
-    const key = storage.key(index);
-    if (!key?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) continue;
+  for (const key of listStorageKeys(storage)) {
+    if (!key.startsWith(TODO_QUEUE_STORAGE_PREFIX)) continue;
 
     try {
       const operation = parseTodoOperation(JSON.parse(storage.getItem(key) ?? "null"));

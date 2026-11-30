@@ -318,7 +318,9 @@ export function useLifeOSStore(): LifeOSStore {
         hasPendingOfflineChanges = queued.some((record) => record.status === "pending");
         if (!cached || remoteState === "success") return;
         commitData(projectPendingOfflineMutations(cached, queued));
-        setConnection("cached");
+        // A cached first paint while the origin is still responding is not an
+        // offline failure. Avoid flashing the banner and shifting every view.
+        if (remoteState === "failed" || navigator.onLine === false) setConnection("cached");
         setError(null);
         setLoading(false);
       }).finally(() => remote.finally(() => {

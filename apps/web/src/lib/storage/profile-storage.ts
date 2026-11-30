@@ -7,6 +7,19 @@ import { readProfileWorkspaceBridge } from "./profile-workspace-bridge";
 
 export const PROFILE_STORAGE_PREFIX = "lifeos.profile-state.";
 const PREFIX = PROFILE_STORAGE_PREFIX;
+const scopedKeyReaders = new WeakMap<Storage, () => string[]>();
+
+/** Enumerate a storage adapter once, without rebuilding its filtered key list for every index. */
+export function listStorageKeys(storage: Storage): string[] {
+  const scoped = scopedKeyReaders.get(storage);
+  if (scoped) return scoped();
+  const result: string[] = [];
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (key !== null) result.push(key);
+  }
+  return result;
+}
 function identityKey(key: string): boolean {
   return key === PERSONAL_PROFILE_STORAGE_KEY || key === "lifeos.workspace" || key.startsWith("lifeos.profile-workspace.");
 }
@@ -31,7 +44,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
     }
     return [...result];
   };
-  return {
+  const adapter: Storage = {
     get length() { return keys().length; },
     key(index) { return keys()[index] ?? null; },
     getItem(key) {
@@ -55,6 +68,8 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
     },
     clear() { for (const key of keys()) this.removeItem(key); },
   };
+  scopedKeyReaders.set(adapter, keys);
+  return adapter;
 }
 
 const localContexts = new WeakMap<Storage, { id: string; local: Storage; session?: Storage }>();

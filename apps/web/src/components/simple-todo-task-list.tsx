@@ -2,7 +2,7 @@
 
 import type { Task } from "@lifeos/core";
 import { Check, Ellipsis } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import {
@@ -83,33 +83,29 @@ function EditableTaskTitle({ task, rename }: { task: Task; rename(id: string, ti
   </div>;
 }
 
-export function SimpleTodoTaskList({
-  items,
+const TodoTaskRow = memo(function TodoTaskRow({
+  task,
   list,
-  completingIds,
+  completing,
   draggingId,
+  currentDay,
   onToggleTask,
   onDraggingChange,
   onMoveTask,
   onSelectTask,
   onRenameTask,
-}: SimpleTodoTaskListProps) {
-  const currentDay = useLocalDay();
+}: Omit<SimpleTodoTaskListProps, "items" | "completingIds"> & { task: Task; completing: boolean; currentDay: string }) {
   const today = new Date(`${currentDay}T00:00:00`);
+  const dueState = todoDueState(task, today.getTime());
+  const due = task.completed ? null : dueLabel(task, dueState, today);
   return (
-    <ul className={styles.list}>
-      {items.map((task) => {
-        const dueState = todoDueState(task, today.getTime());
-        const due = dueLabel(task, dueState, today);
-
-        return (
           <li
             className={styles.item}
             key={task.id}
             data-done={task.completed}
             data-lifeos-task-row="true"
             data-lifeos-task-completed={task.completed}
-            data-completing={completingIds.has(task.id)}
+            data-completing={completing}
             data-dragging={draggingId === task.id}
             data-due-state={dueState}
             data-priority={task.priority}
@@ -150,8 +146,14 @@ export function SimpleTodoTaskList({
               </button>
 
           </li>
-        );
-      })}
+  );
+});
+
+export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTodoTaskListProps) {
+  const currentDay = useLocalDay();
+  return (
+    <ul className={styles.list}>
+      {items.map(task => <TodoTaskRow key={task.id} task={task} completing={completingIds.has(task.id)} currentDay={currentDay} {...props} />)}
     </ul>
   );
 }

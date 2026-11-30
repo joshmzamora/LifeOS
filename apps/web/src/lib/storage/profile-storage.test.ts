@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProfileStorage, profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "./profile-storage";
+import { createProfileStorage, listStorageKeys, profileLocalStorage, profileSessionStorage, profileStorageEventKey } from "./profile-storage";
 
 function memory(initial: Record<string, string> = {}): Storage {
   const values = new Map(Object.entries(initial));
@@ -8,6 +8,17 @@ function memory(initial: Record<string, string> = {}): Storage {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("profile-local state", () => {
+  it("enumerates a large scoped queue in one pass and sees new writes immediately", () => {
+    const raw = memory(Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`lifeos.profile-state.josh.v1:lifeos.queue.${i}`, "value"])));
+    const read = vi.spyOn(raw, "key");
+    const storage = createProfileStorage(raw, "josh");
+    expect(listStorageKeys(storage)).toHaveLength(200);
+    expect(read).toHaveBeenCalledTimes(200);
+    raw.setItem("lifeos.profile-state.josh.v1:lifeos.queue.new", "new");
+    raw.setItem("lifeos.profile-state.joel.v1:lifeos.queue.secret", "other");
+    expect(listStorageKeys(storage)).toContain("lifeos.queue.new");
+    expect(listStorageKeys(storage)).not.toContain("lifeos.queue.secret");
+  });
   it("scopes a newly installed iOS page to the bridged person before any preferences are read", () => {
     const raw = memory();
     vi.stubGlobal("window", { localStorage: raw, sessionStorage: memory() });
