@@ -3,6 +3,7 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import {
   eventIsInCalendar,
+  isOngoingUpcomingEvent,
   isUpcomingRecommendationCandidate,
   mergeDiscoveryEvents,
   UPCOMING_END_HOUR,
@@ -23,12 +24,17 @@ interface BuildUpcomingWeekModelInput {
   freeOnly: boolean;
   weekAvailabilityResolved: boolean;
   availabilityById: Record<string, CalendarAvailability>;
+  /** When given, For You (recommendations, next events) skips events that already ended. */
+  now?: number;
 }
 
 export interface UpcomingWeekModel {
   weekEvents: UtdEventCandidate[];
   addedEventIds: Set<string>;
+  /** Dated events matching the filters; ongoing spans are in `ongoing`. */
   filtered: UtdEventCandidate[];
+  /** Multi-day spans (see isOngoingUpcomingEvent), listed apart from the dated week. */
+  ongoing: UtdEventCandidate[];
   allDayByDay: UtdEventCandidate[][];
   timedByDay: UtdEventCandidate[][];
   agendaByDay: UtdEventCandidate[][];
@@ -90,12 +96,14 @@ export function buildUpcomingWeekModel({
   freeOnly,
   weekAvailabilityResolved,
   availabilityById,
+  now,
 }: BuildUpcomingWeekModelInput): UpcomingWeekModel {
   if (days.length === 0) {
     return {
       weekEvents: [],
       addedEventIds: new Set(),
       filtered: [],
+      ongoing: [],
       allDayByDay: [],
       timedByDay: [],
       agendaByDay: [],
@@ -115,7 +123,7 @@ export function buildUpcomingWeekModel({
   );
 
   const normalizedQuery = query.trim().toLowerCase();
-  const filtered = weekEvents
+  const matching = weekEvents
     .filter((event) => upcomingFilterMatches(event, filter))
     .filter((event) => !hideAdded || !addedEventIds.has(event.externalId))
     // Until the week is verified, retain visible events instead of showing an unexplained empty calendar.
@@ -126,6 +134,10 @@ export function buildUpcomingWeekModel({
         .toLowerCase()
         .includes(normalizedQuery)
     ));
+  const filtered = matching.filter((event) => !isOngoingUpcomingEvent(event));
+  const ongoing = matching
+    .filter(isOngoingUpcomingEvent)
+    .sort((left, right) => left.end.localeCompare(right.end) || left.title.localeCompare(right.title));
 
   const allDayByDay = days.map((day) => filtered.filter((event) => event.allDay && eventOverlapsLocalDay(event, day)));
   // The hour grid only covers 7 AM–11 PM. Keep off-hours events in the agenda
@@ -134,7 +146,8 @@ export function buildUpcomingWeekModel({
     && eventOverlapsLocalDay(event, day, UPCOMING_START_HOUR, UPCOMING_END_HOUR)));
   const agendaByDay = days.map((day) => filtered.filter((event) => eventOverlapsLocalDay(event, day)));
 
-  const recommendations = filtered
+  const notEnded = now === undefined ? filtered : filtered.filter((event) => Date.parse(event.end) > now);
+  const recommendations = notEnded
     .filter(isUpcomingRecommendationCandidate)
     .sort((left, right) => (
       upcomingRecommendationScore(right, availabilityById[right.externalId])
@@ -144,12 +157,13 @@ export function buildUpcomingWeekModel({
     .slice(0, 5);
 
   const recommendationIds = new Set(recommendations.map((event) => event.externalId));
-  const nextEvents = filtered.filter((event) => !recommendationIds.has(event.externalId)).slice(0, 10);
+  const nextEvents = notEnded.filter((event) => !recommendationIds.has(event.externalId)).slice(0, 10);
 
   return {
     weekEvents,
     addedEventIds,
     filtered,
+    ongoing,
     allDayByDay,
     timedByDay,
     agendaByDay,

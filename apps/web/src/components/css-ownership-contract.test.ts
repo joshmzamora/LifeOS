@@ -18,7 +18,37 @@ function sourcePath(path: string): string {
   return relative(sourceDirectory, path).replaceAll("\\", "/");
 }
 
+/** Selectors that use :hover outside an `@media (hover: hover)` block. */
+function unguardedHoverSelectors(css: string): string[] {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  const found: string[] = [];
+  const stack: boolean[] = [];
+  let prelude = "";
+  for (const char of source) {
+    if (char === "{") {
+      const head = prelude.trim();
+      const hoverMedia = /^@media[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(head);
+      if (!head.startsWith("@") && head.includes(":hover") && !stack.includes(true)) found.push(head.replace(/\s+/g, " "));
+      stack.push(hoverMedia);
+      prelude = "";
+    } else if (char === "}") {
+      stack.pop();
+      prelude = "";
+    } else if (char === ";") {
+      prelude = "";
+    } else {
+      prelude += char;
+    }
+  }
+  return found;
+}
+
 describe("LifeOS stylesheet ownership contract", () => {
+  it("keeps :hover styles behind @media (hover: hover) so taps never leave controls highlighted", () => {
+    expect(unguardedHoverSelectors(read("../app/lifeos.css"))).toEqual([]);
+    expect(unguardedHoverSelectors(".a:hover { color: red; } @media (hover: hover) { .b:hover { color: red; } }")).toEqual([".a:hover"]);
+  });
+
   it("keeps one root CSS entrypoint with ordered owned layers", () => {
     const files = filesUnder(sourceDirectory);
     expect(files.filter((path) => path.endsWith(".css")).map(sourcePath).sort()).toEqual([

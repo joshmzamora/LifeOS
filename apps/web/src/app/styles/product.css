@@ -24,10 +24,16 @@
   text-decoration: none;
 }
 
-.settings-workspace_sectionNav a:hover,
 .settings-workspace_sectionNav a:focus-visible {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .settings-workspace_sectionNav a:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
 }
 
 .settings-workspace_sectionNav a:focus-visible {
@@ -317,7 +323,12 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_listHeading { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .simple-todo-view_list { display: flex; flex-direction: column; gap: 0; padding: 0; margin: 0; list-style: none; }
 .simple-todo-view_item { display: grid; width: 100%; min-width: 0; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: start; gap: 4px; min-height: 28px; border-radius: 4px; }
-.simple-todo-view_item:hover, .simple-todo-view_item:focus-within { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.simple-todo-view_item:focus-within { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+@media (hover: hover) {
+  .simple-todo-view_item:hover {
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
+  }
+}
 .simple-todo-view_check { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--paper); cursor: pointer; }
 .simple-todo-view_check::before { content: ""; position: absolute; width: 16px; height: 16px; border: 1px solid var(--ink-soft); border-radius: 3px; }
 .simple-todo-view_check svg { position: relative; }
@@ -367,8 +378,14 @@ body .workspace .simple-todo-view_view {
 .simple-todo-view_message button { min-height: 44px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
 .simple-todo-view_view :is(button, summary, select, textarea):focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .simple-todo-view_rowOptions { opacity: 0; }
-  .simple-todo-view_item:hover .simple-todo-view_rowOptions, .simple-todo-view_item:focus-within .simple-todo-view_rowOptions { opacity: 1; }
+  .simple-todo-view_rowOptions {
+    opacity: 0;
+  }
+
+  .simple-todo-view_item:hover .simple-todo-view_rowOptions,
+  .simple-todo-view_item:focus-within .simple-todo-view_rowOptions {
+    opacity: 1;
+  }
 }
 @media (max-width: 700px) {
   /* A bare dot is ambiguous on phones; keep the short status readable and truncate long offline text. */
@@ -708,8 +725,10 @@ body .workspace .simple-todo-view_view {
   font-weight: 650;
   white-space: nowrap;
 }
-.simple-todo-view_view .todo-inline-entry .todo-inline-save:not(:disabled):hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+@media (hover: hover) {
+  .simple-todo-view_view .todo-inline-entry .todo-inline-save:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
 }
 .simple-todo-view_view .todo-inline-entry .todo-inline-save:disabled { color: var(--ink-soft); opacity: .7; }
 .simple-todo-view_view .todo-inline-entry textarea::placeholder { color: var(--ink-soft); opacity: .75; }
@@ -1127,9 +1146,22 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_recommendationSection,
-.upcoming-calendar-view_nextSection {
+.upcoming-calendar-view_nextSection,
+.upcoming-calendar-view_ongoingSection {
   display: grid;
   gap: 9px;
+}
+
+.upcoming-calendar-view_agenda > .upcoming-calendar-view_ongoingSection { margin-top: 8px; }
+
+.upcoming-calendar-view_ongoingToggle {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lifeos-mobile-calendar) 8%, var(--surface));
+  color: var(--lifeos-mobile-calendar);
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .upcoming-calendar-view_sectionHeading {
@@ -1178,8 +1210,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.upcoming-calendar-view_sectionHeading button:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .upcoming-calendar-view_sectionHeading button:hover {
+    color: var(--ink);
+  }
 }
 
 .upcoming-calendar-view_sectionEmpty {
@@ -1210,10 +1244,12 @@ body .workspace .simple-todo-view_view {
   min-height: 150px;
 }
 
-.upcoming-calendar-view_recommendationCard:hover {
-  border-color: var(--ink-soft);
-  transform: translateY(-1px);
-  box-shadow: 0 5px 18px rgb(0 0 0 / .055);
+@media (hover: hover) {
+  .upcoming-calendar-view_recommendationCard:hover {
+    border-color: var(--ink-soft);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 18px rgb(0 0 0 / .055);
+  }
 }
 
 .upcoming-calendar-view_recommendationCard[data-priority="must_attend"] {
@@ -1344,8 +1380,10 @@ body .workspace .simple-todo-view_view {
   border-bottom: 0;
 }
 
-.upcoming-calendar-view_compactList > button:hover {
-  background: var(--surface-raised, var(--surface));
+@media (hover: hover) {
+  .upcoming-calendar-view_compactList > button:hover {
+    background: var(--surface-raised, var(--surface));
+  }
 }
 
 .upcoming-calendar-view_compactDate,
@@ -1426,8 +1464,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.upcoming-calendar-view_weekDayHeader:hover {
-  background: var(--surface-raised, var(--surface));
+@media (hover: hover) {
+  .upcoming-calendar-view_weekDayHeader:hover {
+    background: var(--surface-raised, var(--surface));
+  }
 }
 
 .upcoming-calendar-view_weekDayHeader > span {
@@ -1554,9 +1594,11 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.upcoming-calendar-view_weekEvent:hover {
-  z-index: 5;
-  border-color: var(--ink-soft);
+@media (hover: hover) {
+  .upcoming-calendar-view_weekEvent:hover {
+    z-index: 5;
+    border-color: var(--ink-soft);
+  }
 }
 
 .upcoming-calendar-view_weekEvent[data-priority="must_attend"] {
@@ -1675,8 +1717,10 @@ body .workspace .simple-todo-view_view {
   border-bottom: 0;
 }
 
-.upcoming-calendar-view_agendaRow:hover {
-  background: var(--surface-raised, var(--surface));
+@media (hover: hover) {
+  .upcoming-calendar-view_agendaRow:hover {
+    background: var(--surface-raised, var(--surface));
+  }
 }
 
 .upcoming-calendar-view_agendaRow[data-priority="must_attend"] {
@@ -1804,8 +1848,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.upcoming-calendar-view_sheetList > button:hover {
-  background: var(--surface-raised, var(--surface));
+@media (hover: hover) {
+  .upcoming-calendar-view_sheetList > button:hover {
+    background: var(--surface-raised, var(--surface));
+  }
 }
 
 .upcoming-calendar-view_sheetList > button > span {
@@ -1880,7 +1926,7 @@ body .workspace .simple-todo-view_view {
 }
 
 .upcoming-calendar-view_availabilityBox[data-state="free"] > strong::before {
-  content: "âœ“ ";
+  content: "\2713\00a0";
 }
 
 .upcoming-calendar-view_availabilityBox[data-state="conflict"] > strong::before {
@@ -2111,6 +2157,8 @@ body .workspace .simple-todo-view_view {
     padding-inline: 8px;
   }
 
+  .upcoming-calendar-view_categoryGrid > button { flex: 0 0 auto; }
+
   .upcoming-calendar-view_categoryGrid {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2279,7 +2327,12 @@ body .workspace .simple-todo-view_view {
 /* ===== utd-discovery component layout and states ===== */
 .utd-discovery_shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 0; }
 .utd-discovery_shortcuts button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
-.utd-discovery_shortcuts button:hover { background: var(--green-soft); border-color: var(--line-dark); }
+@media (hover: hover) {
+  .utd-discovery_shortcuts button:hover {
+    background: var(--green-soft);
+    border-color: var(--line-dark);
+  }
+}
 .utd-discovery_shortcuts button:first-child { background: var(--green); color: var(--lifeos-on-accent); border-color: var(--green); }
 .utd-discovery_shortcuts svg { flex-shrink: 0; }
 .utd-discovery_days { margin-block: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
@@ -2401,8 +2454,10 @@ body .workspace .simple-todo-view_view {
   transition: transform 110ms ease, background 120ms ease, color 120ms ease;
 }
 
-.week-view_controls button:hover {
-  background: color-mix(in srgb, var(--surface-raised, var(--paper)) 72%, transparent);
+@media (hover: hover) {
+  .week-view_controls button:hover {
+    background: color-mix(in srgb, var(--surface-raised, var(--paper)) 72%, transparent);
+  }
 }
 
 .week-view_controls button:active {
@@ -2481,9 +2536,14 @@ body .workspace .simple-todo-view_view {
   border-right: 0;
 }
 
-.week-view_dayTab:hover,
 .week-view_dayTab[data-selected="true"] {
   background: color-mix(in srgb, var(--green) 4.5%, transparent);
+}
+
+@media (hover: hover) {
+  .week-view_dayTab:hover {
+    background: color-mix(in srgb, var(--green) 4.5%, transparent);
+  }
 }
 
 .week-view_dayTab:active {
@@ -2633,10 +2693,16 @@ body .workspace .simple-todo-view_view {
   transition: background 120ms ease, color 120ms ease, transform 100ms ease;
 }
 
-.week-view_taskCheck:hover,
 .week-view_taskCheck:focus-visible {
   background: var(--green);
   color: var(--lifeos-on-accent, white);
+}
+
+@media (hover: hover) {
+  .week-view_taskCheck:hover {
+    background: var(--green);
+    color: var(--lifeos-on-accent, white);
+  }
 }
 
 .week-view_taskCheck:active {
@@ -2663,8 +2729,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.week-view_allDayMore:hover {
-  background: color-mix(in srgb, var(--green) 7%, transparent);
+@media (hover: hover) {
+  .week-view_allDayMore:hover {
+    background: color-mix(in srgb, var(--green) 7%, transparent);
+  }
 }
 
 .week-view_allDayTaskTitle {
@@ -2830,9 +2898,11 @@ body .workspace .simple-todo-view_view {
 .week-view_timedEvent[data-status="in_progress"] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--calendar-color) 28%, transparent), 0 3px 9px rgba(25,32,30,.08); }
 .week-view_timedEvent[data-status="skipped"] { opacity: .46; text-decoration: line-through; }
 
-.week-view_timedEvent:hover {
-  filter: saturate(1.08);
-  box-shadow: 0 3px 10px rgba(25,32,30,.09);
+@media (hover: hover) {
+  .week-view_timedEvent:hover {
+    filter: saturate(1.08);
+    box-shadow: 0 3px 10px rgba(25,32,30,.09);
+  }
 }
 
 .week-view_timedEvent:active {
@@ -3428,9 +3498,11 @@ body .workspace .simple-todo-view_view {
     cursor: pointer;
   }
 
-  .week-view_discoveryAdd:hover {
-    background: var(--ink);
-    color: var(--paper);
+  @media (hover: hover) {
+    .week-view_discoveryAdd:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
   }
 
   .week-view_discoveryStatus,
@@ -3616,8 +3688,10 @@ body .workspace .simple-todo-view_view {
     cursor: pointer;
   }
 
-  .week-view_taskPanelFooter:hover {
-    background: color-mix(in srgb, var(--green-soft) 70%, var(--surface));
+  @media (hover: hover) {
+    .week-view_taskPanelFooter:hover {
+      background: color-mix(in srgb, var(--green-soft) 70%, var(--surface));
+    }
   }
 
   .week-view_taskPanelEmpty {
@@ -4082,9 +4156,11 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.week-view_classTaskChildCheck:hover {
-  color: var(--green);
-  border-color: var(--green);
+@media (hover: hover) {
+  .week-view_classTaskChildCheck:hover {
+    color: var(--green);
+    border-color: var(--green);
+  }
 }
 
 .week-view_classTaskChildCheck:disabled {
@@ -4287,11 +4363,13 @@ body .workspace .simple-todo-view_view {
   box-shadow: 0 1px 2px rgba(25, 32, 30, .035);
 }
 
-.week-view_upcomingGhostEvent:hover,
-.week-view_upcomingAllDayGhost:hover {
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--green) 58%, var(--line-dark));
-  background: color-mix(in srgb, var(--green) 7%, var(--surface));
+@media (hover: hover) {
+  .week-view_upcomingGhostEvent:hover,
+  .week-view_upcomingAllDayGhost:hover {
+    opacity: 1;
+    border-color: color-mix(in srgb, var(--green) 58%, var(--line-dark));
+    background: color-mix(in srgb, var(--green) 7%, var(--surface));
+  }
 }
 
 .week-view_upcomingGhostMain {
@@ -4377,8 +4455,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.week-view_upcomingGhostAdd:hover {
-  background: color-mix(in srgb, var(--green) 13%, var(--surface));
+@media (hover: hover) {
+  .week-view_upcomingGhostAdd:hover {
+    background: color-mix(in srgb, var(--green) 13%, var(--surface));
+  }
 }
 
 .week-view_upcomingGhostAdd:disabled {
@@ -4833,8 +4913,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.week-view_monthDayNumber:hover {
-  background: var(--surface-raised);
+@media (hover: hover) {
+  .week-view_monthDayNumber:hover {
+    background: var(--surface-raised);
+  }
 }
 
 .week-view_monthDayNumber span {
@@ -4893,8 +4975,10 @@ body .workspace .simple-todo-view_view {
   --calendar-color: var(--optional);
 }
 
-.week-view_monthItem:hover {
-  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+@media (hover: hover) {
+  .week-view_monthItem:hover {
+    background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  }
 }
 
 .week-view_monthItem > span {
@@ -4926,8 +5010,10 @@ body .workspace .simple-todo-view_view {
   cursor: pointer;
 }
 
-.week-view_monthMore:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .week-view_monthMore:hover {
+    color: var(--ink);
+  }
 }
 
 .week-view_monthAdd {
@@ -4948,14 +5034,21 @@ body .workspace .simple-todo-view_view {
   transition: opacity 100ms ease, background 100ms ease, color 100ms ease;
 }
 
-.week-view_monthDay:hover .week-view_monthAdd,
 .week-view_monthAdd:focus-visible {
   opacity: 1;
 }
 
-.week-view_monthAdd:hover {
-  background: var(--surface-raised);
-  color: var(--ink);
+@media (hover: hover) {
+  .week-view_monthDay:hover .week-view_monthAdd {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .week-view_monthAdd:hover {
+    background: var(--surface-raised);
+    color: var(--ink);
+  }
 }
 
 @media (max-width: 720px) {
@@ -5216,9 +5309,11 @@ body .workspace .simple-todo-view_view {
   border-color: color-mix(in srgb, var(--green) 34%, var(--line));
 }
 
-.week-workload_dayLoad:hover {
-  border-color: var(--line-dark);
-  background: rgba(255,255,255,.45);
+@media (hover: hover) {
+  .week-workload_dayLoad:hover {
+    border-color: var(--line-dark);
+    background: rgba(255,255,255,.45);
+  }
 }
 
 .week-workload_dayTop {
@@ -5543,9 +5638,11 @@ html body .app-shell :is(.sidebar-add, .mobile-quick-add):focus-visible {
     color: var(--ink);
     font-size: 13px;
   }
-  html body .app-shell .sidebar .sidebar-add:hover {
-    border-color: var(--ink-soft);
-    background: var(--surface-raised);
+  @media (hover: hover) {
+    html body .app-shell .sidebar .sidebar-add:hover {
+      border-color: var(--ink-soft);
+      background: var(--surface-raised);
+    }
   }
   html body .app-shell .sidebar .sidebar-add:active { transform: scale(.985); }
 }
@@ -5764,7 +5861,7 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
    event catalog. All events remains available through the Agenda view. */
 @media (min-width: 721px) and (min-height: 501px), (min-width: 1025px) {
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid[data-desktop-expanded="false"] > button:nth-child(n + 5),
-  [data-upcoming-view="true"] .upcoming-calendar-view_compactList > button:nth-child(n + 6) {
+  [data-upcoming-view="true"] .upcoming-calendar-view_nextSection .upcoming-calendar-view_compactList > button:nth-child(n + 6) {
     display: none;
   }
   [data-upcoming-view="true"] .upcoming-desktop-show-more {
@@ -5782,8 +5879,10 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
     font-weight: 700;
     cursor: pointer;
   }
-  [data-upcoming-view="true"] .upcoming-desktop-show-more:hover {
-    background: color-mix(in srgb, var(--lifeos-accent-calendar) 16%, var(--surface));
+  @media (hover: hover) {
+    [data-upcoming-view="true"] .upcoming-desktop-show-more:hover {
+      background: color-mix(in srgb, var(--lifeos-accent-calendar) 16%, var(--surface));
+    }
   }
 }
 
@@ -5791,7 +5890,7 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape) {
   [data-upcoming-view="true"] .upcoming-calendar-view_summaryStrip { display: none; }
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > button:nth-child(n + 4),
-  [data-upcoming-view="true"] .upcoming-calendar-view_compactList > button:nth-child(n + 6) { display: none; }
+  [data-upcoming-view="true"] .upcoming-calendar-view_nextSection .upcoming-calendar-view_compactList > button:nth-child(n + 6) { display: none; }
   [data-upcoming-view="true"] .upcoming-mobile-show-more {
     display: inline-flex;
     align-items: center;
@@ -5829,9 +5928,11 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard[data-priority="must_attend"] {
     border-left: 0;
   }
-  [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:hover {
-    transform: none;
-    box-shadow: none;
+  @media (hover: hover) {
+    [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:hover {
+      transform: none;
+      box-shadow: none;
+    }
   }
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard > strong,
   [data-upcoming-view="true"] .upcoming-calendar-view_recommendationCard:first-child > strong {
@@ -5903,7 +6004,11 @@ html body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add {
   font-weight: 650;
   cursor: pointer;
 }
-.lifeos-back-link:hover { color: var(--ink); }
+@media (hover: hover) {
+  .lifeos-back-link:hover {
+    color: var(--ink);
+  }
+}
 .lifeos-back-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
 .lifeos-load-state {
   display: grid;
@@ -5942,7 +6047,11 @@ body .workspace .lifeos-workspace-banner {
   font-weight: 700;
   cursor: pointer;
 }
-.lifeos-workspace-banner > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+@media (hover: hover) {
+  .lifeos-workspace-banner > button:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
 .lifeos-workspace-banner > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .lifeos-compare-fallback {

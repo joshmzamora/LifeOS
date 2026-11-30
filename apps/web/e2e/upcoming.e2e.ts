@@ -29,6 +29,12 @@ const FEED = {
     event("hackathon", "E2E Hackathon Kickoff", 10, 18, "high_value"),
     event("honors", "E2E Honors Mixer", 11, 16, "high_value"),
     event("games", "E2E Board Game Night", 11, 19, "optional"),
+    // Clubs publish some weekly meetings as one term-long span.
+    {
+      ...event("term", "E2E Weekly Club Meetup", 8, 16, "high_value"),
+      start: new Date("2026-08-27T16:00:00-05:00").toISOString(),
+      end: new Date("2026-12-10T17:00:00-06:00").toISOString(),
+    },
   ],
 };
 
@@ -58,7 +64,17 @@ test.describe("Upcoming on iPhone", () => {
     await expect(cards.first()).toContainText("E2E Robotics Club Demo");
     await expect(page.getByText("E2E Career Fair Prep").filter({ visible: true })).toHaveCount(0);
 
+    // A term-long span is listed as ongoing, never recommended or conflict-checked.
+    const ongoing = page.getByRole("region", { name: "Ongoing events" });
     await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(ongoing).toContainText("E2E Weekly Club Meetup");
+    await expect(ongoing).toContainText("Through Dec 10");
+    await expect(cards.filter({ hasText: "E2E Weekly Club Meetup" })).toHaveCount(0);
+    await ongoing.getByRole("button", { name: /E2E Weekly Club Meetup/ }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toContainText("Ongoing event");
+    await expect(sheet.getByRole("button", { name: /Add to My Calendar|Add anyway/ })).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Close" }).click();
     await expect(page.getByText("E2E Career Fair Prep").filter({ visible: true })).not.toHaveCount(0);
   });
 

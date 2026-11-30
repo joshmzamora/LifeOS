@@ -7,6 +7,7 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import {
   UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
+  isOngoingUpcomingEvent,
   upcomingCategoryLabel as categoryLabel,
   upcomingConflictTime as conflictTime,
   upcomingEventDay as eventDay,
@@ -93,6 +94,8 @@ export function UpcomingDetailSheet({
   onAdd,
 }: UpcomingDetailSheetProps) {
   const status = eventStatus(event, calendarEvents, availabilityById, availabilityLoading);
+  // A term-long span isn't one meeting; adding it would block months of My Calendar.
+  const ongoing = isOngoingUpcomingEvent(event);
 
   return (
     <ModalSheet label={event.title} onClose={onClose} busy={adding} className={styles.detailSheet}>
@@ -110,7 +113,13 @@ export function UpcomingDetailSheet({
 
       <div className={styles.detailBody}>
         <div className={styles.detailWhen}><strong>{eventDay(event)}</strong><span>{eventTime(event)}</span>{event.location && <span>{event.location}</span>}</div>
-        {!alreadyAdded && (
+        {ongoing && (
+          <div className={styles.availabilityBox} data-state="ongoing">
+            <strong>Ongoing event</strong>
+            <div><span>Check the official page for meeting days and times, then add the one you&rsquo;ll attend.</span></div>
+          </div>
+        )}
+        {!alreadyAdded && !ongoing && (
           <div className={styles.availabilityBox} data-state={availabilityLoading ? "checking" : availability?.free ? "free" : availability ? "conflict" : "unknown"}>
             <strong>{availabilityLoading ? "Checking My Calendar…" : availability?.free ? "This fits your schedule" : availability ? "This conflicts with My Calendar" : "Availability unavailable"}</strong>
             {availability && !availability.free && (
@@ -124,10 +133,12 @@ export function UpcomingDetailSheet({
 
       <div className={styles.detailActions}>
         <a href={event.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Official source</a>
-        <button type="button" className={styles.addButton} disabled={adding || alreadyAdded} onClick={onAdd}>
-          <Plus size={15} />
-          {alreadyAdded ? "Already in My Calendar" : adding ? "Adding…" : availability && !availability.free ? "Add anyway" : "Add to My Calendar"}
-        </button>
+        {!ongoing && (
+          <button type="button" className={styles.addButton} disabled={adding || alreadyAdded} onClick={onAdd}>
+            <Plus size={15} />
+            {alreadyAdded ? "Already in My Calendar" : adding ? "Adding…" : availability && !availability.free ? "Add anyway" : "Add to My Calendar"}
+          </button>
+        )}
       </div>
     </ModalSheet>
   );

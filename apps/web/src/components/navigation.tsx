@@ -29,6 +29,12 @@ interface NavigationProps {
   onUtdShortcut?(section: UtdSection): void;
 }
 
+function scrollWorkspaceToTop() {
+  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  document.querySelector(".workspace")?.scrollTo({ top: 0, behavior });
+  window.scrollTo({ top: 0, behavior });
+}
+
 export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationProps) {
   const start = useRef<{ x: number; y: number; pointerId: number; view: AppView | null } | null>(null);
   const suppressClick = useRef(false);
@@ -36,6 +42,12 @@ export function Navigation({ activeView, onChange, onUtdShortcut }: NavigationPr
 
   function choose(view: AppView) {
     playHaptic("selection");
+    // Like an iOS tab bar, tapping the tab you're already on returns to the top.
+    const onDining = view === "utd" && activeView === "utd" && ["", "#dining"].includes(window.location.hash);
+    if ((view === activeView && view !== "utd") || onDining) {
+      scrollWorkspaceToTop();
+      return;
+    }
     if (view === "utd" && onUtdShortcut) onUtdShortcut("dining");
     else onChange(view);
   }

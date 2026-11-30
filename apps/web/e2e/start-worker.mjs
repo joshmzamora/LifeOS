@@ -29,14 +29,42 @@ if (process.env.E2E_SKIP_BUILD !== "1" || !existsSync(join(webRoot, ".open-next"
 
 rmSync(stateDir, { recursive: true, force: true });
 
-const worker = run([
+const wranglerArgs = [
   "wrangler", "dev",
   "--config", "wrangler.jsonc",
   "--ip", "127.0.0.1",
   "--port", port,
   "--persist-to", stateDir,
   "--show-interactive-dev-session=false",
-]);
+];
 
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => worker.kill(signal));
-worker.on("exit", (code) => process.exit(code ?? 0));
+// workerd occasionally dies with "disconnected: ... Broken pipe" when the browser
+// drops an in-flight response (seen in CI right after the Dining failure tests),
+// which used to fail every later test. Restart it on the same persisted state so
+// one upstream crash costs a retry, not the run. Ctrl-C/SIGTERM still stop it.
+const MAX_RESTARTS = 3;
+let restarts = 0;
+let stopping = false;
+let worker = start();
+
+function start() {
+  const child = run(wranglerArgs);
+  child.on("exit", (code, signal) => {
+    if (stopping) process.exit(code ?? 0);
+    if (restarts >= MAX_RESTARTS) {
+      console.error(`[e2e] wrangler dev exited (${signal ?? code}) after ${restarts} restarts; giving up.`);
+      process.exit(code ?? 1);
+    }
+    restarts += 1;
+    console.error(`[e2e] wrangler dev exited (${signal ?? code}); restarting (${restarts}/${MAX_RESTARTS}).`);
+    worker = start();
+  });
+  return child;
+}
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    stopping = true;
+    worker.kill(signal);
+  });
+}

@@ -49,6 +49,7 @@ Deterministic domain commands and the scheduler own real commitments. Upcoming a
   - Each tab navigates on touch release, with no selected-tab animation delay.
   - Horizontal dock swipes and arrow/Home/End keyboard navigation work.
   - The Dining tab always selects the Dining section, even when another UTD section is showing.
+  - Tapping the tab you're already on scrolls that screen back to the top, as on iOS. Tapping Upcoming from My Calendar, or More from Settings/Roommates, returns to that tab's root.
 - **My Calendar** (`week`) is one tap away through the persistent My calendar / Upcoming switch above both surfaces. `?view=week` links still work.
 - **More** has direct rows for Gym (`utd#gym`), Campus hours (`utd#hours`), Roommates, Settings and Profiles. There is no intermediate UTD shortcuts menu.
 - **Desktop** has a sidebar with the same destinations, a **New item** action and the `N` shortcut.
@@ -59,7 +60,8 @@ Deterministic domain commands and the scheduler own real commitments. Upcoming a
   - Upcoming loads eagerly. Other screens lazy-load on first visit, and editors load when opened.
   - To Do and Dining bundles warm in the background only after **five quiet seconds** with no taps, typing or navigation (`lib/navigation/view-preload.ts`). A navigation touch starts its import immediately.
   - My Calendar preloads on switch intent. Upcoming never forces Week to load.
-- **No transitions between pages.** Whole-page switches have no fade or opacity animation. Scroll restoration is instant. Installed-app edge-back moves the visible page, not a hidden retained one.
+- **Dock switches are instant.** They have no fade or opacity animation, and scroll restoration is instant. The one exception on phones is the iOS push/pop for More → Settings or Roommates and back: the page slides in from the right over 360ms while the dock and backdrop stay still (View Transitions; `use-app-navigation.ts` and `mobile.css`). Reduced motion, desktop and browsers without View Transitions switch instantly. Installed-app edge-back moves the visible page, not a hidden retained one, and skips the push/pop animation.
+- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the Copy / Look Up callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover, so a tapped control never stays highlighted (guarded by `css-ownership-contract.test.ts`).
 - **One `<main className="workspace">` landmark.** Retained destinations, including embedded To Do and Track, use sections and divs inside it. A skip link jumps straight to it.
 - **First-use loading never drops a request:** More → Track, and Gym start/resume taps, are kept until the lazily loaded screen mounts, then run once.
 - Secondary Roommates and Settings screens show an explicit back-to-More action on phones.
@@ -74,7 +76,8 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 
 **Modes**
 
-- **For You** (default) answers "what should I pay attention to?" It shows three recommendations on phones and four on desktop, with Show more, then a short list of next events. All events opens the Agenda.
+- **For You** (default) answers "what should I pay attention to?" It shows three recommendations on phones and four on desktop, with Show more, then a short list of next events. Both skip events that have already ended. All events opens the Agenda.
+- **Ongoing events:** feeds sometimes publish a recurring meeting as one span covering the term (more than seven days, e.g. Aug 27 → Dec 10). These are listed in an **Ongoing** section at the end of For You and Agenda, shown as "Through Dec 10". They are never drawn in Week, recommended, counted in the week total or checked for conflicts. Their sheet points to the official page and offers no single "Add to My Calendar". Real multi-day events (a two-day conference, a weekend hackathon) stay in the week.
 - **Week** shows where events sit in time and what collides. Collision stacks are capped with +N overflow.
   - On screens 820px wide or narrower, the horizontal grid aligns to the shared selected date, including after week navigation. Ordinary resizes and re-renders don't override a manual day swipe.
   - Day headers support Left/Right/Home/End focus navigation. Activating a header opens that day.
@@ -289,6 +292,7 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 ## PWA startup and offline
 
 - The service worker serves the cached home shell immediately and refreshes it in the background. An uncached first launch uses the network. Other navigations are network-first.
+- iOS shows a launch image matching the in-app splash for every iPhone size, in light and dark (`public/launch/`, `src/app/apple-startup-images.ts`). Regenerate it with `apps/web/scripts/generate-launch-images.mjs` after changing the splash.
 - A minimal splash appears only in installed mobile and tablet standalone mode.
   - It clears as soon as navigation is restored, including when cached data is shown.
   - It has no artificial minimum and fails open after seven seconds.

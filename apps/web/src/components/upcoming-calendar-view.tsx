@@ -109,9 +109,17 @@ export function UpcomingCalendarView({
     saveDisplayMode(mode);
   }
 
+  // For You hides events that already ended; refresh that cut-off every few minutes.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 5 * 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const {
     addedEventIds,
     filtered,
+    ongoing,
     allDayByDay,
     timedByDay,
     agendaByDay,
@@ -130,11 +138,12 @@ export function UpcomingCalendarView({
     freeOnly,
     weekAvailabilityResolved,
     availabilityById,
-  }), [response, aiEvents, calendarEvents, days, filter, query, hideAdded, freeOnly, weekAvailabilityResolved, availabilityById]);
+    now,
+  }), [response, aiEvents, calendarEvents, days, filter, query, hideAdded, freeOnly, weekAvailabilityResolved, availabilityById, now]);
   const activeFilterCount = Number(filter !== "all") + Number(freeOnly) + Number(!hideAdded);
   const narrowed = activeFilterCount > 0 || query.trim().length > 0;
   // One empty state for the whole week; For You would otherwise stack its own per-section empties under it.
-  const showEmptyWeek = !loading && filtered.length === 0
+  const showEmptyWeek = !loading && filtered.length === 0 && ongoing.length === 0
     && (!loadError || Boolean(response) || aiEvents.length > 0)
     && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError);
   const daySheetEvents = daySheetIndex === null ? [] : agendaByDay[daySheetIndex] ?? [];
@@ -262,6 +271,7 @@ export function UpcomingCalendarView({
         showEmptyWeek ? null : <UpcomingForYou
           recommendations={recommendations}
           nextEvents={nextEvents}
+          ongoing={ongoing}
           weekAvailabilityResolved={weekAvailabilityResolved}
           weekAvailabilityError={weekAvailabilityError}
           freeCount={freeCount}
@@ -291,6 +301,7 @@ export function UpcomingCalendarView({
         <UpcomingAgenda
           days={days}
           agendaByDay={agendaByDay}
+          ongoing={ongoing}
           calendarEvents={calendarEvents}
           availabilityById={availabilityById}
           weekAvailabilityLoading={weekAvailabilityLoading}

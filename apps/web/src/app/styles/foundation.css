@@ -65,12 +65,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .brand-lockup strong { font-family:var(--display);font-size:25px;font-weight:600;letter-spacing:-.03em; }
 .primary-nav { display:grid;gap:4px; }
 .nav-item { min-height:44px;display:flex;align-items:center;gap:12px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:14px;text-align:left;transition:background 150ms ease,color 150ms ease; }
-.nav-item:hover { background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink); }
+@media (hover: hover) {
+  .nav-item:hover {
+    background:color-mix(in srgb,var(--ink) 6%,transparent);
+    color:var(--ink);
+  }
+}
 .nav-item[data-active="true"] { background:var(--surface-raised);color:var(--ink); }
 .sidebar-add { min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;border:1px solid var(--line-dark);border-radius:9px;background:transparent;cursor:pointer;font-size:13px;font-weight:650; }
-.sidebar-add:hover { border-color:var(--ink);color:var(--ink); }
+@media (hover: hover) {
+  .sidebar-add:hover {
+    border-color:var(--ink);
+    color:var(--ink);
+  }
+}
 .sidebar-theme-toggle { min-height:38px;display:flex;align-items:center;gap:9px;margin:auto 4px 0;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:12px;font-weight:600;text-align:left;transition:background 120ms ease,border-color 120ms ease,color 120ms ease,transform 100ms ease; }
-.sidebar-theme-toggle:hover { border-color:var(--line-dark);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink); }
+@media (hover: hover) {
+  .sidebar-theme-toggle:hover {
+    border-color:var(--line-dark);
+    background:color-mix(in srgb,var(--ink) 5%,transparent);
+    color:var(--ink);
+  }
+}
 .sidebar-theme-toggle:active { transform:scale(.985); }
 .sidebar-theme-toggle svg { flex:0 0 auto; }
 .local-note { display:flex;align-items:center;gap:8px;margin:10px 8px 0;color:var(--ink-soft);font-size:11px; }
@@ -257,9 +273,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   font-weight: 650;
 }
 
-.tracker-filters button:hover {
-  background: var(--paper-deep);
-  color: var(--ink);
+@media (hover: hover) {
+  .tracker-filters button:hover {
+    background: var(--paper-deep);
+    color: var(--ink);
+  }
 }
 
 .tracker-filters button[data-active="true"] {
@@ -588,9 +606,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   cursor: pointer;
 }
 
-.tracker-remove:hover {
-  background: var(--paper-deep);
-  color: var(--ink);
+@media (hover: hover) {
+  .tracker-remove:hover {
+    background: var(--paper-deep);
+    color: var(--ink);
+  }
 }
 
 .tracker-control {
@@ -636,9 +656,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   cursor: pointer;
 }
 
-.stepper-control button:hover {
-  background: var(--paper-deep);
-  color: var(--ink);
+@media (hover: hover) {
+  .stepper-control button:hover {
+    background: var(--paper-deep);
+    color: var(--ink);
+  }
 }
 
 .stepper-control input {
@@ -1059,12 +1081,18 @@ html[data-lifeos-theme="dark"] .tracker-topbar {
   background: var(--paper);
 }
 
-html[data-lifeos-theme="dark"] .tracker-filters button[data-active="true"],
-html[data-lifeos-theme="dark"] .tracker-filters button:hover,
-html[data-lifeos-theme="dark"] .stepper-control button:hover,
-html[data-lifeos-theme="dark"] .tracker-remove:hover {
+html[data-lifeos-theme="dark"] .tracker-filters button[data-active="true"] {
   background: #252525;
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  html[data-lifeos-theme="dark"] .tracker-filters button:hover,
+  html[data-lifeos-theme="dark"] .stepper-control button:hover,
+  html[data-lifeos-theme="dark"] .tracker-remove:hover {
+    background: #252525;
+    color: var(--ink);
+  }
 }
 
 html[data-lifeos-theme="dark"] .tracker-row,
@@ -1126,10 +1154,12 @@ html[data-lifeos-theme="dark"] .tracker-dialog-backdrop {
   padding: 0 10px;
 }
 
-.outlook-source-button:hover,
-.outlook-account-row button:hover,
-.outlook-inline-error button:hover {
-  border-color: var(--green);
+@media (hover: hover) {
+  .outlook-source-button:hover,
+  .outlook-account-row button:hover,
+  .outlook-inline-error button:hover {
+    border-color: var(--green);
+  }
 }
 
 .outlook-inline-error {
@@ -1379,9 +1409,11 @@ html[data-lifeos-theme="dark"] .outlook-inline-error {
   transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
 }
 
-.tracker-template-grid button:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--green) 48%, var(--line));
+@media (hover: hover) {
+  .tracker-template-grid button:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--green) 48%, var(--line));
+  }
 }
 
 .tracker-template-grid button[data-selected="true"] {
@@ -1792,9 +1824,11 @@ html[data-lifeos-theme="dark"] .outlook-inline-error {
   border-right: 0;
 }
 
-.hours-day-strip button:hover {
-  background: var(--paper-deep);
-  color: var(--ink);
+@media (hover: hover) {
+  .hours-day-strip button:hover {
+    background: var(--paper-deep);
+    color: var(--ink);
+  }
 }
 
 .hours-day-strip button[data-active="true"] {
@@ -2608,8 +2642,10 @@ body,
   font-weight: 570;
 }
 
-.sidebar .nav-item:hover {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+@media (hover: hover) {
+  .sidebar .nav-item:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
 }
 
 .sidebar .nav-item[data-active="true"] {
@@ -2677,9 +2713,11 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
   text-align: left;
 }
 
-.unified-more-list button:hover {
-  background: var(--paper);
-  color: var(--ink);
+@media (hover: hover) {
+  .unified-more-list button:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
 }
 
 .unified-more-list button > span {
@@ -3744,18 +3782,32 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 body .app-shell { font-variant-numeric: tabular-nums; }
 body .workspace .week-header { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 body .workspace .week-controls button { background-color: var(--surface); }
-body .workspace .week-controls button:hover { background-color: var(--green-soft); }
+@media (hover: hover) {
+  body .workspace .week-controls button:hover {
+    background-color: var(--green-soft);
+  }
+}
 body .workspace .week-view > section[aria-label="Week calendar"] { border-radius: 12px; }
 body .workspace .week-view [class*="dayStrip"] { background: var(--surface); }
 body .workspace .week-view [class*="dayTab"][data-selected="true"] { background: var(--green-soft); }
 body .workspace .week-view [class*="timedEvent"] { border-radius: 6px; border-top: 0; border-right: 0; border-bottom: 0; }
-body .workspace .week-view [class*="timedEvent"]:hover { filter: brightness(.97); outline: 1px solid var(--calendar-color); outline-offset: -1px; }
+@media (hover: hover) {
+  body .workspace .week-view [class*="timedEvent"]:hover {
+    filter: brightness(.97);
+    outline: 1px solid var(--calendar-color);
+    outline-offset: -1px;
+  }
+}
 body .workspace .unified-more-list { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
 body .workspace .unified-more-list > button { margin: 0; min-height: 72px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; background: transparent; box-shadow: none; }
 body .workspace .unified-more-list > button strong { font-size: 17px; }
 body .workspace .unified-more-list > button small { font-size: 12px; line-height: 1.4; }
 body .workspace .unified-more-list > button:last-child { border-bottom: 0; }
-body .workspace .unified-more-list > button:hover { background: var(--paper); }
+@media (hover: hover) {
+  body .workspace .unified-more-list > button:hover {
+    background: var(--paper);
+  }
+}
 /* More destination feedback stays inside the content list, never primary navigation. */
 body .workspace .unified-more-list > button:active:not(:disabled) {
   background-color: color-mix(in srgb, var(--ink) 6%, var(--surface)) !important;

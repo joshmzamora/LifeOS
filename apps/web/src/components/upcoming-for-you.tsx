@@ -11,11 +11,13 @@ import {
   upcomingSourceLabel as sourceLabel,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import type { UpcomingModeSharedProps } from "./upcoming-calendar-mode-types";
+import { UpcomingOngoing } from "./upcoming-ongoing";
 import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface UpcomingForYouProps extends UpcomingModeSharedProps {
   recommendations: UtdEventCandidate[];
   nextEvents: UtdEventCandidate[];
+  ongoing: UtdEventCandidate[];
   weekAvailabilityResolved: boolean;
   weekAvailabilityError: boolean;
   freeCount: number;
@@ -26,6 +28,7 @@ interface UpcomingForYouProps extends UpcomingModeSharedProps {
 export function UpcomingForYou({
   recommendations,
   nextEvents,
+  ongoing,
   weekAvailabilityResolved,
   weekAvailabilityError,
   freeCount,
@@ -113,6 +116,8 @@ export function UpcomingForYou({
           </div>
         )}
       </section>
+
+      <UpcomingOngoing events={ongoing} onSelect={onSelect} />
     </div>
   );
 }

@@ -203,6 +203,8 @@ export function installNativeAppChrome(): (() => void) | undefined {
       }
       backTarget = target;
       syncCanGoBack();
+      // The finger already moved the page; skip the navigation view transition.
+      root.dataset.lifeosNavTransition = "gesture";
       window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: target }));
     };
 

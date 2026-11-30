@@ -79,7 +79,32 @@ export function upcomingFilterMatches(event: UtdEventCandidate, filter: Upcoming
   return false;
 }
 
+/**
+ * Campus feeds sometimes publish a recurring club meeting as one span covering
+ * the whole term (e.g. Aug 27 4 PM → Dec 10). Anything longer than a week is
+ * "ongoing": listed by its date range, never drawn as a timed block, checked
+ * for conflicts, recommended, or offered as a single calendar event. Real
+ * multi-day events (a conference, a weekend hackathon) stay in the week.
+ */
+const ONGOING_EVENT_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function isOngoingUpcomingEvent(event: UtdEventCandidate): boolean {
+  const start = Date.parse(event.start);
+  const end = Date.parse(event.end);
+  return Number.isFinite(start) && Number.isFinite(end) && end - start > ONGOING_EVENT_MS;
+}
+
+function shortDate(value: number): string {
+  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Last day an ongoing event covers; all-day ends are exclusive. */
+function ongoingLastDay(event: UtdEventCandidate): number {
+  return Date.parse(event.end) - (event.allDay ? 1 : 0);
+}
+
 export function upcomingEventTime(event: UtdEventCandidate): string {
+  if (isOngoingUpcomingEvent(event)) return `${shortDate(Date.parse(event.start))} – ${shortDate(ongoingLastDay(event))}`;
   if (event.allDay) return "All day";
   const start = new Date(event.start);
   const end = new Date(event.end);
@@ -87,6 +112,7 @@ export function upcomingEventTime(event: UtdEventCandidate): string {
 }
 
 export function upcomingEventDay(event: UtdEventCandidate): string {
+  if (isOngoingUpcomingEvent(event)) return `Through ${shortDate(ongoingLastDay(event))}`;
   return new Date(event.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
 
@@ -227,6 +253,7 @@ export function upcomingEventStatus(
   loading: boolean,
 ): { label: string; state: "added" | "free" | "conflict" | "checking" } | null {
   if (eventIsInCalendar(event, calendarEvents)) return { label: "Added", state: "added" };
+  if (isOngoingUpcomingEvent(event)) return null;
   const availability = availabilityById[event.externalId];
   if (availability?.free) return { label: "Free", state: "free" };
   if (availability && !availability.free) return { label: "Conflict", state: "conflict" };

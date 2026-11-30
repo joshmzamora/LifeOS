@@ -1,3 +1,62 @@
+/* ===== Touch: app behaviour, not page behaviour ===== */
+/* On touch screens a long-press on a button, tab, row or heading must not
+   select text or open the Copy / Look Up callout, and taps get no grey flash
+   or double-tap zoom delay. Typed text and reading text stay selectable. */
+@media (hover: none) and (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :is(button, a, summary, label, [role="button"], [role="tab"]) { touch-action: manipulation; }
+
+  :is(input, textarea, [contenteditable="true"], .upcoming-calendar-view_description, .upcoming-calendar-view_detailWhen) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  /* Keep the native link preview on external links. */
+  a[href^="http"] { -webkit-touch-callout: default; }
+}
+
+/* ===== Navigation motion ===== */
+/* use-app-navigation.ts runs More → Settings/Roommates and back in a view
+   transition and names it on <html data-lifeos-nav-transition>. Only the page
+   moves; the backdrop, status-bar edge and dock stay put. Dock switches are
+   instant and never animate. */
+@media (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .workspace { view-transition-name: lifeos-page; }
+  .mobile-nav-wrap { view-transition-name: lifeos-dock; }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(lifeos-dock) { animation: none; }
+  ::view-transition-old(lifeos-dock) { opacity: 0; }
+  ::view-transition-new(lifeos-dock) { animation: none; }
+  ::view-transition-group(lifeos-page) { animation: none; }
+
+  html[data-lifeos-nav-transition="push"]::view-transition-old(lifeos-page) { animation: lifeos-page-recede 360ms cubic-bezier(.32, .72, 0, 1) both; }
+  html[data-lifeos-nav-transition="push"]::view-transition-new(lifeos-page) {
+    animation: lifeos-page-enter 360ms cubic-bezier(.32, .72, 0, 1) both;
+    box-shadow: -10px 0 28px rgba(0, 0, 0, .14);
+  }
+
+  html[data-lifeos-nav-transition="pop"]::view-transition-new(lifeos-page) { animation: lifeos-page-return 340ms cubic-bezier(.32, .72, 0, 1) both; }
+  html[data-lifeos-nav-transition="pop"]::view-transition-old(lifeos-page) {
+    z-index: 1;
+    animation: lifeos-page-leave 340ms cubic-bezier(.32, .72, 0, 1) both;
+    box-shadow: -10px 0 28px rgba(0, 0, 0, .14);
+  }
+}
+
+@keyframes lifeos-page-enter { from { transform: translateX(100%); } }
+@keyframes lifeos-page-recede { to { transform: translateX(-28%); opacity: .55; } }
+@keyframes lifeos-page-return { from { transform: translateX(-28%); opacity: .55; } }
+@keyframes lifeos-page-leave { to { transform: translateX(100%); } }
+
 /* ===== Phone shell and navigation ===== */
 /* Navigation material is shared by the phone bar and the installed tablet bar. */
 @media (max-width: 1024px) {

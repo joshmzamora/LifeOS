@@ -10,16 +10,19 @@ import {
   upcomingSourceLabel as sourceLabel,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import type { UpcomingModeSharedProps } from "./upcoming-calendar-mode-types";
+import { UpcomingOngoing } from "./upcoming-ongoing";
 import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 interface UpcomingAgendaProps extends UpcomingModeSharedProps {
   days: Date[];
   agendaByDay: UtdEventCandidate[][];
+  ongoing: UtdEventCandidate[];
 }
 
 export function UpcomingAgenda({
   days,
   agendaByDay,
+  ongoing,
   calendarEvents,
   availabilityById,
   weekAvailabilityLoading,
@@ -50,6 +53,7 @@ export function UpcomingAgenda({
           </div>
         </section>
       ) : null)}
+      <UpcomingOngoing events={ongoing} onSelect={onSelect} />
     </section>
   );
 }

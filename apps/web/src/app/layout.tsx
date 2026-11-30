@@ -10,6 +10,7 @@ import { NativeSheetGestures } from "@/components/native-sheet-gestures";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
+import { APPLE_STARTUP_IMAGES } from "./apple-startup-images";
 import "./lifeos.css";
 
 // One solar function for first paint and the hydrated app avoids a theme flash.
@@ -43,6 +44,8 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "LifeOS",
+    // Launch frame per iPhone size and theme (scripts/generate-launch-images.mjs).
+    startupImage: APPLE_STARTUP_IMAGES,
   },
   formatDetection: {
     telephone: false,
