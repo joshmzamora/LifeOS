@@ -1,5 +1,54 @@
 import { expect, test } from "./fixtures";
 
+test("profiles cold launch and first mobile destination interactions", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+  });
+  const api: { path: string; ms: number }[] = [];
+  page.on("requestfinished", request => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/")) api.push({ path: url.pathname, ms: Math.round(request.timing().responseEnd) });
+  });
+  const start = Date.now();
+  await page.goto("/?view=todo");
+  await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+  const launch = Date.now() - start;
+  await expect(page.getByRole("searchbox", { name: "Search tasks" })).toBeVisible();
+  const useful = Date.now() - start;
+  const interaction = Date.now();
+  await page.getByRole("searchbox", { name: "Search tasks" }).fill("profiling query");
+  await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+  const search = Date.now() - interaction;
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const trackStart = Date.now();
+  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Track/ }).click();
+  await expect(page.getByRole("button", { name: "Back to tasks", exact: true })).toBeVisible();
+  await expect(page.locator(".tracker-app")).toBeVisible();
+  const track = Date.now() - trackStart;
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const gymStart = Date.now();
+  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Gym/ }).click();
+  await expect(page.getByRole("button", { name: "Workout log", exact: true })).toBeVisible();
+  const gym = Date.now() - gymStart;
+  await page.getByRole("button", { name: "Workout log", exact: true }).click();
+  const historyStart = Date.now();
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search workout history" })).toBeVisible();
+  const history = Date.now() - historyStart;
+  await page.getByRole("button", { name: "Close Gym", exact: true }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const hoursStart = Date.now();
+  await page.getByRole("button", { name: /Campus hours/ }).click();
+  await expect(page.getByLabel("Search UTD places")).toBeVisible();
+  const hours = Date.now() - hoursStart;
+  const navigation = await page.evaluate(() => {
+    const timing = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    return { responseEnd: timing.responseEnd, domInteractive: timing.domInteractive, domContentLoaded: timing.domContentLoadedEventEnd };
+  });
+  console.log("PERF_NAVIGATION", JSON.stringify({ launch, useful, search, track, gym, history, hours, navigation, api }));
+});
+
 function frameIntervals(page: import("@playwright/test").Page, selector: string, rowSelector: string, jump = false) {
   return page.locator(selector).evaluate(async (element, { rowSelector, jump }) => {
     const intervals: number[] = [];
