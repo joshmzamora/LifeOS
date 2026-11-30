@@ -522,8 +522,10 @@
     background: var(--glass-fill) !important;
     box-shadow: var(--glass-specular), var(--glass-shadow) !important;
   }
-  html body .app-shell .workspace .upcoming-calendar-view_recommendationCard[data-priority="must"],
-  html body .app-shell .workspace .upcoming-calendar-view_recommendationCard[data-priority="high"] {
+  /* The card's display above must not undo product.css's three-on-phones limit. */
+  html body .app-shell .workspace .upcoming-calendar-view_recommendationGrid[data-mobile-expanded="false"] > .upcoming-calendar-view_recommendationCard:nth-child(n + 4) { display: none !important; }
+  html body .app-shell .workspace .upcoming-calendar-view_recommendationCard[data-priority="must_attend"],
+  html body .app-shell .workspace .upcoming-calendar-view_recommendationCard[data-priority="high_value"] {
     border-color: color-mix(in srgb, var(--lifeos-accent-calendar) 45%, var(--glass-stroke)) !important;
   }
   html body .app-shell .workspace .upcoming-calendar-view_recommendationCard > strong { font-size: 17px !important; line-height: 1.28 !important; letter-spacing: -.015em !important; }
