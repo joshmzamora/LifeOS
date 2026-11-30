@@ -1,8 +1,10 @@
 "use client";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
+import type { Event } from "@lifeos/core";
 import { useEffect, useRef } from "react";
 import { requestApplyLifeChangeProposal, requestManualProposal } from "@/lib/commands/life-change-client";
+import type { EventInput } from "@/lib/items/item-operations";
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
@@ -26,6 +28,21 @@ function writeSeedComplete(key: string): void {
   } catch {
     // Entity-title checks keep the bootstrap idempotent when local storage is unavailable.
   }
+}
+
+function matchesProfileEvent(existing: Event, expected: EventInput): boolean {
+  const previous = existing.recurrence;
+  const next = expected.recurrence;
+  return existing.title === expected.title
+    && Date.parse(existing.start) === Date.parse(expected.start)
+    && Date.parse(existing.end) === Date.parse(expected.end)
+    && existing.category === expected.category
+    && existing.schedulingType === expected.schedulingType
+    && (existing.notes?.trim() ?? "") === (expected.notes?.trim() ?? "")
+    && previous?.frequency === next?.frequency
+    && previous?.interval === next?.interval
+    && previous?.until === next?.until
+    && JSON.stringify(previous?.daysOfWeek ?? []) === JSON.stringify(next?.daysOfWeek ?? []);
 }
 
 export function PersonalProfileBootstrap() {
@@ -59,8 +76,13 @@ export function PersonalProfileBootstrap() {
     running.current = true;
     const repository = new WorkerLifeOSRepository();
 
-    void (async () => {
+    const seed = async () => {
+      // A second tab may have completed the seed while this one waited for the lock.
+      if (readSeedComplete(storageKey)) return;
       const snapshot = await repository.getSnapshot();
+      // The repository can return an IndexedDB fallback during a Worker outage.
+      // Only an authoritative snapshot can establish that a seed is complete.
+      if (repository.lastReadSource !== "worker") throw new Error("Profile seed requires an online workspace snapshot.");
       const existingEventsByTitle = new Map(snapshot.events.map((event) => [event.title, event]));
       const existingEventTitles = new Set(existingEventsByTitle.keys());
       const existingRoutineTitles = new Set(snapshot.routines.map((routine) => routine.title));
@@ -68,7 +90,7 @@ export function PersonalProfileBootstrap() {
       for (const event of profile.events) {
         const existing = existingEventsByTitle.get(event.title);
         if (existing) {
-          if (profile.id === "josh" && event.category === "UT Dallas") {
+          if (profile.id === "josh" && event.category === "UT Dallas" && !matchesProfileEvent(existing, event)) {
             const proposal = await requestManualProposal(
               { kind: "update_event", eventId: existing.id, patch: event },
               `Sync “${event.title}” to the current ${profile.label} class schedule.`,
@@ -102,6 +124,13 @@ export function PersonalProfileBootstrap() {
 
       writeSeedComplete(storageKey);
       window.dispatchEvent(new Event("pageshow"));
+    };
+
+    void (async () => {
+      // The browser lock serializes bootstrap across tabs sharing the same workspace.
+      // The server's revision check still protects writes in browsers without Web Locks.
+      if (navigator.locks) await navigator.locks.request(storageKey, seed);
+      else await seed();
     })()
       .catch((error) => {
         console.warn(`LifeOS could not finish the ${profile.label} profile bootstrap.`, error);
