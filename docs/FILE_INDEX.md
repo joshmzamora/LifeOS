@@ -35,6 +35,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/CLAUDE.md` — CLAUDE project file.
 - `apps/web/cloudflare-env.d.ts` — cloudflare env d project file.
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
+- `apps/web/e2e/calendar.e2e.ts` — iPhone WebKit flows for My Calendar: create an event through review/save and reload; floating + only on calendar destinations.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
@@ -42,6 +43,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): launch/navigation timings and bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
+- `apps/web/e2e/touch-targets.e2e.ts` — iPhone WebKit 44x44px hit-area audit (hit-tested, not CSS strings) across the main phone screens, editors and an active workout.
+- `apps/web/e2e/upcoming.e2e.ts` — iPhone WebKit flows for Upcoming with a stubbed feed: three For You recommendations, search, failed-feed retry.
 - `apps/web/eslint.config.mjs` — eslint config project file.
 - `apps/web/next-env.d.ts` — next env d project file.
 - `apps/web/next.config.ts` — next config project file.
@@ -149,7 +152,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/lifeos-style-classes.ts` — UI module: lifeos style classes; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-workspace-views.test.tsx` — Retained lazy To Do navigation regression tests for Track intent delivery and cancellation.
 - `apps/web/src/components/lifeos-workspace-views.tsx` — Retained React Activity screens and on-demand imports.
-- `apps/web/src/components/mobile-add-sheet-kind-switch-accessibility-contract.test.ts` — Regression tests for mobile add sheet kind switch accessibility contract.
 - `apps/web/src/components/mobile-calendar-compare-accessibility-contract.test.ts` — Regression tests for mobile calendar compare accessibility contract.
 - `apps/web/src/components/mobile-calendar-gestures.tsx` — Mobile Calendar gesture coordination and native touch behavior.
 - `apps/web/src/components/mobile-calendar-next-up.tsx` — UI module: mobile calendar next up; style in app/lifeos.css.
@@ -164,9 +166,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/mobile-profiles-surface.tsx` — UI module: mobile profiles surface; style in app/lifeos.css.
 - `apps/web/src/components/mobile-pwa-launch-screen.test.tsx` — Regression tests for mobile pwa launch screen.
 - `apps/web/src/components/mobile-pwa-launch-screen.tsx` — Standalone-only branded startup with readiness and fallback.
-- `apps/web/src/components/mobile-routine-accessibility-contract.test.ts` — Regression tests for mobile routine accessibility contract.
 - `apps/web/src/components/mobile-todo-accessibility.test.ts` — Regression tests for mobile todo accessibility.
-- `apps/web/src/components/mobile-utd-home-accessibility-contract.test.ts` — Regression tests for mobile utd home accessibility contract.
 - `apps/web/src/components/modal-sheet.tsx` — UI module: modal sheet; style in app/lifeos.css.
 - `apps/web/src/components/more-navigation-contract.test.ts` — Regression tests for more navigation contract.
 - `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.

@@ -3203,6 +3203,8 @@ html[data-lifeos-keyboard="true"] .gym-surface_swipeBehind {
     min-height: 44px;
   }
 
+  .gym-surface_unitSwitch button { min-width: 44px; }
+
   .gym-surface_sectionTitle > button {
     min-width: 44px;
   }

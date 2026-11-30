@@ -41,28 +41,6 @@ describe("LifeOS responsive layout integrity", () => {
     expect(desktop).not.toContain("overflow-y: auto;");
   });
 
-  it("keeps narrow-screen Chores buttons and inputs at the shared 44px touch-target floor", () => {
-    const css = stylesheet();
-    expect(css).toContain("--lifeos-control-height: 44px;");
-    const chores = cssSection(css, "/* ===== chore-board component", "/* ===== confirm-action-sheet component");
-    const narrow = cssSection(chores, "@media (max-width: 760px)", "@media (min-width: 1100px)");
-    const compact = cssSection(chores, "@media (max-width: 480px)", "@media (pointer: coarse)");
-    expect(narrow.match(/min-height: var\(--lifeos-control-height\);/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(narrow).not.toContain("min-height: 42px;");
-    expect(compact).toContain("min-height: var(--lifeos-control-height);");
-  });
-
-  it("keeps persistent mobile Calendar, Roommates, and UTD controls at the 44px floor", () => {
-    const css = stylesheet();
-    expect(css).toContain('[role="tablist"][aria-label="Calendar type"] button {');
-    expect(css).toContain(".lifeos-filters button {");
-    expect(css).toContain('[data-roommates-view="true"] [class*="roommates-view_tabs"] button {');
-    expect(css).toContain('[data-roommates-view="true"] [class*="chore-board_viewFilters"] button {');
-    expect(css).not.toContain("min-height: 32px;\n    padding-inline: 10px;\n    border-radius: 999px;");
-    expect(css).not.toContain('[class*="chore-board_viewFilters"] button {\n    min-height: 38px;');
-    expect(css).toContain('.unified-campus-view .dhw-period-tabs button { min-height: 44px;');
-  });
-
   it("keeps secondary phone surfaces app-sized instead of PWA-only", () => {
     const css = stylesheet();
 
