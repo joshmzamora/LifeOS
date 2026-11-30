@@ -38,6 +38,8 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - To Do: inline add, complete, persist across reloads, offline queue then sync to a second device, per-list drafts.
 - Gym: start a routine, log a set, finish with confirmation, find it in History after a reload.
 - Dining: show today's menu when the status feed is down, keep same-day dishes when a refresh fails.
+- My Calendar: create an event from the floating + through review and save, keep it after a reload; the + appears only on calendar destinations.
+- Upcoming (stubbed feed, fixed clock): For You shows three recommendations on a phone, search filters the week, a failed full feed offers Retry events and keeps the preview's events.
 
 Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. CI runs the suite on every PR after the Worker build (`E2E_SKIP_BUILD=1` reuses that build) and uploads the Playwright report on failure.
 
