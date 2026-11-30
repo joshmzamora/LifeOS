@@ -408,7 +408,7 @@ describe("To Do list workflows", () => {
     await chooseList(personalTodoList("Work"));
     expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("1 found");
     await fill(search, "General task");
-    expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("0 found");
+    expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("No matches");
     const completed = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
       .find(button => button.textContent?.startsWith("Completed"))!;
     await act(async () => completed.click());

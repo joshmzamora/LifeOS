@@ -249,12 +249,11 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
       )}
 
       {tab !== "daily" && (
-        <div role="search" style={{ display: "flex", alignItems: "center", gap: 8, marginBlock: "6px 10px" }}>
+        <div role="search" className={styles.search}>
           <input className="lifeos-field" type="search" aria-label="Search tasks" placeholder="Search all tasks in this view"
-            style={{ minWidth: 0, minHeight: 44, flex: "1 1 auto", fontSize: 16 }} value={searchQuery}
-            onChange={event => setSearchQuery(event.target.value)} />
-          {searchQuery && <button type="button" className="lifeos-action" style={{ minHeight: 44 }} onClick={() => setSearchQuery("")}>Clear</button>}
-          {searchTerms.length > 0 && <span role="status" style={{ flex: "0 0 auto", color: "var(--ink-soft)", fontSize: 12 }}>{searchCount} found</span>}
+            value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
+          {searchQuery && <button type="button" className="lifeos-action" onClick={() => setSearchQuery("")}>Clear</button>}
+          {searchTerms.length > 0 && <span role="status" className={styles.searchCount}>{searchCount === 0 ? "No matches" : `${searchCount} found`}</span>}
         </div>
       )}
 

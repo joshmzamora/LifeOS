@@ -359,6 +359,8 @@ export const simpleTodoViewStyles = {
   "personalSection": "simple-todo-view_personalSection",
   "rowActionSpacer": "simple-todo-view_rowActionSpacer",
   "rowOptions": "simple-todo-view_rowOptions",
+  "search": "simple-todo-view_search",
+  "searchCount": "simple-todo-view_searchCount",
   "section": "simple-todo-view_section",
   "sectionCount": "simple-todo-view_sectionCount",
   "statusDot": "simple-todo-view_statusDot",

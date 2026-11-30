@@ -38,7 +38,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
-- `apps/web/e2e/perf-fourth.e2e.ts` — Production iPhone WebKit benchmarks for large To Do and Gym History lists, bounded mounting, scrolling and full-data search.
+- `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): launch/navigation timings and bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
 - `apps/web/eslint.config.mjs` — eslint config project file.
@@ -47,6 +47,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/open-next.config.ts` — open next config project file.
 - `apps/web/package.json` — package configuration or tooling metadata.
 - `apps/web/playwright.config.ts` — Playwright config: iPhone 15 WebKit project against the local Worker started by e2e/start-worker.mjs.
+- `apps/web/playwright.perf.config.ts` — Playwright config for the opt-in `e2e/*.perf.ts` profiling specs; reuses the e2e Worker setup.
 - `apps/web/tsconfig.json` — tsconfig configuration or tooling metadata.
 - `apps/web/vitest.config.mts` — vitest config mts project file.
 - `apps/web/wrangler.jsonc` — Cloudflare Worker assets, Durable Object bindings, exports, and observability.
@@ -452,7 +453,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/storage
 
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
-- `apps/web/src/lib/storage/bench-head-worktree.mjs` — Reproducible baseline-ref versus worktree CPU benchmark for task-model construction and structural shared-task reconciliation.
 - `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Offline entity snapshots and mutation cache backed by IndexedDB.
 - `apps/web/src/lib/storage/personal-state-client.ts` — Reusable storage module: personal state client.
 - `apps/web/src/lib/storage/personal-state-workspace-scope-contract.test.ts` — Regression tests for personal state workspace scope contract.

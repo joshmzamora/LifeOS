@@ -402,7 +402,6 @@ export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTod
           />;
       })}
     </ul>
-    {searchTerms.length > 0 && visibleItems.length === 0 && <p role="status" style={{ marginBlock: 8, color: "var(--ink-soft)", fontSize: 13 }}>No tasks match this search.</p>}
     </>
   );
 }

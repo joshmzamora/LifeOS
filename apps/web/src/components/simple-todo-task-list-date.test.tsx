@@ -69,7 +69,8 @@ it("searches and renders an offscreen task without mounting the full list", () =
     act(() => root.render(<SimpleTodoTaskList {...props} items={items} searchQuery="" />));
     expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(1200);
     act(() => root.render(<SimpleTodoTaskList {...props} items={items} searchQuery="nothing fits" />));
-    expect(host.textContent).toContain("No tasks match this search");
+    // The view reports "No matches" once; individual lists render no rows.
+    expect(host.querySelectorAll("[data-lifeos-task-row]")).toHaveLength(0);
   } finally { act(() => root.unmount()); }
 });
 
