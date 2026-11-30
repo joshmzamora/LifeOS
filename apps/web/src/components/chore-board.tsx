@@ -154,13 +154,6 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
 
       {message && <p className={styles.message} role="status">{message}</p>}
 
-      <label className={styles.mobileFilter}>
-        <span>Show</span>
-        <select aria-label="Show chores for" value={view} onChange={event => changeView(event.target.value as ChoreView)}>
-          {viewOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-        </select>
-      </label>
-
       <nav className={`${styles.viewFilters} lifeos-filters`} aria-label="Filter chores by roommate">
         {viewOptions.map((option) => <button type="button" key={option.id} aria-pressed={view === option.id} data-active={view === option.id} onClick={() => changeView(option.id)}>{option.label}</button>)}
       </nav>

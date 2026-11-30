@@ -2,7 +2,7 @@
 
 import type { Routine } from "@lifeos/core";
 import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouchFeedbackEnabled, subscribeTouchFeedback } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -25,6 +25,52 @@ interface SettingsViewProps {
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const SECTION_LINKS = [
+  { id: "todo-settings", label: "To Do", detail: "Track visibility" },
+  { id: "appearance-settings", label: "Appearance", detail: "Light + dark" },
+  { id: "routine-settings", label: "Routines", detail: "" },
+  { id: "calendar-settings", label: "Calendar", detail: "Planning + feeds" },
+] as const;
+type SettingsSectionId = typeof SECTION_LINKS[number]["id"];
+
+/**
+ * Marks the section nearest the sticky section nav as current while the
+ * workspace scrolls, so the segmented control always shows where you are.
+ * Listens in the capture phase because the scroll container is an ancestor.
+ */
+function useCurrentSettingsSection(navRef: RefObject<HTMLElement | null>): SettingsSectionId {
+  const [current, setCurrent] = useState<SettingsSectionId>(SECTION_LINKS[0].id);
+  useEffect(() => {
+    let frame = 0;
+    let scroller: Element | null = null;
+    const update = () => {
+      frame = 0;
+      const line = (navRef.current?.getBoundingClientRect().bottom ?? 0) + 72;
+      let next: SettingsSectionId = SECTION_LINKS[0].id;
+      for (const { id } of SECTION_LINKS) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= line) next = id;
+      }
+      // The last section can be too short to reach the line; at the end of the
+      // scroll it is the one being read.
+      if (scroller && scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+        next = SECTION_LINKS[SECTION_LINKS.length - 1].id;
+      }
+      setCurrent(next);
+    };
+    const schedule = (event: Event) => {
+      if (event.target instanceof Element && event.target.contains(navRef.current)) scroller = event.target;
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    document.addEventListener("scroll", schedule, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("scroll", schedule, { capture: true });
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [navRef]);
+  return current;
+}
+
 function daysLabel(daysOfWeek: number[]): string {
   const normalized = [...new Set(daysOfWeek)].sort((a, b) => a - b);
   if (normalized.length === 7) return "Every day";
@@ -45,6 +91,8 @@ export function SettingsView({
 }: SettingsViewProps) {
   const { sections, update: updateSections } = useOptionalSections();
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
+  const sectionNavRef = useRef<HTMLElement>(null);
+  const currentSection = useCurrentSettingsSection(sectionNavRef);
   const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
@@ -60,23 +108,13 @@ export function SettingsView({
           </div>
         </header>
 
-        <nav className={layoutStyles.sectionNav} aria-label="Settings sections">
-          <a href="#todo-settings">
-            <strong>To Do</strong>
-            <span>Track visibility</span>
-          </a>
-          <a href="#appearance-settings">
-            <strong>Appearance</strong>
-            <span>Light + dark</span>
-          </a>
-          <a href="#routine-settings">
-            <strong>Routines</strong>
-            <span>{orderedRoutines.length} saved</span>
-          </a>
-          <a href="#calendar-settings">
-            <strong>Calendar</strong>
-            <span>Planning + feeds</span>
-          </a>
+        <nav ref={sectionNavRef} className={layoutStyles.sectionNav} aria-label="Settings sections">
+          {SECTION_LINKS.map(({ id, label, detail }) => (
+            <a key={id} href={`#${id}`} aria-current={currentSection === id ? "location" : undefined}>
+              <strong>{label}</strong>
+              <span>{id === "routine-settings" ? `${orderedRoutines.length} saved` : detail}</span>
+            </a>
+          ))}
         </nav>
 
         <section id="todo-settings" className="settings-section optional-sections" aria-labelledby="optional-sections-title">

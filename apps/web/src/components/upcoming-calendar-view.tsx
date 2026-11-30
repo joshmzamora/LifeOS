@@ -173,7 +173,7 @@ export function UpcomingCalendarView({
           <div className={styles.headingRow}>
             <div>
               <h1 className="lifeos-page-title">Upcoming</h1>
-              <p>{weekRangeLabel(days)} · {filtered.length} {filtered.length === 1 ? "event" : "events"}</p>
+              <p><span>{weekRangeLabel(days)}</span> · <span>{filtered.length} {filtered.length === 1 ? "event" : "events"}</span></p>
             </div>
             <div className={styles.weekNav} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>

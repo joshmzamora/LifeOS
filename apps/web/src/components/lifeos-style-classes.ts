@@ -87,7 +87,6 @@ export const choreBoardStyles = {
   "message": "chore-board_message",
   "metaLine": "chore-board_metaLine",
   "metaRow": "chore-board_metaRow",
-  "mobileFilter": "chore-board_mobileFilter",
   "rowControls": "chore-board_rowControls",
   "section": "chore-board_section",
   "sectionGrid": "chore-board_sectionGrid",
