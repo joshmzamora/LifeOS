@@ -82,7 +82,7 @@ The browser keeps a workspace identifier and last-known-good local state where n
 
 ## Deployment
 
-**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. The previously reported TypeScript build failure prevented the new version from publishing; a successful check (as on commit `9a89b7a` on 2026-10-15) means the Cloudflare production build completed successfully. This is separate from GitHub Actions validation, which runs on pull requests before merging. Older already-open browser/PWA sessions may need to reload to receive new UI.
+**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. A successful check means the Cloudflare production build completed. This is separate from GitHub Actions validation, which runs on pull requests before merging. Older already-open browser/PWA sessions may need to reload to receive new UI.
 
 Cloudflare production Build settings should target `joshmzamora/LifeOS` → `main`, with build command `npm run build:worker` and deploy command `npm run deploy --workspace @lifeos/web` from the repository root. The default `wrangler deploy` command should not replace the OpenNext deploy command.
 
@@ -117,9 +117,11 @@ In Cloudflare Workers > `lifeos` > Settings > Build, set Branch control to produ
 - Keep imports/recovery paths explicit and backward-compatible where persisted user data depends on them.
 - Add regression tests for real contracts and root causes, not source-string snapshots of old implementations.
 
-AI agents: start with `AGENTS.md`, `docs/AI_HANDOFF.md`, and **`docs/AGENT_COORDINATION.md`**. Different ChatGPT chats must re-fetch the latest GitHub main SHA, open PRs, and check runs rather than assume their conversations are synchronized. Use `npm run agents:status` locally (set `GH_TOKEN` or `GITHUB_TOKEN` with read access for remote status) or `npm run agents:status -- --paths apps/web/src/components/gym-surface.tsx` to inspect potential collisions with open PRs. The command is read-only; `--json` produces a structured snapshot. Every pull request also gets a non-blocking, read-only source-overlap report in the GitHub Actions job summary; `npm run agents:status -- --pr <number>` generates the equivalent report on a local authenticated checkout. Or use the GitHub connector directly in ChatGPT. Report the exact commit, CI result, Cloudflare build result, and whether the installed PWA was actually verified.
+## AI agents
 
-AI agents: start with `AGENTS.md` and `docs/AI_HANDOFF.md`. For bug diagnosis see `docs/AI_DEBUGGING_RUNBOOK.md`; for persistence/migrations see `docs/STATE_COMPATIBILITY.md`; for checks and release verification see `docs/VALIDATION_AND_RELEASE.md`. Current product, runtime, and every-file navigation live in `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md` and `docs/FILE_INDEX.md`. The nearest scoped `AGENTS.md` explains module-specific constraints. Cloudflare Builds deploys successful `main` commits automatically; manual agent-triggered deployments still require authorization.
+Start every session with `AGENTS.md` (Claude reads it through `CLAUDE.md`, Gemini through `GEMINI.md`, Copilot through `.github/copilot-instructions.md`), then `docs/AI_HANDOFF.md` and `docs/AGENT_COORDINATION.md`. Re-fetch the live `main` SHA, open PRs and check runs; separate chats never share state. `npm run agents:status -- --paths <file>` reports overlaps with open PRs (read-only; needs `GH_TOKEN` for the private repo). Report the exact commit, CI result, Cloudflare build result, and whether the installed PWA was actually verified.
+
+Branches are short-lived: the `Branch hygiene` workflow deletes a PR's head branch when the PR closes (GitHub keeps the commits at `refs/pull/<n>/head`). An existing branch with no open PR is not active work.
 
 ## Roadmap
 

@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-11-17. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-11-30. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
