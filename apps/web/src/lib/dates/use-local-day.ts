@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { toDateInputValue } from "./calendar";
 
 // One local-midnight timer serves every mounted task list and calendar grid.
@@ -38,12 +38,17 @@ function onResume(): void {
 }
 
 function subscribe(listener: () => void): () => void {
+  const firstListener = listeners.size === 0;
   listeners.add(listener);
-  if (listeners.size === 1) {
+  if (firstListener) {
     observedDay = localDay();
     scheduleMidnight();
     window.addEventListener("focus", onResume);
     document.addEventListener("visibilitychange", onResume);
+  } else {
+    // React Activity reconnects external-store subscriptions when a retained
+    // view becomes visible; refresh its snapshot even without a window focus.
+    notifyOnDayChange();
   }
   return () => {
     listeners.delete(listener);
@@ -59,5 +64,7 @@ function subscribe(listener: () => void): () => void {
 
 /** Local calendar day, refreshed at midnight and when a retained view reactivates. */
 export function useLocalDay(): string {
-  return useSyncExternalStore(subscribe, localDay, localDay);
+  const day = useSyncExternalStore(subscribe, localDay, localDay);
+  useEffect(() => { notifyOnDayChange(); });
+  return day;
 }

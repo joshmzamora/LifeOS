@@ -7,6 +7,7 @@ import type { TodoList } from "@/lib/todos/simple-todo-model";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import {
   SimpleTodoTaskList,
+  taskMatchesFullSearch,
   type SimpleTodoTaskListProps,
 } from "@/components/simple-todo-task-list";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
@@ -30,6 +31,8 @@ interface SimpleTodoTaskDocumentProps {
   personalGroups: PersonalGroup[];
   courseGroups: CourseGroup[];
   selectedList: TodoList;
+  searchQuery: string;
+  editingTaskIds: ReadonlySet<string>;
   activeLabel: string;
   showAllLists: boolean;
   tasksVisible: boolean;
@@ -46,6 +49,8 @@ export function SimpleTodoTaskDocument({
   personalGroups,
   courseGroups,
   selectedList,
+  searchQuery,
+  editingTaskIds,
   activeLabel,
   showAllLists,
   tasksVisible,
@@ -62,32 +67,41 @@ export function SimpleTodoTaskDocument({
     if (id) void onMoveTask(id, list);
   };
 
+  const searchTerms = searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const groups = [
     { name: "Personal", list: "personal" as TodoList, items: personalTasks },
     ...personalGroups,
     ...courseGroups.map(({ course, list, items }) => ({ name: course.code, list, items })),
-  ];
+  ].map(group => ({
+    ...group,
+    matches: searchTerms.length > 0
+      ? group.items.filter(task => taskMatchesFullSearch(task, searchTerms)).length
+      : group.items.length,
+    hasEditing: editingTaskIds.size > 0 && group.items.some(task => editingTaskIds.has(task.id)),
+  }));
 
   return (
     <section className={`${styles.document} ${styles.tasksDocument}`} aria-label="Tasks">
       {groups.length === 0 && <p className={styles.completedEmpty}>{showAllLists ? "Nothing to do. Add a task above." : `No tasks in ${activeLabel}.`}</p>}
-      {groups.map(({ name, list, items }) => (
+      {groups.map(({ name, list, items, matches, hasEditing }) => (
         <section
           className={styles.section}
           key={list}
           aria-label={`${name} list`}
           data-empty={items.length === 0 || undefined}
           data-list-kind={list.startsWith("academic:") ? "class" : "personal"}
-          hidden={!showAllLists && selectedList !== list}
+          hidden={(!showAllLists && selectedList !== list) || (searchTerms.length > 0 && !draggingId
+            && matches === 0 && !hasEditing
+            && (showAllLists || selectedList !== list))}
           onDragOver={event => { if (draggingId) event.preventDefault(); }}
           onDrop={event => dropInto(event, list)}
         >
           <h2 className={styles.groupHeading}>
             <button className={styles.listHeading} type="button" onClick={() => onFocusList(list)}>{name}</button>
-            {items.length > 0 && <span className={styles.sectionCount} aria-label={`${items.length} tasks`}>{items.length}</span>}
+            {items.length > 0 && <span className={styles.sectionCount} aria-label={`${items.length} tasks`}>{matches}</span>}
           </h2>
-          {(showAllLists || selectedList === list) && (
-            <SimpleTodoTaskList items={items} list={list} {...taskListProps} />
+          {(showAllLists || selectedList === list || hasEditing) && (
+            <SimpleTodoTaskList items={items} list={list} searchQuery={searchQuery} {...taskListProps} />
           )}
           <TodoTaskComposer
             appearance="inline"

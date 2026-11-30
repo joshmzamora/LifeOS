@@ -1,5 +1,5 @@
 import type { Task } from "@lifeos/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildTodoTaskModel,
   todoDueState,
@@ -83,6 +83,135 @@ describe("simple todo model", () => {
     expect(model.openCount).toBe(3);
     expect(model.personalOpenCount).toBe(2);
     expect(model.academicOpenCount).toBe(1);
+  });
+
+  it("keeps the first list/order marker, invalid-key fallback, and completed sorting semantics", () => {
+    const tasks = [
+      task("bad-order", { notes: "LifeOS order: invalid\nLifeOS order: -10\nLifeOS list: personal", due: "2026-10-05T00:00:00Z", priority: "high" }),
+      task("order-2", { notes: "Reminder\nLifeOS order: 2\nLifeOS list: personal\nLifeOS order: -99", due: "invalid" }),
+      task("order-zero", { notes: "LifeOS order: \nLifeOS list: personal" }),
+      task("order-neg", { notes: "LifeOS list: personal\nLifeOS order: -1" }),
+      task("order-2-due", { notes: "LifeOS order: 2", due: "2026-09-30T00:00:00Z" }),
+      task("no-order-due", { due: "2026-09-29T00:00:00Z" }),
+      task("no-order-invalid-due", { due: "not-a-date", priority: "high" }),
+      task("no-order-priority", { priority: "low" }),
+      task("named", { notes: "LifeOS list: personal:Research\nLifeOS order: 5" }),
+      task("class", { notes: "LifeOS list: academic:phys2325\nLifeOS order: 100" }),
+      task("first-unknown", { notes: "LifeOS list: future:unknown\nLifeOS list: personal\nLifeOS order: -999" }),
+      task("first-empty", { notes: "LifeOS list: \nLifeOS list: personal" }),
+      task("completed-old", { completed: true, completedAt: "2026-10-02T00:00:00Z", notes: "LifeOS list: personal\nLifeOS order: -900" }),
+      task("completed-new", { completed: true, completedAt: "2026-10-04T00:00:00Z", notes: "LifeOS list: academic:phys2325" }),
+      task("completed-updated", { completed: true, updatedAt: "2026-10-03T00:00:00Z" }),
+    ];
+    const model = buildTodoTaskModel(tasks);
+    expect(model.personal.map(item => item.id)).toEqual([
+      "order-neg", "order-zero", "order-2-due", "order-2",
+      "no-order-due", "bad-order", "no-order-invalid-due", "no-order-priority",
+    ]);
+    expect(model.personalLists.get("Research")?.map(item => item.id)).toEqual(["named"]);
+    expect(model.academic.get("phys2325")?.map(item => item.id)).toEqual(["class"]);
+    expect(model.completed.map(item => item.id)).toEqual(["completed-new", "completed-updated", "completed-old"]);
+    expect(model).toMatchObject({ openCount: 10, personalOpenCount: 9, academicOpenCount: 1 });
+    expect(model.personal[0]).toBe(tasks[3]);
+
+    const tieA = task("same-id", { title: "first", notes: "LifeOS order: 1" });
+    const tieB = { ...tieA, title: "second" };
+    const tied = buildTodoTaskModel([tieB, tieA]);
+    expect(tied.personal[0]).toBe(tieB);
+    expect(tied.personal[1]).toBe(tieA);
+  });
+
+  it("matches the previous comparator across mixed lists, timestamps and stable ties", () => {
+    // Independent reference for the previous model's sort contract.
+    const order = (item: Task) => {
+      const line = item.notes?.split("\n").find(value => value.startsWith("LifeOS order: "));
+      if (!line) return null;
+      const value = Number(line.slice("LifeOS order: ".length).trim());
+      return Number.isFinite(value) ? value : null;
+    };
+    const due = (item: Task) => {
+      const parsed = item.due ? Date.parse(item.due) : NaN;
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+    const weights = { high: 0, normal: 1, low: 2 };
+    const compare = (left: Task, right: Task) => {
+      const leftOrder = order(left);
+      const rightOrder = order(right);
+      if (leftOrder !== null || rightOrder !== null) {
+        if (leftOrder === null) return 1;
+        if (rightOrder === null) return -1;
+        if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+      }
+      const leftDue = due(left);
+      const rightDue = due(right);
+      if (leftDue !== null || rightDue !== null) {
+        if (leftDue === null) return 1;
+        if (rightDue === null) return -1;
+        if (leftDue !== rightDue) return leftDue - rightDue;
+      }
+      return weights[left.priority] - weights[right.priority]
+        || left.createdAt.localeCompare(right.createdAt)
+        || left.id.localeCompare(right.id);
+    };
+    const markers = [
+      "", "LifeOS list: personal", "LifeOS list: personal:Research",
+      "LifeOS list: academic:phys2325", "LifeOS list: academic:engr2300",
+      "LifeOS list: future:unknown", "LifeOS list: personal:",
+      "LifeOS list: future:unknown\nLifeOS list: personal",
+    ];
+    const tasks = Array.from({ length: 384 }, (_, index) => {
+      const orderLine = index % 7 === 0 ? "LifeOS order: " + (index % 12)
+        : index % 9 === 0 ? "LifeOS order: invalid\nLifeOS order: -999"
+          : index % 11 === 0 ? "LifeOS order: " : "";
+      return task("task-" + index, {
+        createdAt: "2026-10-" + String(index % 3 + 1).padStart(2, "0") + "T12:00:00Z",
+        updatedAt: "2026-10-" + String(index % 6 + 1).padStart(2, "0") + "T12:00:00Z",
+        completedAt: index % 13 === 0 ? "2026-10-" + String(index % 5 + 1).padStart(2, "0") + "T12:00:00Z" : undefined,
+        completed: index % 13 === 0,
+        due: index % 4 === 0 ? undefined : index % 6 === 0 ? "bad-date" : "2026-10-" + String(index % 6 + 1).padStart(2, "0") + "T12:00:00Z",
+        priority: (["high", "normal", "low"] as const)[index % 3],
+        notes: [markers[index % markers.length], orderLine, "Human note"].filter(Boolean).join("\n"),
+      });
+    });
+    const originalOrder = [...tasks];
+    const model = buildTodoTaskModel(tasks);
+    const buckets = new Map<string, Task[]>();
+    const completed: Task[] = [];
+    for (const item of tasks) {
+      const list = todoTaskList(item);
+      if (!list) continue;
+      if (item.completed) completed.push(item);
+      else buckets.set(list, [...(buckets.get(list) ?? []), item]);
+    }
+    for (const items of buckets.values()) items.sort(compare);
+    completed.sort((left, right) =>
+      (right.completedAt ?? right.updatedAt).localeCompare(left.completedAt ?? left.updatedAt));
+
+    expect(model.personal).toEqual(buckets.get("personal") ?? []);
+    for (const [key, items] of model.personalLists) expect(items).toEqual(buckets.get("personal:" + key));
+    for (const [key, items] of model.academic) expect(items).toEqual(buckets.get("academic:" + key));
+    expect(model.completed).toEqual(completed);
+    expect(model.openCount).toBe([...buckets.values()].reduce((sum, items) => sum + items.length, 0));
+    expect(model.personalOpenCount).toBe([...buckets].filter(([key]) => key === "personal" || key.startsWith("personal:")).reduce((sum, [, items]) => sum + items.length, 0));
+    expect(model.academicOpenCount).toBe([...buckets].filter(([key]) => key.startsWith("academic:")).reduce((sum, [, items]) => sum + items.length, 0));
+    expect(tasks).toEqual(originalOrder);
+    expect(model.personal.every(item => tasks.includes(item))).toBe(true);
+  });
+
+  it("parses each eligible open task's due date once, regardless of sort comparisons", () => {
+    const tasks = Array.from({ length: 80 }, (_, index) => task("task-" + index, {
+      notes: index % 5 === 0 ? "LifeOS list: future:unknown" : index % 7 === 0 ? "LifeOS list: academic:phys2325" : "LifeOS list: personal",
+      completed: index % 9 === 0,
+      due: index % 4 === 0 ? undefined : index % 6 === 0 ? "not-a-date" : "2026-10-01T12:00:00Z",
+    }));
+    const expected = tasks.filter(item => !item.completed && todoTaskList(item) !== null && item.due).length;
+    const parse = vi.spyOn(Date, "parse");
+    try {
+      buildTodoTaskModel(tasks);
+      expect(parse).toHaveBeenCalledTimes(expected);
+    } finally {
+      parse.mockRestore();
+    }
   });
 
   it("classifies due dates relative to the caller-provided day", () => {

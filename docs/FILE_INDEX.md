@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 470 files in 40 sections (including this index).
+**Coverage:** 475 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -38,6 +38,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
+- `apps/web/e2e/perf-fourth.e2e.ts` — Production iPhone WebKit benchmarks for large To Do and Gym History lists, bounded mounting, scrolling and full-data search.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
 - `apps/web/eslint.config.mjs` — eslint config project file.
@@ -304,6 +305,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-calendar-profile-compare.ts` — Reusable hooks module: use calendar profile compare.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.
+- `apps/web/src/lib/hooks/use-lifeos-store-offline-reads.test.tsx` — Regression tests for coalescing concurrent offline mutation reads and observing new edits on subsequent refreshes.
+- `apps/web/src/lib/hooks/use-lifeos-store-queue-concurrency.test.tsx` — Verifies durable offline writes invalidate overlapping stale queue reads without losing pending mutations.
 - `apps/web/src/lib/hooks/use-lifeos-store-sync-contract.test.ts` — Regression tests for use lifeos store sync contract.
 - `apps/web/src/lib/hooks/use-lifeos-store.ts` — Entity snapshot, cache, offline mutation and sync orchestration.
 - `apps/web/src/lib/hooks/use-mobile-profiles-surface.ts` — Reusable hooks module: use mobile profiles surface.
@@ -449,6 +452,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/storage
 
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
+- `apps/web/src/lib/storage/bench-head-worktree.mjs` — Reproducible baseline-ref versus worktree CPU benchmark for task-model construction and structural shared-task reconciliation.
 - `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Offline entity snapshots and mutation cache backed by IndexedDB.
 - `apps/web/src/lib/storage/personal-state-client.ts` — Reusable storage module: personal state client.
 - `apps/web/src/lib/storage/personal-state-workspace-scope-contract.test.ts` — Regression tests for personal state workspace scope contract.
@@ -457,6 +461,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/profile-todos-routing.test.ts` — Regression tests for profile todos routing.
 - `apps/web/src/lib/storage/profile-todos-routing.ts` — Validate shared-To-Do profile/workspace routing headers and allowed profile IDs.
 - `apps/web/src/lib/storage/profile-workspace-bridge.ts` — Reusable storage module: profile workspace bridge.
+- `apps/web/src/lib/storage/shared-todo-references.test.ts` — Verifies unchanged shared tasks retain identity while same-timestamp edits, additions, deletions and incoming order remain correct.
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
 - `apps/web/src/lib/storage/shared-todos.ts` — Validate and project shared To Do operations onto task snapshots.

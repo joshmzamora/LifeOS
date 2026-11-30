@@ -1,0 +1,109 @@
+import { expect, test } from "./fixtures";
+
+function frameIntervals(page: import("@playwright/test").Page, selector: string, rowSelector: string, jump = false) {
+  return page.locator(selector).evaluate(async (element, { rowSelector, jump }) => {
+    const intervals: number[] = [];
+    let peakRows = 0;
+    const previousScrollBehavior = element.style.scrollBehavior;
+    element.style.scrollBehavior = "auto";
+    let previous = performance.now();
+    const max = element.scrollHeight - element.clientHeight;
+    for (let frame = 0; frame < 60; frame++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const now = performance.now();
+      intervals.push(now - previous);
+      previous = now;
+      peakRows = Math.max(peakRows, element.querySelectorAll(rowSelector).length);
+      element.scrollTop = jump ? Math.max(0, max - frame * max / 60) : Math.max(0, element.scrollTop - 80);
+    }
+    intervals.sort((a, b) => a - b);
+    element.style.scrollBehavior = previousScrollBehavior;
+    return { p95: intervals[Math.floor(intervals.length * 0.95)] ?? 0, max: intervals.at(-1) ?? 0, peakRows };
+  }, { rowSelector, jump });
+}
+
+function idleFrameIntervals(page: import("@playwright/test").Page) {
+  return page.evaluate(async () => {
+    const intervals: number[] = [];
+    let previous = performance.now();
+    for (let frame = 0; frame < 60; frame++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const now = performance.now();
+      intervals.push(now - previous);
+      previous = now;
+    }
+    intervals.sort((a, b) => a - b);
+    return { p95: intervals[Math.floor(intervals.length * 0.95)] ?? 0, max: intervals.at(-1) ?? 0 };
+  });
+}
+
+for (const count of [1_000, 5_000]) {
+test(`profiles production To Do virtualization with ${count} tasks`, async ({ page }) => {
+  const tasks = Array.from({ length: count }, (_, index) => ({
+    id: `perf-task-${String(index).padStart(4, "0")}`,
+    title: `Benchmark task ${String(index).padStart(4, "0")}`,
+    completed: false,
+    priority: "normal",
+    schedulingType: "flexible",
+    createdAt: "2026-11-01T12:00:00.000Z",
+    updatedAt: "2026-11-01T12:00:00.000Z",
+  }));
+  const snapshot = { revision: 1, tasks };
+  await page.routeWebSocket("**/api/shared-todos/live**", socket => socket.send(JSON.stringify(snapshot)));
+  await page.route("**/api/shared-todos**", route => {
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(snapshot) });
+  });
+  const started = Date.now();
+  await page.goto("/?view=todo");
+  await expect(page.getByText("Benchmark task 0000", { exact: true })).toBeVisible();
+  const firstTaskMs = Date.now() - started;
+  const topCount = await page.locator("[data-lifeos-task-row]").count();
+  const initialNodes = await page.locator("body *").count();
+  const idle = await idleFrameIntervals(page);
+  await page.locator(".workspace").evaluate(element => { element.scrollTop = element.scrollHeight; element.dispatchEvent(new Event("scroll")); });
+  const lastTitle = `Benchmark task ${String(count - 1).padStart(4, "0")}`;
+  await expect(page.getByText(lastTitle, { exact: true })).toBeVisible();
+  const bottomCount = await page.locator("[data-lifeos-task-row]").count();
+  const scroll = await frameIntervals(page, ".workspace", "[data-lifeos-task-row]");
+  const jump = await frameIntervals(page, ".workspace", "[data-lifeos-task-row]", true);
+  console.log(`PERF_TODO_${count}`, JSON.stringify({ firstTaskMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
+  expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
+});
+
+test(`profiles production Gym History virtualization with ${count} workouts`, async ({ page }) => {
+  const history = Array.from({ length: count }, (_, index) => ({
+    id: `perf-workout-${String(index).padStart(4, "0")}`,
+    name: `Benchmark workout ${String(index).padStart(4, "0")}`,
+    startedAt: "2026-11-01T12:00:00.000Z",
+    endedAt: "2026-11-01T13:00:00.000Z",
+    restSeconds: 90,
+    notes: "",
+    exercises: [{ id: `exercise-${index}`, exerciseId: "bench", name: "Bench Press", notes: "", sets: Array.from({ length: 4 }, (_, set) => ({ id: `set-${set}`, weight: 135, reps: 8, rpe: null, completed: true })) }],
+  }));
+  const state = { version: 1, unit: "lb", routines: [], customExercises: [], activeWorkout: null, history, bodyweight: [], location: null };
+  const envelope = { namespace: "gym", payload: state, revision: 1, updatedAt: "2026-11-01T13:00:00.000Z" };
+  await page.route("**/api/personal-state/gym**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(envelope) }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Gym", exact: true }).click();
+  await page.getByRole("button", { name: "Workout log", exact: true }).click();
+  const historyStarted = Date.now();
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.getByText("Benchmark workout 0000", { exact: true })).toBeVisible();
+  const firstWorkoutMs = Date.now() - historyStarted;
+  const topCount = await page.locator(".gym-surface_historyCard").count();
+  const initialNodes = await page.locator("body *").count();
+  const idle = await idleFrameIntervals(page);
+  await page.locator(".gym-surface_mainScroll").evaluate(element => { element.scrollTop = element.scrollHeight; element.dispatchEvent(new Event("scroll")); });
+  const lastTitle = `Benchmark workout ${String(count - 1).padStart(4, "0")}`;
+  await expect(page.getByText(lastTitle, { exact: true })).toBeVisible();
+  const bottomCount = await page.locator(".gym-surface_historyCard").count();
+  const scroll = await frameIntervals(page, ".gym-surface_mainScroll", ".gym-surface_historyCard");
+  const jump = await frameIntervals(page, ".gym-surface_mainScroll", ".gym-surface_historyCard", true);
+  console.log(`PERF_HISTORY_${count}`, JSON.stringify({ firstWorkoutMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
+  expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
+  await page.getByRole("searchbox", { name: "Search workout history" }).fill(lastTitle);
+  await expect(page.getByText(lastTitle, { exact: true })).toBeVisible();
+  await expect(page.locator(".gym-surface_historyCard")).toHaveCount(1);
+});
+}

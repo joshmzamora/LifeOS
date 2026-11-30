@@ -124,6 +124,13 @@ export function useLifeOSStore(): LifeOSStore {
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const syncInFlight = useRef<Promise<void> | null>(null);
   const refreshInFlight = useRef<Promise<LifeOSSnapshot | undefined> | null>(null);
+  // A durable queue write can happen while an IndexedDB read is in flight.
+  // Only share reads from the same queue version.
+  const offlineQueueVersion = useRef(0);
+  const offlineStateInFlight = useRef(new Map<string, {
+    version: number;
+    pending: Promise<OfflineMutationRecord[]>;
+  }>());
   const [data, setData] = useState<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [connection, setConnection] = useState<LifeOSStore["connection"]>("online");
@@ -147,17 +154,33 @@ export function useLifeOSStore(): LifeOSStore {
     publishSnapshot(repository.current?.lastReadSource === "cache" ? "cached" : "online");
   }, [publishSnapshot]);
 
-  const loadOfflineMutationState = useCallback(async (workspaceId: string) => {
-    try {
-      const syncedBefore = new Date(Date.now() - SYNCED_MUTATION_RETENTION_MS).toISOString();
-      await pruneSyncedOfflineMutations(workspaceId, syncedBefore);
-      const records = await readOfflineMutations(workspaceId);
+  const loadOfflineMutationState = useCallback(function loadOfflineMutationState(workspaceId: string): Promise<OfflineMutationRecord[]> {
+    const version = offlineQueueVersion.current;
+    const existing = offlineStateInFlight.current.get(workspaceId);
+    if (existing?.version === version) return existing.pending;
+    // Cache only while loading and only while writes have not invalidated it.
+    const pending = (async () => {
+      let records: OfflineMutationRecord[];
+      try {
+        const syncedBefore = new Date(Date.now() - SYNCED_MUTATION_RETENTION_MS).toISOString();
+        await pruneSyncedOfflineMutations(workspaceId, syncedBefore);
+        records = await readOfflineMutations(workspaceId);
+      } catch {
+        records = [];
+      }
+      // An in-flight read can return an older snapshot than an offline write
+      // which completed while IndexedDB was processing the original request.
+      if (offlineQueueVersion.current !== version) return loadOfflineMutationState(workspaceId);
       setOfflineMutations(records);
       return records;
-    } catch {
-      setOfflineMutations([]);
-      return [];
-    }
+    })();
+    offlineStateInFlight.current.set(workspaceId, { version, pending });
+    void pending.finally(() => {
+      if (offlineStateInFlight.current.get(workspaceId)?.pending === pending) {
+        offlineStateInFlight.current.delete(workspaceId);
+      }
+    });
+    return pending;
   }, []);
 
   const refresh = useCallback(async (): Promise<LifeOSSnapshot | undefined> => {
@@ -214,6 +237,7 @@ export function useLifeOSStore(): LifeOSStore {
               syncedAt,
               appliedResult: result,
             });
+            offlineQueueVersion.current += 1;
           } catch (syncError) {
             const transient = isTransientOfflineMutationError(syncError);
             await writeOfflineMutation({
@@ -223,6 +247,7 @@ export function useLifeOSStore(): LifeOSStore {
               lastAttemptAt: new Date().toISOString(),
               lastError: mutationErrorMessage(syncError),
             });
+            offlineQueueVersion.current += 1;
             if (transient) break;
           }
         }
@@ -255,6 +280,7 @@ export function useLifeOSStore(): LifeOSStore {
     if (failed.length === 0) return;
 
     await removeFailedOfflineMutations(workspaceId);
+    offlineQueueVersion.current += 1;
     const remaining = await readOfflineMutations(workspaceId);
     const restored = projectSnapshotAfterOfflineRollback(failed[0], remaining);
     commitData(restored);
@@ -428,11 +454,13 @@ export function useLifeOSStore(): LifeOSStore {
     if (record.status === "synced" && record.appliedResult) {
       const result = await requestUndoChangeSet(record.appliedResult.changeSetId, { workspaceId });
       await removeOfflineMutation(record.id);
+      offlineQueueVersion.current += 1;
       publishRefreshedSnapshot(await refresh());
       return result;
     }
 
     await removeOfflineMutation(record.id);
+    offlineQueueVersion.current += 1;
     const remaining = (await readOfflineMutations(workspaceId)).filter((item) => item.id !== record.id);
     const restored = projectSnapshotAfterOfflineRollback(record, remaining);
     commitData(restored);
@@ -461,6 +489,7 @@ export function useLifeOSStore(): LifeOSStore {
     const projected = projectOfflineMutation(snapshotBefore, command.intent, command.receivedAt);
     const record = createOfflineMutationRecord(workspaceId, command, snapshotBefore);
     await writeOfflineMutation(record);
+    offlineQueueVersion.current += 1;
     commitData(projected);
     try {
       await writeCachedSnapshot(workspaceId, projected);

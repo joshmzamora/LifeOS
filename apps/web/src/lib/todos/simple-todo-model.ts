@@ -37,11 +37,14 @@ export function todoSavedList(task: Task): string {
   return line ? line.slice(TODO_LIST_PREFIX.length).trim() : "personal";
 }
 
-export function todoTaskList(task: Task): TodoList | null {
-  const value = todoSavedList(task);
+function recognizedTodoList(value: string): TodoList | null {
   if (value === "personal") return "personal";
   if (/^(academic|personal):.+$/.test(value)) return value as TodoList;
   return null;
+}
+
+export function todoTaskList(task: Task): TodoList | null {
+  return recognizedTodoList(todoSavedList(task));
 }
 
 export function personalTodoList(name: string): TodoList {
@@ -67,14 +70,6 @@ export function todoTasksInList(model: TodoTaskModel, list: TodoList): Task[] {
   if (list === "personal") return model.personal;
   if (list.startsWith("personal:")) return model.personalLists.get(list.slice("personal:".length)) ?? [];
   return model.academic.get(list.slice("academic:".length)) ?? [];
-}
-
-function todoTaskOrder(task: Task): number | null {
-  const line = task.notes?.split("\n").find(value => value.startsWith(TODO_ORDER_PREFIX));
-  if (!line) return null;
-
-  const value = Number(line.slice(TODO_ORDER_PREFIX.length).trim());
-  return Number.isFinite(value) ? value : null;
 }
 
 export function todoPlacedNotes(task: Task, list: TodoList, order: number): string {
@@ -141,31 +136,58 @@ export function todoNotesWithDetails(task: Task, notes: string): string {
   return [...metadata, notes.trim()].filter(Boolean).join("\n");
 }
 
-function compareTodoTasks(left: Task, right: Task): number {
-  const leftOrder = todoTaskOrder(left);
-  const rightOrder = todoTaskOrder(right);
+interface SortableTodoTask {
+  task: Task;
+  order: number | null;
+  due: number | null;
+}
+
+/** Parse both list and order from the first matching metadata lines in one
+ * scan. Completed tasks never need order/due keys for their separate sort. */
+function todoModelMetadata(task: Task): { list: TodoList | null; order: number | null } {
+  let savedList: string | undefined;
+  let savedOrder: string | undefined;
+  for (const line of task.notes?.split("\n") ?? []) {
+    if (savedList === undefined && line.startsWith(TODO_LIST_PREFIX)) {
+      savedList = line.slice(TODO_LIST_PREFIX.length).trim();
+    }
+    if (!task.completed && savedOrder === undefined && line.startsWith(TODO_ORDER_PREFIX)) {
+      savedOrder = line.slice(TODO_ORDER_PREFIX.length).trim();
+    }
+    if (savedList !== undefined && (task.completed || savedOrder !== undefined)) break;
+  }
+  const value = savedOrder === undefined ? null : Number(savedOrder);
+  return {
+    list: recognizedTodoList(savedList ?? "personal"),
+    order: value !== null && Number.isFinite(value) ? value : null,
+  };
+}
+
+function compareTodoTasks(left: SortableTodoTask, right: SortableTodoTask): number {
+  const leftOrder = left.order;
+  const rightOrder = right.order;
   if (leftOrder !== null || rightOrder !== null) {
     if (leftOrder === null) return 1;
     if (rightOrder === null) return -1;
     if (leftOrder !== rightOrder) return leftOrder - rightOrder;
   }
 
-  const leftDue = todoDueTime(left);
-  const rightDue = todoDueTime(right);
+  const leftDue = left.due;
+  const rightDue = right.due;
   if (leftDue !== null || rightDue !== null) {
     if (leftDue === null) return 1;
     if (rightDue === null) return -1;
     if (leftDue !== rightDue) return leftDue - rightDue;
   }
 
-  const priorityDifference = PRIORITY_WEIGHT[left.priority] - PRIORITY_WEIGHT[right.priority];
+  const priorityDifference = PRIORITY_WEIGHT[left.task.priority] - PRIORITY_WEIGHT[right.task.priority];
   if (priorityDifference !== 0) return priorityDifference;
 
-  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
+  return left.task.createdAt.localeCompare(right.task.createdAt) || left.task.id.localeCompare(right.task.id);
 }
 
-function sortTodoTasks(tasks: Task[]): Task[] {
-  return [...tasks].sort(compareTodoTasks);
+function sortTodoTasks(tasks: SortableTodoTask[]): Task[] {
+  return tasks.sort(compareTodoTasks).map(({ task }) => task);
 }
 
 /**
@@ -176,16 +198,16 @@ function sortTodoTasks(tasks: Task[]): Task[] {
  * moving those tasks into Personal.
  */
 export function buildTodoTaskModel(tasks: Task[]): TodoTaskModel {
-  const personal: Task[] = [];
-  const personalLists = new Map<string, Task[]>();
-  const academic = new Map<string, Task[]>();
+  const personalTasks: SortableTodoTask[] = [];
+  const personalListTasks = new Map<string, SortableTodoTask[]>();
+  const academicTasks = new Map<string, SortableTodoTask[]>();
   const completed: Task[] = [];
   let openCount = 0;
   let personalOpenCount = 0;
   let academicOpenCount = 0;
 
   for (const task of tasks) {
-    const list = todoTaskList(task);
+    const { list, order } = todoModelMetadata(task);
     if (!list) continue;
 
     if (task.completed) {
@@ -193,32 +215,37 @@ export function buildTodoTaskModel(tasks: Task[]): TodoTaskModel {
       continue;
     }
 
+    // One parse per open task rather than re-splitting notes and re-parsing
+    // dates for every comparison in the O(n log n) list sort.
+    const sortable = { task, order, due: todoDueTime(task) };
     openCount += 1;
     if (list === "personal") {
-      personal.push(task);
+      personalTasks.push(sortable);
       personalOpenCount += 1;
       continue;
     }
 
     if (list.startsWith("personal:")) {
       const id = list.slice("personal:".length);
-      const items = personalLists.get(id) ?? [];
-      items.push(task);
-      personalLists.set(id, items);
+      const items = personalListTasks.get(id) ?? [];
+      items.push(sortable);
+      personalListTasks.set(id, items);
       personalOpenCount += 1;
       continue;
     }
 
     const courseId = list.slice("academic:".length);
-    const courseTasks = academic.get(courseId) ?? [];
-    courseTasks.push(task);
-    academic.set(courseId, courseTasks);
+    const courseTasks = academicTasks.get(courseId) ?? [];
+    courseTasks.push(sortable);
+    academicTasks.set(courseId, courseTasks);
     academicOpenCount += 1;
   }
 
-  personal.sort(compareTodoTasks);
-  for (const [id, items] of personalLists) personalLists.set(id, sortTodoTasks(items));
-  for (const [courseId, courseTasks] of academic) {
+  const personal = sortTodoTasks(personalTasks);
+  const personalLists = new Map<string, Task[]>();
+  for (const [id, items] of personalListTasks) personalLists.set(id, sortTodoTasks(items));
+  const academic = new Map<string, Task[]>();
+  for (const [courseId, courseTasks] of academicTasks) {
     academic.set(courseId, sortTodoTasks(courseTasks));
   }
   completed.sort((left, right) =>

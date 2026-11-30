@@ -29,21 +29,202 @@ const props = {
 };
 const StableTodoTaskList = memo(SimpleTodoTaskList);
 
-it("renders a long list in batches and preserves a mounted rename while the tail arrives", () => {
+it("keeps a long list windowed while preserving an offscreen rename draft", () => {
   const host = document.createElement("div");
+  host.className = "workspace";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ x: 0, y: 0, top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640, toJSON: () => ({}) }) });
+  host.scrollTo = vi.fn();
   const root = createRoot(host);
   const items = Array.from({ length: 240 }, (_, index) => ({ ...task, id: "task-" + index, title: "Task " + index }));
   try {
     act(() => root.render(<SimpleTodoTaskList {...props} items={items} />));
-    expect(host.querySelectorAll("[data-lifeos-task-row]")).toHaveLength(40);
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(240);
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeGreaterThan(0);
     act(() => host.querySelector<HTMLButtonElement>('[data-lifeos-task-edit]')!.click());
     const draft = host.querySelector("textarea")!;
     expect(draft.value).toBe("Task 0");
-    for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(32));
-    expect(host.querySelectorAll("[data-lifeos-task-row]")).toHaveLength(240);
-    expect(host.querySelector("textarea")).toBe(draft);
+    host.scrollTop = 12_000;
+    act(() => host.dispatchEvent(new Event("scroll")));
     expect(host.textContent).toContain("Task 239");
+    expect(host.querySelector("textarea")).toBe(draft);
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(240);
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(240);
+    expect(host.querySelector("textarea")).toBe(draft);
   } finally { act(() => root.unmount()); }
+});
+
+it("searches and renders an offscreen task without mounting the full list", () => {
+  const host = document.createElement("div");
+  host.className = "workspace";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640 }) });
+  host.scrollTo = vi.fn();
+  const root = createRoot(host);
+  const items = Array.from({ length: 1200 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` }));
+  try {
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} searchQuery="Task 1199" />));
+    expect(host.querySelectorAll("[data-lifeos-task-row]")).toHaveLength(1);
+    expect(host.querySelector("[data-task-id]")?.getAttribute("data-task-id")).toBe("task-1199");
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} searchQuery="" />));
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(1200);
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} searchQuery="nothing fits" />));
+    expect(host.textContent).toContain("No tasks match this search");
+  } finally { act(() => root.unmount()); }
+});
+
+it("keeps DOM bounded during drag and moves across rows with correct forward and reverse tab focus", () => {
+  const host = document.createElement("div");
+  host.className = "workspace";
+  document.body.append(host);
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "scrollHeight", { configurable: true, value: 1200 * 48 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640 }) });
+  // jsdom has no layout engine; otherwise every measured row reports 0px
+  // height and TanStack keeps mounting more rows to fill the fake viewport.
+  // Model actual CSS row dimensions rather than loosening the test timeout.
+  const originalHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")?.get;
+  const measureRow = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.matches("li[data-lifeos-task-row]") ? 48 : (originalHeight?.call(this) ?? 0);
+  });
+  host.scrollTo = vi.fn();
+  const root = createRoot(host);
+  let indexedReads = 0;
+  const items = new Proxy(Array.from({ length: 1200 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` })), {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^(0|[1-9]\d*)$/.test(key)) indexedReads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  try {
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} draggingId="task-0" list="personal" />));
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(1200);
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(100);
+    indexedReads = 0;
+    const first = host.querySelector<HTMLElement>('[data-task-id="task-0"]')!;
+    const firstOptions = first.querySelector<HTMLButtonElement>('button[aria-label^="Options for"]')!;
+    act(() => firstOptions.focus());
+    // Merely focusing a mounted row does not invalidate every keyed position.
+    // Scrolling to mount a new row later legitimately measures the new region.
+    expect(indexedReads).toBeLessThan(300);
+    act(() => firstOptions.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })));
+    const second = host.querySelector<HTMLElement>('[data-task-id="task-1"]')!;
+    expect(second).toBeTruthy();
+    const secondCheck = second.querySelector<HTMLButtonElement>('button[aria-label^="Mark"]')!;
+    expect(document.activeElement).toBe(secondCheck);
+    act(() => secondCheck.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(firstOptions);
+    // Spacer drops can target a virtual row using its offset without all rows mounted.
+    const ul = host.querySelector("ul")!;
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "clientY", { value: 120 });
+    Object.defineProperty(drop, "dataTransfer", { value: { getData: () => "task-0" } });
+    act(() => ul.dispatchEvent(drop));
+    // A 120px drop lands on row 2 with real 48px item measurements. The
+    // previous undefined target was an artifact of every jsdom row sizing to 0.
+    expect(props.onMoveTask).toHaveBeenCalledWith("task-0", "personal", "task-2");
+  } finally {
+    act(() => root.unmount());
+    measureRow.mockRestore();
+    host.remove();
+  }
+});
+
+it("focuses adjacent mounted controls synchronously without a virtual scroll command", () => {
+  const host = document.createElement("div");
+  host.className = "workspace";
+  document.body.append(host);
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({
+    top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640,
+  }) });
+  const scrollTo = vi.fn();
+  host.scrollTo = scrollTo;
+  const root = createRoot(host);
+  const items = Array.from({ length: 5 }, (_, index) => ({ ...task, id: `item-${index}`, title: `Item ${index}` }));
+  try {
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} />));
+    const firstOptions = host.querySelector<HTMLButtonElement>('[data-task-id="item-0"] button[aria-label^="Options"]')!;
+    const secondCheck = host.querySelector<HTMLButtonElement>('[data-task-id="item-1"] button[aria-label^="Mark"]')!;
+    scrollTo.mockClear();
+    act(() => firstOptions.focus());
+    act(() => firstOptions.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(secondCheck);
+    act(() => secondCheck.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(firstOptions);
+    expect(scrollTo).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
+it("restores the same visible task after a live snapshot inserts a row above it", () => {
+  const host = document.createElement("div");
+  host.className = "workspace";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  // jsdom has no layout engine; TanStack reads scrollHeight to clamp scrollToOffset.
+  Object.defineProperty(host, "scrollHeight", { configurable: true, value: 321 * 48 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({
+    top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640,
+  }) });
+  const scrollTo = vi.fn();
+  host.scrollTo = scrollTo;
+  const root = createRoot(host);
+  const items = Array.from({ length: 320 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` }));
+  try {
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} />));
+    host.scrollTop = 960;
+    act(() => host.dispatchEvent(new Event("scroll")));
+    scrollTo.mockClear();
+    act(() => root.render(<SimpleTodoTaskList {...props} items={[{ ...task, id: "new-task", title: "New" }, ...items]} />));
+    expect(scrollTo).toHaveBeenCalled();
+    expect(scrollTo.mock.calls[0]?.[0]?.top).toBeGreaterThan(960);
+    expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(321);
+  } finally { act(() => root.unmount()); }
+});
+
+it("keeps the visible row in place when an earlier list changes the scroll margin", () => {
+  const host = document.createElement("div");
+  host.className = "workspace";
+  document.body.append(host);
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "scrollHeight", { configurable: true, value: 400 * 48 + 400 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({
+    top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640,
+  }) });
+  let listTop = 200;
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.matches("li[data-lifeos-task-row]")) return {
+      top: 0, left: 0, right: 420, bottom: 48, width: 420, height: 48,
+    } as DOMRect;
+    if (this.matches("ul.simple-todo-view_list")) {
+      const top = listTop - host.scrollTop;
+      return { top, left: 0, right: 420, bottom: top + 400 * 48, width: 420, height: 400 * 48 } as DOMRect;
+    }
+    return originalRect.call(this);
+  });
+  const scrollTo = vi.fn();
+  host.scrollTo = scrollTo;
+  const root = createRoot(host);
+  const items = Array.from({ length: 400 }, (_, index) => ({ ...task, id: `task-${index}`, title: `Task ${index}` }));
+  try {
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} />));
+    const list = host.querySelector("ul")!;
+    expect(list.matches("ul.simple-todo-view_list")).toBe(true);
+    host.scrollTop = 960;
+    act(() => host.dispatchEvent(new Event("scroll")));
+    scrollTo.mockClear();
+    listTop = 260;
+    expect(list.getBoundingClientRect().top).toBe(-700);
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(host.scrollTop).toBe(1020);
+  } finally {
+    act(() => root.unmount());
+    rectSpy.mockRestore();
+    host.remove();
+  }
 });
 
 beforeEach(() => {
@@ -60,6 +241,10 @@ afterEach(() => {
 
 it("refreshes the overdue state and label on a mounted list at local midnight", () => {
   const host = document.createElement("div");
+  host.className = "workspace";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ x: 0, y: 0, top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640, toJSON: () => ({}) }) });
+  host.scrollTo = vi.fn();
   const root = createRoot(host);
   try {
     act(() => { root.render(createElement(SimpleTodoTaskList, props)); });
@@ -76,8 +261,12 @@ it("refreshes the overdue state and label on a mounted list at local midnight", 
 
 it("updates labels on React Activity reveal without needing a focus or visibility event", () => {
   const host = document.createElement("div");
+  host.className = "workspace";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ x: 0, y: 0, top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640, toJSON: () => ({}) }) });
+  host.scrollTo = vi.fn();
   const root = createRoot(host);
-  const render = (mode: "visible" | "hidden") => <Activity mode={mode}><StableTodoTaskList {...props} /></Activity>;
+  const render = (mode: "visible" | "hidden") => <Activity mode={mode}><StableTodoTaskList {...props} items={mode === "visible" ? [...props.items] : props.items} /></Activity>;
   try {
     act(() => { root.render(render("visible")); });
     expect(host.querySelector(".todo-task-due")?.textContent).toBe("Today");
@@ -93,6 +282,10 @@ it("updates labels on React Activity reveal without needing a focus or visibilit
 
 it("rechecks the date on iPhone foregrounding after suspended timers", () => {
   const host = document.createElement("div");
+  host.className = "workspace";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ x: 0, y: 0, top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640, toJSON: () => ({}) }) });
+  host.scrollTo = vi.fn();
   const root = createRoot(host);
   try {
     act(() => { root.render(createElement(SimpleTodoTaskList, props)); });

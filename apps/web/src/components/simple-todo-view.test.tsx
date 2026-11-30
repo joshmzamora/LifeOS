@@ -390,6 +390,74 @@ describe("To Do list workflows", () => {
     expect(host.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(2);
   });
 
+  it("searches all underlying tasks in the current All, selected, and Completed scopes", async () => {
+    const common = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const,
+      createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    const tasks = [
+      ...Array.from({ length: 220 }, (_, index) => ({ ...common, id: `bulk-${index}`, title: `General task ${index}` })),
+      { ...common, id: "robot", title: "Inspect robot number 42", notes: todoListMarker(personalTodoList("Work")) },
+      { ...common, id: "done", title: "Inspect completed robot", completed: true },
+    ];
+    await render(tasks);
+    const search = 'input[aria-label="Search tasks"]';
+    await fill(search, "robot");
+    expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("1 found");
+    expect(host.querySelector('section[aria-label="Work list"]')?.textContent).toContain("Inspect robot number 42");
+    expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+    expect(host.querySelectorAll('section[aria-label="Tasks"] [data-lifeos-task-row]')).toHaveLength(1);
+    await chooseList(personalTodoList("Work"));
+    expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("1 found");
+    await fill(search, "General task");
+    expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("0 found");
+    const completed = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+      .find(button => button.textContent?.startsWith("Completed"))!;
+    await act(async () => completed.click());
+    await fill(search, "completed robot");
+    expect(host.querySelector('[role="search"] [role="status"]')?.textContent).toBe("1 found");
+    expect(host.querySelector(".todo-mobile-completed")?.textContent).toContain("Inspect completed robot");
+  });
+
+  it("retains an unsent composer draft while global search hides its group", async () => {
+    const common = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const,
+      createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    await render([
+      { ...common, id: "personal", title: "Call home" },
+      { ...common, id: "course", title: "Submit mechanics notes", notes: todoListMarker("academic:phys") },
+    ]);
+    const composer = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
+    await fill('textarea[aria-label="Add task to Personal"]', "Unsaved personal draft");
+    await fill('input[aria-label="Search tasks"]', "mechanics");
+    expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+    await fill('input[aria-label="Search tasks"]', "");
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')).toBe(composer);
+    expect(composer.value).toBe("Unsaved personal draft");
+  });
+
+  it("keeps an open title editor and its draft across list switching and search filtering", async () => {
+    let rejectSave: ((error: Error) => void) | undefined;
+    mutate.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { rejectSave = reject; }));
+    const common = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const,
+      createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    await render([
+      { ...common, id: "personal-edit", title: "Call home" },
+      { ...common, id: "course-edit", title: "Study mechanics", notes: todoListMarker("academic:phys") },
+    ]);
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Edit Call home"]')!.click());
+    const draft = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!;
+    await fill('textarea[aria-label="Task name"]', "Call home after work");
+    await fill('input[aria-label="Search tasks"]', "mechanics");
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')).toBe(draft);
+    await chooseList("academic:phys");
+    expect(host.querySelector('section[aria-label="Personal list"]')?.hasAttribute("hidden")).toBe(true);
+    await chooseList("personal");
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')).toBe(draft);
+    expect(draft.value).toBe("Call home after work");
+    expect(mutate).toHaveBeenCalledTimes(1);
+    await act(async () => { rejectSave?.(new Error("Offline")); await Promise.resolve(); });
+    expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')).toBe(draft);
+    expect(draft.value).toBe("Call home after work");
+  });
+
   it("hands task options to the shared detail sheet", async () => {
     await render([{ id: "move", title: "Call home", completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
     await newList("Calls");

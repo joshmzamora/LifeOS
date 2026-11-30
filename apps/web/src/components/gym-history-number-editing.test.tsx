@@ -37,13 +37,23 @@ function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds =
     activeWorkout: null, history: [workout, ...Array.from({ length: historyCount - 1 }, (_, index) => ({ ...workout, id: "past-" + index, name: "Past " + index }))], bodyweight: [], location: null,
   };
   const host = document.createElement("div");
+  host.className = "gym-surface_mainScroll";
+  Object.defineProperty(host, "clientHeight", { configurable: true, value: 640 });
+  Object.defineProperty(host, "getBoundingClientRect", { configurable: true, value: () => ({ x: 0, y: 0, top: 0, left: 0, right: 420, bottom: 640, width: 420, height: 640, toJSON: () => ({}) }) });
+  host.scrollTo = vi.fn();
   document.body.appendChild(host);
   const root = createRoot(host);
+  let prependWorkout = () => {};
   const onUpdateHistory = vi.fn();
   function Harness() {
     const [expanded, setExpanded] = useState<string | null>(null);
+    const [gymState, setGymState] = useState(state);
+    prependWorkout = () => setGymState(current => ({
+      ...current,
+      history: [{ ...workout, id: "newest", name: "New workout", endedAt: "2026-10-21T16:00:00Z" }, ...current.history],
+    }));
     return createElement(GymHistoryView, {
-      state, expandedHistoryId: expanded, onExpandedHistoryId: setExpanded,
+      state: gymState, expandedHistoryId: expanded, onExpandedHistoryId: setExpanded,
       onRepeatWorkout: vi.fn(), onDeleteHistory: vi.fn(), onUpdateHistory,
       deletedWorkout: null, onRestoreDeleted: vi.fn(), onExportGymBackup: vi.fn(),
       onImportGymBackup: vi.fn(async () => {}), finishedWorkoutId: null, onUndoFinish: vi.fn(),
@@ -75,27 +85,108 @@ function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds =
   };
   return {
     host, open, input, type, save, onUpdateHistory,
+    prepend: () => act(() => prependWorkout()),
+    scrollTo: host.scrollTo as ReturnType<typeof vi.fn>,
     cleanup: () => { act(() => root.unmount()); host.remove(); },
   };
 }
 
 describe("Gym History mobile number editing", () => {
-  it("mounts a large history progressively without losing the first workout's edit form", () => {
+  it("keeps a large history windowed without losing an expanded workout's edit form", () => {
     vi.useFakeTimers();
     const view = mountHistory(true, false, 600, 250);
     try {
-      expect(view.host.querySelectorAll(".gym-history-card-top")).toHaveLength(40);
+      expect(view.host.querySelectorAll(".gym-history-card-top").length).toBeLessThan(250);
+      expect(view.host.querySelectorAll(".gym-history-card-top").length).toBeGreaterThan(0);
       view.open();
       const weight = view.input("Bench Press set 1 weight");
       view.type(weight, "142.5");
-      for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(32));
-      expect(view.host.querySelectorAll(".gym-history-card-top")).toHaveLength(250);
+      view.host.scrollTop = 18_000;
+      act(() => view.host.dispatchEvent(new Event("scroll")));
+      expect(view.host.textContent).toContain("Past 248");
+      expect(view.host.querySelectorAll(".gym-history-card-top").length).toBeLessThan(250);
       expect(view.input("Bench Press set 1 weight")).toBe(weight);
       expect(weight.value).toBe("142.5");
-      expect(view.host.textContent).toContain("Past 248");
       view.save();
       expect(view.onUpdateHistory).toHaveBeenCalledOnce();
     } finally { view.cleanup(); vi.useRealTimers(); }
+  });
+  it("searches every workout and its exercise data, including virtualized records, while retaining an unsaved edit", () => {
+    const view = mountHistory(true, false, 600, 250);
+    try {
+      view.open();
+      const draft = view.input("Bench Press set 1 weight");
+      view.type(draft, "142.5");
+      const search = view.input("Search workout history");
+      view.type(search, "Past 248");
+      expect(view.host.textContent).toContain("1 found");
+      expect(view.host.textContent).toContain("Past 248");
+      expect(view.host.querySelectorAll("[data-workout-id]").length).toBe(2);
+      expect(view.input("Bench Press set 1 weight")).toBe(draft);
+      expect(draft.value).toBe("142.5");
+      view.type(search, "Run");
+      expect(view.host.textContent).toContain("250 found");
+      expect(view.host.querySelectorAll("[data-workout-id]").length).toBeLessThan(250);
+      view.type(search, "no such workout");
+      expect(view.host.textContent).toContain("0 found");
+      expect(view.input("Bench Press set 1 weight")).toBe(draft);
+      view.type(search, "");
+      expect(view.host.querySelectorAll("[data-workout-id]").length).toBeLessThan(250);
+      expect(draft.value).toBe("142.5");
+    } finally { view.cleanup(); }
+  });
+  it("tabs forward and backward between cards without skipping the last control", () => {
+    const view = mountHistory(true, false, 600, 4);
+    try {
+      const cards = view.host.querySelectorAll<HTMLElement>("[data-workout-id]");
+      const firstEdit = cards[0].querySelector<HTMLButtonElement>(".gym-history-quick-edit")!;
+      const secondSummary = cards[1].querySelector<HTMLButtonElement>(".gym-surface_historySummary")!;
+      view.scrollTo.mockClear();
+      act(() => firstEdit.focus());
+      act(() => firstEdit.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(secondSummary);
+      act(() => secondSummary.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(firstEdit);
+      // Adjacent cards are mounted; no virtualizer scroll command is needed.
+      expect(view.scrollTo).not.toHaveBeenCalled();
+    } finally { view.cleanup(); }
+  });
+  it("keeps workouts in chronological pairs on desktop, including when one is expanded", () => {
+    const previousMatchMedia = window.matchMedia;
+    const matchMedia = vi.fn((query: string) => ({
+      matches: query === "(min-width: 900px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    const view = mountHistory(true, false, 600, 8);
+    try {
+      const first = view.host.querySelector<HTMLElement>('[data-index="0"]')!;
+      expect([...first.querySelectorAll<HTMLElement>("[data-workout-id]")].map(card => card.dataset.workoutId))
+        .toEqual(["workout-1", "past-0"]);
+      expect(first.style.gridTemplateColumns).toContain("repeat(2");
+      const summary = first.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+      act(() => summary.click());
+      const after = view.host.querySelector<HTMLElement>('[data-index="0"]')!;
+      expect([...after.querySelectorAll<HTMLElement>("[data-workout-id]")].map(card => card.dataset.workoutId))
+        .toEqual(["workout-1", "past-0"]);
+    } finally {
+      view.cleanup();
+      if (previousMatchMedia) vi.stubGlobal("matchMedia", previousMatchMedia);
+      else Reflect.deleteProperty(window, "matchMedia");
+    }
+  });
+  it("keeps the visible workout anchored when a newly finished session is prepended", () => {
+    const view = mountHistory(true, false, 600, 250);
+    try {
+      // The jsdom scroller needs a synthetic scroll extent for TanStack's clamp.
+      Object.defineProperty(view.host, "scrollHeight", { configurable: true, value: 250 * 100 });
+      view.host.scrollTop = 960;
+      act(() => view.host.dispatchEvent(new Event("scroll")));
+      view.scrollTo.mockClear();
+      view.prepend();
+      expect(view.scrollTo).toHaveBeenCalled();
+      expect(view.scrollTo.mock.calls[0]?.[0]?.top).toBeGreaterThan(960);
+      expect(view.host.querySelectorAll("[data-workout-id]").length).toBeLessThan(251);
+    } finally { view.cleanup(); }
   });
   it("shows saved workout and exercise notes and precise cardio intervals when expanded", () => {
     const view = mountHistory(true, true, 75);
