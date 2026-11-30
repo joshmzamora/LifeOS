@@ -12,7 +12,7 @@ import {
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
 import { upcomingWeekEvents } from "@/lib/planning/upcoming-calendar-data";
-import { eventIsInCalendar } from "@/lib/planning/upcoming-calendar-presentation";
+import { eventIsInCalendar, isOngoingUpcomingEvent } from "@/lib/planning/upcoming-calendar-presentation";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 
 const RETAINED_VIEW_REFRESH_MS = 5 * 60_000;
@@ -162,8 +162,9 @@ export function useUpcomingCalendarData({
   }, [load]);
 
   useEffect(() => {
+    // Ongoing spans would conflict with everything; they're never checked.
     const candidates = upcomingWeekEvents(response?.events ?? [], aiEvents, days)
-      .filter((event) => !eventIsInCalendar(event, calendarEvents));
+      .filter((event) => !isOngoingUpcomingEvent(event) && !eventIsInCalendar(event, calendarEvents));
     let active = true;
 
     if (candidates.length === 0) {
@@ -270,7 +271,7 @@ export function useUpcomingCalendarData({
     const selectedAdded = selected ? eventIsInCalendar(selected, calendarEvents) : false;
     let active = true;
 
-    if (!selected || selectedAdded) {
+    if (!selected || selectedAdded || isOngoingUpcomingEvent(selected)) {
       queueMicrotask(() => {
         if (!active) return;
         setAvailability(null);

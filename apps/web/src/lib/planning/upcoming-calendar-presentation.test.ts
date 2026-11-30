@@ -5,6 +5,9 @@ import { getWeekDays } from "@/lib/dates/calendar";
 import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 import {
   eventIsInCalendar,
+  isOngoingUpcomingEvent,
+  upcomingEventDay,
+  upcomingEventStatus,
   upcomingFilterMatches,
   upcomingRecommendationScore,
   upcomingRangePosition,
@@ -111,8 +114,9 @@ describe("Upcoming calendar presentation", () => {
     }
   });
 
-  function weekModel(events: UtdEventCandidate[]) {
+  function weekModel(events: UtdEventCandidate[], options: { now?: number } = {}) {
     return buildUpcomingWeekModel({
+      ...options,
       officialEvents: events,
       aiEvents: [],
       calendarEvents: [],
@@ -152,6 +156,38 @@ describe("Upcoming calendar presentation", () => {
     expect(model.allDayByDay[1]).toEqual([allDay]);
     expect(model.allDayByDay[2]).toEqual([]);
     expect(model.agendaByDay[2]).toEqual([]);
+  });
+
+  it("lists term-long spans as ongoing instead of dated, recommended or conflict-checked events", () => {
+    const termLong = candidate({
+      externalId: "weekly-meetup",
+      priority: "high_value",
+      start: new Date(2026, 7, 27, 16).toISOString(),
+      end: new Date(2026, 11, 10, 17).toISOString(),
+    });
+    const hackathon = candidate({
+      externalId: "hackathon",
+      start: new Date(2026, 9, 27, 18).toISOString(),
+      end: new Date(2026, 9, 29, 18).toISOString(),
+    });
+    const model = weekModel([termLong, hackathon]);
+    expect(model.ongoing).toEqual([termLong]);
+    expect(model.filtered).toEqual([hackathon]);
+    expect(model.recommendations).not.toContain(termLong);
+    expect(model.agendaByDay.flat()).not.toContain(termLong);
+    expect(isOngoingUpcomingEvent(termLong)).toBe(true);
+    expect(isOngoingUpcomingEvent(hackathon)).toBe(false);
+    expect(upcomingEventDay(termLong)).toMatch(/^Through Dec 10$/);
+    expect(upcomingEventStatus(termLong, [], { "weekly-meetup": { free: false, conflicts: [] } as never }, false)).toBeNull();
+  });
+
+  it("leaves ended events out of For You but keeps them in the week", () => {
+    const ended = candidate({ externalId: "ended", priority: "high_value", start: new Date(2026, 9, 26, 9).toISOString(), end: new Date(2026, 9, 26, 10).toISOString() });
+    const later = candidate({ externalId: "later", priority: "high_value", start: new Date(2026, 9, 28, 9).toISOString(), end: new Date(2026, 9, 28, 10).toISOString() });
+    const model = weekModel([ended, later], { now: new Date(2026, 9, 27, 12).getTime() });
+    expect(model.recommendations.map((event) => event.externalId)).toEqual(["later"]);
+    expect(model.nextEvents).toEqual([]);
+    expect(model.agendaByDay[0]).toEqual([ended]);
   });
 
   it("keeps events outside the visible hour grid accessible in the agenda", () => {

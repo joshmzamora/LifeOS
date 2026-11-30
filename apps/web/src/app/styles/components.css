@@ -105,9 +105,11 @@ html body .app-shell .workspace .unified-more-list > button > svg:first-child {
   font-weight: 650;
 }
 
-.lifeos-segmented > :where(button:not([data-active="true"]):not([aria-selected="true"]):hover) {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  color: var(--ink);
+@media (hover: hover) {
+  .lifeos-segmented > :where(button:not([data-active="true"]):not([aria-selected="true"]):hover) {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
 }
 
 :is(.lifeos-segmented, .settings-workspace_sectionNav) :is(button[data-active="true"], button[aria-selected="true"], a[data-active="true"]) {
@@ -167,9 +169,11 @@ html body .app-shell .workspace .unified-more-list > button > svg:first-child {
   font-weight: 650;
   cursor: pointer;
 }
-.lifeos-action:hover {
-  border-color: var(--line-dark);
-  background: var(--surface-raised);
+@media (hover: hover) {
+  .lifeos-action:hover {
+    border-color: var(--line-dark);
+    background: var(--surface-raised);
+  }
 }
 .lifeos-action:focus-visible,
 .lifeos-field:focus-visible {
@@ -231,9 +235,11 @@ body .workspace .lifeos-action:not(:disabled):active {
   cursor: pointer;
 }
 
-.appearance-preference_grid button:hover {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  color: var(--ink);
+@media (hover: hover) {
+  .appearance-preference_grid button:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
 }
 
 .appearance-preference_grid button:focus-visible {
@@ -652,11 +658,16 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   font-weight: 700;
 }
 
-.calendar-profile-compare_fullscreenButton:hover,
-.calendar-profile-compare_peopleButton:hover,
-.calendar-profile-compare_peopleButton[data-active="true"],
-.calendar-profile-compare_close:hover {
+.calendar-profile-compare_peopleButton[data-active="true"] {
   background: var(--compare-surface-2);
+}
+
+@media (hover: hover) {
+  .calendar-profile-compare_fullscreenButton:hover,
+  .calendar-profile-compare_peopleButton:hover,
+  .calendar-profile-compare_close:hover {
+    background: var(--compare-surface-2);
+  }
 }
 
 .calendar-profile-compare_toolbar {
@@ -701,9 +712,11 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   border-right: 0;
 }
 
-.calendar-profile-compare_dateControls button:hover,
-.calendar-profile-compare_filter:hover {
-  background: var(--compare-surface-2);
+@media (hover: hover) {
+  .calendar-profile-compare_dateControls button:hover,
+  .calendar-profile-compare_filter:hover {
+    background: var(--compare-surface-2);
+  }
 }
 
 .calendar-profile-compare_peoplePickerWrap {
@@ -768,9 +781,11 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   cursor: pointer;
 }
 
-.calendar-profile-compare_profilePickerHeader > button:hover {
-  background: var(--compare-surface-2);
-  color: var(--compare-ink);
+@media (hover: hover) {
+  .calendar-profile-compare_profilePickerHeader > button:hover {
+    background: var(--compare-surface-2);
+    color: var(--compare-ink);
+  }
 }
 
 .calendar-profile-compare_selectAllRow,
@@ -806,8 +821,10 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   border-radius: 10px;
 }
 
-.calendar-profile-compare_profileChoice:hover {
-  background: var(--compare-surface-2);
+@media (hover: hover) {
+  .calendar-profile-compare_profileChoice:hover {
+    background: var(--compare-surface-2);
+  }
 }
 
 .calendar-profile-compare_profileChoice[data-current="true"] {
@@ -1392,9 +1409,11 @@ html[data-lifeos-theme="dark"] .calendar-profile-compare_panel {
   font-weight: 650;
 }
 
-.chore-board_viewFilters button:hover {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  color: var(--ink);
+@media (hover: hover) {
+  .chore-board_viewFilters button:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
 }
 
 .chore-board_viewFilters button[data-active="true"] {
@@ -1594,8 +1613,10 @@ body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="tr
   font-weight: 700;
 }
 
-.chore-board_editDetails:hover {
-  background: var(--green-soft);
+@media (hover: hover) {
+  .chore-board_editDetails:hover {
+    background: var(--green-soft);
+  }
 }
 
 @media (max-width: 720px), (pointer: coarse) {
@@ -1653,15 +1674,22 @@ body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="tr
   opacity: 0;
 }
 
-.chore-board_chore:hover .chore-board_delete,
 .chore-board_chore:focus-within .chore-board_delete {
   opacity: 1;
 }
 
-.chore-board_delete:hover,
-.chore-board_alertButton:hover,
-.chore-board_composer button:hover {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+@media (hover: hover) {
+  .chore-board_chore:hover .chore-board_delete {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .chore-board_delete:hover,
+  .chore-board_alertButton:hover,
+  .chore-board_composer button:hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
 }
 
 .chore-board_completed {
@@ -1930,8 +1958,10 @@ body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="tr
   border-left: 1px solid rgba(60, 60, 67, .09);
 }
 
-.confirm-action-sheet_actions button:hover {
-  background: color-mix(in srgb, var(--ink-soft) 6%, transparent);
+@media (hover: hover) {
+  .confirm-action-sheet_actions button:hover {
+    background: color-mix(in srgb, var(--ink-soft) 6%, transparent);
+  }
 }
 
 .confirm-action-sheet_actions button:active {
@@ -2883,7 +2913,10 @@ body .workspace .chore-board_viewFilters.lifeos-filters > button[data-active="tr
 .gym-surface_bottomTabs span { overflow: hidden; font-size: 12px; font-weight: 690; text-overflow: ellipsis; white-space: nowrap; }
 .gym-surface_bottomTabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
-  .gym-surface_bottomTabs button:not([data-active="true"]):hover { color: var(--ink); background: var(--lifeos-shell-hover); }
+  .gym-surface_bottomTabs button:not([data-active="true"]):hover {
+    color: var(--ink);
+    background: var(--lifeos-shell-hover);
+  }
 }
 html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-events: none; transform: translateY(18px); }
 
@@ -3685,8 +3718,16 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
   background: var(--ink);
   color: var(--paper);
 }
-:where(.add-sheet) .button-secondary:hover:not(:disabled) { background: var(--surface-raised); }
-:where(.add-sheet) .button-primary:hover:not(:disabled) { opacity: .9; }
+@media (hover: hover) {
+  :where(.add-sheet) .button-secondary:hover:not(:disabled) {
+    background: var(--surface-raised);
+  }
+}
+@media (hover: hover) {
+  :where(.add-sheet) .button-primary:hover:not(:disabled) {
+    opacity: .9;
+  }
+}
 :where(.add-sheet) :is(.button-primary, .button-secondary):disabled { opacity: .55; cursor: default; }
 :where(.add-sheet) :is(.button-primary, .button-secondary):focus-visible {
   outline: 2px solid var(--ink);
@@ -3696,9 +3737,11 @@ html[data-lifeos-theme="dark"] .gym-session-progress-percent { color: #9ae8b3; }
 /* ===== item-management component layout and states ===== */
 
 
-.item-management_deleteButton:hover{
-  border-color: var(--fixed);
-  color: #515151;
+@media (hover: hover) {
+  .item-management_deleteButton:hover {
+    border-color: var(--fixed);
+    color: #515151;
+  }
 }
 
 .item-management_formError {
@@ -5076,9 +5119,11 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   -webkit-tap-highlight-color: transparent;
 }
 
-.mobile-profiles-surface_profile:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
-  background: color-mix(in srgb, var(--green-soft) 18%, var(--surface));
+@media (hover: hover) {
+  .mobile-profiles-surface_profile:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--green) 38%, var(--line));
+    background: color-mix(in srgb, var(--green-soft) 18%, var(--surface));
+  }
 }
 
 .mobile-profiles-surface_profile[data-active="true"] {
@@ -5199,10 +5244,16 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     background: transparent;
   }
 
-  .mobile-profiles-surface_profile:hover:not(:disabled),
   .mobile-profiles-surface_profile[data-active="true"] {
     border-color: var(--line);
     background: transparent;
+  }
+
+  @media (hover: hover) {
+    .mobile-profiles-surface_profile:hover:not(:disabled) {
+      border-color: var(--line);
+      background: transparent;
+    }
   }
 
   .mobile-profiles-surface_profile:active:not(:disabled) {
@@ -5408,8 +5459,10 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   display: none;
 }
 
-.navigation-simple_item:hover {
-  background: color-mix(in srgb, var(--green-soft) 46%, transparent);
+@media (hover: hover) {
+  .navigation-simple_item:hover {
+    background: color-mix(in srgb, var(--green-soft) 46%, transparent);
+  }
 }
 
 .navigation-simple_item:active {
@@ -5540,8 +5593,10 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
     display: flex;
   }
 
-  .mobile-nav-wrap .navigation-simple_item:hover {
-    background: transparent;
+  @media (hover: hover) {
+    .mobile-nav-wrap .navigation-simple_item:hover {
+      background: transparent;
+    }
   }
 
   .mobile-nav-wrap .navigation-simple_item:active {
@@ -5835,9 +5890,11 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   font-weight: 700;
 }
 
-.roommates-view_compare > button:hover,
-.roommates-view_save:hover {
-  background: color-mix(in srgb, var(--green) 90%, black);
+@media (hover: hover) {
+  .roommates-view_compare > button:hover,
+  .roommates-view_save:hover {
+    background: color-mix(in srgb, var(--green) 90%, black);
+  }
 }
 
 .roommates-view_message {
@@ -5901,8 +5958,10 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   cursor: pointer;
 }
 
-.roommates-view_editor header button:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+@media (hover: hover) {
+  .roommates-view_editor header button:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
 }
 
 .roommates-view_save {
@@ -6129,14 +6188,18 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   font-weight: 650;
 }
 
-.routine-management_routineActions button:hover {
-  border-color: var(--green);
-  color: var(--green);
+@media (hover: hover) {
+  .routine-management_routineActions button:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
 }
 
-.routine-management_routineActions .routine-management_danger:hover {
-  border-color: var(--fixed);
-  color: #515151;
+@media (hover: hover) {
+  .routine-management_routineActions .routine-management_danger:hover {
+    border-color: var(--fixed);
+    color: #515151;
+  }
 }
 
 /* Settings routine activation and action feedback stays within content controls. */

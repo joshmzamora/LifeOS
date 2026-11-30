@@ -39,7 +39,8 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Gym: start a routine, log a set, finish with confirmation, find it in History after a reload.
 - Dining: show today's menu when the status feed is down, keep same-day dishes when a refresh fails.
 - My Calendar: create an event from the floating + through review and save, keep it after a reload; the + appears only on calendar destinations.
-- Upcoming (stubbed feed, fixed clock): For You shows three recommendations on a phone, search filters the week, a failed full feed offers Retry events and keeps the preview's events.
+- Upcoming (stubbed feed, fixed clock): For You shows three recommendations on a phone, a term-long span is listed as Ongoing (not recommended, no Add), search filters the week, a failed full feed offers Retry events and keeps the preview's events.
+- App feel: long-press doesn't select controls but inputs stay selectable, re-tapping the active tab scrolls to the top, More → Settings pushes and back pops, and every iPhone launch image is linked and loads.
 - Tap targets: every visible, enabled control on Upcoming, My Calendar and its editor, To Do, Dining, More, Settings, Roommates (chores, options, comparison), Track, Campus hours, Gym and an active workout has a 44x44px hit area. It hit-tests from each control's centre, so `::after` touch rows count and hidden or covered controls don't. Prefer this over a CSS-string assertion when adding a phone control.
 
 Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. CI runs the suite on every PR after the Worker build (`E2E_SKIP_BUILD=1` reuses that build) and uploads the Playwright report on failure.

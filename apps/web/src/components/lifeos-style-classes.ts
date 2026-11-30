@@ -412,6 +412,8 @@ export const upcomingCalendarViewStyles = {
   "message": "upcoming-calendar-view_message",
   "moreButton": "upcoming-calendar-view_moreButton",
   "nextSection": "upcoming-calendar-view_nextSection",
+  "ongoingSection": "upcoming-calendar-view_ongoingSection",
+  "ongoingToggle": "upcoming-calendar-view_ongoingToggle",
   "priorityPill": "upcoming-calendar-view_priorityPill",
   "reasonBox": "upcoming-calendar-view_reasonBox",
   "recommendationCard": "upcoming-calendar-view_recommendationCard",
