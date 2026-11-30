@@ -175,23 +175,34 @@ export function useWorkspacePersonalStateSync() {
     let cancelled = false;
     let localScanInterval = 0;
     let remoteReconcileInterval = 0;
+    // The five-second scan only needs to normalize namespaces whose persisted
+    // bytes changed. Capture the bytes before async queueing so a later edit
+    // cannot be mistaken for the one just acknowledged.
+    const scannedBytes = new Map<PersonalStateNamespace, string | null>();
+    const readBytes = (namespace: PersonalStateNamespace) => profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
 
     const initialize = async () => {
       await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
+          const beforeBytes = readBytes(namespace);
           const local = currentPayload(namespace);
           const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace));
           if (cancelled) return;
-          const after = currentPayload(namespace);
+          const afterBytes = readBytes(namespace);
+          const after = beforeBytes === afterBytes ? local : currentPayload(namespace);
           if (JSON.stringify(after) !== JSON.stringify(local)) {
             // Any local edit made while hydration was pending must win over stale cloud data.
             await queuePersonalStateSync(namespace, after);
             fingerprints.current.set(namespace, JSON.stringify(after));
+            scannedBytes.set(namespace, afterBytes);
             return;
           }
           const applied = hydrated.changed ? applyRemote(namespace, hydrated.payload) : true;
           fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : local));
+          // Applying remote state dispatches synchronous events; a listener may
+          // make a newer edit. Let the next scan inspect those bytes.
+          if (!hydrated.changed) scannedBytes.set(namespace, afterBytes);
         } catch {
           // A storage/backend failure in one namespace must not disable syncing for the others.
         }
@@ -213,17 +224,24 @@ export function useWorkspacePersonalStateSync() {
       await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
+          const raw = readBytes(namespace);
+          if (scannedBytes.has(namespace) && scannedBytes.get(namespace) === raw) return;
           const payload = currentPayload(namespace);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
           if (previous === undefined) {
             fingerprints.current.set(namespace, nextFingerprint);
+            scannedBytes.set(namespace, raw);
             return;
           }
-          if (previous === nextFingerprint) return;
+          if (previous === nextFingerprint) {
+            scannedBytes.set(namespace, raw);
+            return;
+          }
 
           await queuePersonalStateSync(namespace, payload);
           fingerprints.current.set(namespace, nextFingerprint);
+          scannedBytes.set(namespace, raw);
           if (navigator.onLine !== false) await flushPersonalState(namespace);
         } catch {
           // The queued IndexedDB state is retried on the next focus/online reconciliation.
@@ -236,6 +254,9 @@ export function useWorkspacePersonalStateSync() {
       await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
+          // A remote reconciliation can change the fingerprint independently of
+          // the last local scan. Revalidate bytes on the next local scan.
+          scannedBytes.delete(namespace);
           const payload = currentPayload(namespace);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);

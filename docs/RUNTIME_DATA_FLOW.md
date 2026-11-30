@@ -57,6 +57,13 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 
 `public/sw.js` owns shell/cache fetch handling. The root (`/`) navigation returns the cached app shell immediately when available, with a background fetch refreshing that shell for the next launch. This fast path may briefly serve the previous version until the next opening, so cache-version updates remain important. Without a cached root, navigation uses the network. Other paths remain network-first and fall back to cached content on temporary HTTP 500, 502–504 or Cloudflare 520–524 errors, or network failure; their deliberate 4xx responses and non-navigation requests retain the original behavior. Without a cached shell, the server error is returned unchanged. `components/service-worker-registrar.tsx` unsubscribes legacy browser push subscriptions and dismisses old notices. `components/mobile-pwa-launch-screen.tsx` controls temporary startup presentation. The Durable Object alarm hook only deletes alarms left by older deployments. Notification coordination/client/action/delivery modules and the browser notification API route have been removed.
 
+## Client rendering and cache performance
+
+- Initial cached workspace data is usable during background refresh; show an offline state only when the network fails or the device is offline.
+- Personal-state polling compares the persisted bytes first, normalizing changed namespaces only. Remote reconciliation invalidates that shortcut and checks for concurrent edits. Scoped task-queue enumeration takes a single pass over storage.
+- Closed desktop Completed disclosures defer row mounting; visited views retain their state. Track loads independently of the task list. Gym/Hours navigation intent starts both parent and child imports in parallel, while workout history summaries and progress analytics avoid unrelated recalculation.
+- Date-specific dining cache entries are pruned after their existing 24-hour stale lifetime, at most once daily per profile storage adapter, without deleting other namespaces or other profiles' data.
+
 ## Common failure diagnosis
 
 1. Check branch, deployed revision and service-worker version before assuming a mobile UI code regression.

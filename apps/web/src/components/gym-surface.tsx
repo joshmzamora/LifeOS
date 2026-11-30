@@ -130,10 +130,13 @@ export function GymSurface({
     setOpen,
     setView,
   });
-  const library = useMemo(() => allGymExercises(state), [state]);
-  const records = useMemo(() => exerciseRecords(state.history), [state.history]);
-  const recentSeven = useMemo(() => workoutsInLastDays(state.history, 7), [state.history]);
-  const recentThirty = useMemo(() => workoutsInLastDays(state.history, 30), [state.history]);
+  const customExercises = state.customExercises;
+  const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
+  const showProgress = open && !active && view === "progress";
+  const showHome = open && !active && view === "workout";
+  const records = useMemo(() => showProgress ? exerciseRecords(state.history) : [], [showProgress, state.history]);
+  const recentSeven = useMemo(() => showHome || showProgress ? workoutsInLastDays(state.history, 7) : [], [showHome, showProgress, state.history]);
+  const recentThirty = useMemo(() => showProgress ? workoutsInLastDays(state.history, 30) : [], [showProgress, state.history]);
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {

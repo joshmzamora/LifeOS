@@ -6,6 +6,35 @@ afterEach(() => {
 });
 
 describe("LifeOS client view cache", () => {
+  it("prunes expired menu snapshots without touching fresh menus or other state", async () => {
+    const prefix = "lifeos.profile-state.josh.v1:lifeos.view-cache.v1:";
+    const expired = JSON.stringify({ savedAt: Date.now() - 25 * 60 * 60_000, value: {} });
+    const fresh = JSON.stringify({ savedAt: Date.now(), value: {} });
+    const values = new Map([
+      ["lifeos.personal-profile.v1", "josh"],
+      [prefix + "utd-menu:old", expired],
+      [prefix + "utd-menu:fresh", fresh],
+      [prefix + "utd-campus-status", expired],
+      ["lifeos.profile-state.joel.v1:lifeos.view-cache.v1:utd-menu:old", expired],
+    ]);
+    vi.stubGlobal("window", {
+      localStorage: {
+        get length() { return values.size; },
+        key: (index: number) => [...values.keys()][index] ?? null,
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+      },
+      setTimeout: (callback: () => void) => callback(),
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ periods: [] }) }));
+    await fetchClientViewSnapshot("utd-menu:cleanup-test", "/menu", { maxAgeMs: 1000, force: true });
+    expect(values.has(prefix + "utd-menu:old")).toBe(false);
+    expect(values.get(prefix + "utd-menu:fresh")).toBe(fresh);
+    expect(values.get(prefix + "utd-campus-status")).toBe(expired);
+    expect(values.get("lifeos.profile-state.joel.v1:lifeos.view-cache.v1:utd-menu:old")).toBe(expired);
+    expect(values.has(prefix + "utd-menu:cleanup-test")).toBe(true);
+  });
   it("retains the last good daily menu when the provider returns HTTP 200 unavailable", async () => {
     const key = `dining-last-good-${Date.now()}`;
     const today = "2026-11-14";

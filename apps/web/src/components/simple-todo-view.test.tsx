@@ -592,6 +592,13 @@ describe("document checklist editing", () => {
     const completed = host.querySelector<HTMLDetailsElement>(".simple-todo-view_completedDocument")!;
     expect(completed.open).toBe(false);
     expect(completed.querySelector("summary")?.textContent).toBe("Completed (1)");
+    expect(completed.querySelector('[data-lifeos-task-row="true"]')).toBeNull();
+    await act(async () => {
+      completed.open = true;
+      completed.dispatchEvent(new Event("toggle"));
+    });
+    expect(completed.querySelectorAll('[data-lifeos-task-row="true"]')).toHaveLength(1);
+    expect(completed.textContent).toContain("Finished");
     expect(host.querySelector('[aria-label="Task deadlines"]')).toBeNull();
     expect(host.querySelector('[role="tablist"]')).toBeNull();
   });

@@ -8,7 +8,9 @@ describe("instant navigation and compact shared layout", () => {
     await expect(settleViewPreload(Promise.resolve({ default: "loaded" }))).resolves.toBeUndefined();
     await expect(settleViewPreload(Promise.reject(new Error("offline chunk unavailable")))).resolves.toBeUndefined();
     const preload = readSource(import.meta.url, "../lib/navigation/view-preload.ts");
-    expect(preload.match(/void settleViewPreload\(import\(/g)).toHaveLength(5);
+    expect(preload.match(/void settleViewPreload\(import\(/g)).toHaveLength(8);
+    expect(preload).toContain('import("@/components/embedded-gym-surface")');
+    expect(preload).toContain('import("@/components/utd-hours-panel")');
     const switcher = readSource(import.meta.url, "./calendar-kind-switcher.tsx");
     expect(switcher).toContain("onPointerEnter={preloadPersonalCalendarView}");
     expect(preload).not.toContain('import("@/components/upcoming-view")');

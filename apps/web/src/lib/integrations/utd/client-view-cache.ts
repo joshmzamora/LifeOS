@@ -2,7 +2,7 @@
  * UTD source snapshots; daily menu cache is venue/date keyed, stale-first and independently refreshed.
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { listStorageKeys, profileLocalStorage } from "@/lib/storage/profile-storage";
 const STORAGE_PREFIX = "lifeos.view-cache.v1:";
 
 type CacheEntry<T> = {
@@ -19,6 +19,7 @@ type FetchOptions<T> = {
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
 const inFlight = new Map<string, Promise<unknown>>();
+const lastMenuCleanup = new WeakMap<Storage, number>();
 
 export const CAMPUS_STATUS_CACHE = {
   key: "utd-campus-status",
@@ -131,6 +132,24 @@ function writeClientViewSnapshot<T>(key: string, value: T): void {
   if (!storage) return;
   window.setTimeout(() => {
     try {
+      if (key.startsWith("utd-menu:")) {
+        const now = Date.now();
+        const last = lastMenuCleanup.get(storage);
+        if (last === undefined || now < last || now - last >= DINING_MENU_STALE_MAX_AGE_MS) {
+          // Menus have date-specific keys. Remove only snapshots beyond their
+          // existing stale-while-revalidate lifetime, never user state.
+          for (const storageKey of listStorageKeys(storage)) {
+            if (!storageKey.startsWith(`${STORAGE_PREFIX}utd-menu:`) || storageKey === `${STORAGE_PREFIX}${key}`) continue;
+            if (!isFreshEntry(parseEntry(storage.getItem(storageKey)), DINING_MENU_STALE_MAX_AGE_MS, now)) {
+              storage.removeItem(storageKey);
+            }
+          }
+          for (const [cacheKey, cached] of memoryCache) {
+            if (cacheKey.startsWith("utd-menu:") && !isFreshEntry(cached, DINING_MENU_STALE_MAX_AGE_MS, now)) memoryCache.delete(cacheKey);
+          }
+          lastMenuCleanup.set(storage, now);
+        }
+      }
       storage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(entry));
     } catch {
       // In-memory sharing still makes tab switches instant when storage is full or unavailable.

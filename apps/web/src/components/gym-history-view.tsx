@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import {
   completedSetCount,
   formatGymDate,
@@ -9,10 +9,12 @@ import {
   workoutDurationMinutes,
   workoutVolume,
   type GymState,
+  type GymUnit,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 
 interface GymHistoryViewProps {
   state: GymState;
@@ -29,6 +31,27 @@ interface GymHistoryViewProps {
   onUndoFinish(): void;
 }
 
+// History edits are local to one expanded workout. Keep summaries for every
+// other workout out of that input's render path.
+const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expanded, onExpandedHistoryId, onEdit, currentYear }: {
+  workout: GymWorkoutLog;
+  unit: GymUnit;
+  expanded: boolean;
+  onExpandedHistoryId(id: string | null): void;
+  onEdit(workout: GymWorkoutLog): void;
+  currentYear: number;
+}) {
+  const date = formatGymDate(workout.endedAt, currentYear);
+  return <div className="gym-history-card-top">
+    <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
+      <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
+      <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
+    </button>
+    <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${date}`}
+      onClick={() => onEdit(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
+  </div>;
+});
+
 export function GymHistoryView({
   state,
   expandedHistoryId,
@@ -43,6 +66,7 @@ export function GymHistoryView({
   finishedWorkoutId,
   onUndoFinish,
 }: GymHistoryViewProps) {
+  const currentYear = Number(useLocalDay().slice(0, 4));
   const [editing, setEditing] = useState<GymWorkoutLog | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -104,14 +128,14 @@ export function GymHistoryView({
     } : null);
   };
 
-  const beginEditing = (workout: GymWorkoutLog) => {
+  const beginEditing = useCallback((workout: GymWorkoutLog) => {
     setEditError(null);
     setNumberDrafts({});
     setEditing({ ...workout, exercises: workout.exercises.map((exercise) => ({
       ...exercise, sets: exercise.sets.map((set) => ({ ...set, cardio: set.cardio ? { ...set.cardio } : undefined })),
     })) });
     onExpandedHistoryId(workout.id);
-  };
+  }, [onExpandedHistoryId]);
 
   return (
     <div className={styles.screen}>
@@ -128,14 +152,7 @@ export function GymHistoryView({
           const expanded = expandedHistoryId === workout.id;
           return (
             <article className={styles.historyCard} key={workout.id}>
-              <div className="gym-history-card-top">
-                <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
-                  <span><small>{formatGymDate(workout.endedAt)}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {state.unit}</em></span>
-                  <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
-                </button>
-                <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${formatGymDate(workout.endedAt)}`}
-                  onClick={() => beginEditing(workout)}><Pencil size={18} aria-hidden="true" /><span>Edit</span></button>
-              </div>
+              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} currentYear={currentYear} />
               {expanded && (
                 <div className={styles.historyDetails}>
                   {editing?.id === workout.id ? (
