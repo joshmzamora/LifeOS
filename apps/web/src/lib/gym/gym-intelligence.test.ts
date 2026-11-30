@@ -33,6 +33,19 @@ function state(history: GymWorkoutLog[] = []): GymState {
 }
 
 describe("recommendNextGymRoutine", () => {
+  it("uses date order for recovery and the five latest matching sessions, not array order", () => {
+    const history = [
+      workout({ id: "old", routineId: "lower-a", endedAt: "2026-08-01T12:00:00Z", startedAt: "2026-08-01T09:00:00Z" }),
+      ...[40, 50, 60, 70, 80].map((minutes, i) => {
+        const end = new Date(Date.UTC(2026, 7, i + 2, 12));
+        return workout({ id: "lower-" + i, routineId: "lower-a", endedAt: end.toISOString(), startedAt: new Date(end.getTime() - minutes * 60000).toISOString() });
+      }).reverse(),
+      workout({ id: "latest", routineId: "upper-a", endedAt: "2026-08-17T12:00:00Z" }),
+    ];
+    expect(recommendNextGymRoutine(state(history), new Date("2026-08-18T12:00:00Z"))).toMatchObject({
+      routineId: "lower-a", estimatedMinutes: 60, recoveryHours: 24,
+    });
+  });
   it("rotates to the routine after the most recent completed routine", () => {
     const result = recommendNextGymRoutine(
       state([workout({ id: "w1", routineId: "upper-a", endedAt: "2026-08-17T12:00:00.000Z" })]),
@@ -54,6 +67,16 @@ describe("recommendNextGymRoutine", () => {
 });
 
 describe("suggestExerciseProgression", () => {
+  it("selects the newest matching exercise from unsorted history with stable timestamp ties", () => {
+    const exercise = (weight: number) => [{ id: "exercise", exerciseId: "bench", name: "Bench", notes: "", sets: [{ id: "set", weight, reps: 12, rpe: null, completed: true }] }];
+    const history = [
+      workout({ id: "old", endedAt: "2026-08-01T12:00:00Z", exercises: exercise(50) }),
+      workout({ id: "latest", endedAt: "2026-08-03T12:00:00Z", exercises: exercise(100) }),
+      workout({ id: "tied", endedAt: "2026-08-03T12:00:00Z", exercises: exercise(200) }),
+      workout({ id: "unrelated", endedAt: "2026-08-04T12:00:00Z" }),
+    ];
+    expect(suggestExerciseProgression(history, "bench", "lb")?.targetWeight).toBe(105);
+  });
   it("suggests a small load increase after all working sets reach the rep ceiling", () => {
     const result = suggestExerciseProgression([
       workout({

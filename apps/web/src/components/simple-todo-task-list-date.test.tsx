@@ -29,6 +29,23 @@ const props = {
 };
 const StableTodoTaskList = memo(SimpleTodoTaskList);
 
+it("renders a long list in batches and preserves a mounted rename while the tail arrives", () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const items = Array.from({ length: 240 }, (_, index) => ({ ...task, id: "task-" + index, title: "Task " + index }));
+  try {
+    act(() => root.render(<SimpleTodoTaskList {...props} items={items} />));
+    expect(host.querySelectorAll("[data-lifeos-task-row]")).toHaveLength(40);
+    act(() => host.querySelector<HTMLButtonElement>('[data-lifeos-task-edit]')!.click());
+    const draft = host.querySelector("textarea")!;
+    expect(draft.value).toBe("Task 0");
+    for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(32));
+    expect(host.querySelectorAll("[data-lifeos-task-row]")).toHaveLength(240);
+    expect(host.querySelector("textarea")).toBe(draft);
+    expect(host.textContent).toContain("Task 239");
+  } finally { act(() => root.unmount()); }
+});
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 10, 14, 23, 59));

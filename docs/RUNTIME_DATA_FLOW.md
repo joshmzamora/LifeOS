@@ -62,6 +62,7 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 - Initial cached workspace data is usable during background refresh; show an offline state only when the network fails or the device is offline.
 - Personal-state polling compares the persisted bytes first, normalizing changed namespaces only. Remote reconciliation invalidates that shortcut and checks for concurrent edits. Scoped task-queue enumeration takes a single pass over storage.
 - Closed desktop Completed disclosures defer row mounting; visited views retain their state. Track loads independently of the task list. Gym/Hours navigation intent starts both parent and child imports in parallel, while workout history summaries and progress analytics avoid unrelated recalculation.
+- Large task and workout lists paint a short prefix, then append ordinary keyed DOM rows in interruptible batches. Small lists mount immediately; forced drag/expanded rows remain mounted. All items become accessible after the rendering phase. Per-row content visibility was rejected after mobile-throttled scrolling measurements showed a regression. Shared To Do reuses unchanged task identities across full snapshots and stable row handlers read committed data. Already-imported legacy tasks do not trigger an extra sync after every calendar refresh.
 - Date-specific dining cache entries are pruned after their existing 24-hour stale lifetime, at most once daily per profile storage adapter, without deleting other namespaces or other profiles' data.
 
 ## Common failure diagnosis

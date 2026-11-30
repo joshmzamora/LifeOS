@@ -1,7 +1,7 @@
 "use client";
 
 import type { Task, WorkSession } from "@lifeos/core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   buildTodoTaskModel,
@@ -26,6 +26,10 @@ export function useSimpleTodoTaskActions(
 
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const taskModel = useMemo(() => buildTodoTaskModel(tasks), [tasks]);
+  // Stable row handlers read the latest committed data, rather than changing
+  // identity on every optimistic edit or incoming snapshot.
+  const taskInputs = useRef({ tasksById, taskModel });
+  useLayoutEffect(() => { taskInputs.current = { tasksById, taskModel }; }, [tasksById, taskModel]);
   const plannedTaskIds = useMemo(() => new Set(
     workSessions
       .filter((session) => session.status === "planned" || session.status === "in_progress")
@@ -44,12 +48,12 @@ export function useSimpleTodoTaskActions(
     const title = value.trim();
     if (!title) throw new Error("Give this task a name.");
     if (title.length > 500) throw new Error("Keep the task under 500 characters.");
-    if (tasksById.get(id)?.title === title) return;
+    if (taskInputs.current.tasksById.get(id)?.title === title) return;
     await mutate("update", id, { title });
-  }, [mutate, tasksById]);
+  }, [mutate]);
 
   const onToggleTask = useCallback((id: string) => {
-    const task = tasksById.get(id);
+    const task = taskInputs.current.tasksById.get(id);
     if (!task) return;
 
     if (task.completed) {
@@ -79,10 +83,10 @@ export function useSimpleTodoTaskActions(
           return next;
         }));
     }, 170);
-  }, [clearUndo, mutate, setMessage, tasksById]);
+  }, [clearUndo, mutate, setMessage]);
 
   const onDeleteTask = useCallback(async (id: string, propagate = false) => {
-    const task = tasksById.get(id);
+    const task = taskInputs.current.tasksById.get(id);
     if (!task) return;
     deletedTasks.current.push(task);
     try {
@@ -96,7 +100,7 @@ export function useSimpleTodoTaskActions(
       setMessage(error instanceof Error ? error.message : "Could not delete task.");
       if (propagate) throw error;
     }
-  }, [clearUndo, mutate, setMessage, tasksById]);
+  }, [clearUndo, mutate, setMessage]);
 
   const undoLastDelete = useCallback(async () => {
     const task = deletedTasks.current.pop();
@@ -118,6 +122,7 @@ export function useSimpleTodoTaskActions(
     beforeId?: string,
     propagate = false,
   ) => {
+    const { tasksById, taskModel } = taskInputs.current;
     const dragged = tasksById.get(draggedId);
     const sourceList = dragged ? todoTaskList(dragged) : null;
     if (!dragged || !sourceList || dragged.completed) return;
@@ -147,7 +152,7 @@ export function useSimpleTodoTaskActions(
     } finally {
       setDraggingId(null);
     }
-  }, [clearUndo, mutate, setMessage, taskModel, tasksById]);
+  }, [clearUndo, mutate, setMessage]);
 
   useEffect(() => {
     function handleUndoDelete(event: KeyboardEvent) {
