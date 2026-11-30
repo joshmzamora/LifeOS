@@ -1,6 +1,6 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
-import { calendarAvailability } from "./calendar-availability";
+import { calendarAvailability, calendarAvailabilityBatch } from "./calendar-availability";
 
 function snapshot(): LifeOSSnapshot {
   return {
@@ -124,5 +124,32 @@ describe("calendarAvailability", () => {
 
     expect(result.free).toBe(false);
     expect(result.conflicts.map((block) => block.id)).toEqual(["resume-work"]);
+  });
+});
+
+describe("calendarAvailabilityBatch", () => {
+  it("matches independent checks, preserving order, exclusions, work sessions, and DST", () => {
+    const data = snapshot();
+    const ranges = [
+      { id: "fall", start: "2026-11-10T19:15:00-06:00", end: "2026-11-10T19:30:00-06:00" },
+      { id: "work", start: "2026-09-17T15:30:00-05:00", end: "2026-09-17T15:45:00-05:00" },
+      { id: "class", start: "2026-09-15T19:15:00-05:00", end: "2026-09-15T19:30:00-05:00" },
+      { id: "excluded", start: "2026-09-15T19:15:00-05:00", end: "2026-09-15T19:30:00-05:00", excludeEventId: "engr-evening" },
+      { id: "adjacent", start: "2026-09-15T19:50:00-05:00", end: "2026-09-15T20:00:00-05:00" },
+      { id: "same-work-id", start: "2026-09-17T15:30:00-05:00", end: "2026-09-17T15:45:00-05:00", excludeEventId: "resume-work" },
+      { id: "far", start: "2040-01-01T15:00:00Z", end: "2040-01-01T16:00:00Z" },
+      { id: "next-day", start: "2026-09-16T08:00:00-05:00", end: "2026-09-16T09:00:00-05:00" },
+    ];
+    expect(calendarAvailabilityBatch(data, ranges)).toEqual(ranges.map((range) => ({
+      id: range.id,
+      ...calendarAvailability(data, range.start, range.end, range),
+    })));
+  });
+
+  it("rejects an invalid range even when other ranges are valid", () => {
+    expect(() => calendarAvailabilityBatch(snapshot(), [
+      { id: "valid", start: "2026-09-15T12:00:00Z", end: "2026-09-15T13:00:00Z" },
+      { id: "invalid", start: "2026-09-15T13:00:00Z", end: "2026-09-15T12:00:00Z" },
+    ])).toThrow("Availability requires a valid start and end time.");
   });
 });

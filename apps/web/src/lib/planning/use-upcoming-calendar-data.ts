@@ -54,13 +54,15 @@ export function useUpcomingCalendarData({
     at: number;
     results: Record<string, CalendarAvailability>;
   } | null>(null);
-  const [initialResponse] = useState<UpcomingResponse | null>(() =>
-    readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs)
-    ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs));
-  const [response, setResponse] = useState<UpcomingResponse | null>(initialResponse);
-  const hasFullResponse = useRef(Boolean(readClientViewSnapshot<UpcomingResponse>(
-    UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs,
-  )));
+  const [initialFeed] = useState(() => {
+    const full = readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs);
+    return {
+      response: full ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs),
+      hasFullResponse: Boolean(full),
+    };
+  });
+  const [response, setResponse] = useState<UpcomingResponse | null>(initialFeed.response);
+  const hasFullResponse = useRef(initialFeed.hasFullResponse);
   const [aiEvents, setAiEvents] = useState<UtdEventCandidate[]>([]);
   const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
   const [availabilityById, setAvailabilityById] = useState<Record<string, CalendarAvailability>>({});
@@ -69,7 +71,7 @@ export function useUpcomingCalendarData({
   const [weekAvailabilityResolved, setWeekAvailabilityResolved] = useState(false);
   const [weekAvailabilityError, setWeekAvailabilityError] = useState(false);
   const [availabilityRetry, setAvailabilityRetry] = useState(0);
-  const [loading, setLoading] = useState(!initialResponse);
+  const [loading, setLoading] = useState(!initialFeed.response);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -102,23 +104,27 @@ export function useUpcomingCalendarData({
     // Ignore late results from older refreshes, and retain AI events on failure.
     void loadAiEvents()
       .then((ai) => {
-        if (loadId === latestLoad.current) setAiEvents(ai);
+        if (loadId === latestLoad.current) {
+          setAiEvents((previous) => previous.length === 0 && ai.length === 0 ? previous : ai);
+        }
       })
       .catch(() => {
         // Optional discovery failure must not erase previously loaded AI events.
       });
-    // Preview is optional. Start the complete feed immediately so a slow or
-    // stalled preview cannot delay results or keep Refresh spinning.
-    void fetchClientViewSnapshot<UpcomingResponse>(
-      UPCOMING_PREVIEW_CACHE.key,
-      UPCOMING_PREVIEW_CACHE.url,
-      { ...UPCOMING_PREVIEW_CACHE, force },
-    ).then((preview) => {
-      // Late previews must not replace full results or newer refreshes.
-      if (loadId === latestLoad.current && !hasFullResponse.current) setResponse(preview);
-    }).catch(() => {
-      // A preview failure must not prevent the complete feed.
-    });
+    // A preview only helps before the first complete feed. Once a full feed is
+    // visible, refreshing the smaller listing costs bandwidth with no UI benefit.
+    if (!hasFullResponse.current) {
+      void fetchClientViewSnapshot<UpcomingResponse>(
+        UPCOMING_PREVIEW_CACHE.key,
+        UPCOMING_PREVIEW_CACHE.url,
+        { ...UPCOMING_PREVIEW_CACHE, force },
+      ).then((preview) => {
+        // Late previews must not replace full results or newer refreshes.
+        if (loadId === latestLoad.current && !hasFullResponse.current) setResponse(preview);
+      }).catch(() => {
+        // A preview failure must not prevent the complete feed.
+      });
+    }
 
     try {
       const full = await fetchClientViewSnapshot<UpcomingResponse>(
@@ -201,6 +207,7 @@ export function useUpcomingCalendarData({
       setAvailabilityById({});
     });
 
+    const controller = new AbortController();
     const chunks: UtdEventCandidate[][] = [];
     for (let index = 0; index < candidates.length; index += 100) {
       chunks.push(candidates.slice(index, index + 100));
@@ -209,6 +216,7 @@ export function useUpcomingCalendarData({
     void Promise.all(chunks.map(async (chunk) => {
       const result = await fetch("/api/calendar/availability", {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "content-type": "application/json",
           [WORKSPACE_HEADER]: getWorkspaceId(),
@@ -255,7 +263,7 @@ export function useUpcomingCalendarData({
         if (active) setWeekAvailabilityLoading(false);
       });
 
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [aiEvents, calendarEvents, days, response, workSessions, tasks, availabilityRetry]);
 
   useEffect(() => {
@@ -287,8 +295,10 @@ export function useUpcomingCalendarData({
       setAvailabilityLoading(true);
     });
 
+    const controller = new AbortController();
     void fetch("/api/calendar/availability", {
       method: "POST",
+      signal: controller.signal,
       headers: {
         "content-type": "application/json",
         [WORKSPACE_HEADER]: getWorkspaceId(),
@@ -303,7 +313,7 @@ export function useUpcomingCalendarData({
       .catch(() => { if (active) setAvailability(null); })
       .finally(() => { if (active) setAvailabilityLoading(false); });
 
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [availabilityById, calendarEvents, workSessions, tasks, selected, weekAvailabilityResolved, availabilityRetry]);
 
   return {

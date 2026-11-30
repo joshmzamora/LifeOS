@@ -1,6 +1,6 @@
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { calendarAvailability } from "@/lib/planning/calendar-availability";
+import { calendarAvailabilityBatch } from "@/lib/planning/calendar-availability";
 import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
 
 function workspaceId(request: Request): string | null {
@@ -53,10 +53,10 @@ export async function POST(request: Request): Promise<Response> {
     const snapshot = await snapshotResponse.json() as LifeOSSnapshot;
 
     try {
-      const results = (ranges as Array<{ id: string; start: string; end: string; excludeEventId?: string }>).map((range) => ({
-        id: range.id,
-        ...calendarAvailability(snapshot, range.start, range.end, { excludeEventId: range.excludeEventId }),
-      }));
+      const results = calendarAvailabilityBatch(
+        snapshot,
+        ranges as Array<{ id: string; start: string; end: string; excludeEventId?: string }>,
+      );
       return Response.json({ results }, { headers: { "cache-control": "no-store" } });
     } catch (error) {
       return Response.json({ error: error instanceof Error ? error.message : "Invalid availability range" }, { status: 400 });

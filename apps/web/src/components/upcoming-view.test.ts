@@ -138,7 +138,7 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("Add anyway");
     expect(availabilityRoute).toContain("Array.isArray(payload.ranges)");
     expect(availabilityRoute).toContain('"https://lifeos.internal/snapshot"');
-    expect(availabilityRoute).toContain("calendarAvailability(snapshot");
+    expect(availabilityRoute).toContain("calendarAvailabilityBatch(");
     expect(availability).toContain('DEFAULT_TIME_ZONE = "America/Chicago"');
     expect(availability).toContain("workSessions");
     expect(availability).toContain("recurrenceDays");
