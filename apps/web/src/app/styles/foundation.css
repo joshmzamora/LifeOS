@@ -1568,6 +1568,7 @@ html[data-lifeos-theme="dark"] .outlook-inline-error {
 }
 
 .utd-campus-alert button {
+  min-height: 44px;
   margin-left: auto;
   border: 0;
   background: transparent;
@@ -3623,7 +3624,7 @@ html[data-lifeos-theme="dark"] .sidebar .nav-item[data-active="true"] {
 }
 
 .utd-campus-empty > button {
-  min-height: 36px;
+  min-height: 44px;
   margin-top: 5px;
   padding: 0 11px;
   border: 1px solid var(--line-dark);
