@@ -10,7 +10,7 @@ import { GymActiveWorkoutView } from "./gym-active-workout-view";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds = 600) {
+function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds = 600, historyCount = 1) {
   const workout: GymWorkoutLog = {
     id: "workout-1",
     name: "Push",
@@ -34,7 +34,7 @@ function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds =
   };
   const state: GymState = {
     version: 1, unit: "lb", routines: [], customExercises: [],
-    activeWorkout: null, history: [workout], bodyweight: [], location: null,
+    activeWorkout: null, history: [workout, ...Array.from({ length: historyCount - 1 }, (_, index) => ({ ...workout, id: "past-" + index, name: "Past " + index }))], bodyweight: [], location: null,
   };
   const host = document.createElement("div");
   document.body.appendChild(host);
@@ -80,6 +80,23 @@ function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds =
 }
 
 describe("Gym History mobile number editing", () => {
+  it("mounts a large history progressively without losing the first workout's edit form", () => {
+    vi.useFakeTimers();
+    const view = mountHistory(true, false, 600, 250);
+    try {
+      expect(view.host.querySelectorAll(".gym-history-card-top")).toHaveLength(40);
+      view.open();
+      const weight = view.input("Bench Press set 1 weight");
+      view.type(weight, "142.5");
+      for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(32));
+      expect(view.host.querySelectorAll(".gym-history-card-top")).toHaveLength(250);
+      expect(view.input("Bench Press set 1 weight")).toBe(weight);
+      expect(weight.value).toBe("142.5");
+      expect(view.host.textContent).toContain("Past 248");
+      view.save();
+      expect(view.onUpdateHistory).toHaveBeenCalledOnce();
+    } finally { view.cleanup(); vi.useRealTimers(); }
+  });
   it("shows saved workout and exercise notes and precise cardio intervals when expanded", () => {
     const view = mountHistory(true, true, 75);
     try {

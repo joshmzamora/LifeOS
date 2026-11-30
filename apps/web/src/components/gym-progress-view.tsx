@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, MapPin, Moon, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   formatGymDate,
   exerciseStrengthTrend,
@@ -51,7 +51,7 @@ export function GymProgressView({
   const [metric, setMetric] = useState<"bestWeight" | "totalVolume">("bestWeight");
   const selectedExerciseId = records.some((record) => record.exerciseId === exerciseId) ? exerciseId : records[0]?.exerciseId ?? "";
   const selectedRecord = records.find((record) => record.exerciseId === selectedExerciseId);
-  const points = exerciseStrengthTrend(state.history, selectedExerciseId, 8);
+  const points = useMemo(() => exerciseStrengthTrend(state.history, selectedExerciseId, 8), [state.history, selectedExerciseId]);
   const peak = Math.max(1, ...points.map((point) => point[metric]));
   const latestWeights = state.bodyweight.slice(0, 8).reverse();
   const weightValues = latestWeights.map((entry) => entry.weight);
@@ -59,7 +59,7 @@ export function GymProgressView({
   const weightMax = weightValues.length ? Math.max(...weightValues) : 0;
   const weightRange = Math.max(1, weightMax - weightMin);
   const latestWeight = state.bodyweight[0]?.weight;
-  const thirtyDayVolume = recentThirty.reduce((total, workout) => total + workoutVolume(workout), 0);
+  const thirtyDayVolume = useMemo(() => recentThirty.reduce((total, workout) => total + workoutVolume(workout), 0), [recentThirty]);
 
   return (
     <div className={styles.screen}>

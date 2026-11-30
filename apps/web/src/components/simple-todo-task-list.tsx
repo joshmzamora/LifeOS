@@ -5,6 +5,7 @@ import { Check, Ellipsis } from "lucide-react";
 import { memo, useId, useRef, useState } from "react";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
+import { useProgressiveList } from "@/lib/hooks/use-progressive-list";
 import {
   todoDueState,
   todoDueTime,
@@ -151,9 +152,11 @@ const TodoTaskRow = memo(function TodoTaskRow({
 
 export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTodoTaskListProps) {
   const currentDay = useLocalDay();
+  // A drag can target any row, including a not-yet-mounted tail.
+  const visible = useProgressiveList(items.length, props.draggingId ? items.length : 0);
   return (
     <ul className={styles.list}>
-      {items.map(task => <TodoTaskRow key={task.id} task={task} completing={completingIds.has(task.id)} currentDay={currentDay} {...props} />)}
+      {items.slice(0, visible).map(task => <TodoTaskRow key={task.id} task={task} completing={completingIds.has(task.id)} currentDay={currentDay} {...props} />)}
     </ul>
   );
 }

@@ -191,10 +191,12 @@ export function useWorkspacePersonalStateSync() {
           if (cancelled) return;
           const afterBytes = readBytes(namespace);
           const after = beforeBytes === afterBytes ? local : currentPayload(namespace);
-          if (JSON.stringify(after) !== JSON.stringify(local)) {
+          const localFingerprint = JSON.stringify(local);
+          const afterFingerprint = after === local ? localFingerprint : JSON.stringify(after);
+          if (afterFingerprint !== localFingerprint) {
             // Any local edit made while hydration was pending must win over stale cloud data.
             await queuePersonalStateSync(namespace, after);
-            fingerprints.current.set(namespace, JSON.stringify(after));
+            fingerprints.current.set(namespace, afterFingerprint);
             scannedBytes.set(namespace, afterBytes);
             return;
           }

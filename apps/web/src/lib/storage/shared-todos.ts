@@ -10,6 +10,17 @@ export type TodoOperation = {
   patch: TodoTaskPatch;
 };
 
+/** Preserve unchanged row identities across full server snapshots. Compare
+ * every persisted field, not just updatedAt: concurrent patches may share a
+ * timestamp. Incoming order, additions and deletions always win. */
+export function shareTodoTaskReferences(previous: Task[], incoming: Task[]): Task[] {
+  const byId = new Map(previous.map(task => [task.id, task]));
+  return incoming.map(task => {
+    const old = byId.get(task.id);
+    return old && (old === task || JSON.stringify(old) === JSON.stringify(task)) ? old : task;
+  });
+}
+
 export function parseTodoOperation(value: unknown): TodoOperation | null {
   if (!value || typeof value !== "object") return null;
   const op = value as TodoOperation;

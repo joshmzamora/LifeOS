@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { memo, useCallback, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   completedSetCount,
   formatGymDate,
@@ -15,6 +15,7 @@ import {
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
+import { useProgressiveList } from "@/lib/hooks/use-progressive-list";
 
 interface GymHistoryViewProps {
   state: GymState;
@@ -67,6 +68,9 @@ export function GymHistoryView({
   onUndoFinish,
 }: GymHistoryViewProps) {
   const currentYear = Number(useLocalDay().slice(0, 4));
+  const expandedIndex = useMemo(() => expandedHistoryId === null ? -1 : state.history.findIndex(workout => workout.id === expandedHistoryId), [state.history, expandedHistoryId]);
+  const visibleCount = useProgressiveList(state.history.length, expandedIndex + 1);
+  const visibleHistory = useMemo(() => state.history.slice(0, visibleCount), [state.history, visibleCount]);
   const [editing, setEditing] = useState<GymWorkoutLog | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -148,7 +152,7 @@ export function GymHistoryView({
         <div className="gym-undo-finish" role="status"><span>Workout saved</span><button type="button" onClick={onUndoFinish}>Undo finish</button></div>
       )}
       <div className={styles.historyList}>
-        {state.history.map((workout) => {
+        {visibleHistory.map((workout) => {
           const expanded = expandedHistoryId === workout.id;
           return (
             <article className={styles.historyCard} key={workout.id}>
