@@ -36,7 +36,7 @@ export function sameTodoTaskList(previous: Task[], incoming: Task[]): boolean {
 /** Preserve unchanged rows and the array itself across equivalent snapshots.
  * Incoming order, additions and deletions win, even with equal timestamps. */
 export function shareTodoTaskReferences(previous: Task[], incoming: Task[]): Task[] {
-  if (previous === incoming) return previous;
+  if (sameTodoTaskList(previous, incoming)) return previous;
   const byId = new Map(previous.map(task => [task.id, task]));
   let unchangedOrder = previous.length === incoming.length;
   const shared = incoming.map((task, index) => {

@@ -37,6 +37,43 @@ function idleFrameIntervals(page: import("@playwright/test").Page) {
   });
 }
 
+// Supplemental controls retain the original 80px/frame benchmark above.
+async function scrollControls(page: import("@playwright/test").Page, selector: string, rowSelector: string) {
+  return page.locator(selector).evaluate(async (element, rowSelector) => {
+    const plain = document.createElement("div");
+    plain.style.cssText = `position:fixed;inset:0;overflow:auto;background:white;height:${element.clientHeight}px;z-index:99999`;
+    const spacer = document.createElement("div");
+    spacer.style.height = `${element.scrollHeight}px`;
+    plain.append(spacer);
+    const sample = async (target: Element, move: boolean, query: boolean) => {
+      const intervals: number[] = [], synchronous: number[] = [];
+      let events = 0, sampledRows = 0;
+      const listener = () => { events++; };
+      target.addEventListener("scroll", listener);
+      target.scrollTop = target.scrollHeight;
+      let previous = performance.now();
+      for (let i = 0; i < 30; i++) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        const now = performance.now();
+        intervals.push(now - previous);
+        previous = now;
+        if (query) sampledRows += target.querySelectorAll(rowSelector).length;
+        if (move) target.scrollTop = Math.max(0, target.scrollTop - 80);
+        synchronous.push(performance.now() - now);
+      }
+      target.removeEventListener("scroll", listener);
+      const p95 = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length * .95)];
+      return { p95: p95(intervals), synchronousP95: p95(synchronous), events, sampledRows };
+    };
+    const sampledIdle = await sample(element, false, true);
+    const appWithoutQuery = await sample(element, true, false);
+    document.body.append(plain);
+    try {
+      return { sampledIdle, appWithoutQuery, plainScroll: await sample(plain, true, true) };
+    } finally { plain.remove(); }
+  }, rowSelector);
+}
+
 for (const count of [1_000, 5_000]) {
 test(`profiles production To Do virtualization with ${count} tasks`, async ({ page }) => {
   const tasks = Array.from({ length: count }, (_, index) => ({
@@ -68,6 +105,7 @@ test(`profiles production To Do virtualization with ${count} tasks`, async ({ pa
   const jump = await frameIntervals(page, ".workspace", "[data-lifeos-task-row]", true);
   console.log(`PERF_TODO_${count}`, JSON.stringify({ firstTaskMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
   expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
+  if (process.env.E2E_SCROLL_CONTROLS === "1") console.log(`CONTROL_TODO_${count}`, JSON.stringify(await scrollControls(page, ".workspace", "[data-lifeos-task-row]")));
 });
 
 test(`profiles production Gym History virtualization with ${count} workouts`, async ({ page }) => {
@@ -102,6 +140,7 @@ test(`profiles production Gym History virtualization with ${count} workouts`, as
   const jump = await frameIntervals(page, ".gym-surface_mainScroll", ".gym-surface_historyCard", true);
   console.log(`PERF_HISTORY_${count}`, JSON.stringify({ firstWorkoutMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
   expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
+  if (process.env.E2E_SCROLL_CONTROLS === "1") console.log(`CONTROL_HISTORY_${count}`, JSON.stringify(await scrollControls(page, ".gym-surface_mainScroll", ".gym-surface_historyCard")));
   await page.getByRole("searchbox", { name: "Search workout history" }).fill(lastTitle);
   await expect(page.getByText(lastTitle, { exact: true })).toBeVisible();
   await expect(page.locator(".gym-surface_historyCard")).toHaveCount(1);
