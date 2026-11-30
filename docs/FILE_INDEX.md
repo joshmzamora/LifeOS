@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 501 files in 40 sections (including this index).
+**Coverage:** 505 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -40,7 +40,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
-- `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): launch/navigation timings and bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
+- `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
 - `apps/web/e2e/touch-targets.e2e.ts` — iPhone WebKit 44x44px hit-area audit (hit-tested, not CSS strings) across the main phone screens, editors and an active workout.
@@ -201,6 +201,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
 - `apps/web/src/components/navigation.tsx` — Canonical visible navigation IDs and interactions.
 - `apps/web/src/components/outlook-ics-import.tsx` — UI module: outlook ics import; style in app/lifeos.css.
+- `apps/web/src/components/personal-profile-bootstrap.test.tsx` — Regression tests for authoritative profile seeding, retries, completion markers and cross-tab locking.
 - `apps/web/src/components/personal-profile-bootstrap.tsx` — UI module: personal profile bootstrap; style in app/lifeos.css.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/roommates-top-level-contract.test.ts` — Regression tests for roommates top level contract.
@@ -491,6 +492,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
 - `apps/web/src/lib/storage/shared-todos.ts` — Validate and project shared To Do operations onto task snapshots.
+- `apps/web/src/lib/storage/use-workspace-personal-state-sync.test.tsx` — Deterministic concurrency regressions for hydration, foreground triggers, retries, pending writes, reconnect ordering and unmount cleanup.
 - `apps/web/src/lib/storage/use-workspace-personal-state-sync.ts` — Reusable storage module: use workspace personal state sync.
 - `apps/web/src/lib/storage/worker-repository.test.ts` — Regression tests for worker repository.
 - `apps/web/src/lib/storage/worker-repository.ts` — Reusable storage module: worker repository.
@@ -576,6 +578,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — Documentation: CURRENT PRODUCT CONTRACT. Check currency against current product.
 - `docs/DECISIONS.md` — Dated product decision log (why LifeOS works as it does); current behavior stays in CURRENT_PRODUCT_CONTRACT.md.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — Documentation: DOCUMENTATION MAINTENANCE. Check currency against current product.
+- `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
+- `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
 - `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
 - `docs/LIQUID_GLASS.md` — Rules, tokens and verification steps for the phone Liquid Glass layer (`glass.css`).
 - `docs/RUNTIME_DATA_FLOW.md` — Documentation: RUNTIME DATA FLOW. Check currency against current product.
