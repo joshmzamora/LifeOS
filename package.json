@@ -20,7 +20,7 @@
     "deploy": "npm run deploy --workspace @lifeos/web",
     "lint": "npm run lint --workspace @lifeos/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "test": "node --test scripts/canvas-bridge-plan.test.mjs scripts/canvas-bridge.test.mjs && npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspace @lifeos/web"
   },
   "devDependencies": {

@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 503 files in 40 sections (including this index).
+**Coverage:** 510 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -622,8 +622,15 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## Developer tooling
 
+- `scripts/CANVAS_BRIDGE.md` — Instructions for pairing and running the local Canvas bridge.
 - `scripts/agent-status.mjs` — Read-only local and authenticated GitHub status snapshot for cross-agent work, PRs and CI/Cloudflare checks.
 - `scripts/agent-status.test.mjs` — Node regression tests for status classification, CLI JSON and non-claims about deployed device revisions.
+- `scripts/canvas-bridge-plan.mjs` — Reconcile Canvas assignment states with bridge-owned calendar entries.
+- `scripts/canvas-bridge-plan.test.mjs` — Test filtering, deduplication and assignment reconciliation.
+- `scripts/canvas-bridge.mjs` — Read the local Canvas MCP session and apply scoped LifeOS changes.
+- `scripts/canvas-bridge.test.mjs` — Test sync request sequencing and failure handling.
+- `scripts/install-canvas-bridge.ps1` — Pair a local Windows sync task with an encrypted workspace key.
+- `scripts/run-canvas-bridge.ps1` — Run the local Canvas sync task with the paired workspace.
 - `scripts/update-file-index.mjs` — Update index of all source/config/test/assets and preserve authored descriptions; --check validates staleness.
 - `scripts/update-file-index.test.mjs` — Node built-in test fixture suite for tracked-file index correctness, placeholder failure and stable regeneration.
 
