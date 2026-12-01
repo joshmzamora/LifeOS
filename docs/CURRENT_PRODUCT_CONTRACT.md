@@ -280,7 +280,8 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
   - A newly created chore stays visible. If the current roommate filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
   - Comparison never labels a stale or unverified schedule as free. It says "Checking" until the request resolves.
 - **More:** compact destination rows with a press highlight. Phone rows omit subtitles. Optional install help lives here.
-- **Settings:** Appearance, Routines, planning preferences, and Calendar (subscription feed create/copy/regenerate/disable and ICS import).
+- **Settings:** Appearance, Routines, planning preferences, and Calendar (subscription feed create/copy/regenerate/disable, ICS import, and a private workspace key for pairing the optional local Canvas bridge).
+  - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times. It skips announcements and calendar events, updates changed deadlines, and removes its own markers on explicit submitted/graded status; an absent item or a failed fetch never implies completion. It runs on the user's computer and must be configured separately.
   - Auto appearance follows Dallas/UTD sunrise and sunset without location permission. Light, Dark and System are manual choices.
   - The sticky section nav (To Do, Appearance, Routines, Calendar) highlights the section currently being read as the page scrolls.
 - **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. Unsupported devices fall back silently to CSS press states.

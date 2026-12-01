@@ -158,6 +158,26 @@ function session(id: string, taskId: string, overrides: Partial<WorkSession> = {
   };
 }
 
+it("accepts and applies an external Canvas deadline marker", async () => {
+  const store = new MemoryProposalStore();
+  const input = command("canvas-deadline", {
+    kind: "create_event",
+    event: {
+      title: "Due: Physics — Project",
+      start: "2026-12-03T05:59:59.000Z",
+      end: "2026-12-03T06:00:59.000Z",
+      category: "free",
+      schedulingType: "optional",
+      notes: "LifeOS Canvas assignment: 5:assignment:12",
+    },
+  }, { clientId: "lifeos-canvas-bridge", clientKind: "integration", implementation: "canvas-session-mcp" });
+  input.input.modality = "external";
+  const record = await createLifeChangeProposal({ command: input }, store);
+  expect(record.proposal.status).toBe("ready_for_review");
+  await applyLifeChangeProposal(record.proposal.id, store);
+  expect(store.getSnapshot().events).toMatchObject([{ title: "Due: Physics — Project", category: "free" }]);
+});
+
 function fixedEvent(): Event {
   return {
     id: "fixed-event",

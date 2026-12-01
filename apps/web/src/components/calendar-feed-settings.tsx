@@ -55,6 +55,15 @@ export function CalendarFeedSettings() {
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const copyBridgeKey = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(getWorkspaceId());
+      setMessage("Workspace key copied. Keep it private: it allows access to your LifeOS workspace.");
+    } catch {
+      setMessage("Could not copy the workspace key. Check clipboard permissions and try again.");
+    }
+  }, []);
+
   const feedUrl = useMemo(() => {
     if (!feed.enabled || typeof window === "undefined") return "";
     return `${window.location.origin}/calendar/${feed.token}.ics`;
@@ -136,6 +145,15 @@ export function CalendarFeedSettings() {
   return (
     <>
       <OutlookIcsImport />
+      <div className={`lifeos-panel ${styles.card}`}>
+        <div className={styles.heading}>
+          <div className={styles.icon} aria-hidden="true"><Link2 size={16} /></div>
+          <div><strong>Canvas sync</strong><p>Copy your private workspace key to pair the Canvas bridge on your computer. Anyone with the key can access your workspace.</p></div>
+        </div>
+        <div className={styles.actions}>
+          <button type="button" onClick={() => void copyBridgeKey()}><Copy size={15} aria-hidden="true" /> Copy private workspace key</button>
+        </div>
+      </div>
       <div className={`lifeos-panel ${styles.card}`}>
         <div className={styles.heading}>
           <div className={styles.icon} aria-hidden="true"><Link2 size={16} /></div>

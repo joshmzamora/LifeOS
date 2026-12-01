@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 505 files in 40 sections (including this index).
+**Coverage:** 510 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -347,8 +347,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/integrations/calendar-feed/ics-import.ts` — Reusable integrations module: ics import.
 - `apps/web/src/lib/integrations/calendar-feed/ics.test.ts` — Regression tests for ics.
 - `apps/web/src/lib/integrations/calendar-feed/ics.ts` — Reusable integrations module: ics.
-- `apps/web/src/lib/integrations/canvas/assignment-feed.test.ts` - Tests Canvas feed assignment identification and event exclusion.
-- `apps/web/src/lib/integrations/canvas/assignment-feed.ts` - Extracts Canvas assignment identities from calendar feeds without guessing deadlines.
 - `apps/web/src/lib/integrations/outlook/README.md` — Explanatory reference for apps/web/src/lib/integrations/outlook.
 - `apps/web/src/lib/integrations/outlook/outlook-calendar-access.test.ts` — Regression tests for outlook calendar access.
 - `apps/web/src/lib/integrations/outlook/outlook-calendar-access.ts` — Reusable integrations module: outlook calendar access.
@@ -624,8 +622,15 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## Developer tooling
 
+- `scripts/CANVAS_BRIDGE.md` — Instructions for pairing and running the local Canvas bridge.
 - `scripts/agent-status.mjs` — Read-only local and authenticated GitHub status snapshot for cross-agent work, PRs and CI/Cloudflare checks.
 - `scripts/agent-status.test.mjs` — Node regression tests for status classification, CLI JSON and non-claims about deployed device revisions.
+- `scripts/canvas-bridge-plan.mjs` — Reconcile Canvas assignment states with bridge-owned calendar entries.
+- `scripts/canvas-bridge-plan.test.mjs` — Test filtering, deduplication and assignment reconciliation.
+- `scripts/canvas-bridge.mjs` — Read the local Canvas MCP session and apply scoped LifeOS changes.
+- `scripts/canvas-bridge.test.mjs` — Test sync request sequencing and failure handling.
+- `scripts/install-canvas-bridge.ps1` — Pair a local Windows sync task with an encrypted workspace key.
+- `scripts/run-canvas-bridge.ps1` — Run the local Canvas sync task with the paired workspace.
 - `scripts/update-file-index.mjs` — Update index of all source/config/test/assets and preserve authored descriptions; --check validates staleness.
 - `scripts/update-file-index.test.mjs` — Node built-in test fixture suite for tracked-file index correctness, placeholder failure and stable regeneration.
 
