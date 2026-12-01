@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 503 files in 40 sections (including this index).
+**Coverage:** 505 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -347,6 +347,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/integrations/calendar-feed/ics-import.ts` — Reusable integrations module: ics import.
 - `apps/web/src/lib/integrations/calendar-feed/ics.test.ts` — Regression tests for ics.
 - `apps/web/src/lib/integrations/calendar-feed/ics.ts` — Reusable integrations module: ics.
+- `apps/web/src/lib/integrations/canvas/assignment-feed.test.ts` - Tests Canvas feed assignment identification and event exclusion.
+- `apps/web/src/lib/integrations/canvas/assignment-feed.ts` - Extracts Canvas assignment identities from calendar feeds without guessing deadlines.
 - `apps/web/src/lib/integrations/outlook/README.md` — Explanatory reference for apps/web/src/lib/integrations/outlook.
 - `apps/web/src/lib/integrations/outlook/outlook-calendar-access.test.ts` — Regression tests for outlook calendar access.
 - `apps/web/src/lib/integrations/outlook/outlook-calendar-access.ts` — Reusable integrations module: outlook calendar access.
