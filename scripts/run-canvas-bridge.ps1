@@ -1,6 +1,6 @@
 param([Parameter(Mandatory = $true)][string]$KeyFile)
 $ErrorActionPreference = 'Stop'
-$encrypted = Get-Content -LiteralPath $KeyFile -Raw | ConvertTo-SecureString
+$encrypted = (Get-Content -LiteralPath $KeyFile -Raw).Trim() | ConvertTo-SecureString
 $credential = [System.Management.Automation.PSCredential]::new('lifeos', $encrypted)
 try {
     $env:LIFEOS_WORKSPACE = $credential.GetNetworkCredential().Password
