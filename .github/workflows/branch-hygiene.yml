@@ -75,36 +75,22 @@ jobs:
           done < branches.txt
           echo "Deleted $deleted closed-PR branches." >> "$GITHUB_STEP_SUMMARY"
 
-      # One-time retirement of the 2026-10-16 cutover branches (idempotent).
-      # legacy/main is the pre-cutover history and shares no commits with main,
-      # so it becomes a tag before the branch goes; clean-main is fully merged.
-      - name: Retire the cutover branches
+      # Retired refs (idempotent). The 2026-10-16 cutover branches are gone: the
+      # pre-cutover history is the legacy-main-2026-10-15 tag. The October
+      # branch-recovery-* tags only mark commits already in main, so they go.
+      - name: Retire superseded tags
         if: github.event_name == 'push'
-        env:
-          LEGACY_SHA: 5829ed5b4d71799a53cfae9c91e61c4d03384a3c
-          LEGACY_TAG: legacy-main-2026-10-15
         run: |
           set -euo pipefail
-          legacy=$(gh api "repos/$REPO/branches/legacy/main" --jq .commit.sha 2>/dev/null || true)
-          if [[ -z "$legacy" ]]; then
-            echo "legacy/main already gone."
-          elif [[ "$legacy" != "$LEGACY_SHA" ]]; then
-            echo "legacy/main moved to $legacy; leaving it for a person to review."
-          else
-            gh api "repos/$REPO/git/ref/tags/$LEGACY_TAG" >/dev/null 2>&1 \
-              || gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$LEGACY_TAG" -f sha="$LEGACY_SHA" >/dev/null
-            tagged=$(gh api "repos/$REPO/git/ref/tags/$LEGACY_TAG" --jq .object.sha)
-            if [[ "$tagged" == "$LEGACY_SHA" ]]; then
-              gh api -X DELETE "repos/$REPO/git/refs/heads/legacy/main"
-              echo "- \`legacy/main\` → tag \`$LEGACY_TAG\` ($LEGACY_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          gh api --paginate "repos/$REPO/git/matching-refs/tags/branch-recovery-" --jq '.[].ref' > recovery.txt
+          while read -r ref; do
+            [[ -z "$ref" ]] && continue
+            tag=${ref#refs/tags/}
+            status=$(gh api "repos/$REPO/compare/main...$tag" --jq .status 2>/dev/null || true)
+            if [[ "$status" == "behind" || "$status" == "identical" ]]; then
+              gh api -X DELETE "repos/$REPO/git/$ref"
+              echo "- tag \`$tag\` (already in main)" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "Tag $LEGACY_TAG points at $tagged, not $LEGACY_SHA; keeping legacy/main."
+              echo "Keeping $tag: compare with main is '${status:-unknown}'."
             fi
-          fi
-          status=$(gh api "repos/$REPO/compare/main...clean-main" --jq .status 2>/dev/null || true)
-          if [[ "$status" == "behind" || "$status" == "identical" ]]; then
-            gh api -X DELETE "repos/$REPO/git/refs/heads/clean-main"
-            echo "- \`clean-main\` (fully merged into main)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "clean-main: ${status:-already gone}; nothing to do."
-          fi
+          done < recovery.txt

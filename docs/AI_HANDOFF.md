@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-11-30. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-01. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -22,6 +22,7 @@ Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons 
 - **Dock:** Upcoming, To Do, Dining, More. The floating + exists only on Calendar and Upcoming.
 - **Mobile To Do:** a flat capsule list picker, never a dropdown. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
+- **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-ownership-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
 - **Notifications** stay removed.
 - **Josh's shared To Do** is intentionally unauthenticated. Never extend that to other data or profiles.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
