@@ -117,6 +117,60 @@ export function todoOpenSummary(tasks: Task[], now = Date.now()): { open: number
   return summary;
 }
 
+export interface TodoListPacing {
+  overdue: number;
+  /** Open tasks due from today through the next six days. */
+  dueThisWeek: number;
+  /** Earliest due time among `dueThisWeek`, when any. */
+  nextDue: number | null;
+  /** Summed estimates of overdue and this-week tasks; 0 when none are estimated. */
+  estimatedMinutes: number;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deadline pacing for one class list: what's overdue and due in the coming
+ * week. Returns null when nothing open is dated in that window, so quiet
+ * lists show no line. Estimates are optional; inline entry never sets one.
+ */
+export function todoListPacing(tasks: Task[], now = Date.now()): TodoListPacing | null {
+  const today = startOfDay(now);
+  const weekEnd = startOfDay(today + 7 * DAY_MS + DAY_MS / 2);
+  const pacing: TodoListPacing = { overdue: 0, dueThisWeek: 0, nextDue: null, estimatedMinutes: 0 };
+  for (const task of tasks) {
+    if (task.completed) continue;
+    const due = todoDueTime(task);
+    if (due === null || due >= weekEnd) continue;
+    if (due < today) pacing.overdue += 1;
+    else {
+      pacing.dueThisWeek += 1;
+      if (pacing.nextDue === null || due < pacing.nextDue) pacing.nextDue = due;
+    }
+    const estimate = task.estimatedMinutes;
+    if (typeof estimate === "number" && Number.isFinite(estimate) && estimate > 0) pacing.estimatedMinutes += estimate;
+  }
+  return pacing.overdue || pacing.dueThisWeek ? pacing : null;
+}
+
+/** "1 overdue · 2 due this week", "2 due this week · next Fri · ~2h left". */
+export function todoListPacingLabel(pacing: TodoListPacing, now = Date.now()): string {
+  const parts: string[] = [];
+  if (pacing.overdue) parts.push(`${pacing.overdue} overdue`);
+  if (pacing.dueThisWeek) parts.push(`${pacing.dueThisWeek} due this week`);
+  if (!pacing.overdue && pacing.nextDue !== null) {
+    const days = Math.round((startOfDay(pacing.nextDue) - startOfDay(now)) / DAY_MS);
+    parts.push(days <= 0 ? "next today" : days === 1 ? "next tomorrow"
+      : `next ${new Date(pacing.nextDue).toLocaleDateString(undefined, { weekday: "short" })}`);
+  }
+  if (pacing.estimatedMinutes > 0) {
+    const minutes = Math.round(pacing.estimatedMinutes);
+    const hours = Math.round(minutes / 30) / 2;
+    parts.push(minutes < 60 ? `~${minutes}m left` : `~${Number.isInteger(hours) ? hours : hours.toFixed(1)}h left`);
+  }
+  return parts.join(" · ");
+}
+
 export function todoMatchesFocus(task: Task, filter: TodoFocusFilter, now = Date.now()): boolean {
   return !task.completed && todoTaskList(task) !== null && (filter === "all" || todoDueState(task, now) === filter);
 }

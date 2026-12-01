@@ -356,6 +356,7 @@ export const simpleTodoViewStyles = {
   "message": "simple-todo-view_message",
   "moreActions": "simple-todo-view_moreActions",
   "nestedList": "simple-todo-view_nestedList",
+  "pacing": "simple-todo-view_pacing",
   "personalSection": "simple-todo-view_personalSection",
   "rowActionSpacer": "simple-todo-view_rowActionSpacer",
   "rowOptions": "simple-todo-view_rowOptions",

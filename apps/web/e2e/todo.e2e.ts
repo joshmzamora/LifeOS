@@ -28,6 +28,28 @@ test.describe("To Do on iPhone", () => {
     await expect(page.locator('[data-lifeos-task-row="true"][data-lifeos-task-completed="true"]', { hasText: title }).filter({ visible: true })).toHaveCount(1);
   });
 
+  test("a class card paces work due this week", async ({ page }) => {
+    await page.goto("/?view=todo", { waitUntil: "networkidle" });
+    const classList = page.locator('[data-list-kind="class"]').first();
+    await expect(classList).toBeVisible();
+    const title = uniqueTitle("E2E problem set");
+    const entry = classList.getByRole("textbox", { name: /^Add task to / });
+    await entry.fill(title);
+    await entry.press("Enter");
+    await page.getByRole("button", { name: `Options for ${title}` }).click();
+    const tomorrow = await page.evaluate(() => {
+      const date = new Date();
+      date.setDate(date.getDate() + 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    });
+    await page.getByLabel("Task due date").fill(tomorrow);
+    await page.getByLabel("Estimated minutes").fill("90");
+    await page.getByRole("button", { name: "Save details" }).click();
+    const pacing = classList.locator(".simple-todo-view_pacing");
+    await expect(pacing).toContainText(/\d+ due this week/);
+    await expect(pacing).toContainText(/h left|m left/);
+  });
+
   test("queues a task while offline and syncs it when the connection returns", async ({ page, context, browser, baseURL }) => {
     const title = uniqueTitle("E2E offline");
     await page.goto("/?view=todo");

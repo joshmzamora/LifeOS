@@ -4,6 +4,8 @@ import {
   buildTodoTaskModel,
   todoDueState,
   todoListMarker,
+  todoListPacing,
+  todoListPacingLabel,
   todoMatchesFocus,
   todoOpenSummary,
   todoPlacedNotes,
@@ -234,5 +236,39 @@ describe("simple todo model", () => {
     ];
     expect(todoOpenSummary(tasks, now)).toEqual({ open: 4, overdue: 1, today: 1 });
     expect(todoOpenSummary([], now)).toEqual({ open: 0, overdue: 0, today: 0 });
+  });
+
+  describe("class card pacing", () => {
+    // Sunday, Oct 4 2026 at noon.
+    const now = new Date(2026, 9, 4, 12, 0, 0).getTime();
+    const at = (day: number, hour = 23) => new Date(2026, 9, day, hour, 59, 0).toISOString();
+
+    it("counts work due through the next six days and names the next deadline", () => {
+      const pacing = todoListPacing([
+        task("thu", { due: at(8) }),
+        task("tue", { due: at(6) }),
+        task("later", { due: at(11) }),
+        task("undated"),
+        task("done", { due: at(5), completed: true }),
+      ], now);
+      expect(pacing).toEqual({ overdue: 0, dueThisWeek: 2, nextDue: Date.parse(at(6)), estimatedMinutes: 0 });
+      expect(todoListPacingLabel(pacing!, now)).toBe(`2 due this week · next ${new Date(2026, 9, 6).toLocaleDateString(undefined, { weekday: "short" })}`);
+    });
+
+    it("leads with overdue work and adds estimates only when they exist", () => {
+      const pacing = todoListPacing([
+        task("late", { due: at(2), estimatedMinutes: 45 }),
+        task("today", { due: at(4, 18), estimatedMinutes: 75 }),
+        task("tomorrow", { due: at(5) }),
+      ], now);
+      expect(todoListPacingLabel(pacing!, now)).toBe("1 overdue · 2 due this week · ~2h left");
+      expect(todoListPacingLabel(todoListPacing([task("t", { due: at(4, 18), estimatedMinutes: 30 })], now)!, now)).toBe("1 due this week · next today · ~30m left");
+      expect(todoListPacingLabel(todoListPacing([task("t", { due: at(5), estimatedMinutes: 90 })], now)!, now)).toBe("1 due this week · next tomorrow · ~1.5h left");
+    });
+
+    it("shows nothing for lists with no dated work in the window", () => {
+      expect(todoListPacing([task("undated"), task("far", { due: at(20) }), task("done", { due: at(3), completed: true })], now)).toBeNull();
+      expect(todoListPacing([], now)).toBeNull();
+    });
   });
 });

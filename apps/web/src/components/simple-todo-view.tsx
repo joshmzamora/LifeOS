@@ -177,7 +177,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   const saved = shared.status.startsWith("All changes saved");
   // Recomputed at local midnight so "due today" never shows yesterday's count.
   const localDay = useLocalDay();
-  const summary = useMemo(() => todoOpenSummary(tasks, new Date(`${localDay}T12:00:00`).getTime()), [tasks, localDay]);
+  const dayNow = useMemo(() => new Date(`${localDay}T12:00:00`).getTime(), [localDay]);
+  const summary = useMemo(() => todoOpenSummary(tasks, dayNow), [tasks, dayNow]);
   useEffect(() => {
     if (!window.matchMedia?.(MOBILE_LIST_VIEWPORT).matches) return;
     // A newly created or far-right class should be visible in the flat list picker.
@@ -280,6 +281,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           personalTasks={personalTasks}
           personalGroups={personalGroups}
           courseGroups={courseGroups}
+          dayNow={dayNow}
           selectedList={selectedList}
           searchQuery={mobileCompleted ? "" : searchQuery}
           editingTaskIds={editingTaskIds}

@@ -3,7 +3,7 @@
 import type { Task } from "@lifeos/core";
 import type { DragEvent } from "react";
 import type { TodoCourseSection } from "@/lib/todos/simple-todo-persistence";
-import type { TodoList } from "@/lib/todos/simple-todo-model";
+import { todoListPacing, todoListPacingLabel, type TodoList } from "@/lib/todos/simple-todo-model";
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import {
   SimpleTodoTaskList,
@@ -30,6 +30,8 @@ interface SimpleTodoTaskDocumentProps {
   personalTasks: Task[];
   personalGroups: PersonalGroup[];
   courseGroups: CourseGroup[];
+  /** Day-stable clock (noon of the local day) for due-date pacing. */
+  dayNow: number;
   selectedList: TodoList;
   searchQuery: string;
   editingTaskIds: ReadonlySet<string>;
@@ -48,6 +50,7 @@ export function SimpleTodoTaskDocument({
   personalTasks,
   personalGroups,
   courseGroups,
+  dayNow,
   selectedList,
   searchQuery,
   editingTaskIds,
@@ -78,12 +81,14 @@ export function SimpleTodoTaskDocument({
       ? group.items.filter(task => taskMatchesFullSearch(task, searchTerms)).length
       : group.items.length,
     hasEditing: editingTaskIds.size > 0 && group.items.some(task => editingTaskIds.has(task.id)),
+    // Class cards only: what's overdue and due in the coming week.
+    pacing: group.list.startsWith("academic:") ? todoListPacing(group.items, dayNow) : null,
   }));
 
   return (
     <section className={`${styles.document} ${styles.tasksDocument}`} aria-label="Tasks">
       {groups.length === 0 && <p className={styles.completedEmpty}>{showAllLists ? "Nothing to do. Add a task above." : `No tasks in ${activeLabel}.`}</p>}
-      {groups.map(({ name, list, items, matches, hasEditing }) => (
+      {groups.map(({ name, list, items, matches, hasEditing, pacing }) => (
         <section
           className={styles.section}
           key={list}
@@ -100,6 +105,7 @@ export function SimpleTodoTaskDocument({
             <button className={styles.listHeading} type="button" onClick={() => onFocusList(list)}>{name}</button>
             {items.length > 0 && <span className={styles.sectionCount} aria-label={`${items.length} tasks`}>{matches}</span>}
           </h2>
+          {pacing && <p className={styles.pacing} data-overdue={pacing.overdue > 0 || undefined}>{todoListPacingLabel(pacing, dayNow)}</p>}
           {(showAllLists || selectedList === list || hasEditing) && (
             <SimpleTodoTaskList items={items} list={list} searchQuery={searchQuery} {...taskListProps} />
           )}

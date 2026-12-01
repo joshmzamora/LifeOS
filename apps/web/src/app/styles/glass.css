@@ -215,6 +215,8 @@
     letter-spacing: -.02em !important;
   }
   html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_section[data-list-kind="class"] .simple-todo-view_listHeading { color: var(--lifeos-accent-todo) !important; }
+  /* Pacing sits under the class heading, on the heading's inset. */
+  html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_pacing { padding: 0 12px 0 14px !important; font-size: 13px !important; }
   html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_sectionCount {
     padding: 0 !important;
     background: none !important;
@@ -250,7 +252,7 @@
     font-weight: 500 !important;
   }
   html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_item[data-due-state="today"] .todo-task-due { color: var(--lifeos-accent-todo) !important; }
-  html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_item[data-due-state="overdue"] .todo-task-due { color: var(--lifeos-accent-coral) !important; }
+  html body .app-shell .workspace .simple-todo-view_view :is(.simple-todo-view_item[data-due-state="overdue"] .todo-task-due, .simple-todo-view_pacing[data-overdue="true"]) { color: var(--lifeos-accent-coral) !important; }
   html body .app-shell .workspace .simple-todo-view_view .simple-todo-view_rowOptions { height: 44px !important; opacity: .55 !important; }
 
   /* Inline entry: a "+" line at the foot of each card. */
