@@ -17,6 +17,10 @@
         "class_name": "LifeOSUser"
       },
       {
+        "name": "LIFEOS_DEVICE_LINKS",
+        "class_name": "LifeOSDeviceLink"
+      },
+      {
         "name": "LIFEOS_CALENDAR_FEEDS",
         "class_name": "LifeOSCalendarFeed"
       }
@@ -24,6 +28,10 @@
   },
   "exports": {
     "LifeOSUser": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "LifeOSDeviceLink": {
       "type": "durable-object",
       "storage": "sqlite"
     },

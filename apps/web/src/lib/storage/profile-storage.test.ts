@@ -19,6 +19,21 @@ describe("profile-local state", () => {
     expect(listStorageKeys(storage)).toContain("lifeos.queue.new");
     expect(listStorageKeys(storage)).not.toContain("lifeos.queue.secret");
   });
+  it("preserves the original phone data and isolates late writes while linking and returning", () => {
+    const raw = memory({ "lifeos.gym.v1": "old phone workout", "lifeos.personal-profile.v1": "josh" });
+    vi.stubGlobal("window", { localStorage: raw, sessionStorage: memory() });
+    const original = profileLocalStorage();
+    raw.setItem("lifeos.profile-workspace.josh.linked.v1", "laptop_workspace_id");
+    original.setItem("lifeos.preferences", "phone late edit");
+    const linked = createProfileStorage(raw, "josh", "laptop_workspace_id");
+    expect(linked.getItem("lifeos.gym.v1")).toBeNull();
+    expect(linked.getItem("lifeos.preferences")).toBeNull();
+    linked.setItem("lifeos.gym.v1", "laptop workout");
+    expect(original.getItem("lifeos.gym.v1")).toBe("old phone workout");
+    expect(listStorageKeys(original)).not.toContain("lifeos.profile-workspace.josh.linked.v1");
+    expect(listStorageKeys(linked)).toEqual(["lifeos.gym.v1"]);
+  });
+
   it("scopes a newly installed iOS page to the bridged person before any preferences are read", () => {
     const raw = memory();
     vi.stubGlobal("window", { localStorage: raw, sessionStorage: memory() });

@@ -1,5 +1,5 @@
 "use client";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { deviceLinkKey, mountedDeviceLink, profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import type { Event } from "@lifeos/core";
 import { useEffect, useRef } from "react";
@@ -51,14 +51,17 @@ export function PersonalProfileBootstrap() {
   useEffect(() => {
     // Reload other open tabs too; their repositories and in-flight writes retain their original scope.
     const changed = (event: StorageEvent) => {
-      if (event.key === PERSONAL_PROFILE_STORAGE_KEY && event.newValue !== event.oldValue) window.location.reload();
+      if (event.newValue === event.oldValue) return;
+      if (event.key === PERSONAL_PROFILE_STORAGE_KEY || event.key === deviceLinkKey(resolvePersonalProfile(profileLocalStorage())?.id ?? "none")) {
+        window.location.reload();
+      }
     };
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
   }, []);
 
   useEffect(() => {
-    if (running.current) return;
+    if (running.current || mountedDeviceLink()) return;
 
     const profile = (() => {
       try {

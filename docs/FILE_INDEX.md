@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 510 files in 40 sections (including this index).
+**Coverage:** 514 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -37,6 +37,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/e2e/app-feel.e2e.ts` — iPhone WebKit app-feel checks: long-press selection, re-tap tab to top, More push/pop motion, launch images load.
 - `apps/web/e2e/calendar.e2e.ts` — iPhone WebKit flows for My Calendar: create an event through review/save and reload; floating + only on calendar destinations.
+- `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, calendar and preference sync across devices, and restoration of the original workspace.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
@@ -148,6 +149,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
 - `apps/web/src/components/css-ownership-contract.test.ts` — Regression tests for css ownership contract.
 - `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
+- `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
 - `apps/web/src/components/gym-active-exercise-card.tsx` — UI module: gym active exercise card; style in app/lifeos.css.
 - `apps/web/src/components/gym-active-workout-view.tsx` — UI module: gym active workout view; style in app/lifeos.css.
@@ -480,6 +482,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/storage
 
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
+- `apps/web/src/lib/storage/device-link-code.ts` — Validates typed pairing codes and invitations opened from a URL fragment.
 - `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Offline entity snapshots and mutation cache backed by IndexedDB.
 - `apps/web/src/lib/storage/personal-state-client.ts` — Reusable storage module: personal state client.
 - `apps/web/src/lib/storage/personal-state-workspace-scope-contract.test.ts` — Regression tests for personal state workspace scope contract.
@@ -563,6 +566,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/worker.
 - `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
 - `apps/web/src/worker/lifeos-calendar-feed.ts` — Cloudflare Worker module: lifeos calendar feed; data compatible.
+- `apps/web/src/worker/lifeos-device-link.ts` — Issues and redeems expiring, profile-bound device invitations.
 - `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.
 - `apps/web/src/worker/lifeos-user-with-personal-state.ts` — Inherited Durable Object routes for versioned personal-state namespaces.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.

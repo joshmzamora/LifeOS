@@ -14,6 +14,8 @@ LifeOS is a personal scheduling, tasks, routines and campus companion. It is use
 
 Profiles: Josh, Joel and Arav. Each profile has its own workspace. The one deliberate exception is Josh's To Do list (see [To Do](#to-do)).
 
+Settings → Calendar → Link devices lets a second device join the same profile’s private workspace with a single-use code. Returning to the original workspace restores that device’s separate data. Calendar edits refresh on return to the app and within a minute while both devices remain online and visible.
+
 Deterministic domain commands and the scheduler own real commitments. Upcoming and AI discovery never write to the calendar by themselves.
 
 ## Design language

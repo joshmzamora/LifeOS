@@ -1,3 +1,4 @@
+import { mountedDeviceLink } from "./profile-storage";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 import { isGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
@@ -375,7 +376,8 @@ export async function hydratePersonalState<T>(
   // Preserve a compatible v1 cache for the workspace that still has the same
   // local payload. A mismatched legacy record has ambiguous ownership and must
   // never be attached to the current workspace.
-  if (!cached) {
+  const linked = typeof window !== "undefined" && mountedDeviceLink();
+  if (!cached && !linked) {
     const db = await database();
     const legacy = await db.get("states", namespace);
     if (legacy && legacy.fingerprint === localFingerprint) {
@@ -403,7 +405,7 @@ export async function hydratePersonalState<T>(
   try {
     const remote = await getRemote(workspaceId, namespace);
     if (!remote) {
-      if (namespace === "gym" && !hasPersistedLocalValue) {
+      if ((linked || namespace === "gym") && !hasPersistedLocalValue) {
         onRemoteChecked?.();
         if (cached) return { payload: cached.payload as T, source: "cache", changed: cached.fingerprint !== localFingerprint };
         return { payload: localPayload, source: "local", changed: false };
@@ -418,7 +420,7 @@ export async function hydratePersonalState<T>(
     // If the Gym browser snapshot is missing or corrupt, the Durable Object
     // (or a verified cached copy when offline) wins. A manufactured default
     // must never overwrite a real historical workout.
-    if (namespace === "gym" && !hasPersistedLocalValue) {
+    if ((namespace === "gym" || linked) && !hasPersistedLocalValue) {
       await saveClean(workspaceId, remote);
       return {
         payload: remote.payload as T,

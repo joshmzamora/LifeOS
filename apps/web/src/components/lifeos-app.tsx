@@ -52,7 +52,7 @@ export function LifeOSApp() {
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
-  const store = useLifeOSStore();
+  const store = useLifeOSStore({ refreshVisibleCalendar: true });
   const sharedTodos = useSharedTodos(store.data.tasks);
   const editors = useLifeOSEditors({
     loading: store.loading,

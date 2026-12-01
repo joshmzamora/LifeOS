@@ -4,9 +4,14 @@
  */
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "../personalization/personal-profile";
 import { readProfileWorkspaceBridge } from "./profile-workspace-bridge";
+import { WORKSPACE_ID_PATTERN } from "./workspace-identity";
 
 export const PROFILE_STORAGE_PREFIX = "lifeos.profile-state.";
 const PREFIX = PROFILE_STORAGE_PREFIX;
+export const deviceLinkKey = (id: string) => `lifeos.profile-workspace.${id}.linked.v1`;
+function scopePrefix(id: string, linked: string | null) {
+  return linked ? `${PREFIX}${id}.linked.${linked}:` : `${PREFIX}${id}.v1:`;
+}
 const scopedKeyReaders = new WeakMap<Storage, () => string[]>();
 
 /** Enumerate a storage adapter once, without rebuilding its filtered key list for every index. */
@@ -31,8 +36,9 @@ function legacyLifeOSKey(key: string): boolean {
 /** An explicit storage adapter; never patches the browser's Storage API.
  * Legacy unscoped state belongs to Josh. Other profiles start independently.
  */
-export function createProfileStorage(storage: Storage, profileId: string): Storage {
-  const prefix = `${PREFIX}${profileId}.v1:`;
+export function createProfileStorage(storage: Storage, profileId: string, linked: string | null = null): Storage {
+  const prefix = scopePrefix(profileId, linked);
+  const adoptLegacy = profileId === "josh" && !linked;
   const physicalKey = (key: string) => identityKey(key) ? key : prefix + key;
   const keys = () => {
     const result = new Set<string>();
@@ -40,7 +46,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
       const key = storage.key(index);
       if (!key || identityKey(key)) continue;
       if (key.startsWith(prefix)) result.add(key.slice(prefix.length));
-      else if (profileId === "josh" && legacyLifeOSKey(key)) result.add(key);
+      else if (adoptLegacy && legacyLifeOSKey(key)) result.add(key);
     }
     return [...result];
   };
@@ -51,7 +57,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
       // Keep an already mounted page on its original profile until reload.
       if (key === PERSONAL_PROFILE_STORAGE_KEY) return profileId;
       const value = storage.getItem(physicalKey(key));
-      if (value !== null || profileId !== "josh" || !legacyLifeOSKey(key)) return value;
+      if (value !== null || !adoptLegacy || !legacyLifeOSKey(key)) return value;
       const legacy = storage.getItem(key);
       if (legacy !== null) {
         try {
@@ -64,7 +70,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
     setItem(key, value) { storage.setItem(physicalKey(key), value); },
     removeItem(key) {
       storage.removeItem(physicalKey(key));
-      if (profileId === "josh" && legacyLifeOSKey(key)) storage.removeItem(key);
+      if (adoptLegacy && legacyLifeOSKey(key)) storage.removeItem(key);
     },
     clear() { for (const key of keys()) this.removeItem(key); },
   };
@@ -72,7 +78,7 @@ export function createProfileStorage(storage: Storage, profileId: string): Stora
   return adapter;
 }
 
-const localContexts = new WeakMap<Storage, { id: string; local: Storage; session?: Storage }>();
+const localContexts = new WeakMap<Storage, { id: string; linked: string | null; local: Storage; session?: Storage }>();
 function context() {
   const raw = window.localStorage;
   let current = localContexts.get(raw);
@@ -89,22 +95,29 @@ function context() {
       }
     } catch { /* Browser persistence is optional. */ }
     const id = resolvePersonalProfile(raw)?.id ?? "none";
-    current = { id, local: createProfileStorage(raw, id) };
+    const saved = raw.getItem(deviceLinkKey(id));
+    const linked = saved && WORKSPACE_ID_PATTERN.test(saved) ? saved : null;
+    current = { id, linked, local: createProfileStorage(raw, id, linked) };
     localContexts.set(raw, current);
   }
   return current;
 }
 
+/** Fixed until reload so late writes in an existing tab retain their original destination. */
+export function mountedDeviceLink(): string | null {
+  try { return context().linked; } catch { return null; }
+}
 export function profileLocalStorage(): Storage { return context().local; }
 export function profileSessionStorage(): Storage {
   const current = context();
-  return current.session ??= createProfileStorage(window.sessionStorage, current.id);
+  return current.session ??= createProfileStorage(window.sessionStorage, current.id, current.linked);
 }
 
 /** Translate only this profile's storage events; ignore another profile's writes. */
 export function profileStorageEventKey(key: string | null): string | null {
   if (key === null || identityKey(key)) return key;
-  const prefix = `${PREFIX}${context().id}.v1:`;
+  const { id, linked } = context();
+  const prefix = scopePrefix(id, linked);
   if (key.startsWith(prefix)) return key.slice(prefix.length);
-  return context().id === "josh" && legacyLifeOSKey(key) ? key : null;
+  return !linked && id === "josh" && legacyLifeOSKey(key) ? key : null;
 }

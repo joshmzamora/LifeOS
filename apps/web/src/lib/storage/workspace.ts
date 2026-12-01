@@ -1,6 +1,6 @@
 import { WORKSPACE_ID_PATTERN } from "./workspace-identity";
 import { resolvePersonalProfile } from "../personalization/personal-profile";
-import { profileLocalStorage } from "./profile-storage";
+import { mountedDeviceLink, profileLocalStorage } from "./profile-storage";
 import { readProfileWorkspaceBridge, WORKSPACE_BRIDGE_COOKIE } from "./profile-workspace-bridge";
 
 const WORKSPACE_KEY = "lifeos.workspace";
@@ -80,6 +80,11 @@ function browserEnvironment(): WorkspaceEnvironment {
 
 export function getWorkspaceId(): string {
   try {
+    const linked = mountedDeviceLink();
+    if (linked && WORKSPACE_ID_PATTERN.test(linked)) {
+      syncWorkspaceBridge(browserEnvironment(), linked);
+      return linked;
+    }
     const resolved = resolveWorkspaceId(browserEnvironment());
     volatileWorkspaceId = resolved;
     return resolved;
