@@ -143,6 +143,10 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
   - Short phone landscape uses the same picker and targets as portrait.
 - **Desktop:** a document-like checklist grouped by Personal and each class or list. Section counts sit beside the list name. Sidebar New task and `N` focus the selected list's inline entry instead of opening a second editor. The completed disclosure and advanced toolbar are desktop-only.
 
+### Class pacing
+
+- Each class card with open dated work shows one quiet line under its heading, for example `1 overdue · 2 due this week · ~2h left` or `2 due this week · next Fri`. It counts work due today through the next six days, leads with overdue work (shown in the overdue colour), and adds `~Nh left` only when tasks have estimates. Cards with nothing dated in that window show no line. Personal and custom lists never show it (`todoListPacing` in `simple-todo-model.ts`).
+
 ### Search
 
 - One search field above the lists searches task titles, notes and due dates across the current view, including rows not yet rendered. It shows `N found` or `No matches`, and Clear resets it. A task being edited stays visible while the search changes.

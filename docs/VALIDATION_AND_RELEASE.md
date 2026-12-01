@@ -35,7 +35,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 
 `npm run test:e2e` (Playwright, `apps/web/e2e/*.e2e.ts`) runs real user flows at an iPhone 15 viewport in WebKit against the real OpenNext Worker with local Durable Objects:
 
-- To Do: inline add, complete, persist across reloads, offline queue then sync to a second device, per-list drafts.
+- To Do: inline add, complete, persist across reloads, offline queue then sync to a second device, per-list drafts, class-card deadline pacing.
 - Gym: start a routine, log a set, finish with confirmation, find it in History after a reload.
 - Dining: show today's menu when the status feed is down, keep same-day dishes when a refresh fails.
 - My Calendar: create an event from the floating + through review and save, keep it after a reload; the + appears only on calendar destinations.
