@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/storage/profile-storage", () => ({
+  mountedDeviceLink: () => null,
+  deviceLinkKey: (id: string) => `lifeos.profile-workspace.${id}.linked.v1`,
   profileLocalStorage: () => ({
     getItem: (key: string) => mocks.storage.get(key) ?? null,
     setItem: (key: string, value: string) => { mocks.storage.set(key, value); },

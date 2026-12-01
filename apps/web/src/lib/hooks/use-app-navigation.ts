@@ -5,6 +5,7 @@
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
+import { deviceLinkFromHash } from "@/lib/storage/device-link-code";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -116,7 +117,8 @@ export function useAppNavigation() {
     restore(false);
     const url = new URL(location.href);
     url.searchParams.set("view", current.current);
-    if (current.current !== "utd") url.hash = "";
+    const pairingLink = current.current === "settings" && deviceLinkFromHash(url.hash);
+    if (current.current !== "utd" && !pairingLink) url.hash = "";
     history.replaceState({ ...history.state }, "", url);
     document.documentElement.dataset.lifeosNavigationManaged = "true";
     const previousRestoration = history.scrollRestoration;

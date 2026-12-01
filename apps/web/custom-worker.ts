@@ -8,6 +8,8 @@ import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
 
+import { deviceLinkResponse } from "./src/worker/lifeos-device-link";
+export { LifeOSDeviceLink } from "./src/worker/lifeos-device-link";
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 export { LifeOSUserWithSharedTodos as LifeOSUser } from "./src/worker/lifeos-user-with-shared-todos";
 
@@ -32,6 +34,7 @@ async function calendarFeedResponse(request: Request, env: LifeOSWorkerEnv, toke
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
     if (url.pathname === "/api/shared-todos/live") {
       const route = profileTodoRoute(request, true);
       if (!route) return jsonError("A valid profile workspace is required.", 400);

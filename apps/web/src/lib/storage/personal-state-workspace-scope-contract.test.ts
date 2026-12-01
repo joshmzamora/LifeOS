@@ -44,7 +44,7 @@ describe("personal state workspace cache", () => {
 
   it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {
     const source = read("./personal-state-client.ts");
-    expect(source).toContain('namespace === "gym" && !hasPersistedLocalValue');
+    expect(source).toContain('(namespace === "gym" || linked) && !hasPersistedLocalValue');
     expect(source).toContain('payload: remote.payload as T');
     expect(source).toContain('if (cached) return { payload: cached.payload as T');
   });

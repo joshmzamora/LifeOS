@@ -9,6 +9,7 @@ import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
 import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
 import { AppearancePreference } from "./appearance-preference";
+import { DeviceLinkSettings } from "./device-link-settings";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
@@ -248,6 +249,7 @@ export function SettingsView({
           <p className={preferenceStyles.preferenceNote}>
             These preferences sync with this workspace and immediately affect calendar and day planning.
           </p>
+          <DeviceLinkSettings />
           <CalendarFeedSettings />
           </section>
         </div>

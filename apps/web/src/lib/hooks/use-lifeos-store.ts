@@ -118,7 +118,7 @@ function mutationErrorMessage(error: unknown): string {
     : "LifeOS could not sync this saved change.";
 }
 
-export function useLifeOSStore(): LifeOSStore {
+export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
   const storeToken = useRef<object>({});
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
@@ -373,10 +373,17 @@ export function useLifeOSStore(): LifeOSStore {
     const reconnect = () => { void syncOfflineMutations(); };
 
     window.addEventListener("lifeos:tasks-synced", requestResumeRefresh);
+    // The shell owns one timer. Secondary stores receive its published snapshot.
+    const backgroundRefresh = refreshVisibleCalendar ? window.setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible" && !bootstrapping) {
+        void refresh().then(publishRefreshedSnapshot);
+      }
+    }, 60_000) : undefined;
     window.addEventListener("online", reconnect);
     window.addEventListener("pageshow", requestResumeRefresh);
     document.addEventListener("visibilitychange", requestResumeRefresh);
     return () => {
+      window.clearInterval(backgroundRefresh);
       window.cancelAnimationFrame(initialFrame);
       if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
       window.removeEventListener("lifeos:tasks-synced", requestResumeRefresh);
@@ -384,7 +391,7 @@ export function useLifeOSStore(): LifeOSStore {
       window.removeEventListener("pageshow", requestResumeRefresh);
       document.removeEventListener("visibilitychange", requestResumeRefresh);
     };
-  }, [commitData, loadOfflineMutationState, refresh, syncOfflineMutations]);
+  }, [commitData, loadOfflineMutationState, publishRefreshedSnapshot, refresh, refreshVisibleCalendar, syncOfflineMutations]);
 
   const proposeEvent = useCallback((input: NewEventInput, eventId?: string) => {
     const intent: AtomicLifeOSIntent = eventId
