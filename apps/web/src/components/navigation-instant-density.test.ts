@@ -102,7 +102,7 @@ describe("instant navigation and compact shared layout", () => {
     expect(app).toContain("}, [navigate]);");
     expect(views).toContain("const WeekView = memo(dynamic(");
     expect(views).toContain("const UpcomingView = memo(UpcomingViewComponent)");
-    expect(views).toContain("const SimpleTodoView = memo(");
+    expect(views).toContain("const TodoWorkspace = memo(");
     expect(views).toContain("previous.shared.tasks === next.shared.tasks");
     expect(views).toContain("const weekData = useMemo(");
     expect(views).toContain("onOpenTasks={onOpenTasks}");

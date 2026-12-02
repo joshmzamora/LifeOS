@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, openTaskLists, test } from "./fixtures";
 
 test("profiles personal-state hydration during focus and warm reload", async ({ page }) => {
   const requests: { method: string; path: string; start: number; end?: number }[] = [];
@@ -25,6 +25,7 @@ test("profiles personal-state hydration during focus and warm reload", async ({ 
   const reads = () => requests.filter(r => r.method === "GET" && r.path.startsWith("/api/personal-state/"));
   const start = Date.now();
   await page.goto("/?view=todo");
+  await openTaskLists(page);
   await expect.poll(() => reads().length).toBeGreaterThanOrEqual(6);
   const beforeFocus = reads().length;
   await page.evaluate(() => {
@@ -60,6 +61,7 @@ test("profiles personal-state hydration during focus and warm reload", async ({ 
   requests.length = 0;
   const warmStart = Date.now();
   await page.reload();
+  await openTaskLists(page);
   await expect(page.getByRole("searchbox", { name: "Search tasks" })).toBeVisible();
   const warmMs = Date.now() - warmStart;
   await expect.poll(() => reads().filter(r => r.end !== undefined).length).toBeGreaterThanOrEqual(6);
@@ -84,6 +86,7 @@ test("profiles cold launch and first mobile destination interactions", async ({ 
   });
   const start = Date.now();
   await page.goto("/?view=todo");
+  await openTaskLists(page);
   await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
   const launch = Date.now() - start;
   await expect(page.getByRole("searchbox", { name: "Search tasks" })).toBeVisible();
@@ -214,6 +217,7 @@ test(`profiles production To Do virtualization with ${count} tasks`, async ({ pa
   });
   const started = Date.now();
   await page.goto("/?view=todo");
+  await openTaskLists(page);
   await expect(page.getByText("Benchmark task 0000", { exact: true })).toBeVisible();
   const firstTaskMs = Date.now() - started;
   const topCount = await page.locator("[data-lifeos-task-row]").count();

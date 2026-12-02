@@ -20,7 +20,7 @@ Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons 
 
 - **Phone presentation** is the Liquid Glass material in `glass.css`, phone media query only (`docs/LIQUID_GLASS.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
 - **Dock:** Upcoming, To Do, Dining, More. The floating + exists only on Calendar and Upcoming.
-- **Mobile To Do:** a flat capsule list picker, never a dropdown. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
+- **To Do:** the default is a rich-text document in the private workspace. File → Open task lists opens the scheduled lists with their flat phone picker. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
 - **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-ownership-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
 - **Notifications** stay removed.

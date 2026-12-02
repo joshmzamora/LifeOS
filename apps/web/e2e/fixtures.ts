@@ -37,3 +37,9 @@ export async function openDockTab(page: Page, name: "Upcoming" | "To Do" | "Dini
 export async function expectTodoSaved(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: /Retry task sync\. All changes saved/ })).toBeVisible({ timeout: 15_000 });
 }
+
+/** The scheduler-backed task lists remain available from the document's File menu. */
+export async function openTaskLists(page: Page) {
+  await page.locator(".doc-menu summary").filter({ hasText: /^File$/ }).click();
+  await page.getByRole("button", { name: "Open task lists" }).click();
+}

@@ -75,3 +75,7 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 4. Trace UI event -> hook -> client request -> API forwarder -> Durable Object -> projection/cache; do not patch only the rendered symptom.
 5. Verify failed network/permission paths do not erase local drafts, saved data or allow duplicate imports.
 6. Keep manual deployments separate from code changes.
+
+### To Do document
+
+The rich-text body and title share one Yjs document. Each private workspace has a separate IndexedDB update log and Durable Object SQLite row. The editor opens from its local log, sends incremental changes after typing, and reconciles when visible or reconnected. The Worker merges with the latest state in one transaction. Scheduled tasks retain their original shared-task routing and storage.

@@ -86,7 +86,7 @@ Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-
 
 ## To Do architecture
 
-Keep To Do changes in the layer that owns the behavior:
+The To Do destination opens a private rich-text document. Its editor, toolbar and sync live in `todo-document-editor.tsx`, `todo-document-tools.tsx`, and `todo-document-session.ts`. File → Open task lists opens the scheduler-backed lists. Keep changes to those lists in the layer that owns the behavior:
 
 - `apps/web/src/components/simple-todo-view.tsx`: presentation and interaction state only. Do not add persistence-format parsing or sorting rules here.
 - `apps/web/src/components/todo-task-composer.tsx`: inline checklist entry under each class/list, Enter/Shift+Enter, submission feedback, and drafts retained when filtering. Keep sections mounted (hidden when filtered) to preserve drafts; no separate top quick-add bar.

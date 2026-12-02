@@ -1,11 +1,12 @@
 import { devices } from "@playwright/test";
-import { expect, expectTodoSaved, openDockTab, test, uniqueTitle } from "./fixtures";
+import { expect, openTaskLists, expectTodoSaved, openDockTab, test, uniqueTitle } from "./fixtures";
 
 test.describe("To Do on iPhone", () => {
   test("adds a task inline, completes it, and keeps it after a reload", async ({ page }) => {
     const title = uniqueTitle("E2E groceries");
     await page.goto("/");
     await openDockTab(page, "To Do");
+    await openTaskLists(page);
 
     const entry = page.getByRole("textbox", { name: "Add task to Personal" });
     await entry.fill(title);
@@ -18,6 +19,7 @@ test.describe("To Do on iPhone", () => {
 
     // Saved to the Worker, not only to this tab: a fresh load still has it.
     await page.reload();
+    await openTaskLists(page);
     await expect(page.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible();
 
     await page.getByRole("button", { name: `Mark ${title} complete` }).click();
@@ -30,6 +32,7 @@ test.describe("To Do on iPhone", () => {
 
   test("a class card paces work due this week", async ({ page }) => {
     await page.goto("/?view=todo", { waitUntil: "networkidle" });
+    await openTaskLists(page);
     const classList = page.locator('[data-list-kind="class"]').first();
     await expect(classList).toBeVisible();
     const title = uniqueTitle("E2E problem set");
@@ -53,6 +56,7 @@ test.describe("To Do on iPhone", () => {
   test("queues a task while offline and syncs it when the connection returns", async ({ page, context, browser, baseURL }) => {
     const title = uniqueTitle("E2E offline");
     await page.goto("/?view=todo");
+    await openTaskLists(page);
     await expectTodoSaved(page);
 
     await context.setOffline(true);
@@ -72,12 +76,14 @@ test.describe("To Do on iPhone", () => {
     const otherDevice = await browser.newContext({ ...devices["iPhone 15"], baseURL });
     const other = await otherDevice.newPage();
     await other.goto("/?view=todo");
+    await openTaskLists(other);
     await expect(other.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible({ timeout: 15_000 });
     await otherDevice.close();
   });
 
   test("keeps each list's unsent draft when switching lists", async ({ page }) => {
     await page.goto("/?view=todo");
+    await openTaskLists(page);
     const personal = page.getByRole("textbox", { name: "Add task to Personal" });
     await personal.fill("E2E draft that is not sent");
 

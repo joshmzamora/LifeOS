@@ -20,8 +20,8 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 // Heavy screens retain state across navigation, but cannot recompute their
 // data models on every unrelated tab tap.
 const WeekView = memo(dynamic(() => import("@/components/week-view").then((module) => module.WeekView)));
-const SimpleTodoView = memo(
-  dynamic(() => import("@/components/simple-todo-view").then((module) => module.SimpleTodoView)),
+const TodoWorkspace = memo(
+  dynamic(() => import("@/components/todo-workspace").then((module) => module.TodoWorkspace)),
   (previous, next) => (
     previous.shared.tasks === next.shared.tasks
     && previous.shared.status === next.shared.status
@@ -183,7 +183,7 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
-          <SimpleTodoView shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} trackOpenRequest={trackOpenRequest} onTrackRequestHandled={onTrackRequestHandled} />
+          <TodoWorkspace shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} trackOpenRequest={trackOpenRequest} onTrackRequestHandled={onTrackRequestHandled} />
         </Activity>
       )}
 
