@@ -6141,7 +6141,8 @@ html[data-lifeos-theme="dark"] .todo-doc {
 .doc-toolbar > * { flex: none; }
 .doc-toolbar i { width: 1px; height: 20px; margin-inline: 4px; background: var(--doc-line); }
 .doc-tool, .doc-color, .doc-toolbar select { min-width: 30px; height: 32px; display: inline-grid; place-items: center; padding: 0 5px; border: 0; border-radius: 5px; color: var(--doc-ink); background: transparent; font: 13px Arial,sans-serif; }
-.doc-toolbar select { max-width: 105px; }
+.todo-doc .doc-toolbar select { max-width: 140px; }
+.todo-doc .doc-toolbar select[aria-label="Paragraph style"] { width: 122px; }
 .doc-toolbar option { background: var(--doc-page); color: var(--doc-ink); }
 .doc-color { position: relative; cursor: pointer; }
 .doc-color span { border-bottom: 3px solid; font-weight: 700; }
@@ -6198,6 +6199,7 @@ html[data-lifeos-theme="dark"] .todo-doc {
   .doc-menus { padding: 0; }
   .doc-menu summary, .doc-menu-popover button, .doc-toolbar :is(button,select,label), .doc-find :is(button,input), .doc-outline button { min-height: 44px; min-width: 44px; }
   .doc-menu:nth-last-child(-n+2) .doc-menu-popover { right: 0; left: auto; }
+  .doc-toolbar :is([aria-label="Undo"],[aria-label="Redo"],[aria-label="Checklist"],[aria-label="Bold"],[aria-label="Italic"],[aria-label="Paragraph style"]) { order: -1; }
   .doc-toolbar { margin: 0; gap: 0; padding: 0 4px; border-radius: 10px; }
   .doc-find input, .doc-toolbar select { font-size: 16px; }
   .doc-desk { display: block; padding: 8px 4px 12px; }

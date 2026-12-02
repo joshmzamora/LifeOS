@@ -6,14 +6,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 export function DocumentMenu({ label, children }: { label: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const close = (event: PointerEvent | FocusEvent) => {
+    const close = (event: PointerEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent && event.key !== "Tab") return;
       if (ref.current && !ref.current.contains(event.target as Node)) ref.current.open = false;
     };
     document.addEventListener("pointerdown", close);
-    document.addEventListener("focusin", close);
+    document.addEventListener("keyup", close);
     return () => {
       document.removeEventListener("pointerdown", close);
-      document.removeEventListener("focusin", close);
+      document.removeEventListener("keyup", close);
     };
   }, []);
   return <details className="doc-menu" ref={ref} onKeyDown={event => {
@@ -21,7 +22,7 @@ export function DocumentMenu({ label, children }: { label: string; children: Rea
       ref.current.open = false;
       ref.current.querySelector("summary")?.focus();
     }
-  }}><summary>{label}</summary><div className="doc-menu-popover" onClick={() => { if (ref.current) ref.current.open = false; }}>{children}</div></details>;
+  }}><summary>{label}</summary><div className="doc-menu-popover" onMouseDown={event => event.preventDefault()} onClick={() => { if (ref.current) ref.current.open = false; }}>{children}</div></details>;
 }
 
 export function downloadDocument(editor: Editor, title: string, format: "html" | "txt") {
