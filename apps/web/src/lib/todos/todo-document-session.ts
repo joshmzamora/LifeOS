@@ -3,7 +3,7 @@
 import { openDB, type IDBPDatabase } from "idb";
 import * as Y from "yjs";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
-import { EMPTY_DOCUMENT, sameUpdate } from "./todo-document";
+import { emptyDocumentUpdate, sameUpdate } from "./todo-document";
 
 const REMOTE = Symbol("remote");
 const LOCAL_CACHE = Symbol("local-cache");
@@ -13,7 +13,7 @@ const sessions = new Map<string, DocumentSession>();
 async function compact(db: IDBPDatabase) {
   const tx = db.transaction("updates", "readwrite");
   const updates: Uint8Array[] = await tx.store.getAll();
-  const snapshot = updates.length ? Y.mergeUpdates(updates) : EMPTY_DOCUMENT;
+  const snapshot = updates.length ? Y.mergeUpdates(updates) : emptyDocumentUpdate();
   if (updates.length > 1) {
     await tx.store.clear();
     await tx.store.add(snapshot);
@@ -39,7 +39,7 @@ export class DocumentSession {
   private status = "Opening document…";
 
   constructor(private workspaceId: string) {
-    Y.applyUpdate(this.doc, EMPTY_DOCUMENT);
+    Y.applyUpdate(this.doc, emptyDocumentUpdate());
     this.ready = this.open();
   }
 

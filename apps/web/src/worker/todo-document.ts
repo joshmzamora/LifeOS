@@ -1,4 +1,4 @@
-import { DOCUMENT_LIMIT_BYTES, EMPTY_DOCUMENT, mergeDocumentUpdate, sameUpdate } from "../lib/todos/todo-document";
+import { DOCUMENT_LIMIT_BYTES, emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "../lib/todos/todo-document";
 
 /** The freeform document belongs to the private workspace, alongside Calendar. */
 export async function serveTodoDocument(request: Request, storage: DurableObjectStorage) {
@@ -17,14 +17,14 @@ export async function serveTodoDocument(request: Request, storage: DurableObject
     if (new URL(request.url).searchParams.get("revision") === String(revision)) {
       return new Response(null, { status: 304, headers });
     }
-    return respond(row ? new Uint8Array(row.content) : EMPTY_DOCUMENT, revision);
+    return respond(row ? new Uint8Array(row.content) : emptyDocumentUpdate(), revision);
   }
   if (request.method !== "POST") return new Response(null, { status: 405 });
   const update = new Uint8Array(await request.arrayBuffer());
   if (update.length > DOCUMENT_LIMIT_BYTES) return new Response(null, { status: 413 });
   return storage.transactionSync(() => {
     const row = read();
-    const current = row ? new Uint8Array(row.content) : EMPTY_DOCUMENT;
+    const current = row ? new Uint8Array(row.content) : emptyDocumentUpdate();
     let merged;
     try { merged = mergeDocumentUpdate(current, update); }
     catch { return new Response(null, { status: 400 }); }

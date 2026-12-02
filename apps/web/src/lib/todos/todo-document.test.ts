@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { EMPTY_DOCUMENT, mergeDocumentUpdate, sameUpdate } from "./todo-document";
+import { emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "./todo-document";
 
-function replica(update = EMPTY_DOCUMENT) {
+function replica(update = emptyDocumentUpdate()) {
   const doc = new Y.Doc();
   Y.applyUpdate(doc, update);
   return doc;

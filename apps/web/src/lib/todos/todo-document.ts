@@ -2,16 +2,19 @@ import * as Y from "yjs";
 
 // Every offline device starts with the same paragraph identity. The editor can
 // open immediately and concurrent first edits converge into a single document.
-function emptyDocumentUpdate() {
+let initialUpdate: Uint8Array | undefined;
+
+export function emptyDocumentUpdate() {
+  if (initialUpdate) return initialUpdate;
   const seed = new Y.Doc();
   seed.clientID = 1;
   seed.getXmlFragment("body").insert(0, [new Y.XmlElement("paragraph")]);
   const update = Y.encodeStateAsUpdate(seed);
   seed.destroy();
+  initialUpdate = update;
   return update;
 }
 
-export const EMPTY_DOCUMENT = emptyDocumentUpdate();
 export const DOCUMENT_LIMIT_BYTES = 1_800_000;
 
 export function sameUpdate(a: Uint8Array, b: Uint8Array) {
